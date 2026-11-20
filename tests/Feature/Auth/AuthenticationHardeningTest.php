@@ -100,6 +100,31 @@ test('a next-step code is accepted once and refused after', function (): void {
     $this->assertGuest();
 });
 
+test('a code that confirmed enrolment through the direct Fortify route is refused at the sign-in challenge', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $secret = resolve(Google2FA::class)->generateSecretKey();
+    $user->forceFill([
+        'two_factor_secret' => Fortify::currentEncrypter()->encrypt($secret),
+        'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(['recovery-code'])),
+    ])->save();
+    $code = resolve(Google2FA::class)->getCurrentOtp($secret);
+
+    $this->actingAs($user);
+    AuthenticationSession::markComplete($user);
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    AuthenticationSession::startOperation($user, 'manage_mfa', 'confirm');
+    AuthenticationSession::proveOperation($user, 'manage_mfa', 'confirm');
+
+    $this->postJson(route('two-factor.confirm'), ['code' => $code])->assertOk();
+    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
+
+    $this->post(route('logout'));
+    Cache::flush();
+
+    passMfaChallenge($user, $code)->assertSessionHasErrors('code');
+    $this->assertGuest();
+});
+
 test('two users with the same code each use it once', function (): void {
     $first = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $second = User::factory()->withWorkspace()->withConfirmedMfa()->create();
