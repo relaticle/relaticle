@@ -82,7 +82,7 @@ it('renders a stored utc datetime in the user timezone in the app panel', functi
         'updated_at' => knownInstant(),
     ]);
 
-    livewire(ManageNotes::class)
+    livewire(ManageNotes::class)->loadTable()
         ->assertSuccessful()
         ->assertSee('Aug 19, 2026 08:30')
         ->assertDontSee('Aug 18, 2026 23:30');
@@ -111,7 +111,7 @@ it('renders every app panel datetime in the format the panel declares', function
 
     expect($format)->toBe('M j, Y H:i');
 
-    livewire(ManageNotes::class)
+    livewire(ManageNotes::class)->loadTable()
         ->assertSuccessful()
         ->assertSee(knownInstant()->setTimezone('Asia/Tokyo')->translatedFormat($format))
         ->assertDontSee('Aug 19, 2026 08:30:00');
@@ -129,7 +129,7 @@ it('renders a datetime column day first for a german reader', function (): void 
 
     Locales::apply('de');
 
-    livewire(ManageNotes::class)
+    livewire(ManageNotes::class)->loadTable()
         ->assertSee('19.08.2026 08:30')
         ->assertDontSee('Aug 19, 2026');
 });

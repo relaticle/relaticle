@@ -84,47 +84,47 @@ it('writes nothing when a table is opened', function (string $page): void {
 })->with('remembered list pages');
 
 it('writes one row per member, workspace and table', function (): void {
-    livewire(ListCompanies::class)->call('sortTable', 'created_at', 'asc')->call('sortTable', 'created_at', 'desc');
-    livewire(ListPeople::class)->call('sortTable', 'created_at', 'desc');
+    livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'asc')->call('sortTable', 'created_at', 'desc');
+    livewire(ListPeople::class)->loadTable()->call('sortTable', 'created_at', 'desc');
 
     expect(savedPreferences())->toBe(2);
 });
 
 it('keeps state apart per workspace', function (): void {
     $first = $this->user->currentWorkspace;
-    livewire(ListCompanies::class)->call('sortTable', 'created_at', 'desc');
+    livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'desc');
 
     $other = Workspace::factory()->create();
     $this->user->workspaces()->attach($other, ['role' => 'admin']);
     $this->user->unsetRelations();
     Filament::setTenant($other);
 
-    expect(livewire(ListCompanies::class)->get('tableSort'))->toBeNull();
+    expect(livewire(ListCompanies::class)->loadTable()->get('tableSort'))->toBeNull();
 
-    livewire(ListCompanies::class)->call('sortTable', 'created_at', 'asc');
+    livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'asc');
     Filament::setTenant($first);
     session()->flush();
 
-    expect(livewire(ListCompanies::class)->get('tableSort'))->toBe('created_at:desc')
+    expect(livewire(ListCompanies::class)->loadTable()->get('tableSort'))->toBe('created_at:desc')
         ->and(savedPreferences())->toBe(2);
 });
 
 it('keeps one member\'s sort from showing for another member of the workspace', function (): void {
-    livewire(ListCompanies::class)->call('sortTable', 'created_at', 'desc');
+    livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'desc');
 
     $colleague = User::factory()->create(['current_workspace_id' => $this->user->currentWorkspace->getKey()]);
     $this->user->currentWorkspace->users()->attach($colleague, ['role' => 'member']);
     $this->actingAs($colleague);
     session()->flush();
 
-    expect(livewire(ListCompanies::class)->get('tableSort'))->toBeNull();
+    expect(livewire(ListCompanies::class)->loadTable()->get('tableSort'))->toBeNull();
 });
 
 it('brings back a grouping on a new visit', function (): void {
-    livewire(ManageTasks::class)->set('tableGrouping', 'status_group');
+    livewire(ManageTasks::class)->loadTable()->set('tableGrouping', 'status_group');
     session()->flush();
 
-    expect(livewire(ManageTasks::class)->get('tableGrouping'))->toBe('status_group');
+    expect(livewire(ManageTasks::class)->loadTable()->get('tableGrouping'))->toBe('status_group');
 });
 
 it('writes nothing on a follow-up request that changes nothing', function (string $page): void {
@@ -150,18 +150,18 @@ it('writes nothing on follow-up requests when a saved state is open', function (
 })->with('remembered list pages');
 
 it('lets a query string sort win over saved state and writes nothing', function (): void {
-    livewire(ListCompanies::class)->call('sortTable', 'created_at', 'desc');
+    livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'desc');
     $updatedAt = TablePreference::query()->withoutGlobalScopes()->value('updated_at');
 
     $this->travelTo(now()->addHour());
-    $component = Livewire::withQueryParams(['sort' => 'name:asc'])->test(ListCompanies::class);
+    $component = Livewire::withQueryParams(['sort' => 'name:asc'])->test(ListCompanies::class)->loadTable();
 
     expect($component->get('tableSort'))->toBe('name:asc')
         ->and(TablePreference::query()->withoutGlobalScopes()->value('updated_at'))->toEqual($updatedAt);
 });
 
 it('keeps the query string sorts the table can apply and drops the rest', function (): void {
-    $component = Livewire::withQueryParams(['sort' => 'no_such_column:asc', 'then_sort' => 'name:desc,created_at:sideways,name:asc,,created_at'])->test(ListCompanies::class);
+    $component = Livewire::withQueryParams(['sort' => 'no_such_column:asc', 'then_sort' => 'name:desc,created_at:sideways,name:asc,,created_at'])->test(ListCompanies::class)->loadTable();
 
     expect($component->get('tableSort'))->toBe('name:desc')
         ->and($component->get('tableThenSorts'))->toBe('created_at:asc');
@@ -176,7 +176,7 @@ it('keeps the stored sorts whose columns still exist', function (): void {
         ),
     ]);
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertSet('tableSort', 'created_at:desc')
         ->assertSet('tableThenSorts', 'name:asc');
 });
@@ -187,7 +187,7 @@ it('opens at the default page size when the saved one is not offered', function 
         'state' => new TableStateData(perPage: 200),
     ]);
 
-    expect((int) livewire(ListCompanies::class)->get('tableRecordsPerPage'))->toBe(25);
+    expect((int) livewire(ListCompanies::class)->loadTable()->get('tableRecordsPerPage'))->toBe(25);
 });
 
 it('heals a state naming a column the table no longer has', function (): void {
@@ -199,7 +199,7 @@ it('heals a state naming a column the table no longer has', function (): void {
         ),
     ]);
 
-    $component = livewire(ListCompanies::class)->assertOk();
+    $component = livewire(ListCompanies::class)->loadTable()->assertOk();
     $names = collect($component->get('tableColumns'))->pluck('name');
 
     expect($names)->not->toContain('custom_fields.gone')
@@ -217,7 +217,7 @@ it('opens a table whose saved columns are missing a name or a visibility', funct
         ]),
     ]);
 
-    $columns = collect(livewire(ListCompanies::class)->assertOk()->get('tableColumns'))->keyBy('name');
+    $columns = collect(livewire(ListCompanies::class)->loadTable()->assertOk()->get('tableColumns'))->keyBy('name');
 
     expect($columns['created_at']['isToggled'])->toBeFalse()
         ->and($columns['creator.name']['isToggled'])->toBeTrue();
@@ -230,14 +230,14 @@ it('loads a filter saved for a deleted custom field', function (): void {
     ]);
     $company = Company::factory()->for($this->user->currentWorkspace)->create();
 
-    $component = livewire(ListCompanies::class)->assertOk()->assertCanSeeTableRecords([$company]);
+    $component = livewire(ListCompanies::class)->loadTable()->assertOk()->assertCanSeeTableRecords([$company]);
 
     expect($component->get('tableFilters'))->not->toHaveKeys(['custom_fields.gone', 'gone_filter'])
         ->and($component->get('tableFilters.trashed.value'))->toEqual(0);
 });
 
 it('stops writing table state to the session', function (): void {
-    $component = livewire(ListCompanies::class)->call('sortTable', 'created_at', 'desc');
+    $component = livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'desc');
     $component->call('applyTableColumnManager', createdAtHiddenAndFirst($component->get('tableColumns')));
 
     expect(session()->has($component->instance()->getTableSortSessionKey()))->toBeFalse()
@@ -253,7 +253,7 @@ it('brings back a width on a new visit', function (string $page): void {
 })->with('remembered list pages');
 
 it('saves a width in the same request that resizes it', function (): void {
-    livewire(ListCompanies::class)->call('updateResizableColumnWidth', 'created_at', '300');
+    livewire(ListCompanies::class)->loadTable()->call('updateResizableColumnWidth', 'created_at', '300');
 
     expect(TablePreference::query()->withoutGlobalScopes()->first()->state->widths)->toBe(['created_at' => 300]);
 });
@@ -264,7 +264,7 @@ it('drops a saved width for a column the table no longer has', function (): void
         'state' => new TableStateData(widths: ['gone' => 300, 'created_at' => 250]),
     ]);
 
-    expect(livewire(ListCompanies::class)->instance()->tableColumnWidths)->toBe(['created_at' => 250]);
+    expect(livewire(ListCompanies::class)->loadTable()->instance()->tableColumnWidths)->toBe(['created_at' => 250]);
 });
 
 it('saves the table without its view when the view is deleted just before the save', function (): void {

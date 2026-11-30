@@ -231,7 +231,7 @@ it('links the digest to the task list narrowed to the tasks assigned to the memb
 
     expect($query)->toHaveKey('filters')->not->toHaveKey('tableFilters');
 
-    Livewire::withQueryParams($query)->test(ManageTasks::class)
+    Livewire::withQueryParams($query)->test(ManageTasks::class)->loadTable()
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$theirs]);
 });

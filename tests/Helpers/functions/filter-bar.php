@@ -172,12 +172,12 @@ function filterBarMember(User $owner): User
 function filterBarOpen(mixed $test, string $how, string $page, CrmEntity $entity, array $filters): mixed
 {
     return match ($how) {
-        'view' => livewire($page)->call('applySavedView', SavedView::factory()->for($test->user)->for($test->workspace)->create([
+        'view' => livewire($page)->loadTable()->call('applySavedView', SavedView::factory()->for($test->user)->for($test->workspace)->create([
             'entity' => $entity,
             'state' => new TableStateData(filters: $filters),
         ])->getKey()),
-        'url' => Livewire::withQueryParams(['filters' => $filters])->test($page),
-        'set' => livewire($page)->set('tableFilters', $filters),
+        'url' => Livewire::withQueryParams(['filters' => $filters])->test($page)->loadTable(),
+        'set' => livewire($page)->loadTable()->set('tableFilters', $filters),
     };
 }
 

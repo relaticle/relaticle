@@ -58,7 +58,7 @@ it('shows meetings linked to this person only', function (): void {
     livewire(MeetingsRelationManager::class, [
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
-    ])
+    ])->loadTable()
         ->assertCanSeeTableRecords([$linked])
         ->assertCanNotSeeTableRecords([$other]);
 });
@@ -69,7 +69,7 @@ it('can render the meetings relation manager', function (): void {
     livewire(MeetingsRelationManager::class, [
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
-    ])
+    ])->loadTable()
         ->assertOk();
 });
 
@@ -79,7 +79,7 @@ it('names meetings in the empty state heading', function (): void {
     livewire(MeetingsRelationManager::class, [
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
-    ])
+    ])->loadTable()
         ->assertSee('No meetings')
         ->assertDontSee('No :model');
 });
@@ -118,7 +118,7 @@ it('shows one copy per occurrence and prefers the viewers calendar', function (s
         $person->meetings()->attach($meeting, ['link_source' => 'manual']);
     }
 
-    livewire($manager, ['ownerRecord' => $person, 'pageClass' => $page])
+    livewire($manager, ['ownerRecord' => $person, 'pageClass' => $page])->loadTable()
         ->assertCanSeeTableRecords([$ownCopy, $nextWeek])
         ->assertCanNotSeeTableRecords([$otherCopy])
         ->assertCountTableRecords(2);
@@ -135,7 +135,7 @@ it('does not merge meetings without a shared calendar identity', function (): vo
     ]);
     $person->meetings()->attach($meetings->modelKeys(), ['link_source' => 'manual']);
 
-    livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
+    livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])->loadTable()
         ->assertCanSeeTableRecords($meetings)
         ->assertCountTableRecords(2);
 });
@@ -158,7 +158,7 @@ it('does not let a hidden or unrelated copy suppress a linked visible meeting', 
         'connected_account_id' => $this->account->id,
     ]);
 
-    livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
+    livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])->loadTable()
         ->assertCanSeeTableRecords([$visible])
         ->assertCanNotSeeTableRecords([$hidden, $unrelated])
         ->assertCountTableRecords(1);
@@ -183,7 +183,7 @@ it('shows the viewers response on a teammates linked copy', function (): void {
         'response_status' => AttendeeResponseStatus::DECLINED,
     ]);
 
-    livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
+    livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])->loadTable()
         ->assertTableColumnStateSet('response_status', AttendeeResponseStatus::DECLINED, $meeting);
 });
 
@@ -209,7 +209,7 @@ it('hides meetings on a protected person', function (): void {
     livewire(MeetingsRelationManager::class, [
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
-    ])
+    ])->loadTable()
         ->assertSee(__('filament/pages/record-emails.protected.heading'))
         ->assertCanNotSeeTableRecords([$meeting]);
 });
@@ -234,7 +234,7 @@ it('shows attendee avatars and overflow in the attendees column', function (): v
     livewire(MeetingsRelationManager::class, [
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
-    ])
+    ])->loadTable()
         ->assertSee('person-silhouette', escape: false)
         ->assertSee(__('filament/pages/dashboard.meetings.more_participants', ['count' => 1]));
 });
@@ -261,7 +261,7 @@ it('shows the shared meeting detail in the relation manager view modal', functio
     livewire(MeetingsRelationManager::class, [
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
-    ])
+    ])->loadTable()
         ->mountAction(TestAction::make('view')->table($meeting))
         ->assertMountedActionModalSee('Shared Detail Meeting')
         ->assertMountedActionModalSee('Host Person')

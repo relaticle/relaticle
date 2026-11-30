@@ -30,12 +30,12 @@ beforeEach(function () {
 });
 
 it('can render the index page', function (): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertOk();
 });
 
 it('describes an empty list in one line', function (): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertSee('Companies you add or import appear here.');
 });
 
@@ -45,12 +45,12 @@ it('leaves the empty list description off a search or filter that finds nothing'
         'creation_source' => CreationSource::WEB,
     ]);
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->call('setFilterRules', [['field' => 'name', 'condition' => 'contains', 'value' => 'zzqx-no-match']])
         ->assertCountTableRecords(0)
         ->assertDontSee('Companies you add or import appear here.');
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => [CreationSource::IMPORT->value]]])
         ->assertCountTableRecords(0)
         ->assertDontSee('Companies you add or import appear here.');
@@ -80,7 +80,7 @@ it('exposes the expected table columns', function (): void {
     $columns = ['name', 'accountOwner.name', 'creator.name', 'deleted_at', 'created_at', 'updated_at'];
     $renderable = ['name', 'accountOwner.name', 'creator.name', 'created_at', 'updated_at'];
 
-    $table = livewire(ListCompanies::class);
+    $table = livewire(ListCompanies::class)->loadTable();
 
     foreach ($columns as $column) {
         $table->assertTableColumnExists($column)
@@ -101,7 +101,7 @@ it('can sort `:dataset` column', function (string $column): void {
         ? fn (Model $record) => data_get($record, $column)->value
         : $column;
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->toggleAllTableColumns()
         ->sortTable($column)
         ->assertCanSeeTableRecords($records->sortBy($sortingKey), inOrder: true)
@@ -113,7 +113,7 @@ it('narrows the list with a contains rule on its name', function (): void {
     $records = Company::factory(3)->recycle([$this->user, $this->workspace])->create();
     $value = $records->first()->name;
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->call('setFilterRules', [['field' => 'name', 'condition' => 'contains', 'value' => $value]])
         ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->name === $value))
         ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->name !== $value));
@@ -125,7 +125,7 @@ it('narrows the list by accountOwner to the records one member holds', function 
     $mine = Company::factory()->recycle([$this->user, $this->workspace])->create(['account_owner_id' => $this->user->getKey()]);
     $theirs = Company::factory()->recycle([$this->user, $this->workspace])->create(['account_owner_id' => $colleague->getKey()]);
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->call('setFilterRules', [['field' => 'accountOwner', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
         ->assertCanSeeTableRecords([$theirs])
         ->assertCanNotSeeTableRecords([$mine]);
@@ -137,7 +137,7 @@ it('narrows the list by creator to the records one member holds', function (): v
     $mine = Company::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $this->user->getKey()]);
     $theirs = Company::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
         ->assertCanSeeTableRecords([$theirs])
         ->assertCanNotSeeTableRecords([$mine]);
@@ -147,7 +147,7 @@ it('cannot display trashed records by default', function (): void {
     $records = Company::factory()->count(4)->recycle([$this->user, $this->workspace])->create();
     $trashedRecords = Company::factory()->trashed()->count(6)->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertCanSeeTableRecords($records)
         ->assertCanNotSeeTableRecords($trashedRecords)
         ->assertCountTableRecords(4);
@@ -162,7 +162,7 @@ it('can paginate records', function (): void {
         ->orderBy('created_at', 'desc')
         ->get();
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertCanSeeTableRecords($sortedRecords->take(25), inOrder: true)
         ->call('gotoPage', 2)
         ->assertCanSeeTableRecords($sortedRecords->skip(25), inOrder: true);
@@ -171,19 +171,19 @@ it('can paginate records', function (): void {
 it('offers a per page choice only once there is more than one page of records', function (): void {
     Company::factory(25)->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertDontSeeHtml('fi-pagination-records-per-page-select');
 
     Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertSeeHtml('fi-pagination-records-per-page-select');
 });
 
 it('can bulk delete records', function (): void {
     $records = Company::factory(5)->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertCanSeeTableRecords($records)
         ->selectTableRecords($records)
         // NOTE: Using direct action array instead of TestAction::make()->bulk()
@@ -196,7 +196,7 @@ it('can bulk delete records', function (): void {
 });
 
 it('can create a company', function (): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->callAction('create', data: [
             'name' => 'Acme Corp',
         ])
@@ -223,13 +223,13 @@ it('can edit a company', function (): void {
 it('offers delete for a company in the bulk bar, not on its row', function (): void {
     $record = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
         ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
 
 it('validates name is required on create', function (): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->callAction('create', data: [
             'name' => null,
         ])
@@ -237,12 +237,12 @@ it('validates name is required on create', function (): void {
 });
 
 it('has `:dataset` filter', function (string $filter): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertTableFilterExists($filter);
 })->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating a company', function (): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->callAction('create', data: [
             'name' => 'Observer Test Corp',
         ])
@@ -328,7 +328,7 @@ it('keeps the slash menu but not the document canvas on a rich-editor field adde
         'settings' => new CustomFieldSettingsData,
     ]);
 
-    $page = livewire(ListCompanies::class)
+    $page = livewire(ListCompanies::class)->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -363,7 +363,7 @@ it('renders a select option name as text on the create form when option colours 
         'sort_order' => 1,
     ]);
 
-    $page = livewire(ListCompanies::class)
+    $page = livewire(ListCompanies::class)->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -375,7 +375,7 @@ it('renders a select option name as text on the create form when option colours 
 });
 
 it('records a company created in the panel as created on the web', function (): void {
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->callAction('create', data: ['name' => 'Panel Made'])
         ->assertHasNoActionErrors();
 
@@ -398,7 +398,7 @@ it('heads every column but the record name with an icon and an escaped label', f
 
     $hasIcon = fn (Column $column): bool => str_contains((string) $column->getLabel(), '<svg');
 
-    livewire(ListCompanies::class)
+    livewire(ListCompanies::class)->loadTable()
         ->assertTableColumnExists('name', fn (Column $column): bool => ! $hasIcon($column))
         ->assertTableColumnExists('accountOwner.name', $hasIcon)
         ->assertTableColumnExists('created_at', $hasIcon)
