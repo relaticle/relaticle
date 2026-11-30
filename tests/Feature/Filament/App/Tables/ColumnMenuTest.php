@@ -615,7 +615,7 @@ it('lists a hidden column in the add attribute panel and shows it again at the e
 });
 
 it('draws no column manager trigger in the toolbar', function (): void {
-    expect(livewire(ListCompanies::class)->loadTable()->instance()->getTable()->hasColumnManager())->toBeFalse();
+    expect(livewire(ListCompanies::class)->instance()->getTable()->hasColumnManager())->toBeFalse();
 });
 
 it('shows a renamed column with its new label in view settings', function (): void {

@@ -83,9 +83,9 @@ it('keeps a width across visits', function (string $page): void {
 })->with('list pages');
 
 it('clamps a width to the allowed range', function (string $sent, int $stored): void {
-    livewire(ListCompanies::class)->loadTable()->call('updateResizableColumnWidth', 'created_at', $sent);
+    livewire(ListCompanies::class)->call('updateResizableColumnWidth', 'created_at', $sent);
 
-    expect(livewire(ListCompanies::class)->loadTable()->instance()->tableColumnWidths)
+    expect(livewire(ListCompanies::class)->instance()->tableColumnWidths)
         ->toBe(['created_at' => $stored]);
 })->with([
     'below the minimum' => ['5', ResizableColumns::MIN_WIDTH],
@@ -93,15 +93,15 @@ it('clamps a width to the allowed range', function (string $sent, int $stored): 
 ]);
 
 it('ignores a width that is not a positive number', function (string $sent): void {
-    livewire(ListCompanies::class)->loadTable()->call('updateResizableColumnWidth', 'created_at', $sent);
+    livewire(ListCompanies::class)->call('updateResizableColumnWidth', 'created_at', $sent);
 
-    expect(livewire(ListCompanies::class)->loadTable()->instance()->tableColumnWidths)->toBe([]);
+    expect(livewire(ListCompanies::class)->instance()->tableColumnWidths)->toBe([]);
 })->with(['0', '-5', 'abc']);
 
 it('ignores a width for a column the table does not have', function (): void {
-    livewire(ListCompanies::class)->loadTable()->call('updateResizableColumnWidth', 'not_a_column', '300');
+    livewire(ListCompanies::class)->call('updateResizableColumnWidth', 'not_a_column', '300');
 
-    expect(livewire(ListCompanies::class)->loadTable()->instance()->tableColumnWidths)->toBe([]);
+    expect(livewire(ListCompanies::class)->instance()->tableColumnWidths)->toBe([]);
 });
 
 it('keeps the width of a column hidden and shown again', function (): void {
@@ -117,9 +117,9 @@ it('keeps the width of a column hidden and shown again', function (): void {
 });
 
 it('keeps widths apart per page', function (): void {
-    livewire(ListCompanies::class)->loadTable()->call('updateResizableColumnWidth', 'created_at', '300');
+    livewire(ListCompanies::class)->call('updateResizableColumnWidth', 'created_at', '300');
 
-    expect(livewire(ListPeople::class)->loadTable()->instance()->tableColumnWidths)->toBe([]);
+    expect(livewire(ListPeople::class)->instance()->tableColumnWidths)->toBe([]);
 });
 
 it('renders a saved width over a width the column sets itself', function (): void {

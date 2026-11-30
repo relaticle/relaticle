@@ -58,7 +58,7 @@ function makeDraft(User $user, ConnectedAccount $account, array $overrides = [])
 }
 
 it('uses an outlined key for the requests empty state', function (): void {
-    expect(Livewire::test(AccessRequestsTable::class)->loadTable()->instance()->getTable()->getEmptyStateIcon())
+    expect(Livewire::test(AccessRequestsTable::class)->instance()->getTable()->getEmptyStateIcon())
         ->toBe('lucide-key');
 });
 
@@ -314,7 +314,7 @@ it('previews the draft body on one line under its subject', function (): void {
 it('opens a draft in the composer', function (): void {
     $draft = makeDraft($this->user, $this->account);
 
-    $openDraft = Livewire::test(DraftsTable::class)->loadTable()->instance()->getTable()->getAction('openDraft');
+    $openDraft = Livewire::test(DraftsTable::class)->instance()->getTable()->getAction('openDraft');
 
     expect($openDraft->record($draft)->getLivewireClickHandler())
         ->toStartWith("\$dispatch('composer:open'")
