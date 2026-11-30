@@ -130,7 +130,8 @@ it('drops a deleted view from the order and appends a new one at the end', funct
     resolve(DeleteSavedView::class)->execute($this->user, $gone);
     viewFor($this->user, ['name' => 'Fresh']);
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->assertDontSeeText('Gone')
         ->assertSeeHtmlInOrder(['Kept', 'All companies', 'Fresh']);
 });
@@ -167,7 +168,8 @@ it('applies the first view when it is a saved one and does not redirect', functi
 
     $this->get(OpportunityResource::getUrl('index'))->assertOk();
 
-    livewire(ListOpportunities::class)->loadTable()
+    livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertSet('activeSavedViewId', $view->getKey())
         ->assertSet('tableSort', 'created_at:desc');
 });

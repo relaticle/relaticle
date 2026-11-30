@@ -489,7 +489,8 @@ it('puts the original name back when the label is cleared', function (): void {
 });
 
 it('refuses a label longer than 60 characters', function (): void {
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('editTableColumnLabel', data: ['label' => str_repeat('a', 61)], arguments: ['column' => 'created_at'])
         ->assertHasActionErrors(['label' => 'max']);
 
@@ -509,7 +510,8 @@ it('renames the title column for the member and keeps it on a new visit', functi
 })->with('column menu pages');
 
 it('never renames a column the table does not have', function (): void {
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('editTableColumnLabel', data: ['label' => 'Renamed'], arguments: ['column' => 'custom_fields.gone']);
 
     expect(columnMenuPreferences())->toBe(0);
@@ -828,7 +830,8 @@ it('shows the validator error on the name and creates nothing for a duplicate', 
 });
 
 it('drops options and a linked entity the chosen type does not take', function (): void {
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'options' => [['name' => 'Gold']], 'lookup_type' => 'company'])
         ->assertHasNoActionErrors();
 
@@ -841,7 +844,8 @@ it('drops options and a linked entity the chosen type does not take', function (
 it('shows a repeated option on its own row', function (): void {
     $count = customFieldCount();
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->mountAction('createTableAttribute')
         ->set('mountedActions.0.data', ['name' => 'Tier', 'type' => 'select', 'options' => ['a' => ['name' => 'Gold'], 'b' => ['name' => 'gold']]])
         ->callMountedAction()
@@ -855,7 +859,8 @@ it('tells the member the attribute limit is reached on the name', function (): v
     config(['chat.max_custom_fields_per_entity' => $limit]);
     $count = customFieldCount();
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('createTableAttribute', data: ['name' => 'Tier', 'type' => 'text'])
         ->assertHasActionErrors(['name' => "The attribute limit for this list is {$limit}."]);
 
@@ -885,7 +890,8 @@ it('creates nothing when a member forges a submit of the create attribute action
     actAsMember($this);
     $count = customFieldCount();
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->set('mountedActions', [['name' => 'createTableAttribute', 'arguments' => [], 'context' => [], 'data' => ['name' => 'Lead score', 'type' => 'text']]])
         ->call('callMountedAction');
 
@@ -906,7 +912,8 @@ it('pins the create attribute button below the add panel list for an owner and h
 });
 
 it('opens the create attribute form on the type picked from the Add column menu, and leaves it changeable', function (): void {
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->mountAction('createTableAttribute', ['type' => 'select'])
         ->assertActionDataSet(['type' => 'select']);
 
@@ -921,7 +928,8 @@ it('opens the create attribute form on the type picked from the Add column menu,
 });
 
 it('falls back to text when the Add column menu sends a type that cannot be created', function (string|array $type): void {
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->mountAction('createTableAttribute', ['type' => $type])
         ->assertActionDataSet(['type' => 'text']);
 })->with(['unknown' => 'nope', 'empty' => '', 'not a string' => [['select']], 'retired' => 'file-upload']);

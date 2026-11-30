@@ -99,7 +99,8 @@ it('lists neither the live nor the deleted record when a negated name rule match
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
     $field = CrmEntity::tryFromModel($live)->titleColumn();
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setDeletedRecordsFilter', 'included')
         ->call('setFilterRules', [['field' => $field, 'condition' => 'does_not_contain', 'value' => 'Acme']])
         ->assertCanNotSeeTableRecords([$live, $deleted]);
@@ -110,7 +111,8 @@ it('applies a positive rule to the deleted view', function (string $page, string
     $other = tap(filterBarRecord($this->user, $model, 'Globex'))->delete();
     $rules = [['field' => CrmEntity::tryFromModel($live)->titleColumn(), 'condition' => 'contains', 'value' => 'Acme']];
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setFilterRules', $rules)
         ->call('setDeletedRecordsFilter', 'only')
         ->assertCanSeeTableRecords([$deleted])
@@ -126,7 +128,8 @@ it('applies a negated rule to the deleted view and to the live and deleted view'
     $deletedOther = tap(filterBarRecord($this->user, $model, 'Globex'))->delete();
     $rules = [['field' => CrmEntity::tryFromModel($live)->titleColumn(), 'condition' => 'does_not_contain', 'value' => 'Acme']];
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setFilterRules', $rules)
         ->call('setDeletedRecordsFilter', 'only')
         ->assertCanSeeTableRecords([$deletedOther])
@@ -146,7 +149,8 @@ it('keeps a deleted record that is not checked and drops one that is, when delet
     $never = filterBarRecord($this->user, Company::class, 'Never gone');
     collect([$marked, $unmarked, $never])->each->delete();
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'custom_fields.icp', 'condition' => 'is_not_checked']])
         ->call('setDeletedRecordsFilter', 'included')
         ->assertCanSeeTableRecords([$markedLive[1], $markedLive[2], $unmarked, $never])
@@ -161,7 +165,8 @@ it('keeps a deleted record whose number differs and drops one that equals it, wh
     $liveOther = filterBarRecord($this->user, Opportunity::class, 'Other live', values: ['amount' => 5000]);
     collect([$equal, $other, $blank])->each->delete();
 
-    livewire(ListOpportunities::class)->loadTable()
+    livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'custom_fields.amount', 'condition' => 'is_not', 'value' => 1000]])
         ->call('setDeletedRecordsFilter', 'included')
         ->assertCanSeeTableRecords([$other, $blank, $liveOther])
@@ -240,7 +245,8 @@ it('offers every tag once whatever its case, including one whose option is gone'
     $options = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
 
     expect(array_column($options, 'id'))->toEqualCanonicalizing(['VIP', 'old'])
-        ->and(livewire(ListCompanies::class)->loadTable()
+        ->and(livewire(ListCompanies::class)
+            ->loadTable()
             ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['old']]])
             ->assertCanSeeTableRecords([$vip])->assertCountTableRecords(1))->not->toBeNull();
 });
@@ -262,7 +268,8 @@ it('narrows the list by a tag whatever the case it was stored in', function (): 
     $lower = filterBarRecord($this->user, Company::class, 'Lower', values: ['labels' => ['vip']]);
     $other = filterBarRecord($this->user, Company::class, 'Other', values: ['labels' => ['lead']]);
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['VIP']]])
         ->assertCanSeeTableRecords([$upper, $lower])
         ->assertCanNotSeeTableRecords([$other])
@@ -275,7 +282,8 @@ it('hands the chip bar a label for every stored id, naming a deleted record', fu
     $companies = collect(['Aa', 'Bb', 'Cc'])->map(fn (string $name): Model => filterBarRecord($this->user, Company::class, $name));
     $companies->last()->delete();
 
-    $shown = livewire(ListOpportunities::class)->loadTable()
+    $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'company', 'condition' => 'is_any_of', 'value' => $companies->map->getKey()->all()],
             ['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me', (string) $this->user->getKey()]],
@@ -300,7 +308,8 @@ it('carries the mark of every stored record in the rule labels and gives a delet
     $gone->delete();
     $colleague = filterBarMember($this->user);
 
-    $shown = livewire(ListOpportunities::class)->loadTable()
+    $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'company', 'condition' => 'is_any_of', 'value' => [$logo->getKey(), $gone->getKey()]],
             ['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]],
@@ -355,7 +364,8 @@ it('names a deleted company in a rule instead of showing a blank or an id', func
     $gone = filterBarRecord($this->user, Company::class, 'Globex');
     $gone->delete();
 
-    $shown = livewire(ListOpportunities::class)->loadTable()
+    $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$gone->getKey(), $live->getKey()]]])
         ->instance()->getFilterBarData()['rules'];
 
@@ -366,7 +376,8 @@ it('names a deleted company in a rule instead of showing a blank or an id', func
 it('summarises a long list of values with a count of the rest', function (): void {
     $companies = collect(['Aa', 'Bb', 'Cc', 'Dd'])->map(fn (string $name): Model => filterBarRecord($this->user, Company::class, $name));
 
-    $shown = livewire(ListOpportunities::class)->loadTable()
+    $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => $companies->map->getKey()->all()]])
         ->instance()->getFilterBarData()['rules'];
 
@@ -390,7 +401,8 @@ it('writes a currency value with its symbol and decimals and a plain number with
         'settings' => ['currency_code' => 'EUR', 'display_type' => 'symbol', 'decimal_places' => 2],
     ]);
 
-    $shown = livewire(ListOpportunities::class)->loadTable()
+    $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'custom_fields.budget', 'condition' => 'greater_than', 'value' => 20000],
             ['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => 10000],
@@ -405,7 +417,8 @@ it('writes a currency value with its symbol and decimals and a plain number with
 it('writes the relative period of a date rule in words', function (): void {
     filterBarField($this->user, 'opportunity', 'closes', 'date');
 
-    $shown = livewire(ListOpportunities::class)->loadTable()
+    $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'custom_fields.closes', 'condition' => 'in_the_next', 'value' => ['amount' => 30, 'unit' => 'days']],
             ['field' => 'custom_fields.closes', 'condition' => 'this', 'value' => ['unit' => 'months']],
@@ -420,7 +433,8 @@ it('composes a this-period chip that reads right in each language', function (st
     app()->setLocale($locale);
     filterBarField($this->user, 'opportunity', 'closes', 'date');
 
-    $data = livewire(ListOpportunities::class)->loadTable()
+    $data = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', array_map(
             fn (string $unit): array => ['field' => 'custom_fields.closes', 'condition' => 'this', 'value' => ['unit' => $unit]],
             ['days', 'weeks', 'months', 'quarters', 'years'],
@@ -445,7 +459,8 @@ it('tells the empty list which rules hide its records and clears them from a but
     $model::factory()->recycle([$this->user, $this->workspace])->create();
     $column = $model === Task::class || $model === Note::class ? 'title' : 'name';
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->assertDontSee("No {$records} match this view")
         ->call('setFilterRules', [['field' => $column, 'condition' => 'contains', 'value' => 'zzqx-no-match']])
         ->assertSee("No {$records} match this view")
@@ -620,7 +635,8 @@ it('hands the chip bar the period units with their limits ', function (): void {
 });
 
 it('ignores a sort written straight from the browser and keeps the one a header click set', function (): void {
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->call('sortTable', 'name', 'desc')
         ->set('tableSort', 'name:asc')
         ->assertSet('tableSort', 'name:desc')
@@ -655,7 +671,8 @@ it('sorts by every sortable column at once, relations and custom fields included
 it('labels a renamed custom attribute the same in the header, the sort picker and the filter picker', function (): void {
     filterBarField($this->user, 'company', 'fit_score', CustomFieldType::NUMBER->value);
 
-    $component = livewire(ListCompanies::class)->loadTable()
+    $component = livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('editTableColumnLabel', data: ['label' => 'Ideal customer fit'], arguments: ['column' => 'custom_fields.fit_score'])
         ->assertHasNoActionErrors();
 

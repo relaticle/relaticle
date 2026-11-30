@@ -61,7 +61,8 @@ it('shows every record for a date rule that compiles to nothing', function (mixe
     $this->travelTo('2026-03-18 12:00:00');
     $records = filterBarCreatedAtRecords($this->user);
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => $condition, 'value' => $value]])
         ->assertCountTableRecords(count($records));
 })->with([
@@ -226,7 +227,8 @@ it('treats a record custom field link to a deleted record as no link in the bar'
 it('shows every record for a link rule whose ids are not usable', function (string $field, mixed $value): void {
     filterBarLinkedPeople($this->user);
 
-    livewire(ListPeople::class)->loadTable()
+    livewire(ListPeople::class)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => $field, 'condition' => 'is_any_of', 'value' => $value]])
         ->assertCountTableRecords(3);
 })->with([
@@ -446,7 +448,8 @@ it('returns nothing for a viewer the policy keeps out of the related records', f
 it('drops a phone value the shared filter would reject', function (string $value): void {
     [$page, , , $records] = filterBarScenario('phones', $this->user);
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'custom_fields.mobile', 'condition' => 'is', 'value' => $value]])
         ->assertCountTableRecords(count($records));
 })->with(['+abc', '+1 (555)', '+', '++1415', '+1415555019x', '+1234567890123456789']);
@@ -454,7 +457,8 @@ it('drops a phone value the shared filter would reject', function (string $value
 it('still narrows by a full phone number', function (): void {
     [$page, , , $records] = filterBarScenario('phones', $this->user);
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'custom_fields.mobile', 'condition' => 'is', 'value' => '+1 415 555 0100']])
         ->assertCanSeeTableRecords([$records[0]])
         ->assertCountTableRecords(1);
@@ -640,7 +644,8 @@ it('renders a page for a hostile query string or direct state', function (string
 ]);
 
 it('survives a client that sets a filter to a string', function (string $page): void {
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->set('tableFilters', ['trashed' => 'x', 'conditions' => 'y'])
         ->assertOk()
         ->assertSet('tableFilters.trashed.value', null)
@@ -648,7 +653,8 @@ it('survives a client that sets a filter to a string', function (string $page): 
 })->with('filter bar pages');
 
 it('survives a client that calls the filter setters with nothing or the wrong type', function (string $page, string $model, string $method, array $arguments, ?int $trashed): void {
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setDeletedRecordsFilter', 'included')
         ->call($method, ...$arguments)
         ->assertOk()
@@ -664,7 +670,8 @@ it('survives a client that calls the filter setters with nothing or the wrong ty
 it('clears a rule that was set when the client sends rules that are not a list', function (string $page, string $model, array $arguments): void {
     $rule = ['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => ['api']];
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setFilterRules', [$rule])
         ->assertSet('tableFilters.conditions.rules', [$rule])
         ->call('setDeletedRecordsFilter', 'included')

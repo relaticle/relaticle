@@ -79,7 +79,8 @@ it('draws no search field and is not searchable', function (string $page): void 
 it('ignores a search that arrives in the URL', function (string $page, string $model): void {
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
 
-    Livewire::withQueryParams(['search' => 'zzqx-no-match'])->test($page)->loadTable()
+    Livewire::withQueryParams(['search' => 'zzqx-no-match'])->test($page)
+        ->loadTable()
         ->assertSet('tableSearch', '')
         ->assertCanSeeTableRecords([$record]);
 })->with('filter bar pages');
@@ -94,7 +95,8 @@ it('still runs a filter whose form is never drawn', function (string $page, stri
 
     $rules = [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => [CreationSource::API->value]]];
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$web, $api])
         ->set('tableFilters.conditions.rules', $rules)
         ->assertCanSeeTableRecords([$api])
@@ -107,7 +109,8 @@ it('narrows the list from the filters key in the url', function (string $page, s
     $api = $model::factory()->recycle([$this->user, $this->workspace])->create(['creation_source' => CreationSource::API]);
 
     Livewire::withQueryParams(['filters' => ['creation_source' => ['values' => [CreationSource::API->value]]]])
-        ->test($page)->loadTable()
+        ->test($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$api])
         ->assertCanNotSeeTableRecords([$web]);
 })->with('filter bar pages');
@@ -210,7 +213,8 @@ it('compiles every condition to the records the api lists for the same tree', fu
 it('shows every record for a rule that compiles to nothing', function (string $scenario, array $rule): void {
     [$page, , , $records] = filterBarScenario($scenario, $this->user);
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [$rule])
         ->assertCanSeeTableRecords($records)
         ->assertCountTableRecords(count($records));

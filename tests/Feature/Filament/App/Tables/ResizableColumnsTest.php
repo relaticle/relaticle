@@ -105,7 +105,8 @@ it('ignores a width for a column the table does not have', function (): void {
 });
 
 it('keeps the width of a column hidden and shown again', function (): void {
-    $component = livewire(ListCompanies::class)->loadTable()
+    $component = livewire(ListCompanies::class)
+        ->loadTable()
         ->call('updateResizableColumnWidth', 'created_at', '300');
 
     $component->call('applyTableColumnManager', withColumnToggled($component, 'created_at', false));

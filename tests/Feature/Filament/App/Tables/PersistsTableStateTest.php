@@ -176,7 +176,8 @@ it('keeps the stored sorts whose columns still exist', function (): void {
         ),
     ]);
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->assertSet('tableSort', 'created_at:desc')
         ->assertSet('tableThenSorts', 'name:asc');
 });

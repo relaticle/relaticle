@@ -53,12 +53,14 @@ beforeEach(function () {
 });
 
 it('can render the index page', function (): void {
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertOk();
 });
 
 it('describes an empty list in one line', function (): void {
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertSee('Tasks you add appear here.');
 });
 
@@ -68,7 +70,8 @@ it('describes an empty list in one line', function (): void {
 it('heads every column but the task title with an icon', function (): void {
     $hasIcon = fn (Column $column): bool => str_contains((string) $column->getLabel(), '<svg');
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertTableColumnExists('title', fn (Column $column): bool => ! $hasIcon($column))
         ->assertTableColumnExists('relations', $hasIcon)
         ->assertTableColumnExists('assignees.name', $hasIcon)
@@ -78,7 +81,8 @@ it('heads every column but the task title with an icon', function (): void {
 it('heads the relations column with the link icon', function (): void {
     $linkIcon = generate_icon_html('lucide-link', size: IconSize::Small)->toHtml();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertTableColumnExists('relations', fn (Column $column): bool => str_contains((string) $column->getLabel(), $linkIcon));
 });
 
@@ -109,7 +113,8 @@ it('can sort `:dataset` column', function (string $column): void {
         ? fn (Model $record) => data_get($record, $column)->value
         : $column;
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->toggleAllTableColumns()
         ->sortTable($column)
         ->assertCanSeeTableRecords($records->sortBy($sortingKey), inOrder: true)
@@ -121,7 +126,8 @@ it('narrows the list with a contains rule on its title', function (): void {
     $records = Task::factory(3)->recycle([$this->user, $this->workspace])->create();
     $value = $records->first()->title;
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => $value]])
         ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->title === $value))
         ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->title !== $value));
@@ -133,7 +139,8 @@ it('narrows the list by creator to the records one member holds', function (): v
     $mine = Task::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $this->user->getKey()]);
     $theirs = Task::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
         ->assertCanSeeTableRecords([$theirs])
         ->assertCanNotSeeTableRecords([$mine]);
@@ -144,7 +151,8 @@ it('narrows the list to the tasks assigned to a member', function (): void {
     $other = Task::factory()->recycle([$this->user, $this->workspace])->create();
     $assigned->assignees()->attach($this->user);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'assignees', 'condition' => 'is_any_of', 'value' => [$this->user->getKey()]]])
         ->assertCanSeeTableRecords([$assigned])
         ->assertCanNotSeeTableRecords([$other]);
@@ -154,7 +162,8 @@ it('cannot display trashed records by default', function (): void {
     $records = Task::factory()->count(4)->recycle([$this->user, $this->workspace])->create();
     $trashedRecords = Task::factory()->trashed()->count(6)->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->assertCanNotSeeTableRecords($trashedRecords)
         ->assertCountTableRecords(4);
@@ -163,7 +172,8 @@ it('cannot display trashed records by default', function (): void {
 it('can paginate records', function (): void {
     $records = Task::factory(20)->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records->take(10), inOrder: true)
         ->call('gotoPage', 2)
         ->assertCanSeeTableRecords($records->skip(10)->take(10), inOrder: true);
@@ -172,7 +182,8 @@ it('can paginate records', function (): void {
 it('can bulk delete records', function (): void {
     $records = Task::factory(5)->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->selectTableRecords($records)
         // NOTE: Using direct action array instead of TestAction::make()->bulk()
@@ -185,7 +196,8 @@ it('can bulk delete records', function (): void {
 });
 
 it('can create a task', function (): void {
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'New Task',
         ])
@@ -204,7 +216,8 @@ it('can create a task', function (): void {
 it('rejects a create payload naming an assignee outside the workspace', function (): void {
     $outsider = User::factory()->withWorkspace()->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Outsider Task',
             'assignees' => [$outsider->id],
@@ -219,7 +232,8 @@ it('notifies a newly assigned member with a deep-link that opens the task edit m
     $assignee = User::factory()->create();
     $this->workspace->users()->attach($assignee, ['role' => 'admin']);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Assigned Task',
             'assignees' => [$assignee->id],
@@ -262,7 +276,8 @@ it('notifies only the assignees submitted through the create action', function (
         ]);
     });
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Filament notification race',
             'assignees' => [$intendedAssignee->id],
@@ -278,7 +293,8 @@ it('links companies, people and opportunities to a task from the relations picke
     $person = People::factory()->recycle([$this->user, $this->workspace])->create();
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Send the renewal quote',
             'relations' => ["company:{$company->id}", "people:{$person->id}", "opportunity:{$opportunity->id}"],
@@ -295,7 +311,8 @@ it('links companies, people and opportunities to a task from the relations picke
 it('can edit a task', function (): void {
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: [
             'title' => 'Updated Task',
         ])
@@ -312,7 +329,8 @@ it('opens a task read-only for a member who can view but not edit it', function 
 
     $this->actingAs($viewer);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertActionHidden(TestAction::make('edit')->table($record))
         ->mountAction(TestAction::make('view')->table($record))
         ->assertActionMounted(TestAction::make('view')->table($record))
@@ -322,7 +340,8 @@ it('opens a task read-only for a member who can view but not edit it', function 
 it('keeps the open task in the address bar as ?task= and drops it on close', function (): void {
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertSet('openTaskId', null)
         ->mountAction(TestAction::make('edit')->table($record))
         ->assertSet('openTaskId', $record->getKey())
@@ -347,7 +366,8 @@ it('ignores a ?task= link to a task in another workspace', function (): void {
     $foreign = Task::factory()->create();
 
     Livewire::withQueryParams(['task' => $foreign->getKey()])
-        ->test(ManageTasks::class)->loadTable()
+        ->test(ManageTasks::class)
+        ->loadTable()
         ->assertSet('openTaskId', null);
 });
 
@@ -360,7 +380,8 @@ it('opens the read-only view when a viewer follows a link to edit a task', funct
     $this->actingAs($viewer);
 
     Livewire::withQueryParams(['tableAction' => 'edit', 'tableActionRecord' => $record->getKey()])
-        ->test(ManageTasks::class)->loadTable()
+        ->test(ManageTasks::class)
+        ->loadTable()
         ->call('mountDefaultActions')
         ->assertSet('mountedActions.0.name', 'view')
         ->assertSet('mountedActions.0.context.recordKey', $record->getKey());
@@ -369,7 +390,8 @@ it('opens the read-only view when a viewer follows a link to edit a task', funct
 it('keeps a member who can edit on the edit action', function (): void {
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertActionHidden(TestAction::make('view')->table($record))
         ->assertActionVisible(TestAction::make('edit')->table($record));
 });
@@ -382,7 +404,8 @@ it('notifies only the member newly assigned through the edit action', function (
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
     $record->assignees()->attach($kept);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: [
             'assignees' => [$kept->id, $added->id],
         ])
@@ -400,13 +423,15 @@ it('removes one assignee, then clears every assignee, through the edit action', 
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
     $record->assignees()->attach([$kept->id, $removed->id]);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: ['assignees' => [$kept->id]])
         ->assertHasNoActionErrors();
 
     expect($record->refresh()->assignees->modelKeys())->toBe([$kept->id]);
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: ['assignees' => []])
         ->assertHasNoActionErrors();
 
@@ -417,7 +442,8 @@ it('rejects an edit payload naming an assignee outside the workspace', function 
     $outsider = User::factory()->withWorkspace()->create();
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: ['assignees' => [$outsider->id]])
         ->assertHasActionErrors(['assignees.0']);
 
@@ -429,7 +455,8 @@ it('leaves a user from another workspace out of the assignee picker when the pay
     $outsider = User::factory()->withWorkspace()->create(['name' => 'Otto Outsider']);
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->mountAction(TestAction::make('edit')->table($record))
         ->set('mountedActions.0.data.assignees', [$outsider->getKey()])
         ->assertMountedActionModalDontSee('Otto Outsider');
@@ -438,13 +465,15 @@ it('leaves a user from another workspace out of the assignee picker when the pay
 it('offers delete for a task in the bulk bar, not on its row', function (): void {
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
         ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
 
 it('validates title is required on create', function (): void {
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => null,
         ])
@@ -452,12 +481,14 @@ it('validates title is required on create', function (): void {
 });
 
 it('has `:dataset` filter', function (string $filter): void {
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertTableFilterExists($filter);
 })->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating a task', function (): void {
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Observer Test Task',
         ])
@@ -510,7 +541,8 @@ it('stores a datetime typed in the user timezone as utc', function (): void {
 
     expect($dueField)->not->toBeNull();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('create'), [
             'title' => 'typed in Tokyo',
             'custom_fields' => ['due_date' => '2026-08-19 08:30:00'],
@@ -538,14 +570,16 @@ it('renders a custom-field datetime in the user timezone in the table', function
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('create'), [
             'title' => 'round trips through Tokyo',
             'custom_fields' => ['due_date' => '2026-08-19 08:30:00'],
         ])
         ->assertHasNoActionErrors();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertOk()
         ->assertSee('Aug 19, 2026 08:30')
         ->assertDontSee('Aug 18, 2026 23:30');
@@ -560,7 +594,8 @@ it('renders a custom-field datetime in the same format as the table default', fu
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('create'), [
             'title' => 'formatted like its neighbours',
             'custom_fields' => ['due_date' => '2026-08-19 08:30:00'],
@@ -569,13 +604,15 @@ it('renders a custom-field datetime in the same format as the table default', fu
 
     $format = Table::make(new ManageTasks)->getDefaultDateTimeDisplayFormat();
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->assertOk()
         ->assertSee(Date::parse('2026-08-19 08:30:00', 'Asia/Tokyo')->translatedFormat($format));
 });
 
 it('shows a due date in the task form the way tables and record pages write it', function (): void {
-    $page = livewire(ManageTasks::class)->loadTable()
+    $page = livewire(ManageTasks::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -586,7 +623,8 @@ it('shows a due date in the task form the way tables and record pages write it',
 });
 
 it('gives the task description the borderless document canvas', function (): void {
-    $page = livewire(ManageTasks::class)->loadTable()
+    $page = livewire(ManageTasks::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -614,7 +652,8 @@ it('keeps a checklist and its ticks when a task is saved from the edit form', fu
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
     $record->saveCustomFieldValue(taskResourceDescriptionField(), taskResourceChecklistHtml());
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: ['title' => 'Renamed'])
         ->assertHasNoActionErrors();
 
@@ -634,7 +673,8 @@ it('shows a viewer the checklist with its ticks', function (): void {
 
     $this->actingAs($viewer);
 
-    $page = livewire(ManageTasks::class)->loadTable()
+    $page = livewire(ManageTasks::class)
+        ->loadTable()
         ->mountAction(TestAction::make('view')->table($record))
         ->instance();
 
@@ -645,7 +685,8 @@ it('shows a viewer the checklist with its ticks', function (): void {
 });
 
 it('offers the checklist in the task description slash menu', function (): void {
-    $page = livewire(ManageTasks::class)->loadTable()
+    $page = livewire(ManageTasks::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -672,7 +713,8 @@ it('keeps the checklist and the document canvas out of a custom rich-text field 
         'system_defined' => false,
     ]);
 
-    $page = livewire(ManageTasks::class)->loadTable()
+    $page = livewire(ManageTasks::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -692,7 +734,8 @@ it('groups tasks by a select custom field and titles each group with its option 
     $task = Task::factory()->for($this->workspace, 'workspace')->create();
     $task->saveCustomFieldValue($field, $option->getKey());
 
-    livewire(ManageTasks::class)->loadTable()
+    livewire(ManageTasks::class)
+        ->loadTable()
         ->set('tableGrouping', "{$code}_group")
         ->assertOk()
         ->assertSee($option->name);

@@ -32,7 +32,8 @@ beforeEach(function (): void {
 test('the owner appears in the members list even though they have no pivot row', function (): void {
     expect($this->workspace->users()->count())->toBe(0);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertSee($this->owner->email)
         ->assertSee(__('workspaces.roles.owner.label'));
 });
@@ -44,24 +45,28 @@ test('a pending invitation shares the roster with the joined members', function 
         'expires_at' => now()->addDays(5),
     ]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertSee('pending@example.test')
         ->assertSee(__('workspaces.table.invite_pending'))
         ->assertSee($this->owner->email);
 });
 
 test('the owner row offers no leave action', function (): void {
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionHidden('leaveWorkspace', $this->owner->id);
 });
 
 test('the owner row offers no remove action', function (): void {
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionHidden('removeWorkspaceMember', $this->owner->id);
 });
 
 test('the owner row offers no role change action', function (): void {
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionHidden('updateWorkspaceRole', $this->owner->id);
 });
 
@@ -69,7 +74,8 @@ test('a member can be removed', function (): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->callAction(TestAction::make('removeWorkspaceMember')->table($member->id));
 
     expect($member->fresh()->belongsToWorkspace($this->workspace))->toBeFalse();
@@ -84,7 +90,8 @@ test('an admin cannot promote another member to admin', function (): void {
 
     $this->actingAs($admin);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->callAction(TestAction::make('updateWorkspaceRole')->table($member->id), ['role' => WorkspaceRole::Admin->value])
         ->assertHasActionErrors(['role']);
 
@@ -100,7 +107,8 @@ test('an admin cannot demote a peer admin', function (): void {
 
     $this->actingAs($adminA);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionHidden('updateWorkspaceRole', $adminB->id);
 
     expect($adminB->fresh()->membershipRole($this->workspace))->toBe(WorkspaceRole::Admin->value);
@@ -110,7 +118,8 @@ test('the owner can change a member role', function (): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->callAction(TestAction::make('updateWorkspaceRole')->table($member->id), ['role' => WorkspaceRole::Viewer->value])
         ->assertHasNoActionErrors();
 
@@ -161,7 +170,8 @@ test('the members list skips a membership row whose user no longer exists', func
     $deletedEmail = $deletedUser->email;
     $deletedUser->delete();
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertSee($member->email)
         ->assertDontSee($deletedEmail);
 });
@@ -225,7 +235,8 @@ test('the members list is searchable by name and by email', function (): void {
     $needle = User::factory()->create(['name' => 'Zoltan Searchme', 'email' => 'searchme@example.test']);
     $this->workspace->users()->attach($needle, ['role' => WorkspaceRole::Member->value]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertCanSeeTableRecords([$needle, $this->owner])
         ->searchTable('Zoltan')
         ->assertCanSeeTableRecords([$needle])
@@ -242,14 +253,16 @@ test('a search term containing SQL wildcards is matched literally', function ():
     $this->workspace->users()->attach($literal, ['role' => WorkspaceRole::Member->value]);
     $this->workspace->users()->attach($decoy, ['role' => WorkspaceRole::Member->value]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->searchTable('Ann_Lee')
         ->assertCanSeeTableRecords([$literal])
         ->assertCanNotSeeTableRecords([$decoy]);
 });
 
 test('a search that matches nobody explains itself instead of showing a blank table', function (): void {
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->searchTable('nobody-by-that-name')
         ->assertSee(__('workspaces.table.no_results.heading'))
         ->assertDontSee($this->owner->email);
@@ -262,7 +275,8 @@ test('the members list paginates rather than rendering every member at once', fu
         $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
     }
 
-    $page = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    $page = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->instance()
         ->getTableRecords();
 
@@ -278,7 +292,8 @@ test('an admin sees no remove action on another admins row', function (): void {
 
     $this->actingAs($admin);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionHidden('removeWorkspaceMember', $peer->id);
 });
 
@@ -290,7 +305,8 @@ test('an admin still manages a non admin member', function (): void {
 
     $this->actingAs($admin);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionVisible('updateWorkspaceRole', $member->id)
         ->assertTableActionVisible('removeWorkspaceMember', $member->id);
 });
@@ -299,7 +315,8 @@ test('the owner still manages an admin', function (): void {
     $admin = User::factory()->create();
     $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->assertTableActionVisible('updateWorkspaceRole', $admin->id)
         ->assertTableActionVisible('removeWorkspaceMember', $admin->id);
 });
@@ -308,7 +325,8 @@ test('shows a hint for every role option in the change role modal', function ():
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->mountAction(TestAction::make('updateWorkspaceRole')->table($member->id))
         ->assertSchemaComponentExists('role', checkComponentUsing: function (Radio $component): bool {
             $descriptions = $component->getDescriptions();
@@ -323,7 +341,8 @@ test('the change role modal offers a way to compare roles rendered from the capa
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    $component = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    $component = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->mountAction([
             TestAction::make('updateWorkspaceRole')->table($member->id),
             TestAction::make('compareRoles')->schemaComponent('role'),
@@ -341,7 +360,8 @@ test('the compare roles modal lists the manage billing row only while billing is
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    $component = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    $component = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->mountAction([
             TestAction::make('updateWorkspaceRole')->table($member->id),
             TestAction::make('compareRoles')->schemaComponent('role'),
@@ -357,7 +377,8 @@ test('the compare roles modal links the roles guide on the documentation public 
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    $component = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    $component = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->mountAction([
             TestAction::make('updateWorkspaceRole')->table($member->id),
             TestAction::make('compareRoles')->schemaComponent('role'),
@@ -375,7 +396,8 @@ test('removing a member warns that their mailboxes disconnect when email is on',
 
     $warning = __('workspaces.modals.remove_workspace_member.mailbox_notice', ['name' => 'Dana Whitfield']);
 
-    $modal = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    $modal = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->mountAction(TestAction::make('removeWorkspaceMember')->table($member->id));
 
     $emailIsOn
@@ -392,7 +414,8 @@ test('leaving a workspace warns that your mailboxes disconnect when email is on'
 
     $warning = __('workspaces.modals.leave_workspace.mailbox_notice');
 
-    $modal = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])->loadTable()
+    $modal = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->loadTable()
         ->mountAction(TestAction::make('leaveWorkspace')->table($member->id));
 
     $emailIsOn

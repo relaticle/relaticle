@@ -164,7 +164,8 @@ it('stores only the valid rules a client sends and clears every chip on request'
     $good = ['field' => 'name', 'condition' => 'contains', 'value' => 'glo'];
     filterBarScenario('companies', $this->user);
 
-    $component = livewire(ListCompanies::class)->loadTable()
+    $component = livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'nope', 'condition' => 'is_empty'], $good])
         ->set('tableFilters.trashed.value', 0);
 
@@ -324,12 +325,14 @@ it('resolves the records of a field with one query however many rules name them'
 it('leaves the empty list description off a list that a rule or the deleted records view empties', function (string $page, string $description): void {
     livewire($page)->loadTable()->assertSee(__($description));
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => ['import']]])
         ->assertCountTableRecords(0)
         ->assertDontSee(__($description));
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->set('tableFilters.trashed.value', 0)
         ->assertCountTableRecords(0)
         ->assertDontSee(__($description));
@@ -418,7 +421,8 @@ it('keeps a text value that filament would read as a boolean or null', function 
 it('lists live records by default, both with deleted included, and deleted alone with only', function (string $page, string $model): void {
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$live])
         ->assertCanNotSeeTableRecords([$deleted])
         ->call('setDeletedRecordsFilter', 'included')
@@ -437,7 +441,8 @@ it('lists live records by default, both with deleted included, and deleted alone
 it('treats any other deleted mode as the default', function (string $page, string $model, mixed $mode): void {
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setDeletedRecordsFilter', 'included')
         ->call('setDeletedRecordsFilter', $mode)
         ->assertSet('tableFilters.trashed.value', null)
@@ -448,7 +453,8 @@ it('treats any other deleted mode as the default', function (string $page, strin
 it('keeps the rules when the deleted mode changes and the deleted mode when the rules change', function (): void {
     $rules = [['field' => 'name', 'condition' => 'contains', 'value' => 'acme']];
 
-    livewire(ListCompanies::class)->loadTable()
+    livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', $rules)
         ->call('setDeletedRecordsFilter', 'only')
         ->assertSet('tableFilters.conditions.rules', $rules)
@@ -459,7 +465,8 @@ it('keeps the rules when the deleted mode changes and the deleted mode when the 
 it('returns to the default when the filter bar is cleared', function (string $page, string $model, ?string $mode): void {
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
 
-    livewire($page)->loadTable()
+    livewire($page)
+        ->loadTable()
         ->call('setFilterRules', [['field' => CrmEntity::tryFromModel($live)->titleColumn(), 'condition' => 'contains', 'value' => 'acme']])
         ->call('setDeletedRecordsFilter', $mode)
         ->call('clearFilterBar')
