@@ -364,7 +364,7 @@ it('never applies a board view to the list, also when it is first in the order',
         ->and(preferenceRow()->updated_at)->toEqual($before->updated_at)
         ->and(preferenceRow()->active_view_id)->toBeNull()
         ->and(preferenceRow()->state->hash())->toBe($before->state->hash());
-    Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->loadTable()->assertCanSeeTableRecords([$opportunity]);
+    openList(ListOpportunities::class)->assertCanSeeTableRecords([$opportunity]);
 });
 
 it('sends a bare list visit to a board view that is first in the order', function (): void {
@@ -378,7 +378,7 @@ it('sends a board view id on the list to the board', function (): void {
     $board = OpportunityResource::getUrl('board', ['view' => $view->getKey()]);
 
     Livewire::withQueryParams(['view' => $view->getKey()])->test(ListOpportunities::class)->assertRedirect($board);
-    Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->loadTable()->call('applySavedView', $view->getKey())->assertRedirect($board);
+    openList(ListOpportunities::class)->call('applySavedView', $view->getKey())->assertRedirect($board);
 });
 
 it('lists a board view with the board icon and a link to the board', function (): void {
@@ -386,7 +386,7 @@ it('lists a board view with the board icon and a link to the board', function ()
     $table = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open deals']);
     $board = OpportunityResource::getUrl('board', ['view' => $view->getKey()]);
 
-    $html = Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->loadTable()->html();
+    $html = openList(ListOpportunities::class)->html();
     $row = fn (SavedView $v): string => preg_match('/data-view-key="'.$v->getKey().'".*?(?=data-view-key=|$)/s', $html, $m) === 1 ? $m[0] : '';
 
     expect($row($view))->toContain('href="'.$board.'"')
@@ -872,11 +872,6 @@ it('refuses the same name for a board view and a list view of one member', funct
     expect(SavedView::query()->withoutGlobalScopes()->count())->toBe(1);
 });
 
-function openOpportunitiesList(): Testable
-{
-    return Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->loadTable();
-}
-
 function mountedFieldNames(Testable $component): array
 {
     $instance = $component->instance();
@@ -886,7 +881,7 @@ function mountedFieldNames(Testable $component): array
 
 function openPage(string $page): Testable
 {
-    return $page === ListOpportunities::class ? openOpportunitiesList() : openPlainBoard();
+    return $page === ListOpportunities::class ? openList(ListOpportunities::class) : openPlainBoard();
 }
 
 it('offers the view type first and preselects the page\'s own', function (string $page, SavedViewType $expected): void {
@@ -907,7 +902,7 @@ it('offers no view type where the resource has no board', function (): void {
 });
 
 it('puts the view type above the name in the modal', function (): void {
-    $component = openOpportunitiesList()->mountAction('saveSavedViewAs');
+    $component = openList(ListOpportunities::class)->mountAction('saveSavedViewAs');
     $html = $component->instance()->getSchema($component->instance()->getMountedActionSchemaName())->toHtml();
 
     expect(mountedFieldNames($component))->toBe(['type', 'name'])
@@ -915,7 +910,7 @@ it('puts the view type above the name in the modal', function (): void {
 });
 
 it('creates a board view from the list and sends the member to it', function (): void {
-    $component = openOpportunitiesList()->call('setFilterRules', [boardNameRule('Keep')]);
+    $component = openList(ListOpportunities::class)->call('setFilterRules', [boardNameRule('Keep')]);
 
     $component->callAction('saveSavedViewAs', ['type' => SavedViewType::Board->value, 'name' => 'Open pipeline'])->assertHasNoActionErrors();
 
@@ -1000,7 +995,7 @@ it('refuses a type the form does not offer', function (string $page, string $typ
 
 it('keeps the type out of the rename modal', function (): void {
     $view = viewFor($this->user, ['entity' => CrmEntity::Opportunity]);
-    $component = openOpportunitiesList()->mountAction('renameSavedView', ['view' => $view->getKey()]);
+    $component = openList(ListOpportunities::class)->mountAction('renameSavedView', ['view' => $view->getKey()]);
 
     expect(mountedFieldNames($component))->toBe(['name']);
 });
@@ -1131,7 +1126,7 @@ it('opens a list view created from a board with the default columns and writes n
         ->callAction('saveSavedViewAs', ['type' => SavedViewType::Table->value, 'name' => 'From board'])
         ->assertHasNoActionErrors();
     $view = SavedView::query()->withoutGlobalScopes()->sole();
-    $plain = openOpportunitiesList();
+    $plain = openList(ListOpportunities::class);
 
     $component = null;
     $writes = 0;
