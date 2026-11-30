@@ -35,6 +35,17 @@ it('can render the index page', function (): void {
         ->assertOk();
 });
 
+it('draws the company list first and loads its rows in a second request', function (): void {
+    Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Northwind Traders']);
+
+    livewire(ListCompanies::class)
+        ->assertSeeHtml('fi-ta-table-loading-ctn')
+        ->assertDontSee('Northwind Traders')
+        ->loadTable()
+        ->assertDontSeeHtml('fi-ta-table-loading-ctn')
+        ->assertSee('Northwind Traders');
+});
+
 it('describes an empty list in one line', function (): void {
     livewire(ListCompanies::class)
         ->loadTable()
