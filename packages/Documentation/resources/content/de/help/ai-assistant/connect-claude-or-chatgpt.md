@@ -31,10 +31,10 @@ Zustimmungsbildschirm.
    meiner Pipeline?“ Beginnen Sie die Nachricht in ChatGPT mit
    **@Relaticle**.
 
-Der Konnektor handelt als **Sie**, innerhalb **dieses einen Arbeitsbereichs**:
-Er kann tun, was Sie dort tun können, und sonst nichts. Um einen Assistenten
-auf einen anderen Arbeitsbereich zu richten, widerrufen Sie den Konnektor und
-verbinden ihn neu.
+Der Konnektor handelt in **Ihrem Namen**, innerhalb **dieses einen
+Arbeitsbereichs**: Er kann tun, was Sie dort tun können, und sonst nichts. Um
+einen Assistenten auf einen anderen Arbeitsbereich zu richten, widerrufen Sie
+den Konnektor und verbinden ihn neu.
 
 ## Was Ihr Assistent tun kann
 
