@@ -19,7 +19,7 @@
             @php
                 $from = $message->fromParticipant();
                 $snippet = $authUser->can('viewBody', $message) ? trim($decode($message->snippet)) : '';
-                $sentAt = $message->sentAtForViewer();
+                $sentAt = $message->sent_at;
             @endphp
 
             <button
@@ -33,8 +33,8 @@
                 </span>
                 <span class="min-w-0 flex-1 truncate text-gray-500 dark:text-gray-400">{{ $snippet }}</span>
                 @if ($sentAt !== null)
-                    <time datetime="{{ $sentAt->toIso8601String() }}" class="shrink-0 whitespace-nowrap text-xs tabular-nums text-gray-400 dark:text-gray-500">
-                        {{ $sentAt->format('M j, g:i A') }}
+                    <time datetime="{{ $sentAt->toIso8601String() }}" class="shrink-0 whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                        {{ \Relaticle\EmailIntegration\Support\EmailTimestamp::full($sentAt) }}
                     </time>
                 @endif
             </button>

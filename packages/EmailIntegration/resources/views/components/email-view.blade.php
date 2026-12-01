@@ -168,8 +168,7 @@
                 }, 1200)
             },
         }"
-        {{-- A draft that comes back with its email was not opened by a click here, so
-             the composer says when it has docked and the reader scrolls to it. --}}
+        {{-- The composer says when it has docked: a reply opens from several places, and a draft can come back on its own. --}}
         x-on:composer:opened-inline.window="scrollToDraft()"
         class="relative z-10 shrink-0 border-b border-gray-100 dark:border-gray-800 px-4 py-3 sm:px-6"
     >
@@ -265,14 +264,8 @@
                         'reply_all' => ['lucide-reply-all', __('filament/pages/email-inbox.reply_forward.modal_headings.reply_all')],
                         'forward'   => ['lucide-forward', __('filament/pages/email-inbox.reply_forward.modal_headings.forward')],
                     ] as $replyMode => [$icon, $label])
-                        {{-- The scroll is driven from here, not from the composer's own
-                             x-init: the composer is a nested Livewire component, and
-                             Alpine does not re-run x-init when Livewire morphs it open. --}}
                         <button
-                            x-on:click="
-                                $dispatch('composer:reply', { emailId: '{{ $record->id }}', mode: '{{ $replyMode }}' });
-                                scrollToDraft()
-                            "
+                            x-on:click="$dispatch('composer:reply', { emailId: '{{ $record->id }}', mode: '{{ $replyMode }}' })"
                             type="button"
                             aria-label="{{ $label }}"
                             @if ($shortcuts)
@@ -290,7 +283,7 @@
 
                 @if ($record->sent_at)
                     <time class="ml-2 hidden whitespace-nowrap text-xs text-gray-400 dark:text-gray-500 sm:block">
-                        {{ $record->sentAtForViewer()?->isoFormat('ll · LT') }}
+                        {{ \Relaticle\EmailIntegration\Support\EmailTimestamp::full($record->sent_at) }}
                     </time>
                 @endif
             </div>

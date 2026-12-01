@@ -13,7 +13,6 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Database\Factories\EmailFactory;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -512,11 +511,6 @@ final class Email extends Model
     public function downloadAttachments(): EloquentCollection
     {
         return $this->attachments->where('is_inline', false);
-    }
-
-    public function sentAtForViewer(): ?CarbonInterface
-    {
-        return $this->sent_at?->setTimezone(FilamentTimezone::get());
     }
 
     public function sanitizedBodyHtml(): ?string
