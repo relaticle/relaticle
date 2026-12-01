@@ -365,6 +365,8 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $this->isOpen = true;
         $this->isMinimized = false;
+
+        $this->dispatch('composer:opened-inline');
     }
 
     /**
@@ -423,8 +425,6 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $this->isOpen = true;
         $this->isMinimized = false;
 
-        // Nothing was clicked here. The draft came back on its own, so the reader
-        // has to be told to scroll down to it, the way the reply buttons do.
         $this->dispatch('composer:opened-inline');
     }
 

@@ -22,7 +22,9 @@
 }
 
 .ei-command-panel {
-    @apply fixed m-0 max-h-64 w-64 max-w-full overflow-y-auto p-2;
+    @apply fixed m-0 max-h-menu-max w-64 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-menu p-1 text-sm text-gray-950 dark:text-white;
+
+    & .fi-slash-menu-item { @apply min-h-menu-row rounded-menu-item; }
 
     &:popover-open { display: block; }
     &:not(:popover-open) { display: none; }

@@ -8,8 +8,13 @@ const settingsFor = (element) => {
 }
 
 const positionPanel = (panel, rectangle) => {
+    const below = innerHeight - rectangle.bottom - 24
+    const above = rectangle.top - 24
+    const flip = below < Math.min(panel.scrollHeight, 160) && above > below
+
+    panel.style.maxHeight = `min(var(--spacing-menu-max), ${Math.max(96, flip ? above : below)}px)`
     panel.style.left = `${Math.max(8, Math.min(rectangle.left, innerWidth - panel.offsetWidth - 8))}px`
-    panel.style.top = `${Math.max(8, Math.min(rectangle.bottom + 8, innerHeight - panel.offsetHeight - 8))}px`
+    panel.style.top = `${flip ? Math.max(8, rectangle.top - 8 - panel.offsetHeight) : rectangle.bottom + 8}px`
 }
 
 const makePanel = (role) => {

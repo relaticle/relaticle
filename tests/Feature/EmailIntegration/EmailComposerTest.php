@@ -2222,6 +2222,31 @@ it('sends a resumed reply draft at the sharing level of the mailbox it was saved
         ->and($queued->privacy_tier_customized)->toBeFalse();
 });
 
+it('tells the reader to scroll to a reply it docks, and stays quiet when nothing docks', function (): void {
+    $inbound = Email::factory()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'status' => EmailStatus::SYNCED,
+        'privacy_tier' => EmailPrivacyTier::FULL,
+    ]);
+    EmailParticipant::factory()->create([
+        'email_id' => $inbound->id,
+        'email_address' => 'sender@contact.com',
+        'role' => EmailParticipantRole::FROM,
+    ]);
+
+    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
+        ->call('openReply', (string) $inbound->getKey(), 'reply')
+        ->assertSet('isOpen', true)
+        ->assertDispatched('composer:opened-inline');
+
+    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
+        ->call('openReply', (string) Str::ulid(), 'reply')
+        ->assertSet('isOpen', false)
+        ->assertNotDispatched('composer:opened-inline');
+});
+
 it('fills subject and body from a template and keeps the signature below it', function (): void {
     $signature = EmailSignature::factory()->create([
         'connected_account_id' => $this->account->id,

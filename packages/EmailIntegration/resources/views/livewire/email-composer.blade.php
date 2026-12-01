@@ -151,16 +151,16 @@
 
                         editor?.focus()
 
-                        return Boolean(editor)
+                        return Boolean(editor?.contains(document.activeElement))
                     }
 
                     if (! body || focusEditor()) {
                         return
                     }
 
-                    const observer = new MutationObserver(() => focusEditor() && observer.disconnect())
+                    const observer = new MutationObserver(() => (document.activeElement !== document.body || focusEditor()) && observer.disconnect())
 
-                    observer.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable'] })
+                    observer.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable', 'inert'] })
                 },
                 async closeOnEscape(event) {
                     if (event.defaultPrevented || document.querySelector('.fi-modal-open, .fi-dropdown-panel[style*=\'display: block\']')) {
@@ -376,106 +376,105 @@
 
                     {{-- Bottom bar --}}
                     <div @class([
-                        'flex shrink-0 flex-col gap-2 border-t border-gray-200 px-3 dark:border-white/10 sm:px-5',
+                        '@container flex min-h-14 shrink-0 flex-col justify-center gap-2 border-t border-gray-200 px-3 py-2.5 dark:border-white/10 sm:px-5',
                         'sticky bottom-0 z-10 bg-white dark:bg-gray-900' => ! $isFloating,
-                        'py-3' => $showMassSendToggle && $isMassSend,
-                        'h-14 justify-center max-sm:h-auto max-sm:py-3' => ! ($showMassSendToggle && $isMassSend),
                     ])>
                         @if ($showMassSendToggle && $isMassSend)
                             <x-email-integration::composer-mass-send-outbox-hint />
                         @endif
 
-                        {{-- A phone has no room for one row, so Send takes a full-width row of its own under the tools. --}}
-                        <div class="flex items-center justify-between gap-3 max-sm:flex-wrap max-sm:gap-y-3">
-                        <div class="flex items-center gap-1">
-                            <x-email-integration::composer-icon-button icon="lucide-paperclip" :label="__('filament/emails/composer.actions.attach')" x-on:click="$refs.attachments.click()" />
-                            <input type="file" x-ref="attachments" wire:model="attachments" multiple accept="{{ \App\Support\Media\UploadAllowlist::emailAccept() }}" class="hidden" />
-                            <x-email-integration::composer-icon-button icon="lucide-eye" :label="__('filament/emails/composer.variables.preview')" wire:click="$toggle('showVariablePreview')" />
+                        {{-- Translated option labels run long, so a narrow composer moves them to a row under the tools. --}}
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <div class="flex items-center gap-1">
+                                <x-email-integration::composer-icon-button icon="lucide-paperclip" :label="__('filament/emails/composer.actions.attach')" x-on:click="$refs.attachments.click()" />
+                                <input type="file" x-ref="attachments" wire:model="attachments" multiple accept="{{ \App\Support\Media\UploadAllowlist::emailAccept() }}" class="hidden" />
+                                <x-email-integration::composer-icon-button icon="lucide-eye" :label="__('filament/emails/composer.variables.preview')" wire:click="$toggle('showVariablePreview')" />
 
-                            <x-email-integration::composer-picker-menu
-                                icon="lucide-square-pen"
-                                :label="__('filament/emails/composer.actions.signature')"
-                                :options="$this->signatureOptions"
-                                :selected="$signatureId"
-                                :none-label="__('filament/emails/composer.fields.signature_none')"
-                                :click="fn (?string $id): string => $id === null ? '$set(\'signatureId\', null)' : '$set(\'signatureId\', \''.$id.'\')'"
-                                :create-label="__('filament/emails/composer.actions.create_signature')"
-                                create-click="mountAction('createSignature')"
-                            />
+                                <x-email-integration::composer-picker-menu
+                                    icon="lucide-square-pen"
+                                    :label="__('filament/emails/composer.actions.signature')"
+                                    :options="$this->signatureOptions"
+                                    :selected="$signatureId"
+                                    :none-label="__('filament/emails/composer.fields.signature_none')"
+                                    :click="fn (?string $id): string => $id === null ? '$set(\'signatureId\', null)' : '$set(\'signatureId\', \''.$id.'\')'"
+                                    :create-label="__('filament/emails/composer.actions.create_signature')"
+                                    create-click="mountAction('createSignature')"
+                                />
 
-                            <x-email-integration::composer-picker-menu
-                                icon="lucide-file-text"
-                                :label="__('filament/emails/composer.actions.template')"
-                                :options="$this->templateOptions"
-                                :empty-label="__('filament/emails/composer.fields.template_none')"
-                                :click="fn (?string $id): string => 'applyTemplate(\''.$id.'\')'"
-                                :create-label="__('filament/emails/composer.actions.create_template')"
-                                create-click="mountAction('createTemplate')"
-                            />
+                                <x-email-integration::composer-picker-menu
+                                    icon="lucide-file-text"
+                                    :label="__('filament/emails/composer.actions.template')"
+                                    :options="$this->templateOptions"
+                                    :empty-label="__('filament/emails/composer.fields.template_none')"
+                                    :click="fn (?string $id): string => 'applyTemplate(\''.$id.'\')'"
+                                    :create-label="__('filament/emails/composer.actions.create_template')"
+                                    create-click="mountAction('createTemplate')"
+                                />
 
-                            <span wire:loading wire:target="attachments" class="pl-1 text-xs text-gray-400">{{ __('filament/emails/composer.actions.uploading') }}</span>
-                        </div>
+                                <span wire:loading wire:target="attachments" class="pl-1 text-xs text-gray-400">{{ __('filament/emails/composer.actions.uploading') }}</span>
+                            </div>
 
-                        <div class="flex items-center gap-3 max-sm:contents">
-                            @if (! $isMassSend)
-                                <label class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-                                    <x-filament::input.checkbox wire:model="followUp" />
-                                    {{ __('filament/emails/composer.follow_up.toggle') }}
-                                </label>
-                            @endif
-                            <x-email-integration::composer-mass-send-footer-actions
-                                :show-toggle="$showMassSendToggle"
-                                :is-mass-send="$isMassSend"
-                                :recipient-count="count($massRecipients)"
-                            />
+                            <div class="order-last flex basis-full flex-wrap items-center justify-between gap-x-3 gap-y-2 @4xl:order-none @4xl:ms-auto @4xl:basis-auto @4xl:justify-start">
+                                @if (! $isMassSend)
+                                    <label class="flex items-center gap-2 whitespace-nowrap text-xs text-gray-600 dark:text-gray-300">
+                                        <x-filament::input.checkbox wire:model="followUp" />
+                                        {{ __('filament/emails/composer.follow_up.toggle') }}
+                                    </label>
+                                @endif
+                                <x-email-integration::composer-mass-send-footer-actions
+                                    :show-toggle="$showMassSendToggle"
+                                    :is-mass-send="$isMassSend"
+                                    :recipient-count="count($massRecipients)"
+                                />
+                            </div>
 
-                        <div class="flex items-stretch max-sm:basis-full">
-                        <x-filament::button
-                            wire:click="send"
-                            x-on:click="clearTimeout(autosaveTimer); autosaveTimer = null"
-                            wire:loading.attr="disabled"
-                            wire:target="send, attachments"
-                            icon="lucide-send"
-                            @class(['max-sm:flex-1', 'rounded-r-none' => ! $isMassSend])
-                        >
-                            @if ($isMassSend)
-                                {{ __('filament/emails/composer.mass_send.send_button', ['count' => count($massRecipients)]) }}
-                            @else
-                                {{ __('filament/emails/composer.actions.send') }}
-                            @endif
-                        </x-filament::button>
-                        @unless ($isMassSend)
-                            <x-filament::dropdown placement="top-end">
-                                <x-slot name="trigger">
-                                    <x-filament::button
-                                        data-send-later-trigger
-                                        aria-label="{{ __('filament/emails/composer.send_later.title') }}"
-                                        class="h-full rounded-l-none border-l border-white/20"
-                                    >
-                                        <x-lucide-chevron-down class="size-4" />
-                                    </x-filament::button>
-                                </x-slot>
-                                <x-filament::dropdown.list>
-                                    @foreach ($this->sendLaterOptions as $preset => $label)
-                                        <x-filament::dropdown.list.item wire:click="sendLater('{{ $preset }}')" x-on:click="clearTimeout(autosaveTimer); autosaveTimer = null" icon="lucide-clock">
-                                            {{ $label }}
-                                        </x-filament::dropdown.list.item>
-                                    @endforeach
-                                    <x-filament::dropdown.list.item wire:click="mountAction('sendLater')" icon="lucide-calendar-days">
-                                        {{ __('filament/emails/composer.send_later.custom') }}
-                                    </x-filament::dropdown.list.item>
-                                </x-filament::dropdown.list>
-                                <p class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
-                                    @if (auth()->user()->timezone)
-                                        {{ __('filament/emails/composer.send_later.timezone', ['timezone' => auth()->user()->timezone]) }}
+                            <div class="ms-auto flex items-stretch @4xl:ms-0">
+                                <x-filament::button
+                                    wire:click="send"
+                                    x-on:click="clearTimeout(autosaveTimer); autosaveTimer = null"
+                                    wire:loading.attr="disabled"
+                                    wire:target="send, attachments"
+                                    icon="lucide-send"
+                                    @class(['whitespace-nowrap', 'rounded-r-none' => ! $isMassSend])
+                                >
+                                    @if ($isMassSend)
+                                        {{ __('filament/emails/composer.mass_send.send_button', ['count' => count($massRecipients)]) }}
                                     @else
-                                        <a href="{{ \App\Filament\Pages\EditProfile::getUrl() }}" class="text-primary-600 dark:text-primary-400">{{ __('filament/emails/composer.send_later.utc_notice') }}</a>
+                                        {{ __('filament/emails/composer.actions.send') }}
                                     @endif
-                                </p>
-                            </x-filament::dropdown>
-                        @endunless
-                        </div>
-                        </div>
+                                </x-filament::button>
+                                @unless ($isMassSend)
+                                    <x-filament::dropdown placement="top-end">
+                                        <x-slot name="trigger">
+                                            <x-filament::button
+                                                data-send-later-trigger
+                                                icon="lucide-chevron-down"
+                                                label-sr-only
+                                                class="rounded-l-none border-l border-white/20"
+                                            >
+                                                {{ __('filament/emails/composer.send_later.title') }}
+                                            </x-filament::button>
+                                        </x-slot>
+                                        <x-filament::dropdown.list>
+                                            @foreach ($this->sendLaterOptions as $preset => $label)
+                                                <x-filament::dropdown.list.item wire:click="sendLater('{{ $preset }}')" x-on:click="clearTimeout(autosaveTimer); autosaveTimer = null" icon="lucide-clock">
+                                                    {{ $label }}
+                                                </x-filament::dropdown.list.item>
+                                            @endforeach
+                                            <x-filament::dropdown.list.item wire:click="mountAction('sendLater')" icon="lucide-calendar-days">
+                                                {{ __('filament/emails/composer.send_later.custom') }}
+                                            </x-filament::dropdown.list.item>
+                                        </x-filament::dropdown.list>
+                                        <p class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+                                            @if (auth()->user()->timezone)
+                                                {{ __('filament/emails/composer.send_later.timezone', ['timezone' => auth()->user()->timezone]) }}
+                                            @else
+                                                <a href="{{ \App\Filament\Pages\EditProfile::getUrl() }}" class="text-primary-600 dark:text-primary-400">{{ __('filament/emails/composer.send_later.utc_notice') }}</a>
+                                            @endif
+                                        </p>
+                                    </x-filament::dropdown>
+                                @endunless
+                            </div>
                         </div>
                     </div>
                     @endif
