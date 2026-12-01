@@ -6,7 +6,9 @@ namespace Relaticle\EmailIntegration\Filament\Pages;
 
 use App\Models\User;
 use App\Models\Workspace;
+use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Size;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
@@ -109,6 +111,18 @@ final class EmailInboxPage extends Page
     public function getHeadingIcon(): string|\BackedEnum|Htmlable|null
     {
         return self::getNavigationIcon();
+    }
+
+    public function newEmailAction(): Action
+    {
+        return Action::make('newEmail')
+            ->label(__('filament/emails/composer.title'))
+            ->icon('lucide-square-pen')
+            ->size(Size::Small)
+            ->labeledFrom('sm')
+            ->visible(fn (): bool => $this->hasConnectedMailbox())
+            ->extraAttributes(['x-bind:aria-keyshortcuts' => "\$store.shortcuts?.keysFor('compose')"])
+            ->dispatch('composer:open');
     }
 
     /**

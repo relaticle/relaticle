@@ -18,7 +18,7 @@
                     class="flex min-w-0 flex-1 items-start gap-2 rounded-md text-start outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                     <x-filament::icon
-                        :icon="$isExpanded ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'"
+                        :icon="$isExpanded ? 'lucide-chevron-down' : 'lucide-chevron-right'"
                         class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500"
                         aria-hidden="true"
                     />
@@ -38,7 +38,7 @@
                     <x-filament::button
                         size="xs"
                         color="gray"
-                        icon="ri-user-add-line"
+                        icon="lucide-user-plus"
                         data-sender-action="create-person"
                         wire:click="mountAction('createSenderPerson', {{ Js::from($arguments) }})"
                     >
@@ -47,7 +47,7 @@
                     <x-filament::button
                         size="xs"
                         color="gray"
-                        icon="ri-link"
+                        icon="lucide-link"
                         data-sender-action="link-existing"
                         wire:click="mountAction('linkSenderToPerson', {{ Js::from($arguments) }})"
                     >
@@ -67,7 +67,7 @@
                                 wire:click="mountAction('linkRecord', {{ Js::from(['emailId' => $row->viewerCopyEmailId]) }})"
                                 class="me-4 inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium text-gray-500 ring-1 ring-inset ring-gray-200 outline-none hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 sm:me-6 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-gray-200"
                             >
-                                <x-filament::icon icon="ri-link" class="size-3.5" aria-hidden="true" />
+                                <x-filament::icon icon="lucide-link" class="size-3.5" aria-hidden="true" />
                                 {{ __('filament/pages/email-inbox.unlinked_senders.link') }}
                             </button>
                         </div>
@@ -78,7 +78,8 @@
     @empty
         <x-filament::empty-state
             :heading="__('filament/pages/email-inbox.views.empty.unlinked')"
-            icon="heroicon-o-envelope"
+            :description="__('filament/pages/email-inbox.views.empty_hint.unlinked')"
+            icon="lucide-mail"
             icon-color="gray"
             :contained="false"
         />
@@ -87,7 +88,7 @@
 
 @if ($senders->previousCursor() !== null || $senders->nextCursor() !== null)
     <div class="flex items-center justify-between border-t border-gray-200/60 px-4 py-3 sm:px-6 dark:border-white/10">
-        @foreach (['newer' => ['previousSendersPage', $senders->previousCursor(), 'heroicon-o-chevron-left'], 'older' => ['nextSendersPage', $senders->nextCursor(), 'heroicon-o-chevron-right']] as $label => [$method, $cursor, $icon])
+        @foreach (['newer' => ['previousSendersPage', $senders->previousCursor(), 'lucide-chevron-left'], 'older' => ['nextSendersPage', $senders->nextCursor(), 'lucide-chevron-right']] as $label => [$method, $cursor, $icon])
             <button
                 type="button"
                 wire:click="{{ $method }}"

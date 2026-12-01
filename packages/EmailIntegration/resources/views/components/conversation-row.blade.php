@@ -1,17 +1,10 @@
 @props(['row', 'selectable' => false, 'current' => false, 'triage' => false])
 
 @php
-    use Filament\Support\Facades\FilamentTimezone;
+    use Relaticle\EmailIntegration\Support\EmailTimestamp;
 
     $opens = $selectable;
-    $sentAt = $row->lastMessageAt->setTimezone(FilamentTimezone::get());
-    $timestamp = match (true) {
-        $sentAt->isToday() => $sentAt->format('g:i A'),
-        $sentAt->isYesterday() => __('filament/pages/email-inbox.list_row.timestamp_yesterday', ['time' => $sentAt->format('g:i A')]),
-        $sentAt->diffInDays() < 7 => $sentAt->format('D'),
-        $sentAt->isCurrentYear() => $sentAt->format('M j'),
-        default => $sentAt->format('M j, Y'),
-    };
+    $timestamp = EmailTimestamp::short($row->lastMessageAt);
     $decode = fn (?string $text): string => html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $subject = match (true) {
         ! $row->access->showsSubject() => __('filament/pages/email-inbox.subject.hidden'),
@@ -88,26 +81,34 @@
             <span class="min-w-0 flex-1 truncate text-sm font-medium leading-5 text-gray-800 dark:text-gray-200">
                 {{ implode(', ', $row->senderNames) }}
                 @if ($row->messageCount > 1)
-                    <span class="font-normal text-gray-400 dark:text-gray-500">({{ $row->messageCount }})</span>
+                    <span class="font-normal text-gray-500 dark:text-gray-400">({{ $row->messageCount }})</span>
                 @endif
             </span>
 
-            @if ($row->ownerName !== null)
-                <span
-                    title="{{ $row->ownerName }}"
-                    class="pointer-events-auto flex size-5 shrink-0 select-none items-center justify-center rounded-full bg-gray-100 text-[9px] font-semibold text-gray-600 ring-1 ring-inset ring-gray-200 dark:bg-white/10 dark:text-gray-300 dark:ring-white/10"
-                >{{ $ownerInitials ?: '?' }}</span>
-            @endif
+            <span @class([
+                'flex shrink-0 items-center justify-end gap-2',
+                'min-w-14 group-focus-within/row:opacity-0 group-hover/row:opacity-0' => $triage,
+            ])>
+                @if ($row->ownerName !== null)
+                    <span
+                        title="{{ $row->ownerName }}"
+                        @class([
+                            'pointer-events-auto flex size-5 shrink-0 select-none items-center justify-center rounded-full bg-gray-100 text-pico font-semibold text-gray-600 ring-1 ring-inset ring-gray-200 dark:bg-white/10 dark:text-gray-300 dark:ring-white/10',
+                            'group-hover/row:pointer-events-none' => $triage,
+                        ])
+                    >{{ $ownerInitials ?: '?' }}</span>
+                @endif
 
-            @if ($row->hasAttachments)
-                <x-ri-attachment-2 class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-            @endif
+                @if ($row->hasAttachments)
+                    <x-lucide-paperclip class="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+                @endif
 
-            <time
-                datetime="{{ $row->lastMessageAt->toIso8601String() }}"
-                title="{{ $sentAt->format('M j, Y · g:i A') }}"
-                class="shrink-0 whitespace-nowrap text-xs tabular-nums text-gray-400 dark:text-gray-500"
-            >{{ $timestamp }}</time>
+                <time
+                    datetime="{{ $row->lastMessageAt->toIso8601String() }}"
+                    title="{{ EmailTimestamp::full($row->lastMessageAt) }}"
+                    class="shrink-0 whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400"
+                >{{ $timestamp }}</time>
+            </span>
         </div>
 
         <div class="mt-0.5 flex items-center gap-3">
@@ -122,8 +123,8 @@
             </span>
 
             <span class="flex shrink-0 items-center gap-1">
-                <span class="hidden items-center gap-0.5 rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-600 group-data-[done=true]/row:inline-flex dark:bg-white/10 dark:text-gray-300">
-                    <x-filament::icon icon="ri-check-line" class="size-3" aria-hidden="true" />
+                <span class="hidden items-center gap-0.5 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium leading-4 text-gray-600 group-data-[done=true]/row:inline-flex dark:bg-white/10 dark:text-gray-300">
+                    <x-filament::icon icon="lucide-check" class="size-3" aria-hidden="true" />
                     {{ __('filament/pages/email-inbox.triage.done_badge') }}
                 </span>
 
@@ -135,18 +136,18 @@
                         />
                     @endif
                 @empty
-                    <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-4 text-gray-400 ring-1 ring-inset ring-gray-200 dark:text-gray-500 dark:ring-white/10">
+                    <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 dark:text-gray-400 dark:ring-white/10">
                         {{ __('filament/pages/email-inbox.conversation_row.unlinked') }}
                     </span>
                 @endforelse
 
                 @if (count($row->records) > 1)
-                    <span class="text-[11px] font-medium text-gray-400 sm:hidden dark:text-gray-500">
+                    <span class="text-xs font-medium text-gray-500 sm:hidden dark:text-gray-400">
                         {{ __('filament/pages/email-inbox.conversation_row.more_records', ['count' => count($row->records) - 1]) }}
                     </span>
                 @endif
                 @if (count($row->records) > 2)
-                    <span class="hidden text-[11px] font-medium text-gray-400 sm:inline dark:text-gray-500">
+                    <span class="hidden text-xs font-medium text-gray-500 sm:inline dark:text-gray-400">
                         {{ __('filament/pages/email-inbox.conversation_row.more_records', ['count' => count($row->records) - 2]) }}
                     </span>
                 @endif
@@ -165,18 +166,18 @@
     </div>
     @if ($triage)
         @php
-            $buttonClass = 'items-center justify-center rounded-md p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100';
+            $buttonClass = 'items-center justify-center rounded-md p-1 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100';
             $actions = [
-                ['verb' => 'markDone', 'icon' => 'ri-check-line', 'label' => 'done', 'shown' => 'inline-flex group-data-[done=true]/row:hidden', 'advance' => true, 'shortcut' => 'done'],
-                ['verb' => 'reopen', 'icon' => 'ri-inbox-unarchive-line', 'label' => 'reopen', 'shown' => 'hidden group-data-[done=true]/row:inline-flex', 'advance' => false, 'shortcut' => 'done'],
-                ['verb' => 'markRead', 'icon' => 'ri-mail-open-line', 'label' => 'mark_read', 'shown' => 'hidden group-data-[unread=true]/row:inline-flex', 'advance' => false, 'shortcut' => null],
-                ['verb' => 'markUnread', 'icon' => 'ri-mail-unread-line', 'label' => 'mark_unread', 'shown' => 'inline-flex group-data-[unread=true]/row:hidden', 'advance' => false, 'shortcut' => 'markUnread'],
+                ['verb' => 'markDone', 'icon' => 'lucide-check', 'label' => 'done', 'shown' => 'inline-flex group-data-[done=true]/row:hidden', 'advance' => true, 'shortcut' => 'done'],
+                ['verb' => 'reopen', 'icon' => 'lucide-archive-restore', 'label' => 'reopen', 'shown' => 'hidden group-data-[done=true]/row:inline-flex', 'advance' => false, 'shortcut' => 'done'],
+                ['verb' => 'markRead', 'icon' => 'lucide-mail-open', 'label' => 'mark_read', 'shown' => 'hidden group-data-[unread=true]/row:inline-flex', 'advance' => false, 'shortcut' => null],
+                ['verb' => 'markUnread', 'icon' => 'lucide-mail-dot', 'label' => 'mark_unread', 'shown' => 'inline-flex group-data-[unread=true]/row:hidden', 'advance' => false, 'shortcut' => 'markUnread'],
             ];
         @endphp
 
         <div
             data-triage-actions
-            class="absolute end-3 top-1/2 z-10 hidden -translate-y-1/2 items-center gap-0.5 rounded-lg bg-white p-0.5 shadow-sm ring-1 ring-gray-950/5 group-focus-within/row:flex group-hover/row:flex dark:bg-gray-900 dark:ring-white/10"
+            class="absolute end-4 top-2.5 z-10 hidden items-center gap-0.5 group-focus-within/row:flex group-hover/row:flex sm:end-6"
         >
             @foreach ($actions as $action)
                 <button

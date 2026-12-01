@@ -28,6 +28,10 @@
         visible: false,
         lifted: false,
         timer: null,
+        remaining: 0,
+        startedAt: 0,
+        hovered: false,
+        focused: false,
         shortcut: null,
         init() {
             this.shortcut = this.$store.shortcuts?.register('email-undo', {
@@ -63,11 +67,40 @@
             this.text = text
             this.announcement = this.verb ? `${this.text} ${this.$store.shortcuts?.keysFor('undo') ? this.undoKeyHint : this.undoHint}` : this.text
             this.visible = true
+
+            if (this.hovered || this.focused) {
+                clearTimeout(this.timer)
+                this.timer = null
+                this.remaining = 8000
+            } else {
+                this.arm(8000)
+            }
+        },
+        arm(milliseconds) {
             clearTimeout(this.timer)
-            this.timer = setTimeout(() => this.dismiss(), 5000)
+            this.remaining = milliseconds
+            this.startedAt = Date.now()
+            this.timer = setTimeout(() => this.dismiss(), milliseconds)
+        },
+        pause() {
+            if (! this.visible || this.timer === null) {
+                return
+            }
+
+            clearTimeout(this.timer)
+            this.timer = null
+            this.remaining -= Date.now() - this.startedAt
+        },
+        resume() {
+            if (this.visible && this.timer === null && ! this.hovered && ! this.focused) {
+                this.arm(Math.max(this.remaining, 2000))
+            }
         },
         dismiss() {
             clearTimeout(this.timer)
+            this.timer = null
+            this.hovered = false
+            this.focused = false
             this.visible = false
             this.announcement = ''
         },
@@ -88,7 +121,11 @@
         x-show="visible"
         x-cloak
         x-transition.opacity
-        x-bind:class="lifted ? 'bottom-20' : 'bottom-4'"
+        x-bind:class="lifted ? 'bottom-20 max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+4.75rem)]' : 'bottom-4 max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.75rem)]'"
+        x-on:pointermove="hovered = true; pause()"
+        x-on:pointerleave="hovered = false; resume()"
+        x-on:focusin="focused = true; pause()"
+        x-on:focusout="$el.contains($event.relatedTarget) || (focused = false, resume())"
         class="fixed inset-x-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-gray-900 px-4 py-3 text-sm text-white shadow-lg ring-1 ring-gray-950/10 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 dark:bg-gray-800 dark:ring-white/10"
     >
         <p class="min-w-0 flex-1" x-text="text"></p>
@@ -111,7 +148,7 @@
             aria-label="{{ __('filament/pages/email-inbox.triage.toast.dismiss') }}"
             class="shrink-0 rounded-md p-1 text-gray-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
         >
-            <x-heroicon-m-x-mark class="size-4" />
+            <x-lucide-x class="size-4" />
         </button>
     </div>
 </div>

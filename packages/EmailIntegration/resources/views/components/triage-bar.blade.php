@@ -1,10 +1,10 @@
 @php
-    $buttonClass = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-[11px] font-medium text-gray-700 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 @2xl:flex-none @2xl:flex-row @2xl:gap-1.5 @2xl:text-sm dark:text-gray-200 dark:hover:bg-white/10';
+    $buttonClass = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-micro font-medium text-gray-700 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 @2xl:flex-none @2xl:flex-row @2xl:gap-1.5 @2xl:text-sm dark:text-gray-200 dark:hover:bg-white/10';
     $actions = [
-        ['verb' => 'markRead', 'icon' => 'ri-mail-open-line', 'label' => 'mark_read', 'shortcut' => null, 'view' => null],
-        ['verb' => 'markUnread', 'icon' => 'ri-mail-unread-line', 'label' => 'mark_unread', 'shortcut' => 'markUnread', 'view' => null],
-        ['verb' => 'markDone', 'icon' => 'ri-check-line', 'label' => 'done', 'shortcut' => 'done', 'view' => false],
-        ['verb' => 'reopen', 'icon' => 'ri-inbox-unarchive-line', 'label' => 'reopen', 'shortcut' => 'done', 'view' => true],
+        ['verb' => 'markRead', 'icon' => 'lucide-mail-open', 'label' => 'mark_read', 'shortcut' => null, 'view' => null],
+        ['verb' => 'markUnread', 'icon' => 'lucide-mail-dot', 'label' => 'mark_unread', 'shortcut' => 'markUnread', 'view' => null],
+        ['verb' => 'markDone', 'icon' => 'lucide-check', 'label' => 'done', 'shortcut' => 'done', 'view' => false],
+        ['verb' => 'reopen', 'icon' => 'lucide-archive-restore', 'label' => 'reopen', 'shortcut' => 'done', 'view' => true],
     ];
 @endphp
 
@@ -14,7 +14,7 @@
     x-cloak
     x-transition.opacity
     x-bind:style="{ left: barFrame.left + 'px', width: barFrame.width + 'px' }"
-    class="@container pointer-events-none fixed bottom-4 z-40 flex justify-center px-4"
+    class="@container pointer-events-none fixed bottom-4 z-40 flex justify-center px-4 max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.75rem)]"
 >
     <div
         role="toolbar"
@@ -53,7 +53,7 @@
             x-on:click="clearSelection()"
             class="{{ $buttonClass }}"
         >
-            <x-heroicon-m-x-mark class="size-4 shrink-0" />
+            <x-lucide-x class="size-4 shrink-0" />
             <span class="truncate">{{ __('filament/pages/email-inbox.triage.selection.clear') }}</span>
         </button>
     </div>

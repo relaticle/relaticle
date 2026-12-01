@@ -66,10 +66,11 @@ use Relaticle\EmailIntegration\Queries\ConversationsQuery;
 use Relaticle\EmailIntegration\Queries\UnlinkedSendersQuery;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 use Relaticle\EmailIntegration\Services\PreferredEmailCopyService;
+use Relaticle\EmailIntegration\Support\EmailTimestamp;
 
 use function Pest\Laravel\actingAs;
 
-mutates(ForgetConversationCountsListener::class, EmailInboxPage::class, HasConversationReader::class, ConversationsQuery::class, MarkEmailAsReadAction::class, ConversationView::class, PreferredEmailCopyService::class, ConversationFilters::class, EmailFilter::class, EmailSearchService::class, HasConversationFilters::class, MarkConversationsDone::class, ReopenConversations::class, MarkConversationsRead::class, MarkConversationsUnread::class, PrepareConversationTriage::class, TriageOutcome::class, TriageSkipReason::class, UnlinkedSendersQuery::class, HasUnlinkedSenders::class, AddEmailAddressToPerson::class);
+mutates(ForgetConversationCountsListener::class, EmailInboxPage::class, HasConversationReader::class, ConversationsQuery::class, MarkEmailAsReadAction::class, ConversationView::class, PreferredEmailCopyService::class, ConversationFilters::class, EmailFilter::class, EmailSearchService::class, HasConversationFilters::class, MarkConversationsDone::class, ReopenConversations::class, MarkConversationsRead::class, MarkConversationsUnread::class, PrepareConversationTriage::class, TriageOutcome::class, TriageSkipReason::class, UnlinkedSendersQuery::class, HasUnlinkedSenders::class, AddEmailAddressToPerson::class, EmailTimestamp::class);
 
 beforeEach(function (): void {
     Queue::fake([SummarizeEmailConversationJob::class]);
@@ -171,6 +172,24 @@ it('shows a conversation held by two mailboxes once, through the viewer own copy
         ->and($html)->toContain('data-message-count="1"')
         ->and($html)->not->toContain($teammateCopy->id);
 });
+
+it('dates each row and thread message in the reader language', function (string $locale, string $yesterday, string $weekday, string $otherLanguage): void {
+    $this->travelTo(CarbonImmutable::parse('2026-06-08 12:00:00', 'UTC'));
+    $this->owner->forceFill(['timezone' => 'UTC'])->save();
+    app()->setLocale($locale);
+
+    conversationsPageMessage($this->ownerMailbox, 'conv-late', 'brian@airbnb.test', ['sent_at' => '2026-06-07 22:29:00']);
+    conversationsPageMessage($this->ownerMailbox, 'conv-friday', 'kim@notion.test', ['sent_at' => '2026-06-05 09:00:00']);
+
+    livewire(EmailInboxPage::class)
+        ->call('setView', ConversationView::All->value)
+        ->assertSeeText($yesterday)
+        ->assertSeeText($weekday)
+        ->assertDontSeeText($otherLanguage);
+})->with([
+    'English' => ['en', 'Yesterday, 10:29 PM', 'Fri', 'Hier'],
+    'French' => ['fr', 'Hier, 22:29', 'ven.', '10:29 PM'],
+]);
 
 it('never shows a teammate message that is linked to no record, alone or inside a shared conversation', function (): void {
     conversationsPageMessage($this->teammateMailbox, 'conv-ben-only', 'olivia@stripe.test', [
@@ -1589,7 +1608,7 @@ it('leaves a teammate unlinked mail and linked conversations out of the sender g
     livewire(EmailInboxPage::class)
         ->call('setView', ConversationView::Unlinked->value)
         ->assertDontSeeHtml('data-unlinked-sender=')
-        ->assertSee('Every conversation is on a record.');
+        ->assertSee('Every conversation is on a record');
 });
 
 it('links the sender history to a person created from the group', function (): void {

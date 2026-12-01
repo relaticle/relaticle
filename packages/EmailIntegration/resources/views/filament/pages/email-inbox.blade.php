@@ -59,16 +59,16 @@
     </div>
 
     @if ($pageTabShown === null)
-        <div class="flex flex-col gap-2 border-b border-gray-200/60 px-4 py-3 sm:flex-row sm:items-center lg:px-6 dark:border-white/10">
+        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200/60 px-4 py-3 sm:flex-nowrap lg:px-6 dark:border-white/10">
             <form
                 wire:submit="submitSearch"
-                class="w-full sm:max-w-sm sm:shrink-0"
+                class="min-w-0 flex-1 sm:max-w-sm sm:shrink-0"
                 data-conversation-search
             >
                 <x-email-integration::search-bar :search="$search" :framed="false" />
             </form>
 
-            <div class="min-w-0 flex-1">
+            <div class="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
                 <x-email-integration::filter-chip-bar
                     :chips="$this->filterChips"
                     :editable="$this->editableFilters()"
@@ -79,6 +79,10 @@
                         'category' => $this->categoryFilterAction,
                     ]"
                 />
+            </div>
+
+            <div class="shrink-0">
+                {{ $this->newEmailAction }}
             </div>
         </div>
 
@@ -481,8 +485,17 @@
                     :current-key="$this->selectedEmail?->conversation_key"
                 />
             @else
-                @if ($this->conversations->rows !== [])
-                    <label class="flex items-center gap-2 border-b border-gray-200/60 px-4 py-1.5 text-xs text-gray-500 sm:px-6 dark:border-white/10 dark:text-gray-400">
+                @php
+                    $pageKeys = array_map(fn ($row): string => $row->conversationKey, $this->conversations->rows);
+                    $emptyStateProps = [
+                        'heading' => $this->isFiltering() ? __('filament/pages/email-inbox.views.no_match') : __('filament/pages/email-inbox.views.empty.'.$this->activeView->value),
+                        'description' => $this->isFiltering() ? __('filament/pages/email-inbox.views.no_match_hint') : __('filament/pages/email-inbox.views.empty_hint.'.$this->activeView->value, ['days' => \Relaticle\EmailIntegration\Enums\ConversationView::AWAITING_REPLY_BUSINESS_DAYS]),
+                        'icon' => $this->isFiltering() ? 'lucide-search' : 'lucide-mail',
+                    ];
+                @endphp
+
+                @if ($pageKeys !== [])
+                    <label x-show="! {{ Js::from($pageKeys) }}.every((key) => isHidden(key))" class="flex items-center gap-2 border-b border-gray-200/60 px-4 py-1.5 text-xs text-gray-500 sm:px-6 dark:border-white/10 dark:text-gray-400">
                         <input
                             type="checkbox"
                             data-select-page
@@ -499,15 +512,16 @@
                     @forelse ($this->conversations->rows as $row)
                         <x-email-integration::conversation-row :row="$row" selectable triage :current="$row->conversationKey === $this->selectedEmail?->conversation_key" wire:key="conversation-{{ $row->conversationKey }}" />
                     @empty
-                        <x-filament::empty-state
-                            :heading="$this->isFiltering() ? __('filament/pages/email-inbox.views.no_match') : __('filament/pages/email-inbox.views.empty.'.$this->activeView->value)"
-                            :description="$this->isFiltering() ? __('filament/pages/email-inbox.views.no_match_hint') : null"
-                            :icon="$this->isFiltering() ? 'heroicon-o-magnifying-glass' : 'heroicon-o-envelope'"
-                            icon-color="gray"
-                            :contained="false"
-                        />
+                        <x-filament::empty-state :heading="$emptyStateProps['heading']" :description="$emptyStateProps['description']" :icon="$emptyStateProps['icon']" icon-color="gray" :contained="false" />
                     @endforelse
                 </div>
+
+                {{-- Triage hides rows without a render, so Undo can bring them back; a page it empties still says why. --}}
+                @if ($pageKeys !== [])
+                    <div x-cloak x-show="{{ Js::from($pageKeys) }}.every((key) => isHidden(key))" data-conversations-emptied>
+                        <x-filament::empty-state :heading="$emptyStateProps['heading']" :description="$emptyStateProps['description']" :icon="$emptyStateProps['icon']" icon-color="gray" :contained="false" />
+                    </div>
+                @endif
 
                 @if ($this->conversations->previousCursor !== null || $this->conversations->nextCursor !== null)
                     <div class="flex items-center justify-between border-t border-gray-200/60 px-4 py-3 sm:px-6 dark:border-white/10">
@@ -519,7 +533,7 @@
                             @disabled($this->conversations->previousCursor === null)
                             class="flex items-center gap-1 rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800"
                         >
-                            <x-heroicon-o-chevron-left class="h-3.5 w-3.5" />
+                            <x-lucide-chevron-left class="h-3.5 w-3.5" />
                             {{ __('filament/pages/email-inbox.views.newer') }}
                         </button>
                         <button
@@ -531,7 +545,7 @@
                             class="flex items-center gap-1 rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800"
                         >
                             {{ __('filament/pages/email-inbox.views.older') }}
-                            <x-heroicon-o-chevron-right class="h-3.5 w-3.5" />
+                            <x-lucide-chevron-right class="h-3.5 w-3.5" />
                         </button>
                     </div>
                 @endif

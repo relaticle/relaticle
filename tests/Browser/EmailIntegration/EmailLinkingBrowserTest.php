@@ -158,7 +158,7 @@ it('groups an unlinked sender and creates a person from the group', function (st
         ->assertValue('.fi-modal-window input[disabled]', 'brian@airbnb.test')
         ->click('.fi-modal-window .fi-modal-footer-actions button[type="submit"]')
         ->assertSee('Created Brian')
-        ->assertSee('Every conversation is on a record.')
+        ->assertSee('Every conversation is on a record')
         ->assertNoJavaScriptErrors();
 
     expect(People::query()->where('name', 'Brian')->sole()->emails()->whereKey($this->email->id)->exists())->toBeTrue();
