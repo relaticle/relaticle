@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Enums\DeletionReason;
+use App\Enums\WorkspaceRole;
 use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use App\Models\Workspace;
@@ -81,7 +82,7 @@ test('the accept page names the account that will join', function () {
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => rawTokenFor($invitation)]))
         ->assertOk()
-        ->assertSeeInOrder([__('workspaces.invite_link.join.joining_as'), $this->user->email]);
+        ->assertSeeInOrder([__('workspaces.invitation.joining_as'), $this->user->email]);
 });
 
 test('expired invitation shows the expired state', function () {
@@ -382,6 +383,75 @@ test('a replayed accept attaches exactly one membership', function (): void {
     expect($this->workspace->users()->where('users.id', $invitee->id)->count())->toBe(1);
 });
 
+test('a second join click after the invitation was accepted lands in the workspace, not on the expired page', function (): void {
+    $raw = rawTokenFor($this->workspace->workspaceInvitations()->make(['email' => 'invitee@example.test', 'role' => 'member']));
+
+    $invitee = User::factory()->withPersonalWorkspace()->create(['email' => 'invitee@example.test']);
+
+    $this->actingAs($invitee)->post(route('workspace-invitations.token.join', ['token' => $raw]));
+
+    $redirect = $this->actingAs($invitee)
+        ->post(route('workspace-invitations.token.join', ['token' => $raw]))
+        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+
+    $this->get($redirect->headers->get('Location'))
+        ->assertOk()
+        ->assertSee(__('workspaces.accept.already_member', ['workspace' => $this->workspace->name]));
+});
+
+test('opening the invitation link again after joining switches back to the workspace', function (): void {
+    $raw = rawTokenFor($this->workspace->workspaceInvitations()->make(['email' => 'invitee@example.test', 'role' => 'member']));
+
+    $invitee = User::factory()->withPersonalWorkspace()->create(['email' => 'invitee@example.test']);
+
+    $this->actingAs($invitee)->post(route('workspace-invitations.token.join', ['token' => $raw]));
+
+    $invitee->switchWorkspace($invitee->personalWorkspace());
+
+    $this->actingAs($invitee->fresh())
+        ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
+        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+
+    expect($invitee->fresh()->current_workspace_id)->toBe($this->workspace->id);
+});
+
+test('a used invitation link reads as no longer valid once it would have expired', function (): void {
+    $invitation = $this->workspace->workspaceInvitations()->make(['email' => 'invitee@example.test', 'role' => 'member']);
+    $raw = rawTokenFor($invitation);
+
+    $invitee = User::factory()->create(['email' => 'invitee@example.test']);
+
+    $this->actingAs($invitee)->post(route('workspace-invitations.token.join', ['token' => $raw]));
+
+    $this->travelTo($invitation->expires_at->addMinute());
+
+    $this->actingAs($invitee)
+        ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
+        ->assertOk()
+        ->assertViewHas('state', 'expired');
+});
+
+test('an accepted invitation link still reads as no longer valid to anyone who is not a member', function (): void {
+    $raw = rawTokenFor($this->workspace->workspaceInvitations()->make(['email' => 'invitee@example.test', 'role' => 'member']));
+
+    $invitee = User::factory()->create(['email' => 'invitee@example.test']);
+    $this->actingAs($invitee)->post(route('workspace-invitations.token.join', ['token' => $raw]));
+
+    $this->actingAs($this->user)
+        ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
+        ->assertOk()
+        ->assertViewHas('state', 'expired');
+
+    $this->workspace->users()->detach($invitee);
+
+    $this->actingAs($invitee->fresh())
+        ->post(route('workspace-invitations.token.join', ['token' => $raw]))
+        ->assertOk()
+        ->assertViewHas('state', 'expired');
+
+    expect($this->workspace->fresh()->hasUser($invitee->fresh()))->toBeFalse();
+});
+
 test('an invitation revoked in flight refuses instead of reporting a join that did not happen', function (): void {
     $invitation = $this->workspace->workspaceInvitations()->make(['email' => 'invitee@example.test', 'role' => 'member']);
     $invitation->issueToken();
@@ -530,11 +600,11 @@ test('an invitation carrying an unregistered role joins on the workspace default
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue()
         ->and($this->workspace->fresh()->users()->find($this->user->id)->membership->role)
-        ->toBe($this->workspace->invite_link_default_role)
+        ->toBe(WorkspaceRole::Member->value)
         ->and(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeFalse();
 });
 
-test('an invitation carrying no role joins on the workspace default', function (): void {
+test('falls back to the member role when an invitation names no role', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -549,7 +619,7 @@ test('an invitation carrying no role joins on the workspace default', function (
         ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
 
     expect($this->workspace->fresh()->users()->find($this->user->id)->membership->role)
-        ->toBe($this->workspace->invite_link_default_role);
+        ->toBe(WorkspaceRole::Member->value);
 });
 
 test('an invitation whose stored email kept its original case still matches the invitee', function (): void {
@@ -695,4 +765,18 @@ test('an invitation to a workspace on an inactivity countdown joins it and stops
     expect($workspace->hasUser($this->user))->toBeTrue()
         ->and($workspace->scheduled_deletion_at)->toBeNull()
         ->and($workspace->deletion_reason)->toBeNull();
+});
+
+test('returns 404 for a join link path', function (): void {
+    $token = Str::random(40);
+
+    $this->get("/join/{$token}")->assertNotFound();
+
+    $this->actingAs($this->user)
+        ->post("/join/{$token}")
+        ->assertNotFound();
+
+    $this->actingAs($this->user)
+        ->get("/join/{$token}")
+        ->assertNotFound();
 });

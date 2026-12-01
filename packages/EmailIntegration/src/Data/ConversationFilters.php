@@ -10,6 +10,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Queries\FilterErrors;
 use App\Queries\Operand;
+use App\Queries\ViewerZone;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -345,7 +346,7 @@ final readonly class ConversationFilters
             }
 
             $name = EmailFilter::SentAt->field();
-            Operand::assertOffset($operator, "{$name} {$operator}", $operands[$operator], $viewerZone);
+            Operand::assertOffset($operator, "{$name} {$operator}", $operands[$operator], ViewerZone::strict($viewerZone));
 
             $bounds[$property] = self::instant($operands[$operator], $viewerZone)
                 ?? throw FilterErrors::operand($name, $operator, __('validation.filter.expected.date'));

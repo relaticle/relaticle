@@ -31,6 +31,6 @@ final class LinkEmailsTool extends BaseEmailLinkTool
 
     protected function scopeDescription(): string
     {
-        return 'Your copies of this conversation, and copies shared with you in full. They stay on the record through later syncs.';
+        return __('Your copies of this conversation, and copies shared with you in full. They stay on the record through later syncs.');
     }
 }

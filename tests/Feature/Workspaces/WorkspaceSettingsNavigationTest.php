@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Contracts\Billing as BillingContract;
+use App\Data\StageOptionSettings;
+use App\Enums\CustomFields\OpportunityField;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing as BillingFeature;
+use App\Features\EmailIntegration;
 use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Filament\Pages\Workspace\CustomFields;
@@ -12,9 +15,11 @@ use App\Filament\Pages\Workspace\Members;
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
+use App\Models\Opportunity;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
+use App\Support\Locales;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
@@ -22,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\CustomFields\Data\CustomFieldSettingsData;
 use Relaticle\CustomFields\Livewire\ManageFieldsTable;
@@ -135,8 +141,18 @@ test('the tab strip hides admin-only tabs from members without the admin role', 
         ->not->toContain(__('workspaces.tabs.activity'))
         ->and(workspaceTabLabels(resolve(ImportHistory::class)))
         ->toContain(__('workspaces.tabs.import_history'))
-        ->toContain(__('workspaces.tabs.billing'))
+        ->not->toContain(__('workspaces.tabs.billing'))
         ->not->toContain(__('workspaces.tabs.activity'));
+});
+
+test('the tab strip hides import history from a viewer', function (): void {
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+
+    $this->actingAs($viewer);
+
+    expect(workspaceTabLabels(resolve(EditWorkspace::class)))
+        ->not->toContain(__('workspaces.tabs.import_history'));
 });
 
 test('a workspace member reaches their email accounts without the workspace email tabs', function (): void {
@@ -249,6 +265,36 @@ test('the custom fields edit form offers no searchable toggle and keeps a stored
     expect($settings->visible_in_list)->toBeFalse()
         ->and($settings->searchable)->toBeTrue();
 });
+
+test('the custom fields edit form keeps a stage celebration while it saves colors and names', function (bool $colorsOn): void {
+    $field = CustomField::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();
+    $field->update(['settings' => [...$field->settings->toArray(), 'enable_option_colors' => $colorsOn]]);
+    $option = $field->options->first();
+    $option->update(['settings' => new StageOptionSettings(color: '#ef4444', celebrate: true)]);
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'opportunity'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $stored = fn (): StageOptionSettings => $option->fresh()->settings;
+
+    expect($stored()->celebrate)->toBeTrue()
+        ->and($stored()->color)->toBe('#ef4444');
+
+    if ($colorsOn) {
+        $table->mountAction('editField', ['fieldId' => $field->getKey()])
+            ->fillForm(['options' => $field->options->mapWithKeys(fn ($item): array => ["record-{$item->getKey()}" => [
+                'name' => $item->name,
+                'settings' => ['color' => $item->is($option) ? '#22c55e' : $item->settings->color],
+            ]])->all()])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        expect($stored()->color)->toBe('#22c55e')
+            ->and($stored()->celebrate)->toBeTrue();
+    }
+})->with(['option colors off' => [false], 'option colors on' => [true]]);
 
 function mountFieldsTableThenDemoteAdmin(object $test): array
 {
@@ -393,6 +439,70 @@ test('the tenant menu lists billing directly under workspace settings', function
         ->and($panel->getTenantMenuItems()['billing']->getSort())->toBeLessThan(0);
 });
 
+function visibleWorkspaceSettingsMenuItem(): ?Action
+{
+    $panel = Filament::getPanel('app');
+    Filament::setCurrentPanel($panel);
+
+    return $panel->getTenantMenuItems()['profile'] ?? null;
+}
+
+function actAsWorkspaceRole(object $test, WorkspaceRole $role): void
+{
+    $user = User::factory()->create();
+    $test->workspace->users()->attach($user, ['role' => $role->value]);
+
+    $test->actingAs($user);
+    Filament::setTenant($test->workspace);
+}
+
+test('the tenant menu opens workspace settings on the first tab each role can open', function (?WorkspaceRole $role, string $page): void {
+    withHostedBilling();
+
+    if ($role instanceof WorkspaceRole) {
+        actAsWorkspaceRole($this, $role);
+    }
+
+    $settings = visibleWorkspaceSettingsMenuItem();
+
+    expect($settings)->toBeInstanceOf(Action::class)
+        ->and($settings->getLabel())->toBe(__('workspaces.edit_workspace'))
+        ->and($settings->getUrl())->toBe($page::getUrl(tenant: $this->workspace));
+})->with([
+    'owner' => [null, EditWorkspace::class],
+    'admin' => [WorkspaceRole::Admin, Members::class],
+    'member' => [WorkspaceRole::Member, EmailAccountsPage::class],
+    'viewer' => [WorkspaceRole::Viewer, EmailAccountsPage::class],
+]);
+
+test('the tenant menu hides workspace settings from a role that can open no settings tab', function (): void {
+    withHostedBilling();
+    Feature::define(EmailIntegration::class, false);
+
+    actAsWorkspaceRole($this, WorkspaceRole::Viewer);
+
+    expect(visibleWorkspaceSettingsMenuItem())->toBeNull();
+});
+
+test('only a role that manages billing sees billing in the tenant menu and the tab strip', function (?WorkspaceRole $role, bool $seesBilling): void {
+    withHostedBilling();
+
+    if ($role instanceof WorkspaceRole) {
+        actAsWorkspaceRole($this, $role);
+    }
+
+    $panel = Filament::getPanel('app');
+    Filament::setCurrentPanel($panel);
+
+    expect(array_key_exists('billing', $panel->getTenantMenuItems()))->toBe($seesBilling)
+        ->and(in_array(__('workspaces.tabs.billing'), workspaceTabLabels(resolve(EditWorkspace::class)), true))->toBe($seesBilling);
+})->with([
+    'owner' => [null, true],
+    'admin' => [WorkspaceRole::Admin, false],
+    'member' => [WorkspaceRole::Member, false],
+    'viewer' => [WorkspaceRole::Viewer, false],
+]);
+
 test('the legacy team urls redirect permanently to their workspace pages', function (?string $legacyPage, string $page): void {
     $this->get(route('filament.app.team.redirect', ['tenant' => $this->workspace->slug, 'page' => $legacyPage]))
         ->assertRedirect($page::getUrl(tenant: $this->workspace))
@@ -406,4 +516,18 @@ test('the legacy team urls redirect permanently to their workspace pages', funct
 
 test('the legacy team url only redirects known pages', function (): void {
     $this->get("/app/{$this->workspace->slug}/team/billing")->assertNotFound();
+});
+
+test('custom attribute tabs name each record type in the user language', function (): void {
+    Locales::apply('de');
+
+    $tabs = Livewire::test(CustomFields::class)->instance()->entityTypes();
+
+    expect($tabs->all())->toBe([
+        'opportunity' => 'Verkaufschancen',
+        'people' => 'Personen',
+        'company' => 'Unternehmen',
+        'note' => 'Notizen',
+        'task' => 'Aufgaben',
+    ]);
 });

@@ -1,3 +1,4 @@
+@use(Illuminate\Support\Number)
 @php
     $trialEndsAt = $workspace?->onGenericTrial() ? $workspace->trial_ends_at : null;
     $plans = collect([\App\Enums\Plan::Pro, \App\Enums\Plan::Scale])
@@ -6,11 +7,11 @@
             'tagline' => __("cloud::billing.{$plan->value}_plan.tagline"),
             'rateYearly' => __('cloud::billing.upgrade.review.rate', ['price' => $plan->yearlyPricePerMonth()]),
             'rateMonthly' => __('cloud::billing.upgrade.review.rate', ['price' => $plan->monthlyPrice()]),
-            'amountYearly' => __('cloud::billing.upgrade.review.amount', ['amount' => number_format($plan->yearlyPrice())]),
-            'amountMonthly' => __('cloud::billing.upgrade.review.amount', ['amount' => number_format($plan->monthlyPrice())]),
+            'amountYearly' => __('cloud::billing.upgrade.review.amount', ['amount' => Number::format($plan->yearlyPrice())]),
+            'amountMonthly' => __('cloud::billing.upgrade.review.amount', ['amount' => Number::format($plan->monthlyPrice())]),
             'save' => __('cloud::billing.yearly_save', ['percent' => $plan->yearlySavingPercent()]),
             'lineItem' => __('cloud::billing.upgrade.review.line_item', ['plan' => $plan->marketingLabel(), 'workspace' => $workspace?->name]),
-            'credits' => __('cloud::billing.upgrade.review.credits', ['credits' => number_format($plan->credits())]),
+            'credits' => __('cloud::billing.upgrade.review.credits', ['credits' => Number::format($plan->credits())]),
         ]]);
     $default = $plans->get('pro');
 @endphp
@@ -32,7 +33,6 @@
                     get current() { return this.plans[this.plan] },
                     get amount() { return this.yearly ? this.current.amountYearly : this.current.amountMonthly },
                 }"
-                x-on:upgrade-plan-changed.window="plan = $event.detail.plan in plans ? $event.detail.plan : plan; yearly = $event.detail.interval !== 'monthly'"
                 class="grid gap-6 md:grid-cols-2"
             >
                 <div class="space-y-6">
@@ -129,13 +129,13 @@
 
                     @if($trialEndsAt !== null)
                         <p class="mt-4 rounded-lg bg-primary/[0.06] p-3 text-xs text-primary-700 dark:text-primary-300">
-                            {{ __('cloud::billing.upgrade.trial_notice', ['date' => $trialEndsAt->toFormattedDateString()]) }}
+                            {{ __('cloud::billing.upgrade.trial_notice', ['date' => $trialEndsAt->isoFormat('ll')]) }}
                         </p>
                     @endif
 
                     <x-filament::button size="lg" class="mt-6 w-full justify-center"
-                        wire:loading.attr="disabled" wire:target="checkout"
-                        x-on:click="$wire.checkout(plan, yearly ? 'yearly' : 'monthly')">
+                        wire:loading.attr="disabled" wire:target="subscribe"
+                        x-on:click="$wire.subscribe(plan, yearly ? 'yearly' : 'monthly')">
                         {{ __('cloud::billing.upgrade.review.proceed') }}
                     </x-filament::button>
 

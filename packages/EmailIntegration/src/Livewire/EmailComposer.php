@@ -12,6 +12,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Services\AvatarService;
+use App\Support\Media\UploadAllowlist;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -63,8 +64,8 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
-use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
 use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
+use Relaticle\EmailIntegration\Queries\VisibleEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailTemplateRenderService;
 use Relaticle\EmailIntegration\Services\EmailVariableCatalogue;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
@@ -460,14 +461,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     {
         $user = $this->authUser();
 
-        $email = Email::query()
-            ->with(['participants', 'body', 'shares', 'attachments'])
-            ->forWorkspace($user->current_workspace_id)
-            ->withGlobalScope('visible', new VisibleEmailScope($user))
-            ->whereKey($emailId)
-            ->first();
-
-        return $email instanceof Email && $user->can('view', $email) ? $email : null;
+        return resolve(VisibleEmailsQuery::class)->replyableEmail($user, (string) $user->current_workspace_id, $emailId, ['participants', 'shares', 'body', 'attachments']);
     }
 
     public function send(bool $confirmEmptyVariables = false): void
@@ -1197,16 +1191,12 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $this->showBcc = ! $this->showBcc;
     }
 
-    /**
-     * Enforce the size caps as files arrive, dropping (and deleting) anything
-     * over them rather than reporting an error and leaving the file in state.
-     * An invalid attachment left in `$attachments` would still be stored and
-     * sent by {@see self::send()}, which does not re-check.
-     */
     public function updatedAttachments(): void
     {
         $kept = [];
-        $rejected = [];
+        $tooLarge = [];
+        $wrongType = [];
+        $empty = [];
         $total = array_sum(array_column($this->savedAttachments, 'size'));
 
         foreach ($this->attachments as $file) {
@@ -1217,7 +1207,21 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             $size = $file->getSize();
 
             if ($size > ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES || $total + $size > ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES) {
-                $rejected[] = $file->getClientOriginalName();
+                $tooLarge[] = $file->getClientOriginalName();
+                $file->delete();
+
+                continue;
+            }
+
+            if ($size === 0) {
+                $empty[] = $file->getClientOriginalName();
+                $file->delete();
+
+                continue;
+            }
+
+            if (! UploadAllowlist::isAllowedEmailAttachment($file)) {
+                $wrongType[] = $file->getClientOriginalName();
                 $file->delete();
 
                 continue;
@@ -1229,18 +1233,28 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $this->attachments = $kept;
 
-        if ($rejected === []) {
+        $this->notifyRejected('attachment_too_large', $tooLarge, [
+            'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES),
+            'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
+        ]);
+        $this->notifyRejected('attachment_empty', $empty);
+        $this->notifyRejected('attachment_type_not_allowed', $wrongType);
+    }
+
+    /**
+     * @param  list<string>  $files
+     * @param  array<string, string>  $replace
+     */
+    private function notifyRejected(string $key, array $files, array $replace = []): void
+    {
+        if ($files === []) {
             return;
         }
 
         Notification::make()
             ->warning()
-            ->title(__('filament/emails/composer.notifications.attachment_too_large.title'))
-            ->body(__('filament/emails/composer.notifications.attachment_too_large.body', [
-                'files' => implode(', ', $rejected),
-                'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES),
-                'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
-            ]))
+            ->title(__("filament/emails/composer.notifications.{$key}.title"))
+            ->body(__("filament/emails/composer.notifications.{$key}.body", ['files' => implode(', ', $files), ...$replace]))
             ->send();
     }
 
@@ -1889,14 +1903,20 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
      */
     private function storeAttachments(): array
     {
+        $files = array_values(array_filter($this->attachments, static fn (mixed $file): bool => $file instanceof TemporaryUploadedFile));
+
+        foreach ($files as $file) {
+            if (! UploadAllowlist::isAllowedEmailAttachment($file)) {
+                throw ValidationException::withMessages([
+                    'attachments' => __('filament/emails/composer.notifications.attachment_type_not_allowed.body', ['files' => $file->getClientOriginalName()]),
+                ]);
+            }
+        }
+
         $paths = [];
         $names = [];
 
-        foreach ($this->attachments as $file) {
-            if (! $file instanceof TemporaryUploadedFile) {
-                continue;
-            }
-
+        foreach ($files as $file) {
             $path = (string) $file->store('email-attachments', EmailAttachment::DISK);
             $paths[] = $path;
             $names[$path] = $file->getClientOriginalName();

@@ -15,12 +15,14 @@ use App\Filament\CustomFields\DateTimeFieldType;
 use App\Filament\CustomFields\DomainFieldType;
 use App\Filament\CustomFields\RichEditorFieldType;
 use App\Filament\Tables\ResizableColumns;
+use App\Http\Controllers\Mcp\OAuthRegisterController;
+use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ReadAcrossWorkspaces;
+use App\Http\Middleware\SetUserLocale;
 use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
-use App\Models\ActivityLog\Activity as ActivityModel;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
 use App\Models\CustomFieldSection;
@@ -40,8 +42,8 @@ use App\Services\WorkspaceActivationFacts;
 use App\Support\ActivityLog\CurrentImport;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RequestActivityBatch;
+use App\Support\ActivityLog\StampsActivity;
 use App\Support\BrandColors;
-use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomFields\CustomFieldInput;
 use App\Support\CustomFields\CustomFieldSchemaCache;
@@ -59,6 +61,7 @@ use App\Support\Migrations\TenantMigration;
 use App\Support\PanelIcons;
 use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
+use App\Support\Redis\RetryingPhpRedisConnector;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
@@ -69,6 +72,7 @@ use Filament\Auth\Notifications\ResetPassword;
 use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
@@ -91,6 +95,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as BasePreventRe
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Notifications\Channels\DatabaseChannel;
+use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades;
 use Illuminate\Support\Facades\Config;
@@ -101,9 +106,11 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Knuckles\Scribe\Scribe;
 use Laravel\Cashier\Cashier;
+use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegisterController;
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
@@ -123,7 +130,6 @@ use Relaticle\Ink\Models\Post;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 use SocialiteProviders\Microsoft\MicrosoftExtendSocialite;
-use Spatie\Activitylog\Contracts\Activity as ActivityContract;
 use Spatie\Activitylog\Support\PendingActivityLog;
 use Spatie\LaravelMarkdown\MarkdownRenderer;
 use Spatie\MailcoachMailer\Exceptions\InvalidMailerConfig;
@@ -210,6 +216,10 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
+        $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
+        $this->callAfterResolving('redis', function (RedisManager $redis): void {
+            $redis->extend('phpredis', fn (): RetryingPhpRedisConnector => new RetryingPhpRedisConnector);
+        });
     }
 
     private function registerNotificationBindings(): void
@@ -296,6 +306,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureSessions();
         $this->configureModels();
         $this->configureFilament();
+        $this->configureFileUploads();
         $this->configureLivewire();
         $this->configureMacros();
         $this->configureRateLimiting();
@@ -406,35 +417,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureActivityLog(): void
     {
         // The facade resolves authentication before hostname-specific sessions are configured.
-        PendingActivityLog::beforeLogging(function (ActivityContract $activity): void {
-            if (! $activity instanceof ActivityModel) {
-                return;
-            }
-
-            if (blank($activity->getAttribute('batch_uuid'))) {
-                $activity->setAttribute('batch_uuid', $this->app->make(RequestActivityBatch::class)->id());
-            }
-
-            $import = $this->app->make(CurrentImport::class);
-
-            if ($import->id() !== null && $activity->getAttribute('subject_type') !== Relation::getMorphAlias(Import::class)) {
-                $activity->properties = ($activity->properties ?? new Collection)
-                    ->put('import_id', $import->id())
-                    ->put('import_file', $import->fileName());
-            }
-
-            $activity->properties = ($activity->properties ?? new Collection)
-                ->put(ActivityModel::SOURCE_PROPERTY, CurrentSource::get()->value);
-
-            // The causer stays the impersonated user because the record is theirs.
-            $administratorId = $this->app->make(Impersonator::class)->administratorId(request())
-                ?? Context::getHidden('impersonated_by');
-
-            if (is_string($administratorId)) {
-                $activity->properties = ($activity->properties ?? new Collection)
-                    ->put('impersonated_by', $administratorId);
-            }
-        });
+        PendingActivityLog::beforeLogging(StampsActivity::apply(...));
 
         Context::dehydrating(function (ContextRepository $context): void {
             $administratorId = $this->app->make(Impersonator::class)->administratorId(request());
@@ -548,7 +531,7 @@ final class AppServiceProvider extends ServiceProvider
         Livewire::component(Notifications::class, FilamentNotifications::class);
 
         // Livewire matches persistent middleware by class, so the panel's alias alone skips update requests.
-        Livewire::addPersistentMiddleware(ReadAcrossWorkspaces::class);
+        Livewire::addPersistentMiddleware([ReadAcrossWorkspaces::class, EnforceAbsoluteSessionLifetime::class, SetUserLocale::class]);
 
         ImportWizard::continueUrlUsing((new ContinueWithSetupChat)(...));
     }
@@ -787,6 +770,11 @@ final class AppServiceProvider extends ServiceProvider
     /**
      * Configure Filament.
      */
+    private function configureFileUploads(): void
+    {
+        FileUpload::configureUsing(fn (FileUpload $upload): FileUpload => $upload->placeholder(__('Drag & Drop your files or <span class="filepond--label-action">Browse</span>')));
+    }
+
     private function configureFilament(): void
     {
         ExportColumn::configureUsing(fn (ExportColumn $column): ExportColumn => $column->preventFormulaInjection());
@@ -870,11 +858,20 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('linked-records-picker', resource_path('js/filament/linked-records-picker.js')),
             Js::make('resizable-columns', resource_path('js/filament/resizable-columns.js')),
             Js::make('board-stage-order', resource_path('js/filament/board-stage-order.js')),
+            Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
             Js::make('shortcuts', resource_path('js/filament/shortcuts.js')),
         ]);
 
+        View::composer(
+            ['filament-panels::components.layout.base', '*::filament-standalone'],
+            fn () => $this->registerTranslatedScriptData(),
+        );
+    }
+
+    private function registerTranslatedScriptData(): void
+    {
         FilamentAsset::registerScriptData([
             'payloadTooLarge' => __('filament/panel.payload_too_large'),
             'boardStageOrderFailed' => __('filament/pages/boards.stage_order_failed'),

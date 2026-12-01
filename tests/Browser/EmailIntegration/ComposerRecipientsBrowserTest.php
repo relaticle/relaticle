@@ -452,3 +452,17 @@ it('sends from the editor with a modified key and restores the draft with z', fu
     expect(Email::query()->where('status', EmailStatus::DRAFT)->count())->toBe(1)
         ->and(Email::query()->where('status', EmailStatus::QUEUED)->exists())->toBeFalse();
 })->with(['inLightMode', 'inDarkMode']);
+
+it('lets the writing area fill the composer window so a click anywhere below the text starts typing', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    connectSendingMailbox($user);
+
+    visitAs($user, "/app/{$workspace->slug}/email", 1440, 900)
+        ->click(__('filament/concerns/email-compose.actions.compose.label'))
+        ->waitForText(__('filament/emails/composer.title'))
+        ->assertScript('(() => { const body = document.querySelector(".email-composer-body").getBoundingClientRect(); const editor = document.querySelector(".email-composer-body .ProseMirror").getBoundingClientRect(); return body.bottom - editor.bottom < 24; })()', true)
+        ->assertNoJavaScriptErrors();
+});

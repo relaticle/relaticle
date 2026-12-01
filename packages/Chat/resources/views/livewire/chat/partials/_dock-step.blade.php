@@ -11,7 +11,7 @@
     $verb = match ($step['operation']) {
         'update' => __('Update'),
         'delete' => __('Delete'),
-        default => ($step['title'] ?? '') !== '' ? \Illuminate\Support\Str::ucfirst(\Illuminate\Support\Str::lower($step['title'])) : __('Create'),
+        default => $step['createLabel'],
     };
     $lineName = $step['isBatch'] || $step['recordLabel'] === '' ? $step['summary'] : $step['recordLabel'];
     $showVerb = ! $step['isBatch'] && $step['recordLabel'] !== '';
@@ -28,7 +28,7 @@
             default => $other['recordLabel'] !== '' ? $other['recordLabel'] : $other['summary'],
         };
 
-        return ['name' => $name, 'count' => $count, 'entities' => $other === null ? '' : \Illuminate\Support\Str::plural($other['entityNoun'], $count)];
+        return ['name' => $name, 'count' => $count, 'entities' => $other === null ? '' : \Relaticle\Chat\Enums\ProposalEntity::from($other['entity_type'])->plural($count)];
     };
     $joinNames = fn (array $ids): string => \Illuminate\Support\Arr::join(
         array_map(function (string $id) use ($steps, $describeStep): string {
@@ -166,6 +166,10 @@
             @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['overwriteNotices'][0], 'class' => 'mb-2 me-4 ms-[3.125rem]'])
         @endif
 
+        @if (! $isOut && ! $step['isBatch'] && isset($step['repeatNotices'][0]))
+            @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['repeatNotices'][0]['text'], 'noticeUrl' => $step['repeatNotices'][0]['url'], 'noticeKind' => 'repeat', 'class' => 'mb-2 me-4 ms-[3.125rem]'])
+        @endif
+
         @if (! $isOut)
             @if ($step['isBatch'])
                 <div class="divide-y divide-gray-100 pb-2 pe-2 ps-[3.125rem] dark:divide-white/5">
@@ -219,12 +223,16 @@
                                 @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['overwriteNotices'][$rowIndex], 'class' => 'my-1'])
                             @endif
 
+                            @if (! $rowOut && isset($step['repeatNotices'][$rowIndex]))
+                                @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['repeatNotices'][$rowIndex]['text'], 'noticeUrl' => $step['repeatNotices'][$rowIndex]['url'], 'noticeKind' => 'repeat', 'class' => 'my-1'])
+                            @endif
+
                             @if (! $rowOut && ! $isDelete)
                                 @include('chat::livewire.chat.partials._dock-line-values', [
                                     'fields' => $rowFields,
                                     'stepId' => $stepId,
                                     'titleKey' => $step['titleKey'],
-                                    'titleLabel' => $step['titleLabel'],
+                                    'titleLabels' => $step['titleLabels'],
                                     'editableCodes' => $step['editableCodes'],
                                     'index' => $rowIndex,
                                     'skipTitle' => $skipTitle,
@@ -240,7 +248,7 @@
                         'fields' => $isDelete ? [] : $step['fields'],
                         'stepId' => $stepId,
                         'titleKey' => $step['titleKey'],
-                        'titleLabel' => $step['titleLabel'],
+                        'titleLabels' => $step['titleLabels'],
                         'editableCodes' => $step['editableCodes'],
                         'index' => null,
                         'skipTitle' => $skipTitle,

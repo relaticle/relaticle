@@ -111,6 +111,7 @@ return [
         'heading' => 'Some items could not be synced',
         'reasons' => [
             'google_mail_disabled' => "Gmail isn't enabled for this Google Workspace account. Ask your Google admin to turn it on, then reconnect.",
+            'microsoft_mailbox_not_enabled' => 'This Microsoft account has no mailbox Relaticle can read. Connect the account that holds your Outlook mailbox instead.',
         ],
     ],
     'importing' => 'Syncing',
@@ -151,6 +152,10 @@ return [
         'calendar' => 'Calendar',
     ],
     'not_connected' => [
+        'inbox' => [
+            'heading' => 'Send emails in Relaticle',
+            'description' => 'Connect your email account to read and reply without leaving Relaticle. You also get mass sending, templates, and attachments.',
+        ],
         'meetings' => [
             'heading' => 'See your meetings in Relaticle',
             'description' => 'Connect your account to track meetings alongside your CRM records.',

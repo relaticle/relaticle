@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Enums\AiCreditType;
+use Relaticle\Chat\Enums\RefundCause;
 use Relaticle\Chat\Services\AiModelResolver;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\EmailIntegration\Agents\ThreadSummarizer;
@@ -59,12 +60,12 @@ final readonly class SummarizeEmailConversation
                     'prompt_tokens' => $response->usage->inputTokens, 'completion_tokens' => $response->usage->outputTokens,
                 ]);
                 $this->credits->settleReservation($viewer->currentWorkspace, $viewer, AiCreditType::Summary, $resolved['model'] ?? '',
-                    $response->usage->inputTokens, $response->usage->outputTokens, resolutionKey: "resolve-{$token}");
+                    $response->usage, resolutionKey: "resolve-{$token}");
 
                 return $summary;
             });
         } catch (Throwable $exception) {
-            $this->credits->refundReservation($viewer->currentWorkspace, resolutionKey: "resolve-{$token}");
+            $this->credits->refundReservation($viewer->currentWorkspace, RefundCause::Failed, resolutionKey: "resolve-{$token}");
 
             throw $exception;
         }

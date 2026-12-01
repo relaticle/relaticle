@@ -8,6 +8,7 @@ use App\Actions\Task\UpdateTask;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
 use App\Enums\CustomFields\TaskField as TaskCustomField;
+use App\Enums\OptionColor;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
 use App\Filament\Actions\MoveCardAction;
@@ -36,6 +37,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Enums\FiltersLayout;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -84,6 +86,16 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             ->columnIdentifier($this->boardColumnIdentifier())
             ->positionIdentifier('order_column')
             ->columns($this->boardColumns())
+            ->collapsedColumns(fn (): array => $this->collapsedBoardColumnIds())
+            ->collapseAllColumns(fn (): bool => $this->storedBoardState()->columnsCollapsed)
+            ->collapsibleColumns(fn (string $columnId, bool $collapsed) => $this->setBoardColumnCollapsed($columnId, $collapsed))
+            ->columnActions($this->boardStageActions())
+            ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))
+            ->addColumnUsing($this->addBoardStageUsing())
+            ->addColumnColors(fn (): array => $this->boardStageColors())
+            ->addColumnDefaultColor(OptionColor::Gray->value)
+            ->addColumnLabel(fn (): string => __('filament/pages/boards.stage_menu.add', ['noun' => $this->boardStageNoun()]))
+            ->addColumnPlaceholder(fn (): string => __('filament/pages/boards.stage_menu.add_placeholder', ['noun' => $this->boardStageNoun()]))
             ->cardSchema(fn (Schema $schema): Schema => $schema->gap(false)->components($card))
             ->createCardAction($this->cardCreation())
             ->cardAction('edit')
@@ -284,10 +296,10 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
         $date = Date::parse($state)->setTimezone(FilamentTimezone::get());
 
         return match (true) {
-            $date->isPast() => $date->format('M j, Y').' (Overdue)',
-            $date->isToday() => 'Due Today',
-            $date->isTomorrow() => 'Due Tomorrow',
-            default => $date->format('M j, Y'),
+            $date->isPast() => __('filament/pages/boards.tasks.badges.overdue', ['date' => $date->isoFormat('ll')]),
+            $date->isToday() => __('filament/pages/boards.tasks.badges.today'),
+            $date->isTomorrow() => __('filament/pages/boards.tasks.badges.tomorrow'),
+            default => $date->isoFormat('ll'),
         };
     }
 

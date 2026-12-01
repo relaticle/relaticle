@@ -14,12 +14,14 @@ use Illuminate\Queue\Attributes\Connection;
 use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 use Relaticle\Chat\Agents\EmailDrafter;
 use Relaticle\Chat\Enums\AiCreditType;
+use Relaticle\Chat\Enums\RefundCause;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Services\AiModelResolver;
 use Relaticle\Chat\Services\CreditService;
@@ -57,7 +59,7 @@ final class WriteRelaEmailDraft implements ShouldQueue
                 $response = (new EmailDrafter)->prompt($this->prompt($user, $draft), provider: $resolved['provider'], model: $resolved['model']);
                 DB::transaction(function () use ($user, $draft, $response, $resolved, $credits): void {
                     $this->save($user, $draft, $response);
-                    $credits->settleReservation($user->currentWorkspace, $user, AiCreditType::Draft, $resolved['model'] ?? '', $response->usage->inputTokens, $response->usage->outputTokens,
+                    $credits->settleReservation($user->currentWorkspace, $user, AiCreditType::Draft, $resolved['model'] ?? '', $response->usage,
                         resolutionKey: "resolve-{$this->token}", metadata: ['email_id' => $this->draftId]);
                     AiCreditTransaction::query()->firstOrCreate([
                         'workspace_id' => $this->workspaceId, 'idempotency_key' => "resolve-{$this->token}",
@@ -71,7 +73,7 @@ final class WriteRelaEmailDraft implements ShouldQueue
             } catch (Throwable $exception) {
                 $workspace = resolve(CurrentWorkspace::class)->get();
                 if ($workspace !== null) {
-                    $credits->refundReservation($workspace, resolutionKey: "resolve-{$this->token}");
+                    $credits->refundReservation($workspace, RefundCause::Failed, resolutionKey: "resolve-{$this->token}");
                 }
                 Cache::put("email-rela:status:{$this->token}", 'failed', 300);
                 report($exception);
@@ -83,10 +85,10 @@ final class WriteRelaEmailDraft implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        resolve(CurrentWorkspace::class)->within($this->workspaceId, function (): void {
+        resolve(CurrentWorkspace::class)->within($this->workspaceId, function () use ($exception): void {
             $workspace = resolve(CurrentWorkspace::class)->get();
             if ($workspace !== null) {
-                resolve(CreditService::class)->refundReservation($workspace, resolutionKey: "resolve-{$this->token}");
+                resolve(CreditService::class)->refundReservation($workspace, $exception instanceof TimeoutExceededException ? RefundCause::Timeout : RefundCause::Failed, resolutionKey: "resolve-{$this->token}");
             }
             Cache::put("email-rela:status:{$this->token}", 'failed', 300);
             Cache::forget("email-rela:active:{$this->draftId}");

@@ -28,7 +28,7 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailBody;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
-use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
+use Relaticle\EmailIntegration\Queries\VisibleEmailsQuery;
 use Relaticle\EmailIntegration\Services\ConversationKeyResolver;
 use Relaticle\EmailIntegration\Services\EmailInlineImageEmbedder;
 use Relaticle\EmailIntegration\Services\EmailVariableCatalogue;
@@ -42,6 +42,7 @@ final readonly class SendEmailAction
         private ConversationKeyResolver $resolver,
         private EmailVariableCatalogue $variables,
         private CreateEmailFollowUp $followUps,
+        private VisibleEmailsQuery $emails,
     ) {}
 
     /**
@@ -191,17 +192,7 @@ final readonly class SendEmailAction
         // Shared with other writers, exclusive in MergeConversations, so the parent's key is never absorbed mid-merge.
         DB::select('select pg_advisory_xact_lock_shared(hashtext(?))', [$account->workspace_id]);
 
-        if ($parentId === null) {
-            return null;
-        }
-
-        $parent = Email::query()
-            ->where('workspace_id', $account->workspace_id)
-            ->withGlobalScope('visible', new VisibleEmailScope($user))
-            ->whereKey($parentId)
-            ->first();
-
-        return $parent instanceof Email && $user->can('view', $parent) ? $parent : null;
+        return $this->emails->replyableEmail($user, (string) $account->workspace_id, $parentId);
     }
 
     /**

@@ -28,7 +28,7 @@ final readonly class CloseAnsweredFollowUps
 
         $this->currentWorkspace->within($workspaceId, function () use ($workspaceId, $conversationKey, $answeredAt): void {
             $status = CustomField::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->with('options')->first();
-            $doneId = $status?->options->firstWhere('name', TaskField::DONE_STATUS)?->getKey();
+            $doneId = $status === null ? null : TaskField::doneOption($status->options)?->getKey();
             if ($status === null || $doneId === null) {
                 return;
             }

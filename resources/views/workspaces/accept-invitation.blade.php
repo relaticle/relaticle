@@ -17,29 +17,24 @@
         </x-slot:description>
 
         <x-slot:details>
-            <x-workspaces.invitation-identity
-                :label="__('workspaces.invite_link.join.joining_as')"
-                :value="$accountEmail"
+            <x-workspaces.invitation-details
+                :account-email="$accountEmail"
+                :member-count="$memberCount"
+                :role-description="$roleDescription"
             />
-
-            <ul class="space-y-3">
-                <x-workspaces.invitation-fact icon="lucide-users">
-                    {{ trans_choice('workspaces.invitation.members', $memberCount, ['count' => $memberCount]) }}
-                </x-workspaces.invitation-fact>
-
-                @if($roleDescription)
-                    <x-workspaces.invitation-fact icon="lucide-shield-check">
-                        {{ $roleDescription }}
-                    </x-workspaces.invitation-fact>
-                @endif
-            </ul>
         </x-slot:details>
 
         <x-slot:actions>
-            <form method="POST" action="{{ $joinUrl }}">
+            <form
+                id="join-workspace"
+                method="POST"
+                action="{{ $joinUrl }}"
+                x-data
+                x-on:submit="$dispatch('form-processing-started', { message: @js(__('workspaces.accept.ready.action', ['workspace' => $workspaceName])) })"
+            >
                 @csrf
 
-                <x-filament::button type="submit" class="w-full justify-center">
+                <x-filament::button type="submit" form="join-workspace" class="w-full justify-center">
                     {{ __('workspaces.accept.ready.action', ['workspace' => $workspaceName]) }}
                 </x-filament::button>
             </form>
@@ -64,10 +59,16 @@
         </x-slot:description>
 
         <x-slot:actions>
-            <form method="POST" action="{{ $switchUrl }}">
+            <form
+                id="switch-account"
+                method="POST"
+                action="{{ $switchUrl }}"
+                x-data
+                x-on:submit="$dispatch('form-processing-started', { message: @js(__('workspaces.accept.wrong_account.switch')) })"
+            >
                 @csrf
 
-                <x-filament::button type="submit" class="w-full justify-center">
+                <x-filament::button type="submit" form="switch-account" class="w-full justify-center">
                     {{ __('workspaces.accept.wrong_account.switch') }}
                 </x-filament::button>
             </form>

@@ -1,3 +1,5 @@
+@use(Relaticle\Cloud\Marketing\Support\BlogCategoryName)
+@use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 @props([
     'post',
     'relatedPosts',
@@ -12,10 +14,10 @@
     <x-slot:eyebrow>
         <nav aria-label="{{ __('Breadcrumb') }}">
             <ol class="type-label flex flex-wrap items-center gap-2 text-gray-500 dark:text-gray-400">
-                <li><a href="{{ route('blog.index') }}" class="{{ $crumbClass }}">{{ __('Blog') }}</a></li>
+                <li><a href="{{ LocalizedUrl::route('blog.index') }}" class="{{ $crumbClass }}">{{ __('Blog') }}</a></li>
                 @if($post->category)
                     <li aria-hidden="true">/</li>
-                    <li><a href="{{ route('blog.category', $post->category->slug) }}" class="{{ $crumbClass }}">{{ $post->category->name }}</a></li>
+                    <li><a href="{{ LocalizedUrl::route('blog.category', ['slug' => $post->category->slug]) }}" class="{{ $crumbClass }}">{{ BlogCategoryName::of($post->category) }}</a></li>
                 @endif
             </ol>
         </nav>
@@ -34,7 +36,7 @@
                 <span aria-hidden="true">&middot;</span>
             @endif
             @if($post->published_at)
-                <time datetime="{{ $post->published_at->toIso8601String() }}">{{ $post->published_at->format('F j, Y') }}</time>
+                <time datetime="{{ $post->published_at->toIso8601String() }}">{{ $post->published_at->isoFormat('LL') }}</time>
             @else
                 <span>{{ __('Draft') }}</span>
             @endif
@@ -45,12 +47,13 @@
 
     @if($post->featured_image)
         <div class="bg-tint border-rail border-t p-6 md:p-10">
-            <img
-                src="{{ asset('storage/'.$post->featured_image) }}"
+            <x-cloud::blog.cover
+                :source="$post->featured_image"
+                sizes="(min-width: 72rem) calc(67rem - 2px), (min-width: 48rem) calc(100vw - 5rem - 2px), (min-width: 40rem) calc(100vw - 3rem - 2px), calc(100vw - 3rem)"
                 alt="{{ $post->title }}"
                 fetchpriority="high"
                 class="border-rail aspect-video w-full rounded-xl border object-cover"
-            >
+            />
         </div>
     @endif
 </x-cloud::marketing.hero>
@@ -61,14 +64,14 @@
              instead of painting over the table of contents. --}}
         <article class="bg-surface blog-prose min-w-0 break-words px-6 py-12 md:px-10 md:py-16 lg:col-span-8">
             <div class="prose max-w-none dark:prose-invert prose-headings:font-medium prose-headings:tracking-tight prose-headings:text-gray-950 dark:prose-headings:text-white prose-a:text-primary-700 prose-a:no-underline hover:prose-a:underline dark:prose-a:text-primary-300 prose-code:text-sm prose-img:rounded-xl">
-                {!! $post->renderedContent() !!}
+                <x-cloud::markdown-body :html="$post->renderedContent()" />
             </div>
 
             @if($post->tags->isNotEmpty())
                 <div class="border-rail mt-12 flex flex-wrap items-center gap-2 border-t pt-8">
                     <span class="type-label mr-1 text-gray-500 dark:text-gray-400">{{ __('Tagged') }}</span>
                     @foreach($post->tags as $tag)
-                        <a href="{{ route('blog.tag', $tag->slug) }}"
+                        <a href="{{ LocalizedUrl::route('blog.tag', ['slug' => $tag->slug]) }}"
                            class="border-rail hover:bg-tint inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors dark:text-gray-200">
                             #{{ $tag->name }}
                         </a>

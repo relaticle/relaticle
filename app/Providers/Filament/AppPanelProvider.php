@@ -6,7 +6,6 @@ namespace App\Providers\Filament;
 
 use App\ActivityLog\AppEventPalette;
 use App\ActivityLog\AppEventRenderer;
-use App\Contracts\Billing;
 use App\Enums\AccentColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
@@ -38,6 +37,7 @@ use App\Http\Middleware\DenySearchIndexing;
 use App\Http\Middleware\EnsureAuthenticationComplete;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
 use App\Http\Middleware\RedirectToWorkspaceSetup;
+use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
 use App\Livewire\App\AppDatabaseNotifications;
@@ -63,6 +63,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -82,6 +83,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Middleware\SubstituteBindings;
@@ -89,6 +91,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Js;
 use Illuminate\Validation\ValidationException;
@@ -107,22 +110,9 @@ final class AppPanelProvider extends PanelProvider
 {
     public const string SIDEBAR_FOOTER_ACTIONS = 'app::sidebar.footer.actions';
 
-    /**
-     * Datetime format for this panel, and the only place it is decided. Columns and
-     * entries call `->dateTime()` with no argument so they resolve to this; a resource
-     * that passes its own literal instead is drift, not a local preference.
-     *
-     * No seconds. Nobody reading a CRM list cares which second a note was written, and
-     * DateTimePicker offers minutes anyway, so keeping them made every value read back
-     * one field longer than it was entered. Sysadmin keeps its seconds on purpose: that
-     * panel exists to line rows up against Horizon and server logs.
-     *
-     * No zone suffix either, unlike sysadmin: every timestamp here is already in the
-     * reader's own zone, so there is nothing for them to correlate against.
-     */
-    private const string DATE_TIME_FORMAT = 'M j, Y H:i';
-
     private const int DEFAULT_PAGINATION_PAGE_OPTION = 25;
+
+    private const array LIST_PAGES = [ListCompanies::class, ListPeople::class, ListOpportunities::class, ManageTasks::class, ManageNotes::class];
 
     /**
      * Perform post-registration booting of components.
@@ -191,23 +181,34 @@ final class AppPanelProvider extends PanelProvider
     {
         Table::configureUsing(fn (Table $table): Table => $this->isCurrentPanel()
             ? $table
-                ->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
+                ->defaultDateDisplayFormat(fn (): string => __('formats.php.date'))
+                ->defaultDateTimeDisplayFormat(fn (): string => __('formats.php.date_time'))
                 ->reorderableColumns()
                 ->stackedOnMobile()
                 ->columnManager(! $table->getLivewire() instanceof RelationManager)
                 ->defaultPaginationPageOption(self::DEFAULT_PAGINATION_PAGE_OPTION)
                 ->paginationPageOptions(fn (HasTable $livewire): array => $this->paginationPageOptions($livewire))
+                ->contentFooter(fn (HasTable $livewire, Table $table): ?View => $this->isListPage($livewire)
+                    ? view('filament.app.tables.pagination-footer', ['table' => $table])
+                    : null)
                 ->persistColumnsInSession(false)
             : $table);
+    }
+
+    private function useCustomFieldDateFormats(string $locale): void
+    {
+        CustomFieldsConfig::useDateDisplayFormat(trans('formats.php.date', [], $locale));
+        CustomFieldsConfig::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
     }
 
     private function formatDateTimesInSchemas(): void
     {
         Schema::configureUsing(fn (Schema $schema): Schema => $this->isCurrentPanel()
-            ? $schema->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
+            ? $schema->defaultDateDisplayFormat(fn (): string => __('formats.php.date'))->defaultDateTimeDisplayFormat(fn (): string => __('formats.php.date_time'))
             : $schema);
 
-        CustomFieldsConfig::useDateTimeDisplayFormat(self::DATE_TIME_FORMAT);
+        $this->useCustomFieldDateFormats(app()->getLocale());
+        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomFieldDateFormats($event->locale));
     }
 
     /**
@@ -229,6 +230,11 @@ final class AppPanelProvider extends PanelProvider
                 return day === date && focusedMonth === month - 1 && focusedYear === year;
             }
             JS;
+    }
+
+    private function isListPage(HasTable $livewire): bool
+    {
+        return in_array($livewire::class, self::LIST_PAGES, true);
     }
 
     /** @return list<int> */
@@ -273,6 +279,28 @@ final class AppPanelProvider extends PanelProvider
     private function isCurrentPanel(): bool
     {
         return Filament::getCurrentPanel()?->getId() === 'app';
+    }
+
+    /**
+     * @return list<class-string|string>
+     */
+    private function middlewareStack(): array
+    {
+        return [
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+            'auth.context',
+            'auth.lifetime',
+            AuthenticateSession::class,
+            SetUserLocale::class,
+            ShareErrorsFromSession::class,
+            PreventRequestForgery::class,
+            SubstituteBindings::class,
+            DisableBladeIconComponents::class,
+            DispatchServingFilamentEvent::class,
+            DenySearchIndexing::class,
+        ];
     }
 
     /**
@@ -397,23 +425,26 @@ final class AppPanelProvider extends PanelProvider
 
     private function registerTableHooks(Panel $panel): void
     {
-        $listPages = [ListCompanies::class, ListPeople::class, ListOpportunities::class, ManageTasks::class, ManageNotes::class];
-
         $panel
             ->renderHook(
                 PanelsRenderHook::PAGE_START,
                 fn (): string => '<span class="fi-ta-fill-screen" hidden></span>',
-                scopes: $listPages,
+                scopes: self::LIST_PAGES,
             )
             ->renderHook(
                 TablesRenderHook::TOOLBAR_BEFORE,
                 fn (): View|Factory => view('filament.app.tables.filter-bar'),
-                scopes: $listPages,
+                scopes: self::LIST_PAGES,
             )
             ->renderHook(
                 TablesRenderHook::TOOLBAR_BEFORE,
                 fn (): View|Factory => view('filament.app.tables.column-menu'),
-                scopes: $listPages,
+                scopes: self::LIST_PAGES,
+            )
+            ->renderHook(
+                TablesRenderHook::TOOLBAR_BEFORE,
+                fn (): View|Factory => view('filament.app.tables.add-column-menu-hook'),
+                scopes: self::LIST_PAGES,
             );
     }
 
@@ -430,23 +461,20 @@ final class AppPanelProvider extends PanelProvider
                 fn (): View|Factory => view('filament.app.active-tab-into-view'),
             )
             ->renderHook(
-                PanelsRenderHook::PAGE_START,
-                fn (): string => Blade::render('@livewire(\App\Livewire\App\Workspaces\PendingInvitationsForUser::class)'),
-            )
-            ->renderHook(
-                // CreateWorkspace renders a custom view that PAGE_START never fires on.
-                // Scoping to it keeps this off the guest pages sharing that layout.
-                PanelsRenderHook::SIMPLE_LAYOUT_START,
-                fn (): string => Blade::render('@livewire(\App\Livewire\App\Workspaces\PendingInvitationsForUser::class)'),
-                scopes: CreateWorkspace::class,
+                PanelsRenderHook::BODY_END,
+                fn (): string => $this->signedInUser() instanceof User
+                    ? Blade::render('@livewire(\App\Livewire\App\Workspaces\PendingInvitationsForUser::class)')
+                    : '',
             );
     }
 
-    private function billingUrl(): ?string
+    private function linkFirstWorkspaceSettingsTab(Action $action): Action
     {
-        $workspace = Filament::getTenant();
+        $url = collect(EditWorkspace::workspaceSettingsTabs())
+            ->first(fn (NavigationItem $tab): bool => $tab->isVisible())
+            ?->getUrl();
 
-        return $workspace instanceof Workspace ? resolve(Billing::class)->url($workspace) : null;
+        return $action->url($url)->visible($url !== null);
     }
 
     private function inviteMembersModal(): string
@@ -556,22 +584,10 @@ final class AppPanelProvider extends PanelProvider
             ->collapsedSidebarWidth('3rem')
             ->navigationGroups([
                 NavigationGroup::make()
-                    ->label(__('filament/panel.navigation_groups.tasks'))
+                    ->label(fn (): string => __('filament/panel.navigation_groups.tasks'))
                     ->icon('lucide-shopping-cart'),
             ])
-            ->middleware([
-                EncryptCookies::class,
-                AddQueuedCookiesToResponse::class,
-                StartSession::class,
-                'auth.context',
-                AuthenticateSession::class,
-                ShareErrorsFromSession::class,
-                PreventRequestForgery::class,
-                SubstituteBindings::class,
-                DisableBladeIconComponents::class,
-                DispatchServingFilamentEvent::class,
-                DenySearchIndexing::class,
-            ])
+            ->middleware($this->middlewareStack())
             ->authGuard('web')
             ->authPasswordBroker('users')
             ->authMiddleware($this->authMiddleware())
@@ -701,6 +717,13 @@ final class AppPanelProvider extends PanelProvider
             [],
         ]);
 
+        $this->registerTenancy($panel);
+
+        return $panel;
+    }
+
+    private function registerTenancy(Panel $panel): void
+    {
         $panel
             ->tenant(Workspace::class, slugAttribute: 'slug', ownershipRelationship: 'workspace')
             ->tenantRegistration(CreateWorkspace::class)
@@ -709,15 +732,14 @@ final class AppPanelProvider extends PanelProvider
             // workspace switcher, next to Workspace Settings (sort -2), instead
             // of stranding it below the workspace list.
             ->tenantMenuItems([
+                'profile' => $this->linkFirstWorkspaceSettingsTab(...),
                 Action::make('billing')
-                    ->label(__('billing.title'))
+                    ->label(fn (): string => __('billing.title'))
                     ->icon('lucide-credit-card')
                     ->sort(-1)
-                    ->url(fn (): ?string => $this->billingUrl())
-                    ->visible(fn (): bool => $this->billingUrl() !== null),
+                    ->url(fn (): ?string => EditWorkspace::workspaceBillingUrl())
+                    ->visible(fn (): bool => EditWorkspace::workspaceBillingUrl() !== null),
             ]);
-
-        return $panel;
     }
 
     /**
@@ -729,7 +751,7 @@ final class AppPanelProvider extends PanelProvider
         // to the dashboard, silently abandoning the create-workspace wizard.
         $items = [
             Action::make('settings')
-                ->label(__('filament/panel.user_menu.settings'))
+                ->label(fn (): string => __('filament/panel.user_menu.settings'))
                 ->icon('lucide-settings')
                 ->visible(fn (): bool => $this->shouldRegisterMenuItem())
                 ->url(fn (): string => url(Settings::getUrl())),
@@ -737,7 +759,7 @@ final class AppPanelProvider extends PanelProvider
 
         if (Features::hasApiFeatures()) {
             $items[] = Action::make('api_tokens')
-                ->label(__('access-tokens.user_menu'))
+                ->label(fn (): string => __('access-tokens.user_menu'))
                 ->icon('lucide-key')
                 ->visible(fn (): bool => $this->shouldRegisterMenuItem())
                 ->url(fn (): string => url(AccessTokens::getUrl()));

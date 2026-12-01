@@ -484,7 +484,16 @@ it('still honors a Sanctum personal access token with its own workspace_id', fun
  */
 it('rejects a personal access token minted for a tokenable outside the users provider', function (): void {
     $admin = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::SuperAdministrator]);
-    $token = $admin->createToken('blog-token', ['posts:read'])->plainTextToken;
+    $token = Str::random(40);
+    DB::table('personal_access_tokens')->insert([
+        'tokenable_type' => $admin->getMorphClass(),
+        'tokenable_id' => $admin->getKey(),
+        'name' => 'blog-token',
+        'token' => hash('sha256', $token),
+        'abilities' => '["posts:read"]',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
     $this->withHeaders(['Authorization' => 'Bearer '.$token])
         ->postJson('/mcp', [
@@ -506,7 +515,7 @@ it('rejects a personal access token minted for a tokenable outside the users pro
 it('fails closed with 403 instead of a type error when the resolved caller is not a User', function (): void {
     $admin = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::SuperAdministrator]);
 
-    Sanctum::actingAs($admin, ['posts:read']);
+    $this->actingAs($admin, 'sanctum');
 
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',
@@ -1252,6 +1261,20 @@ it('keeps the error and description but drops the hint on a malformed token requ
         'grant_type' => 'refresh_token',
         'client_id' => $this->client->getKey(),
     ])
+        ->assertStatus(400)
+        ->assertExactJson([
+            'error' => 'invalid_request',
+            'error_description' => 'The request is missing a required parameter, includes an invalid parameter value, includes a parameter more than once, or is otherwise malformed.',
+        ]);
+});
+
+it('drops the hint from an authorization request rejected before any redirect', function (): void {
+    $this->actingAs($this->user);
+
+    $this->getJson('/oauth/authorize?'.http_build_query([
+        'client_id' => $this->client->getKey(),
+        'resource' => url('/mcp'),
+    ]))
         ->assertStatus(400)
         ->assertExactJson([
             'error' => 'invalid_request',

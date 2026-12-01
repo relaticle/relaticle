@@ -39,6 +39,8 @@ trait ManagesSavedViews
     /** @var Collection<int, SavedView>|null */
     protected ?Collection $visibleSavedViews = null;
 
+    private ?string $vanishedSavedViewId = null;
+
     abstract protected function savedViewEntity(): CrmEntity;
 
     abstract protected function createSavedViewFromCurrentState(string $name, SavedViewType $type): SavedView;
@@ -47,16 +49,21 @@ trait ManagesSavedViews
 
     abstract protected function clearActiveSavedView(): void;
 
+    public function hydrateManagesSavedViews(): void
+    {
+        // Filament's booted hook discards a mounted action that turned hidden, so read it before that runs.
+        $this->vanishedSavedViewId = $this->vanishedMountedSavedViewId();
+    }
+
     /**
      * @param  array<string, mixed>  $arguments
      */
     #[Exposed]
     public function callMountedAction(array $arguments = []): mixed
     {
-        $viewId = $this->vanishedMountedSavedViewId();
+        $viewId = $this->vanishedSavedViewId;
 
         if ($viewId !== null) {
-            // Filament drops the submit of an action that turned hidden, which left the modal open on a blank name.
             $this->unmountAction();
             $this->handleMissingSavedView($viewId);
 
@@ -209,10 +216,10 @@ trait ManagesSavedViews
 
     private function vanishedMountedSavedViewId(): ?string
     {
-        $action = $this->getMountedAction();
-        $viewId = $action?->getArguments()['view'] ?? null;
+        $action = Arr::last($this->mountedActions);
+        $viewId = $action['arguments']['view'] ?? null;
 
-        if (! in_array($action?->getName(), self::SAVED_VIEW_ROW_ACTIONS, true) || ! is_string($viewId)) {
+        if (! in_array($action['name'] ?? null, self::SAVED_VIEW_ROW_ACTIONS, true) || ! is_string($viewId)) {
             return null;
         }
 

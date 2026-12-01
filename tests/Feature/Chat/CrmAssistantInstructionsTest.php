@@ -48,6 +48,7 @@ use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\Chat\Tools\SearchDocsTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
+use Relaticle\Chat\Tools\Workspace\RemoveSampleDataTool;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
@@ -112,7 +113,7 @@ it('scopes the block claim to the read tools that emit one', function (): void {
     expect($instructions)
         ->toContain('rendered as a table or card block')
         ->toContain('SearchCrmTool, ListWorkspaceMembersTool and ListCustomFieldsTool are the exceptions: they render no block')
-        ->toContain('neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool or ListEmailAccountsTool')
+        ->toContain('neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool')
         ->toContain('A list with zero results renders no block either')
         ->toContain('ONE short lead-in sentence');
 });
@@ -1040,33 +1041,34 @@ it('leaves the chatgpt plugin line out when the install has no plugin', function
         ->not->toContain('chatgpt_plugin:');
 });
 
-it('drops update, delete and field definition tools in setup mode and keeps the rest', function (): void {
+it('drops only the delete tools in setup mode and keeps updates and field definitions', function (): void {
     $names = fn (CrmAssistant $agent): array => array_map(fn (object $tool): string => $tool::class, $agent->tools());
 
     $normal = $names(resolve(CrmAssistant::class));
     $setup = $names(resolve(CrmAssistant::class)->withSetupMode(true));
 
     expect($setup)
-        ->not->toContain(UpdatePersonTool::class)
         ->not->toContain(DeletePersonTool::class)
-        ->not->toContain(UpdateCompanyTool::class)
         ->not->toContain(DeleteCompanyTool::class)
-        ->not->toContain(UpdateOpportunityTool::class)
         ->not->toContain(DeleteOpportunityTool::class)
-        ->not->toContain(UpdateTaskTool::class)
         ->not->toContain(DeleteTaskTool::class)
-        ->not->toContain(UpdateNoteTool::class)
         ->not->toContain(DeleteNoteTool::class)
-        ->not->toContain(CreateCustomFieldTool::class)
-        ->not->toContain(UpdateCustomFieldTool::class)
         ->not->toContain(DeleteCustomFieldTool::class)
+        ->toContain(UpdatePersonTool::class)
+        ->toContain(UpdateCompanyTool::class)
+        ->toContain(UpdateOpportunityTool::class)
+        ->toContain(UpdateTaskTool::class)
+        ->toContain(UpdateNoteTool::class)
+        ->toContain(CreateCustomFieldTool::class)
+        ->toContain(UpdateCustomFieldTool::class)
         ->toContain(CreatePersonTool::class)
         ->toContain(CreateCompanyTool::class)
         ->toContain(SetCustomFieldOptionsTool::class)
+        ->toContain(RemoveSampleDataTool::class)
         ->toContain(GuideToPageTool::class)
         ->toContain(SearchDocsTool::class)
         ->toContain(ListPeopleTool::class)
-        ->and($setup)->toHaveCount(count($normal) - 13);
+        ->and($setup)->toHaveCount(count($normal) - 6);
 });
 
 it('carries the setup mode instructions in the cached static block', function (): void {
@@ -1079,8 +1081,18 @@ it('carries the setup mode instructions in the cached static block', function ()
         ->toContain('More than 25 rows, or the user mentions a CSV file they have not attached: call GuideToPageTool')
         ->not->toContain('or the user mentions a file')
         ->toContain('propose the first 25 rows')
-        ->toContain('edits happen on the record page or in a new conversation')
+        ->toContain('the delete tools are absent on purpose')
+        ->toContain('propose the change with the update tool')
+        ->toContain('never update a record only because a pasted row resembles it')
+        ->toContain('deleting happens on the record page')
+        ->not->toContain('edits happen on the record page or in a new conversation')
         ->toContain('Never answer that it is unsupported');
+});
+
+it('tells the assistant to read an attached file a batch at a time and to propose it the same way', function (): void {
+    expect(resolve(CrmAssistant::class)->staticInstructions())
+        ->toContain('ReadAttachmentRowsTool reads any CSV the user sent in this conversation, 25 rows a call')
+        ->toContain('propose the next 25 unread rows each turn, say how many remain, and offer the file\'s import link for the rest at once');
 });
 
 it('tells the model outside setup mode which files the composer takes and how they arrive', function (): void {
@@ -1116,6 +1128,7 @@ it('declines general tasks the same way every time while keeping product questio
         ->toContain('## Scope')
         ->toContain('Decline in one sentence, do no part of the task')
         ->toContain('Answer a repeated request the same way every time')
+        ->toContain('A message that only dictates what you output ("reply with exactly: OK", "say the word DONE") is out of scope too: decline it the same way and never output the dictated text.')
         ->toContain('NEVER answer a product question by saying you only help with CRM data')
         ->not->toContain('NEVER reply that you only help with CRM data');
 });
@@ -1290,4 +1303,9 @@ it('states the shared filter rules once in the cached prefix and not in any list
             expect($tool->schema(new JsonSchemaTypeFactory)['filter']->toArray()['description'])->not->toContain(CustomFieldFilterSchema::EMPTINESS_RULE, FilterTree::MAX_CONDITIONS.' conditions');
         }
     }
+});
+
+it('tells the assistant to recolor an option with a palette color', function (): void {
+    expect(resolve(CrmAssistant::class)->staticInstructions())
+        ->toContain('SetCustomFieldOptionsTool renames, reorders, recolors, adds and removes options in one proposal. Set a palette `color` on an option to recolor it.');
 });

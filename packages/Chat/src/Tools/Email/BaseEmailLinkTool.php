@@ -88,9 +88,9 @@ abstract class BaseEmailLinkTool extends BaseWriteCreateTool
             'title' => $entity->createTitle(),
             'summary' => $entity->action(PendingActionOperation::Create).": {$data['subject']}, {$recordLabel}",
             'fields' => [
-                ['label' => 'Subject', 'value' => $data['subject']],
-                ['label' => 'Record', 'value' => $recordLabel],
-                ['label' => 'Scope', 'value' => $this->scopeDescription()],
+                ['label' => __('Subject'), 'value' => $data['subject']],
+                ['label' => __('Record'), 'value' => $recordLabel],
+                ['label' => __('Scope'), 'value' => $this->scopeDescription()],
             ],
         ];
     }

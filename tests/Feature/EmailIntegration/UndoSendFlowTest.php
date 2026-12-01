@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Filament\Facades\Filament;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Actions\CancelQueuedEmailAction;
@@ -75,7 +74,7 @@ it('restores the same queued email as a private draft only before its deadline',
         ->set('to', ['ana@example.com'])
         ->set('subject', 'Renewal next steps')
         ->set('bodyHtml', '<p>My reply</p>')
-        ->set('attachments', [UploadedFile::fake()->create('renewal.pdf', 12)])
+        ->set('attachments', [fakePdf('renewal.pdf', 12)])
         ->call('send');
     $email = Email::query()->where('status', EmailStatus::QUEUED)->sole();
 

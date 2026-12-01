@@ -388,8 +388,8 @@
                         {{-- A phone has no room for one row, so Send takes a full-width row of its own under the tools. --}}
                         <div class="flex items-center justify-between gap-3 max-sm:flex-wrap max-sm:gap-y-3">
                         <div class="flex items-center gap-1">
-                            <x-email-integration::composer-icon-button icon="lucide-paperclip" :label="__('filament/emails/composer.actions.attach_file')" x-on:click="$refs.attachments.click()" />
-                            <input type="file" x-ref="attachments" wire:model="attachments" multiple class="hidden" />
+                            <x-email-integration::composer-icon-button icon="lucide-paperclip" :label="__('filament/emails/composer.actions.attach')" x-on:click="$refs.attachments.click()" />
+                            <input type="file" x-ref="attachments" wire:model="attachments" multiple accept="{{ \App\Support\Media\UploadAllowlist::emailAccept() }}" class="hidden" />
                             <x-email-integration::composer-icon-button icon="lucide-eye" :label="__('filament/emails/composer.variables.preview')" wire:click="$toggle('showVariablePreview')" />
 
                             <x-email-integration::composer-picker-menu

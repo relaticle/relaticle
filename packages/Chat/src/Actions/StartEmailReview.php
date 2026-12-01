@@ -9,6 +9,7 @@ use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Enums\MessageOrigin;
+use Relaticle\Chat\Enums\RefundCause;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Services\AiModelResolver;
@@ -47,7 +48,7 @@ final readonly class StartEmailReview
                     dispatch(new ProcessChatMessage($user, $workspace, $message, $conversation->id, resolve(AiModelResolver::class)->resolve($user), turnId: $turnId, origin: MessageOrigin::EmailReview));
                 });
             } catch (Throwable $exception) {
-                resolve(CreditService::class)->refundReservation($workspace, resolutionKey: "resolve-{$turnId}", conversationId: $conversation->id);
+                resolve(CreditService::class)->refundReservation($workspace, RefundCause::NotStarted, resolutionKey: "resolve-{$turnId}", conversationId: $conversation->id);
                 TurnPresence::clear($conversation->id, $turnId);
                 throw $exception;
             }

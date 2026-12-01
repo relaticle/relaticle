@@ -31,6 +31,6 @@ final class UnlinkEmailsTool extends BaseEmailLinkTool
 
     protected function scopeDescription(): string
     {
-        return 'Your copies of this conversation, and copies shared with you in full. Later syncs keep your mail off this record too.';
+        return __('Your copies of this conversation, and copies shared with you in full. Later syncs keep your mail off this record too.');
     }
 }

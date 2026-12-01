@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\SearchDocsTool;
+use Relaticle\Documentation\Support\DocsRepository;
 
 mutates(SearchDocsTool::class);
 
@@ -152,4 +156,104 @@ it('sends a ChatGPT user to the published Relaticle plugin', function (): void {
     $content = implode("\n", array_column(searchDocs('how do I connect ChatGPT to Relaticle')['results'], 'content'));
 
     expect($content)->toContain('https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961');
+});
+
+it('finds the VS Code setup steps in the MCP guide', function (string $query): void {
+    $results = searchDocs($query)['results'];
+
+    $vsCode = collect($results)->first(fn (array $result): bool => str_contains($result['section'], 'VS Code'));
+
+    expect($vsCode)->not->toBeNull()
+        ->and($vsCode['title'])->toBe('MCP Server')
+        ->and($vsCode['content'])->toContain('.vscode/mcp.json')
+        ->and($vsCode['content'])->not->toEndWith('...');
+})->with([
+    'connect MCP client in VS Code setup',
+    'connect MCP client VSCode setup',
+    'VS Code MCP',
+]);
+
+it('returns the account deletion section first for a deletion question', function (): void {
+    $first = searchDocs('delete my account')['results'][0];
+
+    expect($first['section'])->toBe('Delete your account')
+        ->and($first['content'])->toContain('Keep my account');
+});
+
+it('still returns a page when the query matches only a parent heading that has sub-headings', function (): void {
+    $titles = array_column(searchDocs('Setup by Client')['results'], 'title');
+
+    expect($titles)->toContain('MCP Server');
+});
+
+it('returns at most two sections from one page even when many sub-headings match', function (): void {
+    $results = searchDocs('tool', 5)['results'];
+
+    $mcp = array_filter($results, fn (array $result): bool => $result['title'] === 'MCP Server');
+
+    expect($mcp)->not->toBeEmpty()
+        ->and(count($mcp))->toBeLessThanOrEqual(2);
+});
+
+it('asks the model for english keywords', function (): void {
+    $schema = resolve(SearchDocsTool::class)->schema(new JsonSchemaTypeFactory);
+
+    expect($schema['query']->toArray()['description'])
+        ->toBe('What the user wants to know, as English keywords. Translate a question asked in another language.');
+});
+
+function writeLocalizedDocs(string $root): void
+{
+    File::ensureDirectoryExists("{$root}/help/guides");
+    File::ensureDirectoryExists("{$root}/de/help/guides");
+    File::put("{$root}/help/guides/_index.md", "---\ntitle: Guides\ndescription: English guides.\norder: 1\n---\n\nBody.\n");
+    File::put("{$root}/help/guides/widgets.md", "---\ntitle: Widgets\ndescription: English widgets.\norder: 1\n---\n\n## Widget setup\n\nEnglish widget text.\n");
+    File::put("{$root}/help/guides/gadgets.md", "---\ntitle: Gadgets\ndescription: English gadgets.\norder: 2\n---\n\n## Gadget setup\n\nA gadget works like a widget in English.\n");
+    File::put("{$root}/de/help/guides/_index.md", "---\ntitle: Anleitungen\ndescription: Deutsche Anleitungen.\norder: 1\n---\n\nInhalt.\n");
+    File::put("{$root}/de/help/guides/widgets.md", "---\ntitle: Widgets deutsch\ndescription: Deutsche Widgets.\norder: 1\n---\n\n## Widget einrichten\n\nDeutscher widget Text.\n");
+
+    config()->set('documentation.content_path', $root);
+    config()->set('documentation.cache.enabled', false);
+    app()->forgetInstance(DocsRepository::class);
+}
+
+it('searches the language index first and fills the rest from English', function (): void {
+    $root = storage_path('framework/testing/search-docs-'.Str::random(8));
+    writeLocalizedDocs($root);
+    app()->setLocale('de');
+
+    $results = searchDocs('widget', 3)['results'];
+
+    File::deleteDirectory($root);
+
+    expect(array_column($results, 'title'))->toBe(['Widgets deutsch', 'Gadgets'])
+        ->and($results[0]['url'])->toContain('/de/help/guides/widgets')
+        ->and($results[1]['url'])->not->toContain('/de/');
+})->skip(fn (): bool => ! class_exists('Relaticle\Cloud\CloudServiceProvider'), 'Localized help routes come from the cloud package.');
+
+it('adds no English results when the language index fills the limit', function (): void {
+    $root = storage_path('framework/testing/search-docs-'.Str::random(8));
+    writeLocalizedDocs($root);
+    app()->setLocale('de');
+
+    $results = searchDocs('widget', 1)['results'];
+
+    File::deleteDirectory($root);
+
+    expect(array_column($results, 'title'))->toBe(['Widgets deutsch']);
+});
+
+it('falls back to English search results for Rela when a language has no docs yet', function (): void {
+    $root = storage_path('framework/testing/search-docs-'.Str::random(8));
+    writeLocalizedDocs($root);
+    $english = searchDocs('gadget')['results'];
+
+    app()->setLocale('fr');
+
+    $french = searchDocs('gadget')['results'];
+
+    File::deleteDirectory($root);
+
+    expect($english)->not->toBeEmpty()
+        ->and($french)->toBe($english);
 });

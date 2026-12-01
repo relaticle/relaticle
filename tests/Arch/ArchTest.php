@@ -182,7 +182,6 @@ arch('avoid mutation')
         // Rebound over the framework's CSRF middleware to drop the readable XSRF-TOKEN cookie; PHP forbids a readonly class extending a non-readonly one.
         'App\Http\Middleware\PreventRequestForgery',
         'App\View',
-        'App\Services\Favicon\Drivers',
         'App\Providers\Filament',
         'App\Scribe',
         ArrayExistsForWorkspace::class,
@@ -362,6 +361,22 @@ foreach ([
         ->expect($coreLayer)
         ->not
         ->toUse('Relaticle\Cloud');
+}
+
+foreach ([
+    'App',
+    'Relaticle\Chat',
+    'Relaticle\Cloud',
+    'Relaticle\Documentation',
+    'Relaticle\EmailIntegration',
+    'Relaticle\ImportWizard',
+    'Relaticle\OnboardSeed',
+    'Relaticle\SystemAdmin',
+] as $shippedLayer) {
+    arch("{$shippedLayer} never reaches the Claude Code test gateway")
+        ->expect($shippedLayer)
+        ->not
+        ->toUse('Tests\Evals\Support\ClaudeCode');
 }
 
 arch('email integration owns its controllers, jobs, policies and timeline entries')

@@ -27,6 +27,16 @@
     @endif
 </div>
 
+@php
+    $includeColumnLabels = [
+        '_include_companies' => __('Companies'),
+        '_include_people' => __('People'),
+        '_include_opportunities' => __('Opportunities'),
+        '_include_tasks' => __('Tasks'),
+        '_include_notes' => __('Notes'),
+    ];
+@endphp
+
 @script
 <script>
 Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, initialMessages, userId, initialHasMoreMessages, initialModel, initialPrompt, turnInFlight) => ({
@@ -54,11 +64,11 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'activity' => __('Activity'),
         ]),
         blockColumnLabels: @js([
-            'company' => ['name' => __('Name')],
-            'people' => ['name' => __('Name')],
-            'opportunity' => ['name' => __('Name')],
-            'task' => ['title' => __('Title')],
-            'note' => ['title' => __('Title')],
+            'company' => ['name' => __('Name'), ...$includeColumnLabels],
+            'people' => ['name' => __('Name'), ...$includeColumnLabels],
+            'opportunity' => ['name' => __('Name'), ...$includeColumnLabels],
+            'task' => ['title' => __('Title'), ...$includeColumnLabels],
+            'note' => ['title' => __('Title'), ...$includeColumnLabels],
             'activity' => [
                 'when' => __('When'),
                 'record' => __('Record'),
@@ -67,6 +77,16 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             ],
         ]),
         blockFooterTemplate: @js(__('Showing :showing of :total')),
+        blockSortTexts: @js([
+            'newest' => __('Newest first'),
+            'oldest' => __('Oldest first'),
+            'recentlyUpdated' => __('Recently updated first'),
+            'leastRecentlyUpdated' => __('Least recently updated first'),
+            'aToZ' => __('A to Z'),
+            'zToA' => __('Z to A'),
+            'descending' => __('By :column, descending'),
+            'ascending' => __('By :column, ascending'),
+        ]),
         {{-- Records-table collapse (D4) and the tool's own "more pages exist"
              link (D5). See blockToggleLabel/blockOpenUrlLabel in transcript.js. --}}
         blockShowAllTemplate: @js(__('Show all :count rows')),
@@ -110,6 +130,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'retrying' => __('Provider is busy, retrying (attempt :attempt of :max)…'),
             'searchingWebFor' => __('Searching the web for ":query"…'),
             'readingDomain' => __('Reading :domain…'),
+            'newChat' => __('New chat'),
         ]),
         {{-- The shimmer label for each tool the agent can call, keyed by the
              snake_case class basename laravel/ai broadcasts as `tool_name`.
@@ -148,6 +169,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'list_custom_fields' => __('Reading custom attributes…'),
             'search_docs' => __('Searching the documentation…'),
             'guide_to_page' => __('Finding the right page…'),
+            'read_attachment_rows' => __('Reading the attached file…'),
             'get_credit_balance' => __('Checking your AI credits…'),
             'request_web_access' => __('Asking to search the web…'),
             'web_search' => __('Searching the web…'),

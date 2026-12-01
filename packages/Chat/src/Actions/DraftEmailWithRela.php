@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Chat\Enums\RefundCause;
 use Relaticle\Chat\Jobs\WriteRelaEmailDraft;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
@@ -50,7 +51,7 @@ final readonly class DraftEmailWithRela
             try {
                 dispatch(new WriteRelaEmailDraft($user->getKey(), $workspace->getKey(), $draft->getKey(), $draftVersion, $instruction, $token))->afterCommit();
             } catch (Throwable $exception) {
-                $this->credits->refundReservation($workspace, resolutionKey: "resolve-{$token}");
+                $this->credits->refundReservation($workspace, RefundCause::NotStarted, resolutionKey: "resolve-{$token}");
                 Cache::forget("email-rela:active:{$draft->getKey()}");
                 Cache::put("email-rela:status:{$token}", 'failed', 300);
                 throw $exception;

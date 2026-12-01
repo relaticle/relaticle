@@ -12,6 +12,7 @@ use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
+use Relaticle\Documentation\Support\PageSections;
 
 /**
  * Phase 2 of the No Dead Ends contract. GuideToPageTool escorts the user to a
@@ -27,6 +28,8 @@ use Relaticle\Documentation\Support\DocUrl;
  */
 final readonly class SearchDocsTool implements Tool
 {
+    private const string FALLBACK_LOCALE = 'en';
+
     private const int MAX_RESULTS = 5;
 
     private const int DEFAULT_RESULTS = 3;
@@ -40,6 +43,9 @@ final readonly class SearchDocsTool implements Tool
      * guide covers connecting anything else.
      */
     private const int MAX_SECTIONS_PER_PAGE = 2;
+
+    /** A heading that names every term in the query is the page that answers it. */
+    private const float SECTION_COVERAGE_BONUS = 1.5;
 
     /** Below this, a term is punctuation noise rather than a word. */
     private const int MIN_TERM_LENGTH = 2;
@@ -61,6 +67,11 @@ final readonly class SearchDocsTool implements Tool
         'that', 'the', 'them', 'there', 'they', 'this', 'to', 'up', 'use',
         'using', 'want', 'was', 'we', 'what', 'when', 'where', 'which', 'who',
         'why', 'will', 'with', 'would', 'you', 'your',
+    ];
+
+    /** @var array<string, string> */
+    private const array SPELLINGS = [
+        'vscode' => 'vs code',
     ];
 
     /** @var array<string, string> */
@@ -92,7 +103,7 @@ final readonly class SearchDocsTool implements Tool
         return [
             'query' => $schema->string()
                 ->required()
-                ->description('What the user wants to know, in their own words.'),
+                ->description('What the user wants to know, as English keywords. Translate a question asked in another language.'),
             'limit' => $schema->integer()
                 ->description('Max documentation sections to return (default '.self::DEFAULT_RESULTS.', max '.self::MAX_RESULTS.').')
                 ->default(self::DEFAULT_RESULTS),
@@ -104,7 +115,7 @@ final readonly class SearchDocsTool implements Tool
         $terms = $this->terms((string) $request->string('query'));
         $limit = max(1, min((int) ($request['limit'] ?? self::DEFAULT_RESULTS), self::MAX_RESULTS));
 
-        $results = $terms === [] ? [] : $this->search($terms, $limit);
+        $results = $terms === [] ? [] : $this->searchLocalizedFirst($terms, $limit);
 
         if ($results === []) {
             return (string) json_encode([
@@ -124,9 +135,31 @@ final readonly class SearchDocsTool implements Tool
      * @param  list<string>  $terms
      * @return list<array{title: string, section: string, area: string, url: string, content: string}>
      */
-    private function search(array $terms, int $limit): array
+    private function searchLocalizedFirst(array $terms, int $limit): array
     {
-        $records = ($this->index)()['records'];
+        $locale = app()->getLocale();
+        $hits = $this->search($terms, $limit, $locale);
+
+        if ($locale !== self::FALLBACK_LOCALE && count($hits) < $limit) {
+            $answered = array_column($hits, 'path');
+
+            foreach ($this->search($terms, $limit, self::FALLBACK_LOCALE) as $hit) {
+                if (count($hits) < $limit && ! in_array($hit['path'], $answered, true)) {
+                    $hits[] = $hit;
+                }
+            }
+        }
+
+        return array_column($hits, 'result');
+    }
+
+    /**
+     * @param  list<string>  $terms
+     * @return list<array{path: string, result: array{title: string, section: string, area: string, url: string, content: string}}>
+     */
+    private function search(array $terms, int $limit, string $locale): array
+    {
+        $records = ($this->index)($locale)['records'];
         $weights = $this->weights($records, $terms);
 
         $scored = [];
@@ -151,14 +184,14 @@ final readonly class SearchDocsTool implements Tool
                 continue;
             }
 
-            $result = $this->present($hit['record']);
+            $result = $this->present($hit['record'], $locale);
 
             if ($result === null) {
                 continue;
             }
 
             $perPage[$path] = ($perPage[$path] ?? 0) + 1;
-            $results[] = $result;
+            $results[] = ['path' => $path, 'result' => $result];
 
             if (count($results) === $limit) {
                 break;
@@ -211,9 +244,14 @@ final readonly class SearchDocsTool implements Tool
     {
         $score = 0.0;
         $matched = 0;
+        $inSection = 0;
 
         foreach ($weights as $term => $weight) {
             $pattern = $this->pattern((string) $term);
+
+            if ($this->matches($pattern, $record['section'])) {
+                $inSection++;
+            }
 
             $hits = ($this->matches($pattern, $record['title']) ? 8 : 0)
                 + ($this->matches($pattern, $record['section']) ? 5 : 0)
@@ -231,7 +269,9 @@ final readonly class SearchDocsTool implements Tool
             return 0.0;
         }
 
-        return $score * (1.0 + ($matched / count($weights)));
+        $coverage = $inSection === count($weights) ? self::SECTION_COVERAGE_BONUS : 1.0;
+
+        return $score * (1.0 + ($matched / count($weights))) * $coverage;
     }
 
     private function matches(string $pattern, string $haystack): bool
@@ -275,9 +315,9 @@ final readonly class SearchDocsTool implements Tool
      * @param  array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}  $record
      * @return array{title: string, section: string, area: string, url: string, content: string}|null
      */
-    private function present(array $record): ?array
+    private function present(array $record, string $locale): ?array
     {
-        $content = $this->sectionMarkdown($record) ?? $record['content'];
+        $content = $this->sectionMarkdown($record, $locale) ?? $record['content'];
 
         if (trim($content) === '') {
             return null;
@@ -293,34 +333,22 @@ final readonly class SearchDocsTool implements Tool
     }
 
     /**
-     * The slice of raw markdown the index record was flattened from. Splits on
-     * the same heading regex BuildSearchIndex uses, so the two stay aligned.
+     * The slice of raw markdown the index record was flattened from, found by
+     * the record's anchor so it cannot drift from how the index sliced it.
      *
      * @param  array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}  $record
      */
-    private function sectionMarkdown(array $record): ?string
+    private function sectionMarkdown(array $record, string $locale): ?string
     {
-        $page = $this->docs->find($record['path']);
+        $page = $this->docs->find($record['path'], $locale);
 
         if (! $page instanceof DocPage) {
             return null;
         }
 
-        $chunks = preg_split('/^##[ \t]+(.+)$/m', $page->body, -1, PREG_SPLIT_DELIM_CAPTURE);
-
-        if ($chunks === false) {
-            return null;
-        }
-
-        if ($record['anchor'] === '') {
-            return $chunks[0] ?? null;
-        }
-
-        $counter = count($chunks);
-
-        for ($i = 1; $i < $counter; $i += 2) {
-            if (trim($chunks[$i]) === $record['section']) {
-                return $chunks[$i + 1] ?? null;
+        foreach ((new PageSections)($page->body) as $section) {
+            if ($section['anchor'] === $record['anchor']) {
+                return $section['markdown'];
             }
         }
 
@@ -346,7 +374,7 @@ final readonly class SearchDocsTool implements Tool
      */
     private function terms(string $query): array
     {
-        $words = preg_split('/[^\p{L}\p{N}.]+/u', mb_strtolower(trim($query)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/[^\p{L}\p{N}.]+/u', strtr(mb_strtolower(trim($query)), self::SPELLINGS), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         $words = array_map(fn (string $word): string => trim($word, '.'), $words);
         $words = array_map(

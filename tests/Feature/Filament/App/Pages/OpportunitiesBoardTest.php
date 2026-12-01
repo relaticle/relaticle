@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Actions\Views\PlaceBoardCard;
 use App\Actions\Views\ReorderBoardStages;
+use App\Actions\Views\SetBoardColumnCollapsed;
 use App\Actions\Views\SetBoardColumnField;
 use App\Actions\Views\SetBoardColumnVisibility;
 use App\Actions\Views\SetCardAttributes;
 use App\Data\BoardStateData;
 use App\Enums\BoardCardSize;
-use App\Enums\BoardColumnWidth;
 use App\Enums\CrmEntity;
 use App\Enums\CustomFields\OpportunityField;
 use App\Enums\SavedViewType;
@@ -34,6 +34,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Queries\Views\BoardCardAttributesQuery;
 use App\Queries\Views\BoardColumnFieldsQuery;
+use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Database\Events\QueryExecuted;
@@ -48,7 +49,7 @@ use Relaticle\Flowforge\Lane;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\WorkspaceCustomField;
 
-mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, OpportunitiesBoard::class, MoveCardAction::class, PreviewRecordAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
+mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, OpportunitiesBoard::class, MoveCardAction::class, PreviewRecordAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
 
 beforeEach(function () {
     $this->user = User::factory()->withWorkspace()->create();
@@ -624,7 +625,7 @@ it('shows the view switcher linking list and board views', function (): void {
 
 it('redirects the legacy board url to the resource board page', function (): void {
     $this->get(route('filament.app.opportunities-board.redirect', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(OpportunityResource::getUrl('board'));
+        ->assertRedirect(OpportunityResource::getUrl('board', ['tenant' => $this->workspace]));
 });
 
 it('moves a card between columns via moveCard', function (): void {
@@ -965,6 +966,28 @@ it('does not walk a close date back a day for a viewer west of utc', function ()
         ->assertDontSee('Overdue');
 });
 
+it('words the close-date badge in the language of the user', function (): void {
+    $this->travelTo(Date::parse('2026-11-18 12:00:00', 'UTC'));
+
+    $this->user->forceFill(['locale' => 'de', 'timezone' => 'UTC'])->save();
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+
+    $closeField = CustomField::query()
+        ->forEntity(Opportunity::class)
+        ->where('code', OpportunityField::CLOSE_DATE)
+        ->first();
+
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity->saveCustomFieldValue($this->stageField, $this->stageField->options->firstWhere('name', 'Prospecting')->getKey());
+    $opportunity->saveCustomFieldValue($closeField, Date::parse('2026-11-17 00:00:00', 'UTC'));
+
+    Locales::apply('de');
+
+    livewire(OpportunitiesBoard::class)
+        ->assertSee('17. Nov (überfällig)')
+        ->assertDontSee('Overdue');
+});
+
 it('lists the stages in the order the field settings give them by default', function (): void {
     expect(boardColumnOrder(freshOpportunitiesBoard()))->toBe(stageIds($this->stageField));
 });
@@ -1038,7 +1061,7 @@ it('keeps the member\'s stored filters and lanes when stages are reordered', fun
 it('keeps every board setting when stages are reordered', function (): void {
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
     $tierIds = $tier->options->pluck('id')->map(strval(...))->all();
-    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(stageOrder: array_reverse($tierIds), hiddenColumns: [$tierIds[0]], noValueColumns: ['stage'], cardAttributes: ['company'], showLabels: true, hideEmpty: false, columnWidth: BoardColumnWidth::Narrow, cardSize: BoardCardSize::Compact));
+    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(stageOrder: array_reverse($tierIds), hiddenColumns: [$tierIds[0]], noValueColumns: ['stage'], cardAttributes: ['company'], showLabels: true, hideEmpty: false, collapsedColumns: [$tierIds[1]], columnsCollapsed: true, cardSize: BoardCardSize::Compact));
     $reversed = array_reverse(stageIds($this->stageField));
 
     livewire(OpportunitiesBoard::class)->call('reorderBoardStages', $reversed);
@@ -1051,7 +1074,8 @@ it('keeps every board setting when stages are reordered', function (): void {
         ->and($stored->cardAttributes)->toBe(['company'])
         ->and($stored->showLabels)->toBeTrue()
         ->and($stored->hideEmpty)->toBeFalse()
-        ->and($stored->columnWidth)->toBe(BoardColumnWidth::Narrow)
+        ->and($stored->collapsedColumns)->toBe([$tierIds[1]])
+        ->and($stored->columnsCollapsed)->toBeTrue()
         ->and($stored->cardSize)->toBe(BoardCardSize::Compact);
 });
 
@@ -1090,7 +1114,7 @@ it('stores a sort change that arrives in the same request as a stage reorder', f
 });
 
 it('writes nothing on arrival when Part 2 settings are stored', function (): void {
-    $preference = rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company'], showLabels: true, columnWidth: BoardColumnWidth::Narrow));
+    $preference = rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company'], showLabels: true, columnsCollapsed: true));
     $updatedAt = $preference->updated_at;
     $this->travelTo(now()->addHour());
 

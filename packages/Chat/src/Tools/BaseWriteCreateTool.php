@@ -6,8 +6,9 @@ namespace Relaticle\Chat\Tools;
 
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
+use App\Queries\ViewerZone;
+use App\Support\CustomFields\WorkspaceCustomFields;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\PendingActionOperation;
@@ -78,16 +79,6 @@ abstract class BaseWriteCreateTool implements Tool
         return WorkspaceCapability::RecordsCreate;
     }
 
-    private function batchVerb(): string
-    {
-        return Str::ucfirst($this->proposalEntity()->verb(PendingActionOperation::Create));
-    }
-
-    private function batchNoun(): string
-    {
-        return Str::headline($this->proposalEntity()->noun());
-    }
-
     private function missingCapabilityError(User $user): ?string
     {
         $capability = $this->requiredCapability();
@@ -151,6 +142,7 @@ abstract class BaseWriteCreateTool implements Tool
 
         $validator = resolve(CustomFieldsRequestValidator::class);
         $formatter = resolve(CustomFieldsDisplayFormatter::class);
+        $definitions = resolve(WorkspaceCustomFields::class)->forEntity($user->currentWorkspace, $this->entityType())->where('active', true)->keyBy('code');
 
         $actionRecords = [];
         $items = [];
@@ -176,7 +168,7 @@ abstract class BaseWriteCreateTool implements Tool
                 continue;
             }
 
-            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, isUpdate: false, viewerZone: $user->effectiveTimezone());
+            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, isUpdate: false, viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions);
 
             if ($validation->error !== null) {
                 $skipped[] = $this->skippedRecord($record, $index, $validation->error);
@@ -205,15 +197,11 @@ abstract class BaseWriteCreateTool implements Tool
                 $data['custom_fields'] = $validation->cleanFields;
             }
 
-            $display = $this->buildRecordDisplay($record);
-            $customFieldRows = $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: null);
-            if ($customFieldRows !== []) {
-                $existingFields = $display['fields'] ?? [];
-                $display['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customFieldRows);
-            }
-
             $actionRecords[] = $data;
-            $items[] = $display;
+            $items[] = $this->withCustomFieldRows(
+                $this->buildRecordDisplay($record),
+                $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: null, definitions: $definitions),
+            );
         }
 
         if ($actionRecords === []) {
@@ -228,8 +216,8 @@ abstract class BaseWriteCreateTool implements Tool
 
         $displayData = $isBatch
             ? [
-                'title' => __(':verb :entities', ['verb' => $this->batchVerb(), 'entities' => Str::plural($this->batchNoun(), count($items))]),
-                'summary' => sprintf('%s %d %s', $this->batchVerb(), count($items), Str::plural(Str::lower($this->batchNoun()), count($items))),
+                'title' => $this->proposalEntity()->batchTitle(PendingActionOperation::Create, count($items)),
+                'summary' => $this->proposalEntity()->batchSummary(PendingActionOperation::Create, count($items)),
                 'items' => $items,
             ]
             : $items[0];
@@ -248,5 +236,22 @@ abstract class BaseWriteCreateTool implements Tool
         $envelope = PendingActionEnvelope::for($pending, class_basename($this->actionClass()), $pending->action_data);
 
         return (string) json_encode($this->withSkippedRecords($envelope, $skipped), JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * @param  array<string, mixed>  $display
+     * @param  list<array<string, mixed>>  $customFieldRows
+     * @return array<string, mixed>
+     */
+    private function withCustomFieldRows(array $display, array $customFieldRows): array
+    {
+        if ($customFieldRows === []) {
+            return $display;
+        }
+
+        $existingFields = $display['fields'] ?? [];
+        $display['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customFieldRows);
+
+        return $display;
     }
 }

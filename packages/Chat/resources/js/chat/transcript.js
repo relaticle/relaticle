@@ -134,7 +134,7 @@ function snapshotMessages(messages) {
     }
 }
 
-export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messageSearchUnreachableText, messageSearchStalledText, todayLabel, yesterdayLabel, feedbackDeleteConfirmText, blockTitles, blockColumnLabels, blockFooterTemplate, blockShowAllTemplate, blockShowFewerText, blockOpenUrlTemplate, attachmentRowText, attachmentRowsTemplate, feedbackCategories = null, proposalTexts = {} }) => ({
+export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messageSearchUnreachableText, messageSearchStalledText, todayLabel, yesterdayLabel, feedbackDeleteConfirmText, blockTitles, blockColumnLabels, blockFooterTemplate, blockSortTexts, blockShowAllTemplate, blockShowFewerText, blockOpenUrlTemplate, attachmentRowText, attachmentRowsTemplate, feedbackCategories, proposalTexts }) => ({
     messageSearchUrlTemplate,
     messageSearchUnreachableText,
     messageSearchStalledText,
@@ -217,6 +217,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // it. Layout changes above the anchor move both, until the reader scrolls away.
     _anchorScrollTarget: null,
     _anchorRestTop: null,
+    // Whether the anchor rests on a tall sent row's tail, decided when the row first lands.
+    _anchorOnTail: null,
     _anchorObserver: null,
 
     // Stable identity for the x-for key: server id when persisted, otherwise a
@@ -345,7 +347,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
         if (this.sameCalendarDay(iso, yesterday)) return yesterdayLabel;
-        return new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+        return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { month: 'long', day: 'numeric', year: 'numeric' });
     },
 
     // Per-message render decorations, keyed by position in `messages`.
@@ -452,6 +454,24 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
     blockTitle(block) {
         return blockTitles[block?.type] ?? (block?.title || '');
+    },
+
+    // Two tables of one record type in a reply differ only in how they were read.
+    blockSortLabel(block) {
+        const sort = block?.sort;
+        if (!sort) return '';
+
+        const descending = sort.startsWith('-');
+        const field = sort.replace(/^-/, '');
+
+        if (field === 'created_at') return descending ? blockSortTexts.newest : blockSortTexts.oldest;
+        if (field === 'updated_at') return descending ? blockSortTexts.recentlyUpdated : blockSortTexts.leastRecentlyUpdated;
+        if (field === block.core) return descending ? blockSortTexts.zToA : blockSortTexts.aToZ;
+
+        const column = (block.columns || []).find((c) => c.key === field);
+        const label = column ? this.blockColumnLabel(block, column) : field.replace(/_/g, ' ');
+
+        return (descending ? blockSortTexts.descending : blockSortTexts.ascending).replace(':column', () => label);
     },
 
     // Only columns THIS build named are ours to translate, and the map is
@@ -1252,28 +1272,21 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         } catch (_) { /* clipboard blocked, silently ignore */ }
     },
 
-    // Injected translated labels (chat-interface.blade.php); defaults keep the
-    // module standalone.
-    feedbackCategories: feedbackCategories || [
-        { value: 'inaccurate', label: 'Inaccurate' },
-        { value: 'did_not_follow', label: "Didn't do what I asked" },
-        { value: 'too_slow', label: 'Too slow' },
-        { value: 'other', label: 'Other' },
-    ],
+    feedbackCategories,
 
     // Injected copy for decided proposals: outcome icons and words come from
     // ProposalOutcome, the per-entity verbs from ProposalEntity::receipts().
     proposalTexts: {
         outcomes: {},
-        head: { one: ':count change', other: ':count changes' },
-        justNow: 'just now',
-        leftOut: '(:fields left out)',
+        head: { one: '', other: '' },
+        justNow: '',
+        leftOut: '',
         localOutcomes: {},
         settleOrder: [],
-        changes: { one: ':count change', other: ':count changes' },
+        changes: { one: '', other: '' },
         receipts: {},
-        proposeAgain: 'Propose again',
-        proposeAgainPrompt: 'Propose again: :summary',
+        proposeAgain: '',
+        proposeAgainPrompt: '',
         ...proposalTexts,
     },
 
@@ -1477,8 +1490,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return this.proposalTexts.outcomes[key]?.label ?? '';
     },
 
-    fieldValue(fields, label) {
-        const field = (Array.isArray(fields) ? fields : []).find((f) => f.label === label);
+    fieldValue(fields, label, code = null) {
+        const labels = Array.isArray(label) ? label : [label];
+        const field = (Array.isArray(fields) ? fields : []).find((f) => (code && f.code === code) || labels.includes(f.label));
         return field ? String(field.new ?? field.value ?? '') : '';
     },
 
@@ -1635,7 +1649,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return [
             this.batchLine(action, items),
             ...items.flatMap((item, index) => this.isSkipped(action, index)
-                ? [this.offLine(`${action.pending_action_id}:${index}`, action.itemResults[index].outcome, this.proposalItemLabel(item) || item.summary || '', null)]
+                ? [this.offLine(`${action.pending_action_id}:${index}`, action.itemResults[index].outcome, this.proposalItemLabel(item, action) || item.summary || '', null)]
                 : []),
         ];
     },
@@ -1643,7 +1657,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     offLine(key, outcome, label, action) {
         const leads = !!this.proposalTexts.outcomes[outcome]?.leads;
         const receipt = this.proposalTexts.receipts[action?.entity_type] ?? {};
-        const text = leads && action ? (this.fieldValue(action.display?.fields, receipt.title) || label) : label;
+        const text = leads && action ? (this.fieldValue(action.display?.fields, receipt.titleLabels, receipt.titleKey) || label) : label;
 
         return {
             key,
@@ -1662,12 +1676,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const fields = action.display?.fields;
         const record = action.record?.url ? action.record : null;
         const target = receipt.target ? this.fieldValue(fields, receipt.target) : '';
-        const label = target || record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.title) || action.display?.summary || '';
+        const label = target || record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) || action.display?.summary || '';
         const showChip = !!record && !!label && !!window.ChatModules.recordChipIcon(action.entity_type);
         const kept = (Array.isArray(fields) ? fields : []).filter((f) => !this.isExcluded(action.excluded, f));
         const meta = [
             receipt.target
-                ? this.fieldValue(fields, receipt.title)
+                ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey)
                 : (action.operation === 'update' ? kept.map((f) => f.label).join(', ') : ''),
             this.leftOutNote(action.excluded, fields),
         ].filter(Boolean).join(' ');
@@ -1695,7 +1709,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         }
 
         const names = operation === 'delete'
-            ? done.map((item) => this.proposalItemLabel(item) || item.summary).filter(Boolean).join(', ')
+            ? done.map((item) => this.proposalItemLabel(item, action) || item.summary).filter(Boolean).join(', ')
             : (action.moved_total ?? '');
 
         return {
@@ -1732,20 +1746,18 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const resolvedLabel = action?.record?.label;
         if (typeof resolvedLabel === 'string' && resolvedLabel !== '') return resolvedLabel;
 
-        return this.quotedSummaryTitle(action?.display?.summary);
+        return action?.display?.name || this.proposalTitleValue(action?.entity_type, action?.display?.fields);
     },
 
-    // A batch item's record identity: its display title holds the operation
-    // ("Create Task"), so the record name only exists inside the quoted summary.
-    proposalItemLabel(item) {
-        return this.quotedSummaryTitle(item?.summary);
+    // A batch item's display title holds the operation ("Create Task"), so the
+    // record name is the value of its title row.
+    proposalItemLabel(item, action) {
+        return item?.name || this.proposalTitleValue(action?.entity_type, item?.fields);
     },
 
-    quotedSummaryTitle(summary) {
-        if (typeof summary !== 'string') return '';
-
-        const match = summary.match(/"(.*)"/u);
-        return match?.[1] || '';
+    proposalTitleValue(entityType, fields) {
+        const receipt = this.proposalTexts.receipts[entityType] ?? {};
+        return this.fieldValue(fields, receipt.titleLabels ?? [], receipt.titleKey);
     },
 
     // Proposals from one assistant turn are ONE decision, so the transcript shows
@@ -1843,6 +1855,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         this.anchorKey = msg.clientKey;
         this._anchorScrollPending = true;
+        this._anchorOnTail = null;
 
         // Edit, regenerate and next-step sends render the row a tick later, so the
         // first sync that finds it scrolls: this frame's, or the observer's.
@@ -1856,6 +1869,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this._anchorScrollPending = false;
         this._anchorScrollTarget = null;
         this._anchorRestTop = null;
+        this._anchorOnTail = null;
         this.setAnchorReserve(0);
     },
 
@@ -1868,7 +1882,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     anchorScrollTop(el) {
         const scroller = this.$refs.messages;
         const rect = el.getBoundingClientRect();
-        const edge = rect.height > ANCHOR_TALL_ROW_PX ? rect.bottom - ANCHOR_TALL_ROW_TAIL_PX : rect.top;
+        // A reply is read from its start. Deciding from a growing reply's live height
+        // would scroll after its tail on every delta.
+        this._anchorOnTail ??= rect.height > ANCHOR_TALL_ROW_PX
+            && this.messages.find((m) => m.clientKey === this.anchorKey)?.role === 'user';
+        const edge = this._anchorOnTail ? rect.bottom - ANCHOR_TALL_ROW_TAIL_PX : rect.top;
 
         const offset = edge - scroller.getBoundingClientRect().top + scroller.scrollTop;
 

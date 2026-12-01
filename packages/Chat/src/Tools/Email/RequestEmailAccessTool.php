@@ -7,6 +7,7 @@ namespace Relaticle\Chat\Tools\Email;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Tools\BaseWriteCreateTool;
 use Relaticle\EmailIntegration\Actions\RequestAssistantEmailAccess;
@@ -88,14 +89,16 @@ final class RequestEmailAccessTool extends BaseWriteCreateTool
         $email = $this->email($record);
         $subject = $this->subject($email);
 
+        $entity = $this->proposalEntity();
+
         return [
-            'title' => 'Request email access',
-            'summary' => 'Request access: '.$subject,
+            'title' => $entity->createTitle(),
+            'summary' => $entity->action(PendingActionOperation::Create).': '.$subject,
             'fields' => [
-                ['label' => 'Mailbox owner', 'value' => $email?->mailboxViaName() ?? 'Unknown owner'],
-                ['label' => 'Subject', 'value' => $subject],
-                ['label' => 'Access', 'value' => EmailPrivacyTier::from($record['tier_requested'] ?? 'full')->getLabel()],
-                ['label' => 'Note', 'value' => $record['note'] ?? ''],
+                ['label' => __('Mailbox owner'), 'value' => $email?->mailboxViaName() ?? __('Unknown owner')],
+                ['label' => __('Subject'), 'value' => $subject],
+                ['label' => __('Access'), 'value' => EmailPrivacyTier::from($record['tier_requested'] ?? 'full')->getLabel()],
+                ['label' => __('Note'), 'value' => $record['note'] ?? ''],
             ],
         ];
     }
