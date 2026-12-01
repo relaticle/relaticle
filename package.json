@@ -1,6 +1,6 @@
 {
     "private": true,
-    "packageManager": "pnpm@12.23.0",
+    "packageManager": "pnpm@12.25.1",
     "type": "module",
     "engines": {
         "node": ">=22.22.0"
@@ -41,7 +41,7 @@
         "alpinejs": "^3.17.5",
         "dompurify": "^3.5.0",
         "laravel-echo": "^2.6.3",
-        "marked": "^18.3.0",
+        "marked": "^18.4.0",
         "motion": "^14.14.0",
         "pusher-js": "^8.6.0",
         "shiki": "^4.6.0"
