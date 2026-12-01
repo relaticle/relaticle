@@ -29,19 +29,30 @@
         x-on:keydown.escape.window="$event.defaultPrevented || document.querySelector('.fi-modal-open, .fi-dropdown-panel[style*=\'display: block\']') || $wire.deselectEmail()"
         class="fi-email-reader-drawer fixed inset-0 z-40 flex flex-col bg-white shadow-xl ring-1 ring-gray-950/10 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[var(--ei-reader-width)] lg:max-w-[calc(100vw-var(--sidebar-width,0px))] dark:bg-gray-900 dark:ring-white/10"
     >
-        <div class="flex items-start gap-3 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-700">
-            <p id="email-reader-heading" tabindex="-1" class="min-w-0 flex-1 text-sm text-gray-600 outline-none dark:text-gray-300">
-                {{ __('filament/pages/email-inbox.drawer.not_available') }}
-            </p>
+        <div class="flex justify-end px-4 py-3 sm:px-6">
             <button
                 wire:click="deselectEmail"
                 data-reader-action="close"
                 type="button"
                 aria-label="{{ __('filament/emails/composer.actions.close') }}"
-                class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                class="-me-1.5 rounded-lg p-1.5 text-gray-400 outline-none transition hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-gray-800 dark:hover:text-gray-200"
             >
-                <x-heroicon-m-x-mark class="h-4 w-4" />
+                <x-lucide-x class="h-4 w-4" />
             </button>
+        </div>
+
+        <div class="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-24 text-center">
+            <div class="flex size-10 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
+                <x-lucide-lock class="size-5" aria-hidden="true" />
+            </div>
+            <div class="max-w-xs space-y-1">
+                <h2 id="email-reader-heading" tabindex="-1" class="text-sm font-semibold text-gray-950 outline-none dark:text-white">
+                    {{ __('filament/pages/email-inbox.drawer.not_available') }}
+                </h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ __('filament/pages/email-inbox.drawer.not_available_hint') }}
+                </p>
+            </div>
         </div>
     </aside>
 @elseif ($email !== null)
@@ -50,6 +61,7 @@
         $newest = $thread->last() ?? $email;
         $replyTarget = $thread->last(fn (\Relaticle\EmailIntegration\Models\Email $message): bool => $authUser->can('viewBody', $message));
         $subject = html_entity_decode((string) $newest->subject, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $iconButton = 'rounded-lg p-1.5 text-gray-400 outline-none transition hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-gray-800 dark:hover:text-gray-200';
     @endphp
 
     {{-- Mounted per email with no x-show, like the overlay: Alpine visibility state does
@@ -149,8 +161,8 @@
         ></div>
 
         <header class="shrink-0 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-700">
-            <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
-                <h2 id="email-reader-heading" tabindex="-1" class="min-w-48 flex-1 break-words text-base font-semibold leading-snug text-gray-900 outline-none dark:text-white">
+            <div class="flex items-start gap-3">
+                <h2 id="email-reader-heading" tabindex="-1" class="min-w-0 flex-1 break-words py-1 text-base font-semibold leading-snug text-gray-900 outline-none dark:text-white">
                     @if ($authUser->can('viewSubject', $newest))
                         {{ $subject ?: __('filament/pages/email-inbox.subject.none') }}
                     @else
@@ -158,10 +170,10 @@
                     @endif
                 </h2>
 
-                <div class="ms-auto flex shrink-0 items-center gap-2">
+                <div class="-me-1.5 flex shrink-0 items-center gap-0.5">
                     @if ($adjacent !== null)
                         <div class="flex items-center">
-                            @foreach (['previous' => 'ri-arrow-up-s-line', 'next' => 'ri-arrow-down-s-line'] as $direction => $icon)
+                            @foreach (['previous' => 'lucide-chevron-up', 'next' => 'lucide-chevron-down'] as $direction => $icon)
                                 <button
                                     type="button"
                                     data-reader-action="{{ $direction }}"
@@ -170,7 +182,7 @@
                                     aria-label="{{ __("filament/pages/email-inbox.drawer.{$direction}") }}"
                                     x-bind:title="$store.shortcuts?.hint('{{ $direction }}', @js(__("filament/pages/email-inbox.drawer.{$direction}")))"
                                     x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('{{ $direction }}')"
-                                    class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                                    class="{{ $iconButton }}"
                                 >
                                     <x-filament::icon :icon="$icon" class="h-4 w-4" />
                                 </button>
@@ -178,6 +190,74 @@
                         </div>
                     @endif
 
+                    <button
+                        x-on:click="closeReader()"
+                        data-reader-action="close"
+                        x-bind:title="$store.shortcuts?.hint('close', @js(__('filament/emails/composer.actions.close')))"
+                        x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('close')"
+                        type="button"
+                        aria-label="{{ __('filament/emails/composer.actions.close') }}"
+                        class="{{ $iconButton }}"
+                    >
+                        <x-lucide-x class="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
+
+            @if ($email->user_id !== $authUser->getKey())
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {{ __('filament/pages/email-inbox.drawer.source', ['name' => $email->mailboxViaName() ?? __('filament/pages/email-inbox.pending_access.unknown_user')]) }}
+                </p>
+            @endif
+
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                @if ($row !== null)
+                    <div class="flex min-w-0 flex-wrap items-center gap-1" data-reader-links>
+                        @foreach ($row->records as $index => $record)
+                            <x-email-integration::record-chip
+                                :record="$record"
+                                :unlink-email-id="$email->getKey()"
+                                :can-unlink="$canUnlink"
+                                :class="$index === 0 ? 'inline-flex' : 'hidden sm:inline-flex'"
+                                wire:key="reader-link-{{ $email->getKey() }}-{{ $record['type'] }}-{{ $record['id'] }}"
+                            />
+                        @endforeach
+
+                        @if (count($row->records) > 1)
+                            <x-filament::dropdown placement="bottom-start" class="sm:hidden" data-reader-links-overflow>
+                                <x-slot name="trigger">
+                                    <button
+                                        type="button"
+                                        aria-label="{{ trans_choice('filament/pages/email-inbox.drawer.links.more', count($row->records) - 1, ['count' => count($row->records) - 1]) }}"
+                                        class="inline-flex items-center rounded-md px-1.5 py-1 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5"
+                                    >
+                                        {{ __('filament/pages/email-inbox.conversation_row.more_records', ['count' => count($row->records) - 1]) }}
+                                    </button>
+                                </x-slot>
+
+                                @foreach (array_slice($row->records, 1) as $record)
+                                    <x-filament::dropdown.list wire:key="reader-link-more-{{ $email->getKey() }}-{{ $record['type'] }}-{{ $record['id'] }}">
+                                        <x-email-integration::record-chip :record="$record" :unlink-email-id="$email->getKey()" :can-unlink="$canUnlink" menu-items />
+                                    </x-filament::dropdown.list>
+                                @endforeach
+                            </x-filament::dropdown>
+                        @endif
+
+                        <button
+                            type="button"
+                            data-reader-action="link"
+                            wire:click="mountAction('linkRecord', {{ Js::from(['emailId' => $email->getKey()]) }})"
+                            x-bind:title="$store.shortcuts?.hint('link', @js(__('filament/pages/email-inbox.drawer.links.add')))"
+                            x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('link')"
+                            class="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 outline-none hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-gray-200"
+                        >
+                            <x-filament::icon icon="lucide-plus" class="size-3.5" aria-hidden="true" />
+                            {{ __('filament/pages/email-inbox.drawer.links.add') }}
+                        </button>
+                    </div>
+                @endif
+
+                <div class="ms-auto flex flex-wrap items-center justify-end gap-1.5" data-reader-actions>
                     @if ($triage && filled($email->conversation_key))
                         @php
                             $triageKeys = [$email->conversation_key];
@@ -189,7 +269,7 @@
                             <x-filament::button
                                 size="sm"
                                 color="gray"
-                                icon="ri-inbox-unarchive-line"
+                                icon="lucide-archive-restore"
                                 data-reader-action="reopen"
                                 aria-label="{{ __('filament/pages/email-inbox.triage.actions.reopen') }}"
                                 x-bind:title="$store.shortcuts?.hint('done', {{ Js::from(__('filament/pages/email-inbox.triage.actions.reopen')) }})"
@@ -202,7 +282,7 @@
                             <x-filament::button
                                 size="sm"
                                 color="gray"
-                                icon="ri-check-line"
+                                icon="lucide-check"
                                 data-reader-action="done"
                                 aria-label="{{ __('filament/pages/email-inbox.triage.actions.done') }}"
                                 x-bind:title="$store.shortcuts?.hint('done', {{ Js::from(__('filament/pages/email-inbox.triage.actions.done')) }})"
@@ -226,9 +306,9 @@
                             x-bind:title="$store.shortcuts?.hint('markUnread', @js(__('filament/pages/email-inbox.triage.actions.mark_unread')))"
                             x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('markUnread')"
                             aria-label="{{ __('filament/pages/email-inbox.triage.actions.mark_unread') }}"
-                            class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                            class="{{ $iconButton }}"
                         >
-                            <x-filament::icon icon="ri-mail-unread-line" class="h-4 w-4" />
+                            <x-filament::icon icon="lucide-mail-dot" class="h-4 w-4" />
                         </button>
                     @endif
 
@@ -236,7 +316,7 @@
                         <x-filament::button
                             size="sm"
                             color="gray"
-                            icon="ri-reply-line"
+                            icon="lucide-reply"
                             data-reader-action="reply"
                             x-on:click="$dispatch('composer:reply', { emailId: '{{ $replyTarget->getKey() }}', mode: 'reply' })"
                             x-bind:title="$store.shortcuts?.hint('reply', {{ Js::from(__('filament/pages/email-inbox.drawer.reply')) }})"
@@ -256,77 +336,14 @@
                             size="sm"
                             color="gray"
                             icon="lucide-calendar-clock"
+                            aria-label="{{ __('filament/emails/composer.follow_up.action') }}"
                             wire:click="createEmailFollowUp('{{ $followUpTarget->getKey() }}')"
                         >
-                            {{ __('filament/emails/composer.follow_up.action') }}
+                            <span class="hidden sm:inline">{{ __('filament/emails/composer.follow_up.action') }}</span>
                         </x-filament::button>
                     @endif
-
-                    <button
-                        x-on:click="closeReader()"
-                        data-reader-action="close"
-                        x-bind:title="$store.shortcuts?.hint('close', @js(__('filament/emails/composer.actions.close')))"
-                        x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('close')"
-                        type="button"
-                        aria-label="{{ __('filament/emails/composer.actions.close') }}"
-                        class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-                    >
-                        <x-heroicon-m-x-mark class="h-4 w-4" />
-                    </button>
                 </div>
             </div>
-
-            @if ($email->user_id !== $authUser->getKey())
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ __('filament/pages/email-inbox.drawer.source', ['name' => $email->mailboxViaName() ?? __('filament/pages/email-inbox.pending_access.unknown_user')]) }}
-                </p>
-            @endif
-
-            @if ($row !== null)
-                <div class="mt-2 flex flex-wrap items-center gap-1" data-reader-links>
-                    @foreach ($row->records as $index => $record)
-                        <x-email-integration::record-chip
-                            :record="$record"
-                            :unlink-email-id="$email->getKey()"
-                            :can-unlink="$canUnlink"
-                            :class="$index === 0 ? 'inline-flex' : 'hidden sm:inline-flex'"
-                            wire:key="reader-link-{{ $email->getKey() }}-{{ $record['type'] }}-{{ $record['id'] }}"
-                        />
-                    @endforeach
-
-                    @if (count($row->records) > 1)
-                        <x-filament::dropdown placement="bottom-start" class="sm:hidden" data-reader-links-overflow>
-                            <x-slot name="trigger">
-                                <button
-                                    type="button"
-                                    aria-label="{{ trans_choice('filament/pages/email-inbox.drawer.links.more', count($row->records) - 1, ['count' => count($row->records) - 1]) }}"
-                                    class="inline-flex items-center rounded-md px-1.5 py-1 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5"
-                                >
-                                    {{ __('filament/pages/email-inbox.conversation_row.more_records', ['count' => count($row->records) - 1]) }}
-                                </button>
-                            </x-slot>
-
-                            @foreach (array_slice($row->records, 1) as $record)
-                                <x-filament::dropdown.list wire:key="reader-link-more-{{ $email->getKey() }}-{{ $record['type'] }}-{{ $record['id'] }}">
-                                    <x-email-integration::record-chip :record="$record" :unlink-email-id="$email->getKey()" :can-unlink="$canUnlink" menu-items />
-                                </x-filament::dropdown.list>
-                            @endforeach
-                        </x-filament::dropdown>
-                    @endif
-
-                    <button
-                        type="button"
-                        data-reader-action="link"
-                        wire:click="mountAction('linkRecord', {{ Js::from(['emailId' => $email->getKey()]) }})"
-                        x-bind:title="$store.shortcuts?.hint('link', @js(__('filament/pages/email-inbox.drawer.links.add')))"
-                        x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('link')"
-                        class="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 outline-none hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-gray-200"
-                    >
-                        <x-filament::icon icon="ri-add-line" class="size-3.5" aria-hidden="true" />
-                        {{ __('filament/pages/email-inbox.drawer.links.add') }}
-                    </button>
-                </div>
-            @endif
         </header>
 
         <x-email-integration::reader-access-bar :pending-access-requests="$pendingAccessRequests" />
