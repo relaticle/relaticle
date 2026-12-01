@@ -323,7 +323,7 @@ trait HasEmailReaderActions
     {
         return Action::make('linkRecord')
             ->label(__('filament/pages/email-inbox.drawer.links.add'))
-            ->icon('ri-link')
+            ->icon('lucide-link')
             ->modalHeading(__('filament/pages/email-inbox.drawer.links.picker.heading'))
             ->modalDescription(__('filament/pages/email-inbox.drawer.links.picker.description'))
             ->modalWidth(Width::Medium)
@@ -355,7 +355,7 @@ trait HasEmailReaderActions
         return Action::make('unlinkRecord')
             ->requiresConfirmation()
             ->color('danger')
-            ->modalIcon('ri-link-unlink')
+            ->modalIcon('lucide-unlink')
             ->modalHeading(fn (array $arguments): string => __('filament/pages/email-inbox.drawer.links.confirm.heading', ['name' => $this->linkTargetName($arguments)]))
             ->modalDescription(fn (array $arguments): string => __('filament/pages/email-inbox.drawer.links.confirm.description', ['name' => $this->linkTargetName($arguments)]))
             ->modalSubmitActionLabel(__('filament/pages/email-inbox.drawer.links.confirm.submit'))

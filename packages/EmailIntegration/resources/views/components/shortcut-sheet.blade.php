@@ -81,7 +81,7 @@
                     aria-label="{{ __('filament/pages/email-inbox.shortcuts.close') }}"
                     class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-white/10 dark:hover:text-gray-200"
                 >
-                    <x-heroicon-m-x-mark class="size-4" />
+                    <x-lucide-x class="size-4" />
                 </button>
             </header>
 

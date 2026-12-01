@@ -41,7 +41,7 @@
                     size="sm"
                     outlined
                     :color="$value === null ? 'gray' : 'primary'"
-                    icon="heroicon-m-paper-clip"
+                    icon="lucide-paperclip"
                     wire:click="toggleAttachmentFilter"
                     aria-pressed="{{ $value === null ? 'false' : 'true' }}"
                 >
@@ -55,7 +55,7 @@
 
             @if ($value !== null)
                 <x-filament::icon-button
-                    icon="heroicon-m-x-mark"
+                    icon="lucide-x"
                     size="sm"
                     color="gray"
                     :label="__('filament/pages/email-inbox.filters.remove', ['filter' => $filter->label()])"

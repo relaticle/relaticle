@@ -11,7 +11,6 @@ use App\Models\Workspace;
 use App\Notifications\InboxNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Notifications\Messages\MailMessage;
 use Relaticle\EmailIntegration\Enums\MailboxHealth;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -83,7 +82,7 @@ final class MailboxHealthNotification extends InboxNotification
         $url = $workspace instanceof Workspace ? self::remedyUrl($health, (bool) data_get($facts, 'for_admins'), $workspace) : null;
 
         $notification = FilamentNotification::make((string) $row->getKey())
-            ->icon(Heroicon::OutlinedExclamationTriangle)
+            ->icon('lucide-triangle-alert')
             ->title(__(self::copyKey($facts, 'title')))
             ->body(__(self::copyKey($facts, 'body'), array_map(e(...), self::replacements($facts))))
             ->actions($url === null ? [] : [

@@ -95,7 +95,7 @@ trait HasUnlinkedSenders
     {
         return Action::make('createSenderPerson')
             ->label(__('filament/pages/email-inbox.unlinked_senders.create_person.label'))
-            ->icon('ri-user-add-line')
+            ->icon('lucide-user-plus')
             ->modalHeading(fn (array $arguments): string => ($holder = $this->senderHolder($arguments)) instanceof People
                 ? __('filament/pages/email-inbox.unlinked_senders.create_person.exists_heading', ['name' => $holder->name])
                 : __('filament/pages/email-inbox.unlinked_senders.create_person.heading'))
@@ -203,7 +203,7 @@ trait HasUnlinkedSenders
     {
         return Action::make('linkSenderToPerson')
             ->label(__('filament/pages/email-inbox.unlinked_senders.link_existing.label'))
-            ->icon('ri-link')
+            ->icon('lucide-link')
             ->modalHeading(fn (array $arguments): string => __('filament/pages/email-inbox.unlinked_senders.link_existing.heading', ['address' => (string) ($arguments['address'] ?? '')]))
             ->modalWidth(Width::Medium)
             ->modalSubmitActionLabel(__('filament/pages/email-inbox.unlinked_senders.link_existing.submit'))
