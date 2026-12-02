@@ -1089,12 +1089,9 @@ it('counts a quoted sentence, a concatenated piece and an entity-encoded one as 
 it('keeps marketing tests from quoting marketing copy', function (): void {
     $listed = [
         'ContactFormTest.php' => 3,
-        'EmailAndCalendarPageTest.php' => 4,
         'LocalizedPagesTest.php' => 1,
         'MarketingNavigationTest.php' => 6,
-        'PressPageTest.php' => 4,
         'PricingPageTest.php' => 65,
-        'ProductPagesTest.php' => 26,
         'PublicPagesTest.php' => 21,
         'SecurityPageTest.php' => 15,
     ];
