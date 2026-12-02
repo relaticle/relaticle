@@ -160,17 +160,27 @@
             class="absolute inset-y-0 left-0 z-10 hidden w-1.5 -translate-x-1/2 cursor-col-resize touch-none outline-none transition-colors hover:bg-primary-500/40 focus-visible:bg-primary-500 sm:block"
         ></div>
 
+        @php
+            $followUpTarget = $thread->last(fn (\Relaticle\EmailIntegration\Models\Email $message): bool => $message->user_id === $authUser->getKey() && $message->direction === \Relaticle\EmailIntegration\Enums\EmailDirection::OUTBOUND);
+            $canMarkUnread = $triage && filled($email->conversation_key);
+            $canForward = $replyTarget !== null;
+            $canRequestAccess = $authUser->cannot('viewBody', $email) && $authUser->can('requestAccess', $email) && ! $email->hasPendingAccessRequestFrom($authUser);
+        @endphp
+
         <header class="shrink-0 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-700">
-            <div class="flex items-start gap-3">
-                <h2 id="email-reader-heading" tabindex="-1" class="min-w-0 flex-1 break-words py-1 text-base font-semibold leading-snug text-gray-900 outline-none dark:text-white">
+            <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
+                <h2 id="email-reader-heading" tabindex="-1" class="min-w-0 basis-full break-words py-1 text-base font-semibold leading-snug text-gray-900 outline-none sm:basis-0 sm:flex-1 dark:text-white">
                     @if ($authUser->can('viewSubject', $newest))
                         {{ $subject ?: __('filament/pages/email-inbox.subject.none') }}
                     @else
                         <span class="text-sm font-normal italic text-gray-400 dark:text-gray-500">{{ __('filament/pages/email-inbox.subject.hidden') }}</span>
                     @endif
+                    @if ($thread->count() > 1)
+                        <span class="ms-1 whitespace-nowrap font-normal text-gray-500 dark:text-gray-400">{{ trans_choice('filament/pages/email-inbox.drawer.message_count', $thread->count(), ['count' => $thread->count()]) }}</span>
+                    @endif
                 </h2>
 
-                <div class="-me-1.5 flex shrink-0 items-center gap-0.5">
+                <div class="-me-1.5 ms-auto flex shrink-0 items-center gap-1" data-reader-actions>
                     @if ($adjacent !== null)
                         <div class="flex items-center">
                             @foreach (['previous' => 'lucide-chevron-up', 'next' => 'lucide-chevron-down'] as $direction => $icon)
@@ -188,6 +198,97 @@
                                 </button>
                             @endforeach
                         </div>
+                    @endif
+
+                    @if ($triage && filled($email->conversation_key))
+                        @php
+                            $triageKeys = [$email->conversation_key];
+                            $triageSeen = [$email->conversation_key => $row?->lastInboundAt?->utc()->format('Y-m-d\TH:i:s\Z')];
+                            $nextEmailId = ($adjacent['next'] ?? null)?->viewerCopyEmailId;
+                        @endphp
+
+                        @if ($row?->isDone)
+                            <x-filament::button
+                                size="sm"
+                                color="gray"
+                                icon="lucide-archive-restore"
+                                data-reader-action="reopen"
+                                aria-label="{{ __('filament/pages/email-inbox.triage.actions.reopen') }}"
+                                x-bind:title="$store.shortcuts?.hint('done', {{ Js::from(__('filament/pages/email-inbox.triage.actions.reopen')) }})"
+                                x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('done')"
+                                x-on:click="window.dispatchEvent(new CustomEvent('email-triage', { detail: { verb: 'reopen', keys: {{ Js::from($triageKeys) }}, seen: {{ Js::from($triageSeen) }} } }))"
+                            >
+                                <span class="hidden sm:inline">{{ __('filament/pages/email-inbox.triage.actions.reopen') }}</span>
+                            </x-filament::button>
+                        @else
+                            <x-filament::button
+                                size="sm"
+                                color="gray"
+                                icon="lucide-check"
+                                data-reader-action="done"
+                                aria-label="{{ __('filament/pages/email-inbox.triage.actions.done') }}"
+                                x-bind:title="$store.shortcuts?.hint('done', {{ Js::from(__('filament/pages/email-inbox.triage.actions.done')) }})"
+                                x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('done')"
+                                x-on:click="window.dispatchEvent(new CustomEvent('email-triage', { detail: {
+                                    verb: 'markDone',
+                                    keys: {{ Js::from($triageKeys) }},
+                                    seen: {{ Js::from($triageSeen) }},
+                                    then: () => {{ Js::from($nextEmailId) }} ? leaveReader(() => $wire.selectEmail({{ Js::from($nextEmailId) }})) : closeReader(),
+                                } }))"
+                            >
+                                <span class="hidden sm:inline">{{ __('filament/pages/email-inbox.triage.actions.done') }}</span>
+                            </x-filament::button>
+                        @endif
+                    @endif
+
+                    @if ($canRequestAccess)
+                        {{ ($this->requestAccessAction)(['emailId' => $email->id]) }}
+                    @endif
+
+                    @if ($followUpTarget !== null)
+                        <button
+                            type="button"
+                            data-reader-action="follow-up"
+                            wire:click="createEmailFollowUp('{{ $followUpTarget->getKey() }}')"
+                            title="{{ __('filament/emails/composer.follow_up.action') }}"
+                            aria-label="{{ __('filament/emails/composer.follow_up.action') }}"
+                            class="{{ $iconButton }}"
+                        >
+                            <x-filament::icon icon="lucide-alarm-clock" class="h-4 w-4" />
+                        </button>
+                    @endif
+
+                    @if ($canMarkUnread || $canForward)
+                        <x-filament::dropdown placement="bottom-end" size="sm">
+                            <x-slot name="trigger">
+                                <button type="button" aria-label="{{ __('filament/pages/email-inbox.drawer.more_actions') }}" title="{{ __('filament/pages/email-inbox.drawer.more_actions') }}" class="{{ $iconButton }}">
+                                    <x-filament::icon icon="lucide-ellipsis" class="h-4 w-4" />
+                                </button>
+                            </x-slot>
+
+                            <x-filament::dropdown.list>
+                                @if ($canForward)
+                                    <x-filament::dropdown.list.item
+                                        icon="lucide-forward"
+                                        data-reader-action="forward"
+                                        x-on:click="close(); $dispatch('composer:reply', { emailId: '{{ $replyTarget->getKey() }}', mode: 'forward' })"
+                                    >
+                                        {{ __('filament/pages/email-inbox.reply_forward.modal_headings.forward') }}
+                                    </x-filament::dropdown.list.item>
+                                @endif
+
+                                @if ($canMarkUnread)
+                                    <x-filament::dropdown.list.item
+                                        icon="lucide-mail-dot"
+                                        data-reader-action="mark-unread"
+                                        x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('markUnread')"
+                                        x-on:click="close(); window.dispatchEvent(new CustomEvent('email-triage', { detail: { verb: 'markUnread', keys: {{ Js::from([$email->conversation_key]) }}, then: () => closeReader() } }))"
+                                    >
+                                        {{ __('filament/pages/email-inbox.triage.actions.mark_unread') }}
+                                    </x-filament::dropdown.list.item>
+                                @endif
+                            </x-filament::dropdown.list>
+                        </x-filament::dropdown>
                     @endif
 
                     <button
@@ -247,89 +348,27 @@
                             type="button"
                             data-reader-action="link"
                             wire:click="mountAction('linkRecord', {{ Js::from(['emailId' => $email->getKey()]) }})"
+                            aria-label="{{ __('filament/pages/email-inbox.drawer.links.add') }}"
                             x-bind:title="$store.shortcuts?.hint('link', @js(__('filament/pages/email-inbox.drawer.links.add')))"
                             x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('link')"
-                            class="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 outline-none hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-gray-200"
+                            class="inline-flex size-6 items-center justify-center rounded-md text-gray-400 outline-none hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-white/5 dark:hover:text-gray-200"
                         >
                             <x-filament::icon icon="lucide-plus" class="size-3.5" aria-hidden="true" />
-                            {{ __('filament/pages/email-inbox.drawer.links.add') }}
                         </button>
                     </div>
                 @endif
 
-                <div class="ms-auto flex flex-wrap items-center justify-end gap-1.5" data-reader-actions>
-                    @if ($triage && filled($email->conversation_key))
-                        @php
-                            $triageKeys = [$email->conversation_key];
-                            $triageSeen = [$email->conversation_key => $row?->lastInboundAt?->utc()->format('Y-m-d\TH:i:s\Z')];
-                            $nextEmailId = ($adjacent['next'] ?? null)?->viewerCopyEmailId;
-                        @endphp
-
-                        @if ($row?->isDone)
-                            <x-filament::button
-                                size="sm"
-                                color="gray"
-                                icon="lucide-archive-restore"
-                                data-reader-action="reopen"
-                                aria-label="{{ __('filament/pages/email-inbox.triage.actions.reopen') }}"
-                                x-bind:title="$store.shortcuts?.hint('done', {{ Js::from(__('filament/pages/email-inbox.triage.actions.reopen')) }})"
-                                x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('done')"
-                                x-on:click="window.dispatchEvent(new CustomEvent('email-triage', { detail: { verb: 'reopen', keys: {{ Js::from($triageKeys) }}, seen: {{ Js::from($triageSeen) }} } }))"
-                            >
-                                <span class="hidden sm:inline">{{ __('filament/pages/email-inbox.triage.actions.reopen') }}</span>
-                            </x-filament::button>
-                        @else
-                            <x-filament::button
-                                size="sm"
-                                color="gray"
-                                icon="lucide-check"
-                                data-reader-action="done"
-                                aria-label="{{ __('filament/pages/email-inbox.triage.actions.done') }}"
-                                x-bind:title="$store.shortcuts?.hint('done', {{ Js::from(__('filament/pages/email-inbox.triage.actions.done')) }})"
-                                x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('done')"
-                                x-on:click="window.dispatchEvent(new CustomEvent('email-triage', { detail: {
-                                    verb: 'markDone',
-                                    keys: {{ Js::from($triageKeys) }},
-                                    seen: {{ Js::from($triageSeen) }},
-                                    then: () => {{ Js::from($nextEmailId) }} ? leaveReader(() => $wire.selectEmail({{ Js::from($nextEmailId) }})) : closeReader(),
-                                } }))"
-                            >
-                                <span class="hidden sm:inline">{{ __('filament/pages/email-inbox.triage.actions.done') }}</span>
-                            </x-filament::button>
-                        @endif
-
-                        <button
-                            type="button"
-                            data-reader-action="mark-unread"
-                            x-on:click="window.dispatchEvent(new CustomEvent('email-triage', { detail: { verb: 'markUnread', keys: @js($triageKeys), then: () => closeReader() } }))"
-                            title="{{ __('filament/pages/email-inbox.triage.actions.mark_unread') }}"
-                            x-bind:title="$store.shortcuts?.hint('markUnread', @js(__('filament/pages/email-inbox.triage.actions.mark_unread')))"
-                            x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('markUnread')"
-                            aria-label="{{ __('filament/pages/email-inbox.triage.actions.mark_unread') }}"
-                            class="{{ $iconButton }}"
-                        >
-                            <x-filament::icon icon="lucide-mail-dot" class="h-4 w-4" />
-                        </button>
-                    @endif
-
-                    <x-email-integration::detail-action-bar :email="$email" />
-
-                    @php
-                        $followUpTarget = $thread->last(fn (\Relaticle\EmailIntegration\Models\Email $message): bool => $message->user_id === $authUser->getKey() && $message->direction === \Relaticle\EmailIntegration\Enums\EmailDirection::OUTBOUND);
-                    @endphp
-                    @if ($followUpTarget !== null)
-                        <button
-                            type="button"
-                            data-reader-action="follow-up"
-                            wire:click="createEmailFollowUp('{{ $followUpTarget->getKey() }}')"
-                            title="{{ __('filament/emails/composer.follow_up.action') }}"
-                            aria-label="{{ __('filament/emails/composer.follow_up.action') }}"
-                            class="{{ $iconButton }}"
-                        >
-                            <x-filament::icon icon="lucide-calendar-clock" class="h-4 w-4" />
-                        </button>
-                    @endif
-                </div>
+                @if ($email->user_id === $authUser->getKey() && $email->privacy_tier !== null)
+                    <button
+                        type="button"
+                        data-reader-action="sharing"
+                        wire:click="mountAction('manageSharing', {{ Js::from(['emailId' => $email->getKey()]) }})"
+                        class="ms-auto inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-xs text-gray-500 outline-none hover:text-gray-800 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:hover:text-gray-200"
+                    >
+                        <x-filament::icon icon="lucide-users" class="size-3.5 shrink-0" aria-hidden="true" />
+                        {{ __('filament/pages/email-inbox.drawer.sharing.'.$email->privacy_tier->value) }}
+                    </button>
+                @endif
             </div>
         </header>
 

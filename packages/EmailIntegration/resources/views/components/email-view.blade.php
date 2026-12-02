@@ -170,7 +170,11 @@
         }"
         {{-- The composer says when it has docked: a reply opens from several places, and a draft can come back on its own. --}}
         x-on:composer:opened-inline.window="scrollToDraft()"
-        class="relative z-10 shrink-0 border-b border-gray-100 dark:border-gray-800 px-4 py-3 sm:px-6"
+        @class([
+            'group/message relative z-10 shrink-0 px-4 sm:px-6',
+            'border-b border-gray-100 py-3 dark:border-gray-800' => ! $threaded,
+            'pt-4' => $threaded,
+        ])
     >
         <div class="flex items-start gap-3">
             <x-email-integration::person-avatar :src="$record->senderMemberAvatarUrl()" :alt="$senderName" />
@@ -259,6 +263,10 @@
 
             <div class="flex shrink-0 items-center gap-2">
                 @if ($canViewBody)
+                    <div @class([
+                        'flex items-center gap-2',
+                        'transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:focus-within:opacity-100' => $threaded,
+                    ])>
                     @foreach ([
                         'reply'     => ['lucide-reply', __('filament/pages/email-inbox.reply_forward.modal_headings.reply')],
                         'reply_all' => ['lucide-reply-all', __('filament/pages/email-inbox.reply_forward.modal_headings.reply_all')],
@@ -279,6 +287,7 @@
                             <x-filament::icon :icon="$icon" class="h-4 w-4" />
                         </button>
                     @endforeach
+                    </div>
                 @endif
 
                 @if ($record->sent_at)
@@ -297,39 +306,6 @@
          scroll is a plain scrollTop assignment, which the browser eases when the
          element opts in, and the variant drops it for reduced-motion users. --}}
     <div @class(['flex flex-col', 'min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth' => ! $threaded]) @unless ($threaded) data-email-scroll-region @endunless>
-
-    {{-- ── Attachments ─────────────────────────────────────────────────────── --}}
-    @if ($canViewBody && $downloadAttachments->isNotEmpty())
-        <div class="flex max-h-28 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-gray-100 dark:border-gray-800 px-4 py-2.5 sm:px-6">
-            <x-lucide-paperclip class="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
-
-            @foreach ($downloadAttachments as $attachment)
-                @php
-                    $downloadUrl = filled($attachment->provider_attachment_id)
-                        ? route('email-attachments.download', $attachment->getKey())
-                        : null;
-                @endphp
-
-                <x-email-integration::attachment-card
-                    :filename="$attachment->filename ?? __('filament/pages/email-inbox.reader.attachments.unnamed')"
-                    :size="$downloadUrl ? ($attachment->size ?? 0) : null"
-                    :placeholder="__('filament/pages/email-inbox.reader.attachments.processing')"
-                    :class="$downloadUrl ? '' : 'opacity-60'"
-                >
-                    @if ($downloadUrl)
-                        <a
-                            href="{{ $downloadUrl }}"
-                            download
-                            aria-label="{{ __('filament/emails/composer.actions.download_attachment') }}"
-                            class="shrink-0 rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
-                        >
-                            <x-lucide-download class="h-4 w-4" />
-                        </a>
-                    @endif
-                </x-email-integration::attachment-card>
-            @endforeach
-        </div>
-    @endif
 
     {{-- ── Body ────────────────────────────────────────────────────────────── --}}
     @if ($canViewBody)
@@ -353,7 +329,7 @@
                         if (! doc?.documentElement) return
 
                         $refs.body.style.height = '1px'
-                        $refs.body.style.height = Math.max(doc.documentElement.scrollHeight, 160) + 'px'
+                        $refs.body.style.height = Math.max(doc.documentElement.scrollHeight, 48) + 'px'
                     },
                     theme() {
                         const doc = $refs.body?.contentDocument
@@ -390,7 +366,11 @@
             >
                 <div
                     x-bind:class="ready ? '' : 'min-h-0 flex-1'"
-                    class="relative w-full overflow-hidden bg-white px-2 sm:px-4 dark:bg-gray-900"
+                    @class([
+                        'relative w-full overflow-hidden bg-white dark:bg-gray-900',
+                        'ps-11 pe-2 sm:ps-[3.25rem] sm:pe-2' => $threaded,
+                        'px-2 sm:px-4' => ! $threaded,
+                    ])
                 >
                     <div
                         x-show="! ready"
@@ -415,12 +395,50 @@
                 </div>
             </div>
         @else
-            <div class="shrink-0 px-6 py-6 sm:px-8 lg:px-10">
+            <div @class([
+                'shrink-0',
+                'ps-[3.75rem] pe-4 pt-2 pb-5 sm:ps-[4.25rem] sm:pe-6' => $threaded,
+                'px-6 py-6 sm:px-8 lg:px-10' => ! $threaded,
+            ])>
                 @if ($record->body?->body_text)
                     <pre class="max-w-prose whitespace-pre-wrap [overflow-wrap:anywhere] font-sans text-sm leading-relaxed text-gray-700 dark:text-gray-300">{{ $record->body->body_text }}</pre>
                 @else
                     <p class="text-sm italic text-gray-400 dark:text-gray-500">{{ __('filament/pages/email-inbox.reader.no_body') }}</p>
                 @endif
+            </div>
+        @endif
+
+        @if ($downloadAttachments->isNotEmpty())
+            <div @class([
+                'flex shrink-0 flex-wrap items-center gap-2 pb-4',
+                'ps-[3.75rem] pe-4 sm:ps-[4.25rem] sm:pe-6' => $threaded,
+                'px-4 sm:px-6' => ! $threaded,
+            ])>
+                @foreach ($downloadAttachments as $attachment)
+                    @php
+                        $downloadUrl = filled($attachment->provider_attachment_id)
+                            ? route('email-attachments.download', $attachment->getKey())
+                            : null;
+                    @endphp
+
+                    <x-email-integration::attachment-card
+                        :filename="$attachment->filename ?? __('filament/pages/email-inbox.reader.attachments.unnamed')"
+                        :size="$downloadUrl ? ($attachment->size ?? 0) : null"
+                        :placeholder="__('filament/pages/email-inbox.reader.attachments.processing')"
+                        :class="$downloadUrl ? '' : 'opacity-60'"
+                    >
+                        @if ($downloadUrl)
+                            <a
+                                href="{{ $downloadUrl }}"
+                                download
+                                aria-label="{{ __('filament/emails/composer.actions.download_attachment') }}"
+                                class="shrink-0 rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+                            >
+                                <x-lucide-download class="h-4 w-4" />
+                            </a>
+                        @endif
+                    </x-email-integration::attachment-card>
+                @endforeach
             </div>
         @endif
 

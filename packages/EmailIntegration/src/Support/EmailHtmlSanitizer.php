@@ -163,6 +163,8 @@ html, body { margin: 0; background: #ffffff; color: #111827; }
     line-height: 1.6;
 }
 body { box-sizing: border-box; padding: 16px; overflow-wrap: anywhere; }
+:where(body > :first-child) { margin-top: 0; }
+:where(body > :last-child) { margin-bottom: 0; }
 img, video { max-width: 100%; height: auto; }
 table { max-width: 100%; }
 pre { white-space: pre-wrap; }
