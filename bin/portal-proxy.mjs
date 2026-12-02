@@ -1,11 +1,35 @@
-// Serves an Amp orb's portal port the way production nginx serves the app (see Dockerfile):
-// /reverb/* goes to Reverb with the prefix stripped, every other request to `php artisan serve`.
-// A portal cannot reach a second portal hostname, so the chat websocket must share this origin.
+// Serves an Amp portal the way production nginx serves the app (see Dockerfile): /reverb/* goes to
+// Reverb without the prefix, the rest to the app, because a portal cannot reach a second portal host.
 
+import { spawn } from 'node:child_process';
 import http from 'node:http';
 import net from 'node:net';
 
-const appPort = Number(process.env.APP_PORT);
+const freePort = () =>
+    new Promise((resolve, reject) => {
+        const probe = net.createServer().on('error', reject);
+        probe.listen(0, '127.0.0.1', () => {
+            const { port } = probe.address();
+            probe.close(() => resolve(port));
+        });
+    });
+
+// Without APP_PORT this proxy owns `php artisan serve`, so worktrees on one Mac never share a port.
+const serveApp = async () => {
+    const port = await freePort();
+    const app = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`, '--no-reload'], {
+        stdio: 'inherit',
+    });
+
+    app.on('exit', (code) => process.exit(code ?? 1));
+    for (const signal of ['SIGINT', 'SIGTERM']) {
+        process.on(signal, () => app.kill(signal));
+    }
+
+    return port;
+};
+
+const appPort = process.env.APP_PORT ? Number(process.env.APP_PORT) : await serveApp();
 const reverbPort = Number(process.env.REVERB_PORT);
 
 const upstreamFor = (url) =>

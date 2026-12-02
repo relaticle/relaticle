@@ -1,8 +1,10 @@
 services:
+  # Orb (Linux): .agents/setup provisions PHP, PostgreSQL and Redis, and these serve the app.
   web:
+    platforms: [linux]
     port: 8000
     # Same origin for the app and the chat websocket, as production nginx does.
-    command: exec node bin/orb-web-proxy.mjs
+    command: exec node bin/portal-proxy.mjs
     env:
       APP_PORT: "8001"
       REVERB_PORT: "8080"
@@ -15,6 +17,7 @@ services:
         title: System admin
         description: Click Developer Login, or sign in as sysadmin@relaticle.com with the password "password".
   app:
+    platforms: [linux]
     port: 8001
     # The portal URL is the app's public origin. REVERB_HOST empty serves the websocket at /reverb.
     command: >-
@@ -27,6 +30,7 @@ services:
       PHP_CLI_SERVER_WORKERS: "8"
     health: /up
   horizon:
+    platforms: [linux]
     # On resume Redis can start after this service, and watchexec never relaunches an exited Horizon.
     command: >-
       until redis-cli ping >/dev/null 2>&1; do sleep 0.5; done &&
@@ -35,8 +39,39 @@ services:
     env:
       APP_URL: ${services.web.publicURL}
   reverb:
+    platforms: [linux]
     port: 8080
     # Reverb accepts websocket origins on the APP_URL host only.
     command: export APP_URL="$(echo "$APP_URL" | sed "s:/*$::")" && exec php artisan reverb:start --host=127.0.0.1 --port="$PORT"
     env:
       APP_URL: ${services.web.publicURL}
+
+  # Mac runner: Herd serves the checkout at its .env APP_URL, bin/setup-workspace.sh links it.
+  # herd-web serves the same checkout on a portal for other devices; chat uses Herd's Reverb.
+  herd-web:
+    platforms: [darwin]
+    # A login shell finds Homebrew PHP first, which lacks Redis. Only config:clear: cache:clear and
+    # optimize:clear flush the Redis database that every checkout on the Mac shares.
+    command: >-
+      export PATH="$HOME/Library/Application Support/Herd/bin:$PATH" APP_URL="${PUBLIC_URL%/}"
+      REVERB_PORT="$(sed -n 's/^BROADCAST_REVERB_PORT=//p' .env | tail -1 | grep . || echo 8080)" &&
+      php artisan config:clear --no-interaction >/dev/null &&
+      exec node bin/portal-proxy.mjs
+    env:
+      REVERB_HOST: ""
+      SESSION_DOMAIN: "null"
+      APP_PANEL_DOMAIN: ""
+      SYSADMIN_DOMAIN: ""
+      PHP_CLI_SERVER_WORKERS: "8"
+    health: /up
+    portal:
+      url: /app/login
+      title: Relaticle
+      description: Click a test account to sign in, or type owner@relaticle.test and the password "password".
+    portals:
+      - url: /sysadmin/login
+        title: System admin
+        description: Click Developer Login, or sign in as sysadmin@relaticle.com with the password "password".
+  herd-horizon:
+    platforms: [darwin]
+    command: export PATH="$HOME/Library/Application Support/Herd/bin:$PATH" && exec bash bin/workspace-queue.sh
