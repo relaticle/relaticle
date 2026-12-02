@@ -354,7 +354,7 @@
                 <button
                     type="button"
                     data-reader-action="reply"
-                    x-on:click="$dispatch('composer:reply', { emailId: '{{ $replyTarget->getKey() }}', mode: 'reply' })"
+                    x-on:click="$dispatch('composer:reply', { emailId: '{{ $replyTarget->getKey() }}', mode: 'reply_all' })"
                     x-bind:title="$store.shortcuts?.hint('reply', {{ Js::from(__('filament/pages/email-inbox.drawer.reply')) }})"
                     x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('reply')"
                     class="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-start text-sm text-gray-500 ring-1 ring-gray-950/10 outline-none transition hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-gray-200"

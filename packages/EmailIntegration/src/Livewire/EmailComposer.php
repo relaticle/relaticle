@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -62,6 +63,7 @@ use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
+use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
@@ -343,11 +345,11 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $this->replyMode = in_array($mode, ['reply', 'reply_all', 'forward'], true) ? $mode : 'reply';
 
-        $this->to = match ($this->replyMode) {
-            'forward' => [],
-            'reply_all' => $email->replyAllRecipients($account->email_address),
-            default => $email->replyRecipients(),
-        };
+        $this->to = $this->replyMode === 'forward' ? [] : $email->replyRecipients();
+        $this->cc = $this->replyMode === 'reply_all'
+            ? array_values(array_udiff($email->replyAllRecipients($account->email_address), $this->to, strcasecmp(...)))
+            : [];
+        $this->showCc = $this->cc !== [];
 
         // Only prefill the original subject when the viewer is entitled to see it.
         // `can('view')` is true at METADATA_ONLY; `viewSubject` is not.
@@ -445,6 +447,33 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         }
 
         return $this->replyableEmail($this->sourceEmailId);
+    }
+
+    public function replyOnly(): void
+    {
+        if ($this->replyMode !== 'reply_all') {
+            return;
+        }
+
+        $this->replyMode = 'reply';
+        $this->cc = [];
+        $this->showCc = false;
+        unset($this->replyOnlyName);
+    }
+
+    #[Computed]
+    public function replyOnlyName(): ?string
+    {
+        $email = $this->replyMode === 'reply_all' && $this->cc !== [] && $this->sourceEmailId !== null ? $this->replyableEmail($this->sourceEmailId) : null;
+        $address = $email?->replyRecipients()[0] ?? null;
+
+        if ($address === null) {
+            return null;
+        }
+
+        $participant = $email->participants->first(fn (EmailParticipant $participant): bool => strcasecmp((string) $participant->email_address, $address) === 0);
+
+        return Str::before(trim((string) ($participant?->name ?: $address)), ' ');
     }
 
     private function prefixedSubject(string $subject): string

@@ -8,6 +8,8 @@
     'fromAccount' => null,
     'recipientSuggestions' => [],
     'recipientOptions' => [],
+    'compact' => false,
+    'subject' => null,
 ])
 
 @php
@@ -17,6 +19,7 @@
 @endphp
 
 <div {{ $attributes->class(['shrink-0 divide-y divide-gray-100 text-sm dark:divide-white/5']) }}>
+    @unless ($compact)
     <div @class([$rowClass])>
         <span class="{{ $labelClass }}">{{ __('filament/emails/composer.fields.from') }}</span>
         <span class="flex h-10 min-w-0 flex-1 items-center gap-2">
@@ -37,6 +40,7 @@
             @endif
         </span>
     </div>
+    @endunless
     @error('accountId')
         <p class="{{ $errorClass }}">{{ $message }}</p>
     @enderror
@@ -110,6 +114,7 @@
         @enderror
     @endif
 
+    @if (! $compact || blank($subject) || $errors->has('subject'))
     <div class="border-b border-gray-100 dark:border-white/5">
         <label for="email-composer-subject" class="{{ $rowClass }}">
             <span class="{{ $labelClass }}">{{ __('filament/emails/composer.fields.subject') }}</span>
@@ -125,4 +130,5 @@
             <p class="{{ $errorClass }}">{{ $message }}</p>
         @enderror
     </div>
+    @endif
 </div>

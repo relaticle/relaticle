@@ -61,6 +61,10 @@ return [
         'preview' => 'Review emails',
         'preview_position' => ':index of :count',
     ],
+    'send_menu' => [
+        'reply_only' => 'Reply to :name only',
+        'send_from' => 'Send from',
+    ],
     'send_later' => [
         'title' => 'Send later',
         'tomorrow' => 'Tomorrow',

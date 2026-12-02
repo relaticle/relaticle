@@ -215,11 +215,10 @@ it('addresses a reply and a reply-all to the Reply-To address instead of the sen
         ->call('openReply', $this->inboundEmail->id, 'reply')
         ->assertSet('to', ['visitor@lead.com']);
 
-    $replyAll = livewire(EmailComposer::class, ['dock' => 'inline'])
+    livewire(EmailComposer::class, ['dock' => 'inline'])
         ->call('openReply', $this->inboundEmail->id, 'reply_all')
-        ->get('to');
-
-    expect($replyAll)->toEqualCanonicalizing(['visitor@lead.com', 'cc-person@contact.com']);
+        ->assertSet('to', ['visitor@lead.com'])
+        ->assertSet('cc', ['cc-person@contact.com']);
 });
 
 it('addresses a reply to an email the mailbox sent to that email\'s recipients', function (): void {
@@ -249,22 +248,25 @@ it('addresses a reply to an email the mailbox sent to that email\'s recipients',
         ->call('openReply', $sent->id, 'reply')
         ->assertSet('to', ['client@contact.com']);
 
-    $replyAll = livewire(EmailComposer::class, ['dock' => 'inline'])
+    livewire(EmailComposer::class, ['dock' => 'inline'])
         ->call('openReply', $sent->id, 'reply_all')
-        ->get('to');
-
-    expect($replyAll)->toEqualCanonicalizing(['client@contact.com', 'manager@contact.com']);
+        ->assertSet('to', ['client@contact.com'])
+        ->assertSet('cc', ['manager@contact.com']);
 });
 
 it('inline composer prefills reply-all and forward from their modes', function (): void {
-    $replyAll = livewire(EmailComposer::class, ['dock' => 'inline'])
+    livewire(EmailComposer::class, ['dock' => 'inline'])
         ->call('openReply', $this->inboundEmail->id, 'reply_all')
-        ->assertSet('subject', 'Re: Original Subject');
-
-    // Reply-all keeps the sender and the CC recipient, in whichever order.
-    expect($replyAll->get('to'))
-        ->toContain('sender@contact.com')
-        ->toContain('cc-person@contact.com');
+        ->assertSet('subject', 'Re: Original Subject')
+        ->assertSet('to', ['sender@contact.com'])
+        ->assertSet('cc', ['cc-person@contact.com'])
+        ->assertSet('showCc', true)
+        ->assertSeeHtml('data-composer-reply-only')
+        ->call('replyOnly')
+        ->assertSet('replyMode', 'reply')
+        ->assertSet('to', ['sender@contact.com'])
+        ->assertSet('cc', [])
+        ->assertDontSeeHtml('data-composer-reply-only');
 
     livewire(EmailComposer::class, ['dock' => 'inline'])
         ->call('openReply', $this->inboundEmail->id, 'forward')

@@ -329,6 +329,8 @@
                         :from-account="$this->fromAccount"
                         :recipient-suggestions="$this->recipientSuggestions"
                         :recipient-options="$this->recipientOptions"
+                        :compact="$dock === 'inline'"
+                        :subject="$subject"
                     />
 
                     @if (! $isMassSend)
@@ -415,7 +417,7 @@
                                 <span wire:loading wire:target="attachments" class="pl-1 text-xs text-gray-400">{{ __('filament/emails/composer.actions.uploading') }}</span>
                             </div>
 
-                            <div class="order-last flex basis-full flex-wrap items-center justify-between gap-x-3 gap-y-2 @4xl:order-none @4xl:ms-auto @4xl:basis-auto @4xl:justify-start">
+                            <div class="order-last flex basis-full flex-wrap items-center justify-between gap-x-3 gap-y-2 @2xl:order-none @2xl:ms-auto @2xl:basis-auto @2xl:justify-start">
                                 @if (! $isMassSend)
                                     <label class="flex items-center gap-2 whitespace-nowrap text-xs text-gray-600 dark:text-gray-300">
                                         <x-filament::input.checkbox wire:model="followUp" />
@@ -429,7 +431,7 @@
                                 />
                             </div>
 
-                            <div class="ms-auto flex items-stretch @4xl:ms-0">
+                            <div class="ms-auto flex items-stretch @2xl:ms-0">
                                 <x-filament::button
                                     wire:click="send"
                                     x-on:click="clearTimeout(autosaveTimer); autosaveTimer = null"
@@ -456,6 +458,23 @@
                                                 {{ __('filament/emails/composer.send_later.title') }}
                                             </x-filament::button>
                                         </x-slot>
+                                        @if ($this->replyOnlyName !== null)
+                                            <x-filament::dropdown.list>
+                                                <x-filament::dropdown.list.item wire:click="replyOnly" icon="lucide-reply" data-composer-reply-only>
+                                                    {{ __('filament/emails/composer.send_menu.reply_only', ['name' => $this->replyOnlyName]) }}
+                                                </x-filament::dropdown.list.item>
+                                            </x-filament::dropdown.list>
+                                        @endif
+                                        @if ($dock === 'inline' && count($this->accountOptions) > 1)
+                                            <x-filament::dropdown.header>{{ __('filament/emails/composer.send_menu.send_from') }}</x-filament::dropdown.header>
+                                            <x-filament::dropdown.list>
+                                                @foreach ($this->accountOptions as $id => $label)
+                                                    <x-filament::dropdown.list.item wire:click="$set('accountId', '{{ $id }}')" :icon="$id === $accountId ? 'lucide-check' : 'lucide-mail'" data-composer-send-from="{{ $id }}">
+                                                        {{ $label }}
+                                                    </x-filament::dropdown.list.item>
+                                                @endforeach
+                                            </x-filament::dropdown.list>
+                                        @endif
                                         <x-filament::dropdown.list>
                                             @foreach ($this->sendLaterOptions as $preset => $label)
                                                 <x-filament::dropdown.list.item wire:click="sendLater('{{ $preset }}')" x-on:click="clearTimeout(autosaveTimer); autosaveTimer = null" icon="lucide-clock">

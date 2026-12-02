@@ -166,6 +166,10 @@ return [
         'preview' => 'Revisar correos',
         'preview_position' => ':index de :count',
     ],
+    'send_menu' => [
+        'reply_only' => 'Responder solo a :name',
+        'send_from' => 'Enviar desde',
+    ],
     'send_later' => [
         'title' => 'Enviar más tarde',
         'tomorrow' => 'Mañana',
