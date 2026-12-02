@@ -113,6 +113,9 @@ return [
         'body_required' => 'Escriba un mensaje antes de enviar.',
     ],
     'rela' => [
+        'details' => 'Detalles de la conversación',
+        'show_more' => 'Mostrar más',
+        'show_less' => 'Mostrar menos',
         'reader_title' => 'Rela y datos de la conversación',
         'summarize' => 'Resumir',
         'suggest' => 'Sugerir próximos pasos',

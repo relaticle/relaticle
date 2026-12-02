@@ -113,6 +113,9 @@ return [
         'body_required' => 'Schreiben Sie vor dem Senden eine Nachricht.',
     ],
     'rela' => [
+        'details' => 'Details zur Unterhaltung',
+        'show_more' => 'Mehr anzeigen',
+        'show_less' => 'Weniger anzeigen',
         'reader_title' => 'Rela und Fakten zur Unterhaltung',
         'summarize' => 'Zusammenfassen',
         'suggest' => 'Nächste Schritte vorschlagen',

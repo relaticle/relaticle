@@ -8,6 +8,9 @@ return [
     'opening' => 'Opening the composer…',
     'draft' => 'Draft',
     'rela' => [
+        'details' => 'Conversation details',
+        'show_more' => 'Show more',
+        'show_less' => 'Show less',
         'reader_title' => 'Rela and conversation facts',
         'summarize' => 'Summarize',
         'suggest' => 'Suggest next steps',
