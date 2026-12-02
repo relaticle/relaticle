@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Queries;
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomFields\OpportunityField;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -532,11 +533,13 @@ final readonly class ConversationsQuery
         $stats = $this->visibleMessageStats($viewer, $visible, $keys);
         $senders = $this->senderNames($viewer, $visible, $keys);
         $records = $this->linkedRecords($viewer, $visible, $keys);
+        $logos = $this->companyLogos($viewer, $this->firstLinked($records, CrmEntity::Company));
+        $stages = $this->opportunityStages($viewer, $this->firstLinked($records, CrmEntity::Opportunity));
         $unread = array_flip($this->unreadKeys($viewer, $visible, $keys));
         $done = array_flip($this->doneKeys($viewer, $keys));
 
         return $conversations
-            ->map(function (EmailConversation $conversation) use ($viewer, $copies, $stats, $senders, $records, $unread, $done): ?ConversationRow {
+            ->map(function (EmailConversation $conversation) use ($viewer, $copies, $stats, $senders, $records, $logos, $stages, $unread, $done): ?ConversationRow {
                 $key = $conversation->conversation_key;
                 $copy = $copies->get($key);
                 $copyStats = $stats->get($key);
@@ -546,7 +549,7 @@ final readonly class ConversationsQuery
                     return null;
                 }
 
-                return $this->row($viewer, $copy, $access, $copyStats, $senders[$key] ?? [], $records[$key] ?? [], isset($unread[$key]), isset($done[$key]), $conversation->last_external_inbound_at);
+                return $this->row($viewer, $copy, $access, $copyStats, $senders[$key] ?? [], $records[$key] ?? [], isset($unread[$key]), isset($done[$key]), $conversation->last_external_inbound_at, $logos[$key] ?? null, $stages[$key] ?? null);
             })
             ->filter()
             ->values();
@@ -556,8 +559,9 @@ final readonly class ConversationsQuery
      * @param  object{message_count: int|string, last_message_at: string, has_attachments: bool}  $stats
      * @param  list<string>  $senderNames
      * @param  list<array{type: string, id: string, name: string}>  $records
+     * @param  array{name: string, color: string|null}|null  $stage
      */
-    private function row(User $viewer, Email $copy, EmailPrivacyTier $access, object $stats, array $senderNames, array $records, bool $isUnread, bool $isDone, ?CarbonImmutable $lastInboundAt): ConversationRow
+    private function row(User $viewer, Email $copy, EmailPrivacyTier $access, object $stats, array $senderNames, array $records, bool $isUnread, bool $isDone, ?CarbonImmutable $lastInboundAt, ?string $companyLogo, ?array $stage): ConversationRow
     {
         $isTeammateCopy = $copy->user_id !== $viewer->getKey();
         $roles = $isTeammateCopy
@@ -583,6 +587,8 @@ final readonly class ConversationsQuery
             viewerHasPendingRequest: (bool) $copy->getAttribute('viewer_has_pending_access_request'),
             records: $records,
             automatedReason: $copy->automated_reason,
+            companyLogo: $companyLogo,
+            stage: $stage,
         );
     }
 
@@ -740,6 +746,77 @@ final readonly class ConversationsQuery
             fn (array $linked): array => array_values(collect($linked)->sortBy([fn (array $a, array $b): int => $rank[$a['type']] <=> $rank[$b['type']], fn (array $a, array $b): int => strcasecmp($a['name'], $b['name'])])->all()),
             $records,
         );
+    }
+
+    /**
+     * @param  array<string, list<array{type: string, id: string, name: string}>>  $records
+     * @return array<string, string>
+     */
+    private function firstLinked(array $records, CrmEntity $type): array
+    {
+        return array_filter(array_map(
+            fn (array $linked): ?string => collect($linked)->firstWhere('type', $type->value)['id'] ?? null,
+            $records,
+        ));
+    }
+
+    /**
+     * @param  array<string, string>  $companyIds
+     * @return array<string, string>
+     */
+    private function companyLogos(User $viewer, array $companyIds): array
+    {
+        if ($companyIds === []) {
+            return [];
+        }
+
+        $logos = Company::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $viewer->current_workspace_id)
+            ->whereKey(array_values(array_unique($companyIds)))
+            ->with(['media', 'domainValue'])
+            ->get()
+            ->mapWithKeys(fn (Company $company): array => [$company->getKey() => $company->logo])
+            ->all();
+
+        return array_filter(array_map(fn (string $id): ?string => $logos[$id] ?? null, $companyIds));
+    }
+
+    /**
+     * @param  array<string, string>  $opportunityIds
+     * @return array<string, array{name: string, color: string|null}>
+     */
+    private function opportunityStages(User $viewer, array $opportunityIds): array
+    {
+        $field = $opportunityIds === [] ? null : DB::table('custom_fields')
+            ->where('tenant_id', $viewer->current_workspace_id)
+            ->where('entity_type', CrmEntity::Opportunity->value)
+            ->where('code', OpportunityField::STAGE->value)
+            ->where('active', true)
+            ->first(['id', 'settings']);
+
+        if ($field === null) {
+            return [];
+        }
+
+        $colored = (bool) data_get(json_decode((string) $field->settings, true), 'enable_option_colors', false);
+        $stages = DB::table('custom_field_values as value')
+            ->join('custom_field_options as option', 'option.id', '=', 'value.string_value')
+            ->where('value.custom_field_id', $field->id)
+            ->where('value.entity_type', CrmEntity::Opportunity->value)
+            ->whereIn('value.entity_id', array_values(array_unique($opportunityIds)))
+            ->get(['value.entity_id', 'option.name', 'option.settings'])
+            ->mapWithKeys(function (\stdClass $stage) use ($colored): array {
+                $color = data_get(json_decode((string) $stage->settings, true), 'color');
+
+                return [(string) $stage->entity_id => [
+                    'name' => (string) $stage->name,
+                    'color' => $colored && is_string($color) && preg_match('/^#[0-9a-f]{3,8}$/i', $color) === 1 ? $color : null,
+                ]];
+            })
+            ->all();
+
+        return array_filter(array_map(fn (string $id): ?array => $stages[$id] ?? null, $opportunityIds));
     }
 
     /**

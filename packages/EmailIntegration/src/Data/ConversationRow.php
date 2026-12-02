@@ -14,6 +14,7 @@ final readonly class ConversationRow
      * @param  list<string>  $senderNames
      * @param  list<string>  $participants
      * @param  list<array{type: string, id: string, name: string}>  $records
+     * @param  array{name: string, color: string|null}|null  $stage
      */
     public function __construct(
         public string $conversationKey,
@@ -34,5 +35,7 @@ final readonly class ConversationRow
         public bool $viewerHasPendingRequest,
         public array $records,
         public ?AutomatedReason $automatedReason,
+        public ?string $companyLogo,
+        public ?array $stage,
     ) {}
 }

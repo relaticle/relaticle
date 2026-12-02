@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use App\Actions\People\AddEmailAddressToPerson;
+use App\Enums\CustomFields\OpportunityField;
 use App\Features\EmailConversations;
 use App\Models\Company;
 use App\Models\CustomField;
+use App\Models\CustomFieldOption;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -241,6 +244,46 @@ it('brings a conversation back to Needs reply when the customer writes again', f
         ->call('setView', ConversationView::NeedsReply->value)
         ->assertSeeHtml('data-conversation="conv-thread"');
 });
+
+it('shows the linked company and the opportunity stage on the row, and neither on an unlinked row', function (): void {
+    $linked = conversationsPageMessage($this->ownerMailbox, 'conv-linked', 'olivia@airbnb.test');
+    conversationsPageMessage($this->ownerMailbox, 'conv-loose', 'kim@notion.test');
+    $field = CustomField::query()->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', OpportunityField::STAGE->value)
+        ->firstOrFail();
+    $stage = CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $field->getKey())->orderBy('sort_order')->skip(1)->firstOrFail();
+    $opportunity = Opportunity::factory()->recycle([$this->owner, $this->workspace])->create(['name' => 'Q3 renewal']);
+    $opportunity->saveCustomFieldValue($field, $stage->getKey());
+    $this->company->emails()->attach($linked->id);
+    $opportunity->emails()->attach($linked->id);
+
+    $html = livewire(EmailInboxPage::class)->call('setView', ConversationView::All->value)->html();
+
+    expect(conversationsPageRowFacts($html, 'conv-linked'))->toBe([
+        'company' => 'Airbnb',
+        'stage' => $stage->name,
+        'stage_style' => 'background-color: '.$stage->settings->color,
+    ])->and(conversationsPageRowFacts($html, 'conv-loose'))->toBe(['company' => null, 'stage' => null, 'stage_style' => null]);
+});
+
+/** @return array{company: string|null, stage: string|null, stage_style: string|null} */
+function conversationsPageRowFacts(string $html, string $key): array
+{
+    $document = new DOMDocument;
+    @$document->loadHTML('<?xml encoding="utf-8"?>'.$html);
+    $xpath = new DOMXPath($document);
+    $row = $xpath->query(sprintf('//*[@data-conversation="%s"]', $key))->item(0);
+    $text = fn (string $query): ?string => ($node = $xpath->query($query, $row)->item(0)) === null ? null : trim($node->textContent);
+    $dot = $xpath->query('.//*[@data-row-stage]/span[@style]', $row)->item(0);
+
+    return [
+        'company' => $text('.//*[@data-row-company]'),
+        'stage' => $text('.//*[@data-row-stage]'),
+        'stage_style' => $dot instanceof DOMElement ? $dot->getAttribute('style') : null,
+    ];
+}
 
 it('leaves a teammate linked conversation out of Needs reply but keeps it in All', function (): void {
     $email = conversationsPageMessage($this->teammateMailbox, 'conv-ben-lead', 'olivia@stripe.test', ['subject' => 'Demo next week']);

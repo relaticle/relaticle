@@ -1,6 +1,7 @@
 @props(['row', 'selectable' => false, 'current' => false, 'triage' => false])
 
 @php
+    use App\Enums\CrmEntity;
     use Relaticle\EmailIntegration\Support\EmailTimestamp;
 
     $opens = $selectable;
@@ -17,6 +18,7 @@
         ->take(2)
         ->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))
         ->implode('');
+    $company = collect($row->records)->firstWhere('type', CrmEntity::Company->value);
 @endphp
 
 <div
@@ -32,7 +34,7 @@
         x-bind:data-selected="isSelected(@js($row->conversationKey)) ? 'true' : null"
     @endif
     {{ $attributes->class([
-        'group/row relative flex w-full items-start gap-2 px-4 py-3 transition-colors sm:px-6',
+        'group/row @container relative flex w-full items-start gap-2 px-4 py-2.5 transition-colors sm:px-6',
         'hover:bg-gray-50 dark:hover:bg-white/5' => $opens,
         'bg-gray-50 before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-primary-500 dark:bg-white/5' => $current,
         'data-[selected=true]:bg-primary-50 dark:data-[selected=true]:bg-primary-500/10' => $triage,
@@ -57,7 +59,7 @@
     @endif
 
     @if ($triage)
-        <span class="relative flex h-5 shrink-0 items-center">
+        <span class="relative flex h-8 shrink-0 items-center">
             <input
                 type="checkbox"
                 data-select-conversation
@@ -72,16 +74,38 @@
         </span>
     @endif
 
-    <span class="flex h-5 w-2 shrink-0 items-center justify-center">
+    <span class="flex h-8 w-2 shrink-0 items-center justify-center">
         <span role="img" aria-label="{{ __('filament/pages/email-inbox.conversation_row.unread') }}" class="hidden size-2 rounded-full bg-primary-500 group-data-[unread=true]/row:block"></span>
     </span>
 
+    @if ($company !== null)
+        <span
+            data-row-company-tile
+            @if (filled($row->companyLogo)) x-data="{ broken: false }" x-init="if ($refs.logo.complete && $refs.logo.naturalWidth === 0) broken = true" @endif
+            class="pointer-events-none relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
+        >
+            @if (filled($row->companyLogo))
+                <img src="{{ $row->companyLogo }}" alt="" loading="lazy" x-ref="logo" x-show="! broken" x-on:error="broken = true" class="size-full object-cover" />
+            @endif
+            <span @if (filled($row->companyLogo)) x-show="broken" style="display: none" @endif>
+                <x-filament::icon :icon="CrmEntity::Company->icon()" class="size-4" />
+            </span>
+        </span>
+    @else
+        <x-email-integration::person-avatar class="pointer-events-none" />
+    @endif
+
     <div class="pointer-events-none relative min-w-0 flex-1">
         <div class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-5 text-gray-800 dark:text-gray-200">
-                {{ implode(', ', $row->senderNames) }}
+            <span class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm leading-5">
+                <span class="min-w-0 shrink truncate font-medium text-gray-800 group-data-[unread=true]/row:text-gray-950 dark:text-gray-200 dark:group-data-[unread=true]/row:text-white">
+                    {{ implode(', ', $row->senderNames) }}
+                </span>
                 @if ($row->messageCount > 1)
-                    <span class="font-normal text-gray-500 dark:text-gray-400">({{ $row->messageCount }})</span>
+                    <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ $row->messageCount }}</span>
+                @endif
+                @if ($company !== null)
+                    <span data-row-company class="min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400">{{ $company['name'] }}</span>
                 @endif
             </span>
 
@@ -106,7 +130,7 @@
                 <time
                     datetime="{{ $row->lastMessageAt->toIso8601String() }}"
                     title="{{ EmailTimestamp::full($row->lastMessageAt) }}"
-                    class="shrink-0 whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400"
+                    class="shrink-0 whitespace-nowrap text-xs tabular-nums text-gray-500 group-data-[unread=true]/row:font-medium group-data-[unread=true]/row:text-gray-800 dark:text-gray-400 dark:group-data-[unread=true]/row:text-gray-200"
                 >{{ $timestamp }}</time>
             </span>
         </div>
@@ -128,27 +152,14 @@
                     {{ __('filament/pages/email-inbox.triage.done_badge') }}
                 </span>
 
-                @forelse ($row->records as $index => $record)
-                    @if ($index < 2)
-                        <x-email-integration::record-chip
-                            :record="$record"
-                            :class="\Illuminate\Support\Arr::toCssClasses(['pointer-events-auto', 'inline-flex' => $index === 0, 'hidden sm:inline-flex' => $index === 1])"
-                        />
-                    @endif
-                @empty
-                    <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-gray-500 ring-1 ring-inset ring-gray-200 dark:text-gray-400 dark:ring-white/10">
-                        {{ __('filament/pages/email-inbox.conversation_row.unlinked') }}
-                    </span>
-                @endforelse
-
-                @if (count($row->records) > 1)
-                    <span class="text-xs font-medium text-gray-500 sm:hidden dark:text-gray-400">
-                        {{ __('filament/pages/email-inbox.conversation_row.more_records', ['count' => count($row->records) - 1]) }}
-                    </span>
-                @endif
-                @if (count($row->records) > 2)
-                    <span class="hidden text-xs font-medium text-gray-500 sm:inline dark:text-gray-400">
-                        {{ __('filament/pages/email-inbox.conversation_row.more_records', ['count' => count($row->records) - 2]) }}
+                @if ($row->stage !== null)
+                    <span data-row-stage class="inline-flex max-w-24 @lg:max-w-44 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-gray-600 ring-1 ring-inset ring-gray-200 dark:text-gray-300 dark:ring-white/10">
+                        <span
+                            aria-hidden="true"
+                            @class(['size-1.5 shrink-0 rounded-full', 'bg-gray-400 dark:bg-gray-500' => $row->stage['color'] === null])
+                            @if ($row->stage['color'] !== null) style="background-color: {{ $row->stage['color'] }}" @endif
+                        ></span>
+                        <span class="truncate">{{ $row->stage['name'] }}</span>
                     </span>
                 @endif
             </span>

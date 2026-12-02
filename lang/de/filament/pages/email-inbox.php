@@ -266,7 +266,6 @@ return [
     'conversation_row' => [
         'me' => 'Ich',
         'unread' => 'Ungelesen',
-        'unlinked' => 'Nicht verknüpft',
         'more_records' => '+:count',
     ],
     'triage' => [
