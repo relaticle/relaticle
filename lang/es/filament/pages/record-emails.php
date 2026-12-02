@@ -59,7 +59,7 @@ return [
     'empty' => [
         'heading' => 'No hay correos',
         'description' => 'Este registro no tiene correos, o pueden estar ocultos por los permisos.',
-        'compose' => 'Redactar',
+        'compose' => 'Nuevo correo',
     ],
     'protected' => [
         'heading' => 'No hay nada que mostrar aquí',

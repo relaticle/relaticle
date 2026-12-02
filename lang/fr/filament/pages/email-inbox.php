@@ -72,7 +72,7 @@ return [
         'deny' => 'Refuser',
     ],
     'compose' => [
-        'label' => 'Rédiger',
+        'label' => 'Nouvel e-mail',
         'notifications' => [
             'queued' => [
                 'title' => 'E-mail en file d\'attente pour envoi',

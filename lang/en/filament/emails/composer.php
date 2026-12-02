@@ -120,7 +120,7 @@ return [
         'no_recipients' => 'Add at least one recipient before sending.',
     ],
     'actions' => [
-        'send' => 'Send email',
+        'send' => 'Send',
         'attach' => 'Attach files',
         'signature' => 'Signature',
         'template' => 'Use template',

@@ -59,7 +59,7 @@ return [
     'empty' => [
         'heading' => 'Aucun e-mail',
         'description' => 'Cet enregistrement n\'a aucun e-mail, ou ils sont masqués par les autorisations.',
-        'compose' => 'Rédiger',
+        'compose' => 'Nouvel e-mail',
     ],
     'protected' => [
         'heading' => 'Rien à afficher ici',

@@ -5,11 +5,11 @@ declare(strict_types=1);
 return [
     'actions' => [
         'compose' => [
-            'label' => 'Verfassen',
+            'label' => 'Neue E-Mail',
             'tooltip' => 'Tastenkürzel: C',
         ],
         'compose_email' => [
-            'label' => 'E-Mail verfassen',
+            'label' => 'Neue E-Mail',
         ],
         'undo' => [
             'label' => 'Rückgängig',

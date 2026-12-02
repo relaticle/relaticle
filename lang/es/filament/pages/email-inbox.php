@@ -72,7 +72,7 @@ return [
         'deny' => 'Denegar',
     ],
     'compose' => [
-        'label' => 'Redactar',
+        'label' => 'Nuevo correo',
         'notifications' => [
             'queued' => [
                 'title' => 'Correo en cola',

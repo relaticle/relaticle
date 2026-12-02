@@ -59,7 +59,7 @@ return [
     'empty' => [
         'heading' => 'Keine E-Mails',
         'description' => 'Dieser Eintrag hat keine E-Mails, oder sie sind wegen fehlender Berechtigungen ausgeblendet.',
-        'compose' => 'Verfassen',
+        'compose' => 'Neue E-Mail',
     ],
     'protected' => [
         'heading' => 'Hier gibt es nichts anzuzeigen',

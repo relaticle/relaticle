@@ -117,7 +117,7 @@ return [
         'deny' => 'Deny',
     ],
     'compose' => [
-        'label' => 'Compose',
+        'label' => 'New email',
         'notifications' => [
             'queued' => [
                 'title' => 'Email queued',

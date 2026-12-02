@@ -44,7 +44,7 @@ return [
         'no_recipients' => 'Fügen Sie vor dem Senden mindestens einen Empfänger hinzu.',
     ],
     'actions' => [
-        'send' => 'E-Mail senden',
+        'send' => 'Senden',
         'attach' => 'Dateien anhängen',
         'signature' => 'Signatur',
         'template' => 'Vorlage verwenden',

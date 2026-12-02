@@ -72,7 +72,7 @@ return [
         'deny' => 'Ablehnen',
     ],
     'compose' => [
-        'label' => 'Verfassen',
+        'label' => 'Neue E-Mail',
         'notifications' => [
             'queued' => [
                 'title' => 'E-Mail eingeplant',

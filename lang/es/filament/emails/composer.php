@@ -44,7 +44,7 @@ return [
         'no_recipients' => 'Agregue al menos un destinatario antes de enviar.',
     ],
     'actions' => [
-        'send' => 'Enviar correo electrónico',
+        'send' => 'Enviar',
         'attach' => 'Adjuntar archivos',
         'signature' => 'Firma',
         'template' => 'Usar plantilla',
