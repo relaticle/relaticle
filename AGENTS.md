@@ -691,6 +691,13 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 - Never write tests that assert on source code as text (reading a Blade/PHP file
   and checking it contains a string). They break on refactors and pass on broken
   behavior. Test the rendered/runtime behavior instead.
+- A marketing test never quotes marketing copy. Every string in `packages/Cloud/lang/en.json` is a
+  sentence used as its own key, so a quoted sentence fails on every copy edit, with or without
+  `__()` around it. Assert structure through `PageStructureTest`, a fact through its owner (`Plan`,
+  `config()`, a route), and a branch through an id or a `data-` hook.
+  `tests/Arch/ConventionsTest.php` fails a quoted string of three words or more that sits inside a
+  key of that file. The test files that predate the rule are listed there with their counts, and
+  the list only shrinks.
 - Do not write tests for migrations, schema changes and backfills included. Rehearse them on
   anonymized production data instead, as the Database section of `core.md` describes.
   `tests/Arch/ConventionsTest.php` fails when a test outside `tests/Arch/` loads a migration file.
