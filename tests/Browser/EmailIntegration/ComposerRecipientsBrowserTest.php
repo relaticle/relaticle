@@ -122,7 +122,7 @@ it('lists a CRM person once when they are also a recent correspondent', function
         ->assertNoJavaScriptErrors();
 });
 
-it('opens the composer from a record emails tab addressed to the person with the caret on the subject', function (): void {
+it('opens the composer from a record page addressed to the person with the caret on the subject', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
     ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
@@ -145,7 +145,7 @@ it('opens the composer from a record emails tab addressed to the person with the
 
     visitAs($user, "/app/{$workspace->slug}/people/{$person->getKey()}")
         ->click('[role="tab"]:has-text("Emails")')
-        ->click('button[x-tooltip][wire\\:click*="composer:open"]')
+        ->click('.fi-record-rail button[wire\\:click*="composer:open"]')
         ->waitForText(__('filament/emails/composer.title'))
         ->assertScript("{$floatingComposer}.get('to')[0]", 'jane@acme-customer.example')
         ->assertScript('document.activeElement.id', 'email-composer-subject')

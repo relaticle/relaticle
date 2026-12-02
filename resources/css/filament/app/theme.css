@@ -1334,7 +1334,7 @@ html.fi-record-stacked .fi-record-layout {
         @apply min-w-0;
     }
 
-    /* The reader drawer covers the right of the page, so the rail yields its width to the list. */
+    /* An open conversation takes the record tab, so the rail yields its width to the reader. */
     &:has(.fi-email-reader-drawer) > :is(:first-child, :has(> .fi-record-rail-resize-handle)) {
         @apply record-split:hidden;
     }

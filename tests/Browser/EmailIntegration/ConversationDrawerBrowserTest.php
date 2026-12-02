@@ -113,14 +113,14 @@ it('lands a resolver link on the company tab with exactly one reader open', func
         ->assertNoJavaScriptErrors();
 })->with(['inLightMode', 'inDarkMode']);
 
-it('folds the record details away while the drawer is open so a second row stays clickable', function (string $theme): void {
+it('opens a conversation in place of the record tab list and brings the list back on close', function (string $theme): void {
     foreach (['conv-first' => 'Pricing for 40 seats', 'conv-second' => 'Security questionnaire'] as $key => $subject) {
         $email = drawerBrowserMessage($this->ownerMailbox, $key, 'brian@airbnb.test', ['subject' => $subject, 'sent_at' => $key === 'conv-first' ? now() : now()->subHour()]);
         $this->company->emails()->attach($email->id);
     }
     $emails = (string) array_search(EmailsRelationManager::class, CompanyResource::getRelations(), true);
 
-    $page = visitAs($this->owner, "/app/{$this->workspace->slug}", theme: $theme)
+    visitAs($this->owner, "/app/{$this->workspace->slug}", theme: $theme)
         ->assertPathIs("/app/{$this->workspace->slug}")
         ->assertScript('document.documentElement.classList.contains("dark")', $theme === 'inDarkMode')
         ->resize(1440, 900)
@@ -129,16 +129,14 @@ it('folds the record details away while the drawer is open so a second row stays
         ->click('[data-conversation="conv-first"] > button')
         ->assertSeeIn('#email-reader-heading', 'Pricing for 40 seats')
         ->assertMissing('.fi-record-rail')
-        ->assertMissing('.fi-record-rail-resize-handle')
-        ->assertScript('Math.round(document.querySelector(".fi-email-reader-drawer").getBoundingClientRect().width) === Math.round(window.innerWidth * 0.55)', true);
-
-    $page->page()->locator('[data-conversation="conv-second"] > button')->click(['position' => ['x' => 40, 'y' => 20]]);
-
-    $page->assertSeeIn('#email-reader-heading', 'Security questionnaire')
-        ->assertMissing('.fi-record-rail')
+        ->assertMissing('[data-conversation="conv-second"]')
+        ->assertScript('getComputedStyle(document.querySelector(".fi-email-reader-drawer")).position', 'relative')
+        ->click('.fi-email-reader-drawer [data-reader-action="next"]')
+        ->assertSeeIn('#email-reader-heading', 'Security questionnaire')
         ->click('.fi-email-reader-drawer button[aria-label="'.__('filament/emails/composer.actions.close').'"]')
         ->assertMissing('.fi-email-reader-drawer')
         ->assertVisible('.fi-record-rail')
+        ->assertVisible('[data-conversation="conv-second"]')
         ->assertNoJavaScriptErrors();
 })->with(['inLightMode', 'inDarkMode']);
 

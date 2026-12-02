@@ -16,7 +16,7 @@
         </div>
     @else
         <div @class([
-            'flex flex-col',
+            'ei-record-emails-list flex flex-col',
             'invisible' => ! $this->showsConversations && $this->selectedEmail !== null,
         ])>
             <x-email-integration::mailbox-health-banner :mailboxes="$this->unhealthyMailboxes" class="pb-0 sm:px-6" />
@@ -41,7 +41,6 @@
                         </button>
                     @endif
 
-                    {{ $this->composeEmailAction }}
                 </div>
             </div>
 

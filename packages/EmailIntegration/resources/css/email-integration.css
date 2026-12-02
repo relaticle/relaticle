@@ -495,3 +495,24 @@
 [data-composer-root]:not([data-formatting='on']) .email-composer-body .fi-fo-rich-editor-toolbar {
     @apply hidden;
 }
+
+/* A record tab is too narrow to dock the reader, so the open conversation takes the list's place. */
+@media (width >= 40rem) {
+    .ei-emails-relation-manager:has(> .fi-email-reader-drawer) > .ei-record-emails-list {
+        @apply hidden;
+    }
+
+    .ei-emails-relation-manager > .fi-email-reader-drawer {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        width: auto;
+        max-width: none;
+        height: max(32rem, calc(100dvh - var(--topbar-height, 4rem) - 9rem));
+        box-shadow: none;
+
+        & > [role='separator'] {
+            @apply hidden;
+        }
+    }
+}
