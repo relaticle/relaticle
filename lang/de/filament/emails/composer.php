@@ -7,14 +7,19 @@ return [
     'title_mass_send' => 'Neue Massen-E-Mail',
     'opening' => 'Der Editor wird geöffnet…',
     'draft' => 'Entwurf',
+    'modes' => [
+        'reply' => 'Antworten',
+        'reply_all' => 'Allen antworten',
+        'forward' => 'Weiterleiten',
+    ],
     'quoted' => [
         'hidden' => 'Die ursprüngliche Nachricht ist nicht mit Ihnen geteilt.',
     ],
     'fields' => [
         'from' => 'Von',
         'to' => 'An',
-        'cc' => 'CC',
-        'bcc' => 'BCC',
+        'cc' => 'Cc',
+        'bcc' => 'Bcc',
         'subject' => 'Betreff',
         'message' => 'Nachricht',
         'signature_none' => 'Keine Signatur',
@@ -44,6 +49,7 @@ return [
         'no_recipients' => 'Fügen Sie vor dem Senden mindestens einen Empfänger hinzu.',
     ],
     'actions' => [
+        'formatting' => 'Formatierung',
         'send' => 'Senden',
         'attach' => 'Dateien anhängen',
         'signature' => 'Signatur',
@@ -134,6 +140,7 @@ return [
         'stale_review' => 'Diese Unterhaltung hat sich geändert. Bitten Sie Rela vor dem Genehmigen um aktuelle Vorschläge.',
         'draft_not_sent' => 'Entwurf, nicht gesendet',
         'title' => 'Mit Rela entwerfen',
+        'close' => 'Rela schließen',
         'instruction' => 'Was soll diese E-Mail sagen?',
         'write' => 'Entwurf schreiben',
         'working' => 'Rela schreibt Ihren Entwurf…',

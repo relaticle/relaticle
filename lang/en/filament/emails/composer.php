@@ -7,6 +7,11 @@ return [
     'title_mass_send' => 'New mass email',
     'opening' => 'Opening the composer…',
     'draft' => 'Draft',
+    'modes' => [
+        'reply' => 'Reply',
+        'reply_all' => 'Reply all',
+        'forward' => 'Forward',
+    ],
     'rela' => [
         'details' => 'Conversation details',
         'show_more' => 'Show more',
@@ -29,6 +34,7 @@ return [
         'stale_review' => 'This conversation changed. Ask Rela for updated suggestions before approving.',
         'draft_not_sent' => 'Draft, not sent',
         'title' => 'Draft with Rela',
+        'close' => 'Close Rela',
         'instruction' => 'What should this email say?',
         'write' => 'Write draft',
         'working' => 'Rela is writing your draft…',
@@ -92,8 +98,8 @@ return [
     'fields' => [
         'from' => 'From',
         'to' => 'To',
-        'cc' => 'CC',
-        'bcc' => 'BCC',
+        'cc' => 'Cc',
+        'bcc' => 'Bcc',
         'subject' => 'Subject',
         'message' => 'Message',
         'signature_none' => 'No signature',
@@ -123,6 +129,7 @@ return [
         'no_recipients' => 'Add at least one recipient before sending.',
     ],
     'actions' => [
+        'formatting' => 'Formatting',
         'send' => 'Send',
         'attach' => 'Attach files',
         'signature' => 'Signature',

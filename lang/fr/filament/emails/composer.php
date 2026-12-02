@@ -7,6 +7,11 @@ return [
     'title_mass_send' => 'Nouvel e-mail en masse',
     'opening' => 'Ouverture de l\'éditeur…',
     'draft' => 'Brouillon',
+    'modes' => [
+        'reply' => 'Répondre',
+        'reply_all' => 'Répondre à tous',
+        'forward' => 'Transférer',
+    ],
     'quoted' => [
         'hidden' => 'Le message d\'origine n\'est pas partagé avec vous.',
     ],
@@ -44,6 +49,7 @@ return [
         'no_recipients' => 'Ajoutez au moins un destinataire avant d\'envoyer.',
     ],
     'actions' => [
+        'formatting' => 'Mise en forme',
         'send' => 'Envoyer',
         'attach' => 'Joindre des fichiers',
         'signature' => 'Signature',
@@ -134,6 +140,7 @@ return [
         'stale_review' => 'Cette conversation a changé. Demandez à Rela des suggestions à jour avant d\'approuver.',
         'draft_not_sent' => 'Brouillon, non envoyé',
         'title' => 'Rédiger avec Rela',
+        'close' => 'Fermer Rela',
         'instruction' => 'Que doit dire cet e-mail ?',
         'write' => 'Rédiger le brouillon',
         'working' => 'Rela rédige votre brouillon…',

@@ -7,6 +7,11 @@ return [
     'title_mass_send' => 'Nuevo envío masivo',
     'opening' => 'Abriendo el editor…',
     'draft' => 'Borrador',
+    'modes' => [
+        'reply' => 'Responder',
+        'reply_all' => 'Responder a todos',
+        'forward' => 'Reenviar',
+    ],
     'quoted' => [
         'hidden' => 'Usted no tiene acceso al mensaje original.',
     ],
@@ -44,6 +49,7 @@ return [
         'no_recipients' => 'Agregue al menos un destinatario antes de enviar.',
     ],
     'actions' => [
+        'formatting' => 'Formato',
         'send' => 'Enviar',
         'attach' => 'Adjuntar archivos',
         'signature' => 'Firma',
@@ -134,6 +140,7 @@ return [
         'stale_review' => 'Esta conversación cambió. Pida a Rela sugerencias actualizadas antes de aprobar.',
         'draft_not_sent' => 'Borrador, sin enviar',
         'title' => 'Redactar con Rela',
+        'close' => 'Cerrar Rela',
         'instruction' => '¿Qué debe decir este correo?',
         'write' => 'Escribir borrador',
         'working' => 'Rela está escribiendo su borrador…',

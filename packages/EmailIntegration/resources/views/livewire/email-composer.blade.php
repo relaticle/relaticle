@@ -64,7 +64,7 @@
                 <div class="shrink-0 divide-y divide-gray-100 px-4 text-sm dark:divide-white/5">
                     @foreach (['from' => 'w-56', 'to' => 'w-40', 'subject' => 'w-72'] as $field => $width)
                         <div class="flex h-10 items-center gap-3">
-                            <span class="w-14 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-400">{{ __("filament/emails/composer.fields.{$field}") }}</span>
+                            <span class="w-14 shrink-0 text-sm text-gray-500 dark:text-gray-400">{{ __("filament/emails/composer.fields.{$field}") }}</span>
                             <span class="{{ $width }} h-3 rounded-full bg-gray-100 motion-safe:animate-pulse dark:bg-white/5"></span>
                         </div>
                     @endforeach
@@ -85,12 +85,20 @@
         {{-- Esc puts the draft away like the window's ×. Anything open inside it (a
              suggestion list, a menu, a modal) takes the key first. --}}
         <div
+            data-composer-root
+            x-bind:data-formatting="formatting ? 'on' : null"
             x-data="{
                 closing: false,
+                formatting: $persist(false).as('email.composer.formatting'),
+                relaOpen: false,
+                hasVariables: false,
                 autosaveTimer: null,
                 shortcut: null,
                 init() {
                     this.$nextTick(() => this.focusFirstEmptyField())
+                    this.$watch('$wire.subject', () => this.queueAutosave())
+                    this.$watch('$wire.bodyHtml', () => this.detectVariables())
+                    this.detectVariables()
                     this.shortcut = this.$store.shortcuts?.register('email-composer-{{ $dock }}', {
                         scope: 'composer',
                         entries: @js(\Relaticle\EmailIntegration\Enums\EmailShortcut::forStore()),
@@ -119,7 +127,11 @@
                     if (! trigger) return false
                     Alpine.$data(trigger.closest('.fi-dropdown')).open(trigger)
                 },
+                detectVariables() {
+                    this.hasVariables = /data-type=.(mergeTag|emailVariable)|\{\{/.test(String(this.$wire.bodyHtml ?? '') + (this.$wire.subject ?? ''))
+                },
                 queueAutosave() {
+                    this.detectVariables()
                     clearTimeout(this.autosaveTimer)
                     if (this.$wire.relaWriting) return
                     this.autosaveTimer = setTimeout(() => this.flushAutosave(), 2000)
@@ -212,9 +224,9 @@
                 ])
             >
                 {{-- Title bar. The inline dock sits inside the message it answers, so it
-                     needs no window chrome, just the Draft bar, whose × discards. --}}
+                     needs no window chrome, just the Draft bar, whose trash discards. --}}
                 @if ($dock === 'inline')
-                    <x-email-integration::composer-draft-bar :autosave-state="$autosaveState" class="sticky top-0 z-10 h-10 border-t-2 border-dashed border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-900 sm:px-6" />
+                    <x-email-integration::composer-draft-bar :autosave-state="$autosaveState" :title="$replyMode ? __('filament/emails/composer.modes.'.($replyMode === 'reply_all' && $cc === [] ? 'reply' : $replyMode)) : null" class="sticky top-0 z-10 h-11 border-t border-gray-200 bg-white px-4 dark:border-white/10 dark:bg-gray-900 sm:px-6" />
                 @else
                     <div @class([
                         'flex h-12 shrink-0 items-center justify-between gap-2 bg-gray-50 pl-4 pr-2 dark:bg-white/5',
@@ -391,10 +403,16 @@
                             <div class="flex items-center gap-1">
                                 <x-email-integration::composer-icon-button icon="lucide-paperclip" :label="__('filament/emails/composer.actions.attach')" x-on:click="$refs.attachments.click()" />
                                 <input type="file" x-ref="attachments" wire:model="attachments" multiple accept="{{ \App\Support\Media\UploadAllowlist::emailAccept() }}" class="hidden" />
-                                <x-email-integration::composer-icon-button icon="lucide-eye" :label="__('filament/emails/composer.variables.preview')" wire:click="$toggle('showVariablePreview')" />
+                                <x-email-integration::composer-icon-button
+                                    icon="lucide-type"
+                                    :label="__('filament/emails/composer.actions.formatting')"
+                                    x-on:click="formatting = ! formatting"
+                                    x-bind:aria-pressed="formatting"
+                                    x-bind:class="formatting && 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200'"
+                                />
 
                                 <x-email-integration::composer-picker-menu
-                                    icon="lucide-square-pen"
+                                    icon="lucide-signature"
                                     :label="__('filament/emails/composer.actions.signature')"
                                     :options="$this->signatureOptions"
                                     :selected="$signatureId"
@@ -413,6 +431,30 @@
                                     :create-label="__('filament/emails/composer.actions.create_template')"
                                     create-click="mountAction('createTemplate')"
                                 />
+
+                                <x-email-integration::composer-icon-button
+                                    icon="lucide-eye"
+                                    :label="__('filament/emails/composer.variables.preview')"
+                                    wire:click="$toggle('showVariablePreview')"
+                                    x-cloak
+                                    x-show="hasVariables || $wire.showVariablePreview"
+                                />
+
+                                @unless ($isMassSend)
+                                    <button
+                                        type="button"
+                                        x-cloak
+                                        x-show="$root.querySelector('[data-rela-draft]')"
+                                        x-on:click="$dispatch('rela:toggle', { composerId: $wire.$id })"
+                                        aria-controls="rela-draft-{{ $this->getId() }}"
+                                        x-bind:aria-expanded="relaOpen"
+                                        x-on:rela:open-changed.window="if ($event.detail.composerId === $wire.$id) relaOpen = $event.detail.open"
+                                        class="flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary-600 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-400 dark:hover:bg-primary-400/10"
+                                    >
+                                        <x-lucide-sparkles class="size-4" aria-hidden="true" />
+                                        <span class="max-sm:sr-only">{{ __('filament/emails/composer.rela.title') }}</span>
+                                    </button>
+                                @endunless
 
                                 <span wire:loading wire:target="attachments" class="pl-1 text-xs text-gray-400">{{ __('filament/emails/composer.actions.uploading') }}</span>
                             </div>

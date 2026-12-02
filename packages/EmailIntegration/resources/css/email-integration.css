@@ -490,3 +490,8 @@
         }
     }
 }
+
+/* The fixed toolbar waits behind the footer's Aa toggle; selections keep the floating one. */
+[data-composer-root]:not([data-formatting='on']) .email-composer-body .fi-fo-rich-editor-toolbar {
+    @apply hidden;
+}
