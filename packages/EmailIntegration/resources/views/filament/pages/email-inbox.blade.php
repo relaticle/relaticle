@@ -64,6 +64,8 @@
             </p>
         @endif
 
+        {{-- From lg the inbox fills the window; a body 1000px wide or more docks the reader beside the list. --}}
+        <div class="ei-inbox">
         {{-- Keyed by what the list shows, so a new view, page or filter starts without the previous list's overrides. --}}
         <div
             wire:key="conversation-list-{{ $this->activeView->value }}-{{ $conversationsCursor }}-{{ hash('xxh128', serialize($this->conversationFilters)) }}"
@@ -88,9 +90,10 @@
                     {{-- A server render shows the truth, so the optimistic overrides end there unless an action is still in flight. --}}
                     this.renderObserver = new MutationObserver(() => this.serverRendered())
                     this.renderObserver.observe(this.$root, { attributes: true, attributeFilter: ['data-rendered'] })
-                    {{-- The sidebar collapsing and the reader resizing move the list without a window resize. --}}
+                    {{-- The sidebar collapsing and the reader resizing move the list without a window resize; a docked list moves without resizing. --}}
                     this.layoutObserver = new ResizeObserver(() => requestAnimationFrame(() => this.placeBar()))
                     this.layoutObserver.observe(this.$root)
+                    this.layoutObserver.observe(this.$root.parentElement)
                     this.carrySelection()
 
                     const entries = this.entries
@@ -296,7 +299,7 @@
                         this.layoutObserver?.observe(drawer)
                         this.observedDrawer = drawer
                     }
-                    const right = drawer?.offsetWidth > 0 ? window.innerWidth - drawer.offsetWidth : window.innerWidth
+                    const right = Math.min(list.right, drawer?.offsetWidth > 0 ? window.innerWidth - drawer.offsetWidth : window.innerWidth)
 
                     this.barFrame = { left: list.left, width: Math.max(0, right - list.left), covered: right - list.left < 320 }
                     this.$dispatch('email-selection-bar', { shown: this.selected.length > 0 && ! this.barFrame.covered })
@@ -447,6 +450,7 @@
             x-on:mouseleave="hoveredKey = null"
             x-bind:data-triage-pending="pending > 0 ? 'true' : null"
             x-bind:class="selected.length > 0 && 'pb-24'"
+            class="ei-inbox-list"
             x-effect="renders; selected.length; placeBar()"
         >
             @if ($this->showsUnlinkedSenders)
@@ -526,15 +530,6 @@
             <x-email-integration::triage-bar />
         </div>
 
-    @else
-        <div class="flex items-center border-b border-gray-200/60 px-4 py-2 lg:hidden dark:border-white/10">
-            <x-email-integration::section-menu />
-        </div>
-
-        @livewire($pageTabShown->livewireComponent(), [], key($pageTabShown->value.'-table'))
-    @endif
-
-    @if ($this->showsConversations)
         <x-email-integration::reader-drawer
             :email="$this->selectedEmail"
             :pending-access-requests="$this->pendingAccessRequests"
@@ -548,6 +543,26 @@
             triage
         />
 
+        @if ($this->selectedEmail === null && ! $this->selectedEmailUnavailable)
+            <div class="ei-inbox-blank" data-reader-blank>
+                <div class="flex size-10 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400">
+                    <x-filament::icon icon="lucide-mail" class="size-5" aria-hidden="true" />
+                </div>
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('filament/pages/email-inbox.drawer.blank') }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('filament/pages/email-inbox.drawer.blank_hint') }}</p>
+            </div>
+        @endif
+        </div>
+
+    @else
+        <div class="flex items-center border-b border-gray-200/60 px-4 py-2 lg:hidden dark:border-white/10">
+            <x-email-integration::section-menu />
+        </div>
+
+        @livewire($pageTabShown->livewireComponent(), [], key($pageTabShown->value.'-table'))
+    @endif
+
+    @if ($this->showsConversations)
         <x-email-integration::undo-toast />
     @endif
 

@@ -435,3 +435,58 @@
 .fi-sidebar-item.ei-nav-section-start {
     @apply mt-1 border-t border-gray-200/70 pt-1 dark:border-white/10;
 }
+
+/* From lg the inbox fills the window below its toolbar and the list scrolls on its own. */
+@media (width >= 64rem) {
+    .fi-page-content:has(> .ei-inbox) {
+        @apply flex h-[calc(100dvh-var(--topbar-height))] flex-col;
+
+        & > * {
+            @apply flex-none;
+        }
+
+        & > .ei-inbox {
+            container: ei-inbox / inline-size;
+            @apply flex min-h-0 flex-1;
+        }
+    }
+
+    .ei-inbox-list {
+        @apply min-w-0 flex-1 overflow-y-auto;
+    }
+}
+
+.ei-inbox-blank {
+    @apply hidden;
+}
+
+/* A body 1000px wide docks the reader beside the list instead of laying it over the page. */
+@container ei-inbox (width >= 1000px) {
+    .ei-inbox-list {
+        @apply w-100 flex-none border-e border-gray-200/60 dark:border-white/10;
+    }
+
+    .ei-inbox > .fi-email-reader-drawer {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        width: auto;
+        max-width: none;
+        height: 100%;
+        box-shadow: none;
+        @apply min-w-0 flex-1;
+
+        & > [role='separator'],
+        & [data-reader-action='close'] {
+            @apply hidden;
+        }
+    }
+
+    .ei-inbox-blank {
+        @apply flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-6 pb-16 text-center;
+
+        & > :first-child {
+            @apply mb-2;
+        }
+    }
+}

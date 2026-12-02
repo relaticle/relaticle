@@ -764,7 +764,7 @@ it('expands and replies to the newest message the viewer can read when the newes
         ->call('selectEmail', $bens->id)
         ->assertSet('expandedEmailIds', [$parent->id, $mine->id, $bens->id])
         ->assertSeeHtml("thread-row-{$middle->id}")
-        ->assertSeeHtml("data-reader-action=\"reply\" x-on:click=\"\$dispatch('composer:reply', { emailId: '{$mine->id}'")
+        ->assertSeeHtml("x-on:click=\"\$dispatch('composer:reply', { emailId: '{$mine->id}', mode: 'reply' })\"")
         ->assertSeeHtmlInOrder([
             "data-thread-message=\"{$mine->id}\"",
             "wire:key=\"inline-reply-composer-{$bens->id}\"",

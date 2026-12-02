@@ -4,6 +4,7 @@
              too late for an event-based "save your draft first". The reader finds the
              dock by this hook and awaits its save before unmounting. --}}
         data-inline-composer
+        @if ($isOpen) data-composer-open @endif
     @endif
     {{-- Inline: the draft is appended to the reading pane's scroll region, so it is
          simply as tall as its message; the region does the scrolling. --}}

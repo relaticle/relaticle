@@ -323,7 +323,10 @@ return [
         ],
     ],
     'drawer' => [
+        'blank' => 'Sélectionnez une conversation',
+        'blank_hint' => 'Choisissez-en une dans la liste pour la lire et y répondre ici.',
         'reply' => 'Répondre',
+        'reply_to' => 'Répondre à :name…',
         'source' => 'Visible via la boîte mail de :name',
         'previous' => 'Conversation précédente',
         'next' => 'Conversation suivante',

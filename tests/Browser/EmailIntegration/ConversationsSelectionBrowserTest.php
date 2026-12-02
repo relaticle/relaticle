@@ -26,7 +26,7 @@ beforeEach(function (): void {
 
 it('keeps the selection bar over the list when the sidebar collapses', function (string $theme): void {
     triageBrowserInbound($this->mailbox, 'conv-one', now()->subMinutes(10));
-    $edges = '(() => { const wrapper = document.querySelector("[data-triage-bar]").parentElement; const list = document.querySelector("[data-select-page]").closest("[x-data]"); return Math.abs(wrapper.getBoundingClientRect().left - list.getBoundingClientRect().left) < 1 })()';
+    $edges = '(() => { const wrapper = document.querySelector("[data-triage-bar]").parentElement.getBoundingClientRect(); const list = document.querySelector("[data-select-page]").closest("[x-data]").getBoundingClientRect(); return Math.abs(wrapper.left - list.left) < 1 && Math.abs(wrapper.right - list.right) < 1 })()';
 
     visitAs($this->owner, "/app/{$this->workspace->slug}", theme: $theme)
         ->assertPathIs("/app/{$this->workspace->slug}")

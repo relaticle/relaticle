@@ -374,7 +374,10 @@ return [
         ],
     ],
     'drawer' => [
+        'blank' => 'Wählen Sie eine Unterhaltung aus',
+        'blank_hint' => 'Wählen Sie eine aus der Liste, um sie hier zu lesen und zu beantworten.',
         'reply' => 'Antworten',
+        'reply_to' => 'Antworten an :name…',
         'source' => 'Sichtbar über das Postfach von :name',
         'previous' => 'Vorherige Unterhaltung',
         'next' => 'Nächste Unterhaltung',

@@ -140,7 +140,7 @@
         aria-modal="false"
         data-email-reader
         aria-labelledby="email-reader-heading"
-        {{ $attributes->class(['fi-email-reader-drawer fixed inset-0 z-40 flex flex-col bg-white shadow-xl ring-1 ring-gray-950/10 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[var(--ei-reader-width)] lg:max-w-[calc(100vw-var(--sidebar-width,0px))] dark:bg-gray-900 dark:ring-white/10']) }}
+        {{ $attributes->class(['fi-email-reader-drawer group/reader fixed inset-0 z-40 flex flex-col bg-white shadow-xl ring-1 ring-gray-950/10 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[var(--ei-reader-width)] lg:max-w-[calc(100vw-var(--sidebar-width,0px))] dark:bg-gray-900 dark:ring-white/10']) }}
     >
         <div
             role="separator"
@@ -312,35 +312,22 @@
                         </button>
                     @endif
 
-                    @if ($replyTarget !== null)
-                        <x-filament::button
-                            size="sm"
-                            color="gray"
-                            icon="lucide-reply"
-                            data-reader-action="reply"
-                            x-on:click="$dispatch('composer:reply', { emailId: '{{ $replyTarget->getKey() }}', mode: 'reply' })"
-                            x-bind:title="$store.shortcuts?.hint('reply', {{ Js::from(__('filament/pages/email-inbox.drawer.reply')) }})"
-                            x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('reply')"
-                        >
-                            {{ __('filament/pages/email-inbox.drawer.reply') }}
-                        </x-filament::button>
-                    @endif
-
                     <x-email-integration::detail-action-bar :email="$email" />
 
                     @php
                         $followUpTarget = $thread->last(fn (\Relaticle\EmailIntegration\Models\Email $message): bool => $message->user_id === $authUser->getKey() && $message->direction === \Relaticle\EmailIntegration\Enums\EmailDirection::OUTBOUND);
                     @endphp
                     @if ($followUpTarget !== null)
-                        <x-filament::button
-                            size="sm"
-                            color="gray"
-                            icon="lucide-calendar-clock"
-                            aria-label="{{ __('filament/emails/composer.follow_up.action') }}"
+                        <button
+                            type="button"
+                            data-reader-action="follow-up"
                             wire:click="createEmailFollowUp('{{ $followUpTarget->getKey() }}')"
+                            title="{{ __('filament/emails/composer.follow_up.action') }}"
+                            aria-label="{{ __('filament/emails/composer.follow_up.action') }}"
+                            class="{{ $iconButton }}"
                         >
-                            <span class="hidden sm:inline">{{ __('filament/emails/composer.follow_up.action') }}</span>
-                        </x-filament::button>
+                            <x-filament::icon icon="lucide-calendar-clock" class="h-4 w-4" />
+                        </button>
                     @endif
                 </div>
             </div>
@@ -354,5 +341,28 @@
             @endif
             <x-email-integration::reader-thread :thread="$thread" :bodies="$bodies" :expanded="$expanded" :reply-target="$replyTarget" :email="$email" />
         </div>
+
+        @if ($replyTarget !== null)
+            @php
+                $counterpart = $replyTarget->direction === \Relaticle\EmailIntegration\Enums\EmailDirection::OUTBOUND
+                    ? $replyTarget->participants->firstWhere('role', \Relaticle\EmailIntegration\Enums\EmailParticipantRole::TO)
+                    : $replyTarget->fromParticipant();
+                $replyName = \Illuminate\Support\Str::before(trim((string) ($counterpart?->name ?: $counterpart?->email_address)), ' ');
+            @endphp
+
+            <div data-reply-bar class="shrink-0 border-t border-gray-200 px-4 py-3 group-has-[[data-composer-open]]/reader:hidden sm:px-6 dark:border-gray-700">
+                <button
+                    type="button"
+                    data-reader-action="reply"
+                    x-on:click="$dispatch('composer:reply', { emailId: '{{ $replyTarget->getKey() }}', mode: 'reply' })"
+                    x-bind:title="$store.shortcuts?.hint('reply', {{ Js::from(__('filament/pages/email-inbox.drawer.reply')) }})"
+                    x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('reply')"
+                    class="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-start text-sm text-gray-500 ring-1 ring-gray-950/10 outline-none transition hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-gray-200"
+                >
+                    <x-filament::icon icon="lucide-reply" class="size-4 shrink-0" aria-hidden="true" />
+                    <span class="truncate">{{ filled($replyName) ? __('filament/pages/email-inbox.drawer.reply_to', ['name' => $replyName]) : __('filament/pages/email-inbox.drawer.reply') }}</span>
+                </button>
+            </div>
+        @endif
     </aside>
 @endif

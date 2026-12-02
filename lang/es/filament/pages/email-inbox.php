@@ -374,7 +374,10 @@ return [
         ],
     ],
     'drawer' => [
+        'blank' => 'Seleccione una conversación',
+        'blank_hint' => 'Elija una de la lista para leerla y responderla aquí.',
         'reply' => 'Responder',
+        'reply_to' => 'Responder a :name…',
         'source' => 'Visible a través del buzón de :name',
         'previous' => 'Conversación anterior',
         'next' => 'Siguiente conversación',

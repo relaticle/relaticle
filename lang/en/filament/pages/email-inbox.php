@@ -374,7 +374,10 @@ return [
         ],
     ],
     'drawer' => [
+        'blank' => 'Select a conversation',
+        'blank_hint' => 'Pick one from the list to read and reply here.',
         'reply' => 'Reply',
+        'reply_to' => 'Reply to :name…',
         'source' => 'Visible through :name\'s mailbox',
         'previous' => 'Previous conversation',
         'next' => 'Next conversation',

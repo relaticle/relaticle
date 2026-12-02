@@ -103,7 +103,7 @@ it('closes the reader on Escape from an empty search box', function (string $the
         ->assertNoJavaScriptErrors();
 })->with(['inLightMode', 'inDarkMode']);
 
-it('keeps the selection bar beside the reader while the reader is resized', function (string $theme): void {
+it('keeps the selection bar beside the docked reader, and beside an overlay once resized to make room', function (string $theme): void {
     foreach (['conv-open' => 10, 'conv-one' => 20] as $key => $minutes) {
         triageBrowserInbound($this->mailbox, $key, now()->subMinutes($minutes));
     }
@@ -118,7 +118,12 @@ it('keeps the selection bar beside the reader while the reader is resized', func
         ->assertVisible('[data-email-reader]')
         ->click('[data-conversation="conv-one"] [data-select-conversation]')
         ->assertVisible('[data-triage-bar]')
-        ->assertScript($meets, true);
+        ->assertScript($meets, true)
+        ->assertMissing($separator)
+        ->resize(1200, 900)
+        ->wait(1)
+        ->assertVisible($separator)
+        ->assertMissing('[data-triage-bar]');
 
     $before = $page->script('document.querySelector("[data-email-reader]").getBoundingClientRect().left');
 
@@ -126,6 +131,7 @@ it('keeps the selection bar beside the reader while the reader is resized', func
         ->keys($separator, 'ArrowRight')
         ->wait(1)
         ->assertScript("document.querySelector('[data-email-reader]').getBoundingClientRect().left > {$before} + 50", true)
+        ->assertVisible('[data-triage-bar]')
         ->assertScript($meets, true)
         ->assertNoJavaScriptErrors();
 })->with(['inLightMode', 'inDarkMode']);
