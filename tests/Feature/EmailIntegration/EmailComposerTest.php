@@ -991,6 +991,31 @@ it('does not notify when closing an empty composer', function (): void {
     expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
 });
 
+it('keeps an untouched reply or forward out of drafts and saves a reply once something is typed', function (): void {
+    $email = Email::factory()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'privacy_tier' => EmailPrivacyTier::FULL,
+    ]);
+
+    foreach (['reply', 'reply_all', 'forward'] as $mode) {
+        Livewire::test(EmailComposer::class, ['dock' => 'inline'])
+            ->dispatch('composer:reply', emailId: $email->id, mode: $mode)
+            ->call('close')
+            ->assertSet('isOpen', false);
+    }
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
+
+    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
+        ->dispatch('composer:reply', emailId: $email->id, mode: 'reply')
+        ->set('bodyHtml', '<p>Thanks, see you Thursday.</p>')
+        ->call('close');
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->count())->toBe(1);
+});
+
 it('notifies when an inline reply draft is saved on dismiss', function (): void {
     $email = Email::factory()->create([
         'workspace_id' => $this->user->current_workspace_id,

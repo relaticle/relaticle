@@ -123,6 +123,10 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
     public ?string $replyMode = null;
 
+    /** What a reply or forward held when it opened, so closing it untouched saves no draft. */
+    #[Locked]
+    public ?string $openedAs = null;
+
     public ?string $draftId = null;
 
     #[Locked]
@@ -365,6 +369,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $this->isOpen = true;
         $this->isMinimized = false;
+        $this->openedAs = $this->draftFingerprint();
 
         $this->dispatch('composer:opened-inline');
     }
@@ -2234,6 +2239,10 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
     private function isDraftEmpty(bool $withAttachments = true): bool
     {
+        if ($this->draftId === null && $this->openedAs === $this->draftFingerprint()) {
+            return true;
+        }
+
         return blank($this->subject)
             && trim(strip_tags($this->bodyHtmlValue())) === ''
             && $this->to === []
@@ -2241,6 +2250,18 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             && $this->bcc === []
             && $this->massRecipients === []
             && (! $withAttachments || ($this->attachments === [] && $this->savedAttachments === []));
+    }
+
+    private function draftFingerprint(): string
+    {
+        return hash('xxh128', (string) json_encode([
+            $this->subject,
+            trim(strip_tags($this->bodyHtmlValue())),
+            $this->to,
+            $this->cc,
+            $this->bcc,
+            count($this->attachments) + count($this->savedAttachments),
+        ]));
     }
 
     private function loadSavedAttachments(Email $draft): void
@@ -2409,6 +2430,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             'attachments',
             'savedAttachments',
             'replyMode',
+            'openedAs',
             'sourceEmailId',
             'inReplyToEmailId',
             'linkRecordType',
