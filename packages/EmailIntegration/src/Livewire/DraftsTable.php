@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Livewire;
 
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -30,6 +31,7 @@ use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Filament\Actions\ConnectMailboxAction;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Support\EmailTimestamp;
 
 /**
  * Unsent drafts saved by the composer. Opening one dispatches `composer:open`
@@ -61,6 +63,8 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
         return $table
             ->query($this->buildQuery())
             ->defaultSort('updated_at', 'desc')
+            ->columnManager(false)
+            ->searchPlaceholder(__('filament/pages/email-inbox.search.placeholder'))
             ->headerActions([$composeEmail])
             ->emptyStateHeading(fn (): string => $this->hasMailbox()
                 ? __('filament/pages/email-inbox.drafts.empty.heading')
@@ -76,22 +80,7 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
                 ...$this->connectMailboxActions(),
             ])
             ->recordAction('openDraft')
-            ->columns([
-                TextColumn::make('subject')
-                    ->label(__('filament/pages/email-inbox.drafts.columns.subject'))
-                    ->placeholder(__('filament/pages/email-inbox.subject.none'))
-                    ->limit(60)
-                    ->description(fn (Email $record): ?string => $this->bodyPreview($record))
-                    ->searchable(),
-                TextColumn::make('updated_at')
-                    ->label(__('filament/pages/email-inbox.drafts.columns.last_edited'))
-                    ->since()
-                    ->dateTimeTooltip()
-                    ->color('gray')
-                    ->alignEnd()
-                    ->width('1%')
-                    ->sortable(),
-            ])
+            ->columns($this->columns())
             ->recordActions([
                 ActionGroup::make([
                     Action::make('openDraft')
@@ -149,6 +138,29 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
                         }),
                 ]),
             ]);
+    }
+
+    /**
+     * @return array<int, TextColumn>
+     */
+    private function columns(): array
+    {
+        return [
+            TextColumn::make('subject')
+                ->label(__('filament/pages/email-inbox.drafts.columns.subject'))
+                ->placeholder(__('filament/pages/email-inbox.subject.none'))
+                ->limit(60)
+                ->description(fn (Email $record): ?string => $this->bodyPreview($record))
+                ->searchable(),
+            TextColumn::make('updated_at')
+                ->label(__('filament/pages/email-inbox.drafts.columns.last_edited'))
+                ->formatStateUsing(fn (CarbonInterface $state): string => EmailTimestamp::short($state))
+                ->dateTimeTooltip()
+                ->color('gray')
+                ->alignEnd()
+                ->width('1%')
+                ->sortable(),
+        ];
     }
 
     /**

@@ -56,6 +56,8 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
         return $table
             ->query($this->buildQuery())
             ->filters([$this->statusFilter()])
+            ->columnManager(false)
+            ->searchPlaceholder(__('filament/pages/email-inbox.search.placeholder'))
             ->emptyStateHeading(__('filament/pages/email-inbox.outbox.empty.heading'))
             ->emptyStateDescription(__('filament/pages/email-inbox.outbox.empty.description'))
             ->emptyStateIcon('lucide-clock')
