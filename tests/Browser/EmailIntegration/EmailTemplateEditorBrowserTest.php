@@ -24,7 +24,7 @@ function userWithMailbox(): User
 
 function templatesTabPath(Workspace $workspace): string
 {
-    return "/app/{$workspace->slug}/email?tab=templates";
+    return "/app/{$workspace->slug}/workspace/email/templates";
 }
 
 it('wraps the template body toolbar onto a phone screen', function (): void {

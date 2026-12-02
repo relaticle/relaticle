@@ -235,6 +235,7 @@ return [
         'provider_category' => 'In einer Gmail-Kategorie abgelegt',
     ],
     'views' => [
+        'menu' => 'Ansicht wechseln',
         'needs_reply' => 'Antwort nötig',
         'awaiting_reply' => 'Wartet auf Antwort',
         'all' => 'Alle',

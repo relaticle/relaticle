@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Filament\Pages;
 
+use App\Features\EmailConversations;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Actions\Action;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Size;
-use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Renderless;
@@ -43,8 +45,9 @@ use Relaticle\EmailIntegration\Filament\Concerns\HasUnlinkedSenders;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
-use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Queries\ConversationsQuery;
+
+use function Filament\Support\original_request;
 
 /**
  * @property-read ConversationView $activeView
@@ -71,6 +74,101 @@ final class EmailInboxPage extends Page
     protected static string|\BackedEnum|null $navigationIcon = 'lucide-mail';
 
     protected static ?int $navigationSort = 6;
+
+    private const string NAVIGATION_SESSION_KEY = 'email-inbox.navigation';
+
+    /** @var list<ConversationView> */
+    private const array SIDEBAR_VIEWS = [
+        ConversationView::NeedsReply,
+        ConversationView::AwaitingReply,
+        ConversationView::All,
+        ConversationView::Unlinked,
+        ConversationView::Done,
+        ConversationView::Automated,
+    ];
+
+    /**
+     * @return array<NavigationItem>
+     */
+    public static function getNavigationItems(): array
+    {
+        return array_map(
+            fn (NavigationItem $item): NavigationItem => $item->childItems(self::sectionNavigationItems()),
+            parent::getNavigationItems(),
+        );
+    }
+
+    /**
+     * The views and lists of this page, as sidebar children under Emails and as the
+     * view menu on narrow screens, where the sidebar is a drawer.
+     *
+     * @return array<string, NavigationItem>
+     */
+    public static function sectionNavigationItems(): array
+    {
+        $views = array_map(fn (ConversationView $view): NavigationItem => NavigationItem::make(fn (): string => $view->getLabel())
+            ->url(fn (): string => self::getUrl(['view' => $view->value]))
+            ->activeWhen(fn (): bool => self::currentSection() === $view->value)
+            ->badge(fn (): ?string => self::sectionBadge($view->value), color: 'gray')
+            ->visible(fn (): bool => self::sidebarShowsConversations()), self::SIDEBAR_VIEWS);
+        $views = array_combine(array_column(self::SIDEBAR_VIEWS, 'value'), $views);
+
+        $lists = array_map(fn (EmailPageTab $tab): NavigationItem => NavigationItem::make(fn (): string => $tab->getLabel())
+            ->url(fn (): string => self::getUrl(['tab' => $tab->value]))
+            ->activeWhen(fn (): bool => self::currentSection() === $tab->value)
+            ->badge(fn (): ?string => self::sectionBadge($tab->value), color: 'gray')
+            ->extraAttributes(['class' => $tab === EmailPageTab::DRAFTS ? 'ei-nav-section-start' : '']), EmailPageTab::cases());
+        $lists = array_combine(array_column(EmailPageTab::cases(), 'value'), $lists);
+
+        return [...$views, ...$lists];
+    }
+
+    private static function currentSection(): ?string
+    {
+        if (! once(fn (): bool => original_request()->routeIs(self::getRouteName()))) {
+            return null;
+        }
+
+        $section = session(self::NAVIGATION_SESSION_KEY);
+
+        return is_string($section) ? $section : null;
+    }
+
+    private static function sidebarShowsConversations(): bool
+    {
+        return once(function (): bool {
+            $workspace = filament()->getTenant();
+
+            return $workspace instanceof Workspace && Feature::for($workspace)->active(EmailConversations::class);
+        });
+    }
+
+    private static function sectionBadge(string $section): ?string
+    {
+        $count = once(fn (): array => self::sectionCounts())[$section] ?? 0;
+
+        return $count > 0 ? ConversationView::countLabel($count) : null;
+    }
+
+    /** @return array<string, int> */
+    private static function sectionCounts(): array
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        $conversations = self::sidebarShowsConversations() && $user->can('viewAny', Email::class)
+            ? resolve(ConversationsQuery::class)->counts($user)
+            : [];
+
+        return [
+            ConversationView::NeedsReply->value => $conversations['needs_reply'] ?? 0,
+            ConversationView::Unlinked->value => $conversations['unlinked'] ?? 0,
+            ...self::outgoingCounts($user),
+        ];
+    }
 
     public static function getNavigationLabel(): string
     {
@@ -150,6 +248,12 @@ final class EmailInboxPage extends Page
             return;
         }
 
+        if ($this->tab === 'templates') {
+            $this->redirect(EmailTemplatesPage::getUrl());
+
+            return;
+        }
+
         if (! $this->showsConversations()) {
             $this->tab ??= EmailPageTab::DRAFTS->value;
 
@@ -185,6 +289,17 @@ final class EmailInboxPage extends Page
     public function refreshTabCounts(): void
     {
         unset($this->tabCounts);
+        $this->dispatch('refresh-sidebar');
+    }
+
+    public function rendering(): void
+    {
+        session()->put(self::NAVIGATION_SESSION_KEY, $this->sectionKey());
+    }
+
+    public function sectionKey(): ?string
+    {
+        return $this->activeTab()->value ?? ($this->showsConversations() ? $this->activeView->value : null);
     }
 
     public function setTab(string $tab): void
@@ -192,6 +307,7 @@ final class EmailInboxPage extends Page
         $this->tab = EmailPageTab::from($tab)->value;
         $this->conversationView = null;
         unset($this->activeTab);
+        $this->dispatch('refresh-sidebar');
     }
 
     public function setView(string $view): void
@@ -207,6 +323,7 @@ final class EmailInboxPage extends Page
         $this->sendersCursor = null;
         $this->expandedSender = null;
         unset($this->activeView, $this->conversations, $this->showsUnlinkedSenders, $this->unlinkedSenders, $this->expandedSenderRows);
+        $this->dispatch('refresh-sidebar');
     }
 
     // The page re-reads its rows each round trip, so a refetch drops the counts and the cached page.
@@ -219,6 +336,7 @@ final class EmailInboxPage extends Page
         $this->conversationView ??= $this->activeView;
         Cache::forget(ConversationsQuery::countsCacheKey($this->authUser()));
         unset($this->viewCounts, $this->conversations, $this->selectedEmail, $this->unlinkedSenders, $this->expandedSenderRows);
+        $this->dispatch('refresh-sidebar');
     }
 
     /**
@@ -276,6 +394,7 @@ final class EmailInboxPage extends Page
         $this->conversationView ??= $this->activeView;
         $outcome = resolve($action)->execute($this->authUser(), $keys);
         unset($this->viewCounts, $this->conversations);
+        $this->dispatch('refresh-sidebar');
 
         return $outcome->toArray();
     }
@@ -439,15 +558,19 @@ final class EmailInboxPage extends Page
     }
 
     /**
-     * Badge counts for the tab bar. Drafts are the user's own unsent messages,
-     * the outbox counts queued mail, and templates count what the user may apply.
+     * Drafts are the user's own unsent messages and the outbox counts queued mail.
      *
      * @return array<string, int>
      */
     #[Computed]
     public function tabCounts(): array
     {
-        $user = $this->authUser();
+        return self::outgoingCounts($this->authUser());
+    }
+
+    /** @return array<string, int> */
+    private static function outgoingCounts(User $user): array
+    {
         $workspaceId = $user->current_workspace_id;
 
         $counts = DB::query()
@@ -463,13 +586,6 @@ final class EmailInboxPage extends Page
                 ->where('direction', EmailDirection::OUTBOUND))
                 ->toBase()
                 ->selectRaw('count(*)'), EmailPageTab::OUTBOX->value)
-            ->selectSub(EmailTemplate::query()
-                ->where('workspace_id', $workspaceId)
-                ->where(fn (Builder $q): Builder => $q
-                    ->where('is_shared', true)
-                    ->orWhere('created_by', $user->getKey()))
-                ->toBase()
-                ->selectRaw('count(*)'), EmailPageTab::TEMPLATES->value)
             ->first();
 
         return array_map(intval(...), (array) $counts);

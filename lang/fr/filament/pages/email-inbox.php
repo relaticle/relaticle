@@ -183,6 +183,7 @@ return [
         ],
     ],
     'views' => [
+        'menu' => 'Changer de vue',
         'needs_reply' => 'À répondre',
         'awaiting_reply' => 'En attente de réponse',
         'all' => 'Toutes',

@@ -22,44 +22,10 @@
         $pageTabShown = $this->activeTab;
     @endphp
 
-    <div data-reveal-active-tab class="flex items-center gap-1 overflow-x-auto border-b border-gray-200/60 px-4 py-3 lg:px-6 dark:border-white/10">
-        @if ($this->showsConversations)
-            @foreach (\Relaticle\EmailIntegration\Enums\ConversationView::cases() as $conversationView)
-                @if ($conversationView->isPrimary())
-                    <x-email-integration::view-tab
-                        :view="$conversationView"
-                        :active="$tab === null && $this->activeView === $conversationView"
-                        :badge="$this->viewCounts[$conversationView->value] ?? null"
-                    />
-                @endif
-            @endforeach
-
-            <span class="ms-auto"></span>
-
-            @foreach (\Relaticle\EmailIntegration\Enums\ConversationView::cases() as $conversationView)
-                @unless ($conversationView->isPrimary())
-                    <x-email-integration::view-tab
-                        :view="$conversationView"
-                        :active="$tab === null && $this->activeView === $conversationView"
-                        :badge="$this->viewCounts[$conversationView->value] ?? null"
-                    />
-                @endunless
-            @endforeach
-
-            <span class="mx-1 h-5 w-px shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden="true"></span>
-        @endif
-
-        @foreach (\Relaticle\EmailIntegration\Enums\EmailPageTab::cases() as $pageTab)
-            <x-email-integration::page-tab
-                :tab="$pageTab"
-                :active="$pageTabShown === $pageTab"
-                :badge="$this->tabCounts[$pageTab->value] ?? null"
-            />
-        @endforeach
-    </div>
-
     @if ($pageTabShown === null)
         <div class="flex flex-wrap items-center gap-2 border-b border-gray-200/60 px-4 py-3 sm:flex-nowrap lg:px-6 dark:border-white/10">
+            <x-email-integration::section-menu />
+
             <form
                 wire:submit="submitSearch"
                 class="min-w-0 flex-1 sm:max-w-sm sm:shrink-0"
@@ -555,6 +521,10 @@
         </div>
 
     @else
+        <div class="flex items-center border-b border-gray-200/60 px-4 py-2 lg:hidden dark:border-white/10">
+            <x-email-integration::section-menu />
+        </div>
+
         @livewire($pageTabShown->livewireComponent(), [], key($pageTabShown->value.'-table'))
     @endif
 

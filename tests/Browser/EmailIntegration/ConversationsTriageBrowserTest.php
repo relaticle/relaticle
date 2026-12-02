@@ -91,7 +91,7 @@ it('moves the tab stop to a visible row when e marks the hovered tab stop done',
         ->assertPresent('[data-conversation="conv-below"]')
         ->assertScript($tabStops, ['conv-top'])
         ->hover('[data-conversation="conv-top"]')
-        ->keys('[data-reveal-active-tab]', 'e')
+        ->keys('[data-email-toolbar]', 'e')
         ->assertScript('document.querySelector(\'[data-conversation="conv-top"]\').hidden', true)
         ->assertScript($tabStops, ['conv-below'])
         ->assertNoJavaScriptErrors();

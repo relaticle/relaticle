@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Once;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Pennant\Feature;
@@ -446,8 +447,8 @@ it('keeps the drafts page when conversations are off, even with a view in the UR
     Livewire::withQueryParams(['view' => 'needs_reply'])
         ->test(EmailInboxPage::class)
         ->assertSet('tab', EmailPageTab::DRAFTS->value)
-        ->assertSeeHtml('aria-current="true"')
-        ->assertDontSeeHtml('data-view=')
+        ->assertSeeHtml('fi-menu-check')
+        ->assertDontSeeHtml('?view=')
         ->assertDontSeeHtml('data-conversation=')
         ->set('tab', null)
         ->assertDontSeeHtml('data-conversation=');
@@ -480,6 +481,7 @@ it('renders a page of conversations in the same number of queries for 3 or 20 ro
     $render = function (int $rows): int {
         app()->forgetScopedInstances();
         Facade::clearResolvedInstances();
+        Once::flush();
         Filament::setCurrentPanel(Filament::getPanel('app'));
         Filament::setTenant($this->workspace);
         Cache::forget(ConversationsQuery::countsCacheKey($this->owner));
@@ -612,8 +614,28 @@ it('stops each view count at the cap and shows it as 99+', function (): void {
 
     $page = livewire(EmailInboxPage::class);
 
-    expect($page->instance()->viewCounts['needs_reply'])->toBe(ConversationView::COUNT_CAP);
-    $page->assertSeeHtml('>99+</span>');
+    expect($page->instance()->viewCounts['needs_reply'])->toBe(ConversationView::COUNT_CAP)
+        ->and($this->get(EmailInboxPage::getUrl())->getContent())->toMatch('/view=needs_reply"(?:(?!<\/li>).)*>\s*99\+\s*</s');
+});
+
+it('lists the views under Emails in the sidebar with the open one current and its count beside it', function (): void {
+    conversationsPageMessage($this->ownerMailbox, 'conv-waiting', 'brian@airbnb.test');
+
+    $html = $this->get(EmailInboxPage::getUrl(['view' => ConversationView::Unlinked->value]))->assertOk()->getContent();
+
+    expect($html)
+        ->toMatch('/view=unlinked"[^>]*aria-current="page"/')
+        ->not->toMatch('/view=needs_reply"[^>]*aria-current="page"/')
+        ->toMatch('/view=needs_reply"(?:(?!<\/li>).)*fi-badge(?:(?!<\/li>).)*>\s*1\s*</s')
+        ->toContain('tab=drafts');
+});
+
+it('asks the sidebar to recount after triage', function (): void {
+    conversationsPageMessage($this->ownerMailbox, 'conv-waiting', 'brian@airbnb.test');
+
+    livewire(EmailInboxPage::class)
+        ->call('markDone', conversationsPageSeen(['conv-waiting']))
+        ->assertDispatched('refresh-sidebar');
 });
 
 it('shows every visible message of the conversation oldest first and loads bodies on expand', function (): void {

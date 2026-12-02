@@ -58,8 +58,8 @@ account's **Signatures** tab under **Workspace Settings**.
 
 ## Follow what you sent
 
-The **Emails** page in the sidebar tracks your own outgoing mail in three
-tabs.
+Open **Emails** in the sidebar. Under it, two lists track your own outgoing
+mail.
 
 - **Drafts**: messages you closed before sending. **Continue writing**
   reopens one.
@@ -67,7 +67,9 @@ tabs.
   **Sending**, **Failed**, and **Sent in the last 24 hours**. You can cancel
   a queued email or change its **Send at** time. Pick **Failed** to see
   email that could not be delivered, with the reason, and click **Retry**.
-- **Templates**: messages you saved to reuse.
+
+Templates you saved to reuse are under **Workspace Settings**, **Email and
+Calendar**, **Templates**.
 
 ## If Relaticle can't send from your account
 

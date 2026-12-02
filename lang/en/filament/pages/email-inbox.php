@@ -235,6 +235,7 @@ return [
         'provider_category' => 'Filed under a Gmail category',
     ],
     'views' => [
+        'menu' => 'Switch view',
         'needs_reply' => 'Needs reply',
         'awaiting_reply' => 'Awaiting reply',
         'all' => 'All',

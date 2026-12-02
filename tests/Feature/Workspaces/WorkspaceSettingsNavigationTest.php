@@ -34,6 +34,7 @@ use Relaticle\CustomFields\Livewire\ManageFieldsTable;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
+use Relaticle\EmailIntegration\Livewire\TemplatesTable;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 
 mutates(AppPanelProvider::class, Members::class, CustomFields::class, EmailAccountsPage::class, EmailPrivacySettingsPage::class, ActivityLog::class, ImportHistory::class, NoBilling::class, StripeBilling::class);
@@ -155,7 +156,7 @@ test('the tab strip hides import history from a viewer', function (): void {
         ->not->toContain(__('workspaces.tabs.import_history'));
 });
 
-test('a workspace member reaches their email accounts without the workspace email tabs', function (): void {
+test('a workspace member reaches their email accounts and templates without the workspace email tabs', function (): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
@@ -165,7 +166,10 @@ test('a workspace member reaches their email accounts without the workspace emai
 
     $this->get(EmailAccountsPage::getUrl(tenant: $this->workspace))
         ->assertSuccessful()
-        ->assertDontSee(__('filament/pages/email-privacy-settings.tabs.aria'))
+        ->assertSeeInOrder([
+            __('filament/pages/email-accounts.navigation_label'),
+            __('filament/pages/email-inbox.tabs.templates'),
+        ])
         ->assertDontSee(__('filament/pages/email-privacy-settings.tabs.record_creation'));
 
     $this->get(EmailPrivacySettingsPage::getUrl(tenant: $this->workspace))->assertForbidden();
@@ -182,8 +186,10 @@ test('a workspace admin sees the workspace email tabs next to accounts', functio
         ->assertSee(EmailPrivacySettingsPage::getUrl(['tab' => 'record_creation'], tenant: $this->workspace), escape: false);
 });
 
-test('the workspace email settings no longer serve a templates page', function (): void {
-    $this->get("/app/{$this->workspace->slug}/workspace/email/templates")->assertNotFound();
+test('the workspace email settings list templates beside accounts', function (): void {
+    $this->get("/app/{$this->workspace->slug}/workspace/email/templates")
+        ->assertSuccessful()
+        ->assertSeeLivewire(TemplatesTable::class);
 });
 
 test('a workspace admin can open the members tab', function (): void {
