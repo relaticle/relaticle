@@ -21,7 +21,13 @@
 
 ## Releases
 
-- Merge to main and tag only on explicit instruction, never on your own.
+- Merge to main and tag only on explicit instruction, never on your own. One standing instruction
+  exists (founder, 2026-12-02): the `relaticle-seo` skill merges its own pull request when it
+  changes only copy in existing marketing views, `competitor-facts.php` and the four
+  `packages/Cloud/lang/*.json` files, never a protected page (home, pricing, security, terms,
+  privacy) and never a test. Every check on the head commit is green first, and it merges at most
+  three a day. The skill's own gate enforces this, and no test in this repository reads for it.
+  It never tags and never starts a deploy.
 - Security fixes to dependencies come from Dependabot security updates (`.github/dependabot.yml`),
   one pull request per ecosystem group, and a person merges and releases them like any other.
   Packagist can list a Composer advisory hours or days before GitHub's advisory database. Then
