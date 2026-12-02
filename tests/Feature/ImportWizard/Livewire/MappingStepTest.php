@@ -218,24 +218,22 @@ it('auto-maps a single url column of a company import to the domains field', fun
     expect($columns['Site']['target'])->toBe('custom_fields_domains');
 });
 
-it('suggests the domains field for a url column after its row moved in the heap', function (): void {
+it('suggests the url field with the oldest id, not the one stored first', function (): void {
     $this->import->update(['entity_type' => ImportEntityType::Company]);
 
-    DB::table('custom_fields')
+    $seeded = DB::table('custom_fields')
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
-        ->where('code', 'domains')
-        ->update(['name' => DB::raw('name')]);
+        ->where('code', 'linkedin')
+        ->first();
 
-    $physicalOrder = DB::table('custom_fields')
-        ->where('tenant_id', $this->workspace->getKey())
-        ->where('entity_type', 'company')
-        ->whereIn('code', ['domains', 'linkedin'])
-        ->orderByRaw('ctid')
-        ->pluck('code')
-        ->all();
-
-    expect($physicalOrder)->toBe(['linkedin', 'domains']);
+    DB::table('custom_fields')->insert([
+        ...(array) $seeded,
+        'id' => '00000000000000000000000000',
+        'code' => 'press_page',
+        'name' => 'Press page',
+        'system_defined' => false,
+    ]);
 
     createStoreWithHeaders($this, ['Name', 'Site'], [
         ['Name' => 'Acme', 'Site' => 'https://acme.com'],
@@ -247,7 +245,7 @@ it('suggests the domains field for a url column after its row moved in the heap'
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Site']['target'])->toBe('custom_fields_domains');
+    expect($columns['Site']['target'])->toBe('custom_fields_press_page');
 });
 
 it('suggests the domains field ahead of a link field a user created and ordered', function (): void {
