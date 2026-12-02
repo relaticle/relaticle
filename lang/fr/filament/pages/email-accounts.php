@@ -163,15 +163,18 @@ return [
     ],
     'connect_card' => [
         'no_provider' => [
+            'line' => 'L\'e-mail n\'est pas configuré sur ce serveur.',
             'heading' => 'L\'e-mail n\'est pas configuré sur ce serveur',
             'description' => 'Demandez à votre administrateur d\'ajouter une application Google ou Microsoft. Le guide d\'auto-hébergement explique comment.',
             'guide' => 'Ouvrir le guide d\'auto-hébergement',
         ],
         'not_connected' => [
+            'line' => 'Connectez votre boîte mail pour voir vos e-mails ici.',
             'heading' => 'Connectez votre boîte mail',
             'description' => 'Relaticle place vos e-mails sur la bonne entreprise, la bonne personne et la bonne opportunité. Vous choisissez ce que voient vos collègues.',
         ],
         'sharing_unanswered' => [
+            'line' => 'Tant que vous n\'avez pas choisi, vos collègues voient seulement qui et quand sur vos e-mails.',
             'heading' => 'Choisissez ce que voient vos collègues',
             'description' => 'Votre boîte mail est connectée. Tant que vous n\'avez pas choisi, vos collègues voient au plus qui et quand.',
             'choose' => 'Choisir maintenant',

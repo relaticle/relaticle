@@ -27,14 +27,14 @@ beforeEach(function (): void {
     ]));
 });
 
-it('shows the gmail connect prompt above the tabs when no account is connected', function (): void {
+it('shows the gmail connect prompt above the lists when no account is connected', function (): void {
     $this->account->forceDelete();
 
     livewire(EmailInboxPage::class)
         ->assertSee(__('filament/pages/email-inbox.tabs.drafts'))
         ->assertSee(__('filament/pages/email-inbox.tabs.outbox'))
         ->assertDontSee(__('filament/pages/email-inbox.tabs.failed'))
-        ->assertSee(__('filament/pages/email-inbox.tabs.templates'))
+        ->assertDontSee(__('filament/pages/email-inbox.tabs.templates'))
         ->assertSee(__('filament/pages/email-accounts.not_connected.inbox.heading'))
         ->assertSee(__('filament/pages/email-accounts.actions.connect_gmail'))
         ->tap(fn ($component) => assertActionHasMailboxOAuthUrl($component, 'connectMailbox', 'gmail', $this->account->workspace));

@@ -1,4 +1,4 @@
-{{-- One line of chips that scrolls sideways on a phone. A chip with an action opens its picker; a
+{{-- The set filters as chips that scroll sideways on a phone. A picked chip reopens its picker; a
      typed chip goes back into the search box as text when its label is pressed. --}}
 @props(['chips', 'actions', 'editable'])
 
@@ -9,59 +9,54 @@
 <div
     role="group"
     aria-label="{{ __('filament/pages/email-inbox.filters.label') }}"
-    class="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5 whitespace-nowrap"
+    class="fi-filter-bar-start overflow-x-auto"
     data-filter-chips
 >
     @foreach (EmailFilter::cases() as $filter)
         @php
             $field = $filter->field();
             $value = $chips[$field] ?? null;
-            $chipLabel = $value === null
-                ? $filter->label()
-                : __('filament/pages/email-inbox.filters.chip', ['filter' => $filter->label(), 'value' => $value]);
         @endphp
 
-        @continue($value === null && ! isset($actions[$field]) && $filter !== EmailFilter::HasAttachment)
+        @continue($value === null)
 
-        <span class="inline-flex shrink-0 items-center gap-0.5" data-filter-chip="{{ $field }}" wire:key="filter-chip-{{ $field }}">
-            @if (isset($editable[$field]))
-                <x-filament::button
-                    size="sm"
-                    outlined
-                    color="primary"
-                    wire:click="editFilter('{{ $field }}')"
-                    :tooltip="__('filament/pages/email-inbox.filters.edit', ['filter' => $filter->label()])"
+        <span class="fi-filter-chip" data-filter-chip="{{ $field }}" wire:key="filter-chip-{{ $field }}">
+            @php
+                $edit = match (true) {
+                    isset($editable[$field]) => "editFilter('{$field}')",
+                    isset($actions[$field]) => "mountAction('".Str::camel($field)."Filter')",
+                    default => null,
+                };
+            @endphp
+
+            @if ($edit)
+                <button
+                    type="button"
+                    wire:click="{{ $edit }}"
+                    @if (isset($editable[$field])) x-tooltip="{ content: @js(__('filament/pages/email-inbox.filters.edit', ['filter' => $filter->label()])), theme: $store.theme }" @endif
+                    class="fi-filter-seg fi-filter-field"
                 >
-                    {{ $chipLabel }}
-                </x-filament::button>
-            @elseif (isset($actions[$field]))
-                {{ $actions[$field] }}
-            @elseif ($filter === EmailFilter::HasAttachment)
-                <x-filament::button
-                    size="sm"
-                    outlined
-                    :color="$value === null ? 'gray' : 'primary'"
-                    icon="lucide-paperclip"
-                    wire:click="toggleAttachmentFilter"
-                    aria-pressed="{{ $value === null ? 'false' : 'true' }}"
-                >
-                    {{ $filter->label() }}
-                </x-filament::button>
+                    <x-filament::icon :icon="$filter->icon()" />
+                    <span>{{ $filter->label() }}</span>
+                    @unless ($filter === EmailFilter::HasAttachment)
+                        <span class="fi-filter-val">{{ $value }}</span>
+                    @endunless
+                </button>
             @else
-                <x-filament::button size="sm" outlined color="primary" tag="span">
-                    {{ $chipLabel }}
-                </x-filament::button>
+                <span class="fi-filter-seg fi-filter-field">
+                    <x-filament::icon :icon="$filter->icon()" />
+                    <span>{{ $filter === EmailFilter::HasAttachment ? $filter->label() : $filter->label().' '.$value }}</span>
+                </span>
             @endif
 
-            @if ($value !== null)
-                <x-filament::icon-button
-                    icon="lucide-x"
-                    size="sm"
-                    color="gray"
-                    :label="__('filament/pages/email-inbox.filters.remove', ['filter' => $filter->label()])"
-                    wire:click="removeFilter('{{ $field }}')"
-                />
-            @endif
+            <button
+                type="button"
+                class="fi-filter-seg fi-filter-more"
+                wire:click="removeFilter('{{ $field }}')"
+                aria-label="{{ __('filament/pages/email-inbox.filters.remove', ['filter' => $filter->label()]) }}"
+            >
+                <x-filament::icon icon="lucide-x" />
+            </button>
         </span>
     @endforeach
 

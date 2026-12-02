@@ -163,15 +163,18 @@ return [
     ],
     'connect_card' => [
         'no_provider' => [
+            'line' => 'El correo no está configurado en este servidor.',
             'heading' => 'El correo no está configurado en este servidor',
             'description' => 'Pida a su administrador que agregue una aplicación de Google o Microsoft. La guía de autoalojamiento explica cómo.',
             'guide' => 'Abrir la guía de autoalojamiento',
         ],
         'not_connected' => [
+            'line' => 'Conecte su buzón para ver su correo aquí.',
             'heading' => 'Conecte su buzón',
             'description' => 'Relaticle coloca su correo en la empresa, la persona y la oportunidad correctas. Usted elige lo que ven sus compañeros.',
         ],
         'sharing_unanswered' => [
+            'line' => 'Hasta que elija, sus compañeros solo ven quién y cuándo en su correo.',
             'heading' => 'Elija lo que ven sus compañeros',
             'description' => 'Su buzón está conectado. Hasta que elija, sus compañeros ven como mucho quién y cuándo.',
             'choose' => 'Elegir ahora',

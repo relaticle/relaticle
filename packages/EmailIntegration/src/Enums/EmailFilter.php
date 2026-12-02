@@ -68,6 +68,19 @@ enum EmailFilter: string
         };
     }
 
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Mailbox => 'lucide-inbox',
+            self::From, self::To => 'lucide-user',
+            self::Direction => 'lucide-arrow-left-right',
+            self::HasAttachment => 'lucide-paperclip',
+            self::SentAt => 'lucide-calendar',
+            self::Record => 'lucide-link',
+            self::Category => 'lucide-tag',
+        };
+    }
+
     public static function forTypedWord(string $word): ?self
     {
         $word = mb_strtolower($word);

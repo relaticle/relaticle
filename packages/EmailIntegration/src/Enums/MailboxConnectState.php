@@ -39,6 +39,11 @@ enum MailboxConnectState: string
         return __("filament/pages/email-accounts.connect_card.{$this->value}.heading");
     }
 
+    public function line(): string
+    {
+        return __("filament/pages/email-accounts.connect_card.{$this->value}.line");
+    }
+
     public function description(): string
     {
         return __("filament/pages/email-accounts.connect_card.{$this->value}.description");

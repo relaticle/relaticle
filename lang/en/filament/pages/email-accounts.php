@@ -163,15 +163,18 @@ return [
     ],
     'connect_card' => [
         'no_provider' => [
+            'line' => 'Email is not set up on this server.',
             'heading' => 'Email is not set up on this server',
             'description' => 'Ask your administrator to add a Google or Microsoft app. The self-hosting guide shows how.',
             'guide' => 'Open the self-hosting guide',
         ],
         'not_connected' => [
+            'line' => 'Connect your mailbox to see your email here.',
             'heading' => 'Connect your mailbox',
             'description' => 'Relaticle puts your mail on the right company, person and opportunity. You choose what teammates see.',
         ],
         'sharing_unanswered' => [
+            'line' => 'Teammates see only who and when on your mail until you choose.',
             'heading' => 'Choose what teammates see',
             'description' => 'Your mailbox is connected. Until you choose, teammates see at most who and when.',
             'choose' => 'Choose now',

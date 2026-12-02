@@ -163,15 +163,18 @@ return [
     ],
     'connect_card' => [
         'no_provider' => [
+            'line' => 'E-Mail ist auf diesem Server nicht eingerichtet.',
             'heading' => 'E-Mail ist auf diesem Server nicht eingerichtet',
             'description' => 'Bitten Sie Ihre Administration, eine Google- oder Microsoft-App hinzuzufügen. Die Anleitung zum Selbsthosten zeigt, wie das geht.',
             'guide' => 'Anleitung zum Selbsthosten öffnen',
         ],
         'not_connected' => [
+            'line' => 'Verbinden Sie Ihr Postfach, um Ihre E-Mails hier zu sehen.',
             'heading' => 'Verbinden Sie Ihr Postfach',
             'description' => 'Relaticle ordnet Ihre E-Mails dem richtigen Unternehmen, der richtigen Person und der richtigen Verkaufschance zu. Sie wählen, was Mitglieder sehen.',
         ],
         'sharing_unanswered' => [
+            'line' => 'Bis Sie wählen, sehen Mitglieder bei Ihren E-Mails nur, wer und wann.',
             'heading' => 'Wählen Sie, was Mitglieder sehen',
             'description' => 'Ihr Postfach ist verbunden. Bis Sie wählen, sehen Mitglieder höchstens, wer und wann.',
             'choose' => 'Jetzt wählen',

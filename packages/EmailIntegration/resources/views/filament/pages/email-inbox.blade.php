@@ -9,10 +9,7 @@
         />
     @endif
 
-    <x-email-integration::mailbox-health-banner
-        :mailboxes="$this->unhealthyMailboxes"
-        class="border-b border-gray-200/60 dark:border-white/10"
-    />
+    <x-email-integration::mailbox-health-banner :mailboxes="$this->unhealthyMailboxes" compact />
 
     @if ($this->showsConversations)
         <x-email-integration::live-conversations :user-id="auth()->id()" :workspace-id="filament()->getTenant()?->getKey()" />
@@ -23,28 +20,37 @@
     @endphp
 
     @if ($pageTabShown === null)
-        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200/60 px-4 py-3 sm:flex-nowrap lg:px-6 dark:border-white/10">
+        @php
+            $filterActions = [
+                'mailbox' => $this->mailboxFilterAction,
+                'sent_at' => $this->sentAtFilterAction,
+                'record' => $this->recordFilterAction,
+                'category' => $this->categoryFilterAction,
+            ];
+        @endphp
+
+        {{-- One row from sm up. On a phone the view menu, Filter and New email share the first row, then search and the chips. --}}
+        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200/60 px-4 py-2.5 sm:flex-nowrap lg:px-6 dark:border-white/10" data-email-toolbar>
             <x-email-integration::section-menu />
+
+            <span class="flex-1 sm:hidden" aria-hidden="true"></span>
 
             <form
                 wire:submit="submitSearch"
-                class="min-w-0 flex-1 sm:max-w-sm sm:shrink-0"
+                class="order-8 w-full sm:order-none sm:w-72 sm:shrink-0"
                 data-conversation-search
             >
                 <x-email-integration::search-bar :search="$search" :framed="false" />
             </form>
 
-            <div class="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
-                <x-email-integration::filter-chip-bar
-                    :chips="$this->filterChips"
-                    :editable="$this->editableFilters()"
-                    :actions="[
-                        'mailbox' => $this->mailboxFilterAction,
-                        'sent_at' => $this->sentAtFilterAction,
-                        'record' => $this->recordFilterAction,
-                        'category' => $this->categoryFilterAction,
-                    ]"
-                />
+            <div class="shrink-0">
+                <x-email-integration::filter-add-menu :chips="$this->filterChips" :actions="$filterActions" />
+            </div>
+
+            <div @class(['order-9 w-full min-w-0 sm:order-none sm:w-auto sm:flex-1', 'max-sm:hidden' => $this->filterChips === []])>
+                @if ($this->filterChips !== [])
+                    <x-email-integration::filter-chip-bar :chips="$this->filterChips" :editable="$this->editableFilters()" :actions="$filterActions" />
+                @endif
             </div>
 
             <div class="shrink-0">
