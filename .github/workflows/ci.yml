@@ -278,10 +278,10 @@ jobs:
           rm -rf packages/Cloud
           composer dump-autoload
 
-      # Feature repeats the shards' tests with Cloud removed and takes about ten minutes, so only
-      # pushes to main run it. Pull requests and releases run Arch and Smoke.
+      # Queue candidates run Feature with Cloud removed before reaching main.
+      # Pull requests and releases keep the shorter Arch and Smoke pass.
       - name: Tests
-        run: vendor/bin/pest --compact --parallel --configuration phpunit.ci.xml --testsuite=${{ github.event_name == 'push' && 'Arch,Smoke,Feature' || 'Arch,Smoke' }} --ci --no-tia
+        run: vendor/bin/pest --compact --parallel --configuration phpunit.ci.xml --testsuite=${{ (github.event_name == 'push' || github.event_name == 'merge_group') && 'Arch,Smoke,Feature' || 'Arch,Smoke' }} --ci --no-tia
 
   browser-tests:
     runs-on: ${{ matrix.browser == 'webkit' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
@@ -291,7 +291,7 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
         browser: [chromium]
         # Tests tagged `pest()->group('webkit')` cover surfaces where WebKit broke while Chromium
-        # passed. They run on pushes to main and before a release deploy, never on a pull request.
+        # passed. Queue candidates, main pushes and releases run them; pull requests do not.
         include: ${{ fromJSON(github.event_name == 'pull_request' && '[]' || '[{"shard":"webkit","browser":"webkit"}]') }}
 
     name: Browser Tests (${{ matrix.browser == 'webkit' && 'WebKit' || format('Shard {0}/8', matrix.shard) }})
@@ -443,17 +443,15 @@ jobs:
   passed:
     runs-on: ubuntu-latest
     name: All Checks Passed
-    needs: [lint-and-static-analysis, type-coverage, tests, self-hosted-build, browser-tests]
+    needs: [lint-and-static-analysis, type-coverage, tests, self-hosted-build, browser-tests, shard-timings]
     if: always()
 
     steps:
       - name: Fail unless every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          for result in $RESULTS; do
-            if [[ "$result" != success ]]; then
-              echo "::error::A CI job ended with: $result"
-              exit 1
-            fi
-          done
+          if ! jq -e 'length == 6 and all(.[]; .result == "success")' <<< "$RESULTS"; then
+            echo "::error::Every required CI job must report success. Results: $RESULTS"
+            exit 1
+          fi

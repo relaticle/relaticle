@@ -377,6 +377,8 @@ describe('rich editor images over rest', function (): void {
     });
 
     it('rewrites image sources from the media row on read', function (): void {
+        $this->freezeTime();
+
         $media = $this->workspace->addMediaFromString(onePixelPng())->usingFileName('a.png')
             ->withAttributes(['workspace_id' => $this->workspace->getKey()])
             ->toMediaCollection(MediaCollection::PendingUploads->value);
