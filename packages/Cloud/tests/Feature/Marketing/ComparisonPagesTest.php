@@ -2,28 +2,44 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Relaticle\Cloud\Marketing\Http\Controllers\AlternativesController;
 use Relaticle\Cloud\Marketing\Http\Controllers\ComparisonController;
+use Relaticle\Cloud\Marketing\Support\CompetitorFacts;
 use Symfony\Component\DomCrawler\Crawler;
 
 mutates(AlternativesController::class, ComparisonController::class);
 
-it('renders each declared comparison page with a facts table and dates', function (string $url, string $expect): void {
-    $this->get($url)
-        ->assertOk()
-        ->assertSee($expect)
-        ->assertSee(__('Facts verified'));
-})->with([
-    ['/compare/relaticle-vs-twenty', 'Twenty'],
-    ['/compare/relaticle-vs-espocrm', 'EspoCRM'],
-    ['/alternatives/attio', 'Attio'],
-    ['/alternatives/hubspot', 'HubSpot'],
-    ['/alternatives/salesforce', 'Salesforce'],
-    ['/alternatives/pipedrive', 'Pipedrive'],
-    ['/alternatives/zoho', 'Zoho CRM'],
-    ['/alternatives/dynamics', 'Dynamics 365 Sales'],
-    ['/alternatives/odoo', 'Odoo'],
-]);
+/**
+ * @return list<array{0: string, 1: string}>
+ */
+function comparisonPages(): array
+{
+    /** @var array{compare: list<string>, alternatives: list<string>} $declared */
+    $declared = require dirname(__DIR__, 3).'/config/comparisons.php';
+
+    return [
+        ...array_map(fn (string $slug): array => ["/compare/relaticle-vs-{$slug}", $slug], $declared['compare']),
+        ...array_map(fn (string $slug): array => ["/alternatives/{$slug}", $slug], $declared['alternatives']),
+    ];
+}
+
+it('renders each declared comparison page with a facts table and dates', function (string $url, string $slug): void {
+    $facts = CompetitorFacts::all();
+    $html = $this->get($url)->assertOk()->assertSee($facts[$slug]['name'])->getContent();
+
+    $verified = array_map(
+        fn (string $key): string => Date::parse($facts[$key]['verified'])->isoFormat('LL'),
+        ['relaticle', $slug],
+    );
+
+    $table = (new Crawler($html))->filter('#glance, #comparison');
+
+    expect($table)->toHaveCount(1)
+        ->and($table->text())->toContain($facts['relaticle']['name'], $facts[$slug]['name'])
+        ->and(Str::contains($html, $verified))->toBeTrue("{$url} must date its facts");
+})->with(comparisonPages());
 
 it('404s for undeclared competitors', function (): void {
     $this->get('/compare/relaticle-vs-salesforce')->assertNotFound();
@@ -43,11 +59,16 @@ it('serves comparison pages as clean markdown without nav chrome', function (str
 
 it('renders question-shaped headings and primary source links on comparison pages', function (): void {
     $html = $this->get('/compare/relaticle-vs-twenty')->assertOk()->getContent();
+    $details = (new Crawler($html))->filter('#details');
 
-    expect($html)->toContain('How do Relaticle and Twenty pricing compare?')
-        ->and($html)->toContain('How do their AI and MCP setups compare?')
+    $questions = array_filter(
+        $details->filter('h2')->each(fn (Crawler $heading): string => trim($heading->text())),
+        fn (string $heading): bool => str_ends_with($heading, '?'),
+    );
+
+    expect(count($questions))->toBeGreaterThanOrEqual(2)
+        ->and($details->filter('a[href^="https://"][target="_blank"]')->count())->toBeGreaterThanOrEqual(1)
         ->and($html)->toContain('Twenty CRM')
-        ->and($html)->toContain(__('Primary sources:'))
         ->and($html)->toContain('https://twenty.com/pricing')
         ->and($html)->toContain('https://github.com/twentyhq/twenty');
 });
@@ -72,37 +93,26 @@ it('marks comparison pages with dateModified and about entities in the JSON-LD g
         ->and($html)->toContain('https://github.com/espocrm/espocrm');
 });
 
-it('gives each page a search title that leads with open source and stays under 60 characters', function (string $url, string $expected): void {
-    $html = $this->get($url)->assertOk()->getContent();
+it('gives each page a search title that leads with open source and stays under 60 characters', function (string $url): void {
+    $page = new Crawler($this->get($url)->assertOk()->getContent());
+    $title = $page->filter('title')->text();
 
-    expect($html)->toContain("<title>{$expected}</title>")
-        ->and($html)->toContain('<meta property="og:title" content="'.$expected.'"')
-        ->and(mb_strlen($expected))->toBeLessThanOrEqual(60)
-        ->and($expected)->toContain('Open Source');
-})->with([
-    ['/compare/relaticle-vs-twenty', 'Relaticle vs Twenty: Open Source CRM Compared'],
-    ['/compare/relaticle-vs-espocrm', 'Relaticle vs EspoCRM: Open Source CRM Compared'],
-    ['/alternatives/attio', 'Open Source Attio Alternative, Self-Hosted | Relaticle'],
-    ['/alternatives/hubspot', 'Open Source HubSpot Alternative, Self-Hosted | Relaticle'],
-    ['/alternatives/salesforce', 'Open Source Salesforce Alternative, Self-Hosted | Relaticle'],
-    ['/alternatives/pipedrive', 'Open Source Pipedrive Alternative, Self-Hosted | Relaticle'],
-    ['/alternatives/zoho', 'Open Source Zoho CRM Alternative, Self-Hosted | Relaticle'],
-    ['/alternatives/dynamics', 'Open Source Microsoft Dynamics 365 Alternative | Relaticle'],
-    ['/alternatives/odoo', 'Open Source Odoo Alternative | Relaticle'],
-]);
+    expect(mb_strlen($title))->toBeLessThanOrEqual(60)
+        ->and($title)->toContain('Open Source')
+        ->and($page->filter('meta[property="og:title"]')->attr('content'))->toBe($title);
+})->with(array_column(comparisonPages(), 0));
 
-it('keeps the on-page heading short and distinct from the longer search title', function (string $url, string $heading): void {
-    $html = $this->get($url)->assertOk()->getContent();
+it('keeps the on-page heading short and distinct from the longer search title', function (string $url): void {
+    $page = new Crawler($this->get($url)->assertOk()->getContent());
 
-    $headings = (new Crawler($html))->filter('h1');
+    $headings = $page->filter('h1');
+    $title = $page->filter('title')->text();
 
     expect($headings)->toHaveCount(1)
-        ->and($headings->text())->toBe($heading)
-        ->and($html)->not->toContain("<title>{$heading} - Relaticle</title>");
-})->with([
-    ['/compare/relaticle-vs-twenty', 'Relaticle vs Twenty'],
-    ['/alternatives/attio', 'An open-source Attio alternative.'],
-]);
+        ->and($headings->text())->not->toBe('')
+        ->and($title)->not->toBe($headings->text().' - Relaticle')
+        ->and(mb_strlen($headings->text()))->toBeLessThan(mb_strlen($title));
+})->with(array_column(comparisonPages(), 0));
 
 it('keeps competitor prices out of meta descriptions so the facts file stays the only source', function (string $url): void {
     $html = $this->get($url)->assertOk()->getContent();
@@ -112,23 +122,13 @@ it('keeps competitor prices out of meta descriptions so the facts file stays the
     expect($matches[1] ?? '')->not->toBeEmpty()
         ->and($matches[1])->not->toMatch('/\$\d/')
         ->and(mb_strlen($matches[1]))->toBeLessThanOrEqual(160);
-})->with([
-    '/compare/relaticle-vs-twenty',
-    '/compare/relaticle-vs-espocrm',
-    '/alternatives/attio',
-    '/alternatives/hubspot',
-    '/alternatives/salesforce',
-    '/alternatives/pipedrive',
-    '/alternatives/zoho',
-    '/alternatives/dynamics',
-    '/alternatives/odoo',
-]);
+})->with(array_column(comparisonPages(), 0));
 
 it('does not lowercase the leading acronym of an extensibility fact in alternatives prose', function (): void {
     $html = $this->get('/alternatives/hubspot')->assertOk()->getContent();
 
     expect($html)->not->toContain('rEST')
-        ->and($html)->toContain('Relaticle&#039;s extensibility: REST API plus a first-party MCP server');
+        ->and($html)->toMatch('/\bREST API\b/');
 });
 
 it('keeps Attio FAQ structured data consistent with readable answers', function (): void {
@@ -151,20 +151,22 @@ it('keeps Attio FAQ structured data consistent with readable answers', function 
 });
 
 it('offers a trial and self-hosting before the Attio comparison', function (): void {
-    $crawler = new Crawler($this->get('/alternatives/attio')->assertOk()->getContent());
-    $hero = $crawler->filter('#attio-intro');
+    $hero = (new Crawler($this->get('/alternatives/attio')->assertOk()->getContent()))->filter('#attio-intro');
 
-    expect($hero->filter('a[href="'.route('login').'"]')->text())->toContain(__('Start for free'))
-        ->and($hero->filter('a[href="'.route('selfHosted').'"]')->text())->toContain(__('Explore self-hosting'));
+    expect($hero->filter('a[href="'.route('login').'"]'))->toHaveCount(1)
+        ->and($hero->filter('a[href="'.route('selfHosted').'"]'))->toHaveCount(1);
 });
 
-it('keeps Attio migration limits and primary sources in the markdown response', function (): void {
-    $markdown = $this->get('/alternatives/attio', ['Accept' => 'text/markdown'])
-        ->assertOk()
-        ->getContent();
+it('keeps every primary source of the Attio page in the markdown response', function (): void {
+    $html = $this->get('/alternatives/attio')->assertOk()->getContent();
+    $markdown = $this->get('/alternatives/attio', ['Accept' => 'text/markdown'])->assertOk()->getContent();
 
-    expect($markdown)->toContain('Enriched values are excluded')
-        ->and($markdown)->toContain('Email history is not included')
-        ->and($markdown)->toContain('https://attio.com/help/reference/imports-exports/exporting-lists-and-views')
-        ->and($markdown)->toContain('https://attio.com/help/reference/attio-ai/attio-mcp');
+    $sources = array_filter(
+        array_unique((new Crawler($html))->filter('main a[href^="https://"]')->each(fn (Crawler $link): string => (string) $link->attr('href'))),
+        fn (string $href): bool => ! str_starts_with($href, url('/')),
+    );
+    $missing = array_values(array_filter($sources, fn (string $source): bool => ! str_contains($markdown, $source)));
+
+    expect($sources)->not->toBeEmpty()
+        ->and($missing)->toBe([]);
 });

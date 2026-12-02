@@ -1090,7 +1090,6 @@ it('keeps marketing tests from quoting marketing copy', function (): void {
     $listed = [
         'AiNativeCrmPageTest.php' => 5,
         'AssistantPagesTest.php' => 9,
-        'ComparisonPagesTest.php' => 17,
         'ContactFormTest.php' => 3,
         'EmailAndCalendarPageTest.php' => 4,
         'LocalizedPagesTest.php' => 1,
