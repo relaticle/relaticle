@@ -34,11 +34,11 @@ use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Filament\Pages\EmailTemplatesPage;
 use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource\Schemas\EmailTemplateForm;
 use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
 use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
-use Relaticle\EmailIntegration\Livewire\TemplatesTable;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -2303,8 +2303,8 @@ it('fills subject and body from a template and keeps the signature below it', fu
 it('saves a template from the composer with the templates page message editor', function (): void {
     $fromTemplates = null;
 
-    Livewire::test(TemplatesTable::class)
-        ->mountTableAction('create')
+    Livewire::test(EmailTemplatesPage::class)
+        ->mountAction('createTemplate')
         ->assertSchemaComponentExists('body_html', checkComponentUsing: function (RichEditor $editor) use (&$fromTemplates): bool {
             $fromTemplates = [
                 'toolbar' => $editor->getToolbarButtons(),

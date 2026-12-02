@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Access requests',
+    'subheading' => 'Requests from teammates to read your private emails, and the requests you sent.',
     'tabs' => [
         'aria' => 'Access request tabs',
         'incoming' => 'Incoming',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Zugriffsanfragen',
+    'subheading' => 'Anfragen von Teammitgliedern, Ihre privaten E-Mails zu lesen, und die Anfragen, die Sie gesendet haben.',
     'tabs' => [
         'aria' => 'Tabs für Zugriffsanfragen',
         'incoming' => 'Eingehend',

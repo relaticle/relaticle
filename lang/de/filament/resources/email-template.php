@@ -26,6 +26,8 @@ return [
         ],
         'is_shared' => [
             'label' => 'Geteilt',
+            'shared' => 'Mit Arbeitsbereich geteilt',
+            'private' => 'Nur Sie',
         ],
         'creator' => [
             'label' => 'Erstellt von',

@@ -431,6 +431,17 @@
     }
 }
 
+/* The settings frame: one column so a table or a long description stays inside a phone screen, and the page action on the heading row. */
+.ei-settings-body {
+    & .fi-section-not-contained {
+        @apply grid-cols-1;
+    }
+
+    & .fi-section-header-content {
+        @apply sm:flex-nowrap;
+    }
+}
+
 /* Drafts and Outbox are lists, not views of the inbox, so a rule sets them apart under Emails. */
 .fi-sidebar-item.ei-nav-section-start {
     @apply mt-1 border-t border-gray-200/70 pt-1 dark:border-white/10;

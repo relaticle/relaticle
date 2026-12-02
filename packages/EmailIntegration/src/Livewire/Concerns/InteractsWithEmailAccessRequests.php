@@ -46,6 +46,7 @@ trait InteractsWithEmailAccessRequests
         return $table
             ->query($this->requestsQuery())
             ->defaultSort('created_at', 'desc')
+            ->columnManager(false)
             ->emptyStateIcon('lucide-key')
             ->emptyStateHeading($this->accessRequestsEmptyHeading(...))
             ->emptyStateDescription(fn (): string => match (true) {

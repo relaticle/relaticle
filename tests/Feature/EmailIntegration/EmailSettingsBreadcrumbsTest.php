@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Filament\Facades\Filament;
-use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
+use Relaticle\EmailIntegration\Filament\Pages\EmailTemplatesPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Symfony\Component\DomCrawler\Crawler;
 
-mutates(HasEmailSettingsTrail::class, HasEmailSettingsHeader::class, EmailPrivacySettingsPage::class, EmailAccountSettingsPage::class);
+mutates(HasEmailSettingsTrail::class, EmailPrivacySettingsPage::class, EmailAccountSettingsPage::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -45,6 +45,7 @@ it('titles the :dataset page under a topbar link back to email settings', functi
         'inPageBreadcrumbs' => 0,
     ]);
 })->with([
+    'templates' => [EmailTemplatesPage::class, [], 'filament/pages/email-inbox.tabs.templates'],
     'signatures' => [EmailSignaturesPage::class, [], 'filament/pages/email-signatures.title'],
     'access requests' => [EmailAccessRequestsPage::class, [], 'filament/pages/email-access-requests.navigation_label'],
     'email visibility' => [EmailPrivacySettingsPage::class, [], 'filament/pages/email-privacy-settings.tabs.visibility'],

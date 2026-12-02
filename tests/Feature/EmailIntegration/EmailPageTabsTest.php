@@ -348,12 +348,36 @@ it('deletes a draft from the drafts table, attachment rows and files included', 
     Storage::disk(EmailAttachment::DISK)->assertMissing($path);
 });
 
-it('shows create on the templates empty state', function (): void {
+it('offers one create action beside the templates heading, also when the list is empty', function (): void {
     Livewire::test(TemplatesTable::class)
         ->assertSee(__('filament/resources/email-template.empty.heading'))
         ->assertSee(__('filament/resources/email-template.empty.description'))
-        ->assertSee(__('filament/resources/email-template.actions.create.label'))
-        ->assertTableEmptyStateActionsExistInOrder(['create']);
+        ->assertDontSee(__('filament/resources/email-template.actions.create.label'));
+
+    Livewire::test(EmailTemplatesPage::class)
+        ->assertActionVisible('createTemplate')
+        ->assertSeeTextInOrder([
+            __('filament/pages/email-inbox.tabs.templates'),
+            __('filament/resources/email-template.actions.create.label'),
+        ]);
+});
+
+it('creates a template from the templates page and lists it in the table', function (): void {
+    Livewire::test(EmailTemplatesPage::class)
+        ->callAction('createTemplate', data: [
+            'name' => 'Renewal nudge',
+            'subject' => 'Your renewal',
+            'body_html' => '<p>Checking in.</p>',
+        ])
+        ->assertHasNoActionErrors()
+        ->assertDispatched('email-template:created');
+
+    $template = EmailTemplate::query()->where('name', 'Renewal nudge')->sole();
+
+    expect($template->workspace_id)->toBe($this->workspace->id)
+        ->and($template->created_by)->toBe($this->user->id);
+
+    Livewire::test(TemplatesTable::class)->assertCanSeeTableRecords([$template]);
 });
 
 it('lists shared and own templates in the templates tab', function (): void {

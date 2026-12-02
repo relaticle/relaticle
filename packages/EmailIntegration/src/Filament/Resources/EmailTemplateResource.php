@@ -58,7 +58,12 @@ final class EmailTemplateResource extends Resource
 
                 IconColumn::make('is_shared')
                     ->label(__('filament/resources/email-template.columns.is_shared.label'))
-                    ->boolean(),
+                    ->boolean()
+                    ->trueIcon('lucide-users')
+                    ->trueColor('primary')
+                    ->falseIcon('lucide-lock')
+                    ->falseColor('gray')
+                    ->tooltip(fn (bool $state): string => __('filament/resources/email-template.columns.is_shared.'.($state ? 'shared' : 'private'))),
 
                 TextColumn::make('creator.name')
                     ->label(__('filament/resources/email-template.columns.creator.label'))

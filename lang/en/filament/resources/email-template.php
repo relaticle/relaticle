@@ -29,6 +29,8 @@ return [
         ],
         'is_shared' => [
             'label' => 'Shared',
+            'shared' => 'Shared with workspace',
+            'private' => 'Only you',
         ],
         'creator' => [
             'label' => 'Created by',

@@ -50,6 +50,7 @@ it('opens the variable picker while typing and inserts a variable on a phone', f
         ->click(__('filament/resources/email-template.actions.create.label'))
         ->assertVisible('.fi-modal-open .fi-fo-rich-editor-toolbar')
         ->assertMissing('.ei-command-panel')
+        ->wait(0.5)
         ->type('.fi-modal-open [contenteditable="true"]', '{person.first_name')
         ->assertVisible('.ei-command-panel')
         ->click('.ei-command-panel [role="option"]')

@@ -1,6 +1,8 @@
 @php
+    use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
     use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
     use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
+    use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
     use Relaticle\EmailIntegration\Filament\Pages\EmailTemplatesPage;
 
     $isPrivacyPage = $this instanceof EmailPrivacySettingsPage;
@@ -32,6 +34,15 @@
                     {{ EmailTemplatesPage::getNavigationLabel() }}
                 </x-filament::tabs.item>
 
+                <x-filament::tabs.item
+                    :active="$this instanceof EmailSignaturesPage"
+                    tag="a"
+                    :href="EmailSignaturesPage::getUrl()"
+                    icon="lucide-signature"
+                >
+                    {{ EmailSignaturesPage::getNavigationLabel() }}
+                </x-filament::tabs.item>
+
                 @if ($showsPrivacy)
                     @foreach (EmailPrivacySettingsPage::TABS as $tab => $icon)
                         @if ($isPrivacyPage)
@@ -53,11 +64,21 @@
                         @endif
                     @endforeach
                 @endif
+
+                <x-filament::tabs.item
+                    :active="$this instanceof EmailAccessRequestsPage"
+                    tag="a"
+                    :href="EmailAccessRequestsPage::getUrl()"
+                    icon="lucide-key"
+                    :badge="EmailAccessRequestsPage::getNavigationBadge()"
+                >
+                    {{ EmailAccessRequestsPage::getNavigationLabel() }}
+                </x-filament::tabs.item>
             </x-filament::tabs>
         </div>
     @endforeach
 
-    <div class="flex min-w-0 flex-1 flex-col gap-y-6">
+    <div class="ei-settings-body flex min-w-0 flex-1 flex-col gap-y-6">
         {{ $slot }}
     </div>
 </div>

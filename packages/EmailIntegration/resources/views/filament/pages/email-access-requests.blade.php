@@ -1,5 +1,11 @@
 <x-filament-panels::page>
-    <x-email-integration::settings-header />
-
-    @livewire('email-integration.access-requests-table')
+    <x-email-integration::settings-layout>
+        <x-filament::section
+            :contained="false"
+            :heading="__('filament/pages/email-access-requests.navigation_label')"
+            :description="__('filament/pages/email-access-requests.subheading')"
+        >
+            @livewire('email-integration.access-requests-table')
+        </x-filament::section>
+    </x-email-integration::settings-layout>
 </x-filament-panels::page>

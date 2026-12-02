@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => 'Signatures',
-    'heading' => 'Signatures e-mail',
+    'subheading' => 'Ajoutez une signature pour chaque boîte mail. La signature par défaut s\'ajoute à chaque e-mail et réponse écrits depuis cette boîte.',
+    'empty_heading' => 'Aucune signature',
     'default_badge' => 'Par défaut',
     'empty' => 'Aucune signature pour le moment. Sélectionnez :action pour en ajouter une.',
     'actions' => [

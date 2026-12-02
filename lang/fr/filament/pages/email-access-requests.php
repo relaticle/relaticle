@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Demandes d\'accès',
+    'subheading' => 'Les demandes de vos collègues pour lire vos e-mails privés, et celles que vous avez envoyées.',
     'tabs' => [
         'aria' => 'Onglets des demandes d\'accès',
         'incoming' => 'Reçues',

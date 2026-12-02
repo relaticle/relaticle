@@ -38,6 +38,7 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
 use Relaticle\EmailIntegration\Services\ProviderGrantRevoker;
+use Symfony\Component\DomCrawler\Crawler;
 
 mutates(EmailAccountsPage::class, ConnectedAccount::class, HasConnectedAccountActions::class, DisconnectConnectedAccountAction::class, ProviderGrantRevoker::class);
 
@@ -609,10 +610,18 @@ it('keeps email settings out of the sidebar', function (): void {
         ->and(EmailSignaturesPage::shouldRegisterNavigation())->toBeFalse()
         ->and(EmailAccessRequestsPage::shouldRegisterNavigation())->toBeFalse();
 
-    $this->get(EmailAccountsPage::getUrl(tenant: $this->workspace))
+    $html = $this->get(EmailAccountsPage::getUrl(tenant: $this->workspace))
         ->assertSuccessful()
-        ->assertDontSee(__('filament/pages/email-access-requests.navigation_label'), false)
-        ->assertDontSee(__('filament/pages/email-privacy-settings.navigation_label'), false);
+        ->getContent();
+
+    $sidebar = new Crawler($html)
+        ->filter('.fi-sidebar-item')
+        ->each(fn (Crawler $item): string => trim($item->text()));
+
+    expect($sidebar)->not->toBeEmpty()
+        ->not->toContain(__('filament/pages/email-access-requests.navigation_label'))
+        ->not->toContain(__('filament/pages/email-privacy-settings.navigation_label'))
+        ->not->toContain(__('filament/pages/email-signatures.title'));
 });
 
 it('confirms the mailbox sharing choice without a workspace setting', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Solicitudes de acceso',
+    'subheading' => 'Solicitudes de sus compañeros para leer sus correos privados, y las solicitudes que usted envió.',
     'tabs' => [
         'aria' => 'Pestañas de solicitudes de acceso',
         'incoming' => 'Recibidas',
