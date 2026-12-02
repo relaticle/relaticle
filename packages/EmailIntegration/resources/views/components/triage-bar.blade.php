@@ -22,8 +22,19 @@
         data-triage-bar
         class="pointer-events-auto flex w-full max-w-xl min-w-0 items-center gap-1 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-gray-950/10 @2xl:w-auto dark:bg-gray-900 dark:ring-white/10"
     >
+        <input
+            type="checkbox"
+            data-select-page
+            x-bind:checked="pageSelected()"
+            x-effect="$el.indeterminate = selected.length > 0 && ! pageSelected()"
+            x-on:change="togglePage()"
+            aria-label="{{ __('filament/pages/email-inbox.triage.selection.select_page') }}"
+            x-tooltip="{ content: @js(__('filament/pages/email-inbox.triage.selection.select_page')), theme: $store.theme }"
+            class="fi-checkbox-input ms-1.5 shrink-0"
+        />
+
         <p
-            class="shrink-0 px-2 text-sm font-semibold tabular-nums text-gray-950 dark:text-white"
+            class="shrink-0 ps-1.5 pe-1 text-sm font-semibold tabular-nums text-gray-950 dark:text-white"
             data-triage-selected
             x-text="@js(__('filament/pages/email-inbox.triage.selection.count')).replace(':count', selected.length)"
         ></p>
@@ -39,11 +50,13 @@
                 @if ($action['shortcut'] !== null)
                     x-bind:title="$store.shortcuts?.hint(@js($action['shortcut']), @js(__('filament/pages/email-inbox.triage.actions.'.$action['label'])))"
                     x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor(@js($action['shortcut']))"
+                @else
+                    title="{{ __('filament/pages/email-inbox.triage.actions.'.$action['label']) }}"
                 @endif
                 class="{{ $buttonClass }}"
             >
                 <x-filament::icon :icon="$action['icon']" class="size-4 shrink-0" />
-                <span class="truncate">{{ __('filament/pages/email-inbox.triage.actions.'.$action['label']) }}</span>
+                <span class="sr-only @md:not-sr-only @md:max-w-full @md:truncate">{{ __('filament/pages/email-inbox.triage.actions.'.$action['label']) }}</span>
             </button>
         @endforeach
 
@@ -51,10 +64,11 @@
             type="button"
             data-triage-clear
             x-on:click="clearSelection()"
+            title="{{ __('filament/pages/email-inbox.triage.selection.clear') }}"
             class="{{ $buttonClass }}"
         >
             <x-lucide-x class="size-4 shrink-0" />
-            <span class="truncate">{{ __('filament/pages/email-inbox.triage.selection.clear') }}</span>
+            <span class="sr-only @md:not-sr-only @md:max-w-full @md:truncate">{{ __('filament/pages/email-inbox.triage.selection.clear') }}</span>
         </button>
     </div>
 </div>

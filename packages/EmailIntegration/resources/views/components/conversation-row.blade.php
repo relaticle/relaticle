@@ -13,12 +13,14 @@
         default => __('filament/pages/email-inbox.subject.none'),
     };
     $snippet = trim($decode($row->snippet));
-    $ownerInitials = collect(explode(' ', trim((string) $row->ownerName)))
+    $initials = fn (?string $name): string => collect(preg_split('/\s+/', trim((string) $name)))
         ->filter()
         ->take(2)
         ->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))
         ->implode('');
+    $ownerInitials = $initials($row->ownerName);
     $company = collect($row->records)->firstWhere('type', CrmEntity::Company->value);
+    $companyInitials = $company === null ? '' : $initials($company['name']);
 @endphp
 
 <div
@@ -58,42 +60,49 @@
         ></button>
     @endif
 
-    @if ($triage)
-        <span class="relative flex h-8 shrink-0 items-center">
-            <input
-                type="checkbox"
-                data-select-conversation
-                aria-label="{{ __('filament/pages/email-inbox.triage.selection.select', ['subject' => $subject]) }}"
-                x-bind:checked="isSelected(@js($row->conversationKey))"
-                x-bind:tabindex="tabIndexFor(@js($row->conversationKey))"
-                x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('select')"
-                x-bind:class="selected.length > 0 ? '' : 'sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100'"
-                x-on:click.stop="toggleSelect(@js($row->conversationKey), $event)"
-                class="fi-checkbox-input transition-opacity"
-            />
-        </span>
-    @endif
-
     <span class="flex h-8 w-2 shrink-0 items-center justify-center">
         <span role="img" aria-label="{{ __('filament/pages/email-inbox.conversation_row.unread') }}" class="hidden size-2 rounded-full bg-primary-500 group-data-[unread=true]/row:block"></span>
     </span>
 
-    @if ($company !== null)
-        <span
-            data-row-company-tile
-            @if (filled($row->companyLogo)) x-data="{ broken: false }" x-init="if ($refs.logo.complete && $refs.logo.naturalWidth === 0) broken = true" @endif
-            class="pointer-events-none relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
-        >
-            @if (filled($row->companyLogo))
-                <img src="{{ $row->companyLogo }}" alt="" loading="lazy" x-ref="logo" x-show="! broken" x-on:error="broken = true" class="size-full object-cover" />
-            @endif
-            <span @if (filled($row->companyLogo)) x-show="broken" style="display: none" @endif>
-                <x-filament::icon :icon="CrmEntity::Company->icon()" class="size-4" />
+    <span class="relative flex shrink-0 items-center gap-2 sm:gap-0">
+        @if ($triage)
+            <span class="flex h-8 shrink-0 items-center sm:absolute sm:inset-0 sm:z-10 sm:justify-center">
+                <input
+                    type="checkbox"
+                    data-select-conversation
+                    aria-label="{{ __('filament/pages/email-inbox.triage.selection.select', ['subject' => $subject]) }}"
+                    x-bind:checked="isSelected(@js($row->conversationKey))"
+                    x-bind:tabindex="tabIndexFor(@js($row->conversationKey))"
+                    x-bind:aria-keyshortcuts="$store.shortcuts?.keysFor('select')"
+                    x-bind:class="selected.length > 0 ? '' : 'sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100'"
+                    x-on:click.stop="toggleSelect(@js($row->conversationKey), $event)"
+                    class="fi-checkbox-input transition-opacity"
+                />
             </span>
+        @endif
+        <span @if ($triage) x-bind:class="selected.length > 0 ? 'sm:opacity-0' : 'sm:group-focus-within/row:opacity-0 sm:group-hover/row:opacity-0'" @endif class="flex transition-opacity">
+            @if ($company !== null)
+                <span
+                    data-row-company-tile
+                    @if (filled($row->companyLogo)) x-data="{ broken: false }" x-init="if ($refs.logo.complete && $refs.logo.naturalWidth === 0) broken = true" @endif
+                    class="pointer-events-none relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
+                >
+                    @if (filled($row->companyLogo))
+                        <img src="{{ $row->companyLogo }}" alt="" loading="lazy" x-ref="logo" x-show="! broken" x-on:error="broken = true" class="size-full object-cover" />
+                    @endif
+                    <span @if (filled($row->companyLogo)) x-show="broken" style="display: none" @endif class="text-xs font-semibold">
+                        @if ($companyInitials !== '')
+                            {{ $companyInitials }}
+                        @else
+                            <x-filament::icon :icon="CrmEntity::Company->icon()" class="size-4" />
+                        @endif
+                    </span>
+                </span>
+            @else
+                <x-email-integration::person-avatar class="pointer-events-none" />
+            @endif
         </span>
-    @else
-        <x-email-integration::person-avatar class="pointer-events-none" />
-    @endif
+    </span>
 
     <div class="pointer-events-none relative min-w-0 flex-1">
         <div class="flex items-center gap-2">
@@ -153,7 +162,7 @@
                 </span>
 
                 @if ($row->stage !== null)
-                    <span data-row-stage class="inline-flex max-w-24 @lg:max-w-44 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-gray-600 ring-1 ring-inset ring-gray-200 dark:text-gray-300 dark:ring-white/10">
+                    <span data-row-stage class="inline-flex max-w-40 @lg:max-w-52 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-gray-600 ring-1 ring-inset ring-gray-200 dark:text-gray-300 dark:ring-white/10">
                         <span
                             aria-hidden="true"
                             @class(['size-1.5 shrink-0 rounded-full', 'bg-gray-400 dark:bg-gray-500' => $row->stage['color'] === null])

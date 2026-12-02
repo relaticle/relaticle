@@ -60,7 +60,7 @@ return [
         'via' => 'via :name',
         'via_mailboxes' => '{1}via 1 boîte mail|[2,*]via :count boîtes mail',
         'access_granted_via' => 'Accès accordé via',
-        'timestamp_yesterday' => 'Hier, :time',
+        'timestamp_yesterday' => 'Hier',
         'request_access' => 'Demander l\'accès à :name',
         'requested' => 'Demandé',
         'opening' => 'Ouverture…',

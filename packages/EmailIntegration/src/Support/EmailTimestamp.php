@@ -15,7 +15,7 @@ final readonly class EmailTimestamp
 
         return match (true) {
             $local->isToday() => $local->isoFormat('LT'),
-            $local->isYesterday() => __('filament/pages/email-inbox.list_row.timestamp_yesterday', ['time' => $local->isoFormat('LT')]),
+            $local->isYesterday() => __('filament/pages/email-inbox.list_row.timestamp_yesterday'),
             $local->diffInDays() < 7 => $local->isoFormat('ddd'),
             $local->isCurrentYear() => $local->isoFormat(__('formats.iso.date_without_year')),
             default => $local->isoFormat('ll'),

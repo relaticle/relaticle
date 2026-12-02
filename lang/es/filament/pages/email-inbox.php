@@ -60,7 +60,7 @@ return [
         'via' => 'a través de :name',
         'via_mailboxes' => '{1}a través de 1 buzón|[2,*]a través de :count buzones',
         'access_granted_via' => 'Acceso concedido a través de',
-        'timestamp_yesterday' => 'Ayer, :time',
+        'timestamp_yesterday' => 'Ayer',
         'request_access' => 'Solicitar acceso a :name',
         'requested' => 'Solicitado',
         'opening' => 'Abriendo…',

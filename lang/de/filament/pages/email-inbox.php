@@ -60,7 +60,7 @@ return [
         'via' => 'über :name',
         'via_mailboxes' => '{1}über 1 Postfach|[2,*]über :count Postfächer',
         'access_granted_via' => 'Zugriff gewährt über',
-        'timestamp_yesterday' => 'Gestern, :time',
+        'timestamp_yesterday' => 'Gestern',
         'request_access' => 'Zugriff bei :name anfragen',
         'requested' => 'Angefragt',
         'opening' => 'Wird geöffnet…',

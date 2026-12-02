@@ -470,20 +470,6 @@
                     ];
                 @endphp
 
-                @if ($pageKeys !== [])
-                    <label x-show="! {{ Js::from($pageKeys) }}.every((key) => isHidden(key))" class="flex items-center gap-2 border-b border-gray-200/60 px-4 py-1.5 text-xs text-gray-500 sm:px-6 dark:border-white/10 dark:text-gray-400">
-                        <input
-                            type="checkbox"
-                            data-select-page
-                            x-bind:checked="pageSelected()"
-                            x-effect="$el.indeterminate = selected.length > 0 && ! pageSelected()"
-                            x-on:change="togglePage()"
-                            class="fi-checkbox-input"
-                        />
-                        {{ __('filament/pages/email-inbox.triage.selection.select_page') }}
-                    </label>
-                @endif
-
                 <div class="divide-y divide-gray-200/60 dark:divide-white/10">
                     @forelse ($this->conversations->rows as $row)
                         <x-email-integration::conversation-row :row="$row" selectable triage :current="$row->conversationKey === $this->selectedEmail?->conversation_key" wire:key="conversation-{{ $row->conversationKey }}" />

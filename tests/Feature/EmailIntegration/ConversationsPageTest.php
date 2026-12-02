@@ -191,8 +191,8 @@ it('dates each row and thread message in the reader language', function (string 
         ->assertSeeText($weekday)
         ->assertDontSeeText($otherLanguage);
 })->with([
-    'English' => ['en', 'Yesterday, 10:29 PM', 'Fri', 'Hier'],
-    'French' => ['fr', 'Hier, 22:29', 'ven.', '10:29 PM'],
+    'English' => ['en', 'Yesterday', 'Fri', 'Hier'],
+    'French' => ['fr', 'Hier', 'ven.', 'Yesterday'],
 ]);
 
 it('never shows a teammate message that is linked to no record, alone or inside a shared conversation', function (): void {
