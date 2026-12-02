@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Enums\WorkspaceRole;
 use App\Models\Company;
+use App\Models\Opportunity;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
@@ -128,6 +129,7 @@ final class EmailConversationsSeeder extends Seeder
         // A holder list of `owner,mate` gives both mailboxes a copy of the same message.
         $key = hash('sha256', 'seed:'.$label);
         $company = isset($conversation['company']) ? $this->company($conversation['company']) : null;
+        $opportunities = $company instanceof Company && ! isset($conversation['automated']) ? $this->opportunities($company) : [];
 
         foreach ($conversation['messages'] as $index => [$holders, $from, $at, $body]) {
             $rfcMessageId = "<{$label}-{$index}".self::MARKER;
@@ -136,6 +138,10 @@ final class EmailConversationsSeeder extends Seeder
             foreach (explode(',', $holders) as $holder) {
                 $email = $this->message($this->mailboxes[$holder], $key, $rfcMessageId, $subject, $from, now()->modify($at), $body, $conversation);
                 $company?->emails()->attach($email->getKey());
+
+                foreach ($opportunities as $opportunity) {
+                    $opportunity->emails()->attach($email->getKey());
+                }
             }
         }
 
@@ -226,6 +232,17 @@ final class EmailConversationsSeeder extends Seeder
             ->where('workspace_id', $this->workspace->getKey())
             ->where('name', $name)
             ->first();
+    }
+
+    /** @return list<Opportunity> */
+    private function opportunities(Company $company): array
+    {
+        return array_values(Opportunity::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $this->workspace->getKey())
+            ->where('company_id', $company->getKey())
+            ->get()
+            ->all());
     }
 
     /**
