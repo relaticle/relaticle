@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Provisions a parallel workspace (Paseo, Polyscope, or Conductor): Herd site, .env
-# rewrites, per-workspace testing database, dependencies, and a frontend build.
-# Run from the workspace root. Idempotent: safe to re-run.
+# Provisions a Git worktree on a Mac with Herd (an Amp runner worktree such as
+# ~/Herd/relaticle-<name>, or Paseo or Polyscope): Herd site, .env rewrites,
+# per-workspace testing database, dependencies, and a frontend build.
+# Run from the workspace root. Idempotent: safe to re-run. Amp orbs use
+# .agents/setup instead.
 #
-# Isolation keys use the folder basename, never CONDUCTOR_WORKSPACE_NAME.
-# They add the repository name only when another project already owns that
-# workspace name.
+# Isolation keys use the folder basename. They add the repository name only
+# when another project already owns that workspace name.
 #
 # The dev database (relaticle_app) stays shared across workspaces. We rewrite
 # APP_URL and SESSION_DOMAIN so absolute URLs and session cookies match
@@ -13,7 +14,7 @@
 # panels serve path-based at `<workspace>.test/app` and `/sysadmin`. The
 # copied `*.relaticle.test` values would route to the base checkout.
 #
-# Mac-only: uses BSD sed (`sed -i ''`). Both orchestrators are macOS-only.
+# Mac-only: uses BSD sed (`sed -i ''`) and the herd CLI.
 
 set -euo pipefail
 
@@ -23,7 +24,7 @@ if [[ ! -f artisan ]]; then
 fi
 
 FOLDER="$(basename "$PWD")"
-ROOT="${PASEO_SOURCE_CHECKOUT_PATH:-$HOME/Herd/relaticle}"
+ROOT="${PASEO_SOURCE_CHECKOUT_PATH:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")}"
 
 echo "→ Provisioning workspace '${FOLDER}' (root: ${ROOT})"
 
@@ -96,36 +97,35 @@ TEST_DB="relaticle_testing_$(echo "$SITE_NAME" | tr '-' '_')"
 echo "→ Testing database ${TEST_DB}"
 sed -i '' "s|^DB_DATABASE=.*|DB_DATABASE=${TEST_DB}|" .env.testing
 git update-index --skip-worktree .env.testing
-TEST_DB_USER="$(sed -n 's/^DB_USERNAME=//p' .env.testing | head -1)"
-TEST_DB_HOST="$(sed -n 's/^DB_HOST=//p' .env.testing | head -1)"
-TEST_DB_PORT="$(sed -n 's/^DB_PORT=//p' .env.testing | head -1)"
-TEST_DB_PASSWORD="$(sed -n 's/^DB_PASSWORD=//p' .env.testing | head -1)"
 # Homebrew libpq is keg-only, so `psql` is missing from PATH (exit 127 in
 # Cursor worktree setup). Herd's PHP already has pdo_pgsql.
-SETUP_TEST_DB="$TEST_DB" \
-    SETUP_TEST_DB_HOST="${TEST_DB_HOST:-127.0.0.1}" \
-    SETUP_TEST_DB_PORT="${TEST_DB_PORT:-5432}" \
-    SETUP_TEST_DB_USER="${TEST_DB_USER:-postgres}" \
-    SETUP_TEST_DB_PASSWORD="${TEST_DB_PASSWORD:-}" \
-    php <<'PHP'
+create_database() {
+    local env_file="$1"
+    env_value() { sed -n "s/^$1=//p" "$env_file" | head -1; }
+    SETUP_DB="$(env_value DB_DATABASE)" \
+        SETUP_DB_HOST="$(env_value DB_HOST)" \
+        SETUP_DB_PORT="$(env_value DB_PORT)" \
+        SETUP_DB_USER="$(env_value DB_USERNAME)" \
+        SETUP_DB_PASSWORD="$(env_value DB_PASSWORD)" \
+        php <<'PHP'
 <?php
 
 declare(strict_types=1);
 
-$db = getenv('SETUP_TEST_DB');
+$db = getenv('SETUP_DB');
 if ($db === false || $db === '' || preg_match('/[^A-Za-z0-9_]/', $db) === 1) {
-    fwrite(STDERR, "✗ invalid testing database name\n");
+    fwrite(STDERR, "✗ invalid database name\n");
     exit(1);
 }
 
 $pdo = new PDO(
     sprintf(
         'pgsql:host=%s;port=%s;dbname=postgres',
-        getenv('SETUP_TEST_DB_HOST') ?: '127.0.0.1',
-        getenv('SETUP_TEST_DB_PORT') ?: '5432',
+        getenv('SETUP_DB_HOST') ?: '127.0.0.1',
+        getenv('SETUP_DB_PORT') ?: '5432',
     ),
-    getenv('SETUP_TEST_DB_USER') ?: 'postgres',
-    getenv('SETUP_TEST_DB_PASSWORD') !== false ? (string) getenv('SETUP_TEST_DB_PASSWORD') : '',
+    getenv('SETUP_DB_USER') ?: 'postgres',
+    (string) getenv('SETUP_DB_PASSWORD'),
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
 );
 
@@ -135,7 +135,13 @@ if ($exists !== false) {
 }
 
 $pdo->exec(sprintf('CREATE DATABASE "%s"', $db));
+echo 'created';
 PHP
+}
+
+create_database .env.testing >/dev/null
+
+DEV_DB_CREATED="$(create_database .env)"
 
 echo "→ PHP dependencies (vendor cloned from root checkout)"
 if [[ ! -e vendor && -d "$ROOT/vendor" ]] && [[ ! "$ROOT" -ef "$PWD" ]]; then
@@ -167,6 +173,14 @@ fi
 
 php artisan config:clear --no-interaction
 php artisan route:clear --no-interaction
+
+# Branch migrations never run against the shared dev database: they would break every other
+# checkout. A dev database that did not exist yet is this checkout's to build.
+if [[ "$DEV_DB_CREATED" == created ]]; then
+    echo "→ Created $(sed -n 's/^DB_DATABASE=//p' .env | head -1): migrating and seeding"
+    php artisan migrate --force --no-interaction
+    php artisan db:seed --force --no-interaction
+fi
 
 echo "→ Building frontend assets"
 "${JS_BUILD_COMMAND[@]}"
