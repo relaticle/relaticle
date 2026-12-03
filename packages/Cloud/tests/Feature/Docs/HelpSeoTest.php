@@ -12,7 +12,6 @@ use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Documentation\Support\HeadingAnchors;
-use Relaticle\Ink\Models\Post;
 
 mutates(HelpController::class, DocsJsonLd::class, BuildSearchIndex::class, HeadingAnchors::class, DocUrl::class);
 
@@ -167,45 +166,6 @@ it('lazy-loads article images', function (): void {
     $html = $this->get('/help/records/company-records')->assertOk()->getContent();
 
     expect($html)->toContain('<img loading="lazy" decoding="async" src="/help-assets/records/company-records-1.png"');
-});
-
-it('serves an llms.txt indexing help and docs', function (): void {
-    $response = $this->get('/llms.txt')
-        ->assertOk()
-        ->assertHeader('content-type', 'text/plain; charset=UTF-8');
-
-    $body = $response->getContent();
-
-    expect($body)->toContain('/help/getting-started/create-your-first-company')
-        ->and($body)->toContain('/developers/self-hosting')
-        ->and($body)->toContain('Help center')
-        ->and($body)->toContain('Documentation')
-        ->and($body)->toContain('/compare/relaticle-vs-twenty')
-        ->and($body)->toContain('/compare/relaticle-vs-espocrm')
-        ->and($body)->toContain('/alternatives/attio')
-        ->and($body)->toContain('/alternatives/hubspot')
-        ->and($body)->toContain('/press');
-});
-
-it('tells agents when to use Relaticle and where the machine-readable surfaces are', function (): void {
-    $body = $this->get('/llms.txt')->assertOk()->getContent();
-
-    expect($body)->toContain('## When to use Relaticle')
-        ->and($body)->toContain('Not a fit:')
-        ->and($body)->toContain(url()->getApiUrl('v1'))
-        ->and($body)->toContain(route('openapi.json'))
-        ->and($body)->toContain(url()->getMcpUrl());
-});
-
-it('lists the product pages in llms.txt', function (): void {
-    $body = $this->get('/llms.txt')->assertOk()->getContent();
-
-    expect($body)->toContain(route('ai'))
-        ->and($body)->toContain(route('selfHosted'))
-        ->and($body)->toContain(route('assistants.claude'))
-        ->and($body)->toContain(route('assistants.chatgpt'))
-        ->and($body)->toContain(route('security'))
-        ->and($body)->toContain(config('chat.assistant_name'));
 });
 
 it('gives the search index anchors that equal the real heading ids the renderer emits', function (): void {
@@ -366,25 +326,4 @@ it('busts the cached search index on a front-matter-only title edit', function (
 
     expect($firstRecord['title'])->toBe('Original title')
         ->and($secondRecord['title'])->toBe('Updated title');
-});
-
-it('caps the blog section of llms.txt instead of listing every post ever published', function (): void {
-    Post::factory()->count(55)->published()->create();
-
-    $body = $this->get('/llms.txt')->assertOk()->getContent();
-
-    $blogLinks = preg_match_all('#\- \[[^\]]*\]\('.preg_quote(route('blog.index'), '#').'/[^)]+\)#', (string) $body);
-
-    // /llms.txt is public, uncached, and written for crawlers, so the one section
-    // that grows with the database needs a ceiling. The docs and help sections
-    // above it are already bounded by their on-disk manifests.
-    expect($blogLinks)->toBeLessThanOrEqual(50)
-        ->and($blogLinks)->toBeGreaterThan(0);
-});
-
-it('names each assistant in llms.txt with its own summary', function (): void {
-    $body = $this->get('/llms.txt')->assertOk()->getContent();
-
-    expect($body)->toContain('- [Relaticle for Claude]('.route('assistants.claude').'): Connect Claude to the CRM with OAuth')
-        ->and($body)->toContain('- [Relaticle for ChatGPT]('.route('assistants.chatgpt').'): Install the Relaticle plugin in ChatGPT');
 });

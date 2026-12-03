@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Pennant\Feature;
-use Relaticle\Cloud\Docs\Http\Controllers\HelpController;
+use Relaticle\Cloud\Docs\Http\Controllers\LlmsTxtController;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Support\DocPage;
@@ -34,7 +34,10 @@ Route::get('/{key}.txt', function (string $key): Response {
 Route::get('/discord', fn (): RedirectResponse => redirect()->away(config('services.discord.invite_url')))->name('discord');
 
 if (Feature::for(null)->active(Documentation::class)) {
-    Route::get('/llms.txt', [HelpController::class, 'llmsTxt'])->name('llms-txt');
+    // Registered before the localized docs routes, so /developers/{type} never takes /developers/llms.txt.
+    Route::get('/llms.txt', [LlmsTxtController::class, 'root'])->name('llms-txt');
+    Route::get('/help/llms.txt', [LlmsTxtController::class, 'help'])->name('llms-txt.help');
+    Route::get('/developers/llms.txt', [LlmsTxtController::class, 'developers'])->name('llms-txt.developers');
 
     // Indexed /documentation/* and /docs/* URLs map straight to the final URL, so no chain exceeds one hop.
     $legacyDocsRedirect = function (DocsRepository $repository, string $slug = ''): RedirectResponse {
