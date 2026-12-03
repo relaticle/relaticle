@@ -8,7 +8,10 @@ use Carbon\CarbonImmutable;
 
 final readonly class DocPage
 {
-    /** @param list<string> $related */
+    /**
+     * @param  list<string>  $related
+     * @param  class-string|null  $feature
+     */
     public function __construct(
         public string $path,
         public string $area,
@@ -20,5 +23,7 @@ final readonly class DocPage
         public array $related,
         public string $body,
         public ?CarbonImmutable $updated,
+        public ?string $feature = null,
+        public bool $staleTranslation = false,
     ) {}
 }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Support;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Data\DocFrontMatter;
 use RuntimeException;
 use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\Yaml\Yaml;
@@ -24,6 +24,9 @@ final readonly class DocsRepository
     private const string CACHE_KEY = 'documentation.manifest';
 
     private const string DEFAULT_LOCALE = 'en';
+
+    // Bump when DocPage or DocCategory gain a property: an older cached object unserializes without it.
+    private const int MANIFEST_VERSION = 2;
 
     /** @var Collection<string, array{pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}> */
     private Collection $manifests;
@@ -94,7 +97,8 @@ final readonly class DocsRepository
         $gated = $categories->diffKeys($open);
 
         return [
-            'pages' => $pages->reject(fn (DocPage $page): bool => $gated->has("{$page->area}/{$page->category}")),
+            'pages' => $pages->reject(fn (DocPage $page): bool => $gated->has("{$page->area}/{$page->category}")
+                || ($page->feature !== null && ! Feature::active($page->feature))),
             'categories' => $open,
         ];
     }
@@ -192,7 +196,7 @@ final readonly class DocsRepository
             [$meta, $body] = $this->parseFrontMatter($file->getContents(), $relative);
 
             if ($slugOrIndex === '_index') {
-                $categories->put("{$area}/{$category}", $this->category($area, $category, $meta, $body, $relative));
+                $categories->put("{$area}/{$category}", $this->category($area, $category, $meta, $body));
 
                 continue;
             }
@@ -218,36 +222,33 @@ final readonly class DocsRepository
         ];
     }
 
-    /** @param array<string, mixed> $meta */
-    private function page(string $area, string $category, string $slug, array $meta, string $body): DocPage
+    private function page(string $area, string $category, string $slug, DocFrontMatter $meta, string $body): DocPage
     {
-        $path = "{$area}/{$category}/{$slug}";
-
         return new DocPage(
-            path: $path,
+            path: "{$area}/{$category}/{$slug}",
             area: $area,
             category: $category,
             slug: $slug,
-            title: $this->requiredString($meta, 'title', $path),
-            description: $this->requiredString($meta, 'description', $path),
-            order: $this->requiredInt($meta, 'order', $path),
-            related: array_values((array) ($meta['related'] ?? [])),
+            title: $meta->title,
+            description: $meta->description,
+            order: $meta->order,
+            related: $meta->related,
             body: $body,
-            updated: $this->parseUpdated($meta['updated'] ?? null),
+            updated: $meta->updated,
+            feature: $meta->feature,
         );
     }
 
-    /** @param array<string, mixed> $meta */
-    private function category(string $area, string $category, array $meta, string $body, string $relative): DocCategory
+    private function category(string $area, string $category, DocFrontMatter $meta, string $body): DocCategory
     {
         return new DocCategory(
             path: "{$area}/{$category}",
             area: $area,
-            title: $this->requiredString($meta, 'title', $relative),
-            description: $this->requiredString($meta, 'description', $relative),
-            order: $this->requiredInt($meta, 'order', $relative),
+            title: $meta->title,
+            description: $meta->description,
+            order: $meta->order,
             body: $body,
-            feature: $this->optionalFeature($meta, $relative),
+            feature: $meta->feature,
         );
     }
 
@@ -262,31 +263,10 @@ final readonly class DocsRepository
             ->map(fn (SplFileInfo $file): string => $file->getPathname().':'.$file->getMTime())
             ->implode('|');
 
-        return hash('sha256', $root.'|'.$fileList);
+        return hash('sha256', self::MANIFEST_VERSION.'|'.$root.'|'.$fileList);
     }
 
-    /**
-     * An unquoted YAML date resolves to a Unix timestamp, not a string, so
-     * the front matter's `updated:` has to be accepted in both shapes.
-     */
-    private function parseUpdated(mixed $value): ?CarbonImmutable
-    {
-        if ($value instanceof \DateTimeInterface) {
-            return CarbonImmutable::instance($value);
-        }
-
-        if (is_int($value)) {
-            return CarbonImmutable::createFromTimestamp($value);
-        }
-
-        if (is_string($value) && $value !== '') {
-            return CarbonImmutable::parse($value);
-        }
-
-        return null;
-    }
-
-    /** @return array{0: array<string, mixed>, 1: string} */
+    /** @return array{0: DocFrontMatter, 1: string} */
     private function parseFrontMatter(string $raw, string $path): array
     {
         throw_unless(str_starts_with($raw, "---\n"), RuntimeException::class, "Content file [{$path}.md] is missing its front-matter block.");
@@ -297,48 +277,6 @@ final readonly class DocsRepository
 
         [$yaml, $body] = explode("\n---\n", $remainder, 2);
 
-        /** @var array<string, mixed> $meta */
-        $meta = (array) Yaml::parse($yaml);
-
-        return [$meta, ltrim($body)];
-    }
-
-    /**
-     * @param  array<string, mixed>  $meta
-     * @return class-string|null
-     */
-    private function optionalFeature(array $meta, string $path): ?string
-    {
-        $name = $meta['feature'] ?? null;
-
-        if ($name === null) {
-            return null;
-        }
-
-        $feature = is_string($name) ? "App\\Features\\{$name}" : '';
-
-        throw_unless(class_exists($feature), RuntimeException::class, "Content file [{$path}.md] gates on an unknown feature.");
-
-        return $feature;
-    }
-
-    /** @param array<string, mixed> $meta */
-    private function requiredString(array $meta, string $key, string $path): string
-    {
-        $value = $meta[$key] ?? null;
-
-        throw_if(! is_string($value) || $value === '', RuntimeException::class, "Content file [{$path}.md] is missing required front-matter key \"{$key}\".");
-
-        return $value;
-    }
-
-    /** @param array<string, mixed> $meta */
-    private function requiredInt(array $meta, string $key, string $path): int
-    {
-        $value = $meta[$key] ?? null;
-
-        throw_unless(is_int($value), RuntimeException::class, "Content file [{$path}.md] is missing required front-matter key \"{$key}\".");
-
-        return $value;
+        return [DocFrontMatter::fromYaml((array) Yaml::parse($yaml), $path), ltrim($body)];
     }
 }

@@ -203,3 +203,37 @@ it('throws and names the offending file when a category gates on an unknown feat
     expect(fn () => new DocsRepository)
         ->toThrow(RuntimeException::class, 'help/gated/_index.md');
 });
+
+it('throws and names the file and key for an unknown front-matter key', function (): void {
+    writeFeatureGatedFixture($this->fixturePath, 'EmailIntegration');
+    File::put("{$this->fixturePath}/help/open/typo.md", "---\ntitle: Typo\ndescription: A page with a misspelled key.\norder: 2\nrelatd: [help/open/outside]\n---\n\nBody.\n");
+
+    expect(fn () => new DocsRepository)
+        ->toThrow(fn (RuntimeException $exception) => expect($exception->getMessage())->toContain('[help/open/typo.md]')->toContain('relatd'));
+});
+
+it('hides a feature-gated page and keeps its siblings', function (): void {
+    writeFeatureGatedFixture($this->fixturePath, 'EmailIntegration');
+    File::put("{$this->fixturePath}/help/open/billing.md", "---\ntitle: Billing\ndescription: A gated page in an open category.\norder: 2\nfeature: EmailIntegration\n---\n\nBody.\n");
+    Feature::define(EmailIntegration::class, false);
+    Feature::purge(EmailIntegration::class);
+
+    $repository = new DocsRepository;
+
+    expect($repository->find('help/open/billing'))->toBeNull()
+        ->and($repository->find('help/open/outside'))->not->toBeNull()
+        ->and($repository->findCategory('help/open'))->not->toBeNull();
+
+    Feature::define(EmailIntegration::class, true);
+    Feature::purge(EmailIntegration::class);
+
+    expect((new DocsRepository)->find('help/open/billing'))->not->toBeNull();
+});
+
+it('throws and names the offending file when a page gates on an unknown feature', function (): void {
+    writeFeatureGatedFixture($this->fixturePath, 'EmailIntegration');
+    File::put("{$this->fixturePath}/help/open/billing.md", "---\ntitle: Billing\ndescription: A page gated on a missing feature.\norder: 2\nfeature: NoSuchFeature\n---\n\nBody.\n");
+
+    expect(fn () => new DocsRepository)
+        ->toThrow(RuntimeException::class, 'help/open/billing.md');
+});

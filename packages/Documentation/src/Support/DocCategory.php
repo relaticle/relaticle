@@ -15,5 +15,6 @@ final readonly class DocCategory
         public int $order,
         public string $body,
         public ?string $feature = null,
+        public bool $staleTranslation = false,
     ) {}
 }
