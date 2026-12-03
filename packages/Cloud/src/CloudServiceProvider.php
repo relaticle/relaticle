@@ -78,7 +78,6 @@ use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
 use Relaticle\Cloud\Marketing\Http\Middleware\SetPublicLocale;
 use Relaticle\Cloud\Marketing\Mail\NewContactSubmissionMail;
-use Relaticle\Cloud\Marketing\Services\DiscordService;
 use Relaticle\Cloud\Marketing\Services\DockerHubService;
 use Relaticle\Cloud\Marketing\Services\GitHubService;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
@@ -385,10 +384,6 @@ final class CloudServiceProvider extends ServiceProvider
                 'githubStars' => $gitHubService->getStarsCount(),
                 'formattedGithubStars' => $gitHubService->getFormattedStarsCount(),
             ]);
-        });
-
-        View::composer(['cloud::components.layout.community-links', 'cloud::marketing.home.partials.community', 'cloud::marketing.self-hosted'], static function (ViewContract $view): void {
-            $view->with('formattedDiscordMembers', resolve(DiscordService::class)->getFormattedMemberCount());
         });
 
         View::composer(['cloud::marketing.home.partials.community', 'cloud::marketing.self-hosted'], static function (ViewContract $view): void {
