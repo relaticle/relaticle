@@ -546,11 +546,16 @@ final class AppServiceProvider extends ServiceProvider
         };
     }
 
-    private function planThroughput(?Authenticatable $user): int
+    private function plan(?Authenticatable $user): Plan
     {
         $plan = $user instanceof User ? $user->currentWorkspace?->plan : null;
 
-        return ($plan ?? Plan::default())->throughputMultiplier();
+        return $plan ?? Plan::default();
+    }
+
+    private function planThroughput(?Authenticatable $user): int
+    {
+        return $this->plan($user)->throughputMultiplier();
     }
 
     /** @return list<Limit> */
@@ -561,16 +566,16 @@ final class AppServiceProvider extends ServiceProvider
         $tokenId = $this->rateLimitTokenId($user?->currentAccessToken());
         $workspaceId = $user?->currentWorkspace?->getKey();
         $key = $tokenId ?: $request->ip();
-        $throughput = $this->planThroughput($user);
+        $perMinute = $this->plan($user)->apiLimits();
 
         $limits = [
-            Limit::perMinute(600 * $throughput)->by('workspace:'.($workspaceId ?? $request->ip())),
+            Limit::perMinute($perMinute['workspace'])->by('workspace:'.($workspaceId ?? $request->ip())),
         ];
 
         if (RequestAbility::isRead($request)) {
-            $limits[] = Limit::perMinute(300 * $throughput)->by("token:{$key}:read");
+            $limits[] = Limit::perMinute($perMinute['read'])->by("token:{$key}:read");
         } else {
-            $limits[] = Limit::perMinute(60 * $throughput)->by("token:{$key}:write");
+            $limits[] = Limit::perMinute($perMinute['write'])->by("token:{$key}:write");
         }
 
         return $limits;

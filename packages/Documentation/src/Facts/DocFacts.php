@@ -51,6 +51,24 @@ final class DocFacts
         return array_values(array_unique(array_diff($matches[1], $this->keys())));
     }
 
+    /**
+     * @param  list<string>  $header
+     * @param  list<list<string>>  $rows
+     */
+    public static function table(array $header, array $rows): string
+    {
+        $line = fn (array $cells): string => '|'.implode('|', array_map(
+            fn (string $cell): string => $cell === '' ? ' ' : ' '.str_replace('|', '\|', $cell).' ',
+            $cells,
+        )).'|';
+
+        return implode("\n", [
+            $line($header),
+            '|'.implode('|', array_fill(0, count($header), '---')).'|',
+            ...array_map($line, $rows),
+        ]);
+    }
+
     public function signature(): string
     {
         $values = collect($this->resolvers)

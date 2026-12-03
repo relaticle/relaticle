@@ -193,6 +193,18 @@ enum Plan: string implements HasColor, HasLabel
         };
     }
 
+    /** @return array{workspace: int, read: int, write: int} */
+    public function apiLimits(): array
+    {
+        $throughput = $this->throughputMultiplier();
+
+        return [
+            'workspace' => 600 * $throughput,
+            'read' => 300 * $throughput,
+            'write' => 60 * $throughput,
+        ];
+    }
+
     public function isSelfServe(): bool
     {
         return match ($this) {

@@ -4,7 +4,71 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Facts;
 
+use App\Enums\Plan;
+use App\Enums\WorkspaceCapability;
+use App\Features\EmailIntegration;
+use App\Support\Workspaces\RoleOptions;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Number;
+use Laravel\Pennant\Feature;
+use Relaticle\ImportWizard\Enums\ImportEntityType;
+
 final readonly class CoreFacts
 {
-    public static function register(DocFacts $facts): void {}
+    public static function register(DocFacts $facts): void
+    {
+        $facts->define('import.max_rows', fn (): string => (string) Number::format(config()->integer('import-wizard.max_rows')));
+        $facts->define('import.max_file_size', fn (): string => Number::fileSize(config()->integer('import-wizard.max_file_size')));
+        $facts->define('import.record_types', fn (): string => Arr::join(
+            array_map(fn (ImportEntityType $type): string => $type->label(), ImportEntityType::cases()),
+            ', ',
+            __(' and '),
+        ));
+        $facts->define('api.limits', self::apiLimits(...));
+        $facts->define('roles.matrix', self::roleMatrix(...));
+
+        self::registerMcp($facts);
+    }
+
+    private static function registerMcp(DocFacts $facts): void
+    {
+        $facts->define('mcp.tool_count', fn (): string => (string) Number::format(McpToolCatalog::registeredCount()));
+        $facts->define('mcp.tool_count_without_email', fn (): string => (string) Number::format(
+            McpToolCatalog::registeredCount() - count(McpToolCatalog::GROUPS['email']),
+        ));
+        $facts->define('mcp.email', fn (): string => Feature::for(null)->active(EmailIntegration::class)
+            ? __('Agents can read, draft and send email through the MCP server on a connection that was given email access.')
+            : __('This install has no email tools.'));
+
+        foreach (array_keys(McpToolCatalog::GROUPS) as $group) {
+            $facts->define("mcp.tools.{$group}", fn (): string => McpToolCatalog::table($group));
+        }
+    }
+
+    private static function apiLimits(): string
+    {
+        $limits = Plan::default()->apiLimits();
+
+        return DocFacts::table([__('Limit'), __('Per minute')], [
+            [__('Requests per workspace'), (string) Number::format($limits['workspace'])],
+            [__('Reads per token'), (string) Number::format($limits['read'])],
+            [__('Writes per token'), (string) Number::format($limits['write'])],
+        ]);
+    }
+
+    private static function roleMatrix(): string
+    {
+        $matrix = RoleOptions::matrix();
+        $roleKeys = array_keys($matrix[array_key_first($matrix)] ?? []);
+
+        $rows = array_map(fn (string $capability): array => [
+            WorkspaceCapability::from($capability)->label(),
+            ...array_map(fn (string $role): string => $matrix[$capability][$role] ? __('Yes') : __('No'), $roleKeys),
+        ], array_keys($matrix));
+
+        return DocFacts::table(
+            ['', ...array_map(fn (string $role): string => __("workspaces.roles.{$role}.label"), $roleKeys)],
+            $rows,
+        );
+    }
 }

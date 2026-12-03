@@ -2,15 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan;
+use App\Mcp\Servers\RelaticleServer;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Relaticle\Documentation\Facts\CoreFacts;
 use Relaticle\Documentation\Facts\DocFacts;
+use Relaticle\Documentation\Facts\McpToolCatalog;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\ImportWizard\Enums\ImportEntityType;
 
-mutates(DocFacts::class, DocsRepository::class);
+mutates(DocFacts::class, DocsRepository::class, CoreFacts::class, McpToolCatalog::class, Plan::class);
 
 beforeEach(function (): void {
     $this->fixturePath = storage_path('framework/testing/doc-facts-'.Str::random(8));
@@ -91,4 +97,48 @@ it('leaves a fact token inside fenced code literal', function (): void {
     expect($body)->toContain('Up to 10,000 rows.')
         ->and($body)->toContain("```md\n{{ fact:test.rows }}\n```")
         ->and(app(DocFacts::class)->unknownIn("```\n{{ fact:no.such }}\n```"))->toBe([]);
+});
+
+it('lists every MCP tool the server registers in exactly one docs group', function (): void {
+    $grouped = array_merge(...array_values(McpToolCatalog::GROUPS));
+    $registered = (new ReflectionClass(RelaticleServer::class))->getProperty('tools')->getDefaultValue();
+
+    expect($grouped)->toHaveCount(count(array_unique($grouped)))
+        ->and($grouped)->toEqualCanonicalizing($registered);
+});
+
+it('has a docs description for every MCP tool in every locale', function (): void {
+    $keys = collect(McpToolCatalog::GROUPS)
+        ->flatten()
+        ->map(fn (string $tool): string => 'docs-mcp-tools.tools.'.app($tool)->name())
+        ->merge(array_map(fn (string $group): string => "docs-mcp-tools.groups.{$group}", array_keys(McpToolCatalog::GROUPS)));
+
+    $missing = collect(config('app.available_locales'))
+        ->crossJoin($keys)
+        ->filter(fn (array $pair): bool => trans($pair[1], [], $pair[0]) === $pair[1])
+        ->map(fn (array $pair): string => implode(' ', $pair))
+        ->values()
+        ->all();
+
+    expect($missing)->toBe([]);
+});
+
+it('states the API limits the API enforces', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $token = $user->createToken('test', ['*'])->plainTextToken;
+    $limit = $this->withToken($token)->getJson('/api/v1/companies')->assertOk()->headers->get('X-RateLimit-Limit');
+
+    $facts = new DocFacts;
+    CoreFacts::register($facts);
+
+    expect($user->personalWorkspace()->plan)->toBe(Plan::Free)
+        ->and($facts->expand('{{ fact:api.limits }}'))->toContain('| '.__('Reads per token')." | {$limit} |");
+});
+
+it('names every import record type', function (): void {
+    $expanded = app(DocFacts::class)->expand('{{ fact:import.record_types }}');
+
+    foreach (ImportEntityType::cases() as $type) {
+        expect($expanded)->toContain($type->label());
+    }
 });
