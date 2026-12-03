@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Docs\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
+use Relaticle\Cloud\Docs\Support\DocResponder;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
+use Relaticle\Cloud\Docs\Support\LlmsTxt;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocCategory;
+use Relaticle\Documentation\Support\DocMarkdown;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
@@ -26,47 +31,64 @@ final readonly class HelpController
         private BuildSearchIndex $buildSearchIndex,
         private DocsNavigation $navigation,
         private HeadingAnchors $headingAnchors,
+        private DocResponder $responder,
+        private DocMarkdown $markdown,
+        private LlmsTxt $llmsTxt,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View|Response
     {
-        return view('cloud::help.hub', [
-            'nav' => ($this->navigation)(),
-        ]);
+        return $this->responder->respond(
+            $request,
+            fn (): View => view('cloud::help.hub', [
+                'nav' => ($this->navigation)(),
+            ]),
+            $this->llmsTxt->help(...),
+        );
     }
 
-    public function category(string $category): View
+    public function category(Request $request, string $category): View|Response
     {
         $categoryPath = self::AREA."/{$category}";
         $docCategory = $this->repository->findCategory($categoryPath);
 
         abort_unless($docCategory instanceof DocCategory, 404);
 
-        return view('cloud::help.category', [
-            'category' => $docCategory,
-            'categoryBody' => trim($docCategory->body) !== '' ? ($this->renderMarkdown)($docCategory->body) : null,
-            'pages' => $this->repository->pagesIn($categoryPath)->values(),
-            'nav' => ($this->navigation)(),
-            'currentPath' => $docCategory->path,
-        ]);
+        $pages = $this->repository->pagesIn($categoryPath)->values();
+
+        return $this->responder->respond(
+            $request,
+            fn (): View => view('cloud::help.category', [
+                'category' => $docCategory,
+                'categoryBody' => trim($docCategory->body) !== '' ? ($this->renderMarkdown)($docCategory->body) : null,
+                'pages' => $pages,
+                'nav' => ($this->navigation)(),
+                'currentPath' => $docCategory->path,
+            ]),
+            fn (): string => $this->markdown->category($docCategory, $pages),
+        );
     }
 
-    public function show(string $category, string $slug): View
+    public function show(Request $request, string $category, string $slug): View|Response
     {
         $path = self::AREA."/{$category}/{$slug}";
         $page = $this->repository->find($path);
 
         abort_unless($page instanceof DocPage, 404);
 
-        return view('cloud::help.article', [
-            'page' => $page,
-            'category' => $this->repository->findCategory(self::AREA."/{$category}"),
-            'body' => ($this->renderMarkdown)($page->body),
-            'headings' => $this->headingAnchors->headings($page->body),
-            'related' => $this->resolveRelated($page),
-            'nav' => ($this->navigation)(),
-            'currentPath' => $page->path,
-        ]);
+        return $this->responder->respond(
+            $request,
+            fn (): View => view('cloud::help.article', [
+                'page' => $page,
+                'category' => $this->repository->findCategory(self::AREA."/{$category}"),
+                'body' => ($this->renderMarkdown)($page->body),
+                'headings' => $this->headingAnchors->headings($page->body),
+                'related' => $this->resolveRelated($page),
+                'nav' => ($this->navigation)(),
+                'currentPath' => $page->path,
+            ]),
+            fn (): string => $this->markdown->page($page),
+        );
     }
 
     public function searchIndex(): JsonResponse

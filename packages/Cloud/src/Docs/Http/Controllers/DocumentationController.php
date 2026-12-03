@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Docs\Http\Controllers;
 
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Relaticle\Cloud\Docs\Support\DocResponder;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
+use Relaticle\Cloud\Docs\Support\LlmsTxt;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
+use Relaticle\Documentation\Support\DocMarkdown;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\HeadingAnchors;
@@ -28,21 +33,37 @@ final readonly class DocumentationController
         private RenderDocMarkdown $renderMarkdown,
         private DocsNavigation $navigation,
         private HeadingAnchors $headingAnchors,
+        private DocResponder $responder,
+        private DocMarkdown $markdown,
+        private LlmsTxt $llmsTxt,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View|Response
     {
-        return view('cloud::docs.hub', [
-            'nav' => ($this->navigation)(),
-        ]);
+        return $this->responder->respond(
+            $request,
+            fn (): View => view('cloud::docs.hub', [
+                'nav' => ($this->navigation)(),
+            ]),
+            $this->llmsTxt->developers(...),
+        );
     }
 
-    public function show(string $type): View
+    public function show(Request $request, string $type): View|Response
     {
         $page = $this->repository->find(self::CATEGORY."/{$type}");
 
         abort_unless($page instanceof DocPage, 404);
 
+        return $this->responder->respond(
+            $request,
+            fn (): View => $this->article($page),
+            fn (): string => $this->markdown->page($page),
+        );
+    }
+
+    private function article(DocPage $page): View
+    {
         $pages = $this->repository->pagesIn(self::CATEGORY)->values();
 
         $currentIndex = $pages->search(
