@@ -11,8 +11,6 @@ beforeEach(function (): void {
     Http::fake([
         'api.github.com/*' => Http::response(['stargazers_count' => 42], 200),
     ]);
-
-    config()->set('markdown.code_highlighting.enabled', false);
 });
 
 it('displays the developers index', function (): void {
@@ -53,6 +51,15 @@ it('shows edit on GitHub link on documentation pages', function (): void {
     $this->get('/developers/self-hosting')
         ->assertOk()
         ->assertSee('Edit this page on GitHub');
+});
+
+it('highlights code blocks in PHP without a node process', function (): void {
+    $html = $this->get('/developers/rest-api')->assertOk()->getContent();
+
+    preg_match('/<pre[^>]* class="phiki language-.*?<\/pre>/s', $html, $block);
+
+    expect($block[0] ?? '')->toContain('<span class="token" style="color:')
+        ->and($html)->not->toContain('class="shiki');
 });
 
 it('returns 404 for non-existent documentation page', function (): void {

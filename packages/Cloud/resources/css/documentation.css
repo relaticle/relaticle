@@ -188,16 +188,12 @@ html {
     @apply rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[0.85em] text-gray-800 dark:bg-white/10 dark:text-gray-200;
 }
 
-/*
- * Shiki writes its own (github-dark) background inline on `pre.shiki`, so the
- * surface stays dark in both themes and only the chrome around it is themed.
- */
 .prose-docs .code-block-wrapper {
     @apply relative my-5 overflow-hidden rounded-xl border border-gray-200 dark:border-white/10;
 }
 
 .prose-docs pre {
-    @apply overflow-x-auto bg-gray-950 px-5 py-4 font-mono text-[13px]/[1.7] text-gray-100;
+    @apply overflow-x-auto bg-gray-50 px-5 py-4 font-mono text-[13px]/[1.7] text-gray-800 dark:bg-gray-950 dark:text-gray-100;
     scrollbar-width: thin;
 }
 
@@ -217,7 +213,7 @@ html {
 }
 
 .prose-docs .code-copy {
-    @apply absolute top-2.5 right-2.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/10 text-gray-300 opacity-0 transition-all hover:bg-white/20 hover:text-white;
+    @apply absolute top-2.5 right-2.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 opacity-0 transition-all hover:bg-gray-100 hover:text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white;
 }
 
 .prose-docs .code-block-wrapper:hover .code-copy,
@@ -232,7 +228,7 @@ html {
 }
 
 .prose-docs .code-copy.copied {
-    @apply text-emerald-400;
+    @apply text-emerald-600 dark:text-emerald-400;
 }
 
 /*
@@ -244,10 +240,18 @@ html {
     scroll-margin-top: 7rem;
 }
 
-/*
- * Shiki writes github-dark's own background inline; overriding it keeps
- * highlighted and unhighlighted blocks on one surface.
- */
-.prose-docs pre.shiki {
-    background-color: var(--color-gray-950) !important;
+/* Phiki writes the theme background inline; the docs surface wins in both themes. */
+.prose-docs pre.phiki {
+    @apply bg-gray-50! dark:bg-gray-950!;
+}
+
+/* Phiki inlines the light theme and carries the dark one in --phiki-dark-* variables. */
+.prose-docs pre.phiki,
+.prose-docs pre.phiki span {
+    @variant dark {
+        color: var(--phiki-dark-color) !important;
+        font-style: var(--phiki-dark-font-style) !important;
+        font-weight: var(--phiki-dark-font-weight) !important;
+        text-decoration: var(--phiki-dark-text-decoration) !important;
+    }
 }

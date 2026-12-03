@@ -50,8 +50,6 @@ it('points every on-this-page link at a heading id that exists in the rendered a
 });
 
 it('resolves section links from each localized landing page and guide contents', function (): void {
-    config()->set('markdown.code_highlighting.enabled', false);
-
     foreach (config('app.available_locales') as $locale) {
         $fragments = [];
 

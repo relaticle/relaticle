@@ -43,7 +43,6 @@
         "laravel-echo": "^2.6.3",
         "marked": "^18.4.0",
         "motion": "^14.14.0",
-        "pusher-js": "^8.6.0",
-        "shiki": "^4.6.0"
+        "pusher-js": "^8.6.0"
     }
 }

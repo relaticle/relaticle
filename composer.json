@@ -42,6 +42,7 @@
         "livewire/livewire": "^4.0",
         "mallardduck/blade-lucide-icons": "^2.0",
         "manukminasyan/blade-mdi": "^1.0",
+        "phiki/phiki": "^2.2",
         "propaganistas/laravel-disposable-email": "^3.0",
         "ralphjsmit/laravel-filament-seo": "^2.2",
         "ralphjsmit/laravel-seo": "^1.8",

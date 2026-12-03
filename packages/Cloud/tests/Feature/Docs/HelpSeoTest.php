@@ -130,10 +130,6 @@ it('rebuilds the cached search index when the documentation public url changes',
 });
 
 it('titles every content page base-title-dash-brand, exactly once', function (): void {
-    // Shiki would spawn a node process per fenced block across all 36 pages;
-    // nothing here reads highlighted output.
-    config()->set('markdown.code_highlighting.enabled', false);
-
     $brand = config('app.name');
     $offenders = [];
 
