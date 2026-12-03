@@ -117,6 +117,34 @@ it('drops a card link that is not safe', function (): void {
         ->and((new DirectivesToMarkdown)(":::card{title=\"Bad\" href=\"javascript:alert(1)\"}\nBody.\n:::"))->toBe('- Bad: Body.');
 });
 
+it('escapes titles and drops an unsafe card link', function (): void {
+    $html = directiveHtml(<<<'MD'
+        :::card{title="<script>x</script>" href="javascript:alert(1)"}
+        Body.
+        :::
+
+        ::::tabs
+        :::tab{title="<b>Tab</b>"}
+        Tab body.
+        :::
+        ::::
+
+        :::code-group
+        ```bash title="<b>Code</b>"
+        ls
+        ```
+        :::
+        MD);
+
+    expect($html)->toContain("<div class=\"doc-card\">\n<span class=\"doc-card-title\">&lt;script&gt;x&lt;/script&gt;</span>")
+        ->toContain('<h4 class="doc-tab-title">&lt;b&gt;Tab&lt;/b&gt;</h4>')
+        ->toContain('<h4 class="doc-tab-title">&lt;b&gt;Code&lt;/b&gt;</h4>')
+        ->not->toContain('<script>')
+        ->not->toContain('<b>')
+        ->not->toContain('href=')
+        ->not->toContain('<a class="doc-card"');
+});
+
 it('renders markdown inside a directive', function (): void {
     $html = directiveHtml(":::note\nRead the [guide](/help/start) and run `php artisan about`.\n:::");
 
@@ -141,6 +169,9 @@ it('turns github alerts into callouts', function (): void {
         ->toContain("<p class=\"doc-callout-label\">Tip</p>\n<p>Lower case.</p>")
         ->toContain("<p class=\"doc-callout-label\">Warning</p>\n<ul>")
         ->toContain("<blockquote>\n<p>[!CAUTION]")
+        ->and((new DirectivesToMarkdown)("> [!NOTE]\nBody."))->toBe('> **Note:** Body.')
+        ->and((new DirectivesToMarkdown)("> [!NOTE]\n > Body."))->toBe('> **Note:** Body.')
+        ->and($html)
         ->not->toContain('[!NOTE]')
         ->and(substr_count($html, '<blockquote>'))->toBe(1)
         ->and((new DirectivesToMarkdown)($markdown))
@@ -157,6 +188,15 @@ it('leaves directive and fact syntax inside fenced code literal', function (): v
         ->and(substr_count(strip_tags($html), '{{ fact:api.limits }}'))->toBe(2)
         ->and((new DirectivesToMarkdown)($markdown))->toEndWith("\n\n{$fence}")
         ->and((new DirectivesToMarkdown)("Intro.\n\n{$fence}"))->toBe("Intro.\n\n{$fence}");
+});
+
+it('closes a three-colon directive only at its real closer when a fence holds a colon line', function (): void {
+    $markdown = ":::note\n```text\n:::\n```\nAfter.\n:::\n```text\n:::\n```";
+    $html = directiveHtml($markdown);
+
+    expect($html)->toMatch('/<pre class="phiki[^>]*>.*:::.*<\/pre>\s*<p>After\.<\/p>\s*<\/div>\s*<pre/s')
+        ->and(substr_count($html, 'doc-callout-note'))->toBe(1)
+        ->and((new DirectivesToMarkdown)($markdown))->toBe("> **Note:**\n>\n> ```text\n> :::\n> ```\n> After.\n\n```text\n:::\n```");
 });
 
 it('closes an unclosed directive at the end of the document', function (): void {
@@ -204,5 +244,7 @@ it('writes every directive in its plain markdown form', function (): void {
         - Offline: No link here.
 
         Aside body.
-        MD);
+        MD)
+        ->and((new DirectivesToMarkdown)(":::note\nA\n:::\n:::tip\nB\n:::"))->toBe("> **Note:** A\n\n> **Tip:** B")
+        ->and((new DirectivesToMarkdown)(":::steps\n1. a\n:::\nNext"))->toBe("1. a\n\nNext");
 });

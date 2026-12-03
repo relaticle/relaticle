@@ -15,6 +15,9 @@ use League\CommonMark\Parser\MarkdownParser;
 
 final readonly class DirectivesToMarkdown
 {
+    // Ends a removed opener or closer line, so the final pass can keep one blank line there.
+    private const string BREAK = "\0";
+
     private MarkdownParser $parser;
 
     public function __construct()
@@ -45,7 +48,34 @@ final readonly class DirectivesToMarkdown
             $this->rewrite($directive, $lines);
         }
 
-        return implode("\n", array_merge(...$lines));
+        return $this->separate(array_merge(...$lines));
+    }
+
+    /** @param  list<string>  $lines */
+    private function separate(array $lines): string
+    {
+        $kept = [];
+
+        foreach ($lines as $index => $line) {
+            if (! str_ends_with($line, self::BREAK)) {
+                $kept[] = $line;
+
+                continue;
+            }
+
+            $next = array_find(array_slice($lines, $index + 1), fn (string $later): bool => ! str_ends_with($later, self::BREAK));
+
+            if ($kept !== [] && ! $this->isBlank(end($kept)) && $next !== null && ! $this->isBlank($next)) {
+                $kept[] = rtrim(substr($line, 0, -1));
+            }
+        }
+
+        return implode("\n", $kept);
+    }
+
+    private function isBlank(string $line): bool
+    {
+        return preg_match('/\A[ \t>]*\z/', $line) === 1;
     }
 
     /** @param  list<list<string>>  $lines */
@@ -65,7 +95,7 @@ final readonly class DirectivesToMarkdown
             'card' => $this->card($node, $outer, $lines),
             default => [],
         };
-        $lines[$start] = $opener;
+        $lines[$start] = $opener === [] ? [$outer.self::BREAK] : $opener;
 
         if ($node->name === 'code-group') {
             $this->codeGroup($node, $outer, $lines);
@@ -91,16 +121,27 @@ final readonly class DirectivesToMarkdown
 
         $label = '**'.$node->label().':**';
         $first = $node->firstChild();
+        $opener = $node->alert ? [] : [$outer.self::BREAK];
 
         if (! $first instanceof Paragraph) {
-            $lines[$start] = [$quote.$label, rtrim($quote)];
+            $lines[$start] = [...$opener, $quote.$label, rtrim($quote)];
 
             return;
         }
 
         $index = (int) $first->getStartLine() - 1;
-        $lines[$index][0] = $quote.$label.' '.ltrim(substr($lines[$index][0], strlen(rtrim($quote))));
-        $lines[$start] = [];
+        $lines[$index][0] = $quote.$label.' '.$this->withoutQuote($lines[$index][0], $quote);
+        $lines[$start] = $opener;
+    }
+
+    // An alert's body line may be a lazy continuation that carries no quote marker.
+    private function withoutQuote(string $line, string $quote): string
+    {
+        $marker = rtrim($quote);
+        $indent = substr($marker, 0, strspn($marker, " \t"));
+        $pattern = '/\A'.preg_quote($indent, '/').' {0,3}'.preg_quote(substr($marker, strlen($indent)), '/').'/';
+
+        return ltrim((string) preg_replace($pattern, '', $line, 1));
     }
 
     private function quoted(string $line, string $outer): string
@@ -161,7 +202,8 @@ final readonly class DirectivesToMarkdown
     private function removeCloser(Directive $node, array &$lines): void
     {
         if ($node->closed && ! $node->alert) {
-            $lines[(int) $node->getEndLine() - 1] = [];
+            $end = (int) $node->getEndLine() - 1;
+            $lines[$end] = [strstr($lines[$end][0], ':', true).self::BREAK];
         }
     }
 }

@@ -32,6 +32,10 @@ final class DirectiveRenderer implements ConfigurationAwareInterface, NodeRender
     {
         throw_unless($node instanceof Directive, InvalidArgumentException::class, 'Incompatible node type: '.$node::class);
 
+        if ($node->name === 'code-group') {
+            return $this->element('div', ['class' => 'doc-code-group'], $this->codeGroup($node, $childRenderer));
+        }
+
         $children = $childRenderer->renderNodes($node->children());
 
         return match (true) {
@@ -42,7 +46,6 @@ final class DirectiveRenderer implements ConfigurationAwareInterface, NodeRender
             $node->name === 'steps' => $this->element('div', ['class' => 'doc-steps'], [$children]),
             $node->name === 'tabs' => $this->element('div', ['class' => 'doc-tabs'], [$children]),
             $node->name === 'tab' => $this->tab($node->attribute('title'), $children),
-            $node->name === 'code-group' => $this->element('div', ['class' => 'doc-code-group'], $this->codeGroup($node, $childRenderer)),
             $node->name === 'card' => $this->card($node, $children),
             default => $children,
         };
@@ -71,9 +74,11 @@ final class DirectiveRenderer implements ConfigurationAwareInterface, NodeRender
     private function codeGroup(Directive $node, ChildNodeRendererInterface $childRenderer): array
     {
         return array_values(array_map(
-            fn (Node $child): string|HtmlElement => $child instanceof FencedCode
-                ? $this->tab(Directive::codeTitle($child), $childRenderer->renderNodes([$child]))
-                : $childRenderer->renderNodes([$child]),
+            function (Node $child) use ($childRenderer): string|HtmlElement {
+                $html = $childRenderer->renderNodes([$child]);
+
+                return $child instanceof FencedCode ? $this->tab(Directive::codeTitle($child), $html) : $html;
+            },
             [...$node->children()],
         ));
     }
