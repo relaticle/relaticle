@@ -13,7 +13,7 @@ return [
         'billed_yearly' => 'Jährliche Abrechnung',
         'credits' => 'KI-Credits pro Monat',
         'mailboxes' => 'Verbundene Postfächer',
-        'throughput' => 'Durchsatz für REST-API und MCP',
+        'throughput' => 'Durchsatz von REST-API und MCP-Server',
         'messages' => 'Nachrichten pro Minute',
         'a_month' => ':price pro Monat',
         'a_year' => ':price pro Jahr (:per_month pro Monat)',

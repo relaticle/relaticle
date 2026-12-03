@@ -119,6 +119,6 @@ final readonly class CloudFacts
 
     private static function price(int $amount): string
     {
-        return (string) Number::currency($amount, 'USD', precision: 0);
+        return '$'.Number::format($amount);
     }
 }

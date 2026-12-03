@@ -13,7 +13,7 @@ return [
         'billed_yearly' => 'Facturación anual',
         'credits' => 'Créditos de IA por mes',
         'mailboxes' => 'Buzones conectados',
-        'throughput' => 'Capacidad de la REST API y el MCP server',
+        'throughput' => 'Rendimiento de la API REST y del MCP server',
         'messages' => 'Mensajes por minuto',
         'a_month' => ':price al mes',
         'a_year' => ':price al año (:per_month al mes)',
@@ -21,7 +21,7 @@ return [
         'yearly_only' => 'Solo anual',
         'unlimited' => 'Ilimitado',
         'standard_throughput' => 'Estándar',
-        'multiplied_throughput' => ':multiplierx la estándar',
+        'multiplied_throughput' => ':multiplierx el estándar',
         'trial' => 'Prueba de :plan',
     ],
 ];

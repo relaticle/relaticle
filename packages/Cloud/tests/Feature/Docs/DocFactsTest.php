@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\Plan;
+use App\Features\Billing;
 use App\Features\EmailIntegration;
 use App\Support\Locales;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
 use Relaticle\Documentation\Facts\CoreFacts;
@@ -16,12 +18,46 @@ use Symfony\Component\Yaml\Yaml;
 
 mutates(CloudFacts::class);
 
-beforeEach(function (): void {
-    $this->contentFiles = collect(File::allFiles(config('documentation.content_path')))
+/** @return list<SplFileInfo> */
+function cloudDocFactsContentFiles(string $root): array
+{
+    return collect(File::allFiles($root))
         ->filter(fn (SplFileInfo $file): bool => $file->getExtension() === 'md')
         ->values()
         ->all();
-});
+}
+
+/** @return list<string> */
+function cloudDocFactsPagesOutsideBilling(string $root): array
+{
+    $core = new DocFacts;
+    CoreFacts::register($core);
+
+    $gatesOnBilling = function (string $path): bool {
+        if (! File::exists($path)) {
+            return false;
+        }
+
+        $yaml = explode("\n---\n", substr(File::get($path), 4), 2)[0];
+
+        return (Yaml::parse($yaml)['feature'] ?? null) === class_basename(Billing::class);
+    };
+
+    return collect(cloudDocFactsContentFiles($root))
+        ->filter(fn (SplFileInfo $file): bool => $core->unknownIn($file->getContents()) !== [])
+        ->reject(fn (SplFileInfo $file): bool => $gatesOnBilling($file->getPathname())
+            || $gatesOnBilling($file->getPath().'/_index.md'))
+        ->map(fn (SplFileInfo $file): string => $file->getRelativePathname())
+        ->values()
+        ->all();
+}
+
+function writeCloudFactsFixture(string $root, string $feature): void
+{
+    File::ensureDirectoryExists("{$root}/help/open");
+    File::put("{$root}/help/open/_index.md", "---\ntitle: Open\ndescription: An open category.\norder: 1\n---\n\nCategory.\n");
+    File::put("{$root}/help/open/page.md", "---\ntitle: Page\ndescription: A page.\norder: 1\nfeature: {$feature}\n---\n\n{{ fact:plans.table }}\n");
+}
 
 it('replaces the core API limits with a per-plan table', function (): void {
     $limits = app(DocFacts::class)->expand('{{ fact:api.limits }}');
@@ -55,7 +91,8 @@ it('renders each sold plan with the prices and allowances the plan owns', functi
         ->toContain('| '.__('cloud::docs.facts.trial', ['plan' => $pro->marketingLabel()]).' | '.Number::format(Plan::trialCredits()).' | '.$pro->rateLimit().' |')
         ->toContain('| '.Plan::Scale->marketingLabel().' | '.Number::format(Plan::Scale->credits()).' | '.Plan::Scale->rateLimit().' |')
         ->and(Locales::within('de', fn (): string => $facts->expand('{{ fact:plans.table }}')))
-        ->toContain(Number::currency($pro->monthlyPrice(), 'USD', 'de', 0));
+        ->toContain('$'.Number::format(Plan::Enterprise->defaultYearlyPrice(), locale: 'de'))
+        ->toContain(__('cloud::docs.facts.a_month', ['price' => '$'.$pro->monthlyPrice()], 'de'));
 });
 
 it('leaves the mailbox column out when email integration is off', function (): void {
@@ -68,7 +105,7 @@ it('leaves the mailbox column out when email integration is off', function (): v
 });
 
 it('resolves every fact token in every content file', function (): void {
-    $files = $this->contentFiles;
+    $files = cloudDocFactsContentFiles(config('documentation.content_path'));
     $facts = app(DocFacts::class);
 
     $unknown = collect($files)
@@ -79,28 +116,23 @@ it('resolves every fact token in every content file', function (): void {
         ->and($unknown->all())->toBe([]);
 });
 
-it('gates every page that uses a fact core does not own', function (): void {
-    $files = $this->contentFiles;
-    $core = new DocFacts;
-    CoreFacts::register($core);
+it('gates every page that uses a fact core does not own on billing', function (): void {
+    expect(cloudDocFactsContentFiles(config('documentation.content_path')))->not->toBeEmpty()
+        ->and(cloudDocFactsPagesOutsideBilling(config('documentation.content_path')))->toBe([]);
+});
 
-    $declaresFeature = function (string $path): bool {
-        if (! File::exists($path)) {
-            return false;
-        }
+it('flags a page with a cloud fact gated on a flag other than billing', function (): void {
+    $root = storage_path('framework/testing/cloud-doc-facts-'.Str::random(8));
 
-        $yaml = explode("\n---\n", substr(File::get($path), 4), 2)[0];
+    try {
+        writeCloudFactsFixture($root, class_basename(EmailIntegration::class));
+        $outsideBilling = cloudDocFactsPagesOutsideBilling($root);
 
-        return isset(Yaml::parse($yaml)['feature']);
-    };
+        writeCloudFactsFixture($root, class_basename(Billing::class));
 
-    $ungated = collect($files)
-        ->filter(fn (SplFileInfo $file): bool => $core->unknownIn($file->getContents()) !== [])
-        ->reject(fn (SplFileInfo $file): bool => $declaresFeature($file->getPathname())
-            || $declaresFeature($file->getPath().'/_index.md'))
-        ->map(fn (SplFileInfo $file): string => $file->getRelativePathname())
-        ->values();
-
-    expect($files)->not->toBeEmpty()
-        ->and($ungated->all())->toBe([]);
+        expect($outsideBilling)->toBe(['help/open/page.md'])
+            ->and(cloudDocFactsPagesOutsideBilling($root))->toBe([]);
+    } finally {
+        File::deleteDirectory($root);
+    }
 });

@@ -11,7 +11,7 @@ return [
         'token_writes' => 'Écritures par minute et par jeton',
         'billed_monthly' => 'Facturation mensuelle',
         'billed_yearly' => 'Facturation annuelle',
-        'credits' => 'Crédits IA par mois',
+        'credits' => 'Crédits d\'IA par mois',
         'mailboxes' => 'Boîtes mail connectées',
         'throughput' => 'Débit de l\'API REST et du MCP server',
         'messages' => 'Messages par minute',
