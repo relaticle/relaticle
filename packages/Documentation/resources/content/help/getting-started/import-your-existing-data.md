@@ -1,13 +1,13 @@
 ---
 title: Import your existing data
-description: Get Relaticle CSV import steps for mapping columns and reviewing records, with file limits of 10,000 rows and 10 MB.
+description: Get Relaticle CSV import steps for uploading a file, mapping its columns and reviewing every record before anything changes.
 order: 4
 updated: "2026-08-12"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
 ---
 
-Import brings in existing companies, people, or opportunities from a
-spreadsheet instead of typing them in one at a time. Upload a CSV, map its
+Import brings in existing records from a spreadsheet instead of typing them
+in one at a time. You can import {{ fact:import.record_types }}. Upload a CSV, map its
 columns to Relaticle fields, review the values, then commit. Relaticle shows
 you exactly how many records will be created or updated before anything
 changes.
@@ -16,7 +16,7 @@ changes.
 2. Click **Import / Export**, then click **Import companies** (the label
    matches whichever list you're on).
 3. Click **Choose a .CSV file**, or drop it onto the upload area, up to
-   10,000 rows and 10MB.
+   {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }}.
 4. Click **Continue**.
 
 ## Map your columns

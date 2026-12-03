@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
+use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 use Relaticle\Documentation\Facts\DocFacts;
 
 final readonly class CloudFacts
@@ -22,6 +23,8 @@ final readonly class CloudFacts
         $facts->define('trial.days', fn (): string => (string) Number::format(Workspace::PRO_TRIAL_DAYS));
         $facts->define('trial.extension_days', fn (): string => (string) Number::format(Workspace::TRIAL_EXTENSION_DAYS));
         $facts->define('trial.credits', fn (): string => (string) Number::format(Plan::trialCredits()));
+        $facts->define('trial.mailboxes', fn (): string => (string) Number::format(Plan::trialConnectedMailboxes()));
+        $facts->define('trial.keep_days', fn (): string => (string) Number::format(InactiveTrialWorkspacesQuery::KEEP_DAYS));
     }
 
     private static function apiLimits(): string

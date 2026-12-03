@@ -131,7 +131,11 @@ Der Wert wird ohne Beachtung der Groß- und Kleinschreibung abgeglichen, auch in
 
 ## Ratenlimits der API
 
-Jeder Arbeitsbereich kann 600 Anfragen pro Minute senden. Jedes Token kann 300 Lesezugriffe und 60 Schreibzugriffe pro Minute ausführen. Die API zählt eine Filterabfrage als Lesezugriff. Jede authentifizierte API-Antwort enthält `X-RateLimit-Limit` und `X-RateLimit-Remaining`. Bei Überschreitung eines Limits liefert die API `429` mit einem `Retry-After`-Header, der die Wartezeit in Sekunden angibt.
+Die API begrenzt, wie viele Anfragen ein Arbeitsbereich und jedes Token pro Minute stellen können:
+
+{{ fact:api.limits }}
+
+Die API zählt eine Filterabfrage als Lesezugriff. Jede authentifizierte API-Antwort enthält `X-RateLimit-Limit` und `X-RateLimit-Remaining`. Bei Überschreitung eines Limits liefert die API `429` mit einem `Retry-After`-Header, der die Wartezeit in Sekunden angibt.
 
 ## Fehler
 

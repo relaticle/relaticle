@@ -204,6 +204,8 @@ Ein selbst gehostetes Modell betreiben Sie auf zwei Wegen. Sie können einen dav
 | `SELF_HOSTED_AI_MODELS` | (leer) | Kommagetrennte Modell-Tags, die bereitgestellt werden (z. B. `qwen3:14b,llama3.1:70b`). Jedes wird zu einem Eintrag in der Auswahl. |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `60` | Nachrichten, die ein Arbeitsbereich pro Minute an Rela senden darf. Setzen Sie `0` für kein Limit. |
 
+Eine selbst gehostete Installation misst keine KI-Credits, und Sie bezahlen Ihren Anbieter direkt. `CHAT_RATE_LIMIT_PER_MINUTE` ist das einzige Limit für Nachrichten an Rela.
+
 **Ein Modell wählen.** Der Assistent ruft CRM-Tools auf (suchen, erstellen, aktualisieren, löschen). Nur Modelle mit starker Unterstützung für Tool-Aufrufe arbeiten zuverlässig. Modelle der Klasse `qwen3` und `llama3.1:70b` sind gute Startpunkte. Kleine Modelle behaupten oft, eine Aktion sei gelungen, ohne das Tool wirklich aufzurufen. Prüfen Sie ein Modell, bevor Sie ihm vertrauen, mit `php artisan chat:models --probe=<id>`. Der Befehl listet die Registry auf und testet Tool-Aufrufe gegen den Endpunkt des Modells (nur selbst gehostete Modelle. Cloud-Modelle laufen über das SDK des Anbieters und werden abgelehnt).
 
 **Bekannte Einschränkungen bei selbst gehosteten Modellen:**

@@ -26,7 +26,7 @@ what the operator has configured. On Relaticle Cloud:
 | GPT-5 class models | Pro | 1.5x |
 
 Models marked with an amber **Pro** badge need a Pro workspace. During the
-14-day trial they unlock once the workspace holds a record of its own; until
+trial they unlock once the workspace holds a record of its own; until
 then the picker offers the models everyone can use. The multiplier scales what
 a message costs in credits. See
 [AI credits and rate limits](/help/ai-assistant/ai-credits-and-limits).

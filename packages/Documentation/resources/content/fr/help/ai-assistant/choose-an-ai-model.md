@@ -26,7 +26,7 @@ auto-hébergées, de ce que l'opérateur a configuré. Sur Relaticle Cloud :
 | Modèles de classe GPT-5 | Pro | 1,5x |
 
 Les modèles marqués d'un badge ambre **Pro** exigent un espace de travail Pro.
-Pendant l'essai de 14 jours, ils se débloquent dès que l'espace de travail
+Pendant l'essai, ils se débloquent dès que l'espace de travail
 contient un enregistrement qui lui est propre. D'ici là, le sélecteur propose
 les modèles accessibles à tous. Le multiplicateur fait varier le coût d'un
 message en crédits. Voir

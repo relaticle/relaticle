@@ -1,13 +1,14 @@
 ---
 title: Importe sus datos existentes
-description: Pasos para importar un CSV en Relaticle, asignar columnas y revisar registros, con límites de 10,000 filas y 10 MB por archivo.
+description: Pasos para importar un CSV en Relaticle, asignar sus columnas y revisar cada registro antes de que algo cambie.
 order: 4
 updated: "2026-08-12"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
 ---
 
-La importación trae a Relaticle empresas, personas u oportunidades que ya tiene
-en una hoja de cálculo, en lugar de escribirlas una por una. Cargue un CSV,
+La importación trae a Relaticle los registros que ya tiene en una hoja de
+cálculo, en lugar de escribirlos uno por uno. Puede importar
+{{ fact:import.record_types }}. Cargue un CSV,
 asigne sus columnas a los campos de Relaticle, revise los valores y confirme.
 Relaticle le muestra exactamente cuántos registros se crearán o actualizarán
 antes de que algo cambie.
@@ -17,7 +18,7 @@ antes de que algo cambie.
 2. Haga clic en **Importar / Exportar** y luego en **Importar empresas** (la
    etiqueta cambia según la lista en la que esté).
 3. Haga clic en **Elegir un archivo CSV**, o suelte el archivo en el área de carga.
-   El límite es de 10,000 filas y 10 MB.
+   El límite es de {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}.
 4. Haga clic en **Continuar**.
 
 ## Asigne sus columnas

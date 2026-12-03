@@ -42,7 +42,7 @@ de mensaje lo muestra, y puede descartarla si no quiere ese contexto.
   directamente de los datos de sus oportunidades.
 - **Su equipo**: quién está en el espacio de trabajo, para asignar trabajo.
 
-Puede adjuntar a un mensaje un archivo CSV, TXT o MD de hasta 10 MB. Rela
+Puede adjuntar a un mensaje un archivo CSV, TXT o MD de hasta {{ fact:chat.max_attachment_size }}. Rela
 propone los registros que contiene, hasta 25 a la vez. Para un CSV más grande de
 personas o empresas, enlaza el asistente de importación con sus columnas ya
 asignadas.

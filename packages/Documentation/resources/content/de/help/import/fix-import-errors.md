@@ -15,7 +15,7 @@ das Symptom heraus. Jede Lösung können Sie selbst umsetzen.
 
 | Problem | Lösung |
 |---------|----------|
-| Datei zu groß | In Dateien mit jeweils weniger als 10.000 Zeilen aufteilen |
+| Datei zu groß | In Dateien mit jeweils weniger als {{ fact:import.max_rows }} Zeilen aufteilen |
 | Ungültiges Format | In Excel erneut als „CSV UTF-8“ speichern |
 | Upload schlägt fehl | Verbindung prüfen, dann eine kleinere Datei versuchen |
 

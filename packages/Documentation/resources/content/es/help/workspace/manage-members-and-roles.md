@@ -24,23 +24,7 @@ API o el MCP server.
 
 ## Los cuatro roles
 
-| | Propietario | Administrador | Miembro | Lector |
-|---|---|---|---|---|
-| Ver registros | Sí | Sí | Sí | Sí |
-| Crear registros | Sí | Sí | Sí | No |
-| Actualizar registros | Sí | Sí | Sí | No |
-| Eliminar y restaurar registros | Sí | Sí | Sí | No |
-| Eliminar registros de forma permanente | Sí | Sí | No | No |
-| Importar datos | Sí | Sí | Sí | No |
-| Exportar datos | Sí | Sí | Sí | No |
-| Invitar, quitar y cambiar el rol de los miembros | Sí | Sí | No | No |
-| Promover a alguien a administrador | Sí | No | No | No |
-| Administrar atributos personalizados | Sí | Sí | No | No |
-| Administrar la configuración de correo del espacio de trabajo | Sí | Sí | No | No |
-| Enviar correo mediante un asistente de IA | Sí | Sí | Sí | No |
-| Administrar la facturación | Sí | No | No | No |
-| Renombrar o eliminar el espacio de trabajo | Sí | No | No | No |
-| Ver el registro de actividad | Sí | Sí | No | No |
+{{ fact:roles.matrix }}
 
 Los administradores administran miembros, atributos personalizados y la
 configuración de correo del espacio de trabajo, además de trabajar con registros.

@@ -39,6 +39,8 @@ it('renders an article with its rendered body', function (): void {
 });
 
 it('tells the reader a paused trial workspace is deleted after 60 days with no sign-in', function (): void {
+    withHostedBilling();
+
     $this->get('/help/workspace/billing-and-plans')
         ->assertOk()
         ->assertSeeText('We keep a paused trial workspace for 60 days after the last sign-in. If no one signs in or chooses a plan in that time, we delete it and its records. We email the owner twice first.');

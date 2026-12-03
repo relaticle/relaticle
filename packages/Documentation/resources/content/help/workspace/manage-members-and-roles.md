@@ -23,23 +23,7 @@ API or MCP.
 
 ## The four roles
 
-| | Owner | Admin | Member | Viewer |
-|---|---|---|---|---|
-| View records | Yes | Yes | Yes | Yes |
-| Create records | Yes | Yes | Yes | No |
-| Update records | Yes | Yes | Yes | No |
-| Delete and restore records | Yes | Yes | Yes | No |
-| Delete records permanently | Yes | Yes | No | No |
-| Import data | Yes | Yes | Yes | No |
-| Export data | Yes | Yes | Yes | No |
-| Invite, remove, and change member roles | Yes | Yes | No | No |
-| Promote someone to Admin | Yes | No | No | No |
-| Manage custom attributes | Yes | Yes | No | No |
-| Manage workspace email settings | Yes | Yes | No | No |
-| Send email through an AI assistant | Yes | Yes | Yes | No |
-| Manage billing | Yes | No | No | No |
-| Rename or delete the workspace | Yes | No | No | No |
-| View the activity log | Yes | Yes | No | No |
+{{ fact:roles.matrix }}
 
 Admins manage members, custom attributes, and workspace email settings alongside working with records. A
 few things stay with the **workspace owner** alone, whatever anyone's role:

@@ -204,6 +204,8 @@ Il existe deux façons d'exécuter un modèle auto-hébergé, et vous pouvez uti
 | `SELF_HOSTED_AI_MODELS` | (vide) | Tags de modèles à exposer, séparés par des virgules (par exemple `qwen3:14b,llama3.1:70b`). Chacun devient une entrée du sélecteur. |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `60` | Nombre de messages qu'un espace de travail peut envoyer à Rela par minute. Définissez `0` pour supprimer la limite. |
 
+Une installation auto-hébergée ne comptabilise aucun crédit d'IA, et vous payez directement votre fournisseur. `CHAT_RATE_LIMIT_PER_MINUTE` est la seule limite sur les messages à Rela.
+
 **Choisir un modèle.** L'assistant appelle des outils du CRM (recherche, création, mise à jour, suppression). Seuls les modèles qui gèrent très bien l'appel d'outils fonctionnent de façon fiable. `qwen3` et les modèles de la classe de `llama3.1:70b` sont de bons points de départ. Les petits modèles ont tendance à affirmer qu'une action a réussi sans avoir réellement appelé l'outil. Vérifiez un modèle avant de lui faire confiance avec `php artisan chat:models --probe=<id>`, qui liste le registre et teste l'appel d'outils sur son point d'accès. Cette vérification ne vaut que pour les modèles auto-hébergés : les modèles cloud passent par le SDK du fournisseur et sont refusés.
 
 **Limites connues avec les modèles auto-hébergés :**

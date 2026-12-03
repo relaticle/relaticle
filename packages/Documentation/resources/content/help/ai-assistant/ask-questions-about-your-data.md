@@ -42,7 +42,7 @@ shows it, and you can dismiss the chip if you don't want that context.
   from your opportunity data.
 - **Your team**: who's in the workspace, for assigning work.
 
-You can attach a CSV, TXT or MD file of up to 10 MB to a message. Rela
+You can attach a CSV, TXT or MD file of up to {{ fact:chat.max_attachment_size }} to a message. Rela
 proposes the records in it, up to 25 at a time. For a bigger CSV of people
 or companies, it links the import wizard with your columns already mapped.
 

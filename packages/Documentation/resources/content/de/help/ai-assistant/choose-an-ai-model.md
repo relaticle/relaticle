@@ -26,7 +26,7 @@ Installationen davon, was der Betreiber eingerichtet hat. In Relaticle Cloud:
 | GPT-5-Modelle | Pro | 1,5x |
 
 Modelle mit einem gelben Abzeichen **Pro** brauchen einen Pro-Arbeitsbereich.
-In der 14-tägigen Testphase werden sie freigeschaltet, sobald der
+In der Testphase werden sie freigeschaltet, sobald der
 Arbeitsbereich einen eigenen Eintrag enthält. Bis dahin bietet die Auswahl
 die Modelle, die allen offenstehen. Der Multiplikator skaliert, was eine
 Nachricht an Credits kostet. Siehe

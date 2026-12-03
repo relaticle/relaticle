@@ -131,7 +131,11 @@ The value matches case-insensitively, including inside multi-value fields. A dom
 
 ## API rate limits
 
-Each workspace can make 600 requests a minute. Each token can make 300 reads and 60 writes a minute. The API counts a filter query as a read. Every authenticated API response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. Over a limit, the API returns `429` with a `Retry-After` header giving the seconds to wait.
+The API limits how many requests a workspace and each token can make in a minute:
+
+{{ fact:api.limits }}
+
+The API counts a filter query as a read. Every authenticated API response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. Over a limit, the API returns `429` with a `Retry-After` header giving the seconds to wait.
 
 ## Errors
 

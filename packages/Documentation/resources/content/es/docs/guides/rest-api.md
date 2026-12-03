@@ -131,7 +131,11 @@ El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de 
 
 ## Límites de uso de la API
 
-Cada espacio de trabajo puede hacer 600 solicitudes por minuto. Cada token puede hacer 300 lecturas y 60 escrituras por minuto. La API cuenta una consulta con filtro como una lectura. Cada respuesta autenticada de la API incluye `X-RateLimit-Limit` y `X-RateLimit-Remaining`. Al superar un límite, la API devuelve `429` con un encabezado `Retry-After` que indica los segundos que debe esperar.
+La API limita cuántas solicitudes pueden hacer por minuto un espacio de trabajo y cada token:
+
+{{ fact:api.limits }}
+
+La API cuenta una consulta con filtro como una lectura. Cada respuesta autenticada de la API incluye `X-RateLimit-Limit` y `X-RateLimit-Remaining`. Al superar un límite, la API devuelve `429` con un encabezado `Retry-After` que indica los segundos que debe esperar.
 
 ## Errores
 

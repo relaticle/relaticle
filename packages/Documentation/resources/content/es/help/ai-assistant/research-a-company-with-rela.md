@@ -64,7 +64,7 @@ información, y cualquier cambio que sugiera sigue esperando su aprobación.
 
 ## Cuánto cuesta una búsqueda
 
-En Relaticle Cloud, cada búsqueda web usa 2 créditos además del costo normal del
+En Relaticle Cloud, cada búsqueda web usa {{ fact:chat.web_search_credits }} créditos además del costo normal del
 mensaje. Leer una página cuenta como cualquier otra herramienta. Consulte
 [Créditos de IA y límites de uso](/es/help/ai-assistant/ai-credits-and-limits).
 

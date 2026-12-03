@@ -156,84 +156,39 @@ Ajoutez ceci aux paramètres de VS Code (`.vscode/mcp.json`) :
 
 ## Outils disponibles
 
-Le serveur fournit 50 outils. Ils couvrent le contexte du compte, la découverte entre entités, l'analyse de l'espace de travail, un CRUD complet sur cinq entités du CRM, la gestion des relations, les téléversements de fichiers, la lecture des e-mails synchronisés, la gestion des brouillons d'e-mail, ainsi que l'envoi et la programmation d'e-mails. Une connexion sans accès à l'e-mail voit 39 outils.
+Le serveur fournit {{ fact:mcp.tool_count }} outils. Ils couvrent le contexte du compte, la découverte entre entités, l'analyse de l'espace de travail, un CRUD complet sur cinq entités du CRM, la gestion des relations, les téléversements de fichiers, la lecture des e-mails synchronisés, la gestion des brouillons d'e-mail, ainsi que l'envoi et la programmation d'e-mails. Une connexion sans accès à l'e-mail voit {{ fact:mcp.tool_count_without_email }} outils.
 
 ### Découverte entre entités
 
-| Outil | Description |
-|------|-------------|
-| `search` | Recherche dans les entreprises, personnes, opportunités, tâches et notes. Renvoie des URL canoniques pour la citation. |
-| `fetch` | Récupère un enregistrement par son URL canonique. À associer à `search` pour l'intégration Company Knowledge de ChatGPT. |
+{{ fact:mcp.tools.discovery }}
 
 ### Compte
 
-| Outil | Description |
-|------|-------------|
-| `who-ami-tool` | Obtient l'utilisateur authentifié avec son fuseau horaire, son espace de travail actuel, les membres de l'espace de travail et les capacités du jeton |
+{{ fact:mcp.tools.account }}
 
 ### Intelligence de l'espace de travail
 
-| Outil | Description |
-|------|-------------|
-| `get-crm-schema-tool` | Obtient le schéma actif, les attributs personnalisés, les filtres et les relations pour un type d'entité |
-| `get-crm-summary-tool` | Obtient le nombre d'enregistrements, les totaux du pipeline par étape et l'état des échéances des tâches dans votre fuseau horaire |
-| `aggregate-opportunities-tool` | Regroupe les nombres et les montants d'opportunités par étape ou par entreprise, avec des bornes de date facultatives |
-| `list-activity-tool` | Liste les changements récents du CRM avec leurs auteurs, les liens vers les enregistrements et les différences au niveau des champs. Un compte supprimé s'affiche comme `Former member` |
-| `list-custom-fields-tool` | Liste les définitions d'attributs personnalisés (custom field) actifs et inactifs, y compris les options de choix |
+{{ fact:mcp.tools.workspace }}
 
 ### Entreprises
 
-| Outil | Description |
-|------|-------------|
-| `list-companies-tool` | Liste les entreprises avec filtre, tri et pagination facultatifs |
-| `get-company-tool` | Obtient une entreprise par ID avec tous ses détails et ses relations |
-| `create-company-tool` | Crée une nouvelle entreprise (exige `name`) |
-| `update-company-tool` | Modifie une entreprise par ID |
-| `delete-company-tool` | Supprime une entreprise par ID (suppression logique) |
+{{ fact:mcp.tools.companies }}
 
 ### Personnes
 
-| Outil | Description |
-|------|-------------|
-| `list-people-tool` | Liste les personnes avec filtre, tri et pagination facultatifs |
-| `get-people-tool` | Obtient une personne par ID avec tous ses détails et ses relations |
-| `create-people-tool` | Crée une nouvelle personne (exige `name`, `company_id` facultatif) |
-| `update-people-tool` | Modifie une personne par ID |
-| `delete-people-tool` | Supprime une personne par ID (suppression logique) |
+{{ fact:mcp.tools.people }}
 
 ### Opportunités
 
-| Outil | Description |
-|------|-------------|
-| `list-opportunities-tool` | Liste les opportunités avec filtre, tri et pagination facultatifs |
-| `get-opportunity-tool` | Obtient une opportunité par ID avec tous ses détails et ses relations |
-| `create-opportunity-tool` | Crée une nouvelle opportunité (exige `name`, `company_id` et `contact_id` facultatifs) |
-| `update-opportunity-tool` | Modifie une opportunité par ID |
-| `delete-opportunity-tool` | Supprime une opportunité par ID (suppression logique) |
+{{ fact:mcp.tools.opportunities }}
 
 ### Tâches
 
-| Outil | Description |
-|------|-------------|
-| `list-tasks-tool` | Liste les tâches avec filtre, tri et pagination facultatifs |
-| `get-task-tool` | Obtient une tâche par ID avec tous ses détails et ses relations |
-| `create-task-tool` | Crée une nouvelle tâche (exige `title`) |
-| `update-task-tool` | Modifie une tâche par ID |
-| `delete-task-tool` | Supprime une tâche par ID (suppression logique) |
-| `attach-task-to-entities-tool` | Lie une tâche à des entreprises, des personnes, des opportunités, ou l'assigne à des membres. Ajoute sans retirer les liens existants. |
-| `detach-task-from-entities-tool` | Délie une tâche d'entreprises, de personnes, d'opportunités, ou retire l'assignation de membres |
+{{ fact:mcp.tools.tasks }}
 
 ### Notes
 
-| Outil | Description |
-|------|-------------|
-| `list-notes-tool` | Liste les notes avec filtre, tri et pagination facultatifs |
-| `get-note-tool` | Obtient une note par ID avec tous ses détails et ses relations |
-| `create-note-tool` | Crée une nouvelle note (exige `title`) |
-| `update-note-tool` | Modifie une note par ID |
-| `delete-note-tool` | Supprime une note par ID (suppression logique) |
-| `attach-note-to-entities-tool` | Lie une note à des entreprises, des personnes ou des opportunités. Ajoute sans retirer les liens existants. |
-| `detach-note-from-entities-tool` | Délie une note d'entreprises, de personnes ou d'opportunités |
+{{ fact:mcp.tools.notes }}
 
 ### E-mail
 
@@ -243,26 +198,11 @@ Les deux outils de lecture exigent l'accès en lecture. L'outil de boîte mail a
 
 Un e-mail en file d'attente reste lié à la connexion qui l'y a mis. Il n'est pas envoyé si cette connexion est révoquée, supprimée ou expirée à l'heure de son envoi. Il en va de même si le rôle de son utilisateur n'autorise plus l'envoi via un assistant. Il attend alors dans la boîte d'envoi sous **Échoués** avec la raison.
 
-| Outil | Description |
-|------|-------------|
-| `list-emails-tool` | Liste les e-mails du plus récent au plus ancien, avec des filtres facultatifs de recherche, d'enregistrement lié, de direction, de fil, de statut et de date. L'e-mail d'un collègue apparaît une fois synchronisé ou envoyé, et les propres brouillons et la boîte d'envoi de l'utilisateur apparaissent aussi. L'objet et l'extrait n'apparaissent que là où le niveau de partage le permet. |
-| `get-email-tool` | Obtient un e-mail par ID, avec son statut et son heure d'envoi. Le corps et les noms des pièces jointes n'apparaissent qu'avec un accès complet, et un corps long est tronqué. |
-| `list-email-accounts-tool` | Liste les boîtes mail que l'utilisateur a connectées dans cet espace de travail, avec l'ID à utiliser pour rédiger un brouillon et si chacune peut envoyer. |
-| `create-email-draft-tool` | Enregistre un brouillon dans l'une des boîtes mail de l'utilisateur, en texte brut ou en markdown, avec la signature par défaut sauf si vous la désactivez. Rien n'est envoyé : l'utilisateur relit le brouillon dans Relaticle. |
-| `update-email-draft-tool` | Réécrit un brouillon enregistré avec les mêmes arguments que pour le créer. Les fichiers joints restent. |
-| `delete-email-draft-tool` | Supprime un brouillon enregistré et ses fichiers joints. |
-| `send-email-tool` | Envoie un e-mail depuis l'une des boîtes mail de l'utilisateur, maintenant ou à l'heure choisie. Chaque e-mail attend quelques minutes avant de partir, et son utilisateur peut l'annuler depuis les notifications ou la Boîte d'envoi. |
-| `send-email-draft-tool` | Envoie un brouillon enregistré tel quel, y compris les modifications de l'utilisateur, et le retire des Brouillons. Il est retenu comme n'importe quel autre envoi. |
-| `cancel-email-tool` | Annule un e-mail en file d'attente avant son départ. |
-| `reschedule-email-tool` | Change l'heure de départ d'un e-mail en file d'attente. L'utilisateur reçoit un nouvel avis depuis lequel il peut annuler. |
-| `retry-email-tool` | Remet un e-mail en échec en file d'attente, retenu comme un nouvel envoi. Il est alors lié à la connexion qui a réessayé. |
+{{ fact:mcp.tools.email }}
 
 ### Fichiers
 
-| Outil | Description |
-|------|-------------|
-| `upload-file` | Stocke un fichier dans l'espace de travail à partir d'un corps en base64 avec `filename`, ou d'un `upload_id`. Renvoie `suggested_markdown` pour intégrer le fichier dans un champ d'éditeur enrichi comme le corps d'une note, ainsi que `file_id` pour le fichier stocké. Types autorisés : pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, jusqu'à 10 Mo. 60 appels par heure et par espace de travail. |
-| `create-upload-url` | Obtient une URL signée valable cinq minutes vers laquelle faire un `PUT` du corps d'un fichier, puis transmettez l'`upload_id` renvoyé à `upload-file` dans l'heure. Un corps non stocké à ce moment-là est supprimé. 60 appels par heure et par espace de travail. |
+{{ fact:mcp.tools.files }}
 
 Les téléversements restent en attente pendant 24 heures. Le fichier est réclamé dès qu'un enregistrement dont le corps d'éditeur enrichi l'intègre est sauvegardé. Les fichiers non réclamés sont purgés.
 

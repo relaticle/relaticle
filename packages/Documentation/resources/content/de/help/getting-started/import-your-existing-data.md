@@ -1,13 +1,13 @@
 ---
 title: Bestehende Daten importieren
-description: "Schritte für den CSV-Import in Relaticle: Spalten zuordnen, Einträge prüfen, Dateilimits von 10.000 Zeilen und 10 MB."
+description: "Schritte für den CSV-Import in Relaticle: Datei hochladen, Spalten zuordnen und jeden Eintrag prüfen, bevor sich etwas ändert."
 order: 4
 updated: "2026-08-12"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
 ---
 
-Der Import übernimmt bestehende Unternehmen, Personen oder Verkaufschancen aus
-einer Tabelle, statt sie einzeln einzutippen. Laden Sie eine CSV-Datei hoch,
+Der Import übernimmt bestehende Einträge aus einer Tabelle, statt sie einzeln
+einzutippen. Importieren lassen sich {{ fact:import.record_types }}. Laden Sie eine CSV-Datei hoch,
 ordnen Sie ihre Spalten den Relaticle-Feldern zu, prüfen Sie die Werte und
 bestätigen Sie. Relaticle zeigt Ihnen genau, wie viele Einträge erstellt oder
 aktualisiert werden, bevor sich etwas ändert.
@@ -17,7 +17,7 @@ aktualisiert werden, bevor sich etwas ändert.
 2. Klicken Sie auf **Import / Export** und dann auf **Unternehmen importieren**
    (die Beschriftung passt zur Liste, in der Sie sich befinden).
 3. Klicken Sie auf **CSV-Datei auswählen** oder legen Sie die Datei auf dem
-   Upload-Bereich ab, mit bis zu 10.000 Zeilen und 10 MB.
+   Upload-Bereich ab, mit bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}.
 4. Klicken Sie auf **Weiter**.
 
 ## Spalten zuordnen

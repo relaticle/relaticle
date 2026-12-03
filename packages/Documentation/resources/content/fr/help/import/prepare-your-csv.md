@@ -18,8 +18,8 @@ clics.
 |-------------|-------|
 | Format | CSV (valeurs séparées par des virgules) |
 | Encodage | UTF-8 |
-| Nombre maximal de lignes | 10 000 par fichier |
-| Taille maximale | 10 Mo |
+| Nombre maximal de lignes | {{ fact:import.max_rows }} par fichier |
+| Taille maximale | {{ fact:import.max_file_size }} |
 | En-têtes | Obligatoires dans la première ligne |
 
 Dans Excel, utilisez **Enregistrer sous → CSV UTF-8 (délimité par des

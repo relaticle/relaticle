@@ -15,7 +15,7 @@ ci-dessous ; chaque solution est à votre portée.
 
 | Problème | Solution |
 |---------|----------|
-| Fichier trop volumineux | Découpez-le en fichiers de moins de 10 000 lignes chacun |
+| Fichier trop volumineux | Découpez-le en fichiers de moins de {{ fact:import.max_rows }} lignes chacun |
 | Format non valide | Réenregistrez-le en « CSV UTF-8 » depuis Excel |
 | Le téléversement échoue | Vérifiez votre connexion, puis essayez un fichier plus petit |
 

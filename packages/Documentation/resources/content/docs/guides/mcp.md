@@ -156,84 +156,39 @@ Add this to your VS Code settings (`.vscode/mcp.json`):
 
 ## Available Tools
 
-The server provides 50 tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees 39 tools.
+The server provides {{ fact:mcp.tool_count }} tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees {{ fact:mcp.tool_count_without_email }} tools.
 
 ### Cross-entity discovery
 
-| Tool | Description |
-|------|-------------|
-| `search` | Search across companies, people, opportunities, tasks, and notes. Returns canonical URLs for citation. |
-| `fetch` | Fetch a single record by canonical URL. Pair with `search` for ChatGPT Company Knowledge integration. |
+{{ fact:mcp.tools.discovery }}
 
 ### Account
 
-| Tool | Description |
-|------|-------------|
-| `who-ami-tool` | Get the authenticated user with their timezone, current workspace, workspace members, and token abilities |
+{{ fact:mcp.tools.account }}
 
 ### Workspace intelligence
 
-| Tool | Description |
-|------|-------------|
-| `get-crm-schema-tool` | Get the active schema, custom attributes, filters, and relationships for one entity type |
-| `get-crm-summary-tool` | Get record counts, pipeline totals by stage, and task due status in your timezone |
-| `aggregate-opportunities-tool` | Group opportunity counts and amounts by stage or company, with optional date bounds |
-| `list-activity-tool` | List recent CRM changes with actors, record links, and field-level differences. A deleted account shows as `Former member` |
-| `list-custom-fields-tool` | List active and inactive custom attribute (custom field) definitions, including choice options |
+{{ fact:mcp.tools.workspace }}
 
 ### Companies
 
-| Tool | Description |
-|------|-------------|
-| `list-companies-tool` | List companies with an optional filter, sort and pagination |
-| `get-company-tool` | Get a single company by ID with full details and relationships |
-| `create-company-tool` | Create a new company (requires `name`) |
-| `update-company-tool` | Update a company by ID |
-| `delete-company-tool` | Soft-delete a company by ID |
+{{ fact:mcp.tools.companies }}
 
 ### People
 
-| Tool | Description |
-|------|-------------|
-| `list-people-tool` | List people with an optional filter, sort and pagination |
-| `get-people-tool` | Get a single person by ID with full details and relationships |
-| `create-people-tool` | Create a new person (requires `name`, optional `company_id`) |
-| `update-people-tool` | Update a person by ID |
-| `delete-people-tool` | Soft-delete a person by ID |
+{{ fact:mcp.tools.people }}
 
 ### Opportunities
 
-| Tool | Description |
-|------|-------------|
-| `list-opportunities-tool` | List opportunities with an optional filter, sort and pagination |
-| `get-opportunity-tool` | Get a single opportunity by ID with full details and relationships |
-| `create-opportunity-tool` | Create a new opportunity (requires `name`, optional `company_id`, `contact_id`) |
-| `update-opportunity-tool` | Update an opportunity by ID |
-| `delete-opportunity-tool` | Soft-delete an opportunity by ID |
+{{ fact:mcp.tools.opportunities }}
 
 ### Tasks
 
-| Tool | Description |
-|------|-------------|
-| `list-tasks-tool` | List tasks with an optional filter, sort and pagination |
-| `get-task-tool` | Get a single task by ID with full details and relationships |
-| `create-task-tool` | Create a new task (requires `title`) |
-| `update-task-tool` | Update a task by ID |
-| `delete-task-tool` | Soft-delete a task by ID |
-| `attach-task-to-entities-tool` | Link a task to companies, people, opportunities, or assign users. Adds without removing existing links. |
-| `detach-task-from-entities-tool` | Unlink a task from companies, people, opportunities, or unassign users |
+{{ fact:mcp.tools.tasks }}
 
 ### Notes
 
-| Tool | Description |
-|------|-------------|
-| `list-notes-tool` | List notes with an optional filter, sort and pagination |
-| `get-note-tool` | Get a single note by ID with full details and relationships |
-| `create-note-tool` | Create a new note (requires `title`) |
-| `update-note-tool` | Update a note by ID |
-| `delete-note-tool` | Soft-delete a note by ID |
-| `attach-note-to-entities-tool` | Link a note to companies, people, or opportunities. Adds without removing existing links. |
-| `detach-note-from-entities-tool` | Unlink a note from companies, people, or opportunities |
+{{ fact:mcp.tools.notes }}
 
 ### Email
 
@@ -243,26 +198,11 @@ The two reading tools need read access. The mailbox tool appears for a connectio
 
 A queued email stays tied to the connection that queued it. It is not sent if that connection is revoked, deleted or expired by its send time. The same happens if its user's role no longer allows sending through an assistant. It then waits in the outbox under **Failed** with the reason.
 
-| Tool | Description |
-|------|-------------|
-| `list-emails-tool` | List emails newest first, with optional search, linked record, direction, thread, status and date filters. A teammate's email appears once synced or sent, and the user's own drafts and outbox appear too. Subject and snippet appear only where the sharing level allows. |
-| `get-email-tool` | Get one email by ID, with its status and send time. The body and attachment names appear only at full access, and a long body is cut. |
-| `list-email-accounts-tool` | List the mailboxes the user has connected in this workspace, with the ID to use when drafting and whether each can send. |
-| `create-email-draft-tool` | Save a draft in one of the user's mailboxes, as plain text or markdown, with the default signature unless you turn it off. Nothing is sent: the user reviews the draft in Relaticle. |
-| `update-email-draft-tool` | Rewrite a saved draft with the same arguments as creating one. Attached files stay. |
-| `delete-email-draft-tool` | Delete a saved draft and its attached files. |
-| `send-email-tool` | Send an email from one of the user's mailboxes, now or at a chosen time. Each email waits a few minutes before it leaves, and its user can cancel it from notifications or the Outbox. |
-| `send-email-draft-tool` | Send a saved draft as it stands, including the user's own edits, and remove it from Drafts. It is held like any other send. |
-| `cancel-email-tool` | Cancel a queued email before it leaves. |
-| `reschedule-email-tool` | Change when a queued email leaves. The user gets a new notice they can cancel from. |
-| `retry-email-tool` | Queue a failed email again, held like a new send. It is then tied to the connection that retried it. |
+{{ fact:mcp.tools.email }}
 
 ### Files
 
-| Tool | Description |
-|------|-------------|
-| `upload-file` | Store a file in the workspace from a base64 body with `filename`, or an `upload_id`. Returns `suggested_markdown` to embed the file in a rich-editor field such as a note body, plus `file_id` for the stored file. Allowed types: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, up to 10 MB. 60 calls per hour per workspace. |
-| `create-upload-url` | Get a five-minute signed URL to `PUT` a file body to, then pass the returned `upload_id` to `upload-file` within an hour. A body not stored by then is deleted. 60 calls per hour per workspace. |
+{{ fact:mcp.tools.files }}
 
 Uploads stay pending for 24 hours. Saving a record whose rich-editor body embeds the file claims it; unclaimed files are purged.
 

@@ -3,6 +3,7 @@ title: KI-Credits und Ratenlimits
 description: Wie Assistentennachrichten in Relaticle Cloud Credits verbrauchen, was jeder Tarif enthält und was bei null passiert. Selbst gehostet gibt es kein Credit-Limit.
 order: 4
 updated: "2026-11-04"
+feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
 ---
 
@@ -16,8 +17,8 @@ nicht pro Person.
 
 Eine selbst gehostete Installation hat kein Credit-Limit. Der Assistent läuft
 mit Ihrem eigenen Anbieterschlüssel oder einem lokalen Modell, und Sie bezahlen
-diesen Anbieter direkt. Es gilt nur das Sendelimit pro Minute, wie unter
-Ratenlimits weiter unten beschrieben.
+diesen Anbieter direkt. Es gilt nur ein Sendelimit pro Minute, das der Betreiber festlegt, wie der
+[Self-Hosting-Leitfaden](/de/developers/self-hosting) beschreibt.
 
 ## Was eine Nachricht kostet
 
@@ -27,19 +28,13 @@ nach einem kleinen Aufschlag für jedes Tool, das der Assistent beim Antworten
 nutzt. Das Suchen von Einträgen, das Lesen eines Unternehmens und das
 Entwerfen eines Vorschlags zählen jeweils mit. Eine einfache Frage mit dem
 Standardmodell kostet 1 Credit. Eine mehrstufige Anfrage mit einem 3x-Modell
-kostet mehr. Jede Websuche kostet 2 Credits zusätzlich (siehe
+kostet mehr. Jede Websuche kostet {{ fact:chat.web_search_credits }} Credits zusätzlich (siehe
 [Mit Rela ein Unternehmen recherchieren](/de/help/ai-assistant/research-a-company-with-rela)).
 Die endgültigen Kosten stehen fest, sobald die Antwort vollständig ist.
 
 ## Was jeder Tarif enthält
 
-| Tarif | Credits pro Monat | Nachrichten pro Minute |
-|-------|-------------------|------------------------|
-| Cloud Pro | 2.000 | 30 |
-| Cloud Pro Testphase | 300 | 30 |
-| Cloud Scale | 5.000 | 60 |
-| Enterprise | Mit Ihrem Team vereinbart | Mit Ihrem Team vereinbart |
-| Self-Hosted | Unbegrenzt | 60, festgelegt über `CHAT_RATE_LIMIT_PER_MINUTE` (0 für kein Limit) |
+{{ fact:credits.table }}
 
 Relaticle Cloud hat keinen kostenlosen Tarif. Was jeder Tarif kostet, steht
 unter [Abrechnung und Tarife](/de/help/workspace/billing-and-plans).
@@ -65,7 +60,3 @@ Ihr Team schneller, zeigt der Chat **Zu schnelles Senden** mit einem
 Countdown und sendet Ihre Nachricht automatisch, sobald das Fenster wieder
 offen ist. So geht nichts verloren. Eine einzelne Nachricht darf bis zu 5.000
 Zeichen lang sein.
-
-In einer selbst gehosteten Installation liegt das Limit standardmäßig bei 60
-Nachrichten pro Minute. Der Betreiber legt es mit
-`CHAT_RATE_LIMIT_PER_MINUTE` fest, und 0 hebt es auf.

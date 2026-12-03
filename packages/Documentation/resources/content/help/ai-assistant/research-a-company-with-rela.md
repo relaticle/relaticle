@@ -60,7 +60,7 @@ information, and any change it suggests still waits for your approval.
 
 ## What a search costs
 
-On Relaticle Cloud, each web search uses 2 credits on top of the message's
+On Relaticle Cloud, each web search uses {{ fact:chat.web_search_credits }} credits on top of the message's
 normal cost. Reading a page counts like any other tool. See
 [AI credits and rate limits](/help/ai-assistant/ai-credits-and-limits).
 

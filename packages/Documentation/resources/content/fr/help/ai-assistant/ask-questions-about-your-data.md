@@ -47,7 +47,7 @@ voulez pas de ce contexte.
 - **Votre équipe** : qui fait partie de l'espace de travail, pour assigner du
   travail.
 
-Vous pouvez joindre à un message un fichier CSV, TXT ou MD de 10 Mo maximum.
+Vous pouvez joindre à un message un fichier CSV, TXT ou MD de {{ fact:chat.max_attachment_size }} maximum.
 Rela propose les enregistrements qu'il contient, 25 à la fois au maximum. Pour
 un CSV plus volumineux de personnes ou d'entreprises, il renvoie vers
 l'assistant d'import avec vos colonnes déjà associées.

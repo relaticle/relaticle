@@ -204,6 +204,8 @@ There are two ways to run a self-hosted model, and you can use either or both:
 | `SELF_HOSTED_AI_MODELS` | (empty) | Comma-separated model tags to expose (e.g. `qwen3:14b,llama3.1:70b`). Each becomes a picker entry. |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `60` | Messages a workspace may send to Rela per minute. Set `0` for no limit. |
 
+A self-hosted install meters no AI credits, and you pay your provider directly. `CHAT_RATE_LIMIT_PER_MINUTE` is the only limit on messages to Rela.
+
 **Choosing a model.** The assistant calls CRM tools (search, create, update, delete). Only models with strong tool-calling support work reliably. `qwen3` and `llama3.1:70b`-class models are good starting points. Small models tend to claim an action succeeded without actually invoking the tool. Verify a model before trusting it with `php artisan chat:models --probe=<id>`, which lists the registry and smoke-tests tool-calling against its endpoint (self-hosted models only; cloud models run through the vendor SDK and are declined).
 
 **Known limitations with self-hosted models:**

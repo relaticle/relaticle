@@ -17,8 +17,8 @@ clicks.
 |-------------|-------|
 | Format | CSV (comma-separated values) |
 | Encoding | UTF-8 |
-| Maximum rows | 10,000 per file |
-| Maximum size | 10MB |
+| Maximum rows | {{ fact:import.max_rows }} per file |
+| Maximum size | {{ fact:import.max_file_size }} |
 | Headers | Required in the first row |
 
 In Excel, use **Save As → CSV UTF-8 (Comma delimited)**. Excel's default CSV

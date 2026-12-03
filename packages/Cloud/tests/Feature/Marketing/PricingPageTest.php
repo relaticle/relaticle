@@ -620,23 +620,26 @@ it('keeps the plans help article in step with the pricing page', function (): vo
     $article = $this->get(route('help.show', ['category' => 'workspace', 'slug' => 'billing-and-plans']))->assertOk()->getContent();
 
     $facts = [
-        '$19/mo',
-        '$24/mo',
-        '$228',
-        '$49/mo',
-        '$59/mo',
-        '$588',
+        '$'.Plan::Pro->yearlyPricePerMonth(),
+        '$'.Plan::Pro->monthlyPrice(),
+        '$'.Plan::Pro->yearlyPrice(),
+        '$'.Plan::Scale->yearlyPricePerMonth(),
+        '$'.Plan::Scale->monthlyPrice(),
+        '$'.Plan::Scale->yearlyPrice(),
         Workspace::PRO_TRIAL_DAYS.'-day',
         number_format(Plan::Pro->credits()),
         number_format(Plan::Scale->credits()),
-        Plan::Pro->connectedMailboxes().' connected mailboxes',
-        Plan::Scale->connectedMailboxes().' connected mailboxes',
         '$'.number_format(config('relaticle.enterprise.starting_price_yearly')),
     ];
 
     foreach ($facts as $fact) {
         expect($pricing)->toContain($fact)
             ->and($article)->toContain($fact);
+    }
+
+    foreach ([Plan::Pro, Plan::Scale] as $plan) {
+        expect($pricing)->toContain($plan->connectedMailboxes().' connected mailboxes')
+            ->and($article)->toContain('<td>'.number_format($plan->credits()).'</td>'."\n".'<td>'.$plan->connectedMailboxes().'</td>');
     }
 
     $trialCredits = number_format(Plan::trialCredits());
@@ -646,6 +649,8 @@ it('keeps the plans help article in step with the pricing page', function (): vo
 });
 
 it('keeps the credits help article in step with each plan allowance', function (): void {
+    withHostedBilling();
+
     $article = new Crawler((string) $this->get(route('help.show', ['category' => 'ai-assistant', 'slug' => 'ai-credits-and-limits']))->assertOk()->getContent());
 
     $rows = collect($article->filter('table tbody tr')->each(fn (Crawler $row): array => $row->filter('td')->each(fn (Crawler $cell): string => $cell->text())))
@@ -656,7 +661,6 @@ it('keeps the credits help article in step with each plan allowance', function (
         'Cloud Pro trial' => ['Cloud Pro trial', number_format(Plan::trialCredits()), (string) Plan::Pro->rateLimit()],
         'Cloud Scale' => ['Cloud Scale', number_format(Plan::Scale->credits()), (string) Plan::Scale->rateLimit()],
         'Enterprise' => ['Enterprise', 'Agreed with your team', 'Agreed with your team'],
-        'Self-hosted' => ['Self-hosted', 'Not metered', config('chat.rate_limit_per_minute').', set by CHAT_RATE_LIMIT_PER_MINUTE (0 for no limit)'],
     ]);
 });
 

@@ -131,7 +131,11 @@ La valeur est comparée sans tenir compte de la casse, y compris à l'intérieur
 
 ## Limites de débit de l'API
 
-Chaque espace de travail peut effectuer 600 requêtes par minute. Chaque jeton peut effectuer 300 lectures et 60 écritures par minute. L'API compte une requête de filtre comme une lecture. Chaque réponse authentifiée de l'API porte `X-RateLimit-Limit` et `X-RateLimit-Remaining`. Au-delà d'une limite, l'API renvoie `429` avec un en-tête `Retry-After` qui indique le nombre de secondes à attendre.
+L'API limite le nombre de requêtes qu'un espace de travail et chaque jeton peuvent effectuer par minute :
+
+{{ fact:api.limits }}
+
+L'API compte une requête de filtre comme une lecture. Chaque réponse authentifiée de l'API porte `X-RateLimit-Limit` et `X-RateLimit-Remaining`. Au-delà d'une limite, l'API renvoie `429` avec un en-tête `Retry-After` qui indique le nombre de secondes à attendre.
 
 ## Erreurs
 

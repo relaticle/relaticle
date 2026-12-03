@@ -15,7 +15,7 @@ Cada solución es algo que puede hacer usted mismo.
 
 | Problema | Solución |
 |---------|----------|
-| El archivo es demasiado grande | Divídalo en archivos de menos de 10,000 filas cada uno |
+| El archivo es demasiado grande | Divídalo en archivos de menos de {{ fact:import.max_rows }} filas cada uno |
 | Formato no válido | Vuelva a guardarlo como "CSV UTF-8" desde Excel |
 | La carga falla | Revise su conexión y pruebe con un archivo más pequeño |
 

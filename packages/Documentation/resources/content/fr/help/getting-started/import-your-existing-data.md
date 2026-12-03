@@ -1,13 +1,14 @@
 ---
 title: Importer vos données existantes
-description: Les étapes de l'import CSV dans Relaticle pour associer les colonnes et vérifier les enregistrements, avec 10 000 lignes et 10 Mo au maximum.
+description: Les étapes de l'import CSV dans Relaticle pour téléverser un fichier, associer ses colonnes et vérifier chaque enregistrement avant tout changement.
 order: 4
 updated: "2026-08-12"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
 ---
 
-L'import fait entrer dans Relaticle des entreprises, des personnes ou des
-opportunités existantes depuis un tableur, au lieu de les saisir une par une.
+L'import fait entrer dans Relaticle des enregistrements existants depuis un
+tableur, au lieu de les saisir un par un. Vous pouvez importer ces types
+d'enregistrements : {{ fact:import.record_types }}.
 Téléversez un CSV, associez ses colonnes aux champs de Relaticle, vérifiez les
 valeurs, puis validez. Relaticle vous indique exactement combien
 d'enregistrements seront créés ou mis à jour avant que quoi que ce soit change.
@@ -17,7 +18,7 @@ d'enregistrements seront créés ou mis à jour avant que quoi que ce soit chang
 2. Cliquez sur **Importer / Exporter**, puis sur **Importer des entreprises** (le libellé
    correspond à la liste où vous êtes).
 3. Cliquez sur **Choisir un fichier CSV**, ou déposez-le sur la zone de
-   téléversement, dans la limite de 10 000 lignes et 10 Mo.
+   téléversement, dans la limite de {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }}.
 4. Cliquez sur **Continuer**.
 
 ## Associer vos colonnes

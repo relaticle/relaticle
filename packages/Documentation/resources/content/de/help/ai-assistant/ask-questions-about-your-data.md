@@ -45,7 +45,7 @@ diesen Kontext nicht möchten.
   Unternehmen, direkt aus Ihren Daten zu Verkaufschancen.
 - **Ihr Team:** Wer im Arbeitsbereich ist, um Arbeit zuzuweisen.
 
-Sie können einer Nachricht eine CSV-, TXT- oder MD-Datei von bis zu 10 MB
+Sie können einer Nachricht eine CSV-, TXT- oder MD-Datei von bis zu {{ fact:chat.max_attachment_size }}
 anhängen. Rela schlägt die darin enthaltenen Einträge vor, bis zu 25 auf
 einmal. Bei einer größeren CSV mit Personen oder Unternehmen verlinkt Rela
 den Import-Assistenten mit bereits zugeordneten Spalten.

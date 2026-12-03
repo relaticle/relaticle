@@ -11,6 +11,7 @@ use App\Support\Workspaces\RoleOptions;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
+use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 final readonly class CoreFacts
@@ -26,6 +27,9 @@ final readonly class CoreFacts
         ));
         $facts->define('api.limits', self::apiLimits(...));
         $facts->define('roles.matrix', self::roleMatrix(...));
+        $facts->define('deletion.grace_days', fn (): string => (string) Number::format(config()->integer('relaticle.deletion.grace_period_days')));
+        $facts->define('chat.web_search_credits', fn (): string => (string) Number::format(config()->integer('chat.web_search_credit_cost')));
+        $facts->define('chat.max_attachment_size', fn (): string => Number::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
 
         self::registerMcp($facts);
     }

@@ -18,8 +18,8 @@ behandelt die Klicks.
 |-------------|-------|
 | Format | CSV (durch Kommas getrennte Werte) |
 | Codierung | UTF-8 |
-| Maximale Zeilenzahl | 10.000 pro Datei |
-| Maximale Größe | 10 MB |
+| Maximale Zeilenzahl | {{ fact:import.max_rows }} pro Datei |
+| Maximale Größe | {{ fact:import.max_file_size }} |
 | Überschriften | In der ersten Zeile erforderlich |
 
 Verwenden Sie in Excel **Speichern unter → CSV UTF-8 (durch Trennzeichen

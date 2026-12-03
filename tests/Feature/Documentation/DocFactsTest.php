@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Documentation\Facts\CoreFacts;
 use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Facts\McpToolCatalog;
@@ -248,6 +249,16 @@ it('reads the import limits from the import wizard config', function (): void {
 
     expect($facts->expand('{{ fact:import.max_rows }}'))->toBe('25,000')
         ->and($facts->expand('{{ fact:import.max_file_size }}'))->toBe('5 MB');
+});
+
+it('reads the deletion grace period and the chat limits from their owners', function (): void {
+    Config::set('relaticle.deletion.grace_period_days', 45);
+    Config::set('chat.web_search_credit_cost', 3);
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:deletion.grace_days }}'))->toBe('45')
+        ->and($facts->expand('{{ fact:chat.web_search_credits }}'))->toBe('3')
+        ->and($facts->expand('{{ fact:chat.max_attachment_size }}'))->toBe(Number::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
 });
 
 it('names every import record type', function (): void {

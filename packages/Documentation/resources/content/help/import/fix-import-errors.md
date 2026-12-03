@@ -14,7 +14,7 @@ symptom below; each fix is something you can do yourself.
 
 | Problem | Fix |
 |---------|----------|
-| File too large | Split into files under 10,000 rows each |
+| File too large | Split into files under {{ fact:import.max_rows }} rows each |
 | Invalid format | Re-save as "CSV UTF-8" from Excel |
 | Upload fails | Check your connection, then try a smaller file |
 

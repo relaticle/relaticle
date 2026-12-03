@@ -23,23 +23,7 @@ Einträge weiterhin über ein Zugriffstoken für die API oder den MCP-Server les
 
 ## Die vier Rollen
 
-| | Inhaber | Administrator | Mitglied | Betrachter |
-|---|---|---|---|---|
-| Einträge ansehen | Ja | Ja | Ja | Ja |
-| Einträge erstellen | Ja | Ja | Ja | Nein |
-| Einträge aktualisieren | Ja | Ja | Ja | Nein |
-| Einträge löschen und wiederherstellen | Ja | Ja | Ja | Nein |
-| Einträge endgültig löschen | Ja | Ja | Nein | Nein |
-| Daten importieren | Ja | Ja | Ja | Nein |
-| Daten exportieren | Ja | Ja | Ja | Nein |
-| Mitglieder einladen, entfernen und ihre Rollen ändern | Ja | Ja | Nein | Nein |
-| Jemanden zum Administrator befördern | Ja | Nein | Nein | Nein |
-| Benutzerdefinierte Attribute verwalten | Ja | Ja | Nein | Nein |
-| E-Mail-Einstellungen des Arbeitsbereichs verwalten | Ja | Ja | Nein | Nein |
-| E-Mails über einen KI-Assistenten senden | Ja | Ja | Ja | Nein |
-| Abrechnung verwalten | Ja | Nein | Nein | Nein |
-| Arbeitsbereich umbenennen oder löschen | Ja | Nein | Nein | Nein |
-| Aktivitätsprotokoll ansehen | Ja | Ja | Nein | Nein |
+{{ fact:roles.matrix }}
 
 Administratoren verwalten neben der Arbeit mit Einträgen auch Mitglieder,
 benutzerdefinierte Attribute und die E-Mail-Einstellungen des Arbeitsbereichs.

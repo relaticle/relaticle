@@ -65,7 +65,7 @@ approbation.
 
 ## Ce que coûte une recherche
 
-Sur Relaticle Cloud, chaque recherche web consomme 2 crédits en plus du coût
+Sur Relaticle Cloud, chaque recherche web consomme {{ fact:chat.web_search_credits }} crédits en plus du coût
 normal du message. Lire une page compte comme n'importe quel autre outil. Voir
 [Crédits d'IA et limites de débit](/fr/help/ai-assistant/ai-credits-and-limits).
 

@@ -156,84 +156,39 @@ Agregue esto a la configuración de VS Code (`.vscode/mcp.json`):
 
 ## Herramientas disponibles
 
-El servidor ofrece 50 herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo y el envío y la programación de correo. Una conexión sin acceso al correo ve 39 herramientas.
+El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo y el envío y la programación de correo. Una conexión sin acceso al correo ve {{ fact:mcp.tool_count_without_email }} herramientas.
 
 ### Descubrimiento entre entidades
 
-| Herramienta | Descripción |
-|------|-------------|
-| `search` | Busca en empresas, personas, oportunidades, tareas y notas. Devuelve URL canónicas para citar. |
-| `fetch` | Obtiene un registro por su URL canónica. Se combina con `search` para la integración Company Knowledge de ChatGPT. |
+{{ fact:mcp.tools.discovery }}
 
 ### Cuenta
 
-| Herramienta | Descripción |
-|------|-------------|
-| `who-ami-tool` | Obtiene al usuario autenticado con su zona horaria, su espacio de trabajo actual, los miembros del espacio de trabajo y los permisos del token |
+{{ fact:mcp.tools.account }}
 
 ### Inteligencia del espacio de trabajo
 
-| Herramienta | Descripción |
-|------|-------------|
-| `get-crm-schema-tool` | Obtiene el esquema activo, los atributos personalizados, los filtros y las relaciones de un tipo de entidad |
-| `get-crm-summary-tool` | Obtiene los conteos de registros, los totales del pipeline por etapa y el estado de vencimiento de las tareas en su zona horaria |
-| `aggregate-opportunities-tool` | Agrupa los conteos y montos de las oportunidades por etapa o empresa, con límites de fecha opcionales |
-| `list-activity-tool` | Lista los cambios recientes del CRM con sus autores, enlaces a los registros y diferencias por campo. Una cuenta eliminada aparece como `Former member` |
-| `list-custom-fields-tool` | Lista las definiciones de atributos personalizados (custom fields) activas e inactivas, incluidas las opciones de selección |
+{{ fact:mcp.tools.workspace }}
 
 ### Empresas
 
-| Herramienta | Descripción |
-|------|-------------|
-| `list-companies-tool` | Lista empresas con filtro, orden y paginación opcionales |
-| `get-company-tool` | Obtiene una empresa por ID con todos sus detalles y relaciones |
-| `create-company-tool` | Crea una empresa nueva (requiere `name`) |
-| `update-company-tool` | Actualiza una empresa por ID |
-| `delete-company-tool` | Elimina una empresa por ID (eliminación lógica) |
+{{ fact:mcp.tools.companies }}
 
 ### Personas
 
-| Herramienta | Descripción |
-|------|-------------|
-| `list-people-tool` | Lista personas con filtro, orden y paginación opcionales |
-| `get-people-tool` | Obtiene una persona por ID con todos sus detalles y relaciones |
-| `create-people-tool` | Crea una persona nueva (requiere `name`, `company_id` opcional) |
-| `update-people-tool` | Actualiza una persona por ID |
-| `delete-people-tool` | Elimina una persona por ID (eliminación lógica) |
+{{ fact:mcp.tools.people }}
 
 ### Oportunidades
 
-| Herramienta | Descripción |
-|------|-------------|
-| `list-opportunities-tool` | Lista oportunidades con filtro, orden y paginación opcionales |
-| `get-opportunity-tool` | Obtiene una oportunidad por ID con todos sus detalles y relaciones |
-| `create-opportunity-tool` | Crea una oportunidad nueva (requiere `name`, `company_id` y `contact_id` opcionales) |
-| `update-opportunity-tool` | Actualiza una oportunidad por ID |
-| `delete-opportunity-tool` | Elimina una oportunidad por ID (eliminación lógica) |
+{{ fact:mcp.tools.opportunities }}
 
 ### Tareas
 
-| Herramienta | Descripción |
-|------|-------------|
-| `list-tasks-tool` | Lista tareas con filtro, orden y paginación opcionales |
-| `get-task-tool` | Obtiene una tarea por ID con todos sus detalles y relaciones |
-| `create-task-tool` | Crea una tarea nueva (requiere `title`) |
-| `update-task-tool` | Actualiza una tarea por ID |
-| `delete-task-tool` | Elimina una tarea por ID (eliminación lógica) |
-| `attach-task-to-entities-tool` | Vincula una tarea a empresas, personas u oportunidades, o asigna usuarios. Agrega sin quitar los vínculos existentes. |
-| `detach-task-from-entities-tool` | Desvincula una tarea de empresas, personas u oportunidades, o quita la asignación de usuarios |
+{{ fact:mcp.tools.tasks }}
 
 ### Notas
 
-| Herramienta | Descripción |
-|------|-------------|
-| `list-notes-tool` | Lista notas con filtro, orden y paginación opcionales |
-| `get-note-tool` | Obtiene una nota por ID con todos sus detalles y relaciones |
-| `create-note-tool` | Crea una nota nueva (requiere `title`) |
-| `update-note-tool` | Actualiza una nota por ID |
-| `delete-note-tool` | Elimina una nota por ID (eliminación lógica) |
-| `attach-note-to-entities-tool` | Vincula una nota a empresas, personas u oportunidades. Agrega sin quitar los vínculos existentes. |
-| `detach-note-from-entities-tool` | Desvincula una nota de empresas, personas u oportunidades |
+{{ fact:mcp.tools.notes }}
 
 ### Correo electrónico
 
@@ -243,26 +198,11 @@ Las dos herramientas de lectura necesitan acceso de lectura. La herramienta de b
 
 Un correo en cola sigue ligado a la conexión que lo puso en cola. No se envía si esa conexión se revoca, se elimina o vence antes de la hora de envío. Lo mismo ocurre si el rol de su usuario ya no permite enviar mediante un asistente. Entonces espera en la bandeja de salida, en **Fallidos**, con el motivo.
 
-| Herramienta | Descripción |
-|------|-------------|
-| `list-emails-tool` | Lista los correos del más reciente al más antiguo, con búsqueda y filtros opcionales por registro vinculado, dirección, conversación, estado y fecha. El correo de un compañero aparece una vez sincronizado o enviado, y también aparecen los borradores y la bandeja de salida del propio usuario. El asunto y el fragmento aparecen solo donde el nivel de uso compartido lo permite. |
-| `get-email-tool` | Obtiene un correo por ID, con su estado y su hora de envío. El cuerpo y los nombres de los adjuntos aparecen solo con acceso completo, y un cuerpo largo se recorta. |
-| `list-email-accounts-tool` | Lista los buzones que el usuario ha conectado en este espacio de trabajo, con el ID que se usa al redactar y si cada uno puede enviar. |
-| `create-email-draft-tool` | Guarda un borrador en uno de los buzones del usuario, como texto plano o markdown, con la firma predeterminada salvo que la desactive. No se envía nada: el usuario revisa el borrador en Relaticle. |
-| `update-email-draft-tool` | Reescribe un borrador guardado con los mismos argumentos que para crearlo. Los archivos adjuntos se conservan. |
-| `delete-email-draft-tool` | Elimina un borrador guardado y sus archivos adjuntos. |
-| `send-email-tool` | Envía un correo desde uno de los buzones del usuario, ahora o a la hora elegida. Cada correo espera unos minutos antes de salir, y el usuario puede cancelarlo desde las notificaciones o la Bandeja de salida. |
-| `send-email-draft-tool` | Envía un borrador guardado tal como está, incluidas las ediciones del propio usuario, y lo quita de Borradores. Se retiene como cualquier otro envío. |
-| `cancel-email-tool` | Cancela un correo en cola antes de que salga. |
-| `reschedule-email-tool` | Cambia cuándo sale un correo en cola. El usuario recibe un aviso nuevo desde el que puede cancelar. |
-| `retry-email-tool` | Vuelve a poner en cola un correo fallido, retenido como un envío nuevo. Queda entonces ligado a la conexión que lo reintentó. |
+{{ fact:mcp.tools.email }}
 
 ### Archivos
 
-| Herramienta | Descripción |
-|------|-------------|
-| `upload-file` | Almacena un archivo en el espacio de trabajo desde un cuerpo base64 con `filename` o un `upload_id`. Devuelve `suggested_markdown` para incrustar el archivo en un campo de editor de texto enriquecido, como el cuerpo de una nota, además de `file_id` para el archivo almacenado. Tipos permitidos: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, de hasta 10 MB. 60 llamadas por hora por espacio de trabajo. |
-| `create-upload-url` | Obtiene una URL firmada, válida cinco minutos, a la que enviar un cuerpo de archivo con `PUT`. Luego se pasa el `upload_id` devuelto a `upload-file` dentro de una hora. Un cuerpo no almacenado para entonces se elimina. 60 llamadas por hora por espacio de trabajo. |
+{{ fact:mcp.tools.files }}
 
 Las subidas quedan pendientes durante 24 horas. Guardar un registro cuyo cuerpo de editor de texto enriquecido incrusta el archivo lo reclama. Los archivos no reclamados se purgan.
 

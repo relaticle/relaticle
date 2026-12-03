@@ -26,7 +26,7 @@ autoalojadas, de lo que haya configurado el operador. En Relaticle Cloud:
 | Modelos de la clase GPT-5 | Pro | 1.5x |
 
 Los modelos marcados con una insignia ámbar **Pro** requieren un espacio de
-trabajo Pro. Durante la prueba de 14 días se desbloquean cuando el espacio de
+trabajo Pro. Durante la prueba se desbloquean cuando el espacio de
 trabajo tiene un registro propio. Hasta entonces, el selector ofrece los modelos
 que puede usar todo el mundo. El multiplicador escala lo que cuesta un mensaje
 en créditos. Consulte

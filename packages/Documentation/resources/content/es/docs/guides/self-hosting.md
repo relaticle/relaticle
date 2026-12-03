@@ -204,6 +204,8 @@ Hay dos formas de ejecutar un modelo autoalojado, y puede usar una o ambas:
 | `SELF_HOSTED_AI_MODELS` | (vacío) | Etiquetas de modelo separadas por comas que se expondrán (por ejemplo, `qwen3:14b,llama3.1:70b`). Cada una se convierte en una entrada del selector. |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `60` | Mensajes que un espacio de trabajo puede enviar a Rela por minuto. Defina `0` para no tener límite. |
 
+Una instalación autoalojada no mide créditos de IA, y usted le paga directamente a su proveedor. `CHAT_RATE_LIMIT_PER_MINUTE` es el único límite para los mensajes a Rela.
+
 **Cómo elegir un modelo.** El asistente llama a herramientas del CRM (buscar, crear, actualizar, eliminar). Solo los modelos con buen soporte de llamadas a herramientas funcionan de forma fiable. Los modelos de la clase de `qwen3` y `llama3.1:70b` son buenos puntos de partida. Los modelos pequeños tienden a afirmar que una acción tuvo éxito sin invocar realmente la herramienta. Verifique un modelo antes de confiarle trabajo con `php artisan chat:models --probe=<id>`, que enumera el registro y prueba las llamadas a herramientas contra su endpoint (solo modelos autoalojados; los modelos en la nube se ejecutan mediante el SDK del proveedor y se rechazan).
 
 **Limitaciones conocidas de los modelos autoalojados:**

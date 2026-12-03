@@ -23,23 +23,7 @@ lire les enregistrements avec un jeton d'accès pour l'API ou le MCP.
 
 ## Les quatre rôles
 
-| | Propriétaire | Administrateur | Membre | Lecteur |
-|---|---|---|---|---|
-| Voir les enregistrements | Oui | Oui | Oui | Oui |
-| Créer des enregistrements | Oui | Oui | Oui | Non |
-| Modifier des enregistrements | Oui | Oui | Oui | Non |
-| Supprimer et restaurer des enregistrements | Oui | Oui | Oui | Non |
-| Supprimer définitivement des enregistrements | Oui | Oui | Non | Non |
-| Importer des données | Oui | Oui | Oui | Non |
-| Exporter des données | Oui | Oui | Oui | Non |
-| Inviter, retirer et changer le rôle des membres | Oui | Oui | Non | Non |
-| Promouvoir quelqu'un au rôle d'administrateur | Oui | Non | Non | Non |
-| Gérer les attributs personnalisés | Oui | Oui | Non | Non |
-| Gérer les paramètres e-mail de l'espace de travail | Oui | Oui | Non | Non |
-| Envoyer des e-mails via un assistant IA | Oui | Oui | Oui | Non |
-| Gérer la facturation | Oui | Non | Non | Non |
-| Renommer ou supprimer l'espace de travail | Oui | Non | Non | Non |
-| Consulter le journal d'activité | Oui | Oui | Non | Non |
+{{ fact:roles.matrix }}
 
 Les administrateurs gèrent les membres, les attributs personnalisés et les paramètres
 e-mail de l'espace de travail, en plus de travailler sur les enregistrements. Quelques

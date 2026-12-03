@@ -3,6 +3,7 @@ title: Crédits d'IA et limites de débit
 description: Comment les messages à l'assistant consomment des crédits sur Cloud, ce qu'inclut chaque offre et ce qui se passe à zéro. Aucune limite en auto-hébergé.
 order: 4
 updated: "2026-11-04"
+feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
 ---
 
@@ -16,8 +17,9 @@ personne.
 
 Une installation auto-hébergée n'a aucune limite de crédits. L'assistant
 fonctionne avec votre propre clé de fournisseur ou un modèle local, et vous
-payez directement ce fournisseur. Seule la limite d'envois par minute
-s'applique, comme décrit plus bas dans Limites de débit.
+payez directement ce fournisseur. Seule une limite d'envois par minute
+s'applique, que l'opérateur définit comme l'explique le
+[Guide d'auto-hébergement](/fr/developers/self-hosting).
 
 ## Ce que coûte un message
 
@@ -27,19 +29,13 @@ s'ajoute un peu pour chaque outil utilisé pendant la réponse. Chercher des
 enregistrements, lire une entreprise et rédiger une proposition comptent chacun.
 Une question simple sur le modèle par défaut coûte 1 crédit. Une demande en
 plusieurs étapes sur un modèle 3x coûte davantage. Chaque recherche web ajoute
-2 crédits (voir
+{{ fact:chat.web_search_credits }} crédits (voir
 [Rechercher une entreprise avec Rela](/fr/help/ai-assistant/research-a-company-with-rela)).
 Le coût final est établi une fois la réponse terminée.
 
 ## Ce que chaque offre inclut
 
-| Offre | Crédits par mois | Messages par minute |
-|------|-------------------|---------------------|
-| Cloud Pro | 2 000 | 30 |
-| Essai Cloud Pro | 300 | 30 |
-| Cloud Scale | 5 000 | 60 |
-| Enterprise | Convenu avec votre équipe | Convenu avec votre équipe |
-| Auto-hébergé | Non mesuré | 60, défini par `CHAT_RATE_LIMIT_PER_MINUTE` (0 pour aucune limite) |
+{{ fact:credits.table }}
 
 Relaticle Cloud n'a pas d'offre gratuite. Le prix de chaque offre figure dans
 [Facturation et offres](/fr/help/workspace/billing-and-plans).
@@ -65,7 +61,3 @@ Si votre équipe envoie plus vite, le chat affiche **Envoi trop rapide** avec un
 compte à rebours et envoie votre message automatiquement à l'ouverture de la
 fenêtre, donc rien n'est perdu. Un message peut contenir jusqu'à 5 000
 caractères.
-
-Sur une installation auto-hébergée, la limite est de 60 messages par minute
-par défaut. L'opérateur la définit avec `CHAT_RATE_LIMIT_PER_MINUTE`, et 0 la
-supprime.

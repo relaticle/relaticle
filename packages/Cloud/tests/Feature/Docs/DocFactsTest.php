@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
 use Relaticle\Documentation\Facts\CoreFacts;
 use Relaticle\Documentation\Facts\DocFacts;
@@ -93,6 +94,13 @@ it('renders each sold plan with the prices and allowances the plan owns', functi
         ->and(Locales::within('de', fn (): string => $facts->expand('{{ fact:plans.table }}')))
         ->toContain('$'.Number::format(Plan::Enterprise->defaultYearlyPrice(), locale: 'de'))
         ->toContain(__('cloud::docs.facts.a_month', ['price' => '$'.$pro->monthlyPrice()], 'de'));
+});
+
+it('reads the trial mailbox limit and how long a paused trial is kept from their owners', function (): void {
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:trial.mailboxes }}'))->toBe((string) Plan::trialConnectedMailboxes())
+        ->and($facts->expand('{{ fact:trial.keep_days }}'))->toBe((string) InactiveTrialWorkspacesQuery::KEEP_DAYS);
 });
 
 it('leaves the mailbox column out when email integration is off', function (): void {

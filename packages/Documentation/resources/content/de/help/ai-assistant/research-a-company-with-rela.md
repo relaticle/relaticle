@@ -66,7 +66,7 @@ Genehmigung.
 
 ## Was eine Suche kostet
 
-In Relaticle Cloud verbraucht jede Websuche 2 Credits zusätzlich zu den
+In Relaticle Cloud verbraucht jede Websuche {{ fact:chat.web_search_credits }} Credits zusätzlich zu den
 normalen Kosten der Nachricht. Das Lesen einer Seite zählt wie jedes andere
 Tool. Siehe [KI-Credits und Ratenlimits](/de/help/ai-assistant/ai-credits-and-limits).
 

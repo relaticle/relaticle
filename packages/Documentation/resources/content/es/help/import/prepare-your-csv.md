@@ -17,8 +17,8 @@ explica los clics.
 |-------------|-------|
 | Formato | CSV (valores separados por comas) |
 | Codificación | UTF-8 |
-| Máximo de filas | 10,000 por archivo |
-| Tamaño máximo | 10 MB |
+| Máximo de filas | {{ fact:import.max_rows }} por archivo |
+| Tamaño máximo | {{ fact:import.max_file_size }} |
 | Encabezados | Obligatorios en la primera fila |
 
 En Excel, use **Guardar como → CSV UTF-8 (delimitado por comas)**. La

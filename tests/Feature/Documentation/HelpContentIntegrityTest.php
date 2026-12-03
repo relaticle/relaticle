@@ -2,12 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Features\Billing;
 use Illuminate\Support\Collection;
+use Laravel\Pennant\Feature;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\HeadingAnchors;
 
 mutates(DocsRepository::class, HeadingAnchors::class);
+
+beforeEach(function (): void {
+    Feature::define(Billing::class, true);
+    Feature::purge(Billing::class);
+});
 
 /** @param Collection<int, string> $offenders */
 function offendersMessage(string $label, Collection $offenders): string
