@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "568a71e744dda749955fbd084a627198",
+    "content-hash": "3a4787ab7458e0866e353821a4ab4728",
     "packages": [
         {
             "name": "andreiio/blade-remix-icon",
@@ -10882,78 +10882,6 @@
             ],
             "time": "2026-03-19T10:36:26+00:00",
             "published-time": "2026-03-19T10:36:44+00:00"
-        },
-        {
-            "name": "scalar/laravel",
-            "version": "0.5.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/scalar/laravel.git",
-                "reference": "ab10056b0f46161634009ccc1ca83411affc81ba"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/scalar/laravel/zipball/ab10056b0f46161634009ccc1ca83411affc81ba",
-                "reference": "ab10056b0f46161634009ccc1ca83411affc81ba",
-                "shasum": ""
-            },
-            "require": {
-                "illuminate/contracts": "^12.0||^13.0",
-                "php": "^8.2",
-                "spatie/laravel-package-tools": "^1.16"
-            },
-            "require-dev": {
-                "larastan/larastan": "^3.0",
-                "laravel/pint": "^1.14",
-                "nunomaduro/collision": "^8.7.0",
-                "orchestra/testbench": "^10.0||^11.0",
-                "pestphp/pest": "^3.7.4||^4.0||^5.0",
-                "pestphp/pest-plugin-arch": "^3.0.0||^4.0||^5.0",
-                "pestphp/pest-plugin-laravel": "^3.1.0||^4.0||^5.0",
-                "pestphp/pest-plugin-type-coverage": "^3.0||^4.0||^5.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "aliases": {
-                        "Scalar": "Scalar\\Facades\\Scalar"
-                    },
-                    "providers": [
-                        "Scalar\\ScalarServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Scalar\\": "src/",
-                    "Scalar\\Database\\Factories\\": "database/factories/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Hans Pagel",
-                    "email": "mail@hanspagel.com",
-                    "role": "Developer"
-                }
-            ],
-            "description": "Render your OpenAPI-based API reference",
-            "homepage": "https://github.com/scalar/laravel",
-            "keywords": [
-                "laravel",
-                "openapi",
-                "scalar",
-                "swagger"
-            ],
-            "support": {
-                "issues": "https://github.com/scalar/laravel/issues",
-                "source": "https://github.com/scalar/laravel/tree/0.5.0"
-            },
-            "time": "2026-11-30T11:56:05+00:00",
-            "published-time": "2026-11-30T11:57:56+00:00"
         },
         {
             "name": "scrivo/highlight.php",
