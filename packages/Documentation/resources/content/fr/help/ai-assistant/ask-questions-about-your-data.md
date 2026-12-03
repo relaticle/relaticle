@@ -67,3 +67,11 @@ Chaque réponse a des commandes en dessous : la copier, la régénérer, ou la n
 d'un pouce levé ou baissé pour que l'équipe sache comment se comporte
 l'assistant. Vous pouvez aussi modifier un message déjà envoyé, et la
 conversation reprend à partir de ce point.
+
+## Limites de débit
+
+La limite de messages par minute est partagée dans tout l'espace de travail.
+Si votre équipe envoie plus vite, le chat affiche **Envoi trop rapide** avec un
+compte à rebours et envoie votre message automatiquement à l'ouverture de la
+fenêtre, donc rien n'est perdu. Un message peut contenir jusqu'à 5 000
+caractères.

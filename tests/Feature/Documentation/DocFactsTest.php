@@ -9,6 +9,7 @@ use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\CreateUploadUrlTool;
 use App\Mcp\Tools\UploadFileTool;
 use App\Models\User;
+use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
 use Illuminate\Http\Request;
@@ -251,6 +252,15 @@ it('reads the import limits from the import wizard config', function (): void {
         ->and($facts->expand('{{ fact:import.max_file_size }}'))->toBe('5 MB');
 });
 
+it('writes file size units the way each locale does', function (): void {
+    Config::set('import-wizard.max_file_size', 5 * 1024 * 1024);
+    $facts = app(DocFacts::class);
+
+    expect(Locales::within('fr', fn (): string => $facts->expand('{{ fact:import.max_file_size }}')))->toBe('5 Mo')
+        ->and(Locales::within('fr', fn (): string => $facts->expand('{{ fact:mcp.tools.files }}')))->toContain(' Mo')
+        ->and(Locales::within('de', fn (): string => $facts->expand('{{ fact:chat.max_attachment_size }}')))->toEndWith(' MB');
+});
+
 it('reads the deletion grace period and the chat limits from their owners', function (): void {
     Config::set('relaticle.deletion.grace_period_days', 45);
     Config::set('chat.web_search_credit_cost', 3);
@@ -262,9 +272,13 @@ it('reads the deletion grace period and the chat limits from their owners', func
 });
 
 it('names every import record type', function (): void {
-    $expanded = app(DocFacts::class)->expand('{{ fact:import.record_types }}');
+    $facts = app(DocFacts::class);
+    $expanded = $facts->expand('{{ fact:import.record_types }}');
 
     foreach (ImportEntityType::cases() as $type) {
-        expect($expanded)->toContain($type->label());
+        expect($expanded)->toContain(mb_strtolower($type->label()));
     }
+
+    expect($expanded)->toStartWith('companies')
+        ->and(Locales::within('de', fn (): string => $facts->expand('{{ fact:import.record_types }}')))->toStartWith('Unternehmen');
 });

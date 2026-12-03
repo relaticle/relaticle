@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Documentation\Facts;
 
 use Closure;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Number;
 use InvalidArgumentException;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -75,6 +77,16 @@ final class DocFacts
             '|'.implode('|', array_fill(0, count($header), '---')).'|',
             ...array_map($line, $rows),
         ]);
+    }
+
+    public static function fileSize(int $bytes): string
+    {
+        $size = Number::fileSize($bytes);
+        $space = (int) strrpos($size, ' ');
+        $unit = substr($size, $space + 1);
+        $key = "formats.file_size_units.{$unit}";
+
+        return substr($size, 0, $space).' '.(Lang::has($key) ? __($key) : $unit);
     }
 
     public function signature(): string

@@ -54,7 +54,5 @@ solo los mensajes al asistente.
 
 ## Límites de uso
 
-El límite de mensajes por minuto se comparte en todo el espacio de trabajo. Si
-su equipo envía más rápido, el chat muestra **Envío demasiado rápido** con una
-cuenta regresiva y envía su mensaje automáticamente cuando se abre la ventana,
-así que no se pierde nada. Un mensaje puede tener hasta 5,000 caracteres.
+El límite de mensajes por minuto y la longitud máxima de un mensaje se explican en
+[Preguntar al asistente sobre sus datos](/es/help/ai-assistant/ask-questions-about-your-data#límites-de-uso).

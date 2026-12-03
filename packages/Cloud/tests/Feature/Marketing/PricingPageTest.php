@@ -6,6 +6,7 @@ use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Cloud\Marketing\Support\CompetitorFacts;
@@ -619,13 +620,16 @@ it('keeps the plans help article in step with the pricing page', function (): vo
     $pricing = $this->get('/pricing')->assertOk()->getContent();
     $article = $this->get(route('help.show', ['category' => 'workspace', 'slug' => 'billing-and-plans']))->assertOk()->getContent();
 
+    foreach ([Plan::Pro, Plan::Scale] as $plan) {
+        expect($pricing)->toContain('$'.$plan->yearlyPricePerMonth().'/mo')
+            ->toContain('$'.$plan->monthlyPrice().'/mo')
+            ->toContain('$'.Number::format((int) $plan->yearlyPrice()))
+            ->and($article)->toContain('$'.Number::format((int) $plan->yearlyPricePerMonth()))
+            ->toContain('$'.Number::format((int) $plan->monthlyPrice()))
+            ->toContain('$'.Number::format((int) $plan->yearlyPrice()));
+    }
+
     $facts = [
-        '$'.Plan::Pro->yearlyPricePerMonth(),
-        '$'.Plan::Pro->monthlyPrice(),
-        '$'.Plan::Pro->yearlyPrice(),
-        '$'.Plan::Scale->yearlyPricePerMonth(),
-        '$'.Plan::Scale->monthlyPrice(),
-        '$'.Plan::Scale->yearlyPrice(),
         Workspace::PRO_TRIAL_DAYS.'-day',
         number_format(Plan::Pro->credits()),
         number_format(Plan::Scale->credits()),

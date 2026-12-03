@@ -55,8 +55,5 @@ verbraucht nie Credits, nur Assistentennachrichten tun das.
 
 ## Ratenlimits
 
-Das Nachrichtenlimit pro Minute teilt sich der ganze Arbeitsbereich. Sendet
-Ihr Team schneller, zeigt der Chat **Zu schnelles Senden** mit einem
-Countdown und sendet Ihre Nachricht automatisch, sobald das Fenster wieder
-offen ist. So geht nichts verloren. Eine einzelne Nachricht darf bis zu 5.000
-Zeichen lang sein.
+Das Nachrichtenlimit pro Minute und die maximale Länge einer Nachricht erklärt
+[Den Assistenten zu Ihren Daten fragen](/de/help/ai-assistant/ask-questions-about-your-data#ratenlimits).

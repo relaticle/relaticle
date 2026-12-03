@@ -64,3 +64,11 @@ Unter jeder Antwort finden Sie Steuerelemente: kopieren, neu generieren oder
 mit Daumen hoch oder runter bewerten, damit das Team sieht, wie sich der
 Assistent schlägt. Sie können auch eine bereits gesendete Nachricht
 bearbeiten, und die Unterhaltung wird ab dieser Stelle neu abgespielt.
+
+## Ratenlimits
+
+Das Nachrichtenlimit pro Minute teilt sich der ganze Arbeitsbereich. Sendet
+Ihr Team schneller, zeigt der Chat **Zu schnelles Senden** mit einem
+Countdown und sendet Ihre Nachricht automatisch, sobald das Fenster wieder
+offen ist. So geht nichts verloren. Eine einzelne Nachricht darf bis zu 5.000
+Zeichen lang sein.

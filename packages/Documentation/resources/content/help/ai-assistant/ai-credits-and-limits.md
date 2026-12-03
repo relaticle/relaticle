@@ -51,7 +51,5 @@ CRM never spends credits; only assistant messages do.
 
 ## Rate limits
 
-The per-minute message limit is shared across the workspace. If your team
-sends faster, the chat shows **Sending too fast** with a countdown and
-sends your message automatically when the window opens, so nothing is lost.
-A single message can be up to 5,000 characters.
+The per-minute message limit and the longest message you can send are covered in
+[Ask the assistant about your data](/help/ai-assistant/ask-questions-about-your-data#rate-limits).

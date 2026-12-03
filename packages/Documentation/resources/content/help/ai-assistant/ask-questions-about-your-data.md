@@ -58,3 +58,10 @@ conversation. Titles are generated automatically from the first exchange.
 Each answer has controls underneath: copy it, regenerate it, or rate it with
 a thumbs up or down so the team knows how the assistant is doing. You can also
 edit a message you already sent, and the conversation replays from that point.
+
+## Rate limits
+
+The per-minute message limit is shared across the workspace. If your team
+sends faster, the chat shows **Sending too fast** with a countdown and
+sends your message automatically when the window opens, so nothing is lost.
+A single message can be up to 5,000 characters.

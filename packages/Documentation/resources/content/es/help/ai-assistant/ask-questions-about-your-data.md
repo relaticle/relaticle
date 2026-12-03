@@ -60,3 +60,10 @@ partir del primer intercambio.
 Cada respuesta tiene controles debajo: copiarla, regenerarla o calificarla con
 un pulgar hacia arriba o hacia abajo para que el equipo sepa cómo le va al
 asistente. También puede editar un mensaje que ya envió, y la conversación se vuelve a generar desde ese punto.
+
+## Límites de uso
+
+El límite de mensajes por minuto se comparte en todo el espacio de trabajo. Si
+su equipo envía más rápido, el chat muestra **Envío demasiado rápido** con una
+cuenta regresiva y envía su mensaje automáticamente cuando se abre la ventana,
+así que no se pierde nada. Un mensaje puede tener hasta 5,000 caracteres.

@@ -141,7 +141,7 @@ final readonly class McpToolCatalog
     {
         return match ($tool) {
             UploadFileTool::class => [
-                'max_size' => Number::fileSize(UploadAllowlist::maxBytes()),
+                'max_size' => DocFacts::fileSize(UploadAllowlist::maxBytes()),
                 'calls' => (string) Number::format(UploadFileTool::UPLOADS_PER_HOUR),
             ],
             CreateUploadUrlTool::class => [

@@ -56,8 +56,5 @@ CRM ne consomme jamais de crédits, seuls les messages à l'assistant le font.
 
 ## Limites de débit
 
-La limite de messages par minute est partagée dans tout l'espace de travail.
-Si votre équipe envoie plus vite, le chat affiche **Envoi trop rapide** avec un
-compte à rebours et envoie votre message automatiquement à l'ouverture de la
-fenêtre, donc rien n'est perdu. Un message peut contenir jusqu'à 5 000
-caractères.
+La limite de messages par minute et la longueur maximale d'un message sont expliquées dans
+[Interroger l'assistant sur vos données](/fr/help/ai-assistant/ask-questions-about-your-data#limites-de-débit).

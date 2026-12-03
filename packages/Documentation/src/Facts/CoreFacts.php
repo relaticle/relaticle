@@ -19,9 +19,9 @@ final readonly class CoreFacts
     public static function register(DocFacts $facts): void
     {
         $facts->define('import.max_rows', fn (): string => (string) Number::format(config()->integer('import-wizard.max_rows')));
-        $facts->define('import.max_file_size', fn (): string => Number::fileSize(config()->integer('import-wizard.max_file_size')));
+        $facts->define('import.max_file_size', fn (): string => DocFacts::fileSize(config()->integer('import-wizard.max_file_size')));
         $facts->define('import.record_types', fn (): string => Arr::join(
-            array_map(fn (ImportEntityType $type): string => $type->label(), ImportEntityType::cases()),
+            array_map(self::recordTypeLabel(...), ImportEntityType::cases()),
             ', ',
             __(' and '),
         ));
@@ -29,7 +29,7 @@ final readonly class CoreFacts
         $facts->define('roles.matrix', self::roleMatrix(...));
         $facts->define('deletion.grace_days', fn (): string => (string) Number::format(config()->integer('relaticle.deletion.grace_period_days')));
         $facts->define('chat.web_search_credits', fn (): string => (string) Number::format(config()->integer('chat.web_search_credit_cost')));
-        $facts->define('chat.max_attachment_size', fn (): string => Number::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
+        $facts->define('chat.max_attachment_size', fn (): string => DocFacts::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
 
         self::registerMcp($facts);
     }
@@ -50,6 +50,12 @@ final readonly class CoreFacts
         foreach (array_keys(McpToolCatalog::GROUPS) as $group) {
             $facts->define("mcp.tools.{$group}", fn (): string => McpToolCatalog::table($group));
         }
+    }
+
+    // The list sits mid-sentence, and only German capitalizes common nouns.
+    private static function recordTypeLabel(ImportEntityType $type): string
+    {
+        return app()->getLocale() === 'de' ? $type->label() : mb_strtolower($type->label());
     }
 
     private static function apiLimits(): string
