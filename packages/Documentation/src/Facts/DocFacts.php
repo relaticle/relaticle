@@ -6,13 +6,21 @@ namespace Relaticle\Documentation\Facts;
 
 use Closure;
 use InvalidArgumentException;
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
+use League\CommonMark\Extension\Table\TableExtension;
+use League\CommonMark\Parser\MarkdownParser;
 
 final class DocFacts
 {
-    public const string TOKEN = '/\{\{\s*fact:([a-z0-9_.]+)\s*\}\}/';
+    public const string TOKEN = '/\{\{[ \t]*fact:([a-z0-9_.]+)[ \t]*\}\}/';
 
     /** @var array<string, Closure(): string> */
     private array $resolvers = [];
+
+    private ?MarkdownParser $parser = null;
 
     /** @param  Closure(): string  $resolver */
     public function define(string $key, Closure $resolver): void
@@ -79,34 +87,44 @@ final class DocFacts
         return hash('sha256', $values);
     }
 
-    // Fenced code is skipped, so a page can show token syntax as an example.
+    // Code blocks are skipped, so a page can show token syntax as an example.
     /**
      * @param  list<string>  $lines
      * @return array<int, string>
      */
     private function proseLines(array $lines): array
     {
-        $prose = [];
-        $fence = null;
+        $body = implode("\n", $lines);
 
-        foreach ($lines as $index => $line) {
-            if ($fence === null && preg_match('/\A {0,3}(`{3,}|~{3,})/', $line, $opening) === 1) {
-                $fence = $opening[1];
+        if (preg_match(self::TOKEN, $body) !== 1) {
+            return [];
+        }
 
+        $prose = $lines;
+
+        foreach ($this->parser()->parse($body)->iterator() as $node) {
+            if (! $node instanceof FencedCode && ! $node instanceof IndentedCode) {
                 continue;
             }
 
-            if ($fence !== null) {
-                if (preg_match('/\A {0,3}'.preg_quote($fence[0], '/').'{'.strlen($fence).',}\s*\z/', $line) === 1) {
-                    $fence = null;
-                }
-
-                continue;
+            for ($line = (int) $node->getStartLine(); $line <= (int) $node->getEndLine(); $line++) {
+                unset($prose[$line - 1]);
             }
-
-            $prose[$index] = $line;
         }
 
         return $prose;
+    }
+
+    private function parser(): MarkdownParser
+    {
+        if (! $this->parser instanceof MarkdownParser) {
+            $environment = new Environment;
+            $environment->addExtension(new CommonMarkCoreExtension);
+            $environment->addExtension(new TableExtension);
+
+            $this->parser = new MarkdownParser($environment);
+        }
+
+        return $this->parser;
     }
 }

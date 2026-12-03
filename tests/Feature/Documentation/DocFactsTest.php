@@ -99,6 +99,50 @@ it('leaves a fact token inside fenced code literal', function (): void {
         ->and(app(DocFacts::class)->unknownIn("```\n{{ fact:no.such }}\n```"))->toBe([]);
 });
 
+it('skips every code block the commonmark parser finds', function (string $markdown, string $expanded): void {
+    $facts = new DocFacts;
+    $facts->define('test.rows', fn (): string => '10,000');
+    $facts->define('code.rows', fn (): string => 'EXPANDED');
+
+    $prose = new DocFacts;
+    $prose->define('test.rows', fn (): string => '10,000');
+
+    expect($facts->expand($markdown))->toBe($expanded)
+        ->and($prose->unknownIn($markdown))->toBe([]);
+})->with([
+    'tilde fence' => ["~~~\n{{ fact:code.rows }}\n~~~\n\n{{ fact:test.rows }}", "~~~\n{{ fact:code.rows }}\n~~~\n\n10,000"],
+    'four backticks around three' => ["````md\n```\n{{ fact:code.rows }}\n```\n````\n\n{{ fact:test.rows }}", "````md\n```\n{{ fact:code.rows }}\n```\n````\n\n10,000"],
+    'fence opened on a numbered item' => ["1. ```bash\n   {{ fact:code.rows }}\n   ```\n\n{{ fact:test.rows }}", "1. ```bash\n   {{ fact:code.rows }}\n   ```\n\n10,000"],
+    'fence opened on a bullet item' => ["- ```bash\n  {{ fact:code.rows }}\n  ```\n\n{{ fact:test.rows }}", "- ```bash\n  {{ fact:code.rows }}\n  ```\n\n10,000"],
+    'fence indented under a numbered step' => ["1. Run this:\n\n    ```bash\n    {{ fact:code.rows }}\n    ```\n\n{{ fact:test.rows }}", "1. Run this:\n\n    ```bash\n    {{ fact:code.rows }}\n    ```\n\n10,000"],
+    'tab-indented fence under a numbered step' => ["1. Run this:\n\n\t```bash\n\t{{ fact:code.rows }}\n\t```\n\n{{ fact:test.rows }}", "1. Run this:\n\n\t```bash\n\t{{ fact:code.rows }}\n\t```\n\n10,000"],
+    'fence inside a blockquote' => ["> ```\n> {{ fact:code.rows }}\n> ```\n\n{{ fact:test.rows }}", "> ```\n> {{ fact:code.rows }}\n> ```\n\n10,000"],
+    'indented code block' => ["Example:\n\n    {{ fact:code.rows }}\n\n{{ fact:test.rows }}", "Example:\n\n    {{ fact:code.rows }}\n\n10,000"],
+    'unclosed fence at end of file' => ["{{ fact:test.rows }}\n\n```\n{{ fact:code.rows }}\n\nmore", "10,000\n\n```\n{{ fact:code.rows }}\n\nmore"],
+    'inline code before a token' => ["```x``` text\n{{ fact:test.rows }}", "```x``` text\n10,000"],
+    'token split across lines' => ["{{\nfact:code.rows }} and {{ fact:test.rows }}", "{{\nfact:code.rows }} and 10,000"],
+]);
+
+it('rebuilds the cached manifest for another locale when only its fact value changes', function (): void {
+    writeFactsFixture($this->fixturePath, 'Value {{ fact:test.value }}.');
+    Config::set('app.debug', false);
+    Config::set('documentation.cache.enabled', true);
+    Cache::forget('documentation.manifest.de');
+    app()->setLocale('en');
+    app(DocFacts::class)->define('test.value', fn (): string => app()->getLocale() === 'de' ? 'eins' : 'same');
+
+    expect((new DocsRepository)->find('help/open/page', 'de')->body)->toContain('Value eins.');
+
+    app(DocFacts::class)->define('test.value', fn (): string => app()->getLocale() === 'de' ? 'zwei' : 'same');
+
+    expect((new DocsRepository)->find('help/open/page', 'de')->body)->toContain('Value zwei.');
+});
+
+it('rejects a fact key that no token can match', function (): void {
+    expect(fn () => (new DocFacts)->define('Test Rows', fn (): string => '10,000'))
+        ->toThrow(InvalidArgumentException::class, 'Test Rows');
+});
+
 it('lists every MCP tool the server registers in exactly one docs group', function (): void {
     $grouped = array_merge(...array_values(McpToolCatalog::GROUPS));
     $registered = (new ReflectionClass(RelaticleServer::class))->getProperty('tools')->getDefaultValue();
