@@ -83,6 +83,15 @@ describe('Blog pages', function () {
             ->assertDontSee('name="robots"', false);
     });
 
+    it('renders a post whose code fence language has no letter', function () {
+        $post = Post::factory()->published()->create(['content' => "Intro.\n\n```123\necho 1\n```"]);
+
+        $this->get("/blog/{$post->slug}")
+            ->assertStatus(200)
+            ->assertSee('<pre tabindex="0" class="phiki github-light', false)
+            ->assertSee('echo 1');
+    });
+
     it('emits exactly one canonical and one og:type on a post page', function () {
         $post = Post::factory()->published()->create();
 

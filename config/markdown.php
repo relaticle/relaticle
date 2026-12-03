@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Support\Markdown\ClearLetterlessFenceLanguage;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use League\CommonMark\Extension\Table\TableExtension;
 use Phiki\Adapters\CommonMark\PhikiExtension;
@@ -94,6 +95,7 @@ return [
     'extensions' => [
         HeadingPermalinkExtension::class,
         TableExtension::class,
+        ClearLetterlessFenceLanguage::class,
         PhikiExtension::class,
     ],
 

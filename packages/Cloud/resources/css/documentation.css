@@ -239,19 +239,3 @@ html {
 .prose-docs .heading-permalink {
     scroll-margin-top: 7rem;
 }
-
-/* Phiki writes the theme background inline; the docs surface wins in both themes. */
-.prose-docs pre.phiki {
-    @apply bg-gray-50! dark:bg-gray-950!;
-}
-
-/* Phiki inlines the light theme and carries the dark one in --phiki-dark-* variables. */
-.prose-docs pre.phiki,
-.prose-docs pre.phiki span {
-    @variant dark {
-        color: var(--phiki-dark-color) !important;
-        font-style: var(--phiki-dark-font-style) !important;
-        font-weight: var(--phiki-dark-font-weight) !important;
-        text-decoration: var(--phiki-dark-text-decoration) !important;
-    }
-}

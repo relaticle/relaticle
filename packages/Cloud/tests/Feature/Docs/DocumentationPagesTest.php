@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Support\Markdown\ClearLetterlessFenceLanguage;
 use Illuminate\Support\Facades\Http;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
+use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
 
-mutates(DocumentationController::class);
+mutates(DocumentationController::class, ClearLetterlessFenceLanguage::class);
 
 beforeEach(function (): void {
     Http::fake([
@@ -56,10 +58,24 @@ it('shows edit on GitHub link on documentation pages', function (): void {
 it('highlights code blocks in PHP without a node process', function (): void {
     $html = $this->get('/developers/rest-api')->assertOk()->getContent();
 
-    preg_match('/<pre[^>]* class="phiki language-.*?<\/pre>/s', $html, $block);
+    preg_match('/<pre[^>]* class="phiki language-shellscript .*?<\/pre>/s', $html, $block);
 
-    expect($block[0] ?? '')->toContain('<span class="token" style="color:')
+    expect($block[0] ?? '')->toMatch('/<span class="token" style="color: #[0-9a-f]+;--phiki-dark-color: #[0-9a-f]+;">/')
         ->and($html)->not->toContain('class="shiki');
+});
+
+it('renders a code fence whose language has no letter as plain code', function (): void {
+    $html = app(RenderDocMarkdown::class)(<<<'MD'
+        :::code-group
+        ```- title="Output"
+        echo 1
+        ```
+        :::
+        MD);
+
+    expect($html)->toContain('<h4 class="doc-tab-title">Output</h4>')
+        ->toContain('<pre class="phiki github-light')
+        ->toContain('echo 1');
 });
 
 it('returns 404 for non-existent documentation page', function (): void {
