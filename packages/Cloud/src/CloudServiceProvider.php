@@ -71,6 +71,7 @@ use Relaticle\Cloud\Blog\BlogMcpStreams;
 use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
+use Relaticle\Cloud\Docs\Facts\CloudFacts;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
@@ -81,6 +82,7 @@ use Relaticle\Cloud\Marketing\Mail\NewContactSubmissionMail;
 use Relaticle\Cloud\Marketing\Services\DockerHubService;
 use Relaticle\Cloud\Marketing\Services\GitHubService;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
+use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Ink\Models\Post;
 
 final class CloudServiceProvider extends ServiceProvider
@@ -97,6 +99,8 @@ final class CloudServiceProvider extends ServiceProvider
         $this->app->bind(BillingContract::class, static fn (Application $app): BillingContract => Feature::active(Billing::class)
             ? $app->make(StripeBilling::class)
             : $app->make(NoBilling::class));
+
+        $this->callAfterResolving(DocFacts::class, CloudFacts::register(...));
 
         $this->mergeConfigFrom(__DIR__.'/../config/comparisons.php', 'comparisons');
         $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');

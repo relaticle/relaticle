@@ -4,4 +4,24 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copier le code dans le presse-papiers',
+    'facts' => [
+        'plan' => 'Offre',
+        'workspace_requests' => 'Requêtes par minute et par espace de travail',
+        'token_reads' => 'Lectures par minute et par jeton',
+        'token_writes' => 'Écritures par minute et par jeton',
+        'billed_monthly' => 'Facturation mensuelle',
+        'billed_yearly' => 'Facturation annuelle',
+        'credits' => 'Crédits IA par mois',
+        'mailboxes' => 'Boîtes mail connectées',
+        'throughput' => 'Débit de l\'API REST et du MCP server',
+        'messages' => 'Messages par minute',
+        'a_month' => ':price par mois',
+        'a_year' => ':price par an (:per_month par mois)',
+        'from_a_year' => 'À partir de :price par an',
+        'yearly_only' => 'Annuel uniquement',
+        'unlimited' => 'Illimité',
+        'standard_throughput' => 'Standard',
+        'multiplied_throughput' => ':multiplierx le standard',
+        'trial' => 'Essai :plan',
+    ],
 ];

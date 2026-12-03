@@ -4,4 +4,24 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Code in die Zwischenablage kopieren',
+    'facts' => [
+        'plan' => 'Tarif',
+        'workspace_requests' => 'Anfragen pro Minute und Arbeitsbereich',
+        'token_reads' => 'Lesezugriffe pro Minute und Token',
+        'token_writes' => 'Schreibzugriffe pro Minute und Token',
+        'billed_monthly' => 'Monatliche Abrechnung',
+        'billed_yearly' => 'Jährliche Abrechnung',
+        'credits' => 'KI-Credits pro Monat',
+        'mailboxes' => 'Verbundene Postfächer',
+        'throughput' => 'Durchsatz für REST-API und MCP',
+        'messages' => 'Nachrichten pro Minute',
+        'a_month' => ':price pro Monat',
+        'a_year' => ':price pro Jahr (:per_month pro Monat)',
+        'from_a_year' => 'Ab :price pro Jahr',
+        'yearly_only' => 'Nur jährlich',
+        'unlimited' => 'Unbegrenzt',
+        'standard_throughput' => 'Standard',
+        'multiplied_throughput' => ':multiplierx Standard',
+        'trial' => ':plan Testphase',
+    ],
 ];

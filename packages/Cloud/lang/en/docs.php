@@ -4,4 +4,24 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copy code to clipboard',
+    'facts' => [
+        'plan' => 'Plan',
+        'workspace_requests' => 'Requests a minute per workspace',
+        'token_reads' => 'Reads a minute per token',
+        'token_writes' => 'Writes a minute per token',
+        'billed_monthly' => 'Billed monthly',
+        'billed_yearly' => 'Billed yearly',
+        'credits' => 'AI credits a month',
+        'mailboxes' => 'Connected mailboxes',
+        'throughput' => 'REST API and MCP throughput',
+        'messages' => 'Messages a minute',
+        'a_month' => ':price a month',
+        'a_year' => ':price a year (:per_month a month)',
+        'from_a_year' => 'From :price a year',
+        'yearly_only' => 'Yearly only',
+        'unlimited' => 'Unlimited',
+        'standard_throughput' => 'Standard',
+        'multiplied_throughput' => ':multiplierx standard',
+        'trial' => ':plan trial',
+    ],
 ];
