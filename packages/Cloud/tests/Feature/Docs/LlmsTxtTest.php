@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use GuzzleHttp\HandlerStack;
 use Illuminate\Support\Facades\Storage;
@@ -43,6 +44,10 @@ it('tells agents when to use Relaticle and where the machine-readable surfaces a
         ->and($body)->toContain(url()->getMcpUrl())
         ->and($developers)->toContain(route('openapi.json'))
         ->and($developers)->toContain(url()->getMcpUrl());
+
+    foreach (WorkspaceCapability::tokenPermissions(WorkspaceCapability::forOwner()) as $ability) {
+        expect($body)->toMatch('/\(abilities: [^)]*\b'.preg_quote($ability, '/').'\b[^)]*\)/');
+    }
 });
 
 it('lists the product pages in llms.txt', function (): void {

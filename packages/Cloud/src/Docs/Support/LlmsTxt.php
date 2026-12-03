@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Docs\Support;
 
+use App\Enums\WorkspaceCapability;
 use App\Support\Locales;
 use Illuminate\Support\Facades\Route;
 use Relaticle\Cloud\Marketing\Enums\ConnectableAssistant;
@@ -16,10 +17,6 @@ use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Ink\Models\Post;
 
-/**
- * The plain indexes agents read: /llms.txt for the product, plus one per docs area,
- * generated from the manifests and facts the pages render from. Always English.
- */
 final readonly class LlmsTxt
 {
     // The blog is the one section that grows with the database, on an uncached route whose audience is crawlers.
@@ -66,7 +63,7 @@ final readonly class LlmsTxt
         return $this->inEnglish(fn (): array => [
             ...$this->header(
                 __(':name developer documentation', ['name' => config()->string('app.name')]),
-                __('Every developer guide for self-hosting, the REST API, the MCP server, and contributing, plus the API reference and the OpenAPI spec.'),
+                __('Every developer guide for self-hosting, the REST API, the MCP server, and contributing, plus the API reference and the OpenAPI spec. Each page is also served as Markdown at its URL plus .md.'),
             ),
             '',
             $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::area(DocUrl::DOCS), __('The developer documentation home, with every guide.')),
@@ -150,7 +147,11 @@ final readonly class LlmsTxt
             '- '.__('Good fits: logging a lead or meeting, moving an opportunity between pipeline stages, listing open tasks for a person, updating a person\'s details, attaching a note to a company.'),
             '- '.$this->facts->expand('{{ fact:mcp.email }}'),
             '- '.__('Not a fit: reading synced meetings, marketing automation, or invoicing.'),
-            '- '.__('How to call it: the REST API at :api with a Bearer access token created in Settings > Access Tokens (abilities: read, create, update, delete), or the MCP server at :mcp over OAuth.', ['api' => url()->getApiUrl('v1'), 'mcp' => url()->getMcpUrl()]),
+            '- '.__('How to call it: the REST API at :api with a Bearer access token created in Settings > Access Tokens (abilities: :abilities), or the MCP server at :mcp over OAuth.', [
+                'api' => url()->getApiUrl('v1'),
+                'abilities' => implode(', ', WorkspaceCapability::tokenPermissions(WorkspaceCapability::forOwner())),
+                'mcp' => url()->getMcpUrl(),
+            ]),
             '- '.__('Every write is scoped to one workspace; the token or OAuth grant decides which one.'),
         ];
     }
@@ -160,7 +161,7 @@ final readonly class LlmsTxt
     {
         return [
             $this->entry(DocUrl::areaTitle(DocUrl::HELP), DocUrl::area(DocUrl::HELP).'/llms.txt', __('Every help center article for people who use Relaticle, grouped by category.')),
-            $this->entry(__('Developer Documentation'), DocUrl::area(DocUrl::DOCS).'/llms.txt', __('Every developer guide, plus the API reference, the OpenAPI spec, and the MCP endpoint.')),
+            $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::area(DocUrl::DOCS).'/llms.txt', __('Every developer guide, plus the API reference, the OpenAPI spec, and the MCP endpoint.')),
         ];
     }
 
