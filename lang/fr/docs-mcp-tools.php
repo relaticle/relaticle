@@ -65,7 +65,7 @@ return [
         'cancel-email-tool' => 'Annule un e-mail en file d\'attente avant son départ.',
         'reschedule-email-tool' => 'Change l\'heure de départ d\'un e-mail en file d\'attente. L\'utilisateur reçoit un nouvel avis depuis lequel il peut annuler.',
         'retry-email-tool' => 'Remet un e-mail en échec en file d\'attente, retenu comme un nouvel envoi. Il est alors lié à la connexion qui a réessayé.',
-        'upload-file' => 'Stocke un fichier dans l\'espace de travail à partir d\'un corps en base64 avec `filename`, ou d\'un `upload_id`. Renvoie `suggested_markdown` pour intégrer le fichier dans un champ d\'éditeur enrichi comme le corps d\'une note, ainsi que `file_id` pour le fichier stocké. Types autorisés : pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, jusqu\'à 10 Mo. 60 appels par heure et par espace de travail.',
-        'create-upload-url' => 'Obtient une URL signée valable cinq minutes vers laquelle faire un `PUT` du corps d\'un fichier, puis transmettez l\'`upload_id` renvoyé à `upload-file` dans l\'heure. Un corps non stocké à ce moment-là est supprimé. 60 appels par heure et par espace de travail.',
+        'upload-file' => 'Stocke un fichier dans l\'espace de travail à partir d\'un corps en base64 avec `filename`, ou d\'un `upload_id`. Renvoie `suggested_markdown` pour intégrer le fichier dans un champ d\'éditeur enrichi comme le corps d\'une note, ainsi que `file_id` pour le fichier stocké. Types autorisés : pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, jusqu\'à :max_size. :calls appels par heure et par espace de travail.',
+        'create-upload-url' => 'Obtient une URL signée valable :expiry minutes vers laquelle faire un `PUT` du corps d\'un fichier, puis transmettez l\'`upload_id` renvoyé à `upload-file` dans les :claim minutes. Un corps non stocké à ce moment-là est supprimé. :calls appels par heure et par espace de travail.',
     ],
 ];

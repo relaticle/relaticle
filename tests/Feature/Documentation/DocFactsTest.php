@@ -3,12 +3,22 @@
 declare(strict_types=1);
 
 use App\Enums\Plan;
+use App\Enums\WorkspaceCapability;
+use App\Features\EmailIntegration;
 use App\Mcp\Servers\RelaticleServer;
+use App\Mcp\Tools\CreateUploadUrlTool;
+use App\Mcp\Tools\UploadFileTool;
 use App\Models\User;
+use App\Support\Media\TemporaryUploads;
+use App\Support\Workspaces\RoleOptions;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use Relaticle\Documentation\Facts\CoreFacts;
 use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Facts\McpToolCatalog;
@@ -151,32 +161,93 @@ it('lists every MCP tool the server registers in exactly one docs group', functi
         ->and($grouped)->toEqualCanonicalizing($registered);
 });
 
-it('has a docs description for every MCP tool in every locale', function (): void {
-    $keys = collect(McpToolCatalog::GROUPS)
-        ->flatten()
-        ->map(fn (string $tool): string => 'docs-mcp-tools.tools.'.app($tool)->name())
-        ->merge(array_map(fn (string $group): string => "docs-mcp-tools.groups.{$group}", array_keys(McpToolCatalog::GROUPS)));
+it('has a docs description for every MCP tool in each locale file', function (string $locale): void {
+    $catalogue = require lang_path("{$locale}/docs-mcp-tools.php");
 
-    $missing = collect(config('app.available_locales'))
-        ->crossJoin($keys)
-        ->filter(fn (array $pair): bool => trans($pair[1], [], $pair[0]) === $pair[1])
-        ->map(fn (array $pair): string => implode(' ', $pair))
+    $missing = collect(McpToolCatalog::GROUPS)
+        ->flatten()
+        ->map(fn (string $tool): string => 'tools.'.app($tool)->name())
+        ->merge(array_map(fn (string $group): string => "groups.{$group}", array_keys(McpToolCatalog::GROUPS)))
+        ->reject(fn (string $key): bool => is_string(data_get($catalogue, $key)) && data_get($catalogue, $key) !== '')
         ->values()
         ->all();
 
     expect($missing)->toBe([]);
-});
+})->with(['en', 'de', 'es', 'fr']);
 
 it('states the API limits the API enforces', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $token = $user->createToken('test', ['*'])->plainTextToken;
-    $limit = $this->withToken($token)->getJson('/api/v1/companies')->assertOk()->headers->get('X-RateLimit-Limit');
+    $readLimit = $this->withToken($token)->getJson('/api/v1/companies')->assertOk()->headers->get('X-RateLimit-Limit');
+    $writeLimit = $this->withToken($token)->postJson('/api/v1/companies', ['name' => 'Acme'])->assertCreated()->headers->get('X-RateLimit-Limit');
+    $workspaceLimit = RateLimiter::limiter('api')(Request::create('/api/v1/companies')->setUserResolver(fn (): User => $user))[0]->maxAttempts;
 
     $facts = new DocFacts;
     CoreFacts::register($facts);
+    $table = $facts->expand('{{ fact:api.limits }}');
 
     expect($user->personalWorkspace()->plan)->toBe(Plan::Free)
-        ->and($facts->expand('{{ fact:api.limits }}'))->toContain('| '.__('Reads per token')." | {$limit} |");
+        ->and($table)->toContain('| '.__('Reads per token')." | {$readLimit} |")
+        ->and($table)->toContain('| '.__('Writes per token')." | {$writeLimit} |")
+        ->and($table)->toContain('| '.__('Requests per workspace').' | '.Number::format($workspaceLimit).' |');
+});
+
+it('renders the role matrix RoleOptions grants', function (): void {
+    $expected = collect(RoleOptions::matrix())
+        ->mapWithKeys(fn (array $roles, string $capability): array => [
+            WorkspaceCapability::from($capability)->label() => array_map(fn (bool $granted): string => $granted ? 'Yes' : 'No', $roles),
+        ])
+        ->all();
+
+    expect(parseHelpRoleMatrix(app(DocFacts::class)->expand("{{ fact:roles.matrix }}\n")))->toBe($expected);
+});
+
+it('states the email tools and the tool count a connection can reach on this install', function (bool $emailOn): void {
+    Feature::define(EmailIntegration::class, $emailOn);
+    Feature::purge(EmailIntegration::class);
+
+    $registered = (new ReflectionClass(RelaticleServer::class))->getProperty('tools')->getDefaultValue();
+    $withoutEmail = count(array_filter($registered, fn (string $tool): bool => ! str_starts_with($tool, 'App\\Mcp\\Tools\\Email\\')));
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:mcp.email }}'))->toBe($emailOn
+        ? __('Agents can read and draft email through the MCP server on a connection that was given email access. Sending also needs the connection\'s send permission and a role that may send through an assistant.')
+        : __('This install has no email tools.'))
+        ->and($facts->expand('{{ fact:mcp.tool_count }}'))->toBe((string) ($emailOn ? count($registered) : $withoutEmail))
+        ->and($facts->expand('{{ fact:mcp.tool_count_without_email }}'))->toBe((string) $withoutEmail);
+})->with(['email on' => true, 'email off' => false]);
+
+it('names every tool of a group in its table', function (string $group): void {
+    $table = app(DocFacts::class)->expand("{{ fact:mcp.tools.{$group} }}");
+
+    foreach (McpToolCatalog::GROUPS[$group] as $tool) {
+        expect($table)->toContain('| `'.app($tool)->name().'` |');
+    }
+})->with(fn (): array => array_keys(McpToolCatalog::GROUPS));
+
+it('reads the upload limits in the files table from the tools that enforce them', function (): void {
+    Config::set('media-library.max_file_size', 5 * 1024 * 1024);
+
+    $table = app(DocFacts::class)->expand('{{ fact:mcp.tools.files }}');
+    $rows = collect(explode("\n", $table));
+    $upload = $rows->first(fn (string $row): bool => str_starts_with($row, '| `upload-file` |'));
+    $uploadUrl = $rows->first(fn (string $row): bool => str_starts_with($row, '| `create-upload-url` |'));
+
+    expect($upload)->toContain('up to 5 MB.')
+        ->and($upload)->toContain(UploadFileTool::UPLOADS_PER_HOUR.' calls per hour')
+        ->and($uploadUrl)->toContain('valid for '.CreateUploadUrlTool::EXPIRY_MINUTES.' minutes')
+        ->and($uploadUrl)->toContain('within '.TemporaryUploads::RETENTION_MINUTES.' minutes')
+        ->and($uploadUrl)->toContain(CreateUploadUrlTool::URLS_PER_HOUR.' calls per hour')
+        ->and($table)->not->toMatch('/:[a-z_]+/');
+});
+
+it('reads the import limits from the import wizard config', function (): void {
+    Config::set('import-wizard.max_rows', 25_000);
+    Config::set('import-wizard.max_file_size', 5 * 1024 * 1024);
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:import.max_rows }}'))->toBe('25,000')
+        ->and($facts->expand('{{ fact:import.max_file_size }}'))->toBe('5 MB');
 });
 
 it('names every import record type', function (): void {

@@ -65,7 +65,7 @@ return [
         'cancel-email-tool' => 'Bricht eine eingeplante E-Mail ab, bevor sie rausgeht.',
         'reschedule-email-tool' => 'Ändert, wann eine eingeplante E-Mail rausgeht. Der Benutzer erhält einen neuen Hinweis, über den er abbrechen kann.',
         'retry-email-tool' => 'Plant eine fehlgeschlagene E-Mail erneut ein, zurückgehalten wie ein neues Senden. Sie ist dann an die Verbindung gebunden, die den neuen Versuch gestartet hat.',
-        'upload-file' => 'Speichert eine Datei im Arbeitsbereich aus einem base64-Inhalt mit `filename` oder einer `upload_id`. Liefert `suggested_markdown`, um die Datei in ein Rich-Text-Attribut wie den Inhalt einer Notiz einzubetten, sowie `file_id` für die gespeicherte Datei. Erlaubte Typen: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, bis 10 MB. 60 Aufrufe pro Stunde und Arbeitsbereich.',
-        'create-upload-url' => 'Liefert eine fünf Minuten gültige signierte URL, an die Sie einen Dateiinhalt per `PUT` senden. Übergeben Sie die zurückgegebene `upload_id` dann innerhalb einer Stunde an `upload-file`. Ein bis dahin nicht gespeicherter Inhalt wird gelöscht. 60 Aufrufe pro Stunde und Arbeitsbereich.',
+        'upload-file' => 'Speichert eine Datei im Arbeitsbereich aus einem base64-Inhalt mit `filename` oder einer `upload_id`. Liefert `suggested_markdown`, um die Datei in ein Rich-Text-Attribut wie den Inhalt einer Notiz einzubetten, sowie `file_id` für die gespeicherte Datei. Erlaubte Typen: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, bis :max_size. :calls Aufrufe pro Stunde und Arbeitsbereich.',
+        'create-upload-url' => 'Liefert eine :expiry Minuten gültige signierte URL, an die Sie einen Dateiinhalt per `PUT` senden. Übergeben Sie die zurückgegebene `upload_id` dann innerhalb von :claim Minuten an `upload-file`. Ein bis dahin nicht gespeicherter Inhalt wird gelöscht. :calls Aufrufe pro Stunde und Arbeitsbereich.',
     ],
 ];

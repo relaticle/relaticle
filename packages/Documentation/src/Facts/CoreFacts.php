@@ -32,12 +32,15 @@ final readonly class CoreFacts
 
     private static function registerMcp(DocFacts $facts): void
     {
-        $facts->define('mcp.tool_count', fn (): string => (string) Number::format(McpToolCatalog::registeredCount()));
-        $facts->define('mcp.tool_count_without_email', fn (): string => (string) Number::format(
-            McpToolCatalog::registeredCount() - count(McpToolCatalog::GROUPS['email']),
+        $withoutEmail = fn (): int => McpToolCatalog::registeredCount() - count(McpToolCatalog::GROUPS['email']);
+        $emailOn = fn (): bool => Feature::for(null)->active(EmailIntegration::class);
+
+        $facts->define('mcp.tool_count', fn (): string => (string) Number::format(
+            $emailOn() ? McpToolCatalog::registeredCount() : $withoutEmail(),
         ));
-        $facts->define('mcp.email', fn (): string => Feature::for(null)->active(EmailIntegration::class)
-            ? __('Agents can read, draft and send email through the MCP server on a connection that was given email access.')
+        $facts->define('mcp.tool_count_without_email', fn (): string => (string) Number::format($withoutEmail()));
+        $facts->define('mcp.email', fn (): string => $emailOn()
+            ? __('Agents can read and draft email through the MCP server on a connection that was given email access. Sending also needs the connection\'s send permission and a role that may send through an assistant.')
             : __('This install has no email tools.'));
 
         foreach (array_keys(McpToolCatalog::GROUPS) as $group) {

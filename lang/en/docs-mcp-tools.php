@@ -65,7 +65,7 @@ return [
         'cancel-email-tool' => 'Cancel a queued email before it leaves.',
         'reschedule-email-tool' => 'Change when a queued email leaves. The user gets a new notice they can cancel from.',
         'retry-email-tool' => 'Queue a failed email again, held like a new send. It is then tied to the connection that retried it.',
-        'upload-file' => 'Store a file in the workspace from a base64 body with `filename`, or an `upload_id`. Returns `suggested_markdown` to embed the file in a rich-editor field such as a note body, plus `file_id` for the stored file. Allowed types: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, up to 10 MB. 60 calls per hour per workspace.',
-        'create-upload-url' => 'Get a five-minute signed URL to `PUT` a file body to, then pass the returned `upload_id` to `upload-file` within an hour. A body not stored by then is deleted. 60 calls per hour per workspace.',
+        'upload-file' => 'Store a file in the workspace from a base64 body with `filename`, or an `upload_id`. Returns `suggested_markdown` to embed the file in a rich-editor field such as a note body, plus `file_id` for the stored file. Allowed types: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, up to :max_size. :calls calls per hour per workspace.',
+        'create-upload-url' => 'Get a signed URL, valid for :expiry minutes, to `PUT` a file body to, then pass the returned `upload_id` to `upload-file` within :claim minutes. A body not stored by then is deleted. :calls calls per hour per workspace.',
     ],
 ];

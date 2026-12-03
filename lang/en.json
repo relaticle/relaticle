@@ -65,7 +65,7 @@
     "Added": "Added",
     "Added note": "Added note",
     "Added.": "Added.",
-    "Agents can read, draft and send email through the MCP server on a connection that was given email access.": "Agents can read, draft and send email through the MCP server on a connection that was given email access.",
+    "Agents can read and draft email through the MCP server on a connection that was given email access. Sending also needs the connection's send permission and a role that may send through an assistant.": "Agents can read and draft email through the MCP server on a connection that was given email access. Sending also needs the connection's send permission and a role that may send through an assistant.",
     "All chats": "All chats",
     "All of the people that are part of this workspace.": "All of the people that are part of this workspace.",
     "All sample records": "All sample records",

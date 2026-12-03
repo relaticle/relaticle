@@ -65,7 +65,7 @@
     "Added": "Agregado",
     "Added note": "Nota agregada",
     "Added.": "Agregado.",
-    "Agents can read, draft and send email through the MCP server on a connection that was given email access.": "Los agentes pueden leer, redactar y enviar correo mediante el servidor MCP en una conexión que recibió acceso al correo.",
+    "Agents can read and draft email through the MCP server on a connection that was given email access. Sending also needs the connection's send permission and a role that may send through an assistant.": "Los agentes pueden leer y redactar correo mediante el servidor MCP en una conexión que recibió acceso al correo. Para enviar, la conexión también necesita el permiso de envío y un rol que pueda enviar mediante un asistente.",
     "All chats": "Todos los chats",
     "All of the people that are part of this workspace.": "Todas las personas que forman parte de este espacio de trabajo.",
     "All sample records": "Todos los registros de ejemplo",

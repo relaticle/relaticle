@@ -65,7 +65,7 @@ return [
         'cancel-email-tool' => 'Cancela un correo en cola antes de que salga.',
         'reschedule-email-tool' => 'Cambia cuándo sale un correo en cola. El usuario recibe un aviso nuevo desde el que puede cancelar.',
         'retry-email-tool' => 'Vuelve a poner en cola un correo fallido, retenido como un envío nuevo. Queda entonces ligado a la conexión que lo reintentó.',
-        'upload-file' => 'Almacena un archivo en el espacio de trabajo desde un cuerpo base64 con `filename` o un `upload_id`. Devuelve `suggested_markdown` para incrustar el archivo en un campo de editor de texto enriquecido, como el cuerpo de una nota, además de `file_id` para el archivo almacenado. Tipos permitidos: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, de hasta 10 MB. 60 llamadas por hora por espacio de trabajo.',
-        'create-upload-url' => 'Obtiene una URL firmada, válida cinco minutos, a la que enviar un cuerpo de archivo con `PUT`. Luego se pasa el `upload_id` devuelto a `upload-file` dentro de una hora. Un cuerpo no almacenado para entonces se elimina. 60 llamadas por hora por espacio de trabajo.',
+        'upload-file' => 'Almacena un archivo en el espacio de trabajo desde un cuerpo base64 con `filename` o un `upload_id`. Devuelve `suggested_markdown` para incrustar el archivo en un campo de editor de texto enriquecido, como el cuerpo de una nota, además de `file_id` para el archivo almacenado. Tipos permitidos: pdf, doc, docx, xlsx, pptx, jpg, jpeg, png, gif, webp, de hasta :max_size. :calls llamadas por hora por espacio de trabajo.',
+        'create-upload-url' => 'Obtiene una URL firmada, válida :expiry minutos, a la que enviar un cuerpo de archivo con `PUT`. Luego se pasa el `upload_id` devuelto a `upload-file` dentro de :claim minutos. Un cuerpo no almacenado para entonces se elimina. :calls llamadas por hora por espacio de trabajo.',
     ],
 ];

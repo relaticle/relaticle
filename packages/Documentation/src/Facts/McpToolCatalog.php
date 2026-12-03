@@ -55,6 +55,9 @@ use App\Mcp\Tools\Task\ListTasksTool;
 use App\Mcp\Tools\Task\UpdateTaskTool;
 use App\Mcp\Tools\UploadFileTool;
 use App\Mcp\Tools\WhoAmiTool;
+use App\Support\Media\TemporaryUploads;
+use App\Support\Media\UploadAllowlist;
+use Illuminate\Support\Number;
 use Laravel\Mcp\Server\Tool;
 use ReflectionClass;
 
@@ -124,9 +127,29 @@ final readonly class McpToolCatalog
         $rows = array_map(function (string $tool): array {
             $name = app($tool)->name();
 
-            return ["`{$name}`", __("docs-mcp-tools.tools.{$name}")];
+            return ["`{$name}`", __("docs-mcp-tools.tools.{$name}", self::replacements($tool))];
         }, self::GROUPS[$group]);
 
         return DocFacts::table([__('Tool'), __('Description')], $rows);
+    }
+
+    /**
+     * @param  class-string<Tool>  $tool
+     * @return array<string, string>
+     */
+    private static function replacements(string $tool): array
+    {
+        return match ($tool) {
+            UploadFileTool::class => [
+                'max_size' => Number::fileSize(UploadAllowlist::maxBytes()),
+                'calls' => (string) Number::format(UploadFileTool::UPLOADS_PER_HOUR),
+            ],
+            CreateUploadUrlTool::class => [
+                'expiry' => (string) Number::format(CreateUploadUrlTool::EXPIRY_MINUTES),
+                'claim' => (string) Number::format(TemporaryUploads::RETENTION_MINUTES),
+                'calls' => (string) Number::format(CreateUploadUrlTool::URLS_PER_HOUR),
+            ],
+            default => [],
+        };
     }
 }
