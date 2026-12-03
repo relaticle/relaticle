@@ -8,6 +8,8 @@ use App\Features\Documentation;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Facts\CoreFacts;
+use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Support\DocsRepository;
 
 final class DocumentationServiceProvider extends ServiceProvider
@@ -18,6 +20,13 @@ final class DocumentationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/documentation.php', 'documentation');
+
+        $this->app->singleton(DocFacts::class, function (): DocFacts {
+            $facts = new DocFacts;
+            CoreFacts::register($facts);
+
+            return $facts;
+        });
 
         $this->app->singleton(DocsRepository::class);
     }

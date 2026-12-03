@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Support;
 
+use App\Support\Locales;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Laravel\Pennant\Feature;
 use Relaticle\Documentation\Data\DocFrontMatter;
+use Relaticle\Documentation\Facts\DocFacts;
 use RuntimeException;
 use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\Yaml\Yaml;
@@ -31,9 +33,12 @@ final readonly class DocsRepository
     /** @var Collection<string, array{pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}> */
     private Collection $manifests;
 
+    private DocFacts $facts;
+
     public function __construct()
     {
         $this->manifests = collect();
+        $this->facts = app(DocFacts::class);
         $this->manifest(null);
     }
 
@@ -109,10 +114,10 @@ final readonly class DocsRepository
         $root = $this->root($locale);
 
         if (! $this->cachingEnabled()) {
-            return $this->build($root);
+            return $this->build($root, $locale);
         }
 
-        $signature = $this->signature($root);
+        $signature = $this->signature($root, $locale);
         $cacheKey = self::CACHE_KEY.".{$locale}";
 
         /** @var array{signature: string, pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}|null $cached */
@@ -122,7 +127,7 @@ final readonly class DocsRepository
             return [$cached['pages'], $cached['categories']];
         }
 
-        [$pages, $categories] = $this->build($root);
+        [$pages, $categories] = $this->build($root, $locale);
 
         // One stable key per language holding the current manifest, not one key
         // per content state. Otherwise every edit abandons the previous key
@@ -174,7 +179,32 @@ final readonly class DocsRepository
     }
 
     /** @return array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>} */
-    private function build(string $root): array
+    private function build(string $root, string $locale): array
+    {
+        /** @var array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>} $manifest */
+        $manifest = Locales::within($locale, fn (): array => $this->read($root));
+        [$pages, $categories] = $manifest;
+
+        /** @var array<string, int> $categoryOrder */
+        $categoryOrder = $categories->mapWithKeys(
+            fn (DocCategory $category): array => [$category->path => $category->order],
+        )->all();
+
+        // Grouped by category, alphabetical within, which is a sane default listing.
+        // This is deliberately NOT sorted by $page->order: pagesIn() is the
+        // one place that contract lives, so a regression there can't hide
+        // behind an accidentally-already-sorted pages() collection.
+        return [
+            $pages->sortBy(fn (DocPage $page): array => [
+                $categoryOrder["{$page->area}/{$page->category}"] ?? PHP_INT_MAX,
+                $page->title,
+            ]),
+            $categories->sortBy(fn (DocCategory $category): int => $category->order),
+        ];
+    }
+
+    /** @return array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>} */
+    private function read(string $root): array
     {
         /** @var Collection<string, DocPage> $pages */
         $pages = collect();
@@ -194,6 +224,7 @@ final readonly class DocsRepository
 
             [$area, $category, $slugOrIndex] = $segments;
             [$meta, $body] = $this->parseFrontMatter($file->getContents(), $relative);
+            $body = $this->facts->expand($body);
 
             if ($slugOrIndex === '_index') {
                 $categories->put("{$area}/{$category}", $this->category($area, $category, $meta, $body));
@@ -204,22 +235,7 @@ final readonly class DocsRepository
             $pages->put($relative, $this->page($area, $category, $slugOrIndex, $meta, $body));
         }
 
-        /** @var array<string, int> $categoryOrder */
-        $categoryOrder = $categories->mapWithKeys(
-            fn (DocCategory $category): array => [$category->path => $category->order],
-        )->all();
-
-        // Grouped by category, alphabetical within, which is a sane default listing.
-        // This is deliberately NOT sorted by $page->order: pagesIn() is the
-        // one place that contract lives, so a regression there can't hide
-        // behind an accidentally-already-sorted pages() collection.
-        return [
-            $pages->sortBy(fn (DocPage $page): array => [
-                $categoryOrder["{$page->area}/{$page->category}"] ?? PHP_INT_MAX,
-                $page->title,
-            ]),
-            $categories->sortBy(fn (DocCategory $category): int => $category->order),
-        ];
+        return [$pages, $categories];
     }
 
     private function page(string $area, string $category, string $slug, DocFrontMatter $meta, string $body): DocPage
@@ -253,17 +269,20 @@ final readonly class DocsRepository
     }
 
     /**
-     * A hash of every content file's name and modification time. An edit,
-     * addition, or removal changes the hash, so a stale cached manifest is
-     * detected by comparing signatures rather than by a separate bust signal.
+     * A hash of every content file's name and modification time, plus every
+     * resolved fact. An edit, addition, removal, or changed fact value changes
+     * the hash, so a stale cached manifest is detected by comparing signatures
+     * rather than by a separate bust signal.
      */
-    private function signature(string $root): string
+    private function signature(string $root, string $locale): string
     {
         $fileList = collect($this->files($root))
             ->map(fn (SplFileInfo $file): string => $file->getPathname().':'.$file->getMTime())
             ->implode('|');
 
-        return hash('sha256', self::MANIFEST_VERSION.'|'.$root.'|'.$fileList);
+        $facts = Locales::within($locale, fn (): string => $this->facts->signature());
+
+        return hash('sha256', self::MANIFEST_VERSION.'|'.$root.'|'.$fileList.'|'.$facts);
     }
 
     /** @return array{0: DocFrontMatter, 1: string} */
