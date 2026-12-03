@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Support\DetectsPublicMarkdownRequest;
 use Illuminate\Support\Facades\Http;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Marketing\Http\Controllers\ComparisonController;
 use Relaticle\Cloud\Marketing\Http\Controllers\HomeController;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
 
-mutates(DocumentationController::class, HomeController::class, ComparisonController::class, AddVaryAcceptHeader::class);
+mutates(DocumentationController::class, HomeController::class, ComparisonController::class, AddVaryAcceptHeader::class, DetectsPublicMarkdownRequest::class);
 
 it('serves docs pages as clean article markdown without site chrome', function (): void {
     $markdown = $this->get('/developers/self-hosting', ['Accept' => 'text/markdown'])
@@ -22,6 +23,18 @@ it('serves docs pages as clean article markdown without site chrome', function (
         ->and($markdown)->not->toContain('Skip to content')
         ->and($markdown)->not->toContain('Searching help and developer docs')
         ->and($markdown)->not->toContain('On this page');
+});
+
+it('serves the full markdown body to a get that follows a head request for the same page', function (): void {
+    $this->call('HEAD', '/developers/self-hosting', server: ['HTTP_ACCEPT' => 'text/markdown'])->assertOk();
+
+    $markdown = $this->get('/developers/self-hosting', ['Accept' => 'text/markdown'])
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
+        ->getContent();
+
+    expect($markdown)->toContain('Quick Start')
+        ->and($markdown)->toContain('Reverse Proxy and SSL');
 });
 
 it('serves the homepage as markdown without nav chrome or alpine fragments', function (): void {
