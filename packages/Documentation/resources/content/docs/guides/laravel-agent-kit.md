@@ -1,5 +1,5 @@
 ---
-title: Sales Agent with Laravel Agent Kit
+title: CRM AI Agent with Laravel MCP and Agent Kit
 description: Build a sales agent for Slack or Telegram with Laravel Agent Kit. It reads and updates Relaticle through the MCP server and asks before each write.
 order: 5
 updated: "2026-12-03"

@@ -1,5 +1,5 @@
 ---
-title: Agente de ventas con Laravel Agent Kit
+title: Agente IA para CRM con Laravel MCP y Agent Kit
 description: Cree un agente de ventas para Slack o Telegram con Laravel Agent Kit. Lee y actualiza Relaticle a través del MCP server y pide aprobación antes de escribir.
 order: 5
 updated: "2026-12-03"

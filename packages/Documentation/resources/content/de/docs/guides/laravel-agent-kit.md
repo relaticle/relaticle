@@ -1,5 +1,5 @@
 ---
-title: Vertriebsagent mit Laravel Agent Kit
+title: CRM-KI-Agent mit Laravel MCP und Agent Kit
 description: Bauen Sie mit Laravel Agent Kit einen Vertriebsagenten für Slack oder Telegram. Er liest und ändert Relaticle über den MCP-Server und fragt vor jedem Schreiben.
 order: 5
 updated: "2026-12-03"

@@ -1,5 +1,5 @@
 ---
-title: Agent commercial avec Laravel Agent Kit
+title: Agent IA pour CRM avec Laravel MCP et Agent Kit
 description: Créez un agent commercial pour Slack ou Telegram avec Laravel Agent Kit. Il lit et met à jour Relaticle via le MCP server et demande avant chaque écriture.
 order: 5
 updated: "2026-12-03"
