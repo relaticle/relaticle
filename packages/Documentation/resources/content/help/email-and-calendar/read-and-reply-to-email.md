@@ -29,8 +29,13 @@ hidden subject reads **(subject hidden)**. See
 ## Reply or forward
 
 1. Open the email.
-2. Click **Reply**, **Reply all**, or **Forward**.
+2. Click **Reply to** and the sender's name at the bottom of the reader.
+   The sender goes in **To** and everyone else on the thread in **CC**.
 3. Write your message and click **Send email**.
+
+To answer only the sender, open the arrow next to **Send email** and pick
+**Reply to** with their name **only**. Each message also has its own
+**Reply**, **Reply all**, and **Forward** buttons.
 
 The reader also has **Sharing**, which sets who can see that one email, and
 **Summarize thread**, which writes an AI summary of the conversation.
@@ -47,7 +52,8 @@ the record. The record's address is already in **To**.
 - **Attach files**, **Signature**, and **Use template** sit below the
   message.
 
-Close a message before sending and it is saved as a draft.
+Close a message before sending and it is saved as a draft. A reply you
+close without changing anything is not saved.
 
 ## Add a signature
 
@@ -58,8 +64,8 @@ account's **Signatures** tab under **Workspace Settings**.
 
 ## Follow what you sent
 
-The **Emails** page in the sidebar tracks your own outgoing mail in three
-tabs.
+Open **Emails** in the sidebar. Under it, two lists track your own outgoing
+mail.
 
 - **Drafts**: messages you closed before sending. **Continue writing**
   reopens one.
@@ -67,7 +73,9 @@ tabs.
   **Sending**, **Failed**, and **Sent in the last 24 hours**. You can cancel
   a queued email or change its **Send at** time. Pick **Failed** to see
   email that could not be delivered, with the reason, and click **Retry**.
-- **Templates**: messages you saved to reuse.
+
+Templates you saved to reuse are under **Workspace Settings**, **Email and
+Calendar**, **Templates**.
 
 ## If Relaticle can't send from your account
 

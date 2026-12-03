@@ -156,7 +156,7 @@ Agregue esto a la configuración de VS Code (`.vscode/mcp.json`):
 
 ## Herramientas disponibles
 
-El servidor ofrece 50 herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo y el envío y la programación de correo. Una conexión sin acceso al correo ve 39 herramientas.
+El servidor ofrece 52 herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo, el envío y la programación de correo, y la vinculación del correo con los registros. Una conexión sin acceso al correo ve 39 herramientas.
 
 ### Descubrimiento entre entidades
 
@@ -239,7 +239,7 @@ El servidor ofrece 50 herramientas. Cubren el contexto de la cuenta, el descubri
 
 Estas herramientas aparecen solo para una conexión a la que se dio acceso al correo. Las herramientas de lectura muestran el correo sincronizado que su usuario puede ver, con el nivel de uso compartido que eligió el propietario del buzón, además de los borradores y la bandeja de salida del propio usuario. Las herramientas de buzón, borrador, envío y bandeja de salida trabajan sobre los buzones y correos del propio usuario.
 
-Las dos herramientas de lectura necesitan acceso de lectura. La herramienta de buzón aparece para una conexión con permiso de redactar o enviar, y las tres herramientas de borrador para una con permiso de redactar. Las herramientas de envío, cancelación, reprogramación y reintento necesitan el permiso de envío y un rol que pueda enviar mediante un asistente. Un envío programado nunca sale antes de la retención. Un correo va a un máximo de 20 destinatarios en total entre Para, CC y CCO. Un usuario puede tener hasta 10 correos del asistente programados para salir en las próximas 24 horas. Los correos programados para más tarde no cuentan para ese límite.
+Las dos herramientas de lectura necesitan acceso de lectura. La herramienta de buzón aparece para una conexión con permiso de redactar o enviar, y las tres herramientas de borrador para una con permiso de redactar. Las herramientas de envío, cancelación, reprogramación y reintento necesitan el permiso de envío y un rol que pueda enviar mediante un asistente. Las dos herramientas de vinculación necesitan el permiso de redactar y un rol que pueda editar el registro. Un envío programado nunca sale antes de la retención. Un correo va a un máximo de 20 destinatarios en total entre Para, CC y CCO. Un usuario puede tener hasta 10 correos del asistente programados para salir en las próximas 24 horas. Los correos programados para más tarde no cuentan para ese límite.
 
 Un correo en cola sigue ligado a la conexión que lo puso en cola. No se envía si esa conexión se revoca, se elimina o vence antes de la hora de envío. Lo mismo ocurre si el rol de su usuario ya no permite enviar mediante un asistente. Entonces espera en la bandeja de salida, en **Fallidos**, con el motivo.
 
@@ -256,6 +256,8 @@ Un correo en cola sigue ligado a la conexión que lo puso en cola. No se envía 
 | `cancel-email-tool` | Cancela un correo en cola antes de que salga. |
 | `reschedule-email-tool` | Cambia cuándo sale un correo en cola. El usuario recibe un aviso nuevo desde el que puede cancelar. |
 | `retry-email-tool` | Vuelve a poner en cola un correo fallido, retenido como un envío nuevo. Queda entonces ligado a la conexión que lo reintentó. |
+| `link-emails-tool` | Pone correos en una empresa, una persona o una oportunidad. Las copias de la conversación que tiene el usuario se mueven, y el vínculo se mantiene en cada sincronización. |
+| `unlink-emails-tool` | Quita correos de una empresa, una persona o una oportunidad. Ninguna sincronización posterior vuelve a poner la conversación en ese registro. |
 
 ### Archivos
 

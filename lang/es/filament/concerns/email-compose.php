@@ -5,11 +5,11 @@ declare(strict_types=1);
 return [
     'actions' => [
         'compose' => [
-            'label' => 'Redactar',
+            'label' => 'Nuevo correo',
             'tooltip' => 'Atajo de teclado: C',
         ],
         'compose_email' => [
-            'label' => 'Redactar correo electrónico',
+            'label' => 'Nuevo correo',
         ],
         'undo' => [
             'label' => 'Deshacer',
@@ -24,7 +24,7 @@ return [
             'body' => 'Su correo electrónico se está enviando.',
         ],
         'cancelled' => [
-            'title' => 'Envío cancelado',
+            'title' => 'Envío deshecho. Su borrador está abierto.',
         ],
         'held' => [
             'title' => ':via puso un correo electrónico en cola',
@@ -39,10 +39,17 @@ return [
             'minutes' => ':count minuto|:count minutos',
         ],
         'too_late' => [
-            'title' => 'Demasiado tarde, el correo electrónico ya se envió',
+            'title' => 'Demasiado tarde para deshacer. El plazo de envío ya terminó.',
         ],
         'not_found' => [
             'title' => 'No se encontró ese correo electrónico',
+        ],
+        'scheduled' => [
+            'title' => 'Correo electrónico programado',
+            'body' => 'Programado para :time (su hora).',
+        ],
+        'send_cancelled' => [
+            'title' => 'Envío cancelado',
         ],
     ],
     'fields' => [
@@ -52,10 +59,6 @@ return [
         ],
         'body' => [
             'label' => 'Cuerpo',
-        ],
-        'scheduled_for' => [
-            'label' => 'Enviar a las',
-            'helper_text' => 'Déjelo en blanco para enviar con 5 segundos para deshacer.',
         ],
         'signature' => [
             'label' => 'Firma',

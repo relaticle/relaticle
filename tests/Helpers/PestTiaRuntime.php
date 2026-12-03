@@ -46,6 +46,8 @@ final class PestTiaRuntime
         'tests/Evals/bin/**' => 'tests/Feature/Chat/RelaTurnRunnerTest.php',
         'phpstan*.neon' => 'tests/Arch',
         'phpunit*.xml' => 'tests/Arch',
+        'public/js/app/*.js' => 'tests/Arch',
+        'resources/js/filament/*.js' => 'tests/Arch',
     ];
 
     /** @var list<string> */

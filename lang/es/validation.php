@@ -85,6 +85,7 @@ return [
             'record_ids' => 'una lista de IDs de registros',
             'one_of' => 'uno de estos: :values',
         ],
+        'email_record' => 'record admite uno de :types, con $in para ID de registro o $starts_with para el inicio de un nombre.',
     ],
     'date' => 'El campo :attribute debe ser una fecha válida.',
     'date_equals' => 'El campo :attribute debe ser una fecha igual a :date.',

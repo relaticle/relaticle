@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Demandes d\'accès',
+    'subheading' => 'Les demandes de vos collègues pour lire vos e-mails privés, et celles que vous avez envoyées.',
     'tabs' => [
         'aria' => 'Onglets des demandes d\'accès',
         'incoming' => 'Reçues',
@@ -26,6 +27,7 @@ return [
         'email' => 'E-mail',
         'access' => 'Accès',
         'requested' => 'Demandé',
+        'all_on_record' => 'Tous les e-mails sur :record',
     ],
     'search' => [
         'placeholder' => 'Rechercher par nom ou objet…',
@@ -58,6 +60,7 @@ return [
             'modal_heading' => 'Approuver la demande d\'accès',
             'modal_description' => 'Accorder à :name l\'accès à cet e-mail ?',
             'modal_submit_label' => 'Approuver',
+            'modal_description_record' => 'Accorder à :name l\'accès à tous vos e-mails sur :record ? Les e-mails qui arrivent plus tard restent tels quels.',
         ],
         'deny' => [
             'label' => 'Refuser',
@@ -72,6 +75,13 @@ return [
             'modal_submit_label' => 'Annuler la demande',
         ],
         'fallback_user' => 'ce membre',
+        'share_record' => [
+            'label' => 'Partager tous mes e-mails sur :record',
+            'label_many' => 'Partager tous mes e-mails sur un enregistrement',
+            'modal_heading' => 'Partager tous vos e-mails sur un enregistrement',
+            'modal_description' => ':name reçoit tous vos e-mails sur l\'enregistrement que vous choisissez, avec l\'accès demandé. Les e-mails qui arrivent plus tard restent tels quels.',
+            'modal_submit_label' => 'Partager',
+        ],
     ],
     'notifications' => [
         'approved' => 'Demande d\'accès approuvée.',

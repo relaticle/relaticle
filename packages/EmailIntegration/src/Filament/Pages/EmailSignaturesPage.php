@@ -19,7 +19,7 @@ use Relaticle\EmailIntegration\Actions\CreateSignatureAction;
 use Relaticle\EmailIntegration\Actions\DeleteSignatureAction;
 use Relaticle\EmailIntegration\Actions\UpdateSignatureAction;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
-use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
+use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 
@@ -29,7 +29,7 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 final class EmailSignaturesPage extends Page
 {
     use HasEmailFeatureFlag;
-    use HasEmailSettingsHeader;
+    use HasEmailSettingsTrail;
     use HasWorkspaceSettingsNavigation;
 
     protected string $view = 'email-integration::filament.pages.email-signatures';
@@ -40,13 +40,7 @@ final class EmailSignaturesPage extends Page
 
     protected static ?int $navigationSort = 2;
 
-    /**
-     * Blank so the stock full-width header is not rendered: the page view carries its
-     * own `<x-email-integration::settings-header />` inside the content column.
-     */
-    protected ?string $heading = '';
-
-    protected static string|\BackedEnum|null $navigationIcon = 'lucide-square-pen';
+    protected static string|\BackedEnum|null $navigationIcon = 'lucide-signature';
 
     /**
      * @var Collection<int, EmailSignature>
@@ -113,20 +107,13 @@ final class EmailSignaturesPage extends Page
             ->firstOrFail();
     }
 
-    /**
-     * @return array<int, Action>
-     */
-    public function settingsHeaderActions(): array
-    {
-        return [$this->createSignatureAction];
-    }
-
     public function createSignatureAction(): Action
     {
         return Action::make('createSignature')
             ->label(__('filament/pages/email-signatures.actions.create'))
             ->icon('lucide-plus')
             ->size(Size::Small)
+            ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))
             ->schema([
                 Select::make('connected_account_id')
                     ->label(__('filament/pages/email-signatures.fields.connected_account'))

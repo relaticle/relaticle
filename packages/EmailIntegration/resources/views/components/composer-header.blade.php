@@ -8,15 +8,18 @@
     'fromAccount' => null,
     'recipientSuggestions' => [],
     'recipientOptions' => [],
+    'compact' => false,
+    'subject' => null,
 ])
 
 @php
     $rowClass = 'flex min-h-10 items-start gap-3';
-    $labelClass = 'flex h-10 w-14 shrink-0 items-center text-xs font-medium uppercase tracking-wide text-gray-400';
+    $labelClass = 'flex h-10 w-14 shrink-0 items-center text-sm text-gray-500 dark:text-gray-400';
     $errorClass = 'pb-1 text-xs text-danger-600 dark:text-danger-400';
 @endphp
 
 <div {{ $attributes->class(['shrink-0 divide-y divide-gray-100 text-sm dark:divide-white/5']) }}>
+    @unless ($compact)
     <div @class([$rowClass])>
         <span class="{{ $labelClass }}">{{ __('filament/emails/composer.fields.from') }}</span>
         <span class="flex h-10 min-w-0 flex-1 items-center gap-2">
@@ -37,6 +40,7 @@
             @endif
         </span>
     </div>
+    @endunless
     @error('accountId')
         <p class="{{ $errorClass }}">{{ $message }}</p>
     @enderror
@@ -56,7 +60,7 @@
                     class="w-full"
                 />
             </div>
-            <span class="flex h-10 shrink-0 items-center space-x-2 text-xs font-medium text-gray-400">
+            <span class="flex h-10 shrink-0 items-center space-x-3 text-sm text-gray-500 dark:text-gray-400">
                 <button type="button" wire:click="toggleCc" @class(['max-sm:min-h-11 transition hover:text-gray-700 dark:hover:text-gray-200', 'text-primary-600 dark:text-primary-400' => $showCc])>{{ __('filament/emails/composer.fields.cc') }}</button>
                 <button type="button" wire:click="toggleBcc" @class(['max-sm:min-h-11 transition hover:text-gray-700 dark:hover:text-gray-200', 'text-primary-600 dark:text-primary-400' => $showBcc])>{{ __('filament/emails/composer.fields.bcc') }}</button>
             </span>
@@ -110,6 +114,7 @@
         @enderror
     @endif
 
+    @if (! $compact || blank($subject) || $errors->has('subject'))
     <div class="border-b border-gray-100 dark:border-white/5">
         <label for="email-composer-subject" class="{{ $rowClass }}">
             <span class="{{ $labelClass }}">{{ __('filament/emails/composer.fields.subject') }}</span>
@@ -125,4 +130,5 @@
             <p class="{{ $errorClass }}">{{ $message }}</p>
         @enderror
     </div>
+    @endif
 </div>

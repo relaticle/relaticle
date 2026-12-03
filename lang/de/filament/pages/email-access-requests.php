@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Zugriffsanfragen',
+    'subheading' => 'Anfragen von Teammitgliedern, Ihre privaten E-Mails zu lesen, und die Anfragen, die Sie gesendet haben.',
     'tabs' => [
         'aria' => 'Tabs für Zugriffsanfragen',
         'incoming' => 'Eingehend',
@@ -26,6 +27,7 @@ return [
         'email' => 'E-Mail',
         'access' => 'Zugriff',
         'requested' => 'Angefragt',
+        'all_on_record' => 'Alle E-Mails zu :record',
     ],
     'search' => [
         'placeholder' => 'Nach Name oder Betreff suchen…',
@@ -58,6 +60,7 @@ return [
             'modal_heading' => 'Zugriffsanfrage genehmigen',
             'modal_description' => ':name Zugriff auf diese E-Mail gewähren?',
             'modal_submit_label' => 'Genehmigen',
+            'modal_description_record' => ':name Zugriff auf alle Ihre E-Mails zu :record gewähren? Später eingehende E-Mails bleiben unverändert.',
         ],
         'deny' => [
             'label' => 'Ablehnen',
@@ -72,6 +75,13 @@ return [
             'modal_submit_label' => 'Anfrage abbrechen',
         ],
         'fallback_user' => 'dieser Person',
+        'share_record' => [
+            'label' => 'Alle meine E-Mails zu :record teilen',
+            'label_many' => 'Alle meine E-Mails zu einem Eintrag teilen',
+            'modal_heading' => 'Alle Ihre E-Mails zu einem Eintrag teilen',
+            'modal_description' => ':name erhält alle Ihre E-Mails zu dem Eintrag, den Sie wählen, mit der angefragten Zugriffsstufe. Später eingehende E-Mails bleiben unverändert.',
+            'modal_submit_label' => 'Teilen',
+        ],
     ],
     'notifications' => [
         'approved' => 'Zugriffsanfrage genehmigt.',

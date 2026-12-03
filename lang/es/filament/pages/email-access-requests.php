@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Solicitudes de acceso',
+    'subheading' => 'Solicitudes de sus compañeros para leer sus correos privados, y las solicitudes que usted envió.',
     'tabs' => [
         'aria' => 'Pestañas de solicitudes de acceso',
         'incoming' => 'Recibidas',
@@ -26,6 +27,7 @@ return [
         'email' => 'Correo',
         'access' => 'Acceso',
         'requested' => 'Solicitada',
+        'all_on_record' => 'Todos los correos sobre :record',
     ],
     'search' => [
         'placeholder' => 'Buscar por nombre o asunto…',
@@ -58,6 +60,7 @@ return [
             'modal_heading' => 'Aprobar solicitud de acceso',
             'modal_description' => '¿Conceder a :name acceso a este correo?',
             'modal_submit_label' => 'Aprobar',
+            'modal_description_record' => '¿Conceder a :name acceso a todos sus correos sobre :record? El correo que llegue después se queda como está.',
         ],
         'deny' => [
             'label' => 'Denegar',
@@ -72,6 +75,13 @@ return [
             'modal_submit_label' => 'Cancelar solicitud',
         ],
         'fallback_user' => 'esta persona',
+        'share_record' => [
+            'label' => 'Compartir todo mi correo sobre :record',
+            'label_many' => 'Compartir todo mi correo sobre un registro',
+            'modal_heading' => 'Comparta todo su correo sobre un registro',
+            'modal_description' => ':name recibe todos sus correos sobre el registro que elija, con el acceso que solicitó. El correo que llegue después se queda como está.',
+            'modal_submit_label' => 'Compartir',
+        ],
     ],
     'notifications' => [
         'approved' => 'Solicitud de acceso aprobada.',

@@ -156,7 +156,7 @@ Ajoutez ceci aux paramètres de VS Code (`.vscode/mcp.json`) :
 
 ## Outils disponibles
 
-Le serveur fournit 50 outils. Ils couvrent le contexte du compte, la découverte entre entités, l'analyse de l'espace de travail, un CRUD complet sur cinq entités du CRM, la gestion des relations, les téléversements de fichiers, la lecture des e-mails synchronisés, la gestion des brouillons d'e-mail, ainsi que l'envoi et la programmation d'e-mails. Une connexion sans accès à l'e-mail voit 39 outils.
+Le serveur fournit 52 outils. Ils couvrent le contexte du compte, la découverte entre entités, l'analyse de l'espace de travail, un CRUD complet sur cinq entités du CRM, la gestion des relations, les téléversements de fichiers, la lecture des e-mails synchronisés, la gestion des brouillons d'e-mail, l'envoi et la programmation d'e-mails, ainsi que la liaison des e-mails aux enregistrements. Une connexion sans accès à l'e-mail voit 39 outils.
 
 ### Découverte entre entités
 
@@ -239,7 +239,7 @@ Le serveur fournit 50 outils. Ils couvrent le contexte du compte, la découverte
 
 Ces outils n'apparaissent que pour une connexion à laquelle l'accès à l'e-mail a été accordé. Les outils de lecture montrent les e-mails synchronisés que leur utilisateur peut voir, au niveau de partage choisi par le propriétaire de la boîte mail, ainsi que ses propres brouillons et sa boîte d'envoi. Les outils de boîte mail, de brouillon, d'envoi et de boîte d'envoi travaillent sur les boîtes mail et les e-mails de l'utilisateur lui-même.
 
-Les deux outils de lecture exigent l'accès en lecture. L'outil de boîte mail apparaît pour une connexion autorisée à rédiger des brouillons ou à envoyer, et les trois outils de brouillon pour une connexion autorisée à rédiger des brouillons. Les outils d'envoi, d'annulation, de reprogrammation et de nouvel essai exigent l'autorisation d'envoi et un rôle autorisé à envoyer via un assistant. Un envoi programmé ne part jamais avant le délai de retenue. Un e-mail part vers 20 destinataires au plus au total, tous champs À, Cc et Cci confondus. Un utilisateur peut avoir jusqu'à 10 e-mails d'assistant prévus dans les prochaines 24 heures. Les e-mails programmés plus tard ne comptent pas dans cette limite.
+Les deux outils de lecture exigent l'accès en lecture. L'outil de boîte mail apparaît pour une connexion autorisée à rédiger des brouillons ou à envoyer, et les trois outils de brouillon pour une connexion autorisée à rédiger des brouillons. Les outils d'envoi, d'annulation, de reprogrammation et de nouvel essai exigent l'autorisation d'envoi et un rôle autorisé à envoyer via un assistant. Les deux outils de liaison exigent l'autorisation de rédiger des brouillons et un rôle autorisé à modifier l'enregistrement. Un envoi programmé ne part jamais avant le délai de retenue. Un e-mail part vers 20 destinataires au plus au total, tous champs À, Cc et Cci confondus. Un utilisateur peut avoir jusqu'à 10 e-mails d'assistant prévus dans les prochaines 24 heures. Les e-mails programmés plus tard ne comptent pas dans cette limite.
 
 Un e-mail en file d'attente reste lié à la connexion qui l'y a mis. Il n'est pas envoyé si cette connexion est révoquée, supprimée ou expirée à l'heure de son envoi. Il en va de même si le rôle de son utilisateur n'autorise plus l'envoi via un assistant. Il attend alors dans la boîte d'envoi sous **Échoués** avec la raison.
 
@@ -256,6 +256,8 @@ Un e-mail en file d'attente reste lié à la connexion qui l'y a mis. Il n'est p
 | `cancel-email-tool` | Annule un e-mail en file d'attente avant son départ. |
 | `reschedule-email-tool` | Change l'heure de départ d'un e-mail en file d'attente. L'utilisateur reçoit un nouvel avis depuis lequel il peut annuler. |
 | `retry-email-tool` | Remet un e-mail en échec en file d'attente, retenu comme un nouvel envoi. Il est alors lié à la connexion qui a réessayé. |
+| `link-emails-tool` | Place des e-mails sur une entreprise, une personne ou une opportunité. Les copies de la conversation que détient l'utilisateur suivent, et le lien tient à chaque synchronisation. |
+| `unlink-emails-tool` | Retire des e-mails d'une entreprise, d'une personne ou d'une opportunité. Aucune synchronisation ultérieure ne remet la conversation sur cet enregistrement. |
 
 ### Fichiers
 

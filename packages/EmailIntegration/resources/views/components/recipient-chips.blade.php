@@ -261,7 +261,7 @@
 >
     <template x-for="chip in selectedChips" :key="chip.value">
         <span
-            class="inline-flex max-w-48 items-center gap-1 rounded-full max-sm:max-w-[calc(100%-4.5rem)] bg-gray-100 py-0.5 pl-0.5 pr-0.5 text-[11px] font-medium leading-4 text-gray-800 ring-1 ring-gray-950/5 dark:bg-white/10 dark:text-gray-200 dark:ring-white/10"
+            class="inline-flex max-w-48 items-center gap-1 rounded-full max-sm:max-w-[calc(100%-4.5rem)] bg-gray-100 py-0.5 pl-0.5 pr-0.5 text-micro font-medium leading-4 text-gray-800 ring-1 ring-gray-950/5 dark:bg-white/10 dark:text-gray-200 dark:ring-white/10"
             x-tooltip="{ content: chipTooltip(chip), theme: $store.theme }"
         >
             <x-email-integration::recipient-avatar box="size-4" glyph="size-2.5" />

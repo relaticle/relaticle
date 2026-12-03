@@ -36,6 +36,10 @@ return [
             'label' => 'Contraseña',
             'throttled' => 'Demasiados intentos. Inténtelo de nuevo en :seconds segundos.',
         ],
+        'single_key_shortcuts' => [
+            'label' => 'Atajos de una tecla',
+            'helper_text' => 'Las teclas de un solo carácter, como J, K, E, / y ?, actúan en la página. Desactívelo si usa entrada por voz.',
+        ],
     ],
 
     'sections' => [
@@ -129,6 +133,10 @@ return [
             'remove_confirm_title' => 'Quitar llave de acceso',
             'remove_confirm' => 'Ya no podrá usarla para iniciar sesión.',
         ],
+        'keyboard_shortcuts' => [
+            'title' => 'Atajos de teclado',
+            'description' => 'Elija si las teclas de un solo carácter actúan en la página. Intro, Escape y las teclas con Ctrl o Cmd siempre funcionan.',
+        ],
     ],
 
     'actions' => [
@@ -167,6 +175,7 @@ return [
         'identity_confirmation_failed' => [
             'title' => 'Falló la confirmación de identidad. Inténtelo de nuevo.',
         ],
+        'keyboard_shortcuts_saved' => 'Atajos de teclado guardados.',
     ],
 
     'modals' => [

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => 'Firmas',
-    'heading' => 'Firmas de correo',
+    'subheading' => 'Añada una firma para cada buzón. La firma predeterminada se añade a cada correo y respuesta que escriba desde ese buzón.',
+    'empty_heading' => 'No hay firmas',
     'default_badge' => 'Predeterminada',
     'empty' => 'Aún no hay firmas. Seleccione :action para agregar una.',
     'actions' => [

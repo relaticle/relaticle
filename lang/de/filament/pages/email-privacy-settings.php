@@ -110,7 +110,7 @@ return [
             'description' => 'Nichts wird geteilt. Nur Sie können diese E-Mails sehen.',
         ],
         'metadata_only' => [
-            'label' => 'Nur Teilnehmer',
+            'label' => 'Wer und wann',
             'description' => 'Ihr Arbeitsbereich sieht Teilnehmer und Zeitstempel. Betreff und Nachricht bleiben privat.',
         ],
         'subject' => [

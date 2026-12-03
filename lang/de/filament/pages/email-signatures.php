@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => 'Signaturen',
-    'heading' => 'E-Mail-Signaturen',
+    'subheading' => 'Legen Sie für jedes Postfach eine Signatur an. Die Standardsignatur steht in jeder E-Mail und Antwort, die Sie aus diesem Postfach schreiben.',
+    'empty_heading' => 'Keine Signaturen',
     'default_badge' => 'Standard',
     'empty' => 'Noch keine Signaturen. Wählen Sie :action, um eine hinzuzufügen.',
     'actions' => [

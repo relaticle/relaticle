@@ -15,6 +15,7 @@ use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Enums\SendFailureRemedy;
 use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
+use Relaticle\EmailIntegration\Filament\Pages\EmailTemplatesPage;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
 use Relaticle\EmailIntegration\Livewire\DraftsTable;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
@@ -27,7 +28,7 @@ use Relaticle\EmailIntegration\Models\EmailTemplate;
 
 use function Pest\Laravel\actingAs;
 
-mutates(EmailInboxPage::class, AccessRequestsTable::class, DraftsTable::class, TemplatesTable::class, EmailPageTab::class);
+mutates(EmailInboxPage::class, EmailTemplatesPage::class, AccessRequestsTable::class, DraftsTable::class, TemplatesTable::class, EmailPageTab::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -72,8 +73,21 @@ it('defaults to the first tab and switches between tabs', function (): void {
         ->assertSet('tab', EmailPageTab::DRAFTS->value)
         ->call('setTab', 'outbox')
         ->assertSet('tab', EmailPageTab::OUTBOX->value)
-        ->call('setTab', 'templates')
-        ->assertSet('tab', EmailPageTab::TEMPLATES->value);
+        ->call('setTab', 'drafts')
+        ->assertSet('tab', EmailPageTab::DRAFTS->value);
+});
+
+it('sends a link to the templates tab to the templates settings page', function (): void {
+    Livewire::withQueryParams(['tab' => 'templates'])
+        ->test(EmailInboxPage::class)
+        ->assertRedirect(EmailTemplatesPage::getUrl());
+});
+
+it('lists templates on the email settings page', function (): void {
+    $this->get(EmailTemplatesPage::getUrl())
+        ->assertOk()
+        ->assertSeeLivewire(TemplatesTable::class)
+        ->assertSee(__('filament/pages/email-templates.subheading'));
 });
 
 it('sends a link to the retired failed tab to the failed outbox filter', function (): void {
@@ -89,7 +103,7 @@ it('shows drafts for an unknown tab in the URL', function (): void {
         ->assertSeeLivewire(DraftsTable::class);
 });
 
-it('counts drafts, pending outbox mail and available templates for the tab badges', function (): void {
+it('counts drafts and pending outbox mail for the list badges', function (): void {
     makeDraft($this->user, $this->account);
     makeDraft($this->user, $this->account, ['subject' => 'Second draft']);
 
@@ -115,18 +129,11 @@ it('counts drafts, pending outbox mail and available templates for the tab badge
         'creation_source' => EmailCreationSource::COMPOSE,
     ]);
 
-    EmailTemplate::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'created_by' => $this->user->id,
-        'is_shared' => false,
-    ]);
-
     $counts = Livewire::test(EmailInboxPage::class)->instance()->tabCounts();
 
     expect($counts)->toBe([
         'drafts' => 2,
         'outbox' => 1,
-        'templates' => 1,
     ]);
 });
 
@@ -341,12 +348,36 @@ it('deletes a draft from the drafts table, attachment rows and files included', 
     Storage::disk(EmailAttachment::DISK)->assertMissing($path);
 });
 
-it('shows create on the templates empty state', function (): void {
+it('offers one create action beside the templates heading, also when the list is empty', function (): void {
     Livewire::test(TemplatesTable::class)
         ->assertSee(__('filament/resources/email-template.empty.heading'))
         ->assertSee(__('filament/resources/email-template.empty.description'))
-        ->assertSee(__('filament/resources/email-template.actions.create.label'))
-        ->assertTableEmptyStateActionsExistInOrder(['create']);
+        ->assertDontSee(__('filament/resources/email-template.actions.create.label'));
+
+    Livewire::test(EmailTemplatesPage::class)
+        ->assertActionVisible('createTemplate')
+        ->assertSeeTextInOrder([
+            __('filament/pages/email-inbox.tabs.templates'),
+            __('filament/resources/email-template.actions.create.label'),
+        ]);
+});
+
+it('creates a template from the templates page and lists it in the table', function (): void {
+    Livewire::test(EmailTemplatesPage::class)
+        ->callAction('createTemplate', data: [
+            'name' => 'Renewal nudge',
+            'subject' => 'Your renewal',
+            'body_html' => '<p>Checking in.</p>',
+        ])
+        ->assertHasNoActionErrors()
+        ->assertDispatched('email-template:created');
+
+    $template = EmailTemplate::query()->where('name', 'Renewal nudge')->sole();
+
+    expect($template->workspace_id)->toBe($this->workspace->id)
+        ->and($template->created_by)->toBe($this->user->id);
+
+    Livewire::test(TemplatesTable::class)->assertCanSeeTableRecords([$template]);
 });
 
 it('lists shared and own templates in the templates tab', function (): void {

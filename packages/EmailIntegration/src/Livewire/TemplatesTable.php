@@ -6,18 +6,15 @@ namespace Relaticle\EmailIntegration\Livewire;
 
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\CreateAction;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
-use Filament\Schemas\Schema;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource;
-use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource\Schemas\EmailTemplateForm;
-use Relaticle\EmailIntegration\Models\EmailTemplate;
 
 /**
  * The email templates table, rendered inside the Templates tab of the email page.
@@ -31,32 +28,17 @@ final class TemplatesTable extends Component implements HasActions, HasSchemas, 
 
     public function table(Table $table): Table
     {
-        $createTemplate = $this->createTemplateAction();
-
         return EmailTemplateResource::table($table)
             ->query(fn () => EmailTemplateResource::getEloquentQuery()
                 ->where('workspace_id', filament()->getTenant()?->getKey()))
-            ->headerActions([$createTemplate])
             ->emptyStateHeading(__('filament/resources/email-template.empty.heading'))
             ->emptyStateDescription(__('filament/resources/email-template.empty.description'))
             ->emptyStateIcon('lucide-copy')
-            ->emptyStateActions([$createTemplate]);
+            ->columnManager(false);
     }
 
-    private function createTemplateAction(): CreateAction
-    {
-        return CreateAction::make()
-            ->model(EmailTemplate::class)
-            ->label(__('filament/resources/email-template.actions.create.label'))
-            ->icon('lucide-plus')
-            ->schema(fn (Schema $schema): Schema => EmailTemplateForm::configure($schema))
-            ->mutateFormDataUsing(function (array $data): array {
-                $data['workspace_id'] = filament()->getTenant()?->getKey();
-                $data['created_by'] = auth()->id();
-
-                return $data;
-            });
-    }
+    #[On('email-template:created')]
+    public function refresh(): void {}
 
     public function render(): View
     {

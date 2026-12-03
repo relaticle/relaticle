@@ -11,5 +11,8 @@ return [
         'line' => ':name a demandé l\'accès à l\'un de vos e-mails.',
         'subject_line' => 'Objet : :subject',
         'action' => 'Examiner la demande',
+        'note_line' => 'Sa note : :note',
     ],
+    'record_title' => ':name demande votre e-mail sur :record|:name demande vos :count e-mails sur :record',
+    'body_with_note' => ':subject. Note : :note',
 ];

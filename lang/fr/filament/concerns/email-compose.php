@@ -5,11 +5,11 @@ declare(strict_types=1);
 return [
     'actions' => [
         'compose' => [
-            'label' => 'Rédiger',
+            'label' => 'Nouvel e-mail',
             'tooltip' => 'Raccourci clavier : C',
         ],
         'compose_email' => [
-            'label' => 'Rédiger un e-mail',
+            'label' => 'Nouvel e-mail',
         ],
         'undo' => [
             'label' => 'Annuler',
@@ -24,7 +24,7 @@ return [
             'body' => 'Votre e-mail est en cours d\'envoi.',
         ],
         'cancelled' => [
-            'title' => 'Envoi annulé',
+            'title' => 'Envoi annulé. Votre brouillon est ouvert.',
         ],
         'held' => [
             'title' => ':via a mis un e-mail en file d\'attente',
@@ -39,10 +39,17 @@ return [
             'minutes' => ':count minute|:count minutes',
         ],
         'too_late' => [
-            'title' => 'Trop tard, l\'e-mail a déjà été envoyé',
+            'title' => 'Trop tard pour annuler. Le délai d\'envoi est écoulé.',
         ],
         'not_found' => [
             'title' => 'Cet e-mail est introuvable',
+        ],
+        'scheduled' => [
+            'title' => 'E-mail programmé',
+            'body' => 'Programmé pour :time (votre heure).',
+        ],
+        'send_cancelled' => [
+            'title' => 'Envoi annulé',
         ],
     ],
     'fields' => [
@@ -52,10 +59,6 @@ return [
         ],
         'body' => [
             'label' => 'Corps',
-        ],
-        'scheduled_for' => [
-            'label' => 'Envoyer le',
-            'helper_text' => 'Laissez vide pour envoyer avec 5 secondes pour annuler.',
         ],
         'signature' => [
             'label' => 'Signature',

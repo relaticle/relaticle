@@ -8,6 +8,9 @@ return [
         'recipients' => 'Destinataires',
         'scheduled_for' => 'Programmé pour',
         'type' => 'Type',
+        'subject' => 'Objet',
+        'status' => 'Statut',
+        'last_error' => 'Dernière erreur',
     ],
     'priorities' => [
         'priority' => 'E-mail unique',
@@ -29,6 +32,7 @@ return [
         'sending' => 'Envoi en cours',
         'failed' => 'Échoués',
         'sent' => 'Envoyés ces dernières 24 heures',
+        'aria' => 'Statut de la boîte d\'envoi',
     ],
     'actions' => [
         'reschedule_field' => 'Envoyer le',
@@ -43,5 +47,23 @@ return [
         'retry_queued' => 'Nouvelle tentative en file d\'attente',
         'bulk_cancelled' => '{1}1 e-mail annulé|[2,*]:count e-mails annulés',
         'bulk_cancelled_with_skipped' => ':cancelled annulés, :skipped ignorés car déjà en cours d\'envoi',
+    ],
+    'empty' => [
+        'queued' => [
+            'heading' => 'Rien en file d\'attente',
+            'description' => 'Les e-mails que vous envoyez attendent ici un instant avant de partir.',
+        ],
+        'scheduled' => [
+            'heading' => 'Aucun e-mail programmé',
+            'description' => 'Les e-mails que vous programmez pour plus tard attendent ici jusqu\'à leur heure d\'envoi.',
+        ],
+        'sending' => [
+            'heading' => 'Aucun envoi en cours',
+            'description' => 'Les e-mails apparaissent ici pendant que votre boîte mail les distribue.',
+        ],
+        'sent' => [
+            'heading' => 'Rien d\'envoyé ces dernières 24 heures',
+            'description' => 'Les e-mails que vous envoyez restent ici un jour après leur départ.',
+        ],
     ],
 ];

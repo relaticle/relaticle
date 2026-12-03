@@ -133,13 +133,67 @@ return [
             'heading' => 'E-Mails in Relaticle senden',
             'description' => 'Verbinden Sie Ihr Postfach, um E-Mails zu lesen und zu beantworten, ohne Relaticle zu verlassen. Dazu kommen Massenversand, Vorlagen und Anhänge.',
         ],
-        'record' => [
-            'heading' => 'E-Mails beim Eintrag behalten',
-            'description' => 'Verbinden Sie Ihr Postfach, um jede Unterhaltung mit diesem Eintrag zu sehen und mit einem Klick zu antworten.',
-        ],
         'meetings' => [
             'heading' => 'Ihre Meetings in Relaticle sehen',
             'description' => 'Verbinden Sie Ihr Postfach, um Meetings neben Ihren CRM-Einträgen zu verfolgen.',
+        ],
+    ],
+    'undo_send' => [
+        'heading' => 'Senden',
+        'label' => 'Senden rückgängig machen',
+        'seconds' => ':seconds Sekunden',
+        'help' => 'Nach dem Senden haben Sie so lange Zeit, die E-Mail zurückzuholen. Das gilt für jedes Postfach, das Sie verbinden.',
+    ],
+    'health' => [
+        'labels' => [
+            'healthy' => 'In Ordnung',
+            'stale' => 'Synchronisiert nicht',
+            'reauth_required' => 'Neu verbinden erforderlich',
+            'error' => 'Synchronisierungsproblem',
+            'paused_billing' => 'Pausiert',
+        ],
+        'banner' => [
+            'stale' => ':mailbox synchronisiert nicht mehr. Letzte Synchronisierung: :ago. Verbinden Sie es neu, um neue E-Mails zu empfangen.',
+            'stale_never' => ':mailbox synchronisiert nicht mehr. Verbinden Sie es neu, um neue E-Mails zu empfangen.',
+            'reauth_required' => 'Relaticle hat den Zugriff auf :mailbox verloren. Verbinden Sie es neu, damit die Synchronisierung weiterläuft.',
+            'error' => 'Die E-Mail-Synchronisierung für :mailbox schlägt immer wieder fehl. Verbinden Sie es neu, um neue E-Mails zu empfangen.',
+            'paused_billing' => 'Die E-Mail-Synchronisierung für :mailbox ist pausiert, bis die Abrechnung wieder aufgenommen wird.',
+            'billing_action' => 'Abrechnung ansehen',
+        ],
+    ],
+    'connect_card' => [
+        'no_provider' => [
+            'line' => 'E-Mail ist auf diesem Server nicht eingerichtet.',
+            'heading' => 'E-Mail ist auf diesem Server nicht eingerichtet',
+            'description' => 'Bitten Sie Ihre Administration, eine Google- oder Microsoft-App hinzuzufügen. Die Anleitung zum Selbsthosten zeigt, wie das geht.',
+            'guide' => 'Anleitung zum Selbsthosten öffnen',
+        ],
+        'not_connected' => [
+            'line' => 'Verbinden Sie Ihr Postfach, um Ihre E-Mails hier zu sehen.',
+            'heading' => 'Verbinden Sie Ihr Postfach',
+            'description' => 'Relaticle ordnet Ihre E-Mails dem richtigen Unternehmen, der richtigen Person und der richtigen Verkaufschance zu. Sie wählen, was Mitglieder sehen.',
+        ],
+        'sharing_unanswered' => [
+            'line' => 'Bis Sie wählen, sehen Mitglieder bei Ihren E-Mails nur, wer und wann.',
+            'heading' => 'Wählen Sie, was Mitglieder sehen',
+            'description' => 'Ihr Postfach ist verbunden. Bis Sie wählen, sehen Mitglieder höchstens, wer und wann.',
+            'choose' => 'Jetzt wählen',
+        ],
+        'connected' => [
+            'heading' => 'Ihr Postfach ist verbunden',
+            'description' => 'Mitglieder sehen Ihre E-Mails in der Stufe, die Sie gewählt haben.',
+        ],
+    ],
+    'sharing_step' => [
+        'title' => 'Wählen Sie, was Mitglieder sehen',
+        'description' => 'Nur Sie können Ihre E-Mails lesen. Wählen Sie, wie :mailbox für andere Mitglieder Ihres Arbeitsbereichs erscheint.',
+        'importing' => 'Ihr Postfach wird synchronisiert.',
+        'save' => 'Speichern und fortfahren',
+        'more_options' => 'Weitere Freigabeoptionen',
+        'preview' => [
+            'heading' => 'So sieht ein Mitglied Ihre E-Mails',
+            'empty' => 'Noch ist nichts mit einem Eintrag verknüpft. Mitglieder sehen nur verknüpfte E-Mails.',
+            'subject_hidden' => 'Betreff ausgeblendet',
         ],
     ],
 ];

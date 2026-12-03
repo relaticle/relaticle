@@ -133,13 +133,67 @@ return [
             'heading' => 'Envíe correos desde Relaticle',
             'description' => 'Conecte su buzón para leer y responder sin salir de Relaticle. También obtiene envíos masivos, plantillas y archivos adjuntos.',
         ],
-        'record' => [
-            'heading' => 'Mantenga los correos en el registro',
-            'description' => 'Conecte su buzón para ver cada conversación con este registro y responder con un clic.',
-        ],
         'meetings' => [
             'heading' => 'Vea sus reuniones en Relaticle',
             'description' => 'Conecte su buzón para seguir las reuniones junto a sus registros del CRM.',
+        ],
+    ],
+    'undo_send' => [
+        'heading' => 'Envío',
+        'label' => 'Deshacer envío',
+        'seconds' => ':seconds segundos',
+        'help' => 'Después de Enviar, tiene este tiempo para recuperar el correo. Se aplica a todos los buzones que conecte.',
+    ],
+    'health' => [
+        'labels' => [
+            'healthy' => 'En buen estado',
+            'stale' => 'Sin sincronizar',
+            'reauth_required' => 'Debe reconectar',
+            'error' => 'Problema de sincronización',
+            'paused_billing' => 'En pausa',
+        ],
+        'banner' => [
+            'stale' => ':mailbox dejó de sincronizarse. Última sincronización: :ago. Vuelva a conectarlo para recibir el correo nuevo.',
+            'stale_never' => ':mailbox dejó de sincronizarse. Vuelva a conectarlo para recibir el correo nuevo.',
+            'reauth_required' => 'Relaticle perdió el acceso a :mailbox. Vuelva a conectarlo para que el correo se siga sincronizando.',
+            'error' => 'La sincronización del correo de :mailbox sigue fallando. Vuelva a conectarlo para recibir el correo nuevo.',
+            'paused_billing' => 'La sincronización del correo de :mailbox está en pausa hasta que se reanude la facturación.',
+            'billing_action' => 'Ver facturación',
+        ],
+    ],
+    'connect_card' => [
+        'no_provider' => [
+            'line' => 'El correo no está configurado en este servidor.',
+            'heading' => 'El correo no está configurado en este servidor',
+            'description' => 'Pida a su administrador que agregue una aplicación de Google o Microsoft. La guía de autoalojamiento explica cómo.',
+            'guide' => 'Abrir la guía de autoalojamiento',
+        ],
+        'not_connected' => [
+            'line' => 'Conecte su buzón para ver su correo aquí.',
+            'heading' => 'Conecte su buzón',
+            'description' => 'Relaticle coloca su correo en la empresa, la persona y la oportunidad correctas. Usted elige lo que ven sus compañeros.',
+        ],
+        'sharing_unanswered' => [
+            'line' => 'Hasta que elija, sus compañeros solo ven quién y cuándo en su correo.',
+            'heading' => 'Elija lo que ven sus compañeros',
+            'description' => 'Su buzón está conectado. Hasta que elija, sus compañeros ven como mucho quién y cuándo.',
+            'choose' => 'Elegir ahora',
+        ],
+        'connected' => [
+            'heading' => 'Su buzón está conectado',
+            'description' => 'Sus compañeros ven su correo con el nivel que eligió.',
+        ],
+    ],
+    'sharing_step' => [
+        'title' => 'Elija lo que ven sus compañeros',
+        'description' => 'Solo usted puede leer su correo. Elija cómo ven :mailbox los demás miembros de su espacio de trabajo.',
+        'importing' => 'Su buzón se está sincronizando.',
+        'save' => 'Guardar y continuar',
+        'more_options' => 'Más opciones de uso compartido',
+        'preview' => [
+            'heading' => 'Cómo ve su correo un compañero',
+            'empty' => 'Aún no hay nada vinculado a un registro. Sus compañeros solo ven el correo vinculado.',
+            'subject_hidden' => 'Asunto oculto',
         ],
     ],
 ];

@@ -92,6 +92,7 @@ return [
             'denied' => 'Abgelehnt',
             'already_decided' => 'Über diese Anfrage wurde bereits entschieden.',
             'expires' => 'Läuft :when ab',
+            'confirm_approval' => ':action? Damit teilen Sie Ihre aktuellen E-Mails zu diesem Eintrag, keine künftigen.',
         ],
         'empty' => [
             'notifications' => [

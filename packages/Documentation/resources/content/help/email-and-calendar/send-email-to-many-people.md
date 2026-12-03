@@ -32,8 +32,8 @@ composer and add recipients there.
 Write the message once, then click **Use template** and **Save as template**
 in the composer. Tick **Share with my workspace** to let everyone use it.
 
-Templates are listed under **Emails** in the **Templates** tab. Click
-**New template** to write one from scratch.
+Templates are listed under **Workspace Settings**, **Email and Calendar**,
+**Templates**. Click **New template** to write one from scratch.
 
 ## How fast a mass email goes out
 

@@ -5,11 +5,11 @@ declare(strict_types=1);
 return [
     'actions' => [
         'compose' => [
-            'label' => 'Verfassen',
+            'label' => 'Neue E-Mail',
             'tooltip' => 'Tastenkürzel: C',
         ],
         'compose_email' => [
-            'label' => 'E-Mail verfassen',
+            'label' => 'Neue E-Mail',
         ],
         'undo' => [
             'label' => 'Rückgängig',
@@ -24,7 +24,7 @@ return [
             'body' => 'Ihre E-Mail wird gesendet.',
         ],
         'cancelled' => [
-            'title' => 'Senden abgebrochen',
+            'title' => 'Senden rückgängig gemacht. Ihr Entwurf ist geöffnet.',
         ],
         'held' => [
             'title' => ':via hat eine E-Mail eingeplant',
@@ -39,10 +39,17 @@ return [
             'minutes' => ':count Minute|:count Minuten',
         ],
         'too_late' => [
-            'title' => 'Zu spät, die E-Mail wurde bereits gesendet',
+            'title' => 'Zu spät zum Rückgängigmachen. Das Zeitfenster ist abgelaufen.',
         ],
         'not_found' => [
             'title' => 'Diese E-Mail wurde nicht gefunden',
+        ],
+        'scheduled' => [
+            'title' => 'E-Mail terminiert',
+            'body' => 'Geplant für :time (Ihre Zeit).',
+        ],
+        'send_cancelled' => [
+            'title' => 'Senden abgebrochen',
         ],
     ],
     'fields' => [
@@ -52,10 +59,6 @@ return [
         ],
         'body' => [
             'label' => 'Inhalt',
-        ],
-        'scheduled_for' => [
-            'label' => 'Senden um',
-            'helper_text' => 'Leer lassen, um mit 5 Sekunden Zeit zum Rückgängigmachen zu senden.',
         ],
         'signature' => [
             'label' => 'Signatur',

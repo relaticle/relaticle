@@ -36,6 +36,10 @@ return [
             'label' => 'Mot de passe',
             'throttled' => 'Trop de tentatives. Veuillez réessayer dans :seconds secondes.',
         ],
+        'single_key_shortcuts' => [
+            'label' => 'Raccourcis à une touche',
+            'helper_text' => 'Les touches d\'un seul caractère comme J, K, E, / et ? agissent sur la page. Désactivez-les si vous utilisez la saisie vocale.',
+        ],
     ],
 
     'sections' => [
@@ -129,6 +133,10 @@ return [
             'remove_confirm_title' => 'Supprimer la clé d\'accès',
             'remove_confirm' => 'Vous ne pourrez plus l\'utiliser pour vous connecter.',
         ],
+        'keyboard_shortcuts' => [
+            'title' => 'Raccourcis clavier',
+            'description' => 'Choisissez si les touches d\'un seul caractère agissent sur la page. Entrée, Échap et les touches avec Ctrl ou Cmd fonctionnent toujours.',
+        ],
     ],
 
     'actions' => [
@@ -167,6 +175,7 @@ return [
         'identity_confirmation_failed' => [
             'title' => 'La confirmation de l\'identité a échoué. Veuillez réessayer.',
         ],
+        'keyboard_shortcuts_saved' => 'Raccourcis clavier enregistrés.',
     ],
 
     'modals' => [

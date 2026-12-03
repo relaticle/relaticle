@@ -133,13 +133,67 @@ return [
             'heading' => 'Envoyez des e-mails dans Relaticle',
             'description' => 'Connectez votre boîte mail pour lire et répondre sans quitter Relaticle. Vous profitez aussi des envois en masse, des modèles et des pièces jointes.',
         ],
-        'record' => [
-            'heading' => 'Gardez les e-mails sur l\'enregistrement',
-            'description' => 'Connectez votre boîte mail pour voir chaque conversation avec cet enregistrement et répondre en un clic.',
-        ],
         'meetings' => [
             'heading' => 'Retrouvez vos réunions dans Relaticle',
             'description' => 'Connectez votre boîte mail pour suivre vos réunions à côté de vos enregistrements CRM.',
+        ],
+    ],
+    'undo_send' => [
+        'heading' => 'Envoi',
+        'label' => 'Annuler l\'envoi',
+        'seconds' => ':seconds secondes',
+        'help' => 'Après l\'envoi, vous disposez de ce délai pour récupérer l\'e-mail. Cela s\'applique à chaque boîte mail que vous connectez.',
+    ],
+    'health' => [
+        'labels' => [
+            'healthy' => 'Opérationnelle',
+            'stale' => 'Non synchronisée',
+            'reauth_required' => 'Reconnexion nécessaire',
+            'error' => 'Problème de synchronisation',
+            'paused_billing' => 'En pause',
+        ],
+        'banner' => [
+            'stale' => ':mailbox ne se synchronise plus. Dernière synchronisation : :ago. Reconnectez-la pour recevoir les nouveaux e-mails.',
+            'stale_never' => ':mailbox ne se synchronise plus. Reconnectez-la pour recevoir les nouveaux e-mails.',
+            'reauth_required' => 'Relaticle n\'a plus accès à :mailbox. Reconnectez-la pour que la synchronisation continue.',
+            'error' => 'La synchronisation des e-mails de :mailbox échoue sans cesse. Reconnectez-la pour recevoir les nouveaux e-mails.',
+            'paused_billing' => 'La synchronisation des e-mails de :mailbox est en pause jusqu\'à la reprise de la facturation.',
+            'billing_action' => 'Voir la facturation',
+        ],
+    ],
+    'connect_card' => [
+        'no_provider' => [
+            'line' => 'L\'e-mail n\'est pas configuré sur ce serveur.',
+            'heading' => 'L\'e-mail n\'est pas configuré sur ce serveur',
+            'description' => 'Demandez à votre administrateur d\'ajouter une application Google ou Microsoft. Le guide d\'auto-hébergement explique comment.',
+            'guide' => 'Ouvrir le guide d\'auto-hébergement',
+        ],
+        'not_connected' => [
+            'line' => 'Connectez votre boîte mail pour voir vos e-mails ici.',
+            'heading' => 'Connectez votre boîte mail',
+            'description' => 'Relaticle place vos e-mails sur la bonne entreprise, la bonne personne et la bonne opportunité. Vous choisissez ce que voient vos collègues.',
+        ],
+        'sharing_unanswered' => [
+            'line' => 'Tant que vous n\'avez pas choisi, vos collègues voient seulement qui et quand sur vos e-mails.',
+            'heading' => 'Choisissez ce que voient vos collègues',
+            'description' => 'Votre boîte mail est connectée. Tant que vous n\'avez pas choisi, vos collègues voient au plus qui et quand.',
+            'choose' => 'Choisir maintenant',
+        ],
+        'connected' => [
+            'heading' => 'Votre boîte mail est connectée',
+            'description' => 'Vos collègues voient vos e-mails au niveau que vous avez choisi.',
+        ],
+    ],
+    'sharing_step' => [
+        'title' => 'Choisissez ce que voient vos collègues',
+        'description' => 'Vous seul pouvez lire vos e-mails. Choisissez comment :mailbox apparaît aux autres membres de votre espace de travail.',
+        'importing' => 'Votre boîte mail se synchronise.',
+        'save' => 'Enregistrer et continuer',
+        'more_options' => 'Plus d\'options de partage',
+        'preview' => [
+            'heading' => 'Ce qu\'un collègue voit de vos e-mails',
+            'empty' => 'Rien n\'est encore lié à un enregistrement. Vos collègues ne voient que les e-mails liés.',
+            'subject_hidden' => 'Objet masqué',
         ],
     ],
 ];

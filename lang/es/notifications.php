@@ -92,6 +92,7 @@ return [
             'denied' => 'Denegada',
             'already_decided' => 'Esta solicitud ya se resolvió.',
             'expires' => 'Vence :when',
+            'confirm_approval' => '¿:action? Esto comparte sus correos actuales sobre este registro, no el correo futuro.',
         ],
         'empty' => [
             'notifications' => [

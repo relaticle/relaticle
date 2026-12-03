@@ -110,7 +110,7 @@ return [
             'description' => 'No se comparte nada. Solo usted puede ver estos correos.',
         ],
         'metadata_only' => [
-            'label' => 'Solo participantes',
+            'label' => 'Quién y cuándo',
             'description' => 'Su espacio de trabajo ve los participantes y la fecha y hora. El asunto y el mensaje siguen siendo privados.',
         ],
         'subject' => [

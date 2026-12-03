@@ -28,6 +28,12 @@ return [
         'deny_access_request' => [
             'modal_heading' => 'Refuser la demande d\'accès',
         ],
+        'request_record_access' => [
+            'label' => 'Demander les :count e-mails de :name sur :record',
+            'pending' => 'Demandé à :name',
+            'more' => '+:count de plus',
+            'modal_heading' => 'Demander les e-mails de :name sur :record',
+        ],
     ],
     'fields' => [
         'privacy_tier' => [
@@ -45,11 +51,15 @@ return [
         'tier_requested' => [
             'label' => 'Niveau d\'accès demandé',
         ],
+        'access_note' => [
+            'label' => 'Note (facultatif)',
+            'placeholder' => 'Indiquez pourquoi vous en avez besoin, par exemple l\'opportunité sur laquelle vous travaillez.',
+        ],
     ],
     'empty' => [
         'heading' => 'Aucun e-mail',
         'description' => 'Cet enregistrement n\'a aucun e-mail, ou ils sont masqués par les autorisations.',
-        'compose' => 'Rédiger',
+        'compose' => 'Nouvel e-mail',
     ],
     'protected' => [
         'heading' => 'Rien à afficher ici',
@@ -59,7 +69,6 @@ return [
         'heading' => 'Rien à afficher ici',
         'description' => 'Cet enregistrement est bloqué. Ses e-mails et réunions restent masqués ici.',
     ],
-
     'notifications' => [
         'sharing_saved' => [
             'title' => 'Paramètres de partage enregistrés.',
@@ -76,5 +85,10 @@ return [
         'access_request_denied' => [
             'title' => 'Demande d\'accès refusée.',
         ],
+        'pending_record_request' => [
+            'title' => 'Vous avez déjà une demande en attente pour ces e-mails.',
+        ],
     ],
+    'automated_toggle' => '{1}Afficher 1 e-mail automatique|[2,*]Afficher :count e-mails automatiques',
+    'automated_toggle_hide' => 'Masquer les e-mails automatiques',
 ];

@@ -85,6 +85,7 @@ return [
             'record_ids' => 'une liste d\'ID d\'enregistrements',
             'one_of' => 'l\'un de : :values',
         ],
+        'email_record' => 'record accepte l\'un de :types, avec $in pour des ID d\'enregistrement ou $starts_with pour le début d\'un nom.',
     ],
     'date' => 'Le champ :attribute n\'est pas une date valide.',
     'date_equals' => 'Le champ :attribute doit être une date égale à :date.',

@@ -156,7 +156,7 @@ Fügen Sie dies Ihren VS-Code-Einstellungen hinzu (`.vscode/mcp.json`):
 
 ## Verfügbare Tools
 
-Der Server stellt 50 Tools bereit. Sie decken Kontokontext, entitätsübergreifende Suche, Analyse des Arbeitsbereichs, vollständiges CRUD für fünf CRM-Entitäten, Beziehungsverwaltung, Datei-Uploads, das Lesen synchronisierter E-Mails, die Verwaltung von E-Mail-Entwürfen sowie das Senden und Terminieren von E-Mails ab. Eine Verbindung ohne E-Mail-Zugriff sieht 39 Tools.
+Der Server stellt 52 Tools bereit. Sie decken Kontokontext, entitätsübergreifende Suche, Analyse des Arbeitsbereichs, vollständiges CRUD für fünf CRM-Entitäten, Beziehungsverwaltung, Datei-Uploads, das Lesen synchronisierter E-Mails, die Verwaltung von E-Mail-Entwürfen, das Senden und Terminieren von E-Mails sowie das Verknüpfen von E-Mails mit Einträgen ab. Eine Verbindung ohne E-Mail-Zugriff sieht 39 Tools.
 
 ### Entitätsübergreifende Suche
 
@@ -239,7 +239,7 @@ Der Server stellt 50 Tools bereit. Sie decken Kontokontext, entitätsübergreife
 
 Diese Tools erscheinen nur für eine Verbindung, die E-Mail-Zugriff erhalten hat. Die Lese-Tools zeigen die synchronisierten E-Mails, die ihr Benutzer sehen darf, in der Freigabestufe, die der Inhaber des Postfachs gewählt hat, dazu die eigenen Entwürfe und den Postausgang des Benutzers. Die Tools für Postfächer, Entwürfe, Senden und Postausgang arbeiten mit den eigenen Postfächern und E-Mails des Benutzers.
 
-Die beiden Lese-Tools brauchen Lesezugriff. Das Postfach-Tool erscheint für eine Verbindung, die entwerfen oder senden darf, und die drei Entwurfs-Tools für eine, die entwerfen darf. Die Tools zum Senden, Abbrechen, Neu-Terminieren und Wiederholen brauchen die Berechtigung zum Senden und eine Rolle, die über einen Assistenten senden darf. Ein terminiertes Senden erfolgt nie früher als die Haltefrist. Eine E-Mail geht an höchstens 20 Empfänger insgesamt, über An, CC und BCC zusammen. Ein Benutzer kann bis zu 10 Assistenten-E-Mails haben, die in den nächsten 24 Stunden versendet werden. Später eingeplante E-Mails zählen nicht zu diesem Limit.
+Die beiden Lese-Tools brauchen Lesezugriff. Das Postfach-Tool erscheint für eine Verbindung, die entwerfen oder senden darf, und die drei Entwurfs-Tools für eine, die entwerfen darf. Die Tools zum Senden, Abbrechen, Neu-Terminieren und Wiederholen brauchen die Berechtigung zum Senden und eine Rolle, die über einen Assistenten senden darf. Die beiden Verknüpfungs-Tools brauchen die Berechtigung zum Entwerfen und eine Rolle, die den Eintrag bearbeiten darf. Ein terminiertes Senden erfolgt nie früher als die Haltefrist. Eine E-Mail geht an höchstens 20 Empfänger insgesamt, über An, CC und BCC zusammen. Ein Benutzer kann bis zu 10 Assistenten-E-Mails haben, die in den nächsten 24 Stunden versendet werden. Später eingeplante E-Mails zählen nicht zu diesem Limit.
 
 Eine eingeplante E-Mail bleibt an die Verbindung gebunden, die sie eingeplant hat. Sie wird nicht gesendet, wenn diese Verbindung bis zur Sendezeit widerrufen, gelöscht oder abgelaufen ist. Dasselbe gilt, wenn die Rolle ihres Benutzers das Senden über einen Assistenten nicht mehr erlaubt. Sie wartet dann mit dem Grund im Postausgang unter **Fehlgeschlagen**.
 
@@ -256,6 +256,8 @@ Eine eingeplante E-Mail bleibt an die Verbindung gebunden, die sie eingeplant ha
 | `cancel-email-tool` | Bricht eine eingeplante E-Mail ab, bevor sie rausgeht. |
 | `reschedule-email-tool` | Ändert, wann eine eingeplante E-Mail rausgeht. Der Benutzer erhält einen neuen Hinweis, über den er abbrechen kann. |
 | `retry-email-tool` | Plant eine fehlgeschlagene E-Mail erneut ein, zurückgehalten wie ein neues Senden. Sie ist dann an die Verbindung gebunden, die den neuen Versuch gestartet hat. |
+| `link-emails-tool` | Ordnet E-Mails einem Unternehmen, einer Person oder einer Verkaufschance zu. Die Kopien der Unterhaltung, die der Benutzer hat, wandern mit, und die Verknüpfung bleibt bei jeder Synchronisierung bestehen. |
+| `unlink-emails-tool` | Nimmt E-Mails von einem Unternehmen, einer Person oder einer Verkaufschance. Keine spätere Synchronisierung legt die Unterhaltung wieder auf diesen Eintrag. |
 
 ### Dateien
 

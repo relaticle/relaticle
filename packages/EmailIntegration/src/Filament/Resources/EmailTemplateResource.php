@@ -47,16 +47,23 @@ final class EmailTemplateResource extends Resource
             ))
             ->columns([
                 TextColumn::make('name')
+                    ->label(__('filament/resources/email-template.columns.name.label'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('subject')
+                    ->label(__('filament/resources/email-template.columns.subject.label'))
                     ->limit(60)
                     ->placeholder(__('filament/resources/email-template.columns.subject.placeholder')),
 
                 IconColumn::make('is_shared')
                     ->label(__('filament/resources/email-template.columns.is_shared.label'))
-                    ->boolean(),
+                    ->boolean()
+                    ->trueIcon('lucide-users')
+                    ->trueColor('primary')
+                    ->falseIcon('lucide-lock')
+                    ->falseColor('gray')
+                    ->tooltip(fn (bool $state): string => __('filament/resources/email-template.columns.is_shared.'.($state ? 'shared' : 'private'))),
 
                 TextColumn::make('creator.name')
                     ->label(__('filament/resources/email-template.columns.creator.label'))
@@ -68,16 +75,7 @@ final class EmailTemplateResource extends Resource
                     ->sortable(),
             ])
             ->recordActions([
-                // The edit schema is set explicitly rather than inferred from the
-                // resource: this table is also rendered outside a resource page
-                // (the Templates tab hosted by TemplatesTable), where there is no
-                // resource context to infer it from.
-                EditAction::make()
-                    ->schema(fn (Schema $schema): Schema => self::form($schema))
-                    ->hiddenLabel()
-                    ->tooltip(__('filament/resources/email-template.actions.edit.label'))
-                    ->icon('lucide-square-pen')
-                    ->visible(fn (EmailTemplate $record): bool => auth()->user()?->can('update', $record) === true),
+                self::editAction(),
 
                 DeleteAction::make()
                     ->label(__('filament/resources/email-template.actions.delete.label'))
@@ -89,6 +87,7 @@ final class EmailTemplateResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->label(__('filament/resources/email-template.actions.bulk_delete.label'))
                         ->action(function (Collection $records, DeleteEmailTemplatesAction $deleteEmailTemplatesAction): void {
                             /** @var User $user */
                             $user = auth()->user();
@@ -97,6 +96,17 @@ final class EmailTemplateResource extends Resource
                         }),
                 ]),
             ]);
+    }
+
+    private static function editAction(): EditAction
+    {
+        return EditAction::make()
+            ->label(__('filament/resources/email-template.actions.edit.label'))
+            ->schema(fn (Schema $schema): Schema => self::form($schema))
+            ->hiddenLabel()
+            ->tooltip(__('filament/resources/email-template.actions.edit.label'))
+            ->icon('lucide-square-pen')
+            ->visible(fn (EmailTemplate $record): bool => auth()->user()?->can('update', $record) === true);
     }
 
     #[Override]

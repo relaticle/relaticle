@@ -10,14 +10,14 @@ use Filament\Pages\Page;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
-use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
+use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
 use Relaticle\EmailIntegration\Livewire\Concerns\InteractsWithEmailAccessRequests;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
 final class EmailAccessRequestsPage extends Page implements HasTable
 {
     use HasEmailFeatureFlag;
-    use HasEmailSettingsHeader;
+    use HasEmailSettingsTrail;
     use HasWorkspaceSettingsNavigation;
     use InteractsWithEmailAccessRequests;
     use InteractsWithTable {
@@ -35,8 +35,6 @@ final class EmailAccessRequestsPage extends Page implements HasTable
     protected static string|\BackedEnum|null $navigationIcon = 'lucide-key';
 
     protected static ?int $navigationSort = 6;
-
-    protected ?string $heading = '';
 
     public static function getNavigationLabel(): string
     {

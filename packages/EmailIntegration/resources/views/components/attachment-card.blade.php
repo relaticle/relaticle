@@ -24,7 +24,7 @@
 @endphp
 
 <div {{ $attributes->class(['flex max-w-64 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 dark:border-gray-700 dark:bg-gray-900']) }}>
-    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[9px] font-bold leading-none {{ $tint }}">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-pico font-bold leading-none {{ $tint }}">
         @if ($extension === '')
             <x-lucide-paperclip class="h-4 w-4" />
         @else
@@ -36,7 +36,7 @@
         <span class="truncate text-xs font-medium text-gray-900 dark:text-gray-100" title="{{ $filename }}">
             {{ $filename }}
         </span>
-        <span class="truncate text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
+        <span class="truncate text-micro tabular-nums text-gray-500 dark:text-gray-400">
             {{ $size === null ? $placeholder : \Illuminate\Support\Number::fileSize($size, precision: 0) }}
         </span>
     </span>

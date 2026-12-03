@@ -17,7 +17,7 @@
                         <span class="truncate text-xs font-medium text-gray-900 dark:text-gray-100">
                             {{ $accessRequest->requester?->name ?? __('filament/pages/email-inbox.pending_access.unknown_user') }}
                         </span>
-                        <span class="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+                        <span class="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2 py-0.5 text-pico font-medium text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
                             {{ \Relaticle\EmailIntegration\Enums\EmailPrivacyTier::from($accessRequest->tier_requested)->getLabel() }}
                         </span>
                     </div>

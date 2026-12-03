@@ -110,7 +110,7 @@ return [
             'description' => 'Rien n\'est partagé. Vous seul pouvez voir ces e-mails.',
         ],
         'metadata_only' => [
-            'label' => 'Participants uniquement',
+            'label' => 'Qui et quand',
             'description' => 'Votre espace de travail voit les participants et l\'horodatage. L\'objet et le message restent privés.',
         ],
         'subject' => [

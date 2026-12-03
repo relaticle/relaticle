@@ -28,6 +28,12 @@ return [
         'deny_access_request' => [
             'modal_heading' => 'Denegar solicitud de acceso',
         ],
+        'request_record_access' => [
+            'label' => 'Solicitar los :count correos de :name sobre :record',
+            'pending' => 'Solicitado a :name',
+            'more' => '+:count más',
+            'modal_heading' => 'Solicitar los correos de :name sobre :record',
+        ],
     ],
     'fields' => [
         'privacy_tier' => [
@@ -45,11 +51,15 @@ return [
         'tier_requested' => [
             'label' => 'Nivel de acceso solicitado',
         ],
+        'access_note' => [
+            'label' => 'Nota (opcional)',
+            'placeholder' => 'Indique por qué lo necesita, por ejemplo la oportunidad en la que trabaja.',
+        ],
     ],
     'empty' => [
         'heading' => 'No hay correos',
         'description' => 'Este registro no tiene correos, o pueden estar ocultos por los permisos.',
-        'compose' => 'Redactar',
+        'compose' => 'Nuevo correo',
     ],
     'protected' => [
         'heading' => 'No hay nada que mostrar aquí',
@@ -76,5 +86,10 @@ return [
         'access_request_denied' => [
             'title' => 'Solicitud de acceso denegada.',
         ],
+        'pending_record_request' => [
+            'title' => 'Ya tiene una solicitud pendiente para este correo.',
+        ],
     ],
+    'automated_toggle' => '{1}Mostrar 1 correo automático|[2,*]Mostrar :count correos automáticos',
+    'automated_toggle_hide' => 'Ocultar correos automáticos',
 ];

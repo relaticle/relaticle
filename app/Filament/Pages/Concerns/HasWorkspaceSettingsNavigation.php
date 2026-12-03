@@ -21,6 +21,7 @@ use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
+use Relaticle\EmailIntegration\Filament\Pages\EmailTemplatesPage;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 
 /**
@@ -90,6 +91,7 @@ trait HasWorkspaceSettingsNavigation
                     EmailAccountSettingsPage::class,
                     EmailPrivacySettingsPage::class,
                     EmailSignaturesPage::class,
+                    EmailTemplatesPage::class,
                     EmailAccessRequestsPage::class,
                 ))
                 ->visible(fn (): bool => EmailAccountsPage::canAccess()),

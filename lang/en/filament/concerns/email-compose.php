@@ -5,11 +5,11 @@ declare(strict_types=1);
 return [
     'actions' => [
         'compose' => [
-            'label' => 'Compose',
+            'label' => 'New email',
             'tooltip' => 'Keyboard shortcut: C',
         ],
         'compose_email' => [
-            'label' => 'Compose email',
+            'label' => 'New email',
         ],
         'undo' => [
             'label' => 'Undo',
@@ -23,7 +23,14 @@ return [
             'title' => 'Email queued',
             'body' => 'Your email is being sent.',
         ],
+        'scheduled' => [
+            'title' => 'Email scheduled',
+            'body' => 'Scheduled for :time (your time).',
+        ],
         'cancelled' => [
+            'title' => 'Send undone. Your draft is open.',
+        ],
+        'send_cancelled' => [
             'title' => 'Send cancelled',
         ],
         'held' => [
@@ -39,7 +46,7 @@ return [
             'minutes' => ':count minute|:count minutes',
         ],
         'too_late' => [
-            'title' => 'Too late, the email has already been sent',
+            'title' => 'Too late to undo. The send window has closed.',
         ],
         'not_found' => [
             'title' => 'That email could not be found',
@@ -52,10 +59,6 @@ return [
         ],
         'body' => [
             'label' => 'Body',
-        ],
-        'scheduled_for' => [
-            'label' => 'Send at',
-            'helper_text' => 'Leave blank to send with a 5-second undo window.',
         ],
         'signature' => [
             'label' => 'Signature',

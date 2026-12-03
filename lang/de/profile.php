@@ -36,6 +36,10 @@ return [
             'label' => 'Passwort',
             'throttled' => 'Zu viele Versuche. Bitte versuchen Sie es in :seconds Sekunden erneut.',
         ],
+        'single_key_shortcuts' => [
+            'label' => 'Tastenkürzel mit einer Taste',
+            'helper_text' => 'Einzelne Tasten wie J, K, E, / und ? wirken auf der Seite. Schalten Sie das aus, wenn Sie Spracheingabe verwenden.',
+        ],
     ],
 
     'sections' => [
@@ -129,6 +133,10 @@ return [
             'remove_confirm_title' => 'Passkey entfernen',
             'remove_confirm' => 'Sie können ihn danach nicht mehr zur Anmeldung verwenden.',
         ],
+        'keyboard_shortcuts' => [
+            'title' => 'Tastenkürzel',
+            'description' => 'Wählen Sie, ob einzelne Tasten auf der Seite wirken. Enter, Escape und Tasten mit Strg oder Cmd funktionieren immer.',
+        ],
     ],
 
     'actions' => [
@@ -167,6 +175,7 @@ return [
         'identity_confirmation_failed' => [
             'title' => 'Die Identitätsbestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut.',
         ],
+        'keyboard_shortcuts_saved' => 'Tastenkürzel gespeichert.',
     ],
 
     'modals' => [

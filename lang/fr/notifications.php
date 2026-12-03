@@ -92,6 +92,7 @@ return [
             'denied' => 'Refusée',
             'already_decided' => 'Cette demande a déjà été traitée.',
             'expires' => 'Expire :when',
+            'confirm_approval' => ':action ? Cela partage vos e-mails actuels sur cet enregistrement, pas les futurs.',
         ],
         'empty' => [
             'notifications' => [

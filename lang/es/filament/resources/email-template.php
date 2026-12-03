@@ -22,9 +22,12 @@ return [
     'columns' => [
         'subject' => [
             'placeholder' => '—',
+            'label' => 'Asunto',
         ],
         'is_shared' => [
             'label' => 'Compartida',
+            'shared' => 'Compartida con el espacio de trabajo',
+            'private' => 'Solo usted',
         ],
         'creator' => [
             'label' => 'Creada por',
@@ -32,6 +35,9 @@ return [
         ],
         'created_at' => [
             'label' => 'Creada',
+        ],
+        'name' => [
+            'label' => 'Nombre',
         ],
     ],
 
@@ -49,6 +55,9 @@ return [
         ],
         'delete' => [
             'label' => 'Eliminar',
+        ],
+        'bulk_delete' => [
+            'label' => 'Eliminar seleccionados',
         ],
     ],
 ];

@@ -20,11 +20,17 @@ return [
     ],
 
     'columns' => [
+        'name' => [
+            'label' => 'Name',
+        ],
         'subject' => [
+            'label' => 'Subject',
             'placeholder' => '—',
         ],
         'is_shared' => [
             'label' => 'Shared',
+            'shared' => 'Shared with workspace',
+            'private' => 'Only you',
         ],
         'creator' => [
             'label' => 'Created by',
@@ -49,6 +55,9 @@ return [
         ],
         'delete' => [
             'label' => 'Delete',
+        ],
+        'bulk_delete' => [
+            'label' => 'Delete selected',
         ],
     ],
 ];

@@ -28,6 +28,12 @@ return [
         'deny_access_request' => [
             'modal_heading' => 'Zugriffsanfrage ablehnen',
         ],
+        'request_record_access' => [
+            'label' => ':count E-Mails von :name zu :record anfragen',
+            'pending' => 'Bei :name angefragt',
+            'more' => '+:count weitere',
+            'modal_heading' => 'E-Mails von :name zu :record anfragen',
+        ],
     ],
     'fields' => [
         'privacy_tier' => [
@@ -45,11 +51,15 @@ return [
         'tier_requested' => [
             'label' => 'Angefragte Zugriffsstufe',
         ],
+        'access_note' => [
+            'label' => 'Notiz (optional)',
+            'placeholder' => 'Sagen Sie, wofür Sie sie brauchen, zum Beispiel die Verkaufschance, an der Sie arbeiten.',
+        ],
     ],
     'empty' => [
         'heading' => 'Keine E-Mails',
         'description' => 'Dieser Eintrag hat keine E-Mails, oder sie sind wegen fehlender Berechtigungen ausgeblendet.',
-        'compose' => 'Verfassen',
+        'compose' => 'Neue E-Mail',
     ],
     'protected' => [
         'heading' => 'Hier gibt es nichts anzuzeigen',
@@ -76,5 +86,10 @@ return [
         'access_request_denied' => [
             'title' => 'Zugriffsanfrage abgelehnt.',
         ],
+        'pending_record_request' => [
+            'title' => 'Für diese E-Mails liegt bereits eine ausstehende Anfrage von Ihnen vor.',
+        ],
     ],
+    'automated_toggle' => '{1}1 automatische E-Mail anzeigen|[2,*]:count automatische E-Mails anzeigen',
+    'automated_toggle_hide' => 'Automatische E-Mails ausblenden',
 ];

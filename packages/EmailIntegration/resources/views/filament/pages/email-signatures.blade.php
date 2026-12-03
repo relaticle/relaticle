@@ -1,8 +1,15 @@
 <x-filament-panels::page>
-    <x-email-integration::settings-header />
+    <x-email-integration::settings-layout>
+        <x-filament::section
+            :contained="false"
+            :heading="__('filament/pages/email-signatures.title')"
+            :description="__('filament/pages/email-signatures.subheading')"
+        >
+            <x-slot name="afterHeader">
+                {{ $this->createSignatureAction }}
+            </x-slot>
 
-    <div class="space-y-6">
-        <x-filament::section :heading="__('filament/pages/email-signatures.heading')">
+            <div class="space-y-3">
 
             @forelse($this->signatures as $signature)
                 <div class="flex items-start justify-between gap-4 rounded-lg max-sm:flex-col border border-gray-200 p-4 dark:border-gray-700">
@@ -27,12 +34,16 @@
                     </div>
                 </div>
             @empty
-                <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ __('filament/pages/email-signatures.empty', ['action' => __('filament/pages/email-signatures.actions.create')]) }}
-                </p>
+                <x-filament::empty-state
+                    icon="lucide-signature"
+                    :heading="__('filament/pages/email-signatures.empty_heading')"
+                    :description="__('filament/pages/email-signatures.empty', ['action' => __('filament/pages/email-signatures.actions.create')])"
+                    class="rounded-xl border border-gray-200 dark:border-white/10"
+                />
             @endforelse
+            </div>
         </x-filament::section>
-    </div>
+    </x-email-integration::settings-layout>
 
     <x-filament-actions::modals />
 </x-filament-panels::page>
