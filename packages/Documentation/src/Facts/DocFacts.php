@@ -14,6 +14,7 @@ use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
 use League\CommonMark\Extension\Table\TableExtension;
 use League\CommonMark\Parser\MarkdownParser;
+use Relaticle\Documentation\Markdown\DirectiveExtension;
 
 final class DocFacts
 {
@@ -133,6 +134,7 @@ final class DocFacts
             $environment = new Environment;
             $environment->addExtension(new CommonMarkCoreExtension);
             $environment->addExtension(new TableExtension);
+            $environment->addExtension(new DirectiveExtension);
 
             $this->parser = new MarkdownParser($environment);
         }

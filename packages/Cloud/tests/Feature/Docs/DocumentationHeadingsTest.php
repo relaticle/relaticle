@@ -126,3 +126,16 @@ it('explains OAuth setup for ChatGPT and Claude in the rendered guide as :format
     'HTML' => [[], 'text/html'],
     'Markdown' => [['Accept' => 'text/markdown'], 'text/markdown'],
 ]);
+
+it('labels a callout in the current locale when the same body was rendered in another', function (): void {
+    $markdown = ":::note\nSame body.\n:::";
+
+    app()->setLocale('en');
+    $english = app(RenderDocMarkdown::class)($markdown);
+
+    app()->setLocale('de');
+    $german = app(RenderDocMarkdown::class)($markdown);
+
+    expect($english)->toContain('<p class="doc-callout-label">Note</p>')
+        ->and($german)->toContain('<p class="doc-callout-label">Hinweis</p>');
+});
