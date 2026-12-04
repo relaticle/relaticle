@@ -408,7 +408,6 @@
     "Provider is busy, retrying (attempt :attempt of :max)…": "El proveedor está ocupado, reintentando (intento :attempt de :max)…",
     "Queued again": "En cola de nuevo",
     "Queued email to": "Correo electrónico en cola para",
-    "REST API Reference for CRM Records": "Referencia de la API REST para registros del CRM",
     "Raw Data": "Datos originales",
     "Reading :domain…": "Leyendo :domain…",
     "Reading CRM summary…": "Leyendo el resumen del CRM…",

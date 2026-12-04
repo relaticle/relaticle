@@ -50,6 +50,17 @@ return [
         'developers' => 'Développeurs',
         'api' => 'API',
     ],
+    'api_reference' => [
+        'description' => "Chaque endpoint de l'API REST de Relaticle, avec ses paramètres, des exemples de requêtes et de réponses, et un panneau pour envoyer des appels de test avec votre jeton.",
+        'markdown_intro' => "La référence de l'API REST est générée à partir de la spécification OpenAPI. Lisez la spécification directement ou commencez par le guide de l'API REST.",
+        'spec_json' => 'Spécification OpenAPI (JSON)',
+        'spec_yaml' => 'Spécification OpenAPI (YAML)',
+        'guide' => "Guide de l'API REST",
+        'pending' => "La référence de l'API est générée au déploiement. En attendant, lisez le guide de l'API REST.",
+        'pending_link' => "Lire le guide de l'API REST",
+        'loading' => "Chargement de la référence de l'API.",
+        'noscript' => "La référence de l'API nécessite JavaScript. La spécification OpenAPI se trouve à :url.",
+    ],
     'facts' => [
         'plan' => 'Offre',
         'workspace_requests' => 'Requêtes par minute et par espace de travail',

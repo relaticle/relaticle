@@ -48,6 +48,7 @@
         'packages/Cloud/resources/js/documentation.js',
         'resources/js/app.js',
     ])
+    {{ $head ?? '' }}
 
     @include('filament.app.analytics', ['panel' => false])
 </head>

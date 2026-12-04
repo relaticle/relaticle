@@ -408,7 +408,6 @@
     "Provider is busy, retrying (attempt :attempt of :max)…": "Der Anbieter ist ausgelastet, neuer Versuch (Versuch :attempt von :max)…",
     "Queued again": "Erneut eingeplant",
     "Queued email to": "E-Mail eingeplant an",
-    "REST API Reference for CRM Records": "REST-API-Referenz für CRM-Einträge",
     "Raw Data": "Rohdaten",
     "Reading :domain…": ":domain wird gelesen…",
     "Reading CRM summary…": "CRM-Zusammenfassung wird gelesen…",

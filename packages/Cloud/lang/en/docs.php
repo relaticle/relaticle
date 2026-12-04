@@ -50,6 +50,17 @@ return [
         'developers' => 'Developers',
         'api' => 'API',
     ],
+    'api_reference' => [
+        'description' => 'Every endpoint of the Relaticle REST API, with its parameters, example requests and responses, and a panel to send test calls with your token.',
+        'markdown_intro' => 'The REST API reference is generated from the OpenAPI spec. Read the spec directly, or start with the REST API guide.',
+        'spec_json' => 'OpenAPI spec (JSON)',
+        'spec_yaml' => 'OpenAPI spec (YAML)',
+        'guide' => 'REST API guide',
+        'pending' => 'The API reference is generated at deploy. Read the REST API guide meanwhile.',
+        'pending_link' => 'Read the REST API guide',
+        'loading' => 'Loading the API reference.',
+        'noscript' => 'The API reference needs JavaScript. The OpenAPI spec is at :url.',
+    ],
     'facts' => [
         'plan' => 'Plan',
         'workspace_requests' => 'Requests a minute per workspace',
