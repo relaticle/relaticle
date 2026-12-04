@@ -1,81 +1,59 @@
 ---
 title: Claude oder ChatGPT mit Relaticle verbinden
-description: Richten Sie einen KI-Konnektor zu Relaticle per OAuth ein. Die Anleitung erklärt den Zugriff und warum MCP-Clients direkt in Einträge schreiben.
+description: Fügen Sie Relaticle in Claude oder ChatGPT hinzu und genehmigen Sie auf dem Zustimmungsbildschirm einen Arbeitsbereich. Dann ändert Ihr Assistent Einträge.
 order: 5
-updated: "2026-10-05"
+updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 0c744f3459ed
+source: 677015a98052
 ---
 
-Die Assistenten, die Sie bereits nutzen, Claude und ChatGPT, können direkt
-mit Ihren Relaticle-Daten arbeiten. Sie installieren das Relaticle-Plugin in
-ChatGPT oder fügen Relaticle in Claude als **Konnektor** hinzu und genehmigen
-den Zugriff einmal. Danach können Sie Ihren Assistenten in dessen eigenem Chat
-nach Ihrer Pipeline fragen oder Einträge erstellen und aktualisieren lassen.
+Fügen Sie Relaticle in Claude als benutzerdefinierten Konnektor unter `https://mcp.relaticle.com` hinzu oder installieren Sie das Relaticle-Plugin in ChatGPT, und autorisieren Sie dann einen Arbeitsbereich auf dem Zustimmungsbildschirm von Relaticle. Der Konnektor handelt in diesem Arbeitsbereich als Sie und ändert Einträge direkt, ohne Genehmigungskarte, und er verbraucht nie KI-Credits.
 
-Kein Code, keine API-Schlüssel: Die ganze Einrichtung ist ein
-Zustimmungsbildschirm.
+## Claude und Claude Desktop
 
-## Verbinden
+Claude im Web und die Desktop-App Claude Desktop teilen sich dieselben Konnektoren.
 
-1. Fügen Sie Relaticle Ihrem Assistenten hinzu:
-   - **ChatGPT:** Öffnen Sie das
-     [Relaticle-Plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961)
-     im Plugin-Verzeichnis von ChatGPT und klicken Sie auf **Install plugin**.
-   - **Claude:** Fügen Sie unter **Settings → Connectors** einen eigenen
-     Konnektor mit der URL `https://mcp.relaticle.com` hinzu.
-2. Der Assistent leitet Sie zu Relaticle weiter, damit Sie sich anmelden,
-   falls Sie es noch nicht sind.
-3. Genehmigen Sie den Zugriff und **wählen Sie den Arbeitsbereich**, den der
-   Konnektor nutzen darf.
-4. Das war es. Fragen Sie Ihren Assistenten etwas: „Was ist diesen Monat in
-   meiner Pipeline?“ Beginnen Sie die Nachricht in ChatGPT mit
-   **@Relaticle**.
+::::steps
+1. Öffnen Sie in Claude das **Connectors directory**, wählen Sie **Add** und dann **Add custom connector**.
+2. Geben Sie `Relaticle` als Namen und `https://mcp.relaticle.com` als URL ein. Klicken Sie auf **Continue** und dann auf **Add**.
+3. Klicken Sie auf **Connect**. Claude öffnet den Zustimmungsbildschirm von Relaticle, wo Sie sich anmelden, falls Sie es noch nicht sind.
+4. Wählen Sie unter **Welcher Arbeitsbereich?** den Arbeitsbereich und klicken Sie auf **Autorisieren**.
+::::
 
-Der Konnektor handelt in **Ihrem Namen**, innerhalb **dieses einen
-Arbeitsbereichs**: Er kann tun, was Sie dort tun können, und sonst nichts. Um
-einen Assistenten auf einen anderen Arbeitsbereich zu richten, widerrufen Sie
-den Konnektor und verbinden ihn neu.
+In einem Team- oder Enterprise-Tarif von Claude fügt ein Inhaber den Konnektor unter **Organization settings > Connectors** hinzu, und jedes Mitglied klickt danach auf **Connect**. Die Datei `claude_desktop_config.json` von Claude Desktop ist für lokale Server gedacht, fügen Sie Relaticle daher als Konnektor hinzu, wie Anthropics Anleitung zum [Hinzufügen eines Konnektors per URL](https://claude.com/docs/connectors/custom/add-unlisted) beschreibt.
 
-## Was Ihr Assistent tun kann
+## ChatGPT
 
-Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen suchen und lesen,
-erstellen, aktualisieren und löschen, Aufgaben und Notizen mit Einträgen
-verknüpfen und die benutzerdefinierten Attribute Ihres Arbeitsbereichs lesen,
-damit seine Antworten Ihr echtes Schema nutzen.
+::::steps
+1. Öffnen Sie das [Relaticle-Plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961) und klicken Sie auf **Install plugin**. Sie finden es in ChatGPT auch unter **Settings > Plugins**.
+2. Klicken Sie auf **Connect**. ChatGPT öffnet den Zustimmungsbildschirm von Relaticle, wo Sie sich anmelden, falls Sie es noch nicht sind.
+3. Wählen Sie unter **Welcher Arbeitsbereich?** den Arbeitsbereich und klicken Sie auf **Autorisieren**.
+4. Erwähnen Sie in einem Chat **@Relaticle** oder wählen Sie es über **+** aus und fragen Sie dann, zum Beispiel „was steht diesen Monat in meiner Pipeline?“.
+::::
 
-Eines sollten Sie wissen: Änderungen über einen Konnektor werden direkt
-angewendet. Die Prüfkarte, die Sie im integrierten Chat von Relaticle
-bekommen, gibt es hier nicht. Verlassen Sie sich daher auf die eigenen
-Rückfragen Ihres Assistenten, bevor er handelt. Die Aktivität eines
-Konnektors verbraucht nie die
-[KI-Credits](/de/help/ai-assistant/ai-credits-and-limits) Ihres
-Arbeitsbereichs, die nur für Rela, den integrierten Assistenten, gelten.
+## Was der Zustimmungsbildschirm gewährt
+
+Der Bildschirm listet, was der Konnektor tun darf, und die Liste folgt Ihrer Rolle in dem gewählten Arbeitsbereich: Einträge lesen und durchsuchen, sie erstellen, aktualisieren und löschen und, wo E-Mail aktiv ist, E-Mails lesen, entwerfen und senden. Er erreicht weder Ihre anderen Arbeitsbereiche noch die Mitglieder des Arbeitsbereichs, die Abrechnung oder Ihre Kontoeinstellungen.
 
 ## Verbindungen ansehen und widerrufen
 
-Öffnen Sie über Ihr Avatar-Menü **Einstellungen → Zugriffstoken**. Der
-Abschnitt **KI-Konnektoren** listet jeden Assistenten auf, der mit Ihren
-Arbeitsbereichen verbunden ist, an welchen Arbeitsbereich er jeweils gebunden
-ist und wie viele aktive Token er besitzt. **Widerrufen** unterbindet den
-Zugriff eines Assistenten sofort und stoppt jede E-Mail, die er eingeplant
-hat und die noch nicht versendet wurde. Sie können ihn jederzeit wieder
-verbinden.
+::::steps
+1. Öffnen Sie **Zugriffstoken** über Ihr Avatar-Menü.
+2. Suchen Sie den Assistenten unter **KI-Konnektoren**. Jede Zeile zeigt den gebundenen Arbeitsbereich und die aktiven Token.
+3. Klicken Sie auf **Widerrufen** und dann auf **Bestätigen**.
+::::
 
-![Die Liste der KI-Konnektoren mit Claude und ChatGPT, an einen Arbeitsbereich gebunden, mit Anzahl aktiver Token und einer Schaltfläche zum Widerrufen pro Zeile](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
+![Die Liste der KI-Konnektoren mit Claude und ChatGPT, beide an Paying Workspace gebunden, je ein aktives Token und eine Schaltfläche zum Widerrufen pro Zeile](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
 
-## Gut zu wissen
+Das Widerrufen entzieht dem Assistenten sofort den Zugriff. E-Mails, die er eingeplant hat und die noch nicht verschickt wurden, landen im Postausgang unter **Fehlgeschlagen**, wo Sie sie mit **Wiederholen** selbst senden können. Sie können jederzeit erneut verbinden.
 
-- Funktioniert mit einem aktiven Relaticle-Cloud-Arbeitsbereich. Ein
-  pausierter Arbeitsbereich lässt sich im Zustimmungsbildschirm nicht
-  auswählen, bis er wieder abonniert ist.
-- Claude und ChatGPT sind derzeit die Assistenten mit einem integrierten
-  Konnektor-Ablauf. Der Server spricht aber den offenen MCP-Standard, sodass
-  jedes andere MCP-fähige Tool dieselbe URL mit einem persönlichen
-  Zugriffstoken nutzen kann, so wie Entwickler Cursor verbinden (siehe die
-  [Anleitung zum MCP-Server](/de/developers/mcp)).
-- Selbst gehostete Installationen enthalten denselben Konnektor-Server auf Ihrer
-  eigenen Domain. Die [Anleitung zum MCP-Server](/de/developers/mcp)
-  beschreibt die Einrichtung.
-- Der Zugriff erneuert sich im Hintergrund selbst. Den Zustimmungsbildschirm
-  sehen Sie nur wieder, wenn Sie widerrufen und neu verbinden.
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Arbeitsbereiche | Einer pro Konnektor. Zum Wechseln widerrufen Sie ihn und verbinden erneut |
+| Pausierte Arbeitsbereiche | Lassen sich auf dem Zustimmungsbildschirm erst wieder wählen, wenn der Arbeitsbereich erneut abonniert ist |
+| Prüfung vor dem Schreiben | Keine in Relaticle. Änderungen gelten sofort, verlassen Sie sich also auf die Bestätigungen Ihres Assistenten |
+| KI-Credits | Werden nie verbraucht. Credits gelten nur für Rela |
+| Angemeldet bleiben | Der Zugriff erneuert sich im Hintergrund. Den Zustimmungsbildschirm sehen Sie erst wieder, wenn Sie widerrufen und neu verbinden |
+| Andere KI-Tools | Jeder Client des MCP-Servers kann dieselbe URL nutzen, mit einem persönlichen Zugriffstoken, wenn ihm dieser Anmeldeablauf fehlt. Der [Leitfaden zum MCP-Server](/de/developers/mcp) behandelt sie und selbst gehostete Installationen |

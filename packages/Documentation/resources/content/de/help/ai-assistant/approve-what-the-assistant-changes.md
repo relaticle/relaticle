@@ -1,110 +1,60 @@
 ---
-title: Änderungen des Assistenten genehmigen
-description: Jede Erstellung, Änderung oder Löschung, die die KI vorschlägt, wartet auf Ihre Prüfung. Ohne Ihre Genehmigung wird nichts gespeichert.
+title: Von Rela vorgeschlagene Änderungen genehmigen
+description: Rela entwirft jede Änderung als Karte, und nichts wird gespeichert, bevor Sie genehmigen. Werte lassen sich vorher ändern oder weglassen.
 order: 2
-updated: "2026-11-06"
+updated: "2026-12-04"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: 3c4d911ce860
+source: bf6ac77ee556
 ---
 
-Wenn Sie den Assistenten bitten, etwas zu ändern („Erstellen Sie eine
-Folgeaufgabe für Acme“, „Verschieben Sie diese Verkaufschance nach Verhandlung“,
-„Löschen Sie diese drei Notizen“), schreibt er nie direkt in Ihr CRM. Er entwirft
-die Änderung als Vorschlagskarte an der Stelle des Nachrichtenfelds und
-wartet. Genehmigen oder verwerfen Sie sie, um weiter zu chatten.
+Rela, der integrierte KI-Assistent, schreibt nie von sich aus in Ihr CRM: Jedes Erstellen, Aktualisieren oder Löschen, das Rela entwirft, wartet auf einer Karte anstelle des Nachrichtenfelds. Nichts wird gespeichert, bevor Sie auf **Genehmigen** klicken, und vorher können Sie einen Wert ändern oder weglassen.
 
-![Eine Vorschlagskarte für „Create task Send updated proposal to Figma“ mit Titel, verknüpftem Unternehmen und verknüpfter Verkaufschance, Status, Fälligkeitsdatum und Priorität sowie den Schaltflächen Verwerfen und Genehmigen](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
+:::who
+{{ fact:roles.can.records.update }} Die Genehmigung führt die Änderung in Ihrem Namen aus, mit den Berechtigungen Ihrer Rolle.
+:::
 
-## Die Vorschlagskarte
+::::steps
+1. Bitten Sie Rela um eine Änderung, etwa „erstelle eine Folgeaufgabe für Acme“ oder „verschiebe diese Verkaufschance nach Negotiation“.
+2. Lesen Sie die Karte. Sie listet jeden Eintrag mit jedem Wert, den sie setzt, und eine Aktualisierung zeigt den alten Wert durchgestrichen neben dem neuen.
+3. Um einen Wert zu korrigieren, klicken Sie auf den Stift daneben, ändern ihn und klicken auf **Speichern**.
+4. Um etwas wegzulassen, fahren Sie über ein Feld, eine Zeile oder einen Eintrag und klicken auf **×**. Es bleibt durchgestrichen auf der Karte, und **Behalten** holt es zurück.
+5. Klicken Sie auf **Genehmigen** oder drücken Sie `⌘↵`. Mit **Verwerfen** wird nichts geschrieben.
+::::
 
-Die Karte listet jede Änderung als eine Zeile auf, mit jedem Wert, den sie
-setzt. Bei einer Aktualisierung steht der alte Wert durchgestrichen neben dem
-neuen. Von dort aus können Sie Folgendes tun:
+![Eine Vorschlagskarte zum Erstellen der Aufgabe Send updated proposal to Figma mit Titel, verknüpftem Unternehmen und verknüpfter Verkaufschance, Status, Fälligkeitsdatum und Priorität sowie den Schaltflächen Verwerfen und Genehmigen](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
 
-- **Genehmigen.** Die Schaltfläche zählt, was sie schreibt: **Genehmigen**,
-  bei mehreren Änderungen **3 Änderungen genehmigen**. Eine Löschung zeigt
-  in Rot **2 Aufgaben löschen**. `⌘↵` genehmigt per Tastatur, außer bei
-  Löschungen, E-Mails, Einladungen und Überschreibungen, die immer einen
-  Klick brauchen.
-- **Zuerst ein Attribut bearbeiten.** Klicken Sie auf den Stift neben einem
-  Wert, korrigieren Sie ihn und klicken Sie dann auf **Speichern**.
-  Genehmigen Sie, wenn die Karte stimmt.
-- **Etwas weglassen.** Fahren Sie mit der Maus über ein Attribut, eine Zeile
-  oder einen Eintrag und klicken Sie auf das **×**. Es bleibt durchgestrichen
-  auf der Karte, mit **Behalten**, um es zurückzuholen. Entschieden ist erst
-  etwas, wenn Sie **Genehmigen** drücken.
-- **Verwerfen.** Es wird nichts geschrieben.
-
-Der Assistent kann jedes Attribut setzen, das Sie im Formular des Eintrags
-selbst setzen könnten, auch die benutzerdefinierten Attribute Ihres
-Arbeitsbereichs. Jedes erscheint zur Prüfung auf der Karte.
-
-## Wenn jemand den Eintrag zwischenzeitlich geändert hat
-
-Ändert jemand ein Attribut, nachdem der Assistent dessen Änderung
-vorgeschlagen hat, nennt die Karte, wer es geändert hat, auf welchen Wert und
-wann. Das Genehmigen braucht dann einen Klick, nie die Tastenkombination. Bei
-einer einzelnen Aktualisierung heißt die Schaltfläche **Überschreiben**.
-Lassen Sie dieses Attribut weg, um den Wert der anderen Person zu behalten (in
-einem Stapel oder Plan lassen Sie den ganzen Eintrag weg), oder verwerfen Sie
-den Vorschlag. Eine Änderung an einem Attribut, das der Vorschlag nicht
-berührt, ändert nichts.
-
-Trifft die Änderung ein, während die Karte offen ist, zeigt Ihr erster Klick
-die Änderung an, statt zu genehmigen. Klicken Sie erneut, sobald Sie sie
-gelesen haben.
+Die Schaltfläche zählt, was sie schreibt, etwa **3 Änderungen genehmigen**, und ein Löschen heißt in Rot etwa **2 Aufgaben löschen**. Rela kann jedes Feld setzen, das Sie im Formular des Eintrags setzen könnten, auch die benutzerdefinierten Attribute Ihres Arbeitsbereichs, und jedes davon erscheint auf der Karte.
 
 ## Stapel und Pläne
 
-Eine Anfrage kann bis zu 25 Einträge vorschlagen. „Fügen Sie diese fünf Personen
-aus meinen Meeting-Notizen hinzu“ kommt als eine Karte, die alle fünf
-auflistet. Lassen Sie die weg, die Sie nicht möchten, und genehmigen Sie den
-Rest. Löschungen funktionieren genauso.
+„Füge diese fünf Personen aus meinen Meeting-Notizen hinzu“ kommt als eine Karte mit allen fünf. Lassen Sie die weg, die Sie nicht wollen, und genehmigen Sie den Rest. Löschen funktioniert genauso.
 
-Eine Anfrage, die mehrere verknüpfte Änderungen braucht, etwa ein neues
-Unternehmen mit einer Person und einer Aufgabe, kommt als ein Plan mit bis zu
-5 verknüpften Schritten. Ein Eintrag, den der Plan erstellt und mit dem eine
-andere Änderung verknüpft ist, trägt die Markierung **neu**. Lassen Sie diesen
-Eintrag weg, entfallen auch die Änderungen, die mit ihm verknüpft sind. Die
-Karte sagt Ihnen, welche, und bietet **Behalten** an, um sie
-zurückzuholen. Den Plan genehmigen Sie einmal.
+Eine Anfrage, die mehrere verknüpfte Änderungen braucht, etwa ein neues Unternehmen mit einer Person und einer Aufgabe, kommt als ein Plan, den Sie einmal genehmigen. Ein Eintrag, den der Plan erstellt und auf den ein anderer Schritt verweist, ist mit **neu** markiert. Lassen Sie diesen Eintrag weg, fallen die Schritte, die darauf verweisen, mit weg: Die Karte nennt sie, und **Behalten** holt sie zurück.
+
+## Wenn jemand den Eintrag inzwischen geändert hat
+
+Ändert jemand ein Feld, nachdem Rela eine Änderung daran vorgeschlagen hat, nennt die Karte, wer es geändert hat, auf welchen Wert und wann. Genehmigen geht dann nur per Klick, nie per Tastatur, und bei einer einzelnen Aktualisierung heißt die Schaltfläche **Überschreiben**. Lassen Sie dieses Feld weg, um den anderen Wert zu behalten (in einem Stapel oder Plan lassen Sie den Eintrag weg), oder verwerfen Sie den Vorschlag. Eine Änderung an einem Feld, das der Vorschlag nicht berührt, ändert nichts.
+
+Kommt die Änderung, während die Karte offen ist, zeigt Ihr erster Klick die Änderung, statt zu genehmigen. Klicken Sie erneut, sobald Sie sie gelesen haben.
+
+## E-Mails und Einladungen
+
+Eine E-Mail wird einzeln genehmigt. Ihre Karte zeigt alle Empfänger und die ganze Nachricht, und ihre Schaltfläche heißt **E-Mail senden**. Ein Plan führt sie als „Dann E-Mail senden“ und sendet sie nie mit den anderen Schritten: Nachdem Sie den Plan genehmigt haben, bekommt die E-Mail die Karte für sich. Siehe [E-Mails mit einem KI-Assistenten nutzen](/de/help/email-and-calendar/use-your-email-with-an-ai-assistant).
+
+Eine Einladung in Ihren Arbeitsbereich verschickt ebenfalls eine E-Mail, daher hat sie ihre eigene Schaltfläche **Einladung senden**.
 
 ## Nach Ihrer Entscheidung
 
-Die Karte verschwindet, und die Unterhaltung behält einen Beleg: **3
-Änderungen angewendet** mit einer Zeile pro Eintrag, jede mit Link zum
-Eintrag. Alles, was Sie weggelassen haben, erscheint durchgestrichen. Ein
-verworfener Vorschlag hinterlässt eine graue Zeile. Beim jüngsten steht
-**Erneut vorschlagen** zur Wahl.
+Die Karte verschwindet, und die Unterhaltung behält einen Beleg, etwa **3 Änderungen angewendet**, mit einer Zeile pro Eintrag, die darauf verlinkt. Was Sie weggelassen haben, erscheint durchgestrichen. Ein verworfener Vorschlag hinterlässt eine graue Zeile, und der jüngste bietet **Erneut vorschlagen**.
 
-## E-Mail
+## Grenzen und was nicht geht
 
-Eine E-Mail wird einzeln genehmigt. Ihre Karte zeigt alle Empfänger und die
-ganze Nachricht, und ihre Schaltfläche heißt **E-Mail senden**. Ein Plan
-listet die E-Mail als „Danach E-Mail an …“ auf und sendet sie nie mit dem
-Rest: Sobald Sie den Plan genehmigen, bekommt die E-Mail die Karte für sich
-allein und wartet auf ihr eigenes **E-Mail senden**.
-Siehe [Ihre E-Mails mit einem KI-Assistenten nutzen](/de/help/email-and-calendar/use-your-email-with-an-ai-assistant).
-
-## Einladungen
-
-Wer jemanden in Ihren Arbeitsbereich einlädt, verschickt eine E-Mail an diese
-Person. Deshalb hat auch eine Einladung eine eigene Schaltfläche: **Einladung
-senden**. Das Genehmigen eines Plans sendet sie nie.
-
-## Vorschläge warten nicht ewig
-
-- Solange ein Vorschlag wartet, nimmt die Karte den Platz des Nachrichtenfelds
-  ein. Genehmigen oder verwerfen Sie ihn, um weiter zu chatten.
-- Ein unberührter Vorschlag läuft nach 24 Stunden ab, und seine Zeile lautet
-  **abgelaufen**. Ist es der jüngste, liefert **Erneut vorschlagen** eine
-  frische Karte.
-- Eine Antwort lässt sich nicht neu generieren, solange ihr Vorschlag aussteht.
-  Entscheiden Sie zuerst über die Karte.
-
-## Wer was vorschlagen kann
-
-Der Assistent handelt mit Ihren Berechtigungen. Benutzerdefinierte Attribute
-im Chat zu erstellen und zu bearbeiten ist Sache des Inhabers und der
-Administratoren, genau wie bei der Seite **Benutzerdefinierte Attribute**
-selbst. Für alle anderen erklärt der Assistent die Sache und verlinkt dorthin.
+| Grenze | Details |
+|---|---|
+| Einträge auf einer Karte | {{ fact:chat.max_batch_size }} |
+| Verknüpfte Schritte in einem Plan | {{ fact:chat.max_plan_steps }} |
+| Wie lange eine Karte wartet | {{ fact:chat.proposal_expiry_hours }} Stunden, im Einrichtungschat des Arbeitsbereichs {{ fact:chat.setup_proposal_expiry_days }} Tage. Danach steht in ihrer Zeile **abgelaufen**, und **Erneut vorschlagen** erzeugt eine neue Karte |
+| Genehmigen per Tastatur | Nicht bei Löschungen, E-Mails, Einladungen oder Überschreibungen, die einen Klick brauchen |
+| Chatten, während eine Karte wartet | Die Karte nimmt den Platz des Nachrichtenfelds ein, also genehmigen oder verwerfen Sie sie zuerst. Eine Antwort mit offener Karte lässt sich nicht neu generieren |
+| Verknüpfte Einträge | Das Löschen eines Eintrags löscht nie die mit ihm verknüpften Einträge |
+| Definitionen benutzerdefinierter Attribute | Erstellen und Bearbeiten im Chat folgt der Seite **Benutzerdefinierte Attribute**. {{ fact:roles.can.fields.manage }} |

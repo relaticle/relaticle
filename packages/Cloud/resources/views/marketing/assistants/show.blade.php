@@ -9,18 +9,6 @@
     $sibling = $assistant->sibling();
     $isChatGpt = $assistant === \Relaticle\Cloud\Marketing\Enums\ConnectableAssistant::ChatGPT;
 
-    $steps = $isChatGpt
-        ? [
-            [__('Install the plugin'), __('Open the Relaticle plugin in the ChatGPT plugin directory and click Install plugin.')],
-            [__('Approve access'), __('ChatGPT sends you to Relaticle to sign in. Approve access and pick the workspace it may use.')],
-            [__('Ask'), __('Start a message with @Relaticle, then ask about your pipeline or tell it what to add.')],
-        ]
-        : [
-            [__('Add the connector'), __('In Claude, open Connectors and add a custom connector with this URL.')],
-            [__('Approve access'), __('Claude sends you to Relaticle to sign in. Approve access and pick the workspace it may use.')],
-            [__('Ask'), __('Back in Claude, ask about your pipeline or tell it what to add.')],
-        ];
-
     $selfHostedAnswer = $isChatGpt
         ? __('The plugin in the ChatGPT directory connects to Relaticle Cloud. A self-hosted install includes the same MCP server on your own domain, and the MCP server guide covers how a client connects to it.')
         : __('A self-hosted install includes the same MCP server on your own domain. The MCP server guide covers how a client connects to it.');
@@ -112,35 +100,7 @@
     </x-cloud::marketing.hero>
 
     <x-cloud::marketing.frame id="connect">
-        <x-cloud::marketing.frame-header :label="__('Connect')" :lead="__('Connect :name in three steps.', ['name' => $name])">
-            {{ __('The whole setup is a consent screen.') }}
-        </x-cloud::marketing.frame-header>
-
-        <div class="bg-rail grid grid-cols-1 gap-px md:grid-cols-3">
-            @foreach($steps as $index => [$stepTitle, $stepBody])
-                <div class="bg-surface flex flex-col gap-4 p-6 md:p-10">
-                    <div>
-                        <x-cloud::marketing.eyebrow class="mb-4">{{ sprintf('%02d', $index + 1) }}</x-cloud::marketing.eyebrow>
-                        <h3 class="text-lg font-medium text-gray-950 dark:text-white">{{ $stepTitle }}</h3>
-                        <p class="type-prose mt-2 text-gray-500 dark:text-gray-400">{{ $stepBody }}</p>
-                    </div>
-
-                    @if($index === 0 && ! $isChatGpt)
-                        <x-cloud::marketing.copy-line :value="$mcpUrl" class="mt-auto"/>
-                    @endif
-
-                    @if($index === 0 && $isChatGpt)
-                        <div class="mt-auto">
-                            <x-cloud::marketing.button variant="secondary" size="sm" href="{{ $chatGptPluginUrl }}" :external="true" iconTrailing="lucide-arrow-up-right">
-                                {{ __('Open the ChatGPT plugin') }}
-                            </x-cloud::marketing.button>
-                        </div>
-                    @endif
-                </div>
-            @endforeach
-        </div>
-
-        <div class="bg-surface border-rail flex flex-col gap-3 border-t px-6 py-5 sm:flex-row sm:items-center md:px-8">
+        <div class="bg-surface flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center md:px-8">
             <p class="type-prose text-gray-700 dark:text-gray-300">
                 {{ __('Using :sibling instead?', ['sibling' => $sibling->label()]) }}
                 <a href="{{ LocalizedUrl::route($sibling->routeName()) }}" class="{{ $linkClass }}">{{ __('Relaticle for :sibling', ['sibling' => $sibling->label()]) }}</a>

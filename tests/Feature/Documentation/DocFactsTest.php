@@ -23,6 +23,10 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
+use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Services\ModelRegistry;
+use Relaticle\Chat\Support\AttachedRows;
+use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Documentation\Facts\CoreFacts;
 use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Facts\McpToolCatalog;
@@ -297,11 +301,37 @@ it('writes file size units the way each locale does', function (): void {
 it('reads the deletion grace period and the chat limits from their owners', function (): void {
     Config::set('relaticle.deletion.grace_period_days', 45);
     Config::set('chat.web_search_credit_cost', 3);
+    Config::set('chat.max_batch_size', 30);
+    Config::set('chat.max_plan_steps', 4);
+    Config::set('chat.pending_action_expiry_minutes', 90);
+    Config::set('chat.setup_pending_action_expiry_minutes', 2880);
     $facts = app(DocFacts::class);
 
     expect($facts->expand('{{ fact:deletion.grace_days }}'))->toBe('45')
         ->and($facts->expand('{{ fact:chat.web_search_credits }}'))->toBe('3')
-        ->and($facts->expand('{{ fact:chat.max_attachment_size }}'))->toBe(Number::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
+        ->and($facts->expand('{{ fact:chat.max_attachment_size }}'))->toBe(Number::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024))
+        ->and($facts->expand('{{ fact:chat.max_web_searches }}'))->toBe((string) WebAccess::MAX_SEARCHES)
+        ->and($facts->expand('{{ fact:chat.attachment_rows }}'))->toBe((string) AttachedRows::INLINE_ROW_LIMIT)
+        ->and($facts->expand('{{ fact:chat.max_batch_size }}'))->toBe('30')
+        ->and($facts->expand('{{ fact:chat.max_plan_steps }}'))->toBe('4')
+        ->and($facts->expand('{{ fact:chat.proposal_expiry_hours }}'))->toBe('1.5')
+        ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2');
+});
+
+it('lists the models the product offers with their credit multipliers and nothing else', function (): void {
+    $registry = resolve(ModelRegistry::class);
+    $offered = $registry->offered();
+    $table = app(DocFacts::class)->expand('{{ fact:chat.models }}');
+
+    expect($offered)->not->toBeEmpty();
+
+    foreach ($offered as $model) {
+        expect($table)->toContain('| '.$model->displayLabel().' | '.Number::format($model->creditMultiplier, maxPrecision: 1).'x |');
+    }
+
+    foreach (array_udiff($registry->all(), $offered, fn (ModelDescriptor $a, ModelDescriptor $b): int => strcmp($a->id, $b->id)) as $model) {
+        expect($table)->not->toContain('| '.$model->displayLabel().' |');
+    }
 });
 
 it('names every import record type', function (): void {

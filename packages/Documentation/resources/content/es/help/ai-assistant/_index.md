@@ -1,10 +1,8 @@
 ---
 title: Asistente de IA
-description: Pregunte a Rela sobre su CRM y deje que cree y actualice registros con su aprobación.
+description: Pregunte a Rela sobre su CRM con sus propias palabras, apruebe cada cambio que propone y conecte Claude o ChatGPT a su espacio de trabajo.
 order: 3
-source: 44f1e13ce721
+source: bb4a9de32e93
 ---
 
-Rela es el asistente de IA integrado de Relaticle. Hágale preguntas sobre su
-pipeline en lenguaje natural, o pídale que cree, actualice y elimine
-registros. Cada cambio espera su aprobación antes de guardarse.
+Rela, el asistente de IA integrado, responde preguntas en lenguaje sencillo sobre sus empresas, personas, oportunidades, tareas y notas. También puede crear, actualizar y eliminar registros, y cada cambio espera en una tarjeta hasta que usted lo aprueba.

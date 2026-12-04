@@ -1,79 +1,59 @@
 ---
 title: Connecter Claude ou ChatGPT à Relaticle
-description: Configurez un connecteur IA vers Relaticle avec OAuth. Ce guide explique les accès et pourquoi les clients MCP écrivent directement dans les enregistrements.
+description: Ajoutez Relaticle à Claude ou ChatGPT, autorisez un espace de travail sur l'écran de consentement, et votre assistant peut lire et modifier vos enregistrements.
 order: 5
-updated: "2026-10-05"
+updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 0c744f3459ed
+source: 677015a98052
 ---
 
-Les assistants que vous utilisez déjà, Claude et ChatGPT, peuvent travailler
-directement avec vos données Relaticle. Vous installez le plugin Relaticle dans
-ChatGPT, ou vous ajoutez Relaticle comme **connecteur** dans Claude, vous
-approuvez l'accès une fois, puis vous pouvez interroger votre assistant sur
-votre pipeline, ou lui faire créer et modifier des enregistrements, depuis son
-propre chat.
+Ajoutez Relaticle à Claude comme connecteur personnalisé à l'adresse `https://mcp.relaticle.com`, ou installez le plugin Relaticle dans ChatGPT, puis autorisez un espace de travail sur l'écran de consentement de Relaticle. Le connecteur agit en votre nom dans cet espace de travail et modifie les enregistrements directement, sans carte d'approbation, et il ne consomme jamais de crédits IA.
 
-Pas de code, pas de clés d'API : toute la configuration tient dans un écran de
-consentement.
+## Claude et Claude Desktop
 
-## Le connecter
+Claude sur le web et l'application Claude Desktop partagent les mêmes connecteurs.
 
-1. Ajoutez Relaticle à votre assistant :
-   - **ChatGPT :** ouvrez le
-     [plugin Relaticle](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961)
-     dans le répertoire de plugins de ChatGPT et cliquez sur **Install plugin**.
-   - **Claude :** dans **Settings → Connectors**, ajoutez un connecteur
-     personnalisé avec l'URL `https://mcp.relaticle.com`.
-2. L'assistant vous envoie vers Relaticle pour vous connecter, si ce n'est pas
-   déjà fait.
-3. Approuvez l'accès et **choisissez l'espace de travail** que le connecteur
-   peut utiliser.
-4. C'est tout. Demandez quelque chose à votre assistant : « qu'y a-t-il dans
-   mon pipeline ce mois-ci ? » Dans ChatGPT, commencez le message par
-   **@Relaticle**.
+::::steps
+1. Dans Claude, ouvrez le **Connectors directory**, sélectionnez **Add**, puis **Add custom connector**.
+2. Saisissez `Relaticle` comme nom et `https://mcp.relaticle.com` comme URL. Cliquez sur **Continue**, puis sur **Add**.
+3. Cliquez sur **Connect**. Claude ouvre l'écran de consentement de Relaticle, où vous vous connectez si ce n'est pas déjà fait.
+4. Choisissez l'espace de travail sous **Quel espace de travail ?** et cliquez sur **Autoriser**.
+::::
 
-Le connecteur agit comme **vous**, dans **cet unique espace de travail** : il
-peut faire ce que vous y faites, et rien d'autre. Pour orienter un assistant
-vers un autre espace de travail, révoquez le connecteur et reconnectez-le.
+Avec une offre Team ou Enterprise de Claude, un propriétaire ajoute le connecteur dans **Organization settings > Connectors**, puis chaque membre clique sur **Connect**. Le fichier `claude_desktop_config.json` de Claude Desktop sert aux serveurs locaux, ajoutez donc Relaticle comme connecteur, comme le décrit le guide d'Anthropic pour [ajouter un connecteur par URL](https://claude.com/docs/connectors/custom/add-unlisted).
 
-## Ce que votre assistant peut faire
+## ChatGPT
 
-Rechercher et lire des entreprises, personnes, opportunités, tâches et notes,
-les créer, les modifier et les supprimer, rattacher des tâches et des notes à
-des enregistrements, et lire les attributs personnalisés de votre espace de
-travail pour que ses réponses reposent sur votre vrai schéma.
+::::steps
+1. Ouvrez le [plugin Relaticle](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961) et cliquez sur **Install plugin**. Il se trouve aussi dans **Settings > Plugins** de ChatGPT.
+2. Cliquez sur **Connect**. ChatGPT ouvre l'écran de consentement de Relaticle, où vous vous connectez si ce n'est pas déjà fait.
+3. Choisissez l'espace de travail sous **Quel espace de travail ?** et cliquez sur **Autoriser**.
+4. Dans un chat, mentionnez **@Relaticle** ou choisissez-le depuis **+**, puis posez votre question, par exemple « qu'y a-t-il dans mon pipeline ce mois-ci ? ».
+::::
 
-Un point à connaître : les changements faits via un connecteur sont appliqués
-directement. La carte de relecture que vous obtenez dans le chat intégré de
-Relaticle n'existe pas ici, fiez-vous donc aux demandes de confirmation de votre
-assistant avant qu'il agisse. L'activité d'un connecteur ne consomme jamais les
-[crédits d'IA](/fr/help/ai-assistant/ai-credits-and-limits) de votre espace de
-travail, qui ne servent qu'à Rela, l'assistant intégré.
+## Ce que l'écran de consentement accorde
+
+L'écran liste ce que le connecteur pourra faire, et la liste suit votre rôle dans l'espace de travail choisi : lire et rechercher des enregistrements, les créer, les mettre à jour et les supprimer et, quand l'e-mail est activé, lire, rédiger et envoyer des e-mails. Il n'a accès ni à vos autres espaces de travail, ni aux membres de l'espace de travail, ni à la facturation, ni aux paramètres de votre compte.
 
 ## Voir et révoquer les connexions
 
-Ouvrez **Paramètres → Jetons d'accès** depuis le menu de votre avatar. La
-section **Connecteurs IA** liste chaque assistant connecté à vos espaces de
-travail, l'espace de travail auquel chacun est lié et le nombre de jetons
-actifs qu'il détient. **Révoquer** coupe l'accès d'un assistant immédiatement et
-arrête tout e-mail qu'il avait mis en file d'attente et qui n'est pas encore
-parti. Vous pouvez toujours le reconnecter plus tard.
+::::steps
+1. Ouvrez **Jetons d'accès** depuis le menu de votre avatar.
+2. Trouvez l'assistant sous **Connecteurs IA**. Chaque ligne indique l'espace de travail auquel il est lié et ses jetons actifs.
+3. Cliquez sur **Révoquer**, puis sur **Confirmer**.
+::::
 
-![La liste des connecteurs IA montrant Claude et ChatGPT liés à un espace de travail, avec le nombre de jetons actifs et un bouton de révocation par ligne](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
+![La liste des connecteurs IA avec Claude et ChatGPT liés à Paying Workspace, un jeton actif chacun et un bouton de révocation par ligne](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
 
-## Bon à savoir
+La révocation coupe l'accès de l'assistant immédiatement. Les e-mails qu'il a mis en file d'attente et qui ne sont pas encore partis passent dans la boîte d'envoi sous **Échoués**, où vous pouvez les envoyer vous-même avec **Réessayer**. Vous pouvez le reconnecter à tout moment.
 
-- Fonctionne avec un espace de travail Relaticle Cloud actif. Un espace de
-  travail en pause ne peut pas être sélectionné sur l'écran de consentement tant
-  que son abonnement n'est pas réactivé.
-- Claude et ChatGPT sont aujourd'hui les assistants dotés d'un parcours de
-  connecteur intégré, mais le serveur parle le standard ouvert MCP : tout autre
-  outil compatible MCP peut donc utiliser la même URL avec un jeton d'accès
-  personnel, comme les développeurs connectent Cursor (voir le
-  [guide du MCP server](/fr/developers/mcp)).
-- Les installations auto-hébergées incluent le même serveur de connecteurs sur
-  votre propre domaine. Le [guide du MCP server](/fr/developers/mcp) couvre la
-  configuration.
-- L'accès se renouvelle tout seul en arrière-plan. Vous ne revoyez l'écran de
-  consentement que si vous révoquez puis reconnectez.
+## Limites et ce qu'il ne peut pas faire
+
+| Limite | Détail |
+|---|---|
+| Espaces de travail | Un par connecteur. Pour changer, révoquez-le et reconnectez-le |
+| Espaces de travail en pause | Impossible de les choisir sur l'écran de consentement tant que l'espace de travail n'a pas repris un abonnement |
+| Vérification avant écriture | Aucune dans Relaticle. Les modifications s'appliquent directement, fiez-vous donc aux confirmations de votre assistant |
+| Crédits IA | Jamais consommés. Les crédits sont réservés à Rela |
+| Rester connecté | L'accès se renouvelle en arrière-plan. Vous ne revoyez l'écran de consentement qu'après avoir révoqué puis reconnecté |
+| Autres outils d'IA | Tout client du MCP server peut utiliser la même URL, avec un jeton d'accès personnel s'il n'a pas ce parcours de connexion. Le [guide du MCP server](/fr/developers/mcp) les couvre, ainsi que les installations auto-hébergées |

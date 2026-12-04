@@ -12,6 +12,10 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
+use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Services\ModelRegistry;
+use Relaticle\Chat\Support\AttachedRows;
+use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 final readonly class CoreFacts
@@ -33,10 +37,33 @@ final readonly class CoreFacts
         }
 
         $facts->define('deletion.grace_days', fn (): string => (string) Number::format(config()->integer('relaticle.deletion.grace_period_days')));
+
+        self::registerChat($facts);
+        self::registerMcp($facts);
+    }
+
+    private static function registerChat(DocFacts $facts): void
+    {
         $facts->define('chat.web_search_credits', fn (): string => (string) Number::format(config()->integer('chat.web_search_credit_cost')));
         $facts->define('chat.max_attachment_size', fn (): string => DocFacts::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
+        $facts->define('chat.max_web_searches', fn (): string => (string) Number::format(WebAccess::MAX_SEARCHES));
+        $facts->define('chat.attachment_rows', fn (): string => (string) Number::format(AttachedRows::INLINE_ROW_LIMIT));
+        $facts->define('chat.max_batch_size', fn (): string => (string) Number::format(config()->integer('chat.max_batch_size')));
+        $facts->define('chat.max_plan_steps', fn (): string => (string) Number::format(config()->integer('chat.max_plan_steps')));
+        $facts->define('chat.proposal_expiry_hours', fn (): string => (string) Number::format(config()->integer('chat.pending_action_expiry_minutes') / 60, maxPrecision: 1));
+        $facts->define('chat.setup_proposal_expiry_days', fn (): string => (string) Number::format(config()->integer('chat.setup_pending_action_expiry_minutes') / 1440, maxPrecision: 1));
+        $facts->define('chat.models', self::chatModels(...));
+    }
 
-        self::registerMcp($facts);
+    private static function chatModels(): string
+    {
+        return DocFacts::table([__('Model'), __('Credit multiplier')], array_map(
+            fn (ModelDescriptor $model): array => [
+                $model->displayLabel(),
+                Number::format($model->creditMultiplier, maxPrecision: 1).'x',
+            ],
+            resolve(ModelRegistry::class)->offered(),
+        ));
     }
 
     private static function registerMcp(DocFacts $facts): void

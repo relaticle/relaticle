@@ -1,11 +1,8 @@
 ---
 title: Assistant IA
-description: Posez vos questions sur votre CRM à Rela, et laissez-le créer et modifier des enregistrements avec votre approbation.
+description: Interrogez Rela sur votre CRM avec vos propres mots, approuvez chaque modification proposée et connectez Claude ou ChatGPT à votre espace de travail.
 order: 3
-source: 44f1e13ce721
+source: bb4a9de32e93
 ---
 
-Rela est l'assistant IA intégré de Relaticle. Posez-lui des questions sur votre
-pipeline en langage naturel, ou demandez-lui de créer, modifier et supprimer
-des enregistrements. Chaque changement attend votre approbation avant d'être
-enregistré.
+Rela, l'assistant IA intégré, répond en langage courant aux questions sur vos entreprises, personnes, opportunités, tâches et notes. Rela peut aussi créer, mettre à jour et supprimer des enregistrements, et chaque modification attend sur une carte jusqu'à ce que vous l'approuviez.

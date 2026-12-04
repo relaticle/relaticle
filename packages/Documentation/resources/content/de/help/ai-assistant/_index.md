@@ -1,11 +1,8 @@
 ---
 title: KI-Assistent
-description: Stellen Sie Rela Fragen zu Ihrem CRM und lassen Sie Einträge mit Ihrer Genehmigung erstellen und aktualisieren.
+description: Fragen Sie Rela in einfachen Worten zu Ihrem CRM, genehmigen Sie jede vorgeschlagene Änderung und verbinden Sie Claude oder ChatGPT mit Ihrem Arbeitsbereich.
 order: 3
-source: 44f1e13ce721
+source: bb4a9de32e93
 ---
 
-Rela ist der integrierte KI-Assistent von Relaticle. Stellen Sie ihm Fragen zu
-Ihrer Pipeline in einfacher Sprache oder bitten Sie ihn, Einträge zu erstellen,
-zu aktualisieren und zu löschen. Jede Änderung wartet auf Ihre Genehmigung,
-bevor etwas gespeichert wird.
+Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen. Rela kann auch Einträge erstellen, aktualisieren und löschen, und jede Änderung wartet auf einer Karte, bis Sie sie genehmigen.

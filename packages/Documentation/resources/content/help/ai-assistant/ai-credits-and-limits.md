@@ -1,55 +1,44 @@
 ---
-title: AI credits and rate limits
-description: How assistant messages spend credits on Relaticle Cloud, what each plan includes, and what happens at zero. Self-hosted installs have no credit limit.
+title: Check your AI credits and limits
+description: Each message to Rela costs at least 1 credit from your workspace's monthly allowance on Relaticle Cloud. See what each plan includes and how to top up.
 order: 4
-updated: "2026-11-04"
+updated: "2026-12-04"
 feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
 ---
 
-On Relaticle Cloud, every message you send the assistant costs credits from
-your workspace's monthly allowance. A plain reply costs one credit, and each
-tool the assistant uses to answer adds to it. Credits are shared by the whole
-workspace, not per person.
+On Relaticle Cloud, each message to Rela, the built-in AI assistant, costs at least 1 credit from your workspace's monthly allowance, and more on a pricier model or when Rela uses tools to answer. Your balance is under workspace settings, **Billing**, **AI credits**, and the allowance resets each month on the day your subscription started.
 
-## Self-hosted installs
+:::who
+Every member can see the balance. Only the workspace owner can buy credits.
+:::
 
-A self-hosted install has no credit limit. The assistant runs on your own
-provider key or local model, and you pay that provider directly. Only a
-per-minute send limit applies, which the operator sets as the
-[Self-Hosting Guide](/developers/self-hosting) describes.
-
-## What a message costs
-
-On Relaticle Cloud, the cost scales with the model's multiplier (see
-[Choose an AI model](/help/ai-assistant/choose-an-ai-model)) plus a little
-for each tool the assistant uses while answering. Searching records, reading
-a company, and drafting a proposal each count. A simple question on the default
-model costs 1 credit; a multi-step request on a 3x model costs more. Each
-web search adds {{ fact:chat.web_search_credits }} credits (see
-[Research a company with Rela](/help/ai-assistant/research-a-company-with-rela)).
-The final cost settles after the answer completes.
+::::steps
+1. Click your workspace name in the sidebar to open workspace settings, then open **Billing**.
+2. Read **AI credits**: the credits available, how many of the monthly allowance are used, and the reset date.
+3. To top up, click **Buy more credits**.
+::::
 
 ## What each plan includes
 
 {{ fact:credits.table }}
 
-Relaticle Cloud has no free plan; what each plan costs is in
-[Billing and plans](/help/workspace/billing-and-plans).
+Credits belong to the whole workspace, not to each person. Paid workspaces can buy credit packs. Bought credits are spent only after the monthly allowance and never expire. What each plan costs is in [Billing and plans](/help/workspace/billing-and-plans).
 
-Cloud allowances reset with your billing period. Paid workspaces can also buy
-credit packs. Purchased credits are only drawn on after the monthly allowance
-and **never expire**. Your remaining balance for the period is shown on the
-**Billing** page, under your workspace name.
+## What a message costs
+
+A reply costs the model's credit multiplier plus half a credit for each tool Rela uses, such as searching records or drafting a proposal, rounded up. The multipliers are in [Choose the AI model Rela uses](/help/ai-assistant/choose-an-ai-model). Each web search adds {{ fact:chat.web_search_credits }} credits, as [Research a company with Rela](/help/ai-assistant/research-a-company-with-rela) explains. The final cost settles after the answer completes.
 
 ## When credits run out
 
-On Relaticle Cloud, the chat shows **You've used all your AI credits** with
-your reset date, and new messages wait until then. Nothing else in Relaticle is affected. Paid
-workspaces get an **Add credits** button on the same notice. The rest of the
-CRM never spends credits; only assistant messages do.
+The chat shows **You've used all your AI credits** with your reset date, and new messages wait until then. Paid workspaces get an **Add credits** button on the same notice. Only messages to Rela spend credits: the rest of the CRM keeps working.
 
-## Rate limits
+## Limits and what it can't do
 
-The per-minute message limit and the longest message you can send are covered in
-[Ask the assistant about your data](/help/ai-assistant/ask-questions-about-your-data#rate-limits).
+| Limit | Detail |
+|---|---|
+| Cheapest reply | 1 credit |
+| Reset | Monthly on the day your subscription started, yearly plans included. A trial's allowance lasts the whole trial |
+| Messages per minute | Shared by the workspace, per plan, as the table above shows. Past it, the chat shows **Sending too fast** and sends your message itself |
+| Connected assistants | Claude, ChatGPT and other clients of the MCP server never spend credits |
+| Self-hosted installs | No credit limit. Rela runs on your own provider key or local model, and only a per-minute limit applies, set as the [Self-Hosting Guide](/developers/self-hosting) describes |

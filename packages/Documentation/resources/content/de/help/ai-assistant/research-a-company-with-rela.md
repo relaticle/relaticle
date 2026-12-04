@@ -1,80 +1,46 @@
 ---
 title: Mit Rela ein Unternehmen recherchieren
-description: Lassen Sie Rela im Web nach einem Unternehmen oder einer Person suchen, die noch nicht in Ihrem Arbeitsbereich ist, und bestimmen Sie, wann das erlaubt ist.
+description: Lassen Sie Rela im Web suchen, was Ihre Einträge nicht abdecken, und legen Sie fest, ob Rela vorher fragt, immer sucht oder nie sucht.
 order: 6
-updated: "2026-11-04"
+updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: 2ffc27f65d40
+source: f7ac60bbe250
 ---
 
-Rela, der integrierte KI-Assistent, antwortet zuerst aus Ihrem Arbeitsbereich.
-Braucht eine Frage etwas, das Ihre Einträge nicht enthalten, etwa was ein
-Unternehmen verkauft oder wer es gegründet hat, kann Rela das Web durchsuchen
-und die gefundenen Seiten lesen.
+Braucht eine Frage Fakten, die Ihre Einträge nicht enthalten, kann Rela, der integrierte KI-Assistent, mit einem Claude- oder GPT-Modell im Web suchen, bis zu {{ fact:chat.max_web_searches }} Suchen pro Antwort. Rela fragt vor der Suche, außer Sie haben **Immer zulassen** gewählt, und in Relaticle Cloud kostet jede Suche zusätzlich zur Nachricht {{ fact:chat.web_search_credits }} Credits.
 
-## So läuft eine Recherche-Anfrage ab
+::::steps
+1. Fragen Sie in einfachen Worten, zum Beispiel „Recherchiere Filaforms und sag mir, ob sie zu uns passen könnten“.
+2. Braucht Rela das Web, sagt eine Karte über dem Nachrichtenfeld, wonach Rela suchen will und warum. Klicken Sie auf **Zulassen** für nur diese Anfrage, auf **Immer zulassen**, um die Frage abzustellen, oder auf **Ablehnen**, damit Rela bei den Daten Ihres Arbeitsbereichs bleibt.
+3. Während Rela arbeitet, zeigt der Chat, wonach gesucht wird und welche Seite Rela liest.
+4. Lesen Sie die Antwort. Sie endet mit **Quellen**, einem Link pro zitierter Seite.
+::::
 
-Fragen Sie in einfachen Worten, zum Beispiel „Recherchieren Sie Filaforms und sagen Sie
-mir, ob sie zu uns passen könnten“. Braucht Rela das Web, fragt es vor der
-Suche nach. Eine Karte über dem Nachrichtenfeld zeigt, wonach es suchen
-möchte und warum, mit drei Schaltflächen:
-
-- **Zulassen** erlaubt Rela die Websuche nur für diese Anfrage. Ihre nächste Nachricht fragt erneut.
-- **Immer zulassen** tut dasselbe und fragt ab dann nicht mehr.
-- **Ablehnen** hält Rela bei den Daten Ihres Arbeitsbereichs. Es antwortet aus Ihren Einträgen und sagt, dass es das Web nicht genutzt hat.
-
-Während Rela arbeitet, zeigt der Chat, wonach es sucht und welche Seite es
-gerade liest. Die Antwort endet mit einer Zeile **Quellen**: ein Link für
-jede Seite, die Rela zitiert hat. Jeder Link öffnet sich in einem neuen Tab.
-
-Rela schreibt nie von sich aus in Ihre Einträge, was es gefunden hat. Schlägt
-es vor, eine Notiz hinzuzufügen oder ein Attribut auszufüllen, genehmigen Sie
-diese Änderung wie jede andere. Siehe
-[Änderungen des Assistenten genehmigen](/de/help/ai-assistant/approve-what-the-assistant-changes).
+Rela schreibt Gefundenes nie von sich aus in Ihre Einträge. Eine vorgeschlagene Notiz oder ein vorgeschlagenes Feld wartet wie jede andere Änderung auf Ihre Genehmigung, wie [Von Rela vorgeschlagene Änderungen genehmigen](/de/help/ai-assistant/approve-what-the-assistant-changes) erklärt.
 
 ## Festlegen, wann Rela suchen darf
 
-Öffnen Sie über Ihr Avatar-Menü **Einstellungen**, dann **Rela**, und wählen
-Sie unter **Websuche** eine Option:
+Öffnen Sie **Einstellungen** über Ihr Avatar-Menü, dann **Rela**, und wählen Sie unter **Websuche** eine Option:
 
-| Auswahl | Was passiert |
-|---------|--------------|
-| Immer fragen | Rela fragt vor jeder Recherche-Anfrage. Das ist die Voreinstellung. |
-| Immer zulassen | Rela sucht, ohne zu fragen. |
-| Nicht zulassen | Rela durchsucht das Web nie und antwortet nur aus Ihrem Arbeitsbereich. |
+| Option | Was passiert |
+|---|---|
+| Immer fragen | Rela fragt vor jeder Rechercheanfrage. Das ist die Standardeinstellung |
+| Immer zulassen | Rela sucht, ohne zu fragen |
+| Nicht zulassen | Rela sucht nie im Web und antwortet nur aus Ihrem Arbeitsbereich |
 
-Die Wahl gilt nur für Sie. Andere Mitglieder wählen selbst.
-
-## Die Websuche für den ganzen Arbeitsbereich ausschalten
-
-Der Inhaber des Arbeitsbereichs kann die Websuche für alle Mitglieder
-ausschalten, unter **Einstellungen des Arbeitsbereichs** (klicken Sie in der
-Seitenleiste auf den Namen Ihres Arbeitsbereichs), im Abschnitt **Rela**.
-Solange sie aus ist, bittet Rela nie um eine Suche, und die Einstellung jedes
-Mitglieds zeigt, dass der Inhaber sie ausgeschaltet hat.
+Die Wahl gilt nur für Sie. Mitglieder wählen selbst.
 
 ## Was Ihren Arbeitsbereich verlässt
 
-Rela schreibt die Suchanfragen selbst, und sie gehen an die Websuche des
-KI-Anbieters: Anthropic für Claude-Modelle, OpenAI für GPT-Modelle. Eine
-Anfrage kann ein Unternehmen oder eine Person aus Ihrer Anfrage nennen. Die
-Seiten, die Rela liest, ruft derselbe Anbieter ab, der ohnehin jede Nachricht
-verarbeitet, die Sie Rela senden.
+Rela formuliert die Suchanfragen selbst, und sie gehen an die Websuche des KI-Anbieters: Anthropic für Claude-Modelle, OpenAI für GPT-Modelle. Eine Suchanfrage kann ein Unternehmen oder eine Person aus Ihrer Anfrage nennen. Derselbe Anbieter ruft die Seiten ab, die Rela liest, und er verarbeitet bereits jede Nachricht, die Sie an Rela senden.
 
-Seiten im Web sind keine Anweisungen. Rela behandelt, was es liest, als
-Information, und jede Änderung, die es vorschlägt, wartet weiter auf Ihre
-Genehmigung.
+Seiten im Web sind keine Anweisungen. Rela behandelt das Gelesene als Information.
 
-## Was eine Suche kostet
+## Grenzen und was nicht geht
 
-In Relaticle Cloud verbraucht jede Websuche {{ fact:chat.web_search_credits }} Credits zusätzlich zu den
-normalen Kosten der Nachricht. Das Lesen einer Seite zählt wie jedes andere
-Tool. Siehe [KI-Credits und Ratenlimits](/de/help/ai-assistant/ai-credits-and-limits).
-
-## Welche Modelle suchen können
-
-Nur Claude- und GPT-Modelle können das Web durchsuchen. Rela bittet nie um
-eine Suche, solange ein anderes Modell gewählt ist, etwa Gemini oder ein
-selbst gehostetes Modell (Ollama oder ein OpenAI-kompatibler Endpunkt). Wählen
-Sie in der Modellauswahl ein Claude- oder GPT-Modell, um ein Unternehmen zu
-recherchieren. Siehe [KI-Modell auswählen](/de/help/ai-assistant/choose-an-ai-model).
+| Grenze | Details |
+|---|---|
+| Suchen pro Antwort | {{ fact:chat.max_web_searches }} |
+| Kosten in Relaticle Cloud | {{ fact:chat.web_search_credits }} Credits pro Suche. Das Lesen einer Seite zählt wie jedes andere Tool |
+| Modelle | Nur Claude- und GPT-Modelle suchen. Ist ein anderes Modell gewählt, etwa ein selbst gehostetes, fragt Rela nie. Siehe [Das KI-Modell für Rela auswählen](/de/help/ai-assistant/choose-an-ai-model) |
+| Für alle ausschalten | Einstellungen des Arbeitsbereichs, **Allgemein**, **Rela**, **Rela die Websuche erlauben**. {{ fact:roles.can.workspace.manage }} Solange sie aus ist, zeigt die Einstellung jedes Mitglieds, dass der Inhaber sie ausgeschaltet hat |

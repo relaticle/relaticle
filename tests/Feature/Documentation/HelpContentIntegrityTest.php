@@ -207,3 +207,32 @@ it('gives every page exactly one h1-equivalent, which is its front-matter title'
 
     expect($offenders)->toBeEmpty(offendersMessage('Pages with a stray "# " heading in the body', $offenders));
 })->with('content locales');
+
+it('opens every rewritten page with a lead of at most two sentences', function (string $category, string $locale): void {
+    $repo = app(DocsRepository::class);
+    $bodies = $repo->pages($locale)
+        ->filter(fn (DocPage $page): bool => str_starts_with($page->path, "help/{$category}/"))
+        ->map(fn (DocPage $page): string => $page->body)
+        ->put("help/{$category}", $repo->findCategory("help/{$category}", $locale)?->body ?? '');
+
+    $offenders = $bodies
+        ->map(function (string $body): ?string {
+            $lead = preg_split('/\R\s*\R/', trim($body))[0] ?? '';
+            $text = trim(str_replace(['**', '`'], '', $lead));
+            $sentences = preg_match_all('/[.!?…](?=\s+\p{Lu}|$)/u', $text);
+            $words = count(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+
+            return match (true) {
+                $text === '' || (bool) preg_match('/^(#|:::|!\[|\||[-*] |\d+\. |>|```)/', $lead) => 'opens with no lead paragraph',
+                $sentences > 2 => "{$sentences} sentences",
+                $words > 60 => "{$words} words",
+                default => null,
+            };
+        })
+        ->filter()
+        ->map(fn (string $problem, string $path): string => "{$path} -> {$problem}")
+        ->values();
+
+    expect($bodies->count())->toBeGreaterThan(1)
+        ->and($offenders)->toBeEmpty(offendersMessage('Leads that break the template', $offenders));
+})->with(['ai-assistant'])->with('content locales');
