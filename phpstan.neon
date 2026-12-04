@@ -129,6 +129,7 @@ services:
                 - App\Queries
                 - Relaticle\Chat\Queries
                 - Relaticle\Cloud\Billing\Queries
+                - Relaticle\Documentation\Queries
                 - Relaticle\EmailIntegration\Queries
         tags:
             - phpstan.rules.rule

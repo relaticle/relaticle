@@ -13,9 +13,10 @@ use Laravel\Pennant\Feature;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\SearchDocsTool;
+use Relaticle\Documentation\Queries\DocsSearchQuery;
 use Relaticle\Documentation\Support\DocsRepository;
 
-mutates(SearchDocsTool::class);
+mutates(SearchDocsTool::class, DocsSearchQuery::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
