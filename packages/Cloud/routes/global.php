@@ -12,6 +12,7 @@ use Relaticle\Cloud\Docs\Http\Controllers\ApiReferenceController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocFeedbackController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Http\Controllers\LlmsTxtController;
+use Relaticle\Cloud\Docs\Http\Middleware\RecordDocsAgentHit;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
@@ -41,12 +42,12 @@ Route::get('/discord', fn (): RedirectResponse => redirect()->away(config('servi
 
 if (Feature::for(null)->active(Documentation::class)) {
     // Registered before the localized docs routes, so /developers/{category} never takes /developers/llms.txt.
-    Route::get('/llms.txt', [LlmsTxtController::class, 'root'])->name('llms-txt');
-    Route::get('/help/llms.txt', [LlmsTxtController::class, 'help'])->name('llms-txt.help');
-    Route::get('/developers/llms.txt', [LlmsTxtController::class, 'developers'])->name('llms-txt.developers');
+    Route::get('/llms.txt', [LlmsTxtController::class, 'root'])->middleware(RecordDocsAgentHit::class)->name('llms-txt');
+    Route::get('/help/llms.txt', [LlmsTxtController::class, 'help'])->middleware(RecordDocsAgentHit::class)->name('llms-txt.help');
+    Route::get('/developers/llms.txt', [LlmsTxtController::class, 'developers'])->middleware(RecordDocsAgentHit::class)->name('llms-txt.developers');
 
     // Scribe registers the same URI and name earlier; Laravel keeps the later route, so route('scribe') lands here.
-    Route::get('/developers/api', ApiReferenceController::class)->middleware(AddVaryAcceptHeader::class)->name('scribe');
+    Route::get('/developers/api', ApiReferenceController::class)->middleware([AddVaryAcceptHeader::class, RecordDocsAgentHit::class])->name('scribe');
 
     Route::post('/docs-feedback', DocFeedbackController::class)->middleware(['throttle:10,1,docs-feedback', ProtectAgainstSpam::class])->name('docs.feedback');
 
