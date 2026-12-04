@@ -1,34 +1,33 @@
 ---
 title: Créer votre première entreprise
-description: Suivez les étapes pour créer une entreprise dans Relaticle, renseigner ses champs et y ajouter des personnes, tâches ou notes.
+description: Suivez une entreprise cliente ou partenaire. Dans Entreprises, cliquez sur Créer, saisissez son nom, puis cliquez sur Créer. Seul le nom est requis.
 order: 1
-updated: "2026-08-12"
-related: [help/getting-started/add-your-first-person, help/getting-started/import-your-existing-data]
-source: 8b3bbfc325c3
+updated: "2026-12-04"
+related: [help/getting-started/add-your-first-person, help/records/company-records, help/getting-started/import-your-existing-data]
+source: a12753e17a6f
 ---
 
-Un enregistrement d'entreprise suit une entreprise à laquelle vous vendez ou avec laquelle
-vous travaillez : son nom, qui gère la relation, et les personnes, tâches et
-notes qui y sont liées. Un nom suffit pour en créer un. Le reste peut attendre.
+Un enregistrement d'entreprise suit une entreprise à qui vous vendez ou avec qui vous travaillez, et seul son nom est obligatoire. Cliquez sur **Entreprises** dans la barre latérale, puis sur **Créer**, saisissez le nom et cliquez sur **Créer**.
 
-1. Cliquez sur **Entreprises** dans la barre latérale.
-2. Cliquez sur **Créer** en haut à droite.
-3. Saisissez le nom de l'entreprise dans **Nom**. C'est le seul champ
-   obligatoire.
-4. Sélectionnez un **Responsable** si vous voulez confier l'entreprise à un
-   collègue.
-5. Renseignez **Domaines**, **LinkedIn**, ou activez **ICP** si vous les
-   connaissez déjà. Vous pourrez les ajouter plus tard.
-6. Cliquez sur **Créer**.
+:::who
+{{ fact:roles.can.records.create }}
+:::
 
-L'entreprise apparaît tout de suite dans votre liste Entreprises. Ouvrez-la
-pour lier les personnes qui y travaillent, consigner une tâche ou laisser une
-note. Ces éléments se trouvent dans les onglets **Personnes**, **Tâches** et
-**Notes** de l'enregistrement de l'entreprise.
+::::steps
+1. Cliquez sur **Entreprises** dans la barre latérale, puis sur **Créer** en haut à droite.
+2. Saisissez le nom de l'entreprise dans **Nom**.
+3. Si vous les connaissez, choisissez un **Responsable** (vous au départ), activez **ICP** et ajoutez ses **Domaines** ou **LinkedIn**.
+4. Cliquez sur **Créer**, ou sur **Créer & Ajouter un autre** pour garder le formulaire ouvert pour l'entreprise suivante.
+::::
 
-## Si vous ne voyez pas les champs attendus
+L'entreprise apparaît aussitôt dans **Toutes les entreprises**. Ouvrez-la pour trouver ses onglets **Personnes**, **Tâches** et **Notes**, ainsi que l'onglet **Activité**, qui garde la trace de chaque modification.
 
-Votre équipe a peut-être ajouté ou retiré des champs pour les entreprises.
-Demandez à un administrateur de l'espace de travail. Les attributs configurés
-sur la page **Attributs personnalisés** apparaissent automatiquement dans le
-formulaire de création.
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Obligatoire | Seulement **Nom**. Tous les autres champs peuvent attendre |
+| Domaines | Une entreprise peut en avoir plusieurs. Chaque domaine appartient à une seule entreprise : un domaine qu'une autre entreprise a déjà est refusé avec « est déjà attribuée à un autre enregistrement » |
+| Responsable | Un membre par entreprise |
+| Vos propres attributs | Les attributs ajoutés dans **Attributs personnalisés** apparaissent dans ce formulaire dès qu'ils sont enregistrés. Voir [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields) |
+| Plusieurs entreprises à la fois | Le formulaire en ajoute une à la fois. Un fichier CSV en ajoute beaucoup, comme l'explique [Importer vos données existantes](/fr/help/getting-started/import-your-existing-data) |

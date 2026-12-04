@@ -1,59 +1,41 @@
 ---
 title: Importe sus datos existentes
-description: Pasos para importar un CSV en Relaticle, asignar sus columnas y revisar cada registro antes de que algo cambie.
+description: Importe un CSV de empresas, personas, oportunidades, tareas o notas. Asigne sus columnas y revise cada valor antes de que se guarde un registro.
 order: 4
-updated: "2026-08-12"
-related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
-source: a0312e2bcf22
+updated: "2026-12-04"
+related: [help/import/prepare-your-csv, help/import/update-existing-records, help/import/fix-import-errors]
+source: 8eb0aed117e7
 ---
 
-La importación trae a Relaticle los registros que ya tiene en una hoja de
-cálculo, en lugar de escribirlos uno por uno. Puede importar
-{{ fact:import.record_types }}. Cargue un CSV,
-asigne sus columnas a los campos de Relaticle, revise los valores y confirme.
-Relaticle le muestra exactamente cuántos registros se crearán o actualizarán
-antes de que algo cambie.
+Una importación agrega registros desde un archivo CSV: {{ fact:import.record_types }}, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }} por archivo. Abra la lista, haga clic en **Importar / Exportar** y en la importación de esa lista, luego asigne las columnas y revise cada valor antes de que se guarde un registro.
 
-1. Haga clic en **Empresas**, **Personas** u **Oportunidades** en la barra
-   lateral.
-2. Haga clic en **Importar / Exportar** y luego en **Importar empresas** (la
-   etiqueta cambia según la lista en la que esté).
-3. Haga clic en **Elegir un archivo CSV**, o suelte el archivo en el área de carga.
-   El límite es de {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}.
-4. Haga clic en **Continuar**.
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-## Asigne sus columnas
+::::steps
+1. Abra la lista a la que importa: **Empresas**, **Personas**, **Oportunidades**, **Tareas** o **Notas**.
+2. Haga clic en **Importar / Exportar** y luego en **Importar empresas**. La etiqueta nombra la lista en la que está.
+3. Suelte su archivo en el área de carga o haga clic en **Elegir un archivo CSV**, y luego en **Continuar**.
+4. En **Asignar**, revise el campo **Asignar a** junto a cada columna. Las columnas con nombres coincidentes se asignan solas. Elija otro atributo para cambiar una, o haga clic en su **×** para que la columna quede excluida. Haga clic en **Continuar**.
+5. En **Revisar**, abra cada columna. Sus valores están en **Todos**, **Requiere revisión**, **Modificados** y **Omitidos**. Corrija un valor en línea u omítalo, y luego haga clic en **Continuar**.
+6. Compruebe cuántos registros se crearán y actualizarán, haga clic en **Iniciar importación** y luego en **Iniciar importación** para confirmar.
+::::
 
-Relaticle asigna automáticamente las columnas de su archivo a los campos de
-Relaticle cuando los nombres se parecen lo suficiente.
+![El paso Map con las columnas Name, Domain y LinkedIn del archivo asignadas a los atributos Name, Domains y LinkedIn, y una vista previa de los valores Ramp y Retool](/help-assets/getting-started/import-your-existing-data-1.png)
 
-![El paso «Asignar», con los valores de columna Name, Domain y LinkedIn asignados automáticamente a los campos Name, Domains y LinkedIn](/help-assets/getting-started/import-your-existing-data-1.png)
+Al terminar, **Importación completada** muestra cuántos registros se crearon, se actualizaron y fallaron.
 
-5. Revise cada campo en **Asignar a** y corrija los que se asignaron mal.
-6. Haga clic en **Continuar**.
+![Import Complete con 2 creados, 0 actualizados y 0 fallidos, junto a un botón Continue with Rela](/help-assets/getting-started/import-your-existing-data-2.png)
 
-## Revise y corrija valores
+Cada importación queda en **Configuración del espacio de trabajo**, **Historial de importaciones**, con sus cifras.
 
-Relaticle valida cada valor único de cada columna y los agrupa en **Todos**,
-**Requiere revisión**, **Modificados** y **Omitidos**. Edite un valor en la misma
-fila para corregirlo, u omita una fila que no quiera importar.
+## Límites y lo que no puede hacer
 
-7. Haga clic en **Continuar** cuando esté conforme con los valores asignados.
-8. Revise el número de registros que se crearán y actualizarán, haga clic en
-   **Iniciar importación** y confirme.
-
-![El resumen «Importación completada» con 2 creados, 0 actualizados y 0 fallidos](/help-assets/getting-started/import-your-existing-data-2.png)
-
-Todas las importaciones anteriores aparecen en la página **Historial de importaciones**,
-bajo el nombre de su espacio de trabajo, con la cantidad de filas creadas,
-actualizadas, omitidas o con error.
-
-## Si una columna no se asigna automáticamente, asígnela a mano
-
-Abra el menú desplegable de **Asignar a** para esa columna y elija usted mismo el
-campo correcto, o haga clic en **Quitar asignación** para dejar esa columna fuera de
-la importación.
-
-Para conocer las reglas de formato de archivo, cómo encontrar y actualizar
-registros existentes y cómo resolver los valores que marca el asistente, consulte
-los artículos de [Importación de datos](/es/help/import).
+| Límite | Detalle |
+|---|---|
+| Archivo | Un archivo CSV, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }} |
+| Tipos de registro | {{ fact:import.record_types }}, un tipo de registro por archivo |
+| Registros existentes | Una importación puede actualizar registros que ya tiene en lugar de agregar copias. Consulte [Actualice registros con una importación](/es/help/import/update-existing-records) |
+| Valores que el asistente marca | [Corrija errores de importación](/es/help/import/fix-import-errors) lista cada uno y su solución |
+| Formato de columnas | [Prepare su archivo CSV](/es/help/import/prepare-your-csv) explica encabezados, fechas y listas |

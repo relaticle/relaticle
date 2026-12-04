@@ -142,8 +142,10 @@ it('parses a content file into a page keyed by its path', function (): void {
         ->and($page->area)->toBe('help')
         ->and($page->category)->toBe('getting-started')
         ->and($page->order)->toBe(1)
-        ->and($page->body)->not->toContain('---')
-        ->and($page->updated?->format('Y-m-d'))->toBe('2026-08-12');
+        ->and($page->body)->not->toStartWith('---')
+        ->and($page->body)->not->toContain('title: ')
+        ->and($page->body)->not->toContain('related: ')
+        ->and($page->updated?->format('Y-m-d'))->toBe('2026-12-04');
 });
 
 it('parses a category _index file', function (): void {

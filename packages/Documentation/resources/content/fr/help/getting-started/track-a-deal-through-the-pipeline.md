@@ -1,71 +1,45 @@
 ---
 title: Suivre une opportunité dans le pipeline
-description: Faites avancer une opportunité dans vos étapes de vente, de Prospection à Gagnée ou Perdue.
+description: Une opportunité est une vente en cours. Créez-la depuis Opportunités, puis faites glisser sa carte sur le board Pipeline à mesure que la vente avance.
 order: 3
-updated: "2026-11-13"
-related: [help/getting-started/add-your-first-person, help/getting-started/use-custom-fields]
-source: 584720ef2f5e
+updated: "2026-12-04"
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
+source: c0af0fd98688
 ---
 
-Une opportunité est une vente en cours. Elle avance dans votre pipeline sous
-forme de carte sur le board Opportunités. Créez-la, puis faites glisser sa
-carte dans la colonne suivante au fil de l'avancement, jusqu'à Gagnée ou
-Perdue.
+Une opportunité est une vente en cours, affichée sous forme de carte dans la colonne de son étape sur le board **Pipeline**, sous **Opportunités**. Quand la vente avance, faites glisser la carte dans la colonne suivante, et la nouvelle étape est enregistrée dès que vous la déposez.
 
-1. Cliquez sur **Opportunités** dans la barre latérale.
+:::who
+{{ fact:roles.can.records.create }}
+:::
+
+::::steps
+1. Cliquez sur **Opportunités** dans la barre latérale. La page s'ouvre sur **Pipeline**, le board.
 2. Cliquez sur **Créer**.
-3. Saisissez le nom de l'opportunité dans **Nom**. C'est le seul champ
-   obligatoire.
-4. Sélectionnez une **Entreprise** et un **Interlocuteur** si l'opportunité est
-   liée à l'un d'eux.
-5. Renseignez **Montant**, **Date de clôture** ou **Étape** si vous les
-   connaissez. Vous pourrez les définir plus tard.
-6. Cliquez sur **Créer**.
+3. Saisissez un nom dans **Nom**. Choisissez une **Entreprise** et un **Interlocuteur**, et renseignez **Montant** et **Date de clôture** si vous les connaissez. **Étape** commence à la première étape.
+4. Cliquez sur **Créer**. La carte apparaît dans la colonne de son étape.
+5. Quand la vente avance, faites glisser la carte dans la colonne suivante. Chaque colonne indique combien de cartes elle contient.
+::::
 
-## Voir votre pipeline
+![Le board Pipeline avec des opportunités pour Airbnb, Stripe, Notion, Linear, Apple et Vercel dans les colonnes Prospecting, Qualification et Needs Analysis](/help-assets/getting-started/track-a-deal-through-the-pipeline-1.png)
 
-Ouvrez **Opportunités**. La page s'ouvre sur **Pipeline**, le board. Si elle
-s'ouvre sur une autre vue, utilisez le menu des vues en haut à gauche et
-choisissez **Pipeline**. Par défaut, chaque étape (Prospection, Qualification,
-Analyse des besoins, Proposition de valeur, Id. des décideurs, Analyse de la
-perception, Proposition/Devis, Négociation/Révision, Gagnée et Perdue)
-apparaît comme une colonne, avec chaque opportunité sous forme de carte
-dessous. Ouvrez **Paramètres de la vue** et utilisez **Regroupé par** pour
-construire les colonnes à partir d'un autre attribut à choix unique.
+## Changer l'étape depuis l'enregistrement
 
-![Le board Opportunités avec les opportunités groupées dans les colonnes Prospection, Qualification, Analyse des besoins et Proposition de valeur](/help-assets/getting-started/track-a-deal-through-the-pipeline-1.png)
+Ouvrez l'opportunité, cliquez sur **Modifier**, choisissez une nouvelle **Étape** et cliquez sur **Sauvegarder les modifications**. L'**Activité** de l'enregistrement montre qui a changé l'étape et quand, quel que soit l'endroit où le changement a été fait.
 
-## Mettre les étapes dans votre ordre
+## Organiser le board
 
-Faites glisser l'en-tête d'une colonne vers la gauche ou la droite pour
-déplacer cette étape. Vous pouvez aussi cliquer sur **Paramètres de la vue** en
-haut du board et faire glisser les étapes sous **Colonnes visibles**. Le menu
-d'une étape y propose aussi **Monter** et **Descendre**. Désactivez une étape
-à cet endroit pour masquer sa colonne. Activez **Sans Étape** pour ajouter une
-première colonne pour les opportunités sans étape. Y faire glisser une
-opportunité efface son étape. L'ordre est enregistré pour vous seul, donc vos
-collègues gardent le leur. Il ne change jamais l'ordre dans les paramètres de
-l'attribut **Étape**, qui reste l'ordre de départ pour tout le monde. Une étape
-ajoutée plus tard rejoint la fin de votre ordre.
+Cliquez sur **Paramètres de la vue** en haut du board. Sous **Colonnes visibles**, désactivez une étape pour masquer sa colonne, ou activez **Afficher Sans Étape** pour ajouter une colonne des opportunités sans étape. **Regroupé par** construit les colonnes à partir d'un autre attribut à choix unique au lieu de **Étape**.
 
-## Faire avancer une opportunité
+## Renommer ou ajouter des étapes
 
-Faites glisser la carte d'une opportunité de sa colonne actuelle vers la
-colonne de l'étape suivante. Le changement est enregistré dès que vous la
-déposez, sans avoir à ouvrir l'enregistrement. Quand un tri est défini avec **Trier**, vous
-pouvez toujours faire glisser une carte vers une autre colonne, mais pas la
-réorganiser à la main.
+**Étape** est un attribut de sélection : ses options sont les étapes. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail**, **Attributs personnalisés** et **Opportunités**, et choisissez **Modifier** dans le menu de la ligne **Étape**. Vous pouvez y renommer, recolorer, réordonner ou ajouter les étapes, comme l'explique [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field).
 
-Vous pouvez aussi changer l'étape depuis l'enregistrement lui-même : ouvrez-le,
-cliquez sur **Modifier**, choisissez une nouvelle **Étape**, puis cliquez sur
-**Enregistrer les modifications**.
+## Limites et ce qui n'est pas possible
 
-## Si les noms d'étapes ne correspondent pas à votre processus de vente, modifiez-les
-
-L'étape est un attribut comme un autre. Cliquez sur le nom de votre espace de
-travail en haut de la barre latérale, cliquez sur **Attributs personnalisés**,
-sélectionnez l'onglet **Opportunités**, et ouvrez **Étape** depuis son menu
-**Actions**. Vous pouvez renommer les étapes, les recolorer, les réordonner ou
-en ajouter. Consultez
-[Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields)
-pour le fonctionnement des réglages d'un attribut.
+| Limite | Détail |
+|---|---|
+| Obligatoire | Seulement **Nom** |
+| Étapes de départ | Prospection, Qualification, Analyse des besoins, Proposition de valeur, Id. des décideurs, Analyse de la perception, Proposition/Devis, Négociation/Révision, Gagnée et Perdue. Un espace de travail configuré pour la réussite client, le recrutement, la levée de fonds ou l'investissement commence avec des étapes adaptées à ce travail |
+| Étape | Une étape par opportunité |
+| Supprimer **Étape** | **Étape** est un attribut **Système** : vous pouvez le modifier mais pas le supprimer |

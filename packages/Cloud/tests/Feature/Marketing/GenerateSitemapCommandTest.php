@@ -81,7 +81,7 @@ it('adds help urls to the sitemap with lastmod from front matter', function (): 
     expect($xml)->toContain('<loc>'.route('help.index').'</loc>')
         ->and($xml)->toContain('<loc>'.route('help.category', ['category' => 'getting-started']).'</loc>')
         ->and($xml)->toContain('<loc>'.route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']).'</loc>')
-        ->and($xml)->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-08-12#s');
+        ->and($xml)->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s');
 });
 
 it('stamps lastmod onto urls the crawler already found', function (): void {
@@ -100,7 +100,7 @@ it('stamps lastmod onto urls the crawler already found', function (): void {
     $this->artisan('app:generate-sitemap')->assertSuccessful();
 
     expect(Storage::disk('public')->get('sitemap.xml'))
-        ->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-08-12#s');
+        ->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s');
 });
 
 it('adds developer guide urls with lastmod from front matter', function (): void {

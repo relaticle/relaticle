@@ -1,29 +1,32 @@
 ---
 title: Add your first person
-description: Follow the steps to add a person in Relaticle, enter contact details and link the person to a company.
+description: A person record tracks someone you work with. Click People, then New person, type a name, pick a company if they have one and click Create.
 order: 2
-updated: "2026-08-12"
-related: [help/getting-started/create-your-first-company, help/getting-started/track-a-deal-through-the-pipeline]
+updated: "2026-12-04"
+related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
 ---
 
-A person record is anyone you're in touch with: someone at a company you
-sell to, a candidate, or anyone else you want to track. You only need a name
-to create one.
+A person record tracks someone you work with, usually at a company, and only a name is required. Click **People** in the sidebar, then **New person**, type the name, pick their **Company** if they have one, and click **Create**.
 
-1. Click **People** in the sidebar.
-2. Click **New person** in the top right.
-3. Type their name into **Name**. This is the only required field.
-4. Select a **Company** to link them to, or click the **+** next to it to
-   create the company on the spot.
-5. Fill in **Emails**, **Phone Number**, **Job Title**, or **LinkedIn** if you
-   have them. You can add these later.
-6. Click **Create**.
+:::who
+{{ fact:roles.can.records.create }}
+:::
 
-The person appears in your People list right away, and on the linked
-company's **People** tab if you assigned one.
+::::steps
+1. Click **People** in the sidebar, then **New person** in the top right.
+2. Type their name into **Name**.
+3. Pick a **Company**. If it isn't in the list yet, click **Create company** beside the field to add it without leaving the form.
+4. If you have them, add **Emails**, a **Phone Number**, a **Job Title** or **LinkedIn**.
+5. Click **Create**, or **Create & create another** to add the next person.
+::::
 
-## If you don't see the fields you expect
+The person appears in **All people** right away, and on the **People** tab of the company you picked.
 
-Your team may have added or removed fields for people. Ask a workspace
-admin. Attributes configured on the **Custom attributes** page show up on the create
-form automatically.
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Required | Only **Name** |
+| Company | One company per person |
+| Email addresses | A person can have several. Each address belongs to one person: one that another person already has is refused with "already assigned to another record", and a mistyped one with "must be a valid email address" |
+| Your own attributes | Attributes added under **Custom attributes** appear on this form as soon as they are saved. See [Use custom attributes](/help/getting-started/use-custom-fields) |

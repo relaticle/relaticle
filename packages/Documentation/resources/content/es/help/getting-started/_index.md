@@ -1,23 +1,20 @@
 ---
 title: Primeros pasos
-description: "Pasos iniciales para su espacio de trabajo de Relaticle y sus cinco tipos de registro: empresas, personas, oportunidades, tareas y notas."
+description: Configure un espacio de trabajo en cinco pasos. Cree una empresa, agregue sus personas, siga una oportunidad, importe sus datos e invite a su equipo.
 order: 1
-source: 17e30009082f
+source: 89456a6a6ebc
 ---
 
-¿Es nuevo en Relaticle? Empiece aquí para agregar sus primeros registros e
-incorporar a su equipo al espacio de trabajo.
+Configure un espacio de trabajo en cinco pasos: cree una empresa, agregue a sus personas, siga una oportunidad, importe los registros que ya tiene e invite a su equipo. Cada registro nuevo solo necesita un nombre, o un título si es una tarea o una nota, y lo demás puede esperar.
 
-Relaticle organiza los datos de sus clientes en cinco tipos de registro
-conectados:
+Relaticle maneja cinco tipos de registro, vinculados entre sí:
 
-| Tipo de registro | Finalidad | Ejemplo |
-|--------|---------|---------|
-| **Empresas** | Organizaciones con las que trabaja | Acme Corporation |
-| **Personas** | Las personas con las que trabaja | Juan Pérez, director general en Acme |
-| **Oportunidades** | Ventas en curso en su pipeline | Contrato empresarial del primer trimestre |
-| **Tareas** | Acciones por completar | Dar seguimiento a la propuesta |
-| **Notas** | Información que conviene recordar | Notas de una llamada |
+| Tipo de registro | Qué contiene | Ejemplo |
+|---|---|---|
+| **Empresas** | Empresas a las que vende o con las que trabaja | Airbnb |
+| **Personas** | Las personas con las que habla, por lo general en una empresa | Brian Chesky, CEO de Airbnb |
+| **Oportunidades** | Ventas en curso, cada una en una etapa de su pipeline | Airbnb Host Analytics Platform |
+| **Tareas** | Cosas por hacer, con un asignado y una fecha de vencimiento | Enviar la cotización de renovación |
+| **Notas** | Lo que quiere recordar | Notas de la llamada inicial |
 
-Las personas pertenecen a empresas, las oportunidades se vinculan con empresas
-y personas, y las tareas y notas se pueden asociar a cualquier registro.
+Una persona pertenece a una empresa. Una oportunidad se vincula a una empresa y a una persona de contacto, y las tareas y notas se adjuntan a cualquier empresa, persona u oportunidad.

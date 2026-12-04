@@ -1,35 +1,38 @@
 ---
 title: Invite a su equipo
-description: Agregue compañeros a su espacio de trabajo como Administrador, Miembro o Lector, y vea qué puede hacer cada rol.
+description: Invite a su equipo por correo desde Configuración del espacio de trabajo, Miembros. Cada envío comparte un rol, y cada persona recibe un enlace para unirse.
 order: 6
-updated: "2026-09-22"
-related: [help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: f08697713080
+updated: "2026-12-04"
+related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
+source: bd595a7ac2ec
 ---
 
-Incorpore a su equipo al espacio de trabajo para que todos trabajen con los
-mismos registros. Envíe una o varias invitaciones por correo electrónico y elija
-qué puede hacer cada persona: administrar el espacio de trabajo, editar
-registros o solo verlos.
+Una invitación envía por correo un enlace para unirse a su espacio de trabajo que vence a los {{ fact:members.invitation_expiry_days }} días. En **Configuración del espacio de trabajo**, **Miembros**, haga clic en **Invitar miembros del espacio de trabajo**, escriba hasta {{ fact:members.max_invites }} direcciones de correo, elija un rol en **Invitar como** y haga clic en **Enviar invitaciones**.
 
-1. Haga clic en el nombre de su espacio de trabajo en la parte superior de la
-   barra lateral y luego en **Configuración del espacio de trabajo**.
-2. Haga clic en la pestaña **Miembros** y luego en **Invitar miembros del espacio
-   de trabajo**.
-3. Escriba las direcciones en **Direcciones de correo electrónico**, separadas
-   por una coma, un espacio o un salto de línea. Puede enviar hasta 10 a la vez.
-4. Elija un rol en **Invitar como**: **Administrador**, **Miembro** o
-   **Lector**. Todos los de este envío se unen con ese rol.
+:::who
+{{ fact:roles.can.members.manage }}
+:::
+
+::::steps
+1. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo** y en la pestaña **Miembros**. **Invitar a su equipo**, abajo en la barra lateral, abre el mismo diálogo.
+2. Haga clic en **Invitar miembros del espacio de trabajo**.
+3. Escriba las direcciones en **Direcciones de correo electrónico**, separadas por una coma, un espacio o un salto de línea.
+4. Elija un rol en **Invitar como**. Empieza en **Miembro**, y **Comparar roles** muestra qué puede hacer cada rol. Todas las personas de este envío se unen con ese rol.
 5. Haga clic en **Enviar invitaciones**.
+::::
 
-![El cuadro Invitar miembros del espacio de trabajo con dos direcciones en Direcciones de correo electrónico y un rol elegido en Invitar como](/help-assets/getting-started/invite-your-team-1.png)
+![El diálogo Invite workspace members con dos direcciones en Email addresses y Member elegido en Invite as](/help-assets/getting-started/invite-your-team-1.png)
 
-Cada persona recibe un correo de invitación y aparece en la lista de **Miembros**
-marcada como **Invitación pendiente** hasta que la acepte. El menú de acciones de
-esa fila permite **Reenviar** o **Revocar** la invitación.
+Cada invitación aparece en la lista **Miembros** como **Invitación pendiente**, con el tiempo que le queda antes de vencer. El menú **Acciones** de su fila ofrece **Reenviar**, que envía un enlace nuevo, y **Revocar**.
 
-## Si invitó a una dirección equivocada, revoque la invitación
+## Límites y lo que no puede hacer
 
-Busque la fila marcada como **Invitación pendiente** en **Miembros** y haga clic
-en **Revocar** en su menú de acciones. Esa invitación ya no sirve para unirse a
-su espacio de trabajo, y puede enviar una nueva con la dirección correcta.
+| Límite | Detalle |
+|---|---|
+| Direcciones por envío | {{ fact:members.max_invites }}. Si son más, se rechaza con "Puede invitar hasta {{ fact:members.max_invites }} personas a la vez." |
+| Rol | Un rol para todas las direcciones de un envío. Haga un segundo envío para otro rol |
+| Invitar a un administrador | {{ fact:roles.can.members.promote_admin }} Un administrador solo ve **Miembro** y **Lector** en **Invitar como** |
+| Vencimiento | {{ fact:members.invitation_expiry_days }} días. Después el enlace deja de funcionar, y **Reenviar** envía uno nuevo |
+| Miembros existentes | Se rechaza una dirección que ya es miembro o que ya está invitada |
+| Dirección equivocada | Haga clic en **Revocar** y envíe una nueva invitación. Un enlace revocado no sirve para unirse |
+| Cambiar un rol más tarde | Consulte [Administre miembros y roles](/es/help/workspace/manage-members-and-roles) |

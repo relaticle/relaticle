@@ -1,23 +1,20 @@
 ---
 title: Premiers pas
-description: "Les étapes de départ pour votre espace de travail Relaticle et ses cinq types d'enregistrements : entreprises, personnes, opportunités, tâches et notes."
+description: Configurez un espace de travail en cinq étapes. Créez une entreprise, ajoutez ses personnes, suivez une opportunité, importez vos données, invitez votre équipe.
 order: 1
-source: 17e30009082f
+source: 89456a6a6ebc
 ---
 
-Vous découvrez Relaticle ? Commencez ici pour ajouter vos premiers
-enregistrements et faire entrer votre équipe dans l'espace de travail.
+Configurez un espace de travail en cinq étapes : créez une entreprise, ajoutez ses personnes, suivez une opportunité, importez les enregistrements que vous avez déjà et invitez votre équipe. Chaque nouvel enregistrement n'a besoin que d'un nom, ou d'un titre pour une tâche ou une note, et le reste peut attendre.
 
-Relaticle organise vos données clients en cinq types d'enregistrements liés :
+Relaticle gère cinq types d'enregistrements, liés entre eux :
 
-| Type d'enregistrement | Rôle | Exemple |
-|--------|---------|---------|
-| **Entreprises** | Les organisations avec lesquelles vous travaillez | Acme Corporation |
-| **Personnes** | Les individus avec lesquels vous travaillez | John Doe, PDG chez Acme |
-| **Opportunités** | Les ventes en cours dans votre pipeline | Contrat entreprise T1 |
-| **Tâches** | Les actions à accomplir | Relancer après la proposition |
-| **Notes** | Les informations à retenir | Notes d'un appel |
+| Type d'enregistrement | Ce qu'il contient | Exemple |
+|---|---|---|
+| **Entreprises** | Les entreprises à qui vous vendez ou avec qui vous travaillez | Airbnb |
+| **Personnes** | Les personnes avec qui vous échangez, en général dans une entreprise | Brian Chesky, CEO d'Airbnb |
+| **Opportunités** | Les ventes en cours, chacune à une étape de votre pipeline | Airbnb Host Analytics Platform |
+| **Tâches** | Ce qu'il reste à faire, avec un assigné et une échéance | Envoyer le devis de renouvellement |
+| **Notes** | Ce que vous voulez retenir | Notes de la réunion de lancement |
 
-Les personnes appartiennent à des entreprises, les opportunités sont liées à
-des entreprises et à des personnes, et les tâches et les notes peuvent être
-rattachées à n'importe quel enregistrement.
+Une personne appartient à une entreprise. Une opportunité est liée à une entreprise et à un interlocuteur, et les tâches et les notes se rattachent à n'importe quelle entreprise, personne ou opportunité.

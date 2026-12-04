@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
+use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Features\EmailIntegration;
+use App\Livewire\App\Workspaces\InviteWorkspaceMembers;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\CreateUploadUrlTool;
 use App\Mcp\Tools\UploadFileTool;
@@ -15,6 +17,7 @@ use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Artisan;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -499,4 +503,29 @@ it('names every import record type', function (): void {
 
     expect($expanded)->toStartWith('companies')
         ->and(Locales::within('de', fn (): string => $facts->expand('{{ fact:import.record_types }}')))->toStartWith('Unternehmen');
+});
+
+it('states the invitation batch cap and expiry the invite form enforces', function (): void {
+    Mail::fake();
+    Config::set('jetstream.invitation_expiry_days', 5);
+    $owner = User::factory()->withWorkspace()->create();
+    $workspace = $owner->currentWorkspace;
+    $this->actingAs($owner);
+    Filament::setTenant($workspace);
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+
+    $facts = app(DocFacts::class);
+    $limit = (int) $facts->expand('{{ fact:members.max_invites }}');
+    $emails = fn (int $count): string => collect(range(1, $count))->map(fn (int $i): string => "invitee{$i}@example.test")->implode("\n");
+
+    livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
+        ->callAction('invitePeople', ['emails' => $emails($limit + 1), 'role' => WorkspaceRole::Member->value])
+        ->assertHasActionErrors(['emails']);
+
+    livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
+        ->callAction('invitePeople', ['emails' => $emails($limit), 'role' => WorkspaceRole::Member->value])
+        ->assertHasNoActionErrors();
+
+    expect($workspace->fresh()->workspaceInvitations)->toHaveCount($limit)
+        ->and($facts->expand('{{ fact:members.invitation_expiry_days }}'))->toBe('5');
 });

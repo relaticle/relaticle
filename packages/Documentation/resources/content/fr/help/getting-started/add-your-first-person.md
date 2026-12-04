@@ -1,31 +1,33 @@
 ---
 title: Ajouter votre première personne
-description: Suivez les étapes pour ajouter une personne dans Relaticle, saisir ses coordonnées et la lier à une entreprise.
+description: Une personne est quelqu'un avec qui vous travaillez. Dans Personnes, cliquez sur Créer, saisissez son nom, choisissez son entreprise s'il y a lieu, puis Créer.
 order: 2
-updated: "2026-08-12"
-related: [help/getting-started/create-your-first-company, help/getting-started/track-a-deal-through-the-pipeline]
-source: 4e1a227dd58f
+updated: "2026-12-04"
+related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
+source: fadc3488e1ce
 ---
 
-Un enregistrement de personne représente toute personne avec qui vous êtes en contact : quelqu'un
-d'une entreprise à laquelle vous vendez, un candidat, ou toute autre personne
-que vous voulez suivre. Un nom suffit pour en créer un.
+Un enregistrement de personne suit quelqu'un avec qui vous travaillez, en général dans une entreprise, et seul le nom est obligatoire. Cliquez sur **Personnes** dans la barre latérale, puis sur **Créer**, saisissez le nom, choisissez son **Entreprise** si cette personne en a une et cliquez sur **Créer**.
 
-1. Cliquez sur **Personnes** dans la barre latérale.
-2. Cliquez sur **Créer** en haut à droite.
-3. Saisissez son nom dans **Nom**. C'est le seul champ obligatoire.
-4. Sélectionnez une **Entreprise** à laquelle la lier, ou cliquez sur le **+**
-   à côté pour créer l'entreprise sur-le-champ.
-5. Renseignez **E-mails**, **Numéro de téléphone**, **Poste** ou **LinkedIn**
-   si vous les avez. Vous pourrez les ajouter plus tard.
-6. Cliquez sur **Créer**.
+:::who
+{{ fact:roles.can.records.create }}
+:::
 
-La personne apparaît tout de suite dans votre liste Personnes, et dans l'onglet
-**Personnes** de l'entreprise liée si vous en avez choisi une.
+::::steps
+1. Cliquez sur **Personnes** dans la barre latérale, puis sur **Créer** en haut à droite.
+2. Saisissez le nom dans **Nom**.
+3. Choisissez une **Entreprise**. Si elle n'est pas encore dans la liste, cliquez sur **+** à côté du champ pour la créer sans quitter le formulaire.
+4. Si vous les avez, ajoutez des **E-mails**, un **Numéro de téléphone**, un **Poste** ou **LinkedIn**.
+5. Cliquez sur **Créer**, ou sur **Créer & Ajouter un autre** pour ajouter la personne suivante.
+::::
 
-## Si vous ne voyez pas les champs attendus
+La personne apparaît aussitôt dans **Toutes les personnes** et dans l'onglet **Personnes** de l'entreprise choisie.
 
-Votre équipe a peut-être ajouté ou retiré des champs pour les personnes.
-Demandez à un administrateur de l'espace de travail. Les attributs configurés
-sur la page **Attributs personnalisés** apparaissent automatiquement dans le
-formulaire de création.
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Obligatoire | Seulement **Nom** |
+| Entreprise | Une entreprise par personne |
+| Adresses e-mail | Une personne peut en avoir plusieurs. Chaque adresse appartient à une seule personne : une adresse qu'une autre personne a déjà est refusée avec « est déjà attribuée à un autre enregistrement », et une adresse mal saisie avec « doit être une adresse e-mail valide » |
+| Vos propres attributs | Les attributs ajoutés dans **Attributs personnalisés** apparaissent dans ce formulaire dès qu'ils sont enregistrés. Voir [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields) |

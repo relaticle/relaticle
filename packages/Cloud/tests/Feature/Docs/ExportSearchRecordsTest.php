@@ -43,10 +43,10 @@ it('writes one record per section per locale with its area filter', function ():
     }
 
     $english = collect(exportedSearchRecords($this->outputPath, 'en'));
-    $section = $english->firstWhere('url', '/help/getting-started/create-your-first-company#if-you-dont-see-the-fields-you-expect');
+    $section = $english->firstWhere('url', '/help/getting-started/create-your-first-company#limits-and-what-it-cant-do');
     $guide = $english->firstWhere('url', '/developers/mcp');
 
-    expect($section['meta']['section'])->toBe("If you don't see the fields you expect")
+    expect($section['meta']['section'])->toBe("Limits and what it can't do")
         ->and($section['meta']['crumb'])->toBe('Getting started')
         ->and($section['filters'])->toBe(['area' => ['help']])
         ->and($section['content'])->toContain('Custom attributes')

@@ -1,51 +1,47 @@
 ---
 title: Benutzerdefinierte Attribute verwenden
-description: Fügen Sie Attribute hinzu, bearbeiten oder verwenden Sie sie wieder, um die Daten zu erfassen, die Ihr Team verfolgt.
+description: Ein benutzerdefiniertes Attribut speichert einen Wert ohne eingebauten Platz, etwa eine Lead-Quelle. Legen Sie es in den Einstellungen des Arbeitsbereichs an.
 order: 5
-updated: "2026-11-10"
-related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
-source: 47886f5fd371
+updated: "2026-12-04"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
+source: d91aef1fd3df
 ---
 
-Benutzerdefinierte Attribute erfassen alles, was Relaticle nicht von Haus aus
-verfolgt, etwa eine Lead-Quelle, ein Verlängerungsdatum oder eine interne
-Priorität, bei Unternehmen, Personen, Verkaufschancen, Notizen oder Aufgaben.
-Fügen Sie auf der Seite Benutzerdefinierte Attribute eines hinzu, und es
-erscheint sofort in den Formularen zum Erstellen und Bearbeiten dieses
-Eintragstyps, ohne weitere Einrichtung.
+Ein benutzerdefiniertes Attribut speichert einen Wert, für den Relaticle keinen eingebauten Platz hat, etwa eine Lead-Quelle, und erscheint in den Formularen dieses Eintragstyps, sobald Sie es speichern. Öffnen Sie **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute**, wählen Sie den Eintragstyp, klicken Sie auf **Attribut hinzufügen**, wählen Sie einen **Typ**, geben Sie unter **Name** einen Namen ein und klicken Sie auf **Absenden**.
 
-1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs und
-   dann auf **Benutzerdefinierte Attribute**.
-2. Wählen Sie den Tab des Eintragstyps: **Unternehmen**, **Personen**,
-   **Verkaufschancen**, **Notizen** oder **Aufgaben**.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
+
+::::steps
+1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs** und den Tab **Benutzerdefinierte Attribute**.
+2. Wählen Sie links den Eintragstyp: **Verkaufschancen**, **Personen**, **Unternehmen**, **Notizen** oder **Aufgaben**.
 3. Klicken Sie auf **Attribut hinzufügen**.
-4. Wählen Sie einen **Typ**: Text, Zahl, Währung, Datum, Auswahl,
-   Mehrfachauswahl, Checkbox, Link, Tag-Eingabe und weitere.
-5. Geben Sie in **Name** einen Namen ein.
-6. Klicken Sie bei Attributen vom Typ Auswahl für jede Option auf **Option
-   hinzufügen**.
-7. Klicken Sie auf **Absenden**.
+4. Wählen Sie einen **Typ**, etwa Text, Zahl, Währung, Datum, Auswahl oder Link, und geben Sie unter **Name** einen Namen ein.
+5. Bei Auswahl und den anderen Auswahltypen klicken Sie für jede Option einmal auf **Option hinzufügen** und benennen sie.
+6. Klicken Sie auf **Absenden**.
+::::
 
-![Die Seite „Benutzerdefinierte Attribute“ für Verkaufschancen mit Amount, Close Date und Stage als Systemattribute neben einem Attribut Deal Source](/help-assets/getting-started/use-custom-fields-1.png)
+![Der Tab Custom attributes für Verkaufschancen mit Amount, Close Date und Stage als System markiert und einem Attribut Lead Source vom Typ Select](/help-assets/getting-started/use-custom-fields-1.png)
 
-Das Attribut erscheint sofort überall, wo dieser Eintragstyp erstellt oder
-bearbeitet wird.
+Das Attribut erscheint sofort überall, wo dieser Eintragstyp angelegt oder bearbeitet wird.
 
-![Das Formular zum Erstellen einer Verkaufschance mit einem neuen Attribut Deal Source direkt unter Stage](/help-assets/getting-started/use-custom-fields-2.png)
+![Das Formular Create Opportunity mit dem neuen Attribut Lead Source direkt unter Stage](/help-assets/getting-started/use-custom-fields-2.png)
 
-## Attributeinstellungen
+## Einstellungen
 
-Jedes Attribut hat Schalter für **In der Liste sichtbar**, **In der
-Detailansicht sichtbar**, **Ein- und ausblendbar, standardmäßig ausgeblendet** und
-**Verschlüsselt**, bei Attributen mit Einfachauswahl außerdem **Farboptionen
-aktivieren** oder **Eindeutig pro Eintragstyp**. Die meisten Attribute lassen sich
-auch in der Filterzeile über der Liste des Eintragstyps filtern. Siehe
-[Mit Suche und Filtern alles finden](/de/help/getting-started/find-anything-with-search-and-filters).
+Jedes Attribut hat Schalter für **In der Liste sichtbar**, **In der Detailansicht sichtbar**, **Ein- und ausblendbar, standardmäßig ausgeblendet** und **Verschlüsselt**. Ein Text-Attribut ergänzt **Eindeutig pro Eintragstyp**, ein Auswahl-Attribut **Farboptionen aktivieren**. [Steuern, wo ein Attribut erscheint](/de/help/custom-fields/control-where-a-field-appears) erklärt jeden Schalter.
 
-## Ist ein Attribut als System markiert, können Sie es bearbeiten, aber nicht löschen
+## Systemattribute
 
-Attribute wie Betrag, Abschlussdatum und Phase bei Verkaufschancen oder Domains
-bei Unternehmen gehören zum Lieferumfang von Relaticle und tragen das Kennzeichen
-**System**. Öffnen Sie eines über sein Menü **Aktionen**, um es umzubenennen oder
-seine Optionen umzusortieren, neu einzufärben oder zu ergänzen. Nur **Löschen**
-bietet das Menü nicht an.
+Attribute, die Relaticle mitbringt, etwa **Betrag**, **Abschlussdatum** und **Phase** bei Verkaufschancen, tragen ein **System**-Abzeichen. Ihr Zeilenmenü bietet nur **Bearbeiten**, wo Sie ihre Einstellungen und die Optionen einer Auswahl wie **Phase** ändern können. Umbenennen, deaktivieren oder löschen können Sie sie nicht. Ihre eigenen Attribute bieten zusätzlich **Deaktivieren**.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Namen | Eindeutig innerhalb eines Eintragstyps. Ein bereits vergebener Name wird mit „Name ist bereits vergeben.“ abgelehnt |
+| Auswahltypen | Brauchen mindestens eine Option, bevor **Absenden** sie speichert |
+| Filtern | Jedes Attribut lässt sich filtern, außer Mehrzeiliger Text, Rich-Text-Editor und Farbwähler, verschlüsselte und deaktivierte Attribute |
+| Entfernen | Deaktivieren Sie ein Attribut zuerst. **Löschen** erscheint erst danach und entfernt jeden gespeicherten Wert. Siehe [Attribute hinzufügen, bearbeiten, archivieren](/de/help/custom-fields/add-and-manage-fields) |
+| Typen | [Attributtypen, die Sie hinzufügen können](/de/help/custom-fields/field-types-you-can-add) listet alle |
