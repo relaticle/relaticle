@@ -1,3 +1,4 @@
+@use(Relaticle\Cloud\Marketing\Enums\ConnectableAssistant)
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 @props([
     'page',
@@ -13,7 +14,11 @@
 @php
     $related ??= collect();
     $markdownUrl = \Relaticle\Documentation\Support\DocUrl::markdown($page);
-    $chatgptUrl = 'https://chatgpt.com/?q='.rawurlencode(__('cloud::docs.menu.prompt', ['url' => url($markdownUrl)]));
+    $assistantPrompt = __('cloud::docs.menu.prompt', ['url' => url($markdownUrl)]);
+    $assistantLinks = [
+        [ConnectableAssistant::ChatGPT, __('cloud::docs.menu.open_in_chatgpt')],
+        [ConnectableAssistant::Claude, __('cloud::docs.menu.open_in_claude')],
+    ];
     $hasToc = count($headings) >= 2;
 @endphp
 
@@ -63,7 +68,8 @@
                      },
                  }"
                  x-on:click.outside="open = false"
-                 x-on:keydown.escape.stop="open = false"
+                 x-on:keydown.escape.stop="if (open) { open = false; $refs.trigger.focus() }"
+                 x-on:focusout="$el.contains($event.relatedTarget) || (open = false)"
                  class="relative shrink-0 sm:mt-1">
                 <div class="flex items-center rounded-lg border border-gray-200 dark:border-white/10">
                     <button type="button"
@@ -74,6 +80,7 @@
                         <span x-text="copied ? '{{ __('Copied') }}' : '{{ __('Copy page') }}'"></span>
                     </button>
                     <button type="button"
+                            x-ref="trigger"
                             x-on:click="open = !open"
                             x-bind:aria-expanded="open"
                             class="cursor-pointer rounded-r-lg border-l border-gray-200 px-1.5 py-1.5 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
@@ -82,8 +89,10 @@
                     </button>
                 </div>
 
+                {{-- Safari moves focus to <main> on mousedown, so the focusout close would hide the item before its click. --}}
                 <div x-cloak
                      x-show="open"
+                     x-on:mousedown.prevent
                      x-transition:enter="transition ease-out duration-150"
                      x-transition:enter-start="opacity-0 -translate-y-1"
                      x-transition:enter-end="opacity-100 translate-y-0"
@@ -91,7 +100,7 @@
                      class="absolute left-0 z-20 mt-1.5 w-56 rounded-menu border border-gray-200 bg-white p-1 shadow-lg sm:right-0 sm:left-auto dark:border-white/10 dark:bg-gray-900">
                     <button type="button"
                             data-page-action="copy"
-                            x-on:click="copyMarkdown()"
+                            x-on:click="$refs.trigger.focus(); copyMarkdown()"
                             class="flex h-menu-row w-full cursor-pointer items-center gap-2 rounded-menu-item px-2 text-left text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
                         <x-lucide-copy class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
                         {{ __('Copy as Markdown') }}
@@ -102,14 +111,16 @@
                         <x-lucide-file-code class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
                         {{ __('View as Markdown') }}
                     </a>
-                    <a href="{{ $chatgptUrl }}"
-                       target="_blank"
-                       rel="noopener"
-                       data-page-action="chatgpt"
-                       class="flex h-menu-row w-full items-center gap-2 rounded-menu-item px-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
-                        <x-ri-openai-fill class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
-                        {{ __('cloud::docs.menu.open_in_chatgpt') }}
-                    </a>
+                    @foreach($assistantLinks as [$assistant, $label])
+                        <a href="{{ $assistant->promptUrl($assistantPrompt) }}"
+                           target="_blank"
+                           rel="noopener"
+                           data-page-action="{{ $assistant->value }}"
+                           class="flex h-menu-row w-full items-center gap-2 rounded-menu-item px-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                            <x-dynamic-component :component="$assistant->icon()" class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
+                            {{ $label }}
+                        </a>
+                    @endforeach
                 </div>
             </nav>
         </div>

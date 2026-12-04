@@ -8,6 +8,7 @@ return [
     'stale_translation' => 'Cette page a changé après sa traduction. Vous lisez donc la version anglaise.',
     'menu' => [
         'open_in_chatgpt' => 'Ouvrir dans ChatGPT',
+        'open_in_claude' => 'Ouvrir dans Claude',
         'prompt' => 'Lisez :url et répondez à mes questions à ce sujet.',
     ],
     'tabs' => [

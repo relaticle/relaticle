@@ -168,23 +168,30 @@ it('serves the .md variant the article copy-page action fetches', function (): v
         ->assertHeader('content-type', 'text/markdown; charset=UTF-8');
 });
 
-it('offers to open the markdown in chatgpt from the page menu', function (string $path): void {
+it('offers to open the markdown in chatgpt and claude from the page menu', function (string $path, string $locale): void {
     $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
     $actions = array_map(
         fn (Element $action): string => (string) $action->getAttribute('data-page-action'),
-        iterator_to_array($document->querySelectorAll('nav[aria-label="Page actions"] [data-page-action]')),
+        iterator_to_array($document->querySelectorAll('[data-page-action]')),
     );
-    $chatgpt = $document->querySelector('[data-page-action="chatgpt"]');
-    $prompt = __('cloud::docs.menu.prompt', ['url' => url("{$path}.md")]);
+    $markdownUrl = url("{$path}.md");
+    $prompt = rawurlencode(__('cloud::docs.menu.prompt', ['url' => $markdownUrl], $locale));
 
-    expect($actions)->toBe(['copy', 'markdown', 'chatgpt'])
-        ->and($chatgpt?->getAttribute('href'))->toBe('https://chatgpt.com/?q='.rawurlencode($prompt))
-        ->and($chatgpt?->getAttribute('href'))->toContain(rawurlencode(url("{$path}.md")))
-        ->and($chatgpt?->getAttribute('target'))->toBe('_blank')
-        ->and($chatgpt?->getAttribute('rel'))->toBe('noopener');
+    expect($actions)->toBe(['copy', 'markdown', 'chatgpt', 'claude']);
+
+    foreach (['chatgpt' => 'https://chatgpt.com/?q=', 'claude' => 'https://claude.ai/new?q='] as $action => $base) {
+        $link = $document->querySelector("[data-page-action=\"{$action}\"]");
+
+        expect($link?->getAttribute('href'))->toBe($base.$prompt)
+            ->and($link?->getAttribute('href'))->toContain(rawurlencode($markdownUrl))
+            ->and($link?->getAttribute('target'))->toBe('_blank')
+            ->and($link?->getAttribute('rel'))->toBe('noopener');
+    }
 })->with([
-    'help article' => '/help/getting-started/create-your-first-company',
-    'developer page' => '/developers/mcp/laravel-agent-kit',
+    'help article' => ['/help/getting-started/create-your-first-company', 'en'],
+    'developer page' => ['/developers/mcp/laravel-agent-kit', 'en'],
+    'developer overview' => ['/developers/mcp', 'en'],
+    'german help article' => ['/de/help/getting-started/create-your-first-company', 'de'],
 ]);
 
 it('keeps the shell chrome out of the markdown variant', function (): void {

@@ -189,7 +189,7 @@ it('draws the page menu with the shared row, icon and corner spec', function ():
             };
         })()
         JS))->toBe([
-        'actions' => ['copy', 'markdown', 'chatgpt'],
+        'actions' => ['copy', 'markdown', 'chatgpt', 'claude'],
         'rows' => [32],
         'icons' => [16],
         'panelRadius' => '10px',
@@ -199,6 +199,33 @@ it('draws the page menu with the shared row, icon and corner spec', function ():
     $page->assertAttribute('[data-page-action="chatgpt"]', 'target', '_blank')
         ->keys('button[aria-label="More page actions"]', 'Escape')
         ->assertMissing('[data-page-menu]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('returns focus to the menu trigger when the page menu closes from the keyboard', function (): void {
+    $trigger = 'button[aria-label="More page actions"]';
+    $page = $this->visit('/help/components/directives')->resize(1280, 900);
+
+    $page->click($trigger)
+        ->assertVisible('[data-page-menu]')
+        ->script('document.querySelector(\'[data-page-action="markdown"]\').focus()');
+
+    $page->keys('[data-page-action="markdown"]', 'Escape')
+        ->assertMissing('[data-page-menu]')
+        ->assertScript('document.activeElement.matches(\'button[aria-label="More page actions"]\')');
+
+    $page->click($trigger)
+        ->assertVisible('[data-page-menu]')
+        ->script('document.querySelector(\'[data-page-action="claude"]\').focus()');
+
+    $page->keys('[data-page-action="claude"]', 'Tab')
+        ->assertMissing('[data-page-menu]');
+
+    $page->keys($trigger, 'Enter')
+        ->assertVisible('[data-page-menu]')
+        ->drag('[data-page-action="copy"]', '[data-page-action="copy"]')
+        ->assertMissing('[data-page-menu]')
+        ->assertScript('document.activeElement.matches(\'button[aria-label="More page actions"]\')')
         ->assertNoJavaScriptErrors();
 });
 
