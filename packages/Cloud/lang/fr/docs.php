@@ -29,7 +29,7 @@ return [
                 'custom_attribute' => ['question' => 'Comment ajouter un attribut personnalisé ?', 'search' => 'ajouter attribut'],
                 'roles' => ['question' => 'Que peut faire chaque rôle ?', 'search' => 'rôles'],
                 'restore' => ['question' => 'Puis-je restaurer un enregistrement supprimé ?', 'search' => 'restaurer supprimé'],
-                'approval' => ['question' => 'L\'assistant IA modifie-t-il des enregistrements sans demander ?', 'search' => 'approuver changements'],
+                'approval' => ['question' => ':name, l\'assistant IA intégré, modifie-t-il des enregistrements sans demander ?', 'search' => 'approuver changements'],
             ],
             'docs' => [
                 'docker' => ['question' => 'Comment auto-héberger Relaticle avec Docker ?', 'search' => 'auto-hébergement docker'],

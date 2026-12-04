@@ -23,7 +23,7 @@
             {{ $pageDescription }}
         </p>
 
-        <x-cloud::docs.hub-search :questions="$questions" />
+        <x-cloud::docs.hub-search :questions="$questions" :label="__('Search the docs')" />
     </div>
 
     <div class="mx-auto mt-16 max-w-5xl space-y-16">
@@ -81,7 +81,7 @@
                 </p>
             </div>
             <div class="mt-4 shrink-0 sm:mt-0">
-                <x-cloud::marketing.button variant="secondary" size="sm" href="{{ LocalizedUrl::route('help.index') }}" icon-trailing="lucide-arrow-right">
+                <x-cloud::marketing.button variant="secondary" size="sm" href="{{ DocUrl::area(DocUrl::HELP) }}" icon-trailing="lucide-arrow-right">
                     {{ __('Visit the help center') }}
                 </x-cloud::marketing.button>
             </div>

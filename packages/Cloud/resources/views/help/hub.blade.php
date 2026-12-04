@@ -24,7 +24,7 @@
             {{ $pageDescription }}
         </p>
 
-        <x-cloud::docs.hub-search :questions="$questions" />
+        <x-cloud::docs.hub-search :questions="$questions" :label="__('Search help articles and guides')" />
     </div>
 
     <div class="mx-auto mt-16 max-w-5xl space-y-16">
@@ -86,7 +86,7 @@
 
             <p class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-500 dark:text-gray-400">
                 <span>{{ __('cloud::docs.hub.building') }}</span>
-                @foreach([[LocalizedUrl::route('documentation.index'), __('cloud::docs.tabs.developers')], [$apiReference['url'], $apiReference['title']]] as [$url, $label])
+                @foreach([[DocUrl::area(DocUrl::DOCS), __('cloud::docs.tabs.developers')], [$apiReference['url'], $apiReference['title']]] as [$url, $label])
                     <a href="{{ $url }}" class="group inline-flex items-center gap-1 font-medium text-gray-900 transition-colors hover:text-primary-600 dark:text-white dark:hover:text-primary-400">
                         {{ $label }}
                         <x-lucide-arrow-right class="size-3.5 transition-transform group-hover:translate-x-0.5" />

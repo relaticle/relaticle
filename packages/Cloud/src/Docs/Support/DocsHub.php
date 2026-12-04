@@ -11,7 +11,7 @@ use Relaticle\Documentation\Support\DocUrl;
 
 /**
  * @phpstan-type HubQuestion array{question: string, search: string, path: string, url: string}
- * @phpstan-type AgentLink array{title: string, description: string, url: string, icon: string}
+ * @phpstan-type AgentLink array{title: string, description: string, url: string, icon: ?string, topic: ?string}
  */
 final readonly class DocsHub
 {
@@ -55,7 +55,7 @@ final readonly class DocsHub
 
             if ($page instanceof DocPage) {
                 $questions[] = [
-                    'question' => __("cloud::docs.hub.questions.{$area}.{$key}.question"),
+                    'question' => __("cloud::docs.hub.questions.{$area}.{$key}.question", ['name' => config()->string('chat.assistant_name')]),
                     'search' => __("cloud::docs.hub.questions.{$area}.{$key}.search"),
                     'path' => $path,
                     'url' => DocUrl::page($page),
@@ -84,6 +84,7 @@ final readonly class DocsHub
                     'description' => $assistant->connectSummary(),
                     'url' => DocUrl::page($guide),
                     'icon' => $assistant->icon(),
+                    'topic' => null,
                 ];
             }
         }
@@ -93,7 +94,8 @@ final readonly class DocsHub
                 'title' => $guide->title,
                 'description' => $guide->description,
                 'url' => DocUrl::page($guide),
-                'icon' => 'lucide-plug',
+                'icon' => null,
+                'topic' => "{$guide->area}/{$guide->category}",
             ];
         }
 

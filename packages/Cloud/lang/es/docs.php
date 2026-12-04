@@ -29,7 +29,7 @@ return [
                 'custom_attribute' => ['question' => '¿Cómo agrego un atributo personalizado?', 'search' => 'agregar atributo'],
                 'roles' => ['question' => '¿Qué puede hacer cada rol?', 'search' => 'roles'],
                 'restore' => ['question' => '¿Puedo restaurar un registro eliminado?', 'search' => 'restaurar eliminado'],
-                'approval' => ['question' => '¿El asistente de IA cambia registros sin preguntar?', 'search' => 'aprobar cambios'],
+                'approval' => ['question' => '¿:name, el asistente de IA integrado, cambia registros sin preguntar?', 'search' => 'aprobar cambios'],
             ],
             'docs' => [
                 'docker' => ['question' => '¿Cómo autoalojo Relaticle con Docker?', 'search' => 'autoalojamiento docker'],

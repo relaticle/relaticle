@@ -18,8 +18,8 @@
 
 @php
     $tabs = [
-        DocUrl::HELP => ['label' => __('cloud::docs.tabs.help'), 'url' => LocalizedUrl::route('help.index')],
-        DocUrl::DOCS => ['label' => __('cloud::docs.tabs.developers'), 'url' => LocalizedUrl::route('documentation.index')],
+        DocUrl::HELP => ['label' => __('cloud::docs.tabs.help'), 'url' => DocUrl::area(DocUrl::HELP)],
+        DocUrl::DOCS => ['label' => __('cloud::docs.tabs.developers'), 'url' => DocUrl::area(DocUrl::DOCS)],
         'api' => ['label' => __('cloud::docs.tabs.api'), 'url' => app(DocsNavigation::class)->apiReference()['url']],
     ];
     $tabCurrent = trim((string) parse_url($tabs[$area]['url'] ?? '', PHP_URL_PATH), '/') === trim(request()->path(), '/') ? 'page' : 'true';

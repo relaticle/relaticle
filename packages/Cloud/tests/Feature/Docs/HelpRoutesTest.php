@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Docs\Support\DocsHub;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
+use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
@@ -35,7 +36,16 @@ it('links every hub question and start step to a real page in every locale', fun
     $questions = Locales::within($locale, fn (): array => [...$hub->questions(DocUrl::HELP), ...$hub->questions(DocUrl::DOCS)]);
     $startHere = Locales::within($locale, fn (): array => $hub->startHere());
 
-    expect($questions)->toHaveCount(8)
+    expect(array_column($questions, 'path'))->toBe([
+        'help/custom-fields/add-and-manage-fields',
+        'help/workspace/manage-members-and-roles',
+        'help/records/restore-deleted-records',
+        'help/ai-assistant/approve-what-the-assistant-changes',
+        'docs/self-hosting/overview',
+        'docs/self-hosting/overview',
+        'docs/rest-api/overview',
+        'docs/rest-api/overview',
+    ])
         ->and(array_map(fn (DocPage $page): string => $page->path, $startHere))->toBe([
             'help/getting-started/create-your-first-company',
             'help/getting-started/add-your-first-person',
@@ -60,16 +70,20 @@ it('finds the page of every hub question with its search words in every locale',
         ...app(DocsHub::class)->questions(DocUrl::DOCS),
     ]);
 
+    $records = app(BuildSearchIndex::class)($locale)['records'];
+
     foreach ($questions as $question) {
-        $page = app(DocsRepository::class)->find($question['path'], $locale);
-        $text = mb_strtolower("{$page?->title} {$page?->body}");
         preg_match_all('/[\p{L}\p{N}]{2,}/u', mb_strtolower($question['search']), $words);
+        $matching = array_filter(
+            $records,
+            fn (array $record): bool => $record['path'] === $question['path'] && array_all(
+                $words[0],
+                fn (string $word): bool => str_contains(mb_strtolower("{$record['title']} {$record['section']} {$record['content']}"), $word),
+            ),
+        );
 
-        expect($words[0])->not->toBeEmpty();
-
-        foreach ($words[0] as $word) {
-            expect($text)->toContain($word);
-        }
+        expect($words[0])->not->toBeEmpty()
+            ->and($matching)->not->toBeEmpty();
     }
 })->with(['en', 'de', 'es', 'fr']);
 
@@ -88,8 +102,11 @@ it('opens the help hub with search, start here, the agent block, then categories
     expect($sections)->toBe(['search', 'start-here', 'agents', 'categories'])
         ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::HELP), 'url'))
         ->and($hrefs('[data-hub-section="start-here"] ol a'))->toBe(array_map(DocUrl::page(...), $hub->startHere()))
-        ->and($hrefs('[data-hub-section="agents"] a'))->toBe(array_column($hub->agentLinks(), 'url'))
-        ->and($hrefs('[data-hub-section="agents"] a'))->toContain(DocUrl::helpPage('ai-assistant', 'connect-claude-or-chatgpt'), DocUrl::docsPage('mcp'))
+        ->and($hrefs('[data-hub-section="agents"] a'))->toBe([
+            url('/help/ai-assistant/connect-claude-or-chatgpt'),
+            url('/help/ai-assistant/connect-claude-or-chatgpt'),
+            url('/developers/mcp'),
+        ])
         ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::HELP), 'url'));
 });
 
@@ -220,7 +237,7 @@ it('marks the current tab and shows only that area in the sidebar', function (st
 })->with('documentation shell pages');
 
 it('lists one sidebar section per developer category', function (): void {
-    $sections = collect(app(DocsNavigation::class)())->where('area', DocUrl::DOCS);
+    $sections = collect(app(DocsNavigation::class)->forArea(DocUrl::DOCS));
     $html = $this->get('/developers/mcp/laravel-agent-kit')->assertOk()->getContent();
 
     expect($sections->pluck('path')->all())->toBe(['docs/self-hosting', 'docs/rest-api', 'docs/mcp', 'docs/contributing']);

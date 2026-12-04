@@ -29,7 +29,7 @@ return [
                 'custom_attribute' => ['question' => 'How do I add a custom attribute?', 'search' => 'add attribute'],
                 'roles' => ['question' => 'What can each role do?', 'search' => 'roles'],
                 'restore' => ['question' => 'Can I restore a deleted record?', 'search' => 'restore deleted'],
-                'approval' => ['question' => 'Does the AI assistant change records without asking?', 'search' => 'approve changes'],
+                'approval' => ['question' => 'Does :name, the built-in AI assistant, change records without asking?', 'search' => 'approve changes'],
             ],
             'docs' => [
                 'docker' => ['question' => 'How do I self-host Relaticle with Docker?', 'search' => 'self-hosting docker'],

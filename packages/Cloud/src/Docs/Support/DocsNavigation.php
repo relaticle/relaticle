@@ -21,12 +21,6 @@ final readonly class DocsNavigation
     public function __construct(private DocsRepository $repository) {}
 
     /** @return list<NavSection> */
-    public function __invoke(): array
-    {
-        return [...$this->forArea(DocUrl::HELP), ...$this->forArea(DocUrl::DOCS)];
-    }
-
-    /** @return list<NavSection> */
     public function forArea(string $area): array
     {
         return array_values($this->repository->categories()

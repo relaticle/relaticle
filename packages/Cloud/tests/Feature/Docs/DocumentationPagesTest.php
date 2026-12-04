@@ -41,7 +41,11 @@ it('opens the developers hub with search, the agent block, the categories, then 
 
     expect($sections)->toBe(['search', 'agents', 'categories', 'api-reference'])
         ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::DOCS), 'url'))
-        ->and($hrefs('[data-hub-section="agents"] a'))->toBe(array_column($hub->agentLinks(), 'url'))
+        ->and($hrefs('[data-hub-section="agents"] a'))->toBe([
+            url('/help/ai-assistant/connect-claude-or-chatgpt'),
+            url('/help/ai-assistant/connect-claude-or-chatgpt'),
+            url('/developers/mcp'),
+        ])
         ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::DOCS), 'url'))
         ->and($hrefs('[data-hub-section="api-reference"] a'))->toBe([app(DocsNavigation::class)->apiReference()['url']]);
 });

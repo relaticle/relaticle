@@ -29,7 +29,7 @@ return [
                 'custom_attribute' => ['question' => 'Wie füge ich ein benutzerdefiniertes Attribut hinzu?', 'search' => 'Attribut hinzufügen'],
                 'roles' => ['question' => 'Was darf jede Rolle?', 'search' => 'Rollen'],
                 'restore' => ['question' => 'Kann ich einen gelöschten Eintrag wiederherstellen?', 'search' => 'wiederherstellen'],
-                'approval' => ['question' => 'Ändert der KI-Assistent Einträge ohne Rückfrage?', 'search' => 'Änderungen genehmigen'],
+                'approval' => ['question' => 'Ändert :name, der integrierte KI-Assistent, Einträge ohne Rückfrage?', 'search' => 'Änderungen genehmigen'],
             ],
             'docs' => [
                 'docker' => ['question' => 'Wie hoste ich Relaticle selbst mit Docker?', 'search' => 'Self-Hosting Docker'],

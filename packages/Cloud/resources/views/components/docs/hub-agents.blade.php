@@ -14,7 +14,11 @@
                        class="group flex h-full flex-col rounded-xl border border-[var(--surface-card-border)] p-5 transition-colors hover:border-gray-300 hover:bg-[var(--surface-row-hover-bg)] dark:hover:border-white/15">
                         <span class="flex items-center justify-between">
                             <span class="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--surface-card-border)] bg-white text-gray-900 dark:bg-white/[0.04] dark:text-white">
-                                <x-dynamic-component :component="$link['icon']" class="size-[18px]" />
+                                @if($link['icon'] !== null)
+                                    <x-dynamic-component :component="$link['icon']" class="size-[18px]" />
+                                @else
+                                    <x-cloud::docs.doc-icon :topic="$link['topic']" class="size-[18px]" />
+                                @endif
                             </span>
                             <x-lucide-arrow-right class="size-4 text-gray-300 transition-all group-hover:translate-x-0.5 group-hover:text-primary-500 dark:text-gray-600" />
                         </span>
