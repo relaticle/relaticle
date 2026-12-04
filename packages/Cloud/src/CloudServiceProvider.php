@@ -77,6 +77,7 @@ use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
+use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
@@ -254,7 +255,7 @@ final class CloudServiceProvider extends ServiceProvider
         // Outside the web group: an MCP client sends no CSRF token and keeps no session.
         $this->loadRoutesFrom(__DIR__.'/../routes/ai.php');
 
-        config(['documentation.mcp_url' => url()->getPublicUrl('docs-mcp')]);
+        config(['documentation.mcp_url' => url()->getPublicUrl(DocsMcpLinks::PATH)]);
     }
 
     private function registerGlobalRoutes(): void

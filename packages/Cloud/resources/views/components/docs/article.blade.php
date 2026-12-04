@@ -64,10 +64,12 @@
                      open: false,
                      copied: false,
                      copiedAction: null,
+                     copiedTimer: null,
                      copyText(row) {
                          navigator.clipboard.writeText(row.dataset.copy).then(() => {
+                             clearTimeout(this.copiedTimer);
                              this.copiedAction = row.dataset.pageAction;
-                             setTimeout(() => this.copiedAction = null, 2000);
+                             this.copiedTimer = setTimeout(() => this.copiedAction = null, 2000);
                          }, () => {});
                      },
                      copyMarkdown() {
@@ -96,6 +98,7 @@
                  x-on:keydown.escape.stop="if (open) { open = false; $refs.trigger.focus() }"
                  x-on:focusout="$el.contains($event.relatedTarget) || (open = false)"
                  class="relative shrink-0 sm:mt-1">
+                <span role="status" data-page-copy-status class="sr-only" x-text="copied || copiedAction ? @js(__('Copied')) : ''"></span>
                 <div class="flex items-center rounded-lg border border-gray-200 dark:border-white/10">
                     <button type="button"
                             x-on:click="copyMarkdown()"

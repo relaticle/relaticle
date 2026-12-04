@@ -10,6 +10,8 @@
     :sidebar="false"
     :landmark="! $specExists"
     :markdown-url="route('scribe').'.md'">
+    <x-cloud::docs.agent-index :area="\Relaticle\Documentation\Support\DocUrl::DOCS" />
+
     @if($specExists)
         <x-slot:head>
             @vite('packages/Cloud/resources/js/api-reference.js')

@@ -33,6 +33,17 @@ it('serves the api reference inside the docs shell', function (): void {
         ->assertDontSee('cdn.jsdelivr.net', escape: false);
 });
 
+it('names no docs mcp server to the reference without one', function (): void {
+    storeApiSpec();
+    config()->set('documentation.mcp_url', null);
+
+    $this->get('/developers/api')
+        ->assertOk()
+        ->assertSee('id="api-reference"', escape: false)
+        ->assertDontSee('data-mcp-name', escape: false)
+        ->assertDontSee('data-mcp-url', escape: false);
+});
+
 it('keeps the cdn and its fonts out of the api reference page policy', function (): void {
     storeApiSpec();
     config()->set('app.csp.mode', 'enforce');

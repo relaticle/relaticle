@@ -4,5 +4,6 @@ declare(strict_types=1);
 
 use Laravel\Mcp\Facades\Mcp;
 use Relaticle\Cloud\Docs\Mcp\DocsServer;
+use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
 
-Mcp::web('/docs-mcp', DocsServer::class)->middleware('throttle:docs-mcp');
+Mcp::web('/'.DocsMcpLinks::PATH, DocsServer::class)->middleware('throttle:docs-mcp');

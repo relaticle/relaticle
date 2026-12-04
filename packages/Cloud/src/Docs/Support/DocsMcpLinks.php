@@ -8,6 +8,8 @@ final readonly class DocsMcpLinks
 {
     public const string NAME = 'relaticle-docs';
 
+    public const string PATH = 'docs-mcp';
+
     public static function claudeCode(string $url): string
     {
         return sprintf('claude mcp add --transport http %s %s', self::NAME, $url);

@@ -246,7 +246,8 @@ it('copies the page markdown to the clipboard and says so', function (array $cli
         $page->click($selector);
     }
 
-    $page->assertSeeIn('nav[aria-label="Page actions"]', 'Copied')
+    $page->assertSeeIn('nav[aria-label="Page actions"] > div >> nth=0', 'Copied')
+        ->assertScript('document.querySelector("[data-page-copy-status]").textContent', 'Copied')
         ->assertScript('(async () => (await navigator.clipboard.readText()) === (await (await fetch(location.pathname + ".md")).text()))()')
         ->assertNoJavaScriptErrors();
 })->with([
@@ -269,6 +270,24 @@ it('copies the docs mcp server url and the claude code command from the page men
     'server url' => ['mcp-url', '{url}'],
     'claude code command' => ['mcp-claude-code', 'claude mcp add --transport http relaticle-docs {url}'],
 ]);
+
+it('keeps the second copy confirmed for its own two seconds and announces it', function (): void {
+    $permissions = Playwright::defaultBrowserType() === BrowserType::SAFARI ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'];
+    $page = $this->visit('/help/components/directives', ['permissions' => $permissions])->resize(1280, 900);
+
+    $page->click('button[aria-label="More page actions"]')
+        ->click('[data-page-action="mcp-url"]')
+        ->wait(1.2)
+        ->click('[data-page-action="mcp-claude-code"]')
+        ->wait(1.2)
+        ->assertSeeIn('[data-page-action="mcp-claude-code"]', 'Copied')
+        ->assertDontSeeIn('[data-page-action="mcp-url"]', 'Copied')
+        ->assertScript('document.querySelector("[data-page-copy-status]").textContent', 'Copied')
+        ->wait(1.2)
+        ->assertDontSeeIn('[data-page-action="mcp-claude-code"]', 'Copied')
+        ->assertScript('document.querySelector("[data-page-copy-status]").textContent', '')
+        ->assertNoJavaScriptErrors();
+});
 
 it('takes a no answer with a comment and thanks the reader without a reload', function (): void {
     config(['honeypot.enabled' => true]);

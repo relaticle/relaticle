@@ -322,6 +322,7 @@ it('opens every docs page with a hidden sentence linking its area llms.txt', fun
         '/de/help/getting-started/create-your-first-company' => "{$root}/help/llms.txt",
         '/developers' => "{$root}/developers/llms.txt",
         '/developers/mcp' => "{$root}/developers/llms.txt",
+        '/developers/api' => "{$root}/developers/llms.txt",
     ];
 
     foreach ($pages as $url => $index) {
