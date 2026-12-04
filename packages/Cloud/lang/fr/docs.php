@@ -6,6 +6,10 @@ return [
     'copy_code' => 'Copier le code dans le presse-papiers',
     'agent_index' => 'Pour les agents IA, toutes les pages de cette documentation sont listées en Markdown sur :url.',
     'stale_translation' => 'Cette page a changé après sa traduction. Vous lisez donc la version anglaise.',
+    'menu' => [
+        'open_in_chatgpt' => 'Ouvrir dans ChatGPT',
+        'prompt' => 'Lisez :url et répondez à mes questions à ce sujet.',
+    ],
     'tabs' => [
         'help' => 'Aide',
         'developers' => 'Développeurs',

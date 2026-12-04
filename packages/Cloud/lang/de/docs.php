@@ -6,6 +6,10 @@ return [
     'copy_code' => 'Code in die Zwischenablage kopieren',
     'agent_index' => 'Für KI-Agenten sind alle Seiten dieser Dokumentation als Markdown unter :url aufgeführt.',
     'stale_translation' => 'Diese Seite wurde nach der Übersetzung geändert. Sie lesen daher die englische Fassung.',
+    'menu' => [
+        'open_in_chatgpt' => 'In ChatGPT öffnen',
+        'prompt' => 'Lesen Sie :url und beantworten Sie meine Fragen dazu.',
+    ],
     'tabs' => [
         'help' => 'Hilfe',
         'developers' => 'Entwickler',

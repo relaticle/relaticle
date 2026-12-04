@@ -13,6 +13,7 @@
 @php
     $related ??= collect();
     $markdownUrl = \Relaticle\Documentation\Support\DocUrl::markdown($page);
+    $chatgptUrl = 'https://chatgpt.com/?q='.rawurlencode(__('cloud::docs.menu.prompt', ['url' => url($markdownUrl)]));
     $hasToc = count($headings) >= 2;
 @endphp
 
@@ -29,7 +30,7 @@
             </nav>
         @endisset
 
-        <div class="flex items-start justify-between gap-6">
+        <div class="flex flex-col items-start gap-4 sm:flex-row sm:justify-between sm:gap-6">
             <div class="min-w-0">
                 @if($eyebrow)
                     <p class="text-pico font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
@@ -63,7 +64,7 @@
                  }"
                  x-on:click.outside="open = false"
                  x-on:keydown.escape.stop="open = false"
-                 class="relative mt-1 hidden shrink-0 sm:block">
+                 class="relative shrink-0 sm:mt-1">
                 <div class="flex items-center rounded-lg border border-gray-200 dark:border-white/10">
                     <button type="button"
                             x-on:click="copyMarkdown()"
@@ -86,17 +87,28 @@
                      x-transition:enter="transition ease-out duration-150"
                      x-transition:enter-start="opacity-0 -translate-y-1"
                      x-transition:enter-end="opacity-100 translate-y-0"
-                     class="absolute right-0 z-20 mt-1.5 w-52 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-gray-900">
+                     data-page-menu
+                     class="absolute left-0 z-20 mt-1.5 w-56 rounded-menu border border-gray-200 bg-white p-1 shadow-lg sm:right-0 sm:left-auto dark:border-white/10 dark:bg-gray-900">
                     <button type="button"
+                            data-page-action="copy"
                             x-on:click="copyMarkdown()"
-                            class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
-                        <x-lucide-copy class="h-3.5 w-3.5" />
+                            class="flex h-menu-row w-full cursor-pointer items-center gap-2 rounded-menu-item px-2 text-left text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                        <x-lucide-copy class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
                         {{ __('Copy as Markdown') }}
                     </button>
                     <a href="{{ $markdownUrl }}"
-                       class="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
-                        <x-lucide-file-code class="h-3.5 w-3.5" />
+                       data-page-action="markdown"
+                       class="flex h-menu-row w-full items-center gap-2 rounded-menu-item px-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                        <x-lucide-file-code class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
                         {{ __('View as Markdown') }}
+                    </a>
+                    <a href="{{ $chatgptUrl }}"
+                       target="_blank"
+                       rel="noopener"
+                       data-page-action="chatgpt"
+                       class="flex h-menu-row w-full items-center gap-2 rounded-menu-item px-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                        <x-ri-openai-fill class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
+                        {{ __('cloud::docs.menu.open_in_chatgpt') }}
                     </a>
                 </div>
             </nav>

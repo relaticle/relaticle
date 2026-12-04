@@ -117,6 +117,39 @@ it('turns tabs into a tab list that arrow keys switch and remembers the choice',
         ->assertVisible('.doc-tabs [role="tabpanel"] >> nth=1');
 });
 
+it('draws the page menu with the shared row, icon and corner spec', function (): void {
+    $page = $this->visit('/help/components/directives')->resize(1280, 900);
+
+    $page->click('button[aria-label="More page actions"]')->assertVisible('[data-page-menu]');
+
+    expect($page->script(<<<'JS'
+        (() => {
+            const menu = document.querySelector('[data-page-menu]');
+            const rows = [...menu.querySelectorAll('[data-page-action]')];
+            const unique = (values) => [...new Set(values)];
+
+            return {
+                actions: rows.map((row) => row.dataset.pageAction),
+                rows: unique(rows.map((row) => Math.round(row.getBoundingClientRect().height))),
+                icons: unique(rows.map((row) => Math.round(row.querySelector('svg').getBoundingClientRect().width))),
+                panelRadius: getComputedStyle(menu).borderRadius,
+                rowRadius: unique(rows.map((row) => getComputedStyle(row).borderRadius)),
+            };
+        })()
+        JS))->toBe([
+        'actions' => ['copy', 'markdown', 'chatgpt'],
+        'rows' => [32],
+        'icons' => [16],
+        'panelRadius' => '10px',
+        'rowRadius' => ['6px'],
+    ]);
+
+    $page->assertAttribute('[data-page-action="chatgpt"]', 'target', '_blank')
+        ->keys('button[aria-label="More page actions"]', 'Escape')
+        ->assertMissing('[data-page-menu]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('passes the accessibility check on an article with every directive', function (string $theme, int $width, int $height): void {
     $page = $this->visit('/help/components/directives')->{$theme}()->resize($width, $height);
 
@@ -124,6 +157,10 @@ it('passes the accessibility check on an article with every directive', function
         ->assertVisible('.doc-steps')
         ->assertVisible('.doc-tabs [role="tablist"]')
         ->assertVisible('.doc-card')
+        ->click('button[aria-label="More page actions"]')
+        ->assertVisible('[data-page-menu]')
+        ->wait(0.3)
+        ->assertScript('(() => { const box = document.querySelector("[data-page-menu]").getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth; })()')
         ->assertNoAccessibilityIssues()
         ->assertNoJavaScriptErrors();
 })->with(['inLightMode', 'inDarkMode'])->with([

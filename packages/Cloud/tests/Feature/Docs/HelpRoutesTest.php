@@ -168,6 +168,25 @@ it('serves the .md variant the article copy-page action fetches', function (): v
         ->assertHeader('content-type', 'text/markdown; charset=UTF-8');
 });
 
+it('offers to open the markdown in chatgpt from the page menu', function (string $path): void {
+    $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+    $actions = array_map(
+        fn (Element $action): string => (string) $action->getAttribute('data-page-action'),
+        iterator_to_array($document->querySelectorAll('nav[aria-label="Page actions"] [data-page-action]')),
+    );
+    $chatgpt = $document->querySelector('[data-page-action="chatgpt"]');
+    $prompt = __('cloud::docs.menu.prompt', ['url' => url("{$path}.md")]);
+
+    expect($actions)->toBe(['copy', 'markdown', 'chatgpt'])
+        ->and($chatgpt?->getAttribute('href'))->toBe('https://chatgpt.com/?q='.rawurlencode($prompt))
+        ->and($chatgpt?->getAttribute('href'))->toContain(rawurlencode(url("{$path}.md")))
+        ->and($chatgpt?->getAttribute('target'))->toBe('_blank')
+        ->and($chatgpt?->getAttribute('rel'))->toBe('noopener');
+})->with([
+    'help article' => '/help/getting-started/create-your-first-company',
+    'developer page' => '/developers/mcp/laravel-agent-kit',
+]);
+
 it('keeps the shell chrome out of the markdown variant', function (): void {
     $markdown = $this->get('/help/getting-started/create-your-first-company', ['Accept' => 'text/markdown'])
         ->assertOk()

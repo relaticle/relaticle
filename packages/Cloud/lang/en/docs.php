@@ -6,6 +6,10 @@ return [
     'copy_code' => 'Copy code to clipboard',
     'agent_index' => 'For AI agents, every page of these docs is listed in Markdown at :url.',
     'stale_translation' => 'This page changed after it was translated, so you are reading the English version.',
+    'menu' => [
+        'open_in_chatgpt' => 'Open in ChatGPT',
+        'prompt' => 'Read :url and answer my questions about it.',
+    ],
     'tabs' => [
         'help' => 'Help',
         'developers' => 'Developers',
