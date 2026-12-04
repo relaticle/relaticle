@@ -21,6 +21,11 @@ final readonly class OpenApiSpecController
         return self::disk()->exists(self::SPEC_PATH);
     }
 
+    public static function specYaml(): ?string
+    {
+        return self::disk()->get(self::SPEC_PATH);
+    }
+
     public function json(): Response
     {
         return response($this->toJson($this->spec()), 200, [
@@ -37,7 +42,7 @@ final readonly class OpenApiSpecController
 
     private function spec(): string
     {
-        $spec = self::disk()->get(self::SPEC_PATH);
+        $spec = self::specYaml();
 
         abort_if($spec === null, 404);
 

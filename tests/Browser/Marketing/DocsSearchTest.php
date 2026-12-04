@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 pest()->group('webkit');
 
+beforeEach(function (): void {
+    throw_unless(
+        is_file(public_path('pagefind/pagefind.js')),
+        RuntimeException::class,
+        'Build the docs search index with the test feature flags first: RELATICLE_FEATURE_BILLING=false RELATICLE_FEATURE_EMAIL_INTEGRATION=true php artisan docs:search-records && node packages/Cloud/bin/build-docs-search.mjs public/pagefind',
+    );
+});
+
 it('opens the visible selected result from the documentation search box', function (): void {
     $this->withVite();
     config()->set('documentation.public_url', '');
@@ -66,3 +74,31 @@ it('opens the search with the words of a hub question and lists its page first',
 
     expect(parse_url((string) $page->attribute('[role="option"][aria-selected="true"]', 'href'), PHP_URL_PATH))->toBe($answer);
 })->with(['/help', '/developers']);
+
+it('narrows the results to the developer docs with the Developers filter', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit('/help')->resize(393, 851);
+    $input = '[role="combobox"]';
+    $paths = 'JSON.stringify([...document.querySelectorAll(\'[role="option"]\')].map((option) => new URL(option.href).pathname.split("/")[1]))';
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->fill($input, 'token')
+        ->assertPresent('[role="option"]');
+
+    $all = json_decode((string) $page->wait(0.5)->script($paths), true);
+
+    $page->click('[data-search-area="docs"]')
+        ->assertAttribute('[data-search-area="docs"]', 'aria-pressed', 'true')
+        ->assertAttribute('[data-search-area=""]', 'aria-pressed', 'false')
+        ->assertScript('document.activeElement.getAttribute("role")', 'combobox');
+
+    $developers = json_decode((string) $page->wait(0.5)->script($paths), true);
+
+    expect($all)->toContain('help')
+        ->and($all)->toContain('developers')
+        ->and($developers)->not->toBeEmpty()
+        ->and(array_unique($developers))->toBe(['developers']);
+
+    $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues();
+});

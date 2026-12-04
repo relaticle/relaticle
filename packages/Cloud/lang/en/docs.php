@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copy code to clipboard',
+    'search' => [
+        'filter' => 'Filter by section',
+        'all' => 'All',
+        'not_built' => 'Search is not built yet.',
+    ],
     'agent_index' => 'For AI agents, every page of these docs is listed in Markdown at :url.',
     'stale_translation' => 'This page changed after it was translated, so you are reading the English version.',
     'menu' => [

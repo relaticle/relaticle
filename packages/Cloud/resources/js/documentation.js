@@ -1,150 +1,63 @@
 /**
- * Behaviour for the documentation shell: client-side search over the
- * pre-built index, copy buttons on code blocks, and the on-this-page rail.
+ * Behaviour for the documentation shell: search over the Pagefind index the
+ * deploy builds, copy buttons on code blocks, and the on-this-page rail.
  *
  * Search is exposed on `window` because the shell drives it from Alpine.
- * The ranking stays here so the Blade template holds markup, not algorithms.
  */
 
-const SNIPPET_RADIUS = 70;
 const RESULT_LIMIT = 12;
-const INDEX_VERSION = 2;
+const PAGEFIND_URL = '/pagefind/pagefind.js';
 
-function terms(query) {
-    return (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((term) => term.length > 1);
-}
+// Each record is already one section, and Pagefind's default lean towards short
+// records ranked thin page intros above the section that answers.
+const RANKING = { pageLength: 0.25 };
 
-function fieldScore(haystack, term, wordWeight, partWeight) {
-    const at = haystack.indexOf(term);
+let pagefind = null;
+let searchTicket = 0;
 
-    if (at === -1) {
-        return 0;
-    }
+// Pagefind wraps matches in <mark>. An inert template decodes the rest as text,
+// so nothing from the index ever renders as markup.
+function excerptSegments(excerpt) {
+    const template = document.createElement('template');
+    template.innerHTML = excerpt;
 
-    const startsWord = at === 0 || !/[\p{L}\p{N}]/u.test(haystack[at - 1]);
-
-    return startsWord ? wordWeight : partWeight;
-}
-
-function scoreRecord(record, queryTerms, phrase) {
-    let score = 0;
-
-    for (const term of queryTerms) {
-        const hit =
-            fieldScore(record.lowerTitle, term, 12, 6) +
-            fieldScore(record.lowerSection, term, 8, 4) +
-            fieldScore(record.lowerContent, term, 2, 1);
-
-        // Every term has to land somewhere, or "invite stripe" would match a
-        // page about invites that never mentions Stripe.
-        if (hit === 0) {
-            return 0;
-        }
-
-        score += hit;
-    }
-
-    if (phrase.length > 2) {
-        if (record.lowerTitle.includes(phrase)) score += 30;
-        if (record.lowerSection.includes(phrase)) score += 20;
-        if (record.lowerContent.includes(phrase)) score += 8;
-    }
-
-    // A tie between a page's opening and one of its sections goes to the page.
-    if (record.anchor === '') {
-        score += 2;
-    }
-
-    return score;
-}
-
-function buildSnippet(content, queryTerms) {
-    if (content === '') {
-        return [{ text: '', mark: false }];
-    }
-
-    const pattern = queryTerms
-        .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-        .join('|');
-
-    if (pattern === '') {
-        return [{ text: content.slice(0, SNIPPET_RADIUS * 2), mark: false }];
-    }
-
-    const first = new RegExp(pattern, 'iu').exec(content);
-
-    if (first === null) {
-        return [{ text: content.slice(0, SNIPPET_RADIUS * 2), mark: false }];
-    }
-
-    const start = Math.max(0, first.index - SNIPPET_RADIUS);
-    const end = Math.min(content.length, first.index + first[0].length + SNIPPET_RADIUS);
-    const window = (start > 0 ? '…' : '') + content.slice(start, end) + (end < content.length ? '…' : '');
-
-    const segments = [];
-    let cursor = 0;
-
-    for (const match of window.matchAll(new RegExp(pattern, 'giu'))) {
-        if (match.index > cursor) {
-            segments.push({ text: window.slice(cursor, match.index), mark: false });
-        }
-
-        segments.push({ text: match[0], mark: true });
-        cursor = match.index + match[0].length;
-    }
-
-    if (cursor < window.length) {
-        segments.push({ text: window.slice(cursor), mark: false });
-    }
-
-    return segments;
+    return [...template.content.childNodes].map((node) => ({ text: node.textContent, mark: node.nodeName === 'MARK' }));
 }
 
 window.RelaticleDocs = {
-    async loadIndex(url) {
-        const payload = await fetch(url).then((response) => response.json());
+    async loadSearch() {
+        const module = await import(/* @vite-ignore */ PAGEFIND_URL);
+        await module.options({ ranking: RANKING });
+        await module.init();
 
-        if (payload?.v !== INDEX_VERSION || !Array.isArray(payload.records)) {
-            throw new Error('Unsupported documentation search index payload');
-        }
+        pagefind = module;
 
-        return payload.records.map((record, index) => ({
-            ...record,
-            id: `${index}:${record.path}#${record.anchor}`,
-            lowerTitle: record.title.toLowerCase(),
-            lowerSection: record.section.toLowerCase(),
-            lowerContent: record.content.toLowerCase(),
-        }));
+        return (await module.filters()).area ?? {};
     },
 
-    search(records, query) {
-        if (!Array.isArray(records)) {
+    async search(query, area) {
+        const ticket = ++searchTicket;
+        const term = query.trim();
+
+        if (pagefind === null || term === '') {
             return [];
         }
 
-        const phrase = query.trim().toLowerCase();
+        const response = await pagefind.search(term, { filters: area === '' ? {} : { area } });
+        const pages = await Promise.all(response.results.slice(0, RESULT_LIMIT).map((result) => result.data()));
 
-        // An empty box lists the pages themselves, somewhere to start rather
-        // than an empty panel.
-        if (phrase === '') {
-            return records
-                .filter((record) => record.anchor === '')
-                .slice(0, RESULT_LIMIT)
-                .map((record) => ({ ...record, snippet: [{ text: record.content.slice(0, 120), mark: false }] }));
+        if (ticket !== searchTicket) {
+            return null;
         }
 
-        const queryTerms = terms(phrase);
-
-        if (queryTerms.length === 0) {
-            return [];
-        }
-
-        return records
-            .map((record) => ({ record, score: scoreRecord(record, queryTerms, phrase) }))
-            .filter((scored) => scored.score > 0)
-            .sort((a, b) => b.score - a.score)
-            .slice(0, RESULT_LIMIT)
-            .map(({ record }) => ({ ...record, snippet: buildSnippet(record.content, queryTerms) }));
+        return pages.map((page) => ({
+            id: page.url,
+            url: page.url,
+            title: page.meta.title,
+            section: page.meta.section,
+            crumb: page.meta.crumb,
+            snippet: excerptSegments(page.excerpt),
+        }));
     },
 };
 

@@ -60,13 +60,34 @@
         sidebarOpen: false,
         searchOpen: false,
         query: '',
-        records: null,
+        area: '',
+        areas: {},
+        searchStatus: 'loading',
+        searching: false,
+        results: [],
         active: 0,
         warmPromise: null,
         warm() {
-            return this.warmPromise ??= (window.RelaticleDocs?.loadIndex('{{ LocalizedUrl::route('help.search-index') }}') ?? Promise.reject())
-                .then((records) => { this.records = records; })
-                .catch(() => { this.warmPromise = null; });
+            return this.warmPromise ??= (window.RelaticleDocs?.loadSearch() ?? Promise.reject())
+                .then((areas) => {
+                    this.areas = areas;
+                    this.searchStatus = 'ready';
+                    this.runSearch();
+                })
+                .catch(() => {
+                    this.searchStatus = 'missing';
+                    this.warmPromise = null;
+                });
+        },
+        async runSearch() {
+            this.searching = true;
+            const results = await (window.RelaticleDocs?.search(this.query, this.area) ?? []);
+
+            if (results !== null) {
+                this.results = results;
+                this.active = Math.min(this.active, Math.max(results.length - 1, 0));
+                this.searching = false;
+            }
         },
         openSearch(query = '') {
             this.searchOpen = true;
@@ -83,26 +104,6 @@
             this.searchOpen = false;
             this.$refs.searchDialog.close();
         },
-        /* Alpine leaves plain getters unmemoized and every template reference is
-           its own reactive effect, so an unguarded getter re-runs the whole
-           search once per binding per keystroke. The cache lives in a closure to
-           stay outside the reactive graph. */
-        memo: (() => {
-            let deps = null;
-            let value = [];
-
-            return (next, compute) => {
-                if (deps === null || next.some((dep, index) => dep !== deps[index])) {
-                    deps = next;
-                    value = compute();
-                }
-
-                return value;
-            };
-        })(),
-        get results() {
-            return this.memo([this.query, this.records], () => window.RelaticleDocs?.search(this.records, this.query) ?? []);
-        },
         move(delta) {
             if (this.results.length === 0) return;
             this.active = (this.active + delta + this.results.length) % this.results.length;
@@ -110,7 +111,8 @@
         },
     }"
     x-init="
-        ('requestIdleCallback' in window) ? requestIdleCallback(() => warm(), { timeout: 3000 }) : setTimeout(() => warm(), 2000);
+        $watch('query', () => runSearch());
+        $watch('area', () => { active = 0; runSearch(); });
         $watch('sidebarOpen', (open) => open ? $nextTick(() => $refs.drawerClose.focus()) : $refs.drawerOpen.focus());
     "
     x-effect="document.body.style.overflow = (sidebarOpen || searchOpen) ? 'hidden' : ''"
@@ -276,7 +278,7 @@
         </div>
     </div>
 
-    <x-cloud::docs.search-dialog />
+    <x-cloud::docs.search-dialog :areas="array_map(fn (array $tab): string => $tab['label'], $tabs)" />
 </div>
 
 </body>

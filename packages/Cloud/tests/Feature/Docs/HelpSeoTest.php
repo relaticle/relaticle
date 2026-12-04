@@ -63,49 +63,6 @@ it('emits breadcrumb json-ld on the help hub and category pages', function (): v
         ->and($category)->not->toContain('"@type":"Article"');
 });
 
-it('serves a section-level search index', function (): void {
-    $payload = $this->get('/help/search-index.json')->assertOk()->json();
-
-    expect($payload['v'])->toBe(2)
-        ->and($payload['records'])->not->toBeEmpty()
-        ->and($payload['records'][0])->toHaveKeys(['path', 'title', 'section', 'anchor', 'content']);
-
-    $sections = collect($payload['records'])->pluck('section');
-
-    expect($sections)->toContain('Create your first company')
-        ->and($sections)->toContain("If you don't see the fields you expect");
-
-    $headingRecord = collect($payload['records'])
-        ->first(fn (array $record): bool => $record['path'] === 'help/getting-started/create-your-first-company'
-            && $record['section'] === "If you don't see the fields you expect");
-
-    expect($headingRecord['anchor'])->toBe('if-you-dont-see-the-fields-you-expect')
-        ->and($headingRecord['path'])->toBe('help/getting-started/create-your-first-company')
-        ->and($headingRecord['content'])->toContain('Custom attributes');
-});
-
-it('indexes the developer guides alongside help, with a link and a crumb per record', function (): void {
-    $records = collect($this->get('/help/search-index.json')->assertOk()->json('records'));
-
-    $guide = $records->first(fn (array $record): bool => $record['path'] === 'docs/mcp/overview' && $record['anchor'] === '');
-    $agentKit = $records->first(fn (array $record): bool => $record['path'] === 'docs/mcp/laravel-agent-kit' && $record['anchor'] === '');
-    $mcp = app(DocsRepository::class)->findCategory('docs/mcp');
-    $article = $records->first(fn (array $record): bool => $record['path'] === 'help/getting-started/create-your-first-company' && $record['anchor'] === '');
-
-    expect($guide)->not->toBeNull()
-        ->and($guide['url'])->toBe(route('documentation.show', ['category' => 'mcp']))
-        ->and($guide['crumb'])->toBe($mcp->title)
-        ->and($agentKit['url'])->toBe(route('documentation.page', ['category' => 'mcp', 'slug' => 'laravel-agent-kit']))
-        ->and($agentKit['crumb'])->toBe($mcp->title)
-        ->and($article['url'])->toBe(route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']))
-        ->and($article['crumb'])->toBe('Getting started');
-
-    $section = $records->first(fn (array $record): bool => $record['path'] === 'help/getting-started/create-your-first-company'
-        && $record['section'] === "If you don't see the fields you expect");
-
-    expect($section['url'])->toEndWith('#if-you-dont-see-the-fields-you-expect');
-});
-
 it('builds every help and developer url on the path its route serves', function (): void {
     $repository = app(DocsRepository::class);
 
@@ -125,19 +82,6 @@ it('builds every help and developer url on the path its route serves', function 
 
     expect(DocUrl::area(DocUrl::HELP))->toBe(route('help.index'))
         ->and(DocUrl::area(DocUrl::DOCS))->toBe(route('documentation.index'));
-});
-
-it('rebuilds the cached search index when the documentation public url changes', function (): void {
-    config()->set('app.debug', false);
-
-    config()->set('documentation.public_url', 'https://one.example.test');
-    $first = $this->get('/help/search-index.json')->assertOk()->json('records.0.url');
-
-    config()->set('documentation.public_url', 'https://two.example.test');
-    $second = $this->get('/help/search-index.json')->assertOk()->json('records.0.url');
-
-    expect($first)->toStartWith('https://one.example.test/')
-        ->and($second)->toStartWith('https://two.example.test/');
 });
 
 it('titles every content page base-title-dash-brand, exactly once', function (): void {

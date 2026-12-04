@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Docs\Http\Controllers;
 
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -15,7 +14,6 @@ use Relaticle\Cloud\Docs\Support\DocsHub;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\LlmsTxt;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
-use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocCategory;
 use Relaticle\Documentation\Support\DocMarkdown;
 use Relaticle\Documentation\Support\DocPage;
@@ -30,7 +28,6 @@ final readonly class HelpController
     public function __construct(
         private DocsRepository $repository,
         private RenderDocMarkdown $renderMarkdown,
-        private BuildSearchIndex $buildSearchIndex,
         private DocsNavigation $navigation,
         private HeadingAnchors $headingAnchors,
         private DocResponder $responder,
@@ -102,11 +99,6 @@ final readonly class HelpController
             fn (): string => $this->markdown->page($page),
             $page->staleTranslation,
         );
-    }
-
-    public function searchIndex(): JsonResponse
-    {
-        return response()->json(($this->buildSearchIndex)());
     }
 
     /** @return Collection<int, DocPage> */

@@ -27,24 +27,24 @@ final readonly class BuildSearchIndex
     public function __construct(private DocsRepository $repository) {}
 
     /** @return array{v: int, records: list<array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}>} */
-    public function __invoke(?string $locale = null): array
+    public function __invoke(?string $locale = null, bool $withCode = false): array
     {
         $locale ??= app()->getLocale();
 
-        return ['v' => self::VERSION, 'records' => Locales::within($locale, fn (): array => $this->records($locale))];
+        return ['v' => self::VERSION, 'records' => Locales::within($locale, fn (): array => $this->records($locale, $withCode))];
     }
 
     /** @return list<array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}> */
-    private function records(string $locale): array
+    private function records(string $locale, bool $withCode): array
     {
         $pages = $this->repository->pages($locale);
 
         if (! $this->cachingEnabled()) {
-            return $this->build($pages, $locale);
+            return $this->build($pages, $locale, $withCode);
         }
 
         $signature = $this->signature($pages, $locale);
-        $cacheKey = self::CACHE_KEY.".{$locale}";
+        $cacheKey = self::CACHE_KEY.".{$locale}".($withCode ? '.code' : '');
 
         /** @var array{signature: string, records: list<array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}>}|null $cached */
         $cached = Cache::get($cacheKey);
@@ -53,7 +53,7 @@ final readonly class BuildSearchIndex
             return $cached['records'];
         }
 
-        $records = $this->build($pages, $locale);
+        $records = $this->build($pages, $locale, $withCode);
 
         Cache::forever($cacheKey, ['signature' => $signature, 'records' => $records]);
 
@@ -89,18 +89,18 @@ final readonly class BuildSearchIndex
      * @param  Collection<string, DocPage>  $pages
      * @return list<array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}>
      */
-    private function build(Collection $pages, string $locale): array
+    private function build(Collection $pages, string $locale, bool $withCode): array
     {
         return array_values($pages
-            ->flatMap(fn (DocPage $page): array => $this->sections($page, $locale))
+            ->flatMap(fn (DocPage $page): array => $this->sections($page, $locale, $withCode))
             ->all());
     }
 
     /** @return list<array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string}> */
-    private function sections(DocPage $page, string $locale): array
+    private function sections(DocPage $page, string $locale, bool $withCode): array
     {
         $records = array_map(
-            fn (array $section): array => $this->record($page, $locale, $section['section'] === '' ? $page->title : $section['section'], $section['anchor'], $section['markdown']),
+            fn (array $section): array => $this->record($page, $locale, $section['section'] === '' ? $page->title : $section['section'], $section['anchor'], $this->plainText($section['markdown'], $withCode)),
             (new PageSections)($page->body),
         );
 
@@ -111,7 +111,7 @@ final readonly class BuildSearchIndex
     }
 
     /** @return array{path: string, title: string, section: string, anchor: string, content: string, url: string, crumb: string} */
-    private function record(DocPage $page, string $locale, string $section, string $anchor, string $raw): array
+    private function record(DocPage $page, string $locale, string $section, string $anchor, string $content): array
     {
         $url = DocUrl::page($page);
 
@@ -120,7 +120,7 @@ final readonly class BuildSearchIndex
             'title' => $page->title,
             'section' => trim($section),
             'anchor' => $anchor,
-            'content' => $this->plainText($raw),
+            'content' => $content,
             'url' => $anchor === '' ? $url : "{$url}#{$anchor}",
             'crumb' => $this->crumb($page, $locale),
         ];
@@ -133,13 +133,15 @@ final readonly class BuildSearchIndex
         return $category instanceof DocCategory ? $category->title : DocUrl::areaTitle($page->area);
     }
 
-    private function plainText(string $markdown): string
+    private function plainText(string $markdown, bool $withCode): string
     {
-        $text = preg_replace('/```.*?```/s', ' ', $markdown) ?? $markdown;
-        $text = preg_replace('/`[^`]*`/', ' ', $text) ?? $text;
+        $text = $withCode
+            ? preg_replace(['/```[^\n]*/', '/`([^`]*)`/'], [' ', '$1'], $markdown) ?? $markdown
+            : preg_replace(['/```.*?```/s', '/`[^`]*`/'], ' ', $markdown) ?? $markdown;
         $text = preg_replace('/!\[[^\]]*]\([^)]*\)/', ' ', $text) ?? $text;
         $text = preg_replace('/\[([^\]]*)]\([^)]*\)/', '$1', $text) ?? $text;
-        $text = preg_replace('/[*_#>`]/', ' ', $text) ?? $text;
+        // Code keeps the underscore inside a word, so `custom_fields` stays one searchable term.
+        $text = preg_replace($withCode ? '/[*#>`]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u' : '/[*_#>`]/', ' ', $text) ?? $text;
         $text = preg_replace('/\s+/', ' ', $text) ?? $text;
 
         return trim($text);

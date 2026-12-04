@@ -71,6 +71,7 @@ use Relaticle\Cloud\Blog\BlogMcpStreams;
 use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
+use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
@@ -139,7 +140,7 @@ final class CloudServiceProvider extends ServiceProvider
         Event::listen(Login::class, [CancelInactivityDeletionOnLogin::class, 'handle']);
         Event::listen(WorkspaceDeleted::class, [SendInactiveWorkspaceDeletedMail::class, 'handle']);
 
-        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class]);
+        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ExportSearchRecordsCommand::class]);
         $this->registerBlogPreviewRoute();
         Post::saved(static function (Post $post): void {
             $source = $post->getAttribute('featured_image');

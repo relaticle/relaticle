@@ -121,6 +121,19 @@ it('builds one search index per language', function (): void {
         ->and(Cache::has('documentation.search-index.en'))->toBeTrue();
 })->skip(fn (): bool => ! class_exists('Relaticle\Cloud\CloudServiceProvider'), 'Localized help routes come from the cloud package.');
 
+it('rebuilds the cached search index when the documentation public url changes', function (): void {
+    config()->set('app.debug', false);
+
+    config()->set('documentation.public_url', 'https://one.example.test');
+    $first = app(BuildSearchIndex::class)('en')['records'][0]['url'];
+
+    config()->set('documentation.public_url', 'https://two.example.test');
+    $second = app(BuildSearchIndex::class)('en')['records'][0]['url'];
+
+    expect($first)->toStartWith('https://one.example.test/')
+        ->and($second)->toStartWith('https://two.example.test/');
+});
+
 it('parses a content file into a page keyed by its path', function (): void {
     $page = app(DocsRepository::class)->find('help/getting-started/create-your-first-company');
 

@@ -188,7 +188,7 @@ it('hides the email category and its articles while email integration is off', f
     $this->get('/help/email-and-calendar')->assertNotFound();
     $this->get('/help/email-and-calendar/connect-your-google-account')->assertNotFound();
     $this->get('/help/email-and-calendar/connect-your-microsoft-account')->assertNotFound();
-    $this->get('/help/search-index.json')->assertOk()->assertDontSee('help\\/email-and-calendar', false);
+    expect(array_column(app(BuildSearchIndex::class)('en')['records'], 'path'))->each->not->toStartWith('help/email-and-calendar');
     $this->get('/help/llms.txt')->assertOk()->assertDontSee('email-and-calendar', false);
 });
 
@@ -351,12 +351,12 @@ it('lists only the German pages on the German help hub and category', function (
     File::deleteDirectory($root);
 });
 
-it('serves the German search index with prefixed urls', function (): void {
+it('builds the German search index with prefixed urls', function (): void {
     $root = storage_path('framework/testing/help-routes-'.Str::random(8));
     writeGermanHelp($root);
 
-    $records = $this->get('/de/help/search-index.json')->assertOk()->json('records');
-    $english = $this->get('/help/search-index.json')->assertOk()->json('records');
+    $records = app(BuildSearchIndex::class)('de')['records'];
+    $english = app(BuildSearchIndex::class)('en')['records'];
 
     File::deleteDirectory($root);
 

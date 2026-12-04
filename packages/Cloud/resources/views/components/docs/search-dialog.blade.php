@@ -1,5 +1,7 @@
+@props(['areas'])
+
 {{--
-    Driven by the shell's Alpine state (searchOpen, query, records, results),
+    Driven by the shell's Alpine state (searchOpen, query, area, searchStatus, results),
     so the header button, the mobile icon, and the hub's search field all open
     the same dialog.
 --}}
@@ -39,8 +41,27 @@
             <kbd class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-pico font-medium text-gray-600 dark:bg-white/10 dark:text-gray-400">esc</kbd>
         </div>
 
+        <div x-show="searchStatus === 'ready'"
+             role="group"
+             aria-label="{{ __('cloud::docs.search.filter') }}"
+             class="flex flex-wrap items-center gap-1.5 border-b border-gray-200/70 px-4 py-2 dark:border-white/[0.06]">
+            @foreach(['' => __('cloud::docs.search.all'), ...$areas] as $value => $label)
+                <button type="button"
+                        data-search-area="{{ $value }}"
+                        @if($value !== '') x-show="areas[@js($value)] > 0" @endif
+                        x-on:click="area = @js($value); $refs.searchInput.focus()"
+                        :aria-pressed="area === @js($value) ? 'true' : 'false'"
+                        :class="area === @js($value)
+                            ? 'border-primary-500/40 bg-primary-50 text-primary-700 dark:border-primary-400/40 dark:bg-primary-500/10 dark:text-primary-300'
+                            : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:border-white/10 dark:text-gray-400 dark:hover:border-white/20 dark:hover:text-white'"
+                        class="cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors">
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
+
         <span class="sr-only" aria-live="polite"
-              x-text="query.trim() === '' || records === null ? '' : results.length + ' {{ __('results') }}'"></span>
+              x-text="query.trim() === '' || searchStatus !== 'ready' || searching ? '' : results.length + ' {{ __('results') }}'"></span>
 
         <ul id="docs-search-results"
             x-show="results.length > 0"
@@ -76,11 +97,15 @@
             </template>
         </ul>
 
-        <p x-show="records === null" class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
+        <p x-show="searchStatus === 'loading'" class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
             {{ __('Loading the index…') }}
         </p>
 
-        <p x-show="records !== null && query.trim() !== '' && results.length === 0" class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
+        <p x-show="searchStatus === 'missing'" data-search-missing class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
+            {{ __('cloud::docs.search.not_built') }}
+        </p>
+
+        <p x-show="searchStatus === 'ready' && !searching && query.trim() !== '' && results.length === 0" class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
             {{ __('Nothing matched that.') }}
             <a href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer"
                class="font-medium text-primary-600 underline underline-offset-4 dark:text-primary-400">{{ __('Ask in Discord') }}</a>

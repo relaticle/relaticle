@@ -9,6 +9,7 @@ use Relaticle\Cloud\Docs\Support\DocHeadingRenderer;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
+use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\HeadingAnchors;
 use Relaticle\Documentation\Support\PageSections;
@@ -91,7 +92,7 @@ it('keeps an alias beside a renamed heading and accepts only documentation IDs',
 });
 
 it('keeps guide aliases out of the preceding section in search results', function (): void {
-    $records = $this->get('/fr/help/search-index.json')->assertOk()->json('records');
+    $records = app(BuildSearchIndex::class)('fr')['records'];
     $sections = collect($records)->where('path', 'docs/mcp/overview');
 
     expect($sections->pluck('anchor'))->toContain('ressources-de-schéma')

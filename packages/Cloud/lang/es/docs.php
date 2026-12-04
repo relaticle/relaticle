@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copiar código al portapapeles',
+    'search' => [
+        'filter' => 'Filtrar por sección',
+        'all' => 'Todo',
+        'not_built' => 'La búsqueda aún no está creada.',
+    ],
     'agent_index' => 'Para agentes de IA, todas las páginas de esta documentación están listadas en Markdown en :url.',
     'stale_translation' => 'Esta página cambió después de su traducción, por eso la está leyendo en inglés.',
     'menu' => [
