@@ -8,13 +8,13 @@
     :title="$title . ' - ' . config('app.name')"
     :description="$description"
     :sidebar="false"
+    :landmark="! $specExists"
     :markdown-url="route('scribe').'.md'">
     @if($specExists)
         <x-slot:head>
             @vite('packages/Cloud/resources/js/api-reference.js')
         </x-slot:head>
 
-        <h1 class="sr-only">{{ $title }}</h1>
         <div class="relative -mx-5 -my-9 sm:-mx-8 lg:-mx-12 lg:-my-12">
             <div id="api-reference"
                  data-spec-url="{{ route('openapi.json') }}"
@@ -24,7 +24,9 @@
             </p>
         </div>
         <noscript>
-            <p class="text-sm text-gray-600 dark:text-gray-400">
+            <style>#api-reference + [role="status"] { display: none !important; }</style>
+            <h1 class="font-display text-3xl font-bold tracking-[-0.02em] text-gray-950 dark:text-white">{{ $title }}</h1>
+            <p class="mt-3 text-sm text-gray-600 dark:text-gray-400">
                 {{ __('cloud::docs.api_reference.noscript', ['url' => route('openapi.json')]) }}
             </p>
         </noscript>

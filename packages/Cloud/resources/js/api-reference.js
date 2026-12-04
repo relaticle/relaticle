@@ -25,8 +25,8 @@ if (element) {
         hideClientButton: true,
         agent: {disabled: true},
         authentication: {preferredSecurityScheme: 'default'},
-        generateTagSlug: (tag) => slug(tag.name),
-        generateOperationSlug: (operation) => slug(`${operation.method} ${operation.path}`),
+        generateTagSlug: (tag) => slug(tag.name ?? ''),
+        generateOperationSlug: (operation) => slug(`${operation.method} ${operation.path.replaceAll('/', ' ')}`),
     });
 
     // The reference keeps the mode it mounted with; its own styles key a few rules on these body classes.

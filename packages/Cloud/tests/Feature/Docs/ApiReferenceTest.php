@@ -32,6 +32,16 @@ it('serves the api reference inside the docs shell', function (): void {
         ->assertDontSee('cdn.jsdelivr.net', escape: false);
 });
 
+it('keeps the cdn and its fonts out of the api reference page policy', function (): void {
+    storeApiSpec();
+    config()->set('app.csp.mode', 'enforce');
+
+    expect($this->get('/developers/api')->assertOk()->headers->get('Content-Security-Policy'))
+        ->toContain("script-src 'self'")
+        ->not->toContain('cdn.jsdelivr.net')
+        ->not->toContain('fonts.scalar.com');
+});
+
 it('resolves the scribe route name to the docs shell page', function (): void {
     expect(route('scribe'))->toEndWith('/developers/api')
         ->and(Route::getRoutes()->getByName('scribe')?->getActionName())->toBe(ApiReferenceController::class);

@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Relaticle\Cloud\Docs\Support\DocResponder;
 use Relaticle\Documentation\Http\Controllers\OpenApiSpecController;
+use Relaticle\Documentation\Support\DocMarkdown;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
@@ -18,6 +19,7 @@ final readonly class ApiReferenceController
     public function __construct(
         private DocResponder $responder,
         private DocsRepository $repository,
+        private DocMarkdown $docMarkdown,
     ) {}
 
     public function __invoke(Request $request): View|Response
@@ -35,7 +37,7 @@ final readonly class ApiReferenceController
     private function markdown(): string
     {
         return implode("\n\n", [
-            '> Documentation index: '.DocUrl::llmsTxt(DocUrl::DOCS),
+            $this->docMarkdown->indexLine(DocUrl::DOCS),
             '# '.__('API Reference'),
             __('cloud::docs.api_reference.markdown_intro'),
             implode("\n", [

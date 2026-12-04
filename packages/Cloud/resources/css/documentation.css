@@ -399,10 +399,16 @@ html {
 
 /* ─── API reference ─── */
 
+/* The reference's stylesheet sets :root { --spacing: 4px } in a layer declared after Tailwind's theme;
+   unlayered, this keeps the page on the rem step every utility was written against. */
+:root {
+    --spacing: --theme(--spacing inline);
+}
+
 /* With theme: 'none' these are the reference's whole theme. Keyed on html.dark they flip with the site, no remount;
    tokens the package derives at the body are restated, and its always-dark request cards get the site's dark set. */
 #api-reference {
-    --scalar-custom-header-height: 3.5rem;
+    --scalar-custom-header-height: calc(var(--spacing) * 14 + 1px);
     --scalar-font: var(--font-sans);
     --scalar-font-code: var(--font-mono);
     --scalar-radius: 0.375rem;
@@ -438,7 +444,7 @@ html {
 
 @media (min-width: 64rem) {
     #api-reference {
-        --scalar-custom-header-height: 6.25rem;
+        --scalar-custom-header-height: calc(var(--spacing) * 25 + 2px);
     }
 }
 
@@ -450,7 +456,7 @@ html:not(.dark) #api-reference,
     --scalar-background-accent: var(--color-primary-50);
     --scalar-color-1: var(--color-gray-950);
     --scalar-color-2: var(--color-gray-600);
-    --scalar-color-3: var(--color-gray-400);
+    --scalar-color-3: var(--color-gray-500);
     --scalar-color-accent: var(--color-primary-600);
     --scalar-border-color: var(--color-gray-200);
     --scalar-link-color: var(--color-primary-600);
@@ -468,14 +474,14 @@ html:not(.dark) #api-reference,
     --scalar-sidebar-item-active-background: var(--color-primary-50);
     --scalar-sidebar-color-active: var(--color-primary-700);
 
-    --scalar-color-green: --theme(--color-emerald-600 inline);
-    --scalar-color-red: --theme(--color-red-600 inline);
-    --scalar-color-yellow: --theme(--color-amber-600 inline);
-    --scalar-color-blue: --theme(--color-sky-600 inline);
-    --scalar-color-orange: --theme(--color-orange-600 inline);
+    --scalar-color-green: --theme(--color-emerald-700 inline);
+    --scalar-color-red: --theme(--color-red-700 inline);
+    --scalar-color-yellow: --theme(--color-amber-700 inline);
+    --scalar-color-blue: --theme(--color-sky-700 inline);
+    --scalar-color-orange: --theme(--color-orange-700 inline);
     --scalar-color-purple: var(--color-primary-600);
-    --scalar-color-alert: --theme(--color-amber-600 inline);
-    --scalar-color-danger: --theme(--color-red-600 inline);
+    --scalar-color-alert: --theme(--color-amber-700 inline);
+    --scalar-color-danger: --theme(--color-red-700 inline);
     --scalar-background-alert: --theme(--color-amber-50 inline);
     --scalar-background-danger: --theme(--color-red-50 inline);
 }
@@ -488,13 +494,14 @@ html.dark #api-reference,
     --scalar-background-accent: color-mix(in oklab, var(--color-primary-400) 14%, transparent);
     --scalar-color-1: var(--color-white);
     --scalar-color-2: var(--color-gray-400);
-    --scalar-color-3: var(--color-gray-500);
+    --scalar-color-3: var(--color-gray-400);
     --scalar-color-accent: var(--color-primary-400);
     --scalar-border-color: rgb(255 255 255 / 0.08);
     --scalar-link-color: var(--color-primary-400);
     --scalar-link-color-hover: var(--color-primary-300);
     --scalar-button-1: var(--color-primary-600);
     --scalar-button-1-hover: var(--color-primary-500);
+    --scalar-button-1-color: var(--color-white);
     --scalar-scrollbar-color: var(--color-gray-700);
     --scalar-scrollbar-color-active: var(--color-gray-600);
     --scalar-tooltip-background: var(--color-gray-800);
@@ -516,6 +523,10 @@ html.dark #api-reference,
     --scalar-color-danger: --theme(--color-red-400 inline);
     --scalar-background-alert: color-mix(in oklab, --theme(--color-amber-400 inline) 10%, transparent);
     --scalar-background-danger: color-mix(in oklab, --theme(--color-red-400 inline) 10%, transparent);
+}
+
+#api-reference .introduction-section {
+    padding-top: calc(var(--spacing) * 12);
 }
 
 #api-reference :is(h1, h2, .section-header) {

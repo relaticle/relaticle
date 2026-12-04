@@ -27,6 +27,7 @@ beforeEach(function (): void {
           - default: []
         tags:
           - name: Ledgers
+          - name: Entries
         paths:
           /api/v1/ledgers:
             get:
@@ -35,6 +36,32 @@ beforeEach(function (): void {
               responses:
                 '200':
                   description: The ledgers.
+          /api/v1/ledgers/{id}:
+            get:
+              tags: [Ledgers]
+              summary: Show a ledger
+              parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: integer
+              responses:
+                '200':
+                  description: The ledger.
+          /api/v1/entries:
+            get:
+              tags: [Entries]
+              summary: List entries
+              responses:
+                '200':
+                  description: The entries.
+            post:
+              tags: [Entries]
+              summary: Create an entry
+              responses:
+                '201':
+                  description: The entry.
         YAML);
 });
 
@@ -49,7 +76,23 @@ it('renders the reference from the spec with the bearer field in its auth sectio
                 return document.getElementById(input.getAttribute('aria-labelledby')).textContent.includes('Bearer');
             })()
         JS, true)
-        ->assertNoSmoke();
+        ->assertScript('document.querySelectorAll("main").length', 1)
+        ->assertNoSmoke()
+        ->assertNoAccessibilityIssues();
+});
+
+it('lands a deep link on the operation slug built from its method and path', function (): void {
+    $page = $this->visit('/openapi.json')->resize(1280, 900);
+
+    $page->navigate($page->script('location.origin').'/developers/api#tag/ledgers/get-api-v1-ledgers-id')
+        ->assertSee('Fixture Ledger API');
+
+    expect($page->wait(1.5)->script(<<<'JS'
+        (() => {
+            const operation = document.querySelector('[id$="/tag/ledgers/get-api-v1-ledgers-id"]');
+            return operation === null ? null : Math.round(operation.getBoundingClientRect().top) < 300;
+        })()
+    JS))->toBeTrue();
 });
 
 it('flips the reference background with the site theme without remounting it', function (): void {
@@ -58,11 +101,12 @@ it('flips the reference background with the site theme without remounting it', f
     $page->assertSee('Fixture Ledger API')
         ->click('button[aria-label="Light theme"]');
 
+    $page->script('document.querySelector("#api-reference .scalar-app").dataset.mountMark = "first"');
+
     $read = <<<'JS'
         (() => {
             const app = document.querySelector('#api-reference .scalar-app');
-            app.dataset.mountMark ??= 'first';
-            return [app.dataset.mountMark, getComputedStyle(app).getPropertyValue('--scalar-background-1')];
+            return [app.dataset.mountMark ?? 'remounted', getComputedStyle(app).getPropertyValue('--scalar-background-1')];
         })()
     JS;
 

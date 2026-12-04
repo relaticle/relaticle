@@ -27,7 +27,7 @@
     "dependencies": {
         "@alpinejs/collapse": "^3.17.5",
         "@laravel/passkeys": "^0.4.1",
-        "@scalar/api-reference": "1.86.2",
+        "@scalar/api-reference": "1.86.1",
         "@tailwindcss/vite": "^4.3.5",
         "@tiptap/core": "^3.35.1",
         "@tiptap/extension-document": "^3.35.1",

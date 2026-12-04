@@ -14,6 +14,7 @@
     'robots' => null,
     'alternates' => null,
     'sidebar' => true,
+    'landmark' => true,
 ])
 
 @php
@@ -198,9 +199,10 @@
     {{-- Content precedes the navigation in the source so agents and screen readers
          reach it first; the grid draws the sidebar back on the left. --}}
     <div @class(['mx-auto w-full max-w-[90rem] lg:grid lg:grid-rows-[auto_1fr]', 'lg:grid-cols-[16rem_minmax(0,1fr)]' => $sidebar])>
-        <main id="docs-content" tabindex="-1" @class(['px-5 py-9 sm:px-8 lg:row-start-1 lg:px-12 lg:py-12', 'lg:col-start-2' => $sidebar])>
+        {{-- A page whose content brings its own <main> takes the wrapper as a div, so the skip link still lands. --}}
+        <{{ $landmark ? 'main' : 'div' }} id="docs-content" tabindex="-1" @class(['px-5 py-9 sm:px-8 lg:row-start-1 lg:px-12 lg:py-12', 'lg:col-start-2' => $sidebar])>
             {{ $slot }}
-        </main>
+        </{{ $landmark ? 'main' : 'div' }}>
 
         @if($sidebar)
             <aside class="sticky top-25 hidden h-[calc(100vh-6.25rem)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">

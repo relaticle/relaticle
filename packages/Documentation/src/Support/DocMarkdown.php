@@ -50,13 +50,17 @@ final readonly class DocMarkdown
         return $this->document($category->area, $category->title, $category->description, rtrim($category->body)."\n\n".$entries);
     }
 
+    public function indexLine(string $area): string
+    {
+        return '> Documentation index: '.DocUrl::llmsTxt($area);
+    }
+
     private function document(string $area, string $title, string $description, string $body, ?CarbonImmutable $updated = null): string
     {
-        $index = DocUrl::llmsTxt($area);
         $body = trim($this->absoluteLinks(($this->directives)($body)));
 
         return implode("\n\n", array_filter([
-            "> Documentation index: {$index}",
+            $this->indexLine($area),
             "# {$title}",
             $description,
             $updated instanceof CarbonImmutable ? 'Updated: '.$updated->toDateString() : '',

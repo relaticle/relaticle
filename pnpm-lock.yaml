@@ -195,8 +195,8 @@ importers:
         specifier: ^0.4.1
         version: 0.4.1(vue@3.5.46)
       '@scalar/api-reference':
-        specifier: 1.86.2
-        version: 1.86.2(@oxc-project/types@0.160.0)(lightningcss@1.33.0)(rolldown@1.3.4)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7)
+        specifier: 1.86.1
+        version: 1.86.1(@oxc-project/types@0.160.0)(lightningcss@1.33.0)(rolldown@1.3.4)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7)
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
@@ -282,14 +282,14 @@ importers:
 
 packages:
 
-  '@ai-sdk/gateway@4.0.158':
-    resolution: {integrity: sha512-kYAY2Ogh6T5+f0Zj87nfo37F3sV4k3fimsQVShM0no2h5FMLb/7Uflvz9I9gvcYBDEHVhHB8Yr7oOyUNRVWc3g==}
+  '@ai-sdk/gateway@4.0.152':
+    resolution: {integrity: sha512-8LYMe0uMPbT3XW/Urhca52TSgHXAlQok74EUkWL3qXWJI7naTxJGSF6B7hvIHur+V6ttSyLLZN0rJk+Qu9psqA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider-utils@5.0.86':
-    resolution: {integrity: sha512-mni1RnIiyLdXGdsZJz5Zq3XyOx4MjeO7oaWfjrNIA2984zdDv44HBNBXjh294dLZ4BV3p9yKqJrC7vBDP5elBQ==}
+  '@ai-sdk/provider-utils@5.0.83':
+    resolution: {integrity: sha512-5lInsmNnh64eKi2L3fQjPy5VnV2y69lwyGnZ3vfz82Tlkgy8pWsvYueUrSJGxi8gXOM67jB9tN7LtDjjEFsNLQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -298,8 +298,8 @@ packages:
     resolution: {integrity: sha512-jRvAhvW23+TeMGVCME2WGejP/TjzyDg7TplUep3t8HcEYnC2/8zqhCy9RRrjjVs1ljcygABZ8pQ21MbCRdF01w==}
     engines: {node: '>=22'}
 
-  '@ai-sdk/vue@4.0.185':
-    resolution: {integrity: sha512-E2bXG42vdA9ZEXUlS9w1/ZUM+OtxpIMBKkSJrStULL056POveleM4wI8s4BMql1VkptMu7Y1gZLfSwGEKAgL7w==}
+  '@ai-sdk/vue@4.0.179':
+    resolution: {integrity: sha512-HELp320mBtm2qqLLiAeHgFeknUTc7+Fz948TRYkRyJjnGCUO+0RPELkYFkavgbsLTIei3aZDrW3rBS+lZg5Ndw==}
     engines: {node: '>=22'}
     peerDependencies:
       vue: ^3.3.4
@@ -581,36 +581,36 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@scalar/agent-chat@0.12.63':
-    resolution: {integrity: sha512-C0MNGFceQBZgMdX2i5E8OV+1Iz8BkG34MVadyZ2ZLswmGFEqpqmZQUHSizI+IFs3eNMxxJJ01DdR0xwP83F8rQ==}
+  '@scalar/agent-chat@0.12.62':
+    resolution: {integrity: sha512-jE6lzG7NC4HhpC5vQEMO9VxEbhL1wtvZuPqBQI84f0I74FVKIYXMgR+kmya/zqrXzSNmiBdfUoaEAYymbFuTnQ==}
     engines: {node: '>=22'}
 
-  '@scalar/api-client@3.30.2':
-    resolution: {integrity: sha512-zjBXnfn+Ijvj31/+QwLch9K7SEhvD8f9rBYn1musd836Jqa1lpElFuxLYcTptksPZzQtZwXOelJXnBIFJi+9SQ==}
+  '@scalar/api-client@3.30.1':
+    resolution: {integrity: sha512-R3NNGBsmxR7rlQ9FzR8Xs3v/BETnYntAzmUyDgE3B8m/W6zEtpLUp8QSv0eo0rq9pVnXuiEpXaNXGSV4azD16A==}
     engines: {node: '>=22'}
 
-  '@scalar/api-reference@1.86.2':
-    resolution: {integrity: sha512-XE9tlK31Cs4cfGkWO9Hec8Lc+Jn0jxobiAq2tw4RG10pmbDLJyL3q3YptJt+LkSnmU6oKejv8k7Fs/VCfnS2TQ==}
+  '@scalar/api-reference@1.86.1':
+    resolution: {integrity: sha512-A+i2G1Pbybb+Cppx3Mo6cX9FK+OFVV4DLmNYizdtfDm++rR5PzGjuunzCZXvnH1GaCiLyXxPrDACoSdsPOITmQ==}
     engines: {node: '>=22'}
 
-  '@scalar/asyncapi-to-markdown@0.2.19':
-    resolution: {integrity: sha512-TUM8FmlgvGd75rzJg1NbUEVnb5KQUrJ1a2LRHn7aILMGmJ5Zjtkq/txE+1w9AfNPhN0C2PkYeB1XkM+fi5+4nQ==}
+  '@scalar/asyncapi-to-markdown@0.2.18':
+    resolution: {integrity: sha512-+jJ4Dbm7KUOG4/NGXgXImZgAeva5A7F4uO8Sz2MCUVaGVZOIljiVT7Tb8HDV+GbrTFpOs0R3pJD6Le/YYTiqYw==}
     engines: {node: '>=22'}
 
-  '@scalar/asyncapi-upgrader@0.1.27':
-    resolution: {integrity: sha512-uNhVUrJsn7M+gD+crIxDmsdt+MZcMPC/LHZ7sCF/uHJrF53zU1xO0gPf9MZQ5kgCvcm/Yf0SX0buk4ixoiieBQ==}
+  '@scalar/asyncapi-upgrader@0.1.26':
+    resolution: {integrity: sha512-tagk4FTF7qaa1B1gstAfSrxBZkZecddeyuFGaN0R1CDytgKMzqi0yaCl0JSHNwVhStane/UrRkcxY6fCUSWdfg==}
     engines: {node: '>=22'}
 
-  '@scalar/blocks@0.11.3':
-    resolution: {integrity: sha512-/TldqzCfPnWFVZWPU76/6+L/eea1ILPmHGXwjfuPgShyFBkeb6fnUHXpSDA1mpwYNVg37zj3fbMsEnuqqy9/lA==}
+  '@scalar/blocks@0.11.2':
+    resolution: {integrity: sha512-PwQuxVSwUivUCNe9ZIZ9Lk5jkw7ZlTvniSsBFqTgNYWCVkUNiRxSGhmbX5XW63XLd8RoYNk9Um8qSkurFZBMBg==}
     engines: {node: '>=22'}
 
-  '@scalar/components@0.37.1':
-    resolution: {integrity: sha512-dhb6KnacIc/ORBV3j16FxOlPe2sIPgLQrFhvgnK0mFW+klandl0Ghtvdq9Lh8GkWLSOi3+D5NhuSZZ/PYQoEUw==}
+  '@scalar/components@0.37.0':
+    resolution: {integrity: sha512-jHavajiryxMDGLscVlF6J53G/AmxcEJx1ccevW/b+M3xsb3IJrWhNewGDa9eNKtx/urQ5vnOvfPT4RcLQP4G8A==}
     engines: {node: '>=22'}
 
-  '@scalar/helpers@0.21.1':
-    resolution: {integrity: sha512-VrrDzr0hqZbz7MYwCCY98qPb4vYOFVborqqwmyFhtSpM7ETGLzIbyNFCYr9rk8bQvbov0FotiYXgfUBASduGog==}
+  '@scalar/helpers@0.21.0':
+    resolution: {integrity: sha512-nHjnvFOspXPRwxPh7lrykO2PhF1WrCtfPZa6dLqZt55+eIhfuFzacv3K/O1yLipvQ/vUbw0/2x2WXXoMDiCSDg==}
     engines: {node: '>=22'}
 
   '@scalar/highlight@0.9.0':
@@ -621,44 +621,44 @@ packages:
     resolution: {integrity: sha512-mgap3Eld8E/d24A6IRN8160ykFMASU9VPQDGNzUOdlSPncHWjrTqxffKEUXFLWLqIxwIlyzb3Sp3xCURU9h3zg==}
     engines: {node: '>=22'}
 
-  '@scalar/json-magic@0.24.1':
-    resolution: {integrity: sha512-dY6uF3pO1CnxFBaYVj1W/vjJg2PJyZZVqA1TaO8/0VWRU0LCdrVozdloPp/fQr5q3oRjrcjWCiskly/3P1+uGg==}
+  '@scalar/json-magic@0.24.0':
+    resolution: {integrity: sha512-US6F3df23rb6Pla6npjhd9K3gI2/LyfGII5wzr8pFWZJwFbxamBkBSA+3AARxz1S7M395HSdLGsevA6M9sKcUw==}
     engines: {node: '>=22.19.0'}
 
-  '@scalar/localization@0.2.19':
-    resolution: {integrity: sha512-wUh6JLeNo55sRwyfMoDdV6qamZrGdeGABXofyyrdCHLRpNkaZA+M6Lhr0EY3PzPJyH/Z7yPVCAv9D9yH7z5RFQ==}
+  '@scalar/localization@0.2.18':
+    resolution: {integrity: sha512-IoNEnm24pc52rwhmjWkuH4pG69CJdAUbnxqEOqO2LfGBaRx74+Ln4bO6EelBHfvfjWpCF5FRCADE6b8oGgEqUw==}
     engines: {node: '>=22'}
 
-  '@scalar/markdown@0.1.4':
-    resolution: {integrity: sha512-MGF2ZcGvG7MXvCOFlu7SDXpra++dtUxrLMCYCb5GBe6gPR39gGbD8N/48R8oiwJ4tyUIFi9iZM0LobTke2V3dg==}
+  '@scalar/markdown@0.1.3':
+    resolution: {integrity: sha512-ZmiG9YdO5f/UQWL+ItJoElw/AIYSfL+f5Tw2DQKoBMI604G6cNYl7OTvvrExQynUV5GLHMDdbL+l4DQwqYZLAA==}
     engines: {node: '>=22'}
 
-  '@scalar/oas-utils@0.20.32':
-    resolution: {integrity: sha512-YGU8GA75l+X3Mlpsk4p2lf85KDlaiEtopca7TrjUx7l2reRZmZdwoNBJl5fkxj78OgrtYN44Xn0hfPNPh9NoiQ==}
+  '@scalar/oas-utils@0.20.31':
+    resolution: {integrity: sha512-Ld9XPJEqEkOE3opWkC/7QFTHcxgPVJuFgs7eK8YPri69hhHA2OeBAveIjWPXzX+ptt2wKL8MwjCpsp1bXjyxTA==}
     engines: {node: '>=22'}
 
-  '@scalar/openapi-to-markdown@1.7.17':
-    resolution: {integrity: sha512-ameTUupt8ZHYYmdRaC8iPrQZR2viO7pWYAZt7RECsLWzs93hZW6jwo98oXq3QLvInwudHfv19zgbgefxAM5RxA==}
+  '@scalar/openapi-to-markdown@1.7.16':
+    resolution: {integrity: sha512-c+Hu49osYB2DfZ5DJ5SxUJ+s8fp2Xg1JAASo+ISIj01ZQGdGNgKvR01vuWqj+Wjuxe473D7AIsl7X2Vo3wGZ5w==}
     engines: {node: '>=22.19.0'}
 
   '@scalar/openapi-types@0.9.10':
     resolution: {integrity: sha512-rQVlvSLXvP3ljCY7BqKeJ07EjqtzJyaj1OTMVRVRBftmNmxupmmx1xNTnuLnaJIfGnrNEFLW7kyJofzH43wUPg==}
     engines: {node: '>=22'}
 
-  '@scalar/openapi-upgrader@0.5.5':
-    resolution: {integrity: sha512-LfKDkZAsE/zqBlSKd56tXEVQCSHhWwyisE0UHGYQWAvBRziyaMSuxOtAdkxZ2+VkBDRteODvHTwIbGc74EBq4w==}
+  '@scalar/openapi-upgrader@0.5.4':
+    resolution: {integrity: sha512-R+0hsM0uT1nbxWrsLwahkHoNmA06Zblc1ZC8IpUGCguGsqZL133pbyuMKprBIEue0bcJD/AY5hFxV5YsnDDFIA==}
     engines: {node: '>=22'}
 
-  '@scalar/schemas@0.22.2':
-    resolution: {integrity: sha512-LWGO/SIpQU5dp+axKRmwvPvGQy1fctiV2JGljnCo+0O86ccKTNcbr6R4atv4VdsR2LLsoNA2HjCcuDmh/KQDGw==}
+  '@scalar/schemas@0.22.1':
+    resolution: {integrity: sha512-cbB/fNQuVMNEBStv8mo4SG24cBE/gw5IXZ+tK4McczHdZdPqKsRlwCt/ckRWZoerl9zfsGHH5yhst7S4CijUQQ==}
     engines: {node: '>=22'}
 
-  '@scalar/sidebar@0.13.7':
-    resolution: {integrity: sha512-zDBreQ0L8KVYHW9ga+x8hF9vLYcLrYLW6mhQR0BGU703dArrftHNIQdMWDNu2UgKDBO4/oJmYtbKRckpDPfXjg==}
+  '@scalar/sidebar@0.13.6':
+    resolution: {integrity: sha512-/kCzDXEv4xPC+0lV7DaiJcsHgasoopgrEf0LFIr2mInyA2UwPwWyjhVjrD6dYdHuh/DXFBPwtI2mJb70IyBqHA==}
     engines: {node: '>=22'}
 
-  '@scalar/snippetz@0.11.0':
-    resolution: {integrity: sha512-F6ywzYxngGBrveBQaKrRRDyZNXnlVxakZYkQ40gu7n3ZEnF+OZ7+9xCkL28nQLAbyiC5EzevIh9dMc6j/7D+mg==}
+  '@scalar/snippetz@0.10.26':
+    resolution: {integrity: sha512-dQuoJfsZ7ACX4qUEzVUJd+3tdrDNfLpecU21VZfY96mRKq11lJ128YFYg1V7UQTroUs1owtN6BXor+qx/ykB2Q==}
     engines: {node: '>=22'}
 
   '@scalar/themes@0.22.0':
@@ -668,16 +668,16 @@ packages:
   '@scalar/typebox@0.1.4':
     resolution: {integrity: sha512-HIneHpbcBnB7aSHQQjb88gh41ZVECjRvS6oDkq24atjjJkO+Gzc6zFrMeuypLyFEq/DHMikBgFnNnT2T3rdbaA==}
 
-  '@scalar/types@0.34.2':
-    resolution: {integrity: sha512-8dLigkQbwngZzClqP7RJngjeF/MpXjqfj/8Cfs3WJClJZcKC1dS1Dq4t00ZRLX5zmSRGAp/DZq9qH5wvVwENgQ==}
+  '@scalar/types@0.34.1':
+    resolution: {integrity: sha512-bamoN6HE41k8Gv8JFBZCgCdkPbGs26Qt7AEtoZZvNLI2fD7DqqgAlOEe2fBMzMw5UEjNt13tnIeIJdbQKdgNdg==}
     engines: {node: '>=22'}
 
   '@scalar/use-codemirror@0.14.21':
     resolution: {integrity: sha512-0OzS5pSA9AaOo/ccLFic1kKjKIYNDZEc7EhUFk6PL2KqKJGLT1y5gQG+uJww8tfkr7zx+k47ghj0SuAhOhvlhg==}
     engines: {node: '>=22'}
 
-  '@scalar/use-hooks@0.5.3':
-    resolution: {integrity: sha512-vMtOCbJc7P/Y5j8BjHAwttFUGpH15HcNUJP7ueA6n1JRm3wV7AWnHtAadDwmws4wWq00WrovHBMNY4/BdOdqvg==}
+  '@scalar/use-hooks@0.5.2':
+    resolution: {integrity: sha512-N5EL3N5cjFpHCIA9UaIyhq7o+i1O9Oqqp/PAkDMtR8Fxe2983Zv99qrtnYGejyt4vUpIVMeiq5x1W2jryz1M7g==}
     engines: {node: '>=22'}
 
   '@scalar/use-toasts@0.10.12':
@@ -688,8 +688,8 @@ packages:
     resolution: {integrity: sha512-ep4aZE96geACbUjIyx+jr7QCouCs4FUZjVnHrDPYqGQX93LeVyy0K93dtDkb0IDEqyC3iSNF2t0SUhCR2KcQdw==}
     engines: {node: '>=20'}
 
-  '@scalar/workspace-store@0.79.2':
-    resolution: {integrity: sha512-oQo3B638sxgC540s5eAuxtEXCx0RTOxR2ZA9vgPoKKx9cYHxtYpPfAVcUAhPc3MaON+smCEy2RgGawocG2PD8A==}
+  '@scalar/workspace-store@0.79.1':
+    resolution: {integrity: sha512-9F1pri8kpbQEMG3uMe5Lu8E3iiziPkusNjj88Uh6VJuY4xC0tTr9r8Ha2WVWFW6Fq6lRfqNTDCq496cgRr/+0w==}
     engines: {node: '>=22.19.0'}
 
   '@simplewebauthn/browser@13.3.0':
@@ -898,8 +898,8 @@ packages:
   '@types/web-bluetooth@0.0.20':
     resolution: {integrity: sha512-g9gZnnXVq7gM7v3tJCWV/qw7w+KeOlSHAhgF9RytFyifW6AF61hdT2ucrYhPq9hLs5JIryeupHV3qGk95dH9ow==}
 
-  '@types/web-bluetooth@0.0.22':
-    resolution: {integrity: sha512-4O7kU0Ut0irZvFyk3EvgDrzFYBQI80Puhkb65I7eV6WTZX4iOo5zoDrEfjDBRB7x5Stz31csoHO4hAjSiRTALw==}
+  '@types/web-bluetooth@0.0.21':
+    resolution: {integrity: sha512-oIQLCGWtcFZy2JW77j9k8nHzAOpqMHLQejDA48XXMWH6tjCQHz5RCFz1bzsmROyL6PUm+LLnUiI4BCn221inxA==}
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -980,14 +980,14 @@ packages:
   '@vueuse/core@10.11.1':
     resolution: {integrity: sha512-guoy26JQktXPcz+0n3GukWIy/JDNKti9v6VEMu6kV2sYBsWuGiTU8OWdg+ADfUbHg3/3DlqySDe7JmdHrktiww==}
 
-  '@vueuse/core@15.1.0':
-    resolution: {integrity: sha512-OuZ5ecLw/sikX0HFjlJM/p/PkfL0567Ntfov9G0jYlw92QqZpPVikZOoB1Mpe4unZ+7E/QQ+uFpEgAjj2FYRbw==}
+  '@vueuse/core@15.0.0':
+    resolution: {integrity: sha512-Zv67h5mrk7YHDJsRObx+DXaCBz6RKBUpxqLesJ+3xZNPG6yuQs7ja7kg3veFrrouYLWAqydQ7CwGEbLVxB43Ng==}
     engines: {node: '>=22'}
     peerDependencies:
       vue: ^3.5.0
 
-  '@vueuse/integrations@15.1.0':
-    resolution: {integrity: sha512-wkWMVNeK8kpLzX1piF5Oo5RUEiCsPj6eAQINrlP0OUp1vWF1mFsaTKH9qK7/qiWZDfkZfkLREDeTVutcJsR2aQ==}
+  '@vueuse/integrations@15.0.0':
+    resolution: {integrity: sha512-uWC1608pEocJPeRk1IqrEA3uYHhAGTJNibcMAdxgdK2Sy2Hypc6b+VdNO9KekCxyPc4VXK8SKDp8vsXefR/ZFg==}
     engines: {node: '>=22'}
     peerDependencies:
       async-validator: ^4
@@ -1032,15 +1032,15 @@ packages:
   '@vueuse/metadata@10.11.1':
     resolution: {integrity: sha512-IGa5FXd003Ug1qAZmyE8wF3sJ81xGLSqTqtQ6jaVfkeZ4i5kS2mwQF61yhVqojRnenVew5PldLyRgvdl4YYuSw==}
 
-  '@vueuse/metadata@15.1.0':
-    resolution: {integrity: sha512-yHKFelRTdQdp7vdjXXEw68Wh9v8OgyxWm1v1aHbGM6Z4qbqHhB6QgB8MTNB76pZYh22wPeALCdr8qjShlxPBHA==}
+  '@vueuse/metadata@15.0.0':
+    resolution: {integrity: sha512-sfWE5LADAKJ0KnjtGliMdSN8Ij/L7uP6rXIZlgPloAI4zvvefbw6H5Lt7KJA6RqQOYgVqWF5Guj50HHMIzygBg==}
     engines: {node: '>=22'}
 
   '@vueuse/shared@10.11.1':
     resolution: {integrity: sha512-LHpC8711VFZlDaYUXEBbFBCQ7GS3dVU9mjOhhMhXP6txTV4EhYQg/KGnQuvt/sPAtoUKq7VVUnL6mVtFoL42sA==}
 
-  '@vueuse/shared@15.1.0':
-    resolution: {integrity: sha512-JAbQLO+vOULt8MPR4oRbvstBuztTTMIX4LOfCGeBvp9JSgj5OppZDing3gKDrmlyUQvYYFSPIX4dxkfJgdsxWQ==}
+  '@vueuse/shared@15.0.0':
+    resolution: {integrity: sha512-vbNXhGrbV53xPOMSyOzMHQRvhMgZf7oNDw2RChUetVxwTIEkInQ1joZ9JbT0G3z2n2AJNjvmCWeM9ySYrnvogA==}
     engines: {node: '>=22'}
     peerDependencies:
       vue: ^3.5.0
@@ -1048,8 +1048,8 @@ packages:
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
 
-  ai@7.0.185:
-    resolution: {integrity: sha512-+35KFsrSboiWoPrq5q9hhiLiI/E11H0u2eLzI+R7SoNiI/Q93VDQMedNmFzvasmtN5ash7zHRU5d30qp1R9hxQ==}
+  ai@7.0.179:
+    resolution: {integrity: sha512-WT2ad3qEQPLne/5RDE/utNMSKYUuNpnGkI46AO/6Lv+IbEJ3kRwbatLX3HNfk25Y7N8LpdqOcSnMLcdw11VyIQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -2051,14 +2051,14 @@ packages:
 
 snapshots:
 
-  '@ai-sdk/gateway@4.0.158(zod@4.6.7)':
+  '@ai-sdk/gateway@4.0.152(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.7)
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.86(zod@4.6.7)':
+  '@ai-sdk/provider-utils@5.0.83(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.39
       '@standard-schema/spec': 1.1.0
@@ -2070,10 +2070,10 @@ snapshots:
     dependencies:
       json-schema: 0.4.0
 
-  '@ai-sdk/vue@4.0.185(vue@3.5.46)(zod@4.6.7)':
+  '@ai-sdk/vue@4.0.179(vue@3.5.46)(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
-      ai: 7.0.185(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.7)
+      ai: 7.0.179(zod@4.6.7)
       swrv: 1.3.0(vue@3.5.46)
       vue: 3.5.46
     transitivePeerDependencies:
@@ -2372,23 +2372,23 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@scalar/agent-chat@0.12.63(tailwindcss@4.3.5)(zod@4.6.7)':
+  '@scalar/agent-chat@0.12.62(tailwindcss@4.3.5)(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/vue': 4.0.185(vue@3.5.46)(zod@4.6.7)
-      '@scalar/api-client': 3.30.2(tailwindcss@4.3.5)
-      '@scalar/components': 0.37.1(tailwindcss@4.3.5)
-      '@scalar/helpers': 0.21.1
+      '@ai-sdk/vue': 4.0.179(vue@3.5.46)(zod@4.6.7)
+      '@scalar/api-client': 3.30.1(tailwindcss@4.3.5)
+      '@scalar/components': 0.37.0(tailwindcss@4.3.5)
+      '@scalar/helpers': 0.21.0
       '@scalar/icons': 0.7.12
-      '@scalar/json-magic': 0.24.1
+      '@scalar/json-magic': 0.24.0
       '@scalar/openapi-types': 0.9.10
-      '@scalar/schemas': 0.22.2
+      '@scalar/schemas': 0.22.1
       '@scalar/themes': 0.22.0
-      '@scalar/types': 0.34.2
+      '@scalar/types': 0.34.1
       '@scalar/use-toasts': 0.10.12
       '@scalar/validation': 0.6.9
-      '@scalar/workspace-store': 0.79.2
-      '@vueuse/core': 15.1.0(vue@3.5.46)
-      ai: 7.0.185(zod@4.6.7)
+      '@scalar/workspace-store': 0.79.1
+      '@vueuse/core': 15.0.0(vue@3.5.46)
+      ai: 7.0.179(zod@4.6.7)
       js-base64: 3.9.8
       neverpanic: 0.0.8
       truncate-json: 3.0.1
@@ -2414,29 +2414,29 @@ snapshots:
       - universal-cookie
       - zod
 
-  '@scalar/api-client@3.30.2(tailwindcss@4.3.5)':
+  '@scalar/api-client@3.30.1(tailwindcss@4.3.5)':
     dependencies:
       '@headlessui/tailwindcss': 0.2.2(tailwindcss@4.3.5)
       '@headlessui/vue': 1.7.23(vue@3.5.46)
       '@internationalized/date': 3.12.4
-      '@scalar/blocks': 0.11.3(tailwindcss@4.3.5)
-      '@scalar/components': 0.37.1(tailwindcss@4.3.5)
-      '@scalar/helpers': 0.21.1
+      '@scalar/blocks': 0.11.2(tailwindcss@4.3.5)
+      '@scalar/components': 0.37.0(tailwindcss@4.3.5)
+      '@scalar/helpers': 0.21.0
       '@scalar/icons': 0.7.12
-      '@scalar/localization': 0.2.19
-      '@scalar/oas-utils': 0.20.32
+      '@scalar/localization': 0.2.18
+      '@scalar/oas-utils': 0.20.31
       '@scalar/openapi-types': 0.9.10
-      '@scalar/sidebar': 0.13.7(tailwindcss@4.3.5)
-      '@scalar/snippetz': 0.11.0
+      '@scalar/sidebar': 0.13.6(tailwindcss@4.3.5)
+      '@scalar/snippetz': 0.10.26
       '@scalar/themes': 0.22.0
-      '@scalar/types': 0.34.2
+      '@scalar/types': 0.34.1
       '@scalar/use-codemirror': 0.14.21
-      '@scalar/use-hooks': 0.5.3
+      '@scalar/use-hooks': 0.5.2
       '@scalar/use-toasts': 0.10.12
       '@scalar/validation': 0.6.9
-      '@scalar/workspace-store': 0.79.2
-      '@vueuse/core': 15.1.0(vue@3.5.46)
-      '@vueuse/integrations': 15.1.0(focus-trap@8.2.6)(fuse.js@7.5.0)(vue@3.5.46)
+      '@scalar/workspace-store': 0.79.1
+      '@vueuse/core': 15.0.0(vue@3.5.46)
+      '@vueuse/integrations': 15.0.0(focus-trap@8.2.6)(fuse.js@7.5.0)(vue@3.5.46)
       focus-trap: 8.2.6
       fuse.js: 7.5.0
       js-base64: 3.9.8
@@ -2466,31 +2466,31 @@ snapshots:
       - typescript
       - universal-cookie
 
-  '@scalar/api-reference@1.86.2(@oxc-project/types@0.160.0)(lightningcss@1.33.0)(rolldown@1.3.4)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7)':
+  '@scalar/api-reference@1.86.1(@oxc-project/types@0.160.0)(lightningcss@1.33.0)(rolldown@1.3.4)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.7)':
     dependencies:
       '@headlessui/vue': 1.7.23(vue@3.5.46)
-      '@scalar/agent-chat': 0.12.63(tailwindcss@4.3.5)(zod@4.6.7)
-      '@scalar/api-client': 3.30.2(tailwindcss@4.3.5)
-      '@scalar/asyncapi-to-markdown': 0.2.19
-      '@scalar/blocks': 0.11.3(tailwindcss@4.3.5)
-      '@scalar/components': 0.37.1(tailwindcss@4.3.5)
-      '@scalar/helpers': 0.21.1
+      '@scalar/agent-chat': 0.12.62(tailwindcss@4.3.5)(zod@4.6.7)
+      '@scalar/api-client': 3.30.1(tailwindcss@4.3.5)
+      '@scalar/asyncapi-to-markdown': 0.2.18
+      '@scalar/blocks': 0.11.2(tailwindcss@4.3.5)
+      '@scalar/components': 0.37.0(tailwindcss@4.3.5)
+      '@scalar/helpers': 0.21.0
       '@scalar/icons': 0.7.12
-      '@scalar/localization': 0.2.19
-      '@scalar/markdown': 0.1.4
-      '@scalar/oas-utils': 0.20.32
-      '@scalar/openapi-to-markdown': 1.7.17
-      '@scalar/schemas': 0.22.2
-      '@scalar/sidebar': 0.13.7(tailwindcss@4.3.5)
-      '@scalar/snippetz': 0.11.0
+      '@scalar/localization': 0.2.18
+      '@scalar/markdown': 0.1.3
+      '@scalar/oas-utils': 0.20.31
+      '@scalar/openapi-to-markdown': 1.7.16
+      '@scalar/schemas': 0.22.1
+      '@scalar/sidebar': 0.13.6(tailwindcss@4.3.5)
+      '@scalar/snippetz': 0.10.26
       '@scalar/themes': 0.22.0
-      '@scalar/types': 0.34.2
-      '@scalar/use-hooks': 0.5.3
+      '@scalar/types': 0.34.1
+      '@scalar/use-hooks': 0.5.2
       '@scalar/use-toasts': 0.10.12
       '@scalar/validation': 0.6.9
-      '@scalar/workspace-store': 0.79.2
+      '@scalar/workspace-store': 0.79.1
       '@unhead/vue': 3.5.5(@oxc-project/types@0.160.0)(lightningcss@1.33.0)(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46)
-      '@vueuse/core': 15.1.0(vue@3.5.46)
+      '@vueuse/core': 15.0.0(vue@3.5.46)
       fuse.js: 7.5.0
       microdiff: 1.6.0
       nanoid: 6.0.2
@@ -2532,36 +2532,36 @@ snapshots:
       - webpack
       - zod
 
-  '@scalar/asyncapi-to-markdown@0.2.19':
+  '@scalar/asyncapi-to-markdown@0.2.18':
     dependencies:
-      '@scalar/asyncapi-upgrader': 0.1.27
-      '@scalar/helpers': 0.21.1
-      '@scalar/json-magic': 0.24.1
-      '@scalar/markdown': 0.1.4
-      '@scalar/openapi-to-markdown': 1.7.17
-      '@scalar/types': 0.34.2
-      '@scalar/workspace-store': 0.79.2
+      '@scalar/asyncapi-upgrader': 0.1.26
+      '@scalar/helpers': 0.21.0
+      '@scalar/json-magic': 0.24.0
+      '@scalar/markdown': 0.1.3
+      '@scalar/openapi-to-markdown': 1.7.16
+      '@scalar/types': 0.34.1
+      '@scalar/workspace-store': 0.79.1
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  '@scalar/asyncapi-upgrader@0.1.27':
+  '@scalar/asyncapi-upgrader@0.1.26':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
 
-  '@scalar/blocks@0.11.3(tailwindcss@4.3.5)':
+  '@scalar/blocks@0.11.2(tailwindcss@4.3.5)':
     dependencies:
-      '@scalar/components': 0.37.1(tailwindcss@4.3.5)
-      '@scalar/helpers': 0.21.1
+      '@scalar/components': 0.37.0(tailwindcss@4.3.5)
+      '@scalar/helpers': 0.21.0
       '@scalar/icons': 0.7.12
-      '@scalar/localization': 0.2.19
-      '@scalar/snippetz': 0.11.0
+      '@scalar/localization': 0.2.18
+      '@scalar/snippetz': 0.10.26
       '@scalar/themes': 0.22.0
-      '@scalar/types': 0.34.2
-      '@scalar/use-hooks': 0.5.3
-      '@scalar/workspace-store': 0.79.2
+      '@scalar/types': 0.34.1
+      '@scalar/use-hooks': 0.5.2
+      '@scalar/workspace-store': 0.79.1
       '@types/har-format': 1.2.16
-      '@vueuse/core': 15.1.0(vue@3.5.46)
+      '@vueuse/core': 15.0.0(vue@3.5.46)
       js-base64: 3.9.8
       vue: 3.5.46
     transitivePeerDependencies:
@@ -2573,19 +2573,19 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@scalar/components@0.37.1(tailwindcss@4.3.5)':
+  '@scalar/components@0.37.0(tailwindcss@4.3.5)':
     dependencies:
       '@floating-ui/utils': 0.2.12
       '@floating-ui/vue': 2.0.1(vue@3.5.46)
       '@headlessui/tailwindcss': 0.2.2(tailwindcss@4.3.5)
       '@headlessui/vue': 1.7.23(vue@3.5.46)
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       '@scalar/highlight': 0.9.0
       '@scalar/icons': 0.7.12
-      '@scalar/markdown': 0.1.4
+      '@scalar/markdown': 0.1.3
       '@scalar/themes': 0.22.0
-      '@scalar/use-hooks': 0.5.3
-      '@vueuse/core': 15.1.0(vue@3.5.46)
+      '@scalar/use-hooks': 0.5.2
+      '@vueuse/core': 15.0.0(vue@3.5.46)
       cva: 1.0.0-beta.4
       radix-vue: 1.9.17(vue@3.5.46)
       vue: 3.5.46
@@ -2599,7 +2599,7 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@scalar/helpers@0.21.1': {}
+  '@scalar/helpers@0.21.0': {}
 
   '@scalar/highlight@0.9.0':
     dependencies:
@@ -2614,24 +2614,23 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@scalar/json-magic@0.24.1':
+  '@scalar/json-magic@0.24.0':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       pathe: 2.0.3
       undici: 8.14.0
       yaml: 2.9.1
 
-  '@scalar/localization@0.2.19':
+  '@scalar/localization@0.2.18':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       type-fest: 5.10.0
       vue: 3.5.46
     transitivePeerDependencies:
       - typescript
 
-  '@scalar/markdown@0.1.4':
+  '@scalar/markdown@0.1.3':
     dependencies:
-      '@scalar/helpers': 0.21.1
       '@scalar/highlight': 0.9.0
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
@@ -2652,50 +2651,50 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@scalar/oas-utils@0.20.32':
+  '@scalar/oas-utils@0.20.31':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       '@scalar/themes': 0.22.0
-      '@scalar/types': 0.34.2
-      '@scalar/workspace-store': 0.79.2
+      '@scalar/types': 0.34.1
+      '@scalar/workspace-store': 0.79.1
       flatted: 3.5.1
       vue: 3.5.46
       yaml: 2.9.1
     transitivePeerDependencies:
       - typescript
 
-  '@scalar/openapi-to-markdown@1.7.17':
+  '@scalar/openapi-to-markdown@1.7.16':
     dependencies:
-      '@scalar/helpers': 0.21.1
-      '@scalar/json-magic': 0.24.1
-      '@scalar/markdown': 0.1.4
-      '@scalar/openapi-upgrader': 0.5.5
-      '@scalar/workspace-store': 0.79.2
+      '@scalar/helpers': 0.21.0
+      '@scalar/json-magic': 0.24.0
+      '@scalar/markdown': 0.1.3
+      '@scalar/openapi-upgrader': 0.5.4
+      '@scalar/workspace-store': 0.79.1
     transitivePeerDependencies:
       - supports-color
       - typescript
 
   '@scalar/openapi-types@0.9.10': {}
 
-  '@scalar/openapi-upgrader@0.5.5':
+  '@scalar/openapi-upgrader@0.5.4':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       '@scalar/openapi-types': 0.9.10
 
-  '@scalar/schemas@0.22.2':
+  '@scalar/schemas@0.22.1':
     dependencies:
-      '@scalar/helpers': 0.21.1
-      '@scalar/types': 0.34.2
+      '@scalar/helpers': 0.21.0
+      '@scalar/types': 0.34.1
       '@scalar/validation': 0.6.9
 
-  '@scalar/sidebar@0.13.7(tailwindcss@4.3.5)':
+  '@scalar/sidebar@0.13.6(tailwindcss@4.3.5)':
     dependencies:
-      '@scalar/components': 0.37.1(tailwindcss@4.3.5)
-      '@scalar/helpers': 0.21.1
+      '@scalar/components': 0.37.0(tailwindcss@4.3.5)
+      '@scalar/helpers': 0.21.0
       '@scalar/icons': 0.7.12
       '@scalar/themes': 0.22.0
-      '@scalar/use-hooks': 0.5.3
-      '@scalar/workspace-store': 0.79.2
+      '@scalar/use-hooks': 0.5.2
+      '@scalar/workspace-store': 0.79.1
       vue: 3.5.46
     transitivePeerDependencies:
       - '@nuxt/kit'
@@ -2706,10 +2705,10 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@scalar/snippetz@0.11.0':
+  '@scalar/snippetz@0.10.26':
     dependencies:
-      '@scalar/helpers': 0.21.1
-      '@scalar/types': 0.34.2
+      '@scalar/helpers': 0.21.0
+      '@scalar/types': 0.34.1
       js-base64: 3.9.8
 
   '@scalar/themes@0.22.0':
@@ -2718,9 +2717,9 @@ snapshots:
 
   '@scalar/typebox@0.1.4': {}
 
-  '@scalar/types@0.34.2':
+  '@scalar/types@0.34.1':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       nanoid: 6.0.2
       type-fest: 5.10.0
       zod: 4.6.7
@@ -2744,12 +2743,12 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@scalar/use-hooks@0.5.3':
+  '@scalar/use-hooks@0.5.2':
     dependencies:
-      '@scalar/helpers': 0.21.1
+      '@scalar/helpers': 0.21.0
       '@scalar/use-toasts': 0.10.12
       '@scalar/validation': 0.6.9
-      '@vueuse/core': 15.1.0(vue@3.5.46)
+      '@vueuse/core': 15.0.0(vue@3.5.46)
       cva: 1.0.0-beta.4
       tailwind-merge: 3.7.1
       vue: 3.5.46
@@ -2771,16 +2770,16 @@ snapshots:
 
   '@scalar/validation@0.6.9': {}
 
-  '@scalar/workspace-store@0.79.2':
+  '@scalar/workspace-store@0.79.1':
     dependencies:
-      '@scalar/asyncapi-upgrader': 0.1.27
-      '@scalar/helpers': 0.21.1
-      '@scalar/json-magic': 0.24.1
-      '@scalar/openapi-upgrader': 0.5.5
-      '@scalar/schemas': 0.22.2
-      '@scalar/snippetz': 0.11.0
+      '@scalar/asyncapi-upgrader': 0.1.26
+      '@scalar/helpers': 0.21.0
+      '@scalar/json-magic': 0.24.0
+      '@scalar/openapi-upgrader': 0.5.4
+      '@scalar/schemas': 0.22.1
+      '@scalar/snippetz': 0.10.26
       '@scalar/typebox': 0.1.4
-      '@scalar/types': 0.34.2
+      '@scalar/types': 0.34.1
       '@scalar/validation': 0.6.9
       js-base64: 3.9.8
       type-fest: 5.10.0
@@ -2969,7 +2968,7 @@ snapshots:
 
   '@types/web-bluetooth@0.0.20': {}
 
-  '@types/web-bluetooth@0.0.22': {}
+  '@types/web-bluetooth@0.0.21': {}
 
   '@ungap/structured-clone@1.4.0': {}
 
@@ -3081,17 +3080,17 @@ snapshots:
       - '@vue/composition-api'
       - vue
 
-  '@vueuse/core@15.1.0(vue@3.5.46)':
+  '@vueuse/core@15.0.0(vue@3.5.46)':
     dependencies:
-      '@types/web-bluetooth': 0.0.22
-      '@vueuse/metadata': 15.1.0
-      '@vueuse/shared': 15.1.0(vue@3.5.46)
+      '@types/web-bluetooth': 0.0.21
+      '@vueuse/metadata': 15.0.0
+      '@vueuse/shared': 15.0.0(vue@3.5.46)
       vue: 3.5.46
 
-  '@vueuse/integrations@15.1.0(focus-trap@8.2.6)(fuse.js@7.5.0)(vue@3.5.46)':
+  '@vueuse/integrations@15.0.0(focus-trap@8.2.6)(fuse.js@7.5.0)(vue@3.5.46)':
     dependencies:
-      '@vueuse/core': 15.1.0(vue@3.5.46)
-      '@vueuse/shared': 15.1.0(vue@3.5.46)
+      '@vueuse/core': 15.0.0(vue@3.5.46)
+      '@vueuse/shared': 15.0.0(vue@3.5.46)
       vue: 3.5.46
     optionalDependencies:
       focus-trap: 8.2.6
@@ -3099,7 +3098,7 @@ snapshots:
 
   '@vueuse/metadata@10.11.1': {}
 
-  '@vueuse/metadata@15.1.0': {}
+  '@vueuse/metadata@15.0.0': {}
 
   '@vueuse/shared@10.11.1(vue@3.5.46)':
     dependencies:
@@ -3108,17 +3107,17 @@ snapshots:
       - '@vue/composition-api'
       - vue
 
-  '@vueuse/shared@15.1.0(vue@3.5.46)':
+  '@vueuse/shared@15.0.0(vue@3.5.46)':
     dependencies:
       vue: 3.5.46
 
   '@workflow/serde@4.1.0': {}
 
-  ai@7.0.185(zod@4.6.7):
+  ai@7.0.179(zod@4.6.7):
     dependencies:
-      '@ai-sdk/gateway': 4.0.158(zod@4.6.7)
+      '@ai-sdk/gateway': 4.0.152(zod@4.6.7)
       '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.83(zod@4.6.7)
       zod: 4.6.7
 
   alpinejs@3.17.5:
