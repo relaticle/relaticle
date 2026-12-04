@@ -20,19 +20,26 @@ if (element) {
         theme: 'none',
         hideDarkModeToggle: true,
         forceDarkModeState: isDark() ? 'dark' : 'light',
+        hideSearch: true,
+        localization: {locale: document.documentElement.lang},
         telemetry: false,
         showDeveloperTools: 'never',
         hideClientButton: true,
         agent: {disabled: true},
+        mcp: {disabled: true},
         authentication: {preferredSecurityScheme: 'default'},
         generateTagSlug: (tag) => slug(tag.name ?? ''),
         generateOperationSlug: (operation) => slug(`${operation.method} ${operation.path.replaceAll('/', ' ')}`),
-        ...(element.dataset.mcpUrl ? {mcp: {name: element.dataset.mcpName, url: element.dataset.mcpUrl}} : {}),
     });
 
-    // The reference keeps the mode it mounted with; its own styles key a few rules on these body classes.
-    new MutationObserver(() => {
+    // Scalar reads its mode once at mount and writes it back to these body classes on an OS theme change,
+    // so the docs mode is restated whenever either element's classes change.
+    const followDocsTheme = () => {
         document.body.classList.toggle('dark-mode', isDark());
         document.body.classList.toggle('light-mode', !isDark());
-    }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
+    };
+
+    const observer = new MutationObserver(followDocsTheme);
+    observer.observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
+    observer.observe(document.body, {attributes: true, attributeFilter: ['class']});
 }

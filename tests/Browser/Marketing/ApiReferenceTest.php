@@ -81,19 +81,27 @@ it('renders the reference from the spec with the bearer field in its auth sectio
         ->assertNoAccessibilityIssues();
 });
 
-it('offers the docs mcp server in the reference sidebar', function (): void {
-    $page = $this->visit('/developers/api')->resize(1280, 900)
+it('leaves the scalar mcp button and credit out of the reference sidebar', function (): void {
+    config()->set('documentation.mcp_url', 'https://relaticle.test/docs-mcp');
+
+    $this->visit('/developers/api')->resize(1280, 900)
         ->assertSee('Fixture Ledger API')
-        ->assertVisible('#api-reference .scalar-mcp-layer')
-        ->assertScript('document.querySelector(\'#api-reference a[href*="utm_source=powered-by"]\').checkVisibility()', false);
+        ->assertScript('document.querySelectorAll("#api-reference .scalar-mcp-layer").length', 0)
+        ->assertScript('document.querySelector(\'#api-reference a[href*="utm_source=powered-by"]\').checkVisibility()', false)
+        ->assertNoJavaScriptErrors();
+});
 
-    $cursor = $page->script('[...document.querySelectorAll("#api-reference .scalar-mcp-layer a")].map((link) => link.getAttribute("href")).find((href) => href.startsWith("cursor://"))');
-    parse_str((string) parse_url((string) $cursor, PHP_URL_QUERY), $query);
+it('opens only the docs search dialog on the search shortcut', function (): void {
+    $page = $this->visit('/developers/api')->resize(1280, 900)
+        ->assertSee('Fixture Ledger API');
 
-    expect($query['name'] ?? null)->toBe('relaticle-docs')
-        ->and(json_decode(base64_decode((string) ($query['config'] ?? '')), true))->toBe(['name' => 'relaticle-docs', 'url' => config('documentation.mcp_url')]);
+    $page->keys('#api-reference', 'ControlOrMeta+k');
 
-    $page->assertNoJavaScriptErrors();
+    expect($page->wait(0.5)->script(<<<'JS'
+        [...document.querySelectorAll('dialog, [role="dialog"]')]
+            .filter((dialog) => dialog.checkVisibility())
+            .map((dialog) => dialog.closest('#api-reference') === null && dialog.contains(document.activeElement))
+    JS))->toBe([true]);
 });
 
 it('lands a deep link on the operation slug built from its method and path', function (): void {
@@ -135,4 +143,21 @@ it('flips the reference background with the site theme without remounting it', f
         ->and($darkMark)->toBe('first')
         ->and($dark)->not->toBe($light)
         ->and($page->script('document.body.classList.contains("dark-mode")'))->toBeTrue();
+});
+
+it('keeps the reference on the docs theme when scalar writes back its mounted mode', function (): void {
+    $page = $this->visit('/developers/api')->resize(1280, 900);
+
+    $modes = '[...document.body.classList].filter((name) => name.endsWith("-mode"))';
+
+    $page->assertSee('Fixture Ledger API')
+        ->click('button[aria-label="Dark theme"]');
+
+    $page->script('(document.body.classList.toggle("dark-mode", false), document.body.classList.toggle("light-mode", true))');
+
+    expect($page->script($modes))->toBe(['dark-mode']);
+
+    $page->click('button[aria-label="System theme"]');
+
+    expect($page->script($modes))->toBe(['light-mode']);
 });
