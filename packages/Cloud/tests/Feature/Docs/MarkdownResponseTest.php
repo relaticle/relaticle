@@ -210,8 +210,8 @@ it('serves the full markdown body to a get that follows a head request for the s
         ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
         ->getContent();
 
-    expect($markdown)->toContain('Quick Start')
-        ->and($markdown)->toContain('Reverse Proxy and SSL');
+    expect($markdown)->toContain('## Quick start')
+        ->and($markdown)->toContain('## Reverse proxy and SSL');
 });
 
 it('serves the homepage as markdown without nav chrome or alpine fragments', function (): void {

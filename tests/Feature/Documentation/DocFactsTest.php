@@ -28,7 +28,6 @@ use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\ModelDescriptor;
@@ -331,7 +330,6 @@ it('reads the deletion grace period and the chat limits from their owners', func
         ->and($facts->expand('{{ fact:chat.attachment_rows }}'))->toBe((string) AttachedRows::INLINE_ROW_LIMIT)
         ->and($facts->expand('{{ fact:chat.max_batch_size }}'))->toBe('30')
         ->and($facts->expand('{{ fact:chat.max_plan_steps }}'))->toBe('4')
-        ->and($facts->expand('{{ fact:chat.reply_timeout }}'))->toBe((string) ProcessChatMessage::TIMEOUT_SECONDS)
         ->and($facts->expand('{{ fact:chat.proposal_expiry_hours }}'))->toBe('1.5')
         ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2');
 });

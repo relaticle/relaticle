@@ -68,7 +68,7 @@ it('displays the contributing guide', function (): void {
 it('displays the self-hosting guide', function (): void {
     $this->get('/developers/self-hosting')
         ->assertOk()
-        ->assertSee('Self-Hosting Guide');
+        ->assertSee('Self-host Relaticle with Docker Compose');
 });
 
 it('displays the MCP guide', function (): void {

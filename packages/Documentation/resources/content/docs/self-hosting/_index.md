@@ -1,5 +1,5 @@
 ---
 title: Self-hosting
-description: Deploy Relaticle on your own server with Docker Compose or a hosting platform, then upgrade it, back it up and troubleshoot it.
+description: Run Relaticle on your own server with Docker Compose or a hosting platform, then upgrade it, back it up, and run Rela on a local model.
 order: 1
 ---

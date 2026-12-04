@@ -1,6 +1,6 @@
 ---
 title: Self-Hosting
-description: Stellen Sie Relaticle mit Docker Compose oder einer Hosting-Plattform auf Ihrem eigenen Server bereit, aktualisieren und sichern Sie es dort.
+description: Relaticle mit Docker Compose oder einer Hosting-Plattform selbst betreiben, aktualisieren und sichern, und Rela mit einem lokalen Modell nutzen.
 order: 1
 source: e3b0c44298fc
 ---
