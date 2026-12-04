@@ -119,13 +119,13 @@ final readonly class McpToolCatalog
 
     public static function registeredCount(): int
     {
-        return count((new ReflectionClass(RelaticleServer::class))->getProperty('tools')->getDefaultValue());
+        return count(new ReflectionClass(RelaticleServer::class)->getProperty('tools')->getDefaultValue());
     }
 
     public static function table(string $group): string
     {
         $rows = array_map(function (string $tool): array {
-            $name = app($tool)->name();
+            $name = resolve($tool)->name();
 
             return ["`{$name}`", __("docs-mcp-tools.tools.{$name}", self::replacements($tool))];
         }, self::GROUPS[$group]);

@@ -22,7 +22,7 @@ final class DocumentationServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/documentation.php', 'documentation');
 
-        $this->app->singleton(DocFacts::class, function (): DocFacts {
+        $this->app->singleton(function (): DocFacts {
             $facts = new DocFacts;
             CoreFacts::register($facts);
 

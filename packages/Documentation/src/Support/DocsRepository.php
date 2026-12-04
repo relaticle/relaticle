@@ -38,7 +38,7 @@ final readonly class DocsRepository
     public function __construct()
     {
         $this->manifests = collect();
-        $this->facts = app(DocFacts::class);
+        $this->facts = resolve(DocFacts::class);
         $this->manifest(null);
     }
 

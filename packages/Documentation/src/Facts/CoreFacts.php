@@ -72,7 +72,7 @@ final readonly class CoreFacts
     private static function roleMatrix(): string
     {
         $matrix = RoleOptions::matrix();
-        $roleKeys = array_keys($matrix[array_key_first($matrix)] ?? []);
+        $roleKeys = array_keys(array_first($matrix) ?? []);
 
         $rows = array_map(fn (string $capability): array => [
             WorkspaceCapability::from($capability)->label(),

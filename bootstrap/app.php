@@ -261,7 +261,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $lines[] = '- Home: '.config('app.url');
             $lines[] = '';
 
-            $closest = Feature::for(null)->active(Documentation::class) ? app(ClosestPages::class)($request->path()) : collect();
+            $closest = Feature::for(null)->active(Documentation::class) ? resolve(ClosestPages::class)($request->path()) : collect();
 
             if ($closest->isNotEmpty()) {
                 $lines[] = '## Closest pages';
