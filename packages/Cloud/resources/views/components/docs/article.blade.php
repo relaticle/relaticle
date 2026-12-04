@@ -216,11 +216,12 @@
                           });
                           if (response.ok) {
                               this.step = 'sent';
-                              this.$nextTick(() => this.$refs.status.focus());
+                              this.$nextTick(() => this.$refs.thanks.focus());
                           } else {
                               this.failure = response.status === 419 ? @js(__('cloud::docs.feedback.reload')) : @js(__('cloud::docs.feedback.failed'));
                           }
                       } catch {
+                          this.counted = false;
                           this.failure = @js(__('cloud::docs.feedback.failed'));
                       }
                       this.sending = false;
@@ -263,16 +264,16 @@
                                     x-bind:disabled="sending"
                                     x-bind:aria-expanded="step === 'comment'"
                                     aria-controls="doc-feedback-comment"
-                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-default disabled:opacity-60 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white aria-expanded:border-gray-400 aria-expanded:bg-gray-100 aria-expanded:text-gray-900 dark:aria-expanded:border-white/30 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white">
+                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-default disabled:opacity-60 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white aria-expanded:border-gray-500 aria-expanded:bg-gray-100 aria-expanded:text-gray-900 dark:aria-expanded:border-white/30 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white">
                                 <x-lucide-thumbs-down class="h-3.5 w-3.5" aria-hidden="true" />
                                 {{ __('cloud::docs.feedback.no') }}
                             </button>
                         </div>
                     </div>
 
-                    <p role="status" data-feedback-status x-ref="status" tabindex="-1" class="text-[13px] outline-none"
-                       x-bind:class="failure ? 'mt-2 text-red-600 dark:text-red-400' : 'font-medium text-gray-700 dark:text-gray-300'"
-                       x-text="failure || (step === 'sent' ? @js(__('cloud::docs.feedback.thanks')) : '')"></p>
+                    <p data-feedback-thanks x-ref="thanks" tabindex="-1" hidden x-bind:hidden="step !== 'sent'"
+                       class="text-[13px] font-medium text-gray-700 outline-none dark:text-gray-300">{{ __('cloud::docs.feedback.thanks') }}</p>
+                    <p role="status" data-feedback-status class="text-[13px] text-red-600 dark:text-red-400" x-bind:class="failure && 'mt-2'" x-text="failure"></p>
                 </div>
 
                 @if($page->updated)

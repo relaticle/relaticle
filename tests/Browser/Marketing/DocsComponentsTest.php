@@ -276,8 +276,8 @@ it('takes a no answer with a comment and thanks the reader without a reload', fu
         ->assertScript('document.activeElement.id', 'doc-feedback-comment-input')
         ->type('#doc-feedback-comment-input', 'The role table is missing.')
         ->click('[data-feedback-send]')
-        ->assertSeeIn('[data-feedback-status]', __('cloud::docs.feedback.thanks'))
-        ->assertScript('document.activeElement.matches("[data-feedback-status]")')
+        ->assertSeeIn('[data-feedback-thanks]', __('cloud::docs.feedback.thanks'))
+        ->assertScript('document.activeElement.matches("[data-feedback-thanks]")')
         ->assertMissing('[data-feedback-answer="no"]')
         ->assertMissing('#doc-feedback-comment-input')
         ->assertScript('window.feedbackPageMarker', true)
@@ -300,8 +300,8 @@ it('takes a yes answer in one click', function (): void {
 
     $page->wait(1.2)
         ->click('[data-feedback-answer="yes"]')
-        ->assertSeeIn('[data-feedback-status]', __('cloud::docs.feedback.thanks'))
-        ->assertScript('document.activeElement.matches("[data-feedback-status]")')
+        ->assertSeeIn('[data-feedback-thanks]', __('cloud::docs.feedback.thanks'))
+        ->assertScript('document.activeElement.matches("[data-feedback-thanks]")')
         ->assertMissing('[data-feedback-answer="yes"]')
         ->assertNoJavaScriptErrors();
 
