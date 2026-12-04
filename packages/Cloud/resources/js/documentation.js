@@ -306,7 +306,12 @@ function enhanceTabGroup(group, index) {
 }
 
 function revealHashTarget() {
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    let id = window.location.hash.slice(1);
+
+    try {
+        id = decodeURIComponent(id);
+    } catch {}
+
     const target = id === '' ? null : document.getElementById(id);
 
     if (!target) {
