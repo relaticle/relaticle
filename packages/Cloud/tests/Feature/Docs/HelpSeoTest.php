@@ -328,11 +328,12 @@ it('links the markdown variant and llms.txt from every docs page head', function
     $root = DocUrl::root();
 
     $pages = [
-        '/help' => "{$root}/help/llms.txt",
+        '/help' => "{$root}/help.md",
+        '/de/help' => "{$root}/de/help.md",
         '/help/getting-started' => "{$root}/help/getting-started.md",
         '/help/getting-started/create-your-first-company' => "{$root}/help/getting-started/create-your-first-company.md",
         '/de/help/getting-started/create-your-first-company' => "{$root}/de/help/getting-started/create-your-first-company.md",
-        '/developers' => "{$root}/developers/llms.txt",
+        '/developers' => "{$root}/developers.md",
         '/developers/mcp' => "{$root}/developers/mcp.md",
     ];
 
@@ -348,12 +349,12 @@ it('links the markdown variant and llms.txt from every docs page head', function
 it('puts the article before the sidebar navigation in the html source', function (): void {
     foreach (['/help/getting-started/create-your-first-company', '/developers/mcp'] as $url) {
         $html = $this->get($url)->assertOk()->getContent();
-        $article = strpos($html, 'id="documentation-content"');
-        $sidebar = strpos($html, 'aria-label="Documentation navigation"');
+        $main = strpos($html, '<main');
+        $sidebar = strpos($html, '<aside');
 
-        expect($article)->toBeInt()
+        expect($main)->toBeInt()
             ->and($sidebar)->toBeInt()
-            ->and($article)->toBeLessThan($sidebar);
+            ->and($main)->toBeLessThan($sidebar);
     }
 });
 
@@ -371,7 +372,7 @@ it('opens every docs page with a hidden sentence linking its area llms.txt', fun
     foreach ($pages as $url => $index) {
         $html = $this->get($url)->assertOk()->getContent();
 
-        expect($html)->toMatch('#<p class="sr-only">[^<]*<a href="'.preg_quote($index, '#').'">#');
+        expect($html)->toMatch('#<p class="sr-only">[^<]*<a href="'.preg_quote($index, '#').'" tabindex="-1">#');
     }
 
     expect($this->get('/developers/mcp')->getContent())

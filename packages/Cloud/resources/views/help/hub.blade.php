@@ -10,7 +10,7 @@
     :title="$pageTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
     :nav="$nav"
-    :markdown-url="DocUrl::llmsTxt(DocUrl::HELP)">
+    :markdown-url="DocUrl::area(DocUrl::HELP).'.md'">
     <div class="mx-auto max-w-5xl">
         <x-cloud::docs.agent-index :area="DocUrl::HELP" />
         <p class="text-pico font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
