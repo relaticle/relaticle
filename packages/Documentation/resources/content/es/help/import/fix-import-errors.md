@@ -4,7 +4,7 @@ description: Qué significa cada carga rechazada y cada valor marcado, cómo cor
 order: 4
 updated: "2026-12-04"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 1eb0a2e4d4c7
+source: 1f6ec5c004c2
 ---
 
 Corrija u omita cada valor que la importación marca en **Revisar** antes de hacer clic en **Iniciar importación**, porque un valor que sigue marcado no se importa. Las filas que fallan durante la importación vuelven como CSV en **Descargar filas fallidas**, para que las corrija e importe solo esas filas.
@@ -63,7 +63,7 @@ Una fecha como `03/04/2027` se lee como 3 de abril con **Europeo** y como 4 de m
 | Error de importación | Solución |
 |---|---|
 | Name is required and was empty. | Escriba el nombre. Una celda obligatoria vacía no se marca en **Revisar** |
-| Una fecha que no es válida para el formato elegido | Escriba la fecha como `AAAA-MM-DD` e importe la fila de nuevo |
+| Una fecha que no es válida para el formato elegido | Escriba la fecha como `AAAA-MM-DD`, ponga **Formato de fecha** en **Estándar ISO** para esa columna e importe la fila de nuevo |
 | Un valor que ya tiene otro registro | Cada correo y cada dominio pertenece a un registro. Quite el valor o haga coincidir la fila con ese registro |
 
 ## Límites y lo que no puede hacer
@@ -71,7 +71,7 @@ Una fecha como `03/04/2027` se lee como 3 de abril con **Europeo** y como 4 de m
 | Límite | Detalle |
 |---|---|
 | Deshacer | No es posible. Importe primero unas pocas filas y revíselas |
-| Valores marcados que se dejan así | No se importan, sin error. Un registro nuevo deja el atributo vacío, una actualización conserva el valor guardado, y un Nombre o Título marcado hace fallar la fila |
+| Valores marcados que se dejan así | No se importan, sin error. Un registro nuevo deja el atributo vacío, una actualización conserva el valor guardado, y un Nombre o Título marcado hace fallar una fila nueva |
 | Fechas corregidas | En una columna con **Europeo** o **Estadounidense**, una fecha corregida en **Revisar** falla al importar. Corrija esas fechas en el archivo |
 | Archivo | Hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}. Vea [Prepare su archivo CSV](/es/help/import/prepare-your-csv) |
 | Historial | El **Historial de importaciones** lista cada importación con sus filas totales, creadas, actualizadas, omitidas y fallidas |

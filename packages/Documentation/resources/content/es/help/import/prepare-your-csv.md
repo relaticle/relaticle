@@ -4,7 +4,7 @@ description: Guarde un CSV en UTF-8 con los nombres de columna en la primera fil
 order: 1
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 7c2e2fbc0870
+source: 17842c21dd90
 ---
 
 Guarde el archivo como CSV UTF-8, con los nombres de columna en la primera fila y un registro por fila, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}. Nombre cada columna como el atributo que llena, para que la importación la asigne sola.
@@ -24,7 +24,8 @@ Guarde el archivo como CSV UTF-8, con los nombres de columna en la primera fila 
 | Número, Moneda | Dígitos sin símbolo de moneda ni separador de miles | `24000.50` |
 | Fecha | `AAAA-MM-DD`. Las fechas con el día o el mes primero también sirven si elige **Europeo** o **Estadounidense** en **Revisar** | `2027-02-15` |
 | Fecha y hora | `AAAA-MM-DD HH:MM:SS`, leída en su propia zona horaria | `2027-01-10 09:00:00` |
-| Correo electrónico, Número de teléfono, Dominios | Uno o varios valores, separados por comas | `karim@ramp.com, k@ramp.com` |
+| Correo electrónico, Dominios | Uno o varios valores, separados por comas | `karim@ramp.com, k@ramp.com` |
+| Número de teléfono | El número tal como debe leerse | `+1 212 555 0101` |
 | Selección, Opciones excluyentes, Botones de alternancia | Una etiqueta de opción, sin distinguir mayúsculas de minúsculas | `Qualification` |
 | Selección múltiple, Lista de casillas | Etiquetas de opción, separadas por comas | `Referral, Event` |
 | Campo de etiquetas | Etiquetas separadas por comas. Una etiqueta nueva se agrega a la lista | `enterprise, renewal` |

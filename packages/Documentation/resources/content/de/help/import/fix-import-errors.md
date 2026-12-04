@@ -4,7 +4,7 @@ description: Was jeder abgelehnte Upload und jeder markierte Wert bedeutet, wie 
 order: 4
 updated: "2026-12-04"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 1eb0a2e4d4c7
+source: 1f6ec5c004c2
 ---
 
 Korrigieren oder überspringen Sie jeden Wert, den der Import unter **Prüfen** markiert, bevor Sie auf **Import starten** klicken, denn ein noch markierter Wert wird nicht importiert. Zeilen, die beim Import fehlschlagen, erhalten Sie als CSV unter **Fehlgeschlagene Zeilen herunterladen** zurück, damit Sie sie korrigieren und nur diese Zeilen importieren.
@@ -63,7 +63,7 @@ Ein Datum wie `03/04/2027` steht unter **Europäisch** für den 3. April und unt
 | Importfehler | Lösung |
 |---|---|
 | Name is required and was empty. | Tragen Sie den Namen ein. Eine leere Pflichtzelle wird unter **Prüfen** nicht markiert |
-| Ein Datum, das für das gewählte Format ungültig ist | Schreiben Sie das Datum als `JJJJ-MM-TT` und importieren Sie die Zeile erneut |
+| Ein Datum, das für das gewählte Format ungültig ist | Schreiben Sie das Datum als `JJJJ-MM-TT`, stellen Sie **Datumsformat** für diese Spalte auf **ISO-Standard** und importieren Sie die Zeile erneut |
 | Ein Wert, den schon ein anderer Eintrag hat | Jede E-Mail-Adresse und jede Domain gehört zu einem Eintrag. Entfernen Sie den Wert oder gleichen Sie stattdessen mit diesem Eintrag ab |
 
 ## Grenzen und was nicht geht
@@ -71,7 +71,7 @@ Ein Datum wie `03/04/2027` steht unter **Europäisch** für den 3. April und unt
 | Grenze | Details |
 |---|---|
 | Rückgängig machen | Nicht möglich. Importieren Sie zuerst ein paar Zeilen und prüfen Sie sie |
-| Markierte Werte, die so bleiben | Werden nicht importiert, und es erscheint keine Fehlermeldung. Ein neuer Eintrag lässt das Attribut leer, eine Aktualisierung behält den gespeicherten Wert, und ein markierter Name oder Titel lässt die Zeile fehlschlagen |
+| Markierte Werte, die so bleiben | Werden nicht importiert, und es erscheint keine Fehlermeldung. Ein neuer Eintrag lässt das Attribut leer, eine Aktualisierung behält den gespeicherten Wert, und ein markierter Name oder Titel lässt eine neue Zeile fehlschlagen |
 | Korrigierte Datumswerte | In einer Spalte mit **Europäisch** oder **Amerikanisch** schlägt ein unter **Prüfen** korrigiertes Datum beim Import fehl. Korrigieren Sie solche Daten stattdessen in der Datei |
 | Datei | Bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Siehe [CSV-Datei vorbereiten](/de/help/import/prepare-your-csv) |
 | Verlauf | Der **Importverlauf** listet jeden Lauf mit Gesamtzahl, erstellten, aktualisierten, übersprungenen und fehlgeschlagenen Zeilen |

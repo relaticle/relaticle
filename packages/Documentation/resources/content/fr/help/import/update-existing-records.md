@@ -4,7 +4,7 @@ description: Une ligne qui correspond par ID de l'enregistrement, e-mail, télé
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 5eaec67f8773
+source: 0301a74420b0
 ---
 
 Un import met à jour un enregistrement au lieu d'ajouter une copie quand une ligne lui correspond : les personnes par ID de l'enregistrement, e-mail ou téléphone, les entreprises par ID de l'enregistrement ou domaine, les opportunités et les tâches par ID de l'enregistrement. Avant **Démarrer l'import**, le récapitulatif indique combien d'enregistrements seront créés et mis à jour.
@@ -20,7 +20,7 @@ Un import met à jour un enregistrement au lieu d'ajouter une copie quand une li
 4. Lisez le récapitulatif. « 1 seront mis à jour » signifie qu'une ligne a trouvé son enregistrement. Cliquez sur **Démarrer l'import**, puis sur **Lancer l'import** pour confirmer.
 ::::
 
-Si le fichier a plusieurs colonnes de correspondance, l'ID de l'enregistrement décide en premier, puis l'e-mail, puis le domaine, puis le téléphone. Un fichier sans colonne de correspondance pour son type d'enregistrement ouvre **Évitez de créer des enregistrements en double** quand vous cliquez sur **Continuer** à l'étape **Associer**. Cliquez sur **Retour** pour en associer une, ou sur **Continuer sans association** pour ajouter chaque ligne comme nouvelle.
+Si plusieurs colonnes de correspondance sont associées, l'import n'utilise que la première parmi l'ID de l'enregistrement, l'e-mail, le domaine et le téléphone, pour toutes les lignes. Un fichier sans colonne de correspondance pour son type d'enregistrement ouvre **Évitez de créer des enregistrements en double** quand vous cliquez sur **Continuer** à l'étape **Associer**. Cliquez sur **Retour** pour en associer une, ou sur **Continuer sans association** pour ajouter chaque ligne comme nouvelle.
 
 ## Ce que change une mise à jour
 
@@ -29,7 +29,7 @@ Si le fichier a plusieurs colonnes de correspondance, l'ID de l'enregistrement d
 | Une valeur dans une colonne associée | Remplace la valeur enregistrée |
 | Une cellule vide dans une colonne associée | Vide cet attribut. Le nom, le titre et les liens gardent leur valeur |
 | Une colonne que vous n'avez pas associée, ou une valeur ignorée à l'étape **Vérifier** | Laisse la valeur enregistrée telle quelle |
-| De nouveaux e-mails, numéros de téléphone, domaines ou options de sélection multiple | S'ajoutent à ceux que l'enregistrement a déjà |
+| De nouveaux e-mails, domaines ou options de sélection multiple | S'ajoutent à ceux que l'enregistrement a déjà |
 | Deux lignes qui correspondent au même enregistrement | La ligne suivante met à jour ce que la précédente a écrit |
 | Un ID de l'enregistrement qui ne correspond à aucun enregistrement | La ligne est ignorée. L'**Historique des imports** la compte dans **Ignorés** |
 
@@ -37,7 +37,7 @@ Si le fichier a plusieurs colonnes de correspondance, l'ID de l'enregistrement d
 
 La correspondance la plus sûre est l'ID de l'enregistrement, car deux enregistrements n'ont jamais le même.
 
-1. Exportez la liste, comme dans [Exporter vos données](/fr/help/records/export-your-data). Le fichier a une colonne `ID`.
+1. Exportez la liste, comme dans [Exporter vos enregistrements en CSV ou Excel](/fr/help/records/export-your-data). Le fichier a une colonne `ID`.
 2. Modifiez les valeurs, supprimez les lignes que vous ne modifiez pas, et gardez `ID` tel quel.
 3. Importez le fichier. `ID` s'associe tout seul à **ID de l'enregistrement**.
 
@@ -46,7 +46,7 @@ ID,Name,Email,Job Title
 01m912vg8j39v9w3t9sx8ff1t3,Karim Atiyeh,karim.atiyeh@ramp.com,
 ```
 
-Cette ligne a ajouté `karim.atiyeh@ramp.com` à côté du premier e-mail de Karim et a vidé son poste. Une ligne avec un `ID` vide est ajoutée comme nouvel enregistrement.
+Cette ligne a ajouté `karim.atiyeh@ramp.com` à côté du premier e-mail de Karim et a vidé son poste. Si une ligne du fichier a un `ID`, une ligne avec un `ID` vide est ignorée. Importez les nouveaux enregistrements dans un fichier à part.
 
 ## Limites et ce qui n'est pas possible
 
@@ -54,6 +54,6 @@ Cette ligne a ajouté `karim.atiyeh@ramp.com` à côté du premier e-mail de Kar
 |---|---|
 | Opportunités et tâches | Correspondance par ID de l'enregistrement uniquement |
 | Notes | Jamais mises à jour. Chaque ligne ajoute une note, même avec une colonne `ID` |
-| Enregistrements supprimés | Jamais trouvés. Une ligne qui correspondrait à l'un d'eux ajoute un nouvel enregistrement |
+| Enregistrements supprimés | Jamais trouvés. Une ligne dont l'ID de l'enregistrement appartient à un enregistrement supprimé est ignorée. Une ligne dont l'e-mail, le téléphone ou le domaine appartient à l'un d'eux ajoute un nouvel enregistrement |
 | Annulation | Impossible. Importez d'abord quelques lignes et vérifiez-les |
 | E-mails et domaines d'autres enregistrements | Chaque e-mail et chaque domaine appartient à un seul enregistrement. Une ligne qui correspond à un enregistrement par ID mais porte l'e-mail ou le domaine d'un autre échoue, et apparaît sous **Télécharger les lignes en échec** |

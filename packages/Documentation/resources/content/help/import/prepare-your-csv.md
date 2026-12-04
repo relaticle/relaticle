@@ -23,7 +23,8 @@ Save the file as CSV UTF-8 with the column names in the first row and one record
 | Number, Currency | Digits with no currency symbol and no thousands separator | `24000.50` |
 | Date | `YYYY-MM-DD`. Day-first or month-first dates also work once you choose **European** or **American** on **Review** | `2027-02-15` |
 | Date and Time | `YYYY-MM-DD HH:MM:SS`, read in your own time zone | `2027-01-10 09:00:00` |
-| Email, Phone Number, Domains | One or more values, separated by commas | `karim@ramp.com, k@ramp.com` |
+| Email, Domains | One or more values, separated by commas | `karim@ramp.com, k@ramp.com` |
+| Phone Number | The number as it should read | `+1 212 555 0101` |
 | Select, Radio, Toggle Buttons | One option label, in any letter case | `Qualification` |
 | Multi Select, Checkbox List | Option labels, separated by commas | `Referral, Event` |
 | Tags Input | Tags separated by commas. A new tag joins the list | `enterprise, renewal` |

@@ -62,7 +62,7 @@ A date such as `03/04/2027` reads as 3 April under **European** and 4 March unde
 | Import Error | Fix |
 |---|---|
 | Name is required and was empty. | Fill in the name. A blank required cell is not flagged on **Review** |
-| A date that is not valid for the selected format | Write the date as `YYYY-MM-DD` and import the row again |
+| A date that is not valid for the selected format | Write the date as `YYYY-MM-DD`, set **Date format** to **ISO standard** for that column, and import the row again |
 | A value already held by another record | Emails and domains belong to one record each. Remove the value or match that record instead |
 
 ## Limits and what it can't do
@@ -70,7 +70,7 @@ A date such as `03/04/2027` reads as 3 April under **European** and 4 March unde
 | Limit | Detail |
 |---|---|
 | Undo | None. Import a few rows first and check them |
-| Flagged values left as they are | Not imported, with no error. A new record leaves the attribute empty, an update keeps the stored value, and a flagged Name or Title fails the row |
+| Flagged values left as they are | Not imported, with no error. A new record leaves the attribute empty, an update keeps the stored value, and a flagged Name or Title fails a new row |
 | Corrected dates | In a column set to **European** or **American**, a date corrected on **Review** fails at import. Correct those dates in the file instead |
 | File | Up to {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }}. See [Prepare your CSV file](/help/import/prepare-your-csv) |
 | History | **Import History** lists every run with its total, created, updated, skipped and failed counts |

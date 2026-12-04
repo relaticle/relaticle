@@ -4,7 +4,7 @@ description: Ce que signifie chaque téléversement refusé ou valeur signalée,
 order: 4
 updated: "2026-12-04"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 1eb0a2e4d4c7
+source: 1f6ec5c004c2
 ---
 
 Corrigez ou ignorez chaque valeur que l'import signale à l'étape **Vérifier** avant de cliquer sur **Démarrer l'import**, car une valeur encore signalée n'est pas importée. Les lignes qui échouent pendant l'import reviennent sous forme de CSV avec **Télécharger les lignes en échec** : vous les corrigez et n'importez que ces lignes.
@@ -63,7 +63,7 @@ Une date comme `03/04/2027` se lit 3 avril avec **Européen** et 4 mars avec **A
 | Erreur d'import | Correction |
 |---|---|
 | Name is required and was empty. | Renseignez le nom. Une cellule obligatoire vide n'est pas signalée à l'étape **Vérifier** |
-| Une date qui n'est pas valide pour le format choisi | Écrivez la date au format `AAAA-MM-JJ` et importez de nouveau la ligne |
+| Une date qui n'est pas valide pour le format choisi | Écrivez la date au format `AAAA-MM-JJ`, réglez **Format de date** sur **Norme ISO** pour cette colonne et importez de nouveau la ligne |
 | Une valeur qu'un autre enregistrement possède déjà | Chaque e-mail et chaque domaine appartient à un seul enregistrement. Retirez la valeur ou faites plutôt correspondre la ligne à cet enregistrement |
 
 ## Limites et ce qui n'est pas possible
@@ -71,7 +71,7 @@ Une date comme `03/04/2027` se lit 3 avril avec **Européen** et 4 mars avec **A
 | Limite | Détail |
 |---|---|
 | Annulation | Impossible. Importez d'abord quelques lignes et vérifiez-les |
-| Valeurs signalées laissées telles quelles | Non importées, sans erreur. Un nouvel enregistrement laisse l'attribut vide, une mise à jour garde la valeur enregistrée, et un Nom ou un Titre signalé fait échouer la ligne |
+| Valeurs signalées laissées telles quelles | Non importées, sans erreur. Un nouvel enregistrement laisse l'attribut vide, une mise à jour garde la valeur enregistrée, et un Nom ou un Titre signalé fait échouer une nouvelle ligne |
 | Dates corrigées | Dans une colonne réglée sur **Européen** ou **Américain**, une date corrigée à l'étape **Vérifier** échoue à l'import. Corrigez plutôt ces dates dans le fichier |
 | Fichier | Jusqu'à {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }}. Voir [Préparer votre fichier CSV](/fr/help/import/prepare-your-csv) |
 | Historique | L'**Historique des imports** liste chaque import avec ses lignes totales, créées, mises à jour, ignorées et en échec |

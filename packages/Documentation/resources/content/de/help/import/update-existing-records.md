@@ -4,7 +4,7 @@ description: Ein Import aktualisiert einen Eintrag statt eine Kopie anzulegen, w
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 5eaec67f8773
+source: 0301a74420b0
 ---
 
 Ein Import aktualisiert einen Eintrag, statt eine Kopie anzulegen, wenn eine Zeile zu ihm passt: Personen über Eintrags-ID, E-Mail oder Telefon, Unternehmen über Eintrags-ID oder Domain, Verkaufschancen und Aufgaben über die Eintrags-ID. Vor **Import starten** zeigt die Zusammenfassung, wie viele Einträge erstellt und wie viele aktualisiert werden.
@@ -20,7 +20,7 @@ Ein Import aktualisiert einen Eintrag, statt eine Kopie anzulegen, wenn eine Zei
 4. Lesen Sie die Zusammenfassung. „1 werden aktualisiert“ heißt, eine Zeile hat ihren Eintrag gefunden. Klicken Sie auf **Import starten** und bestätigen Sie mit **Import starten**.
 ::::
 
-Hat die Datei mehrere Abgleichspalten, entscheidet zuerst die Eintrags-ID, dann die E-Mail, dann die Domain, dann das Telefon. Eine Datei ohne Abgleichspalte für ihren Eintragstyp öffnet **Doppelte Einträge vermeiden**, wenn Sie unter **Zuordnen** auf **Weiter** klicken. Klicken Sie auf **Zurück**, um eine zuzuordnen, oder auf **Ohne Zuordnung fortfahren**, um jede Zeile neu anzulegen.
+Sind mehrere Abgleichspalten zugeordnet, nutzt der Import für jede Zeile nur die erste aus Eintrags-ID, E-Mail, Domain und Telefon. Eine Datei ohne Abgleichspalte für ihren Eintragstyp öffnet **Doppelte Einträge vermeiden**, wenn Sie unter **Zuordnen** auf **Weiter** klicken. Klicken Sie auf **Zurück**, um eine zuzuordnen, oder auf **Ohne Zuordnung fortfahren**, um jede Zeile neu anzulegen.
 
 ## Was eine Aktualisierung ändert
 
@@ -29,7 +29,7 @@ Hat die Datei mehrere Abgleichspalten, entscheidet zuerst die Eintrags-ID, dann 
 | Ein Wert in einer zugeordneten Spalte | Ersetzt den gespeicherten Wert |
 | Eine leere Zelle in einer zugeordneten Spalte | Leert das Attribut. Name, Titel und Verknüpfungen behalten ihren Wert |
 | Eine nicht zugeordnete Spalte oder ein unter **Prüfen** übersprungener Wert | Lässt den gespeicherten Wert, wie er ist |
-| Neue E-Mail-Adressen, Telefonnummern, Domains oder Optionen einer Mehrfachauswahl | Kommen zu den vorhandenen hinzu |
+| Neue E-Mail-Adressen, Domains oder Optionen einer Mehrfachauswahl | Kommen zu den vorhandenen hinzu |
 | Zwei Zeilen, die zum selben Eintrag passen | Die spätere Zeile aktualisiert, was die frühere geschrieben hat |
 | Eine Eintrags-ID, zu der es keinen Eintrag gibt | Die Zeile wird übersprungen. Der **Importverlauf** zählt sie unter **Übersprungen** |
 
@@ -37,7 +37,7 @@ Hat die Datei mehrere Abgleichspalten, entscheidet zuerst die Eintrags-ID, dann 
 
 Der Abgleich über die Eintrags-ID ist am zuverlässigsten, weil keine zwei Einträge dieselbe haben.
 
-1. Exportieren Sie die Liste wie unter [Ihre Daten exportieren](/de/help/records/export-your-data). Die Datei hat eine Spalte `ID`.
+1. Exportieren Sie die Liste wie unter [Einträge als CSV oder Excel exportieren](/de/help/records/export-your-data). Die Datei hat eine Spalte `ID`.
 2. Ändern Sie die Werte, löschen Sie die Zeilen, die Sie nicht ändern, und lassen Sie `ID` unverändert.
 3. Importieren Sie die Datei. `ID` wird **Eintrags-ID** von selbst zugeordnet.
 
@@ -46,7 +46,7 @@ ID,Name,Email,Job Title
 01m912vg8j39v9w3t9sx8ff1t3,Karim Atiyeh,karim.atiyeh@ramp.com,
 ```
 
-Diese Zeile hat `karim.atiyeh@ramp.com` neben Karims erste E-Mail-Adresse gesetzt und seine Position geleert. Eine Zeile mit leerer `ID` wird als neuer Eintrag angelegt.
+Diese Zeile hat `karim.atiyeh@ramp.com` neben Karims erste E-Mail-Adresse gesetzt und seine Position geleert. Hat eine Zeile der Datei eine `ID`, wird eine Zeile mit leerer `ID` übersprungen. Importieren Sie neue Einträge in einer eigenen Datei.
 
 ## Grenzen und was nicht geht
 
@@ -54,6 +54,6 @@ Diese Zeile hat `karim.atiyeh@ramp.com` neben Karims erste E-Mail-Adresse gesetz
 |---|---|
 | Verkaufschancen und Aufgaben | Abgleich nur über die Eintrags-ID |
 | Notizen | Werden nie aktualisiert. Jede Zeile legt eine Notiz an, auch mit einer Spalte `ID` |
-| Gelöschte Einträge | Werden nicht gefunden. Eine Zeile, die zu einem passen würde, legt einen neuen Eintrag an |
+| Gelöschte Einträge | Werden nicht gefunden. Eine Zeile, deren Eintrags-ID zu einem gelöschten Eintrag gehört, wird übersprungen. Eine Zeile, deren E-Mail, Telefon oder Domain zu einem gehört, legt einen neuen Eintrag an |
 | Rückgängig machen | Nicht möglich. Importieren Sie zuerst ein paar Zeilen und prüfen Sie sie |
 | E-Mail-Adressen und Domains anderer Einträge | Jede E-Mail-Adresse und jede Domain gehört zu einem Eintrag. Eine Zeile, die über die ID zu einem Eintrag passt, aber eine E-Mail-Adresse oder Domain eines anderen Eintrags trägt, schlägt fehl und steht unter **Fehlgeschlagene Zeilen herunterladen** |

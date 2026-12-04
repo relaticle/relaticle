@@ -4,7 +4,7 @@ description: Speichern Sie eine UTF-8-CSV mit Spaltennamen in der ersten Zeile u
 order: 1
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 7c2e2fbc0870
+source: 17842c21dd90
 ---
 
 Speichern Sie die Datei als CSV UTF-8, mit den Spaltennamen in der ersten Zeile und einem Eintrag pro Zeile, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Benennen Sie jede Spalte nach dem Attribut, das sie füllt, damit der Import sie selbst zuordnet.
@@ -24,7 +24,8 @@ Speichern Sie die Datei als CSV UTF-8, mit den Spaltennamen in der ersten Zeile 
 | Zahl, Währung | Ziffern ohne Währungszeichen und ohne Trennzeichen für Tausender | `24000.50` |
 | Datum | `JJJJ-MM-TT`. Daten mit Tag oder Monat zuerst gehen auch, wenn Sie unter **Prüfen** **Europäisch** oder **Amerikanisch** wählen | `2027-02-15` |
 | Datum und Uhrzeit | `JJJJ-MM-TT HH:MM:SS`, gelesen in Ihrer eigenen Zeitzone | `2027-01-10 09:00:00` |
-| E-Mail, Telefonnummer, Domains | Ein oder mehrere Werte, durch Kommas getrennt | `karim@ramp.com, k@ramp.com` |
+| E-Mail, Domains | Ein oder mehrere Werte, durch Kommas getrennt | `karim@ramp.com, k@ramp.com` |
+| Telefonnummer | Die Nummer so, wie sie lauten soll | `+1 212 555 0101` |
 | Auswahl, Optionsfeld, Umschaltflächen | Der Name einer Option, Groß- und Kleinschreibung egal | `Qualification` |
 | Mehrfachauswahl, Checkbox-Liste | Namen von Optionen, durch Kommas getrennt | `Referral, Event` |
 | Tag-Eingabe | Tags, durch Kommas getrennt. Ein neues Tag kommt in die Liste | `enterprise, renewal` |

@@ -4,7 +4,7 @@ description: Enregistrez un CSV UTF-8, noms de colonnes en première ligne et un
 order: 1
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 7c2e2fbc0870
+source: 17842c21dd90
 ---
 
 Enregistrez le fichier au format CSV UTF-8, avec les noms de colonnes en première ligne et un enregistrement par ligne, jusqu'à {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }}. Nommez chaque colonne comme l'attribut qu'elle remplit, pour que l'import l'associe tout seul.
@@ -24,7 +24,8 @@ Enregistrez le fichier au format CSV UTF-8, avec les noms de colonnes en premiè
 | Nombre, Devise | Des chiffres, sans symbole monétaire ni séparateur de milliers | `24000.50` |
 | Date | `AAAA-MM-JJ`. Les dates avec le jour ou le mois en premier fonctionnent aussi si vous choisissez **Européen** ou **Américain** à l'étape **Vérifier** | `2027-02-15` |
 | Date et heure | `AAAA-MM-JJ HH:MM:SS`, lue dans votre propre fuseau horaire | `2027-01-10 09:00:00` |
-| E-mail, Numéro de téléphone, Domaines | Une ou plusieurs valeurs, séparées par des virgules | `karim@ramp.com, k@ramp.com` |
+| E-mail, Domaines | Une ou plusieurs valeurs, séparées par des virgules | `karim@ramp.com, k@ramp.com` |
+| Numéro de téléphone | Le numéro tel qu'il doit s'afficher | `+1 212 555 0101` |
 | Liste déroulante, Boutons radio, Boutons à bascule | Le libellé d'une option, quelle que soit la casse | `Qualification` |
 | Sélection multiple, Liste de cases à cocher | Des libellés d'options, séparés par des virgules | `Referral, Event` |
 | Saisie de tags | Des tags séparés par des virgules. Un nouveau tag s'ajoute à la liste | `enterprise, renewal` |
