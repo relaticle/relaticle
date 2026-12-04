@@ -442,6 +442,20 @@ it('serves english with noindex when the english body changed after translation'
     $this->get('/de/help/open.md')->assertOk()->assertHeaderMissing('X-Robots-Tag');
 });
 
+it('rates the body the reader sees in its own locale', function (string $englishBody, string $locale): void {
+    $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
+    $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
+    writeTranslatedHelp($root);
+    File::put("{$root}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\n{$englishBody}\n");
+    app()->forgetInstance(DocsRepository::class);
+
+    $this->get('/de/help/open/outside')->assertOk()
+        ->assertSee("<input type=\"hidden\" name=\"locale\" value=\"{$locale}\">", false);
+})->with([
+    'fresh translation' => ['English text.', 'de'],
+    'stale translation' => ['Rewritten English text.', 'en'],
+]);
+
 it('serves an english category with noindex when the english category body changed after translation', function (): void {
     $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
     $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));

@@ -268,13 +268,22 @@ it('takes a no answer with a comment and thanks the reader without a reload', fu
         ->assertAttribute('[data-feedback-answer="no"]', 'aria-expanded', 'true')
         ->assertVisible('#doc-feedback-comment-input')
         ->assertScript('document.activeElement.id', 'doc-feedback-comment-input')
+        ->click('[data-feedback-answer="no"]')
+        ->assertAttribute('[data-feedback-answer="no"]', 'aria-expanded', 'false')
+        ->assertMissing('#doc-feedback-comment-input')
+        ->click('[data-feedback-answer="no"]')
+        ->assertVisible('#doc-feedback-comment-input')
+        ->assertScript('document.activeElement.id', 'doc-feedback-comment-input')
         ->type('#doc-feedback-comment-input', 'The role table is missing.')
         ->click('[data-feedback-send]')
         ->assertSeeIn('[data-feedback-status]', __('cloud::docs.feedback.thanks'))
+        ->assertScript('document.activeElement.matches("[data-feedback-status]")')
         ->assertMissing('[data-feedback-answer="no"]')
         ->assertMissing('#doc-feedback-comment-input')
         ->assertScript('window.feedbackPageMarker', true)
         ->assertNoJavaScriptErrors();
+
+    $page->navigate('/help/components/other')->assertSee('Other body.')->wait(0.5);
 
     $feedback = DocFeedback::query()->sole();
 
@@ -292,6 +301,7 @@ it('takes a yes answer in one click', function (): void {
     $page->wait(1.2)
         ->click('[data-feedback-answer="yes"]')
         ->assertSeeIn('[data-feedback-status]', __('cloud::docs.feedback.thanks'))
+        ->assertScript('document.activeElement.matches("[data-feedback-status]")')
         ->assertMissing('[data-feedback-answer="yes"]')
         ->assertNoJavaScriptErrors();
 
@@ -299,6 +309,25 @@ it('takes a yes answer in one click', function (): void {
 
     expect($feedback->helpful)->toBeTrue()
         ->and($feedback->comment)->toBeNull();
+});
+
+it('counts a no the reader never sent when they leave the page', function (): void {
+    config(['honeypot.enabled' => true]);
+
+    $page = $this->visit('/help/components/directives')->resize(1280, 900);
+
+    $page->wait(1.2)
+        ->click('[data-feedback-answer="no"]')
+        ->type('#doc-feedback-comment-input', 'The steps skip the role choice.')
+        ->navigate('/help/components/other')
+        ->assertSee('Other body.')
+        ->wait(0.5);
+
+    $feedback = DocFeedback::query()->sole();
+
+    expect($feedback->path)->toBe('help/components/directives')
+        ->and($feedback->helpful)->toBeFalse()
+        ->and($feedback->comment)->toBe('The steps skip the role choice.');
 });
 
 it('passes the accessibility check on an article with every directive', function (string $theme, int $width, int $height): void {

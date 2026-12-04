@@ -20,6 +20,7 @@ return [
         'send' => 'Senden',
         'thanks' => 'Vielen Dank für Ihr Feedback.',
         'failed' => 'Ihre Antwort wurde nicht gesendet. Bitte versuchen Sie es erneut.',
+        'reload' => 'Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es erneut.',
     ],
     'tabs' => [
         'help' => 'Hilfe',

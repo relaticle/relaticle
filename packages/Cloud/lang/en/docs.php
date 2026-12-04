@@ -20,6 +20,7 @@ return [
         'send' => 'Send',
         'thanks' => 'Thanks for your feedback.',
         'failed' => 'Your answer was not sent. Try again.',
+        'reload' => 'Your session expired. Reload the page and try again.',
     ],
     'tabs' => [
         'help' => 'Help',

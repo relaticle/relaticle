@@ -178,19 +178,28 @@
             </nav>
         @endif
 
-        {{-- FormData carries the honeypot fields, which ProtectAgainstSpam requires on every post. --}}
+        {{-- FormData carries the honeypot fields, which ProtectAgainstSpam requires on every post,
+             and _token, because a beacon cannot send the CSRF header. --}}
         <form action="{{ route('docs.feedback', absolute: false) }}"
               method="post"
               data-doc-feedback
               x-data="{
                   step: 'ask',
                   sending: false,
-                  failed: false,
+                  counted: false,
+                  failure: '',
+                  toggleComment() {
+                      this.step = this.step === 'comment' ? 'ask' : 'comment';
+                      if (this.step === 'comment') {
+                          this.$nextTick(() => this.$refs.comment.focus());
+                      }
+                  },
                   async send(helpful) {
                       const data = new FormData(this.$root);
                       data.set('helpful', helpful ? '1' : '0');
+                      this.counted = true;
                       this.sending = true;
-                      this.failed = false;
+                      this.failure = '';
                       try {
                           const response = await fetch(this.$root.action, {
                               method: 'POST',
@@ -202,20 +211,33 @@
                           });
                           if (response.ok) {
                               this.step = 'sent';
+                              this.$nextTick(() => this.$refs.status.focus());
                           } else {
-                              this.failed = true;
+                              this.failure = response.status === 419 ? @js(__('cloud::docs.feedback.reload')) : @js(__('cloud::docs.feedback.failed'));
                           }
                       } catch {
-                          this.failed = true;
+                          this.failure = @js(__('cloud::docs.feedback.failed'));
                       }
                       this.sending = false;
                   },
+                  leave() {
+                      if (this.step !== 'comment' || this.counted) {
+                          return;
+                      }
+                      const data = new FormData(this.$root);
+                      data.set('helpful', '0');
+                      this.counted = true;
+                      this.step = 'sent';
+                      navigator.sendBeacon(this.$root.action, data);
+                  },
               }"
               x-on:submit.prevent="send(false)"
+              x-on:pagehide.window="leave()"
               class="mt-12 border-t border-gray-200/80 pt-6 dark:border-white/[0.06]">
+            @csrf
             <x-honeypot />
             <input type="hidden" name="path" value="{{ $page->path }}">
-            <input type="hidden" name="locale" value="{{ app()->getLocale() }}">
+            <input type="hidden" name="locale" value="{{ $page->staleTranslation ? LocalizedUrl::DEFAULT_LOCALE : app()->getLocale() }}">
 
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 <div>
@@ -232,20 +254,20 @@
                             </button>
                             <button type="button"
                                     data-feedback-answer="no"
-                                    x-on:click="step = 'comment'; $nextTick(() => $refs.comment.focus())"
+                                    x-on:click="toggleComment()"
                                     x-bind:disabled="sending"
                                     x-bind:aria-expanded="step === 'comment'"
                                     aria-controls="doc-feedback-comment"
-                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-default disabled:opacity-60 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white aria-expanded:bg-gray-50 aria-expanded:text-gray-900 dark:aria-expanded:bg-white/5 dark:aria-expanded:text-white">
+                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-default disabled:opacity-60 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white aria-expanded:border-gray-400 aria-expanded:bg-gray-100 aria-expanded:text-gray-900 dark:aria-expanded:border-white/30 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-white">
                                 <x-lucide-thumbs-down class="h-3.5 w-3.5" aria-hidden="true" />
                                 {{ __('cloud::docs.feedback.no') }}
                             </button>
                         </div>
                     </div>
 
-                    <p role="status" data-feedback-status class="text-[13px]"
-                       x-bind:class="failed ? 'mt-2 text-red-600 dark:text-red-400' : 'font-medium text-gray-700 dark:text-gray-300'"
-                       x-text="failed ? @js(__('cloud::docs.feedback.failed')) : (step === 'sent' ? @js(__('cloud::docs.feedback.thanks')) : '')"></p>
+                    <p role="status" data-feedback-status x-ref="status" tabindex="-1" class="text-[13px] outline-none"
+                       x-bind:class="failure ? 'mt-2 text-red-600 dark:text-red-400' : 'font-medium text-gray-700 dark:text-gray-300'"
+                       x-text="failure || (step === 'sent' ? @js(__('cloud::docs.feedback.thanks')) : '')"></p>
                 </div>
 
                 @if($page->updated)

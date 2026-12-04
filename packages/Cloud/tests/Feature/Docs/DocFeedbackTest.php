@@ -7,6 +7,7 @@ use Relaticle\Cloud\Docs\Actions\RecordDocFeedback;
 use Relaticle\Cloud\Docs\Http\Controllers\DocFeedbackController;
 use Relaticle\Cloud\Docs\Http\Requests\DocFeedbackRequest;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
+use Spatie\Honeypot\EncryptedTime;
 
 mutates(RecordDocFeedback::class, DocFeedbackController::class, DocFeedbackRequest::class, DocFeedback::class);
 
@@ -66,8 +67,56 @@ it('throttles a burst from one visitor', function (): void {
 
     $this->postJson(route('docs.feedback'), $payload)->assertTooManyRequests();
 
-    expect(DocFeedback::query()->count())->toBe(10);
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+        ->postJson(route('docs.feedback'), $payload)
+        ->assertNoContent();
+
+    expect(DocFeedback::query()->count())->toBe(11);
 });
+
+it('counts a comment of 500 characters whose line breaks arrive as crlf', function (): void {
+    $lines = [str_repeat('a', 166), str_repeat('b', 166), str_repeat('c', 166)];
+
+    $this->postJson(route('docs.feedback'), [
+        'path' => 'help/getting-started/create-your-first-company',
+        'locale' => 'en',
+        'helpful' => false,
+        'comment' => implode("\r\n", $lines),
+    ])->assertNoContent();
+
+    expect(DocFeedback::query()->sole()->comment)->toBe(implode("\n", $lines));
+});
+
+it('records a vote that carries the honeypot fields', function (): void {
+    config(['honeypot.enabled' => true]);
+
+    $this->post(route('docs.feedback'), [
+        'path' => 'help/getting-started/create-your-first-company',
+        'locale' => 'en',
+        'helpful' => '1',
+        'my_name' => '',
+        'valid_from' => (string) EncryptedTime::create(now()->subMinute()),
+    ])->assertNoContent();
+
+    expect(DocFeedback::query()->count())->toBe(1);
+});
+
+it('silently drops a vote that fails the honeypot', function (array $honeypot): void {
+    config(['honeypot.enabled' => true]);
+
+    $response = $this->post(route('docs.feedback'), [
+        'path' => 'help/getting-started/create-your-first-company',
+        'locale' => 'en',
+        'helpful' => '1',
+        ...$honeypot,
+    ])->assertOk();
+
+    expect($response->getContent())->toBe('')
+        ->and(DocFeedback::query()->count())->toBe(0);
+})->with([
+    'filled field' => [fn (): array => ['my_name' => 'I fill every field I see', 'valid_from' => (string) EncryptedTime::create(now()->subMinute())]],
+    'missing fields' => [fn (): array => []],
+]);
 
 it('prunes feedback older than 90 days', function (): void {
     $payload = ['path' => 'help/getting-started/create-your-first-company', 'locale' => 'en', 'helpful' => false];

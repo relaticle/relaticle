@@ -20,6 +20,7 @@ return [
         'send' => 'Envoyer',
         'thanks' => 'Merci pour votre retour.',
         'failed' => 'Votre réponse n\'a pas été envoyée. Veuillez réessayer.',
+        'reload' => 'Votre session a expiré. Rechargez la page et réessayez.',
     ],
     'tabs' => [
         'help' => 'Aide',

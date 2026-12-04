@@ -20,6 +20,7 @@ return [
         'send' => 'Enviar',
         'thanks' => 'Gracias por su opinión.',
         'failed' => 'No se pudo enviar su respuesta. Inténtelo de nuevo.',
+        'reload' => 'Su sesión ha caducado. Recargue la página e inténtelo de nuevo.',
     ],
     'tabs' => [
         'help' => 'Ayuda',

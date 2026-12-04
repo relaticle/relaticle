@@ -21,4 +21,14 @@ final class DocFeedbackRequest extends FormRequest
             'comment' => ['nullable', 'string', 'max:500'],
         ];
     }
+
+    // A browser counts a textarea line break as one character but submits it as CRLF.
+    protected function prepareForValidation(): void
+    {
+        $comment = $this->input('comment');
+
+        if (is_string($comment)) {
+            $this->merge(['comment' => str_replace("\r\n", "\n", $comment)]);
+        }
+    }
 }
