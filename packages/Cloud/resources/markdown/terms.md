@@ -50,6 +50,8 @@ Access to the REST API and MCP server is governed by API tokens scoped to specif
 
 Self-hosted software has no license fee under AGPL-3.0. The hosted Cloud service may offer trial, free, and paid plans. Current pricing and included features appear on the pricing page or during checkout. Charges apply only after you accept the displayed paid terms. Price changes apply prospectively after notice.
 
+You can cancel a paid Cloud plan at any time. The plan stays active until the end of the billing period you paid for. Cancelling does not refund the unused part of that period.
+
 ## 7. Availability
 
 We aim for high availability of the Cloud service but do not guarantee uninterrupted access. Scheduled maintenance will be announced in advance when possible.
