@@ -43,8 +43,8 @@ it('links every hub question and start step to a real page in every locale', fun
         'help/ai-assistant/approve-what-the-assistant-changes',
         'docs/self-hosting/overview',
         'docs/self-hosting/overview',
-        'docs/rest-api/overview',
-        'docs/rest-api/overview',
+        'docs/rest-api/authentication',
+        'docs/rest-api/rate-limits',
     ])
         ->and(array_map(fn (DocPage $page): string => $page->path, $startHere))->toBe([
             'help/getting-started/create-your-first-company',

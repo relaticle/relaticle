@@ -204,7 +204,10 @@ it('states the API limits the API enforces', function (): void {
     expect($user->personalWorkspace()->plan)->toBe(Plan::Free)
         ->and($table)->toContain('| '.__('Reads per token')." | {$readLimit} |")
         ->and($table)->toContain('| '.__('Writes per token')." | {$writeLimit} |")
-        ->and($table)->toContain('| '.__('Requests per workspace').' | '.Number::format($workspaceLimit).' |');
+        ->and($table)->toContain('| '.__('Requests per workspace').' | '.Number::format($workspaceLimit).' |')
+        ->and($facts->expand('{{ fact:api.workspace_limit }}'))->toBe(Number::format($workspaceLimit))
+        ->and($facts->expand('{{ fact:api.read_limit }}'))->toBe(Number::format((int) $readLimit))
+        ->and($facts->expand('{{ fact:api.write_limit }}'))->toBe(Number::format((int) $writeLimit));
 });
 
 it('renders the role matrix RoleOptions grants', function (): void {

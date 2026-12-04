@@ -26,8 +26,8 @@ final readonly class DocsHub
         DocUrl::DOCS => [
             'docker' => 'docs/self-hosting/overview',
             'upgrade' => 'docs/self-hosting/overview',
-            'authentication' => 'docs/rest-api/overview',
-            'rate_limits' => 'docs/rest-api/overview',
+            'authentication' => 'docs/rest-api/authentication',
+            'rate_limits' => 'docs/rest-api/rate-limits',
         ],
     ];
 

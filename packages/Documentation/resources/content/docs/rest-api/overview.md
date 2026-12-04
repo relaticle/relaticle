@@ -1,48 +1,33 @@
 ---
-title: REST API
-description: Connect to the Relaticle REST API with a personal access token, scoped permissions, rate limits, upserts and the full endpoint reference.
-order: 3
-updated: "2026-10-06"
+title: Read and write CRM records with the REST API
+description: The Relaticle REST API reads and writes the companies, people, opportunities, tasks and notes of one workspace. Each request sends a personal access token.
+order: 1
+updated: "2026-12-04"
+related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
 ---
 
-Relaticle has a REST API for companies, people, opportunities, tasks, notes and custom attributes. Use it to sync records with another system or to build your own integration. The [API reference](/developers/api) lists every endpoint, parameter and response, and the OpenAPI spec is at [/openapi.json](/openapi.json).
+The Relaticle REST API at `https://api.relaticle.com/v1` reads, creates, updates and deletes the companies, people, opportunities, tasks and notes of one workspace. Authenticate your requests with a personal access token.
+
+The [API reference](/developers/api) lists every endpoint, parameter and response, and the OpenAPI spec is at [/openapi.json](/openapi.json). Use the API to sync records with another system or to build your own integration. An AI agent connects through the [MCP server](/developers/mcp) instead.
+
+## Make your first request
+
+::::steps
+1. Create a personal access token with the **Read** permission, as [Authenticate REST API requests](/developers/rest-api/authentication) describes.
+2. List the companies in the token's workspace:
+
+   ```bash
+   curl https://api.relaticle.com/v1/companies \
+     -H "Authorization: Bearer YOUR_TOKEN" \
+     -H "Accept: application/json"
+   ```
+
+3. Read the reply. It is JSON in the [JSON:API](https://jsonapi.org/) shape. `data` holds the first 15 companies, newest first, each with its custom attribute values under `custom_fields`. `meta` and `links` lead to the next page, as [Page through a list](/developers/rest-api/pagination) explains.
+::::
 
 ## Base URL
 
-Relaticle Cloud serves the API at:
-
-```
-https://api.relaticle.com/v1
-```
-
-A self-hosted install serves it at `{APP_URL}/api/v1`, or on its own domain when `API_DOMAIN` is set.
-
-## Authentication
-
-Every request sends a personal access token as a Bearer token:
-
-```bash
-curl https://api.relaticle.com/v1/companies \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -H "Accept: application/json"
-```
-
-Create a token from **Settings > Access Tokens** in the app. Choose the workspace it can reach, when it expires, and its permissions. The same token also works for the [MCP server](/developers/mcp).
-
-## Token permissions
-
-An access token carries one or more permissions. Four of them cover the REST API, and each request needs the permission that matches its HTTP method.
-
-| Permission | Allows |
-|---|---|
-| `read` | `GET` requests |
-| `create` | `POST` requests |
-| `update` | `PUT` and `PATCH` requests |
-| `delete` | `DELETE` requests |
-
-A filter query, `POST /v1/{resource}/query`, is a read. It needs the `read` permission, not `create`.
-
-An access token can also carry three email permissions: **Read email**, **Draft email** and **Send email**. The REST API has no email endpoint, so these permissions apply to the [MCP server](/developers/mcp) only.
+Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted install serves it at `{APP_URL}/api/v1`, or on its own domain when `API_DOMAIN` is set.
 
 ## Resources
 
@@ -55,13 +40,20 @@ An access token can also carry three email permissions: **Read email**, **Draft 
 | Notes | `/v1/notes` |
 | Custom attributes (custom fields) | `/v1/custom-fields` (read only) |
 
-Each record resource supports list, create, read, update and delete. Responses follow [JSON:API](https://jsonapi.org/), and each record carries its custom attribute values under `custom_fields`. List endpoints take filtering, sorting and pagination parameters, which the [API reference](/developers/api) documents per endpoint.
+Each record resource supports list (`GET /v1/companies`), create (`POST`), read (`GET /v1/companies/{id}`), update (`PUT` or `PATCH`) and delete (`DELETE`). A create returns `201` with the new record, and a delete returns `204` with no body. Write a custom attribute by its code inside `custom_fields`, as `GET /v1/custom-fields` lists them:
+
+```bash
+curl https://api.relaticle.com/v1/companies \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+```
 
 ## Filter a list
 
-The list endpoints for companies, people, opportunities, tasks and notes take a `filter` object. It can combine native fields, custom attributes and linked records with `$and`, `$or` and `$not`. The [MCP guide](/developers/mcp) describes the full grammar, and the MCP server and Rela, the built-in AI assistant, read the same filter.
+The list endpoints for companies, people, opportunities, tasks and notes take a `filter` object. It can combine native fields, custom attributes and linked records with `$and`, `$or` and `$not`. The [MCP reference](/developers/mcp/reference#filter-records) describes the full grammar, and the MCP server and Rela, the built-in AI assistant, read the same filter.
 
-`GET /v1/companies?filter[name][$contains]=Acme` sends a filter in the query string, as nested brackets. The query string carries every value as text, and Relaticle converts it to the type of the field.
+`GET /v1/companies?filter[name][$contains]=North` sends a filter in the query string, as nested brackets. The query string carries every value as text, and Relaticle converts it to the type of the field.
 
 A long filter can outgrow the URL length limit, so send it in a request body instead. Each of the five record resources has a `query` endpoint:
 
@@ -73,7 +65,7 @@ POST /v1/tasks/query
 POST /v1/notes/query
 ```
 
-The body is a JSON object. It takes `filter`, `sort`, `include`, `per_page`, `page` and `cursor`. Every key is optional, and an empty object returns the first page of records, 15 by default. `include` is a comma-separated string or a list of names. A body larger than 256 KB returns `413`.
+The body is a JSON object. It takes `filter`, `sort`, `include`, `fields`, `per_page`, `page` and `cursor`. Every key is optional, and an empty object returns the first page of records. `include` is a comma-separated string or a list of names. A query is a read: it needs only the **Read** permission and counts against the read limit.
 
 ```bash
 curl https://api.relaticle.com/v1/opportunities/query \
@@ -91,17 +83,13 @@ curl https://api.relaticle.com/v1/opportunities/query \
   }'
 ```
 
-The response has the same shape as the matching `GET` list. To fetch the next page, send the same body with the next `page`. The `links` URLs in a response cannot be fetched with `GET`, so page a query by sending the body again.
+The response has the same shape as the matching `GET` list, and `include` adds the linked records under `included`. [Page through a list](/developers/rest-api/pagination) explains how to fetch the next page of a query.
 
-For a long result, page with a cursor instead of `page`. Send `"cursor": true` for the first page, then send the same body with `cursor` set to `meta.next_cursor` from the previous response. A request that sends both `page` and `cursor` returns `422`, on a `GET` list too. The last page has a `next_cursor` of `null`. Cursor paging sorts by `name` (`title` on tasks and notes), `created_at` or `updated_at`. A custom attribute sort needs `page`, and asking for one with a cursor returns `400`. A cursor that is neither `true` nor a value from a previous page returns `422`. `GET` lists take the same values as `?cursor=true`.
+A date operand is `YYYY-MM-DD` or an ISO 8601 date-time such as `2026-10-01T09:30:00Z`. A date-time with an offset, such as `2026-10-01T13:00:00+05:00`, is read as the same instant in UTC. A date without a time covers that whole UTC day.
 
-A date operand is `YYYY-MM-DD` or an ISO 8601 date-time such as `2026-10-01T09:30:00Z`. Any other format returns `422`. A date-time with an offset, such as `2026-10-01T13:00:00+05:00`, is read as the same instant in UTC. A date without a time covers that whole UTC day.
+An empty body counts as no filter. So do `{}` and an empty list `[]`, which is what PHP sends for an empty array. Spaces around an operand are ignored. Use `$is_empty` to find records without a value.
 
-A body that is not a JSON object returns `422`. That includes truncated JSON, a bare string or number, and a body sent without the `application/json` content type. An empty body counts as no filter. So do `{}` and an empty list `[]`, which is what PHP sends for an empty array. A key the endpoint does not take returns `422` and lists the accepted keys.
-
-Spaces around an operand are ignored. A blank operand returns `422`. Use `$is_empty` to find records without a value.
-
-`sort` takes a native field or a custom attribute that holds one value. Records without a value for a custom attribute sort last in both directions. A field that holds a list, such as email, phone, link or tags, returns `400` as a sort.
+`sort` takes a native field or a custom attribute that holds one value. Prefix it with `-` for descending order. Records without a value for a custom attribute sort last in both directions. [Handle REST API errors](/developers/rest-api/errors) lists what a malformed filter, sort or body returns.
 
 ## Value formats
 
@@ -116,44 +104,29 @@ Relaticle stores some custom attribute values in one form, whatever spelling a r
 
 A phone needs a country code. A phone without one returns `422`.
 
-## Upsert: find or create a record
+## Upsert a person or company
 
 `POST /v1/people/upsert` and `POST /v1/companies/upsert` update the record that already holds a value, or create one when none does. Name a custom attribute marked unique and the value to look for:
 
 ```json
 {
-  "match": {"field": "emails", "value": "grace@navy.mil"},
-  "name": "Grace Hopper"
+  "match": {"field": "emails", "value": "grace.okafor@northwind.io"},
+  "name": "Grace Okafor"
 }
 ```
 
-The value matches case-insensitively, including inside multi-value fields. A domain matches with or without a scheme or `www.`. The API returns `201` when it creates a record and `200` when it updates one. When more than one record holds the value, it writes nothing and returns `409` with the matching IDs. An upsert needs both the `create` and `update` permissions.
+The value matches case-insensitively, including inside multi-value fields. A domain matches with or without a scheme or `www.`. The API returns `201` when it creates a record and `200` when it updates one. When more than one record holds the value, it writes nothing and returns `409` with up to 25 of the matching IDs. An upsert needs both the **Create** and **Update** permissions.
 
-## API rate limits
+## Limits and what it can't do
 
-The API limits how many requests a workspace and each token can make in a minute:
-
-{{ fact:api.limits }}
-
-The API counts a filter query as a read. Every authenticated API response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. Over a limit, the API returns `429` with a `Retry-After` header giving the seconds to wait.
-
-## Errors
-
-Errors return JSON with a `message`. Validation failures return `422` and add an `errors` object keyed by field name.
-
-A filter error is a `422` keyed by the path of the part to fix. An unknown filter name is one of them. This example comes from a company list, and the message lists the names you can use:
-
-```json
-{
-  "message": "Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not.",
-  "errors": {
-    "filter.stage": ["Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not."]
-  }
-}
-```
-
-The flat filter parameters of the earlier API, such as `company_id`, `created_after` and `assignee_ids`, return a `422` that names the replacement. An unknown `sort` or `include` is still a `400`.
-
-## Plans and credits
-
-On Relaticle Cloud the REST API is part of Cloud Pro and the trial. API requests never spend AI credits: only messages to Rela, the built-in assistant, do. Self-hosted installs include the API at no cost.
+| Limit | Detail |
+|---|---|
+| Workspaces | One per token |
+| Requests | {{ fact:api.workspace_limit }} a minute per workspace, and {{ fact:api.read_limit }} reads and {{ fact:api.write_limit }} writes per token, higher on larger plans. See [Stay within the REST API rate limits](/developers/rest-api/rate-limits) |
+| Page size | 1 to 100 records, 15 by default |
+| Query body | 256 KB |
+| Custom attributes | Read only. Create and change them in the app |
+| Email and meetings | No endpoints. Email reaches agents through the [MCP server](/developers/mcp) |
+| Relaticle Cloud | Works for a workspace with a subscription or a running trial. A paused workspace answers `402` |
+| AI credits | Never spent. Only messages to Rela spend credits |
+| Self-hosted installs | The API is included at no cost |

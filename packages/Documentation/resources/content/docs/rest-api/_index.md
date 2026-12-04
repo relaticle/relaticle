@@ -1,5 +1,5 @@
 ---
 title: REST API guides
-description: Read and write companies, people, opportunities, tasks and notes over the Relaticle REST API with a personal access token.
+description: Read and write the companies, people, opportunities, tasks and notes of one workspace over the REST API, and handle its tokens, limits, errors and pages.
 order: 2
 ---

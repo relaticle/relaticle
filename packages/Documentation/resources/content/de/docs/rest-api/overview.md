@@ -1,49 +1,34 @@
 ---
-title: REST-API
-description: Verbinden Sie sich mit der Relaticle-REST-API über ein persönliches Zugriffstoken, mit Berechtigungen, Ratenlimits, Upserts und Endpunkt-Referenz.
-order: 3
-updated: "2026-10-06"
-source: 822a44b64115
+title: CRM-Einträge per REST-API lesen und schreiben
+description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs, mit einem Zugriffstoken.
+order: 1
+updated: "2026-12-04"
+related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
+source: df0fe5d78466
 ---
 
-Relaticle hat eine REST-API für Unternehmen, Personen, Verkaufschancen, Aufgaben, Notizen und benutzerdefinierte Attribute. Nutzen Sie sie, um Einträge mit einem anderen System abzugleichen oder eine eigene Integration zu bauen. Die [API-Referenz](/developers/api) listet jeden Endpunkt, jeden Parameter und jede Antwort. Die OpenAPI-Spezifikation finden Sie unter [/openapi.json](/openapi.json).
+Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
+
+Die [API-Referenz](/developers/api) listet jeden Endpunkt, jeden Parameter und jede Antwort. Die OpenAPI-Spezifikation finden Sie unter [/openapi.json](/openapi.json). Nutzen Sie die API, um Einträge mit einem anderen System abzugleichen oder eine eigene Integration zu bauen. Ein KI-Agent verbindet sich stattdessen über den [MCP-Server](/de/developers/mcp).
+
+## Ihre erste Anfrage
+
+::::steps
+1. Erstellen Sie ein persönliches Zugriffstoken mit der Berechtigung **Lesen**, wie [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) beschreibt.
+2. Listen Sie die Unternehmen im Arbeitsbereich des Tokens auf:
+
+   ```bash
+   curl https://api.relaticle.com/v1/companies \
+     -H "Authorization: Bearer YOUR_TOKEN" \
+     -H "Accept: application/json"
+   ```
+
+3. Lesen Sie die Antwort. Sie ist JSON in der Form von [JSON:API](https://jsonapi.org/). `data` enthält die ersten 15 Unternehmen, die neuesten zuerst, jedes mit den Werten seiner benutzerdefinierten Attribute unter `custom_fields`. `meta` und `links` führen zur nächsten Seite, wie [Durch eine Liste blättern](/de/developers/rest-api/pagination) erklärt.
+::::
 
 ## Basis-URL
 
-Relaticle Cloud stellt die API hier bereit:
-
-```
-https://api.relaticle.com/v1
-```
-
-Eine selbst gehostete Installation stellt sie unter `{APP_URL}/api/v1` bereit, oder auf einer eigenen Domain, wenn `API_DOMAIN` gesetzt ist.
-
-## Authentifizierung
-
-Jede Anfrage sendet ein persönliches Zugriffstoken als Bearer-Token:
-
-```bash
-curl https://api.relaticle.com/v1/companies \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -H "Accept: application/json"
-```
-
-Erstellen Sie ein Token unter **Einstellungen > Zugriffstoken** in der App. Legen Sie fest, auf welchen Arbeitsbereich es zugreifen darf, wann es abläuft und welche Berechtigungen es hat. Dasselbe Token funktioniert auch für den [MCP-Server](/de/developers/mcp).
-
-## Berechtigungen des Tokens
-
-Ein Zugriffstoken hat eine oder mehrere Berechtigungen. Vier davon betreffen die REST-API, und jede Anfrage braucht die Berechtigung, die zu ihrer HTTP-Methode passt.
-
-| Berechtigung | Erlaubt |
-|---|---|
-| `read` | `GET`-Anfragen |
-| `create` | `POST`-Anfragen |
-| `update` | `PUT`- und `PATCH`-Anfragen |
-| `delete` | `DELETE`-Anfragen |
-
-Eine Filterabfrage, `POST /v1/{resource}/query`, ist ein Lesezugriff. Sie braucht die Berechtigung `read`, nicht `create`.
-
-Ein Zugriffstoken kann außerdem drei E-Mail-Berechtigungen haben: **E-Mails lesen**, **E-Mails entwerfen** und **E-Mails senden**. Die REST-API hat keinen E-Mail-Endpunkt. Diese Berechtigungen gelten deshalb nur für den [MCP-Server](/de/developers/mcp).
+Relaticle Cloud stellt die API unter `https://api.relaticle.com/v1` bereit. Eine selbst gehostete Installation stellt sie unter `{APP_URL}/api/v1` bereit, oder auf einer eigenen Domain, wenn `API_DOMAIN` gesetzt ist.
 
 ## Ressourcen
 
@@ -56,13 +41,20 @@ Ein Zugriffstoken kann außerdem drei E-Mail-Berechtigungen haben: **E-Mails les
 | Notizen | `/v1/notes` |
 | Benutzerdefinierte Attribute (Custom Fields) | `/v1/custom-fields` (nur lesen) |
 
-Jede Eintragsressource unterstützt Auflisten, Erstellen, Lesen, Aktualisieren und Löschen. Die Antworten folgen [JSON:API](https://jsonapi.org/). Jeder Eintrag enthält die Werte seiner benutzerdefinierten Attribute unter `custom_fields`. Listenendpunkte nehmen Parameter für Filtern, Sortieren und Paginierung an. Die [API-Referenz](/developers/api) dokumentiert sie pro Endpunkt.
+Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_fields`, so wie `GET /v1/custom-fields` die Codes auflistet:
+
+```bash
+curl https://api.relaticle.com/v1/companies \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+```
 
 ## Eine Liste filtern
 
-Die Listenendpunkte für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen nehmen ein `filter`-Objekt an. Es kann native Felder, benutzerdefinierte Attribute und verknüpfte Einträge mit `$and`, `$or` und `$not` kombinieren. Die vollständige Grammatik beschreibt der [MCP-Leitfaden](/de/developers/mcp). Der MCP-Server und Rela, der integrierte KI-Assistent, lesen denselben Filter.
+Die Listenendpunkte für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen nehmen ein `filter`-Objekt an. Es kann native Felder, benutzerdefinierte Attribute und verknüpfte Einträge mit `$and`, `$or` und `$not` kombinieren. Die vollständige Grammatik beschreibt die [MCP-Referenz](/de/developers/mcp/reference#einträge-filtern). Der MCP-Server und Rela, der integrierte KI-Assistent, lesen denselben Filter.
 
-`GET /v1/companies?filter[name][$contains]=Acme` sendet einen Filter im Query-String, als verschachtelte eckige Klammern. Der Query-String übermittelt jeden Wert als Text, und Relaticle wandelt ihn in den Typ des Feldes um.
+`GET /v1/companies?filter[name][$contains]=North` sendet einen Filter im Query-String, als verschachtelte eckige Klammern. Der Query-String übermittelt jeden Wert als Text, und Relaticle wandelt ihn in den Typ des Feldes um.
 
 Ein langer Filter kann das Längenlimit der URL überschreiten. Senden Sie ihn dann im Request-Body. Jede der fünf Eintragsressourcen hat einen `query`-Endpunkt:
 
@@ -74,7 +66,7 @@ POST /v1/tasks/query
 POST /v1/notes/query
 ```
 
-Der Body ist ein JSON-Objekt. Es akzeptiert `filter`, `sort`, `include`, `per_page`, `page` und `cursor`. Jeder Schlüssel ist optional, und ein leeres Objekt liefert die erste Seite der Einträge, standardmäßig 15. `include` ist ein kommagetrennter String oder eine Liste von Namen. Ein Body über 256 KB liefert `413`.
+Der Body ist ein JSON-Objekt. Er akzeptiert `filter`, `sort`, `include`, `fields`, `per_page`, `page` und `cursor`. Jeder Schlüssel ist optional, und ein leeres Objekt liefert die erste Seite der Einträge. `include` ist ein kommagetrennter String oder eine Liste von Namen. Eine Abfrage ist ein Lesezugriff: Sie braucht nur die Berechtigung **Lesen** und zählt gegen das Leselimit.
 
 ```bash
 curl https://api.relaticle.com/v1/opportunities/query \
@@ -92,17 +84,13 @@ curl https://api.relaticle.com/v1/opportunities/query \
   }'
 ```
 
-Die Antwort hat dieselbe Form wie die passende `GET`-Liste. Für die nächste Seite senden Sie denselben Body mit der nächsten `page`. Die `links`-URLs einer Antwort lassen sich nicht mit `GET` abrufen. Blättern Sie daher in einer Abfrage, indem Sie den Body erneut senden.
+Die Antwort hat dieselbe Form wie die passende `GET`-Liste, und `include` fügt die verknüpften Einträge unter `included` hinzu. [Durch eine Liste blättern](/de/developers/rest-api/pagination) erklärt, wie Sie die nächste Seite einer Abfrage abrufen.
 
-Bei einem langen Ergebnis blättern Sie mit einem Cursor statt mit `page`. Senden Sie für die erste Seite `"cursor": true`. Senden Sie danach denselben Body mit `cursor` auf `meta.next_cursor` aus der vorherigen Antwort. Eine Anfrage, die `page` und `cursor` zusammen sendet, liefert `422`, auch bei einer `GET`-Liste. Die letzte Seite hat den `next_cursor` `null`. Das Blättern per Cursor sortiert nach `name` (bei Aufgaben und Notizen `title`), `created_at` oder `updated_at`. Eine Sortierung nach einem benutzerdefinierten Attribut braucht `page`. Wer sie mit einem Cursor anfordert, erhält `400`. Ein Cursor, der weder `true` noch ein Wert von einer vorherigen Seite ist, liefert `422`. `GET`-Listen nehmen dieselben Werte als `?cursor=true` an.
+Ein Datumsoperand ist `YYYY-MM-DD` oder ein ISO-8601-Datum mit Uhrzeit wie `2026-10-01T09:30:00Z`. Ein Datum mit Uhrzeit und Offset, etwa `2026-10-01T13:00:00+05:00`, wird als derselbe Zeitpunkt in UTC gelesen. Ein Datum ohne Uhrzeit umfasst den ganzen UTC-Tag.
 
-Ein Datumsoperand ist `YYYY-MM-DD` oder ein ISO-8601-Datum mit Uhrzeit wie `2026-10-01T09:30:00Z`. Jedes andere Format liefert `422`. Ein Datum mit Uhrzeit und Offset, etwa `2026-10-01T13:00:00+05:00`, wird als derselbe Zeitpunkt in UTC gelesen. Ein Datum ohne Uhrzeit umfasst den ganzen UTC-Tag.
+Ein leerer Body zählt als kein Filter. Das gilt auch für `{}` und für die leere Liste `[]`, die PHP für ein leeres Array sendet. Leerzeichen um einen Operanden werden ignoriert. Mit `$is_empty` finden Sie Einträge ohne Wert.
 
-Ein Body, der kein JSON-Objekt ist, liefert `422`. Das gilt für abgeschnittenes JSON, einen einzelnen String oder eine einzelne Zahl und für einen Body, der ohne den Content-Type `application/json` gesendet wird. Ein leerer Body zählt als kein Filter. Das gilt auch für `{}` und für die leere Liste `[]`, die PHP für ein leeres Array sendet. Ein Schlüssel, den der Endpunkt nicht kennt, liefert `422` und nennt die akzeptierten Schlüssel.
-
-Leerzeichen um einen Operanden werden ignoriert. Ein leerer Operand liefert `422`. Mit `$is_empty` finden Sie Einträge ohne Wert.
-
-`sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut an, das genau einen Wert enthält. Einträge ohne Wert für ein benutzerdefiniertes Attribut stehen in beiden Richtungen am Ende. Ein Feld mit einer Liste von Werten, etwa E-Mail, Telefon, Link oder Tags, liefert als Sortierung `400`.
+`sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut an, das genau einen Wert enthält. Ein vorangestelltes `-` sortiert absteigend. Einträge ohne Wert für ein benutzerdefiniertes Attribut stehen in beiden Richtungen am Ende. [REST-API-Fehler behandeln](/de/developers/rest-api/errors) listet, was ein fehlerhafter Filter, eine fehlerhafte Sortierung oder ein fehlerhafter Body liefert.
 
 ## Wertformate
 
@@ -115,46 +103,31 @@ Relaticle speichert einige Werte benutzerdefinierter Attribute in einer einzigen
 | Andere Links | Die URL, mit dem Host in Kleinbuchstaben |
 | Datum und Uhrzeit | Der Zeitpunkt in UTC. `2026-10-01T13:00:00+05:00` wird als 08:00 UTC gespeichert |
 
-Ein Telefon braucht eine Landesvorwahl. Ein Telefon ohne Landesvorwahl liefert `422`.
+Eine Telefonnummer braucht eine Landesvorwahl. Eine Telefonnummer ohne Landesvorwahl liefert `422`.
 
-## Upsert: einen Eintrag finden oder erstellen
+## Eine Person oder ein Unternehmen per Upsert schreiben
 
 `POST /v1/people/upsert` und `POST /v1/companies/upsert` aktualisieren den Eintrag, der einen Wert bereits enthält, oder erstellen einen, wenn es keinen gibt. Nennen Sie ein benutzerdefiniertes Attribut, das als eindeutig markiert ist, und den gesuchten Wert:
 
 ```json
 {
-  "match": {"field": "emails", "value": "grace@navy.mil"},
-  "name": "Grace Hopper"
+  "match": {"field": "emails", "value": "grace.okafor@northwind.io"},
+  "name": "Grace Okafor"
 }
 ```
 
-Der Wert wird ohne Beachtung der Groß- und Kleinschreibung abgeglichen, auch innerhalb von Feldern mit mehreren Werten. Eine Domain stimmt mit oder ohne Schema oder `www.` überein. Die API liefert `201`, wenn sie einen Eintrag erstellt, und `200`, wenn sie einen aktualisiert. Enthalten mehrere Einträge den Wert, schreibt sie nichts und liefert `409` mit den passenden IDs. Ein Upsert braucht die Berechtigungen `create` und `update`.
+Der Wert passt ohne Rücksicht auf Groß- und Kleinschreibung, auch innerhalb von Feldern mit mehreren Werten. Eine Domain passt mit oder ohne Schema und `www.`. Die API liefert `201`, wenn sie einen Eintrag erstellt, und `200`, wenn sie einen aktualisiert. Enthalten mehrere Einträge den Wert, schreibt sie nichts und liefert `409` mit bis zu 25 der passenden IDs. Ein Upsert braucht die Berechtigungen **Erstellen** und **Aktualisieren**.
 
-## Ratenlimits der API
+## Grenzen und was nicht geht
 
-Die API begrenzt, wie viele Anfragen ein Arbeitsbereich und jedes Token pro Minute stellen können:
-
-{{ fact:api.limits }}
-
-Die API zählt eine Filterabfrage als Lesezugriff. Jede authentifizierte API-Antwort enthält `X-RateLimit-Limit` und `X-RateLimit-Remaining`. Bei Überschreitung eines Limits liefert die API `429` mit einem `Retry-After`-Header, der die Wartezeit in Sekunden angibt.
-
-## Fehler
-
-Fehler liefern JSON mit einer `message`. Validierungsfehler liefern `422` und fügen ein `errors`-Objekt hinzu, dessen Schlüssel die Feldnamen sind.
-
-Ein Filterfehler ist ein `422`, dessen Schlüssel der Pfad des zu korrigierenden Teils ist. Auch ein unbekannter Filtername gehört dazu. Dieses Beispiel stammt aus einer Unternehmensliste, und die Meldung nennt die Namen, die Sie verwenden können:
-
-```json
-{
-  "message": "Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not.",
-  "errors": {
-    "filter.stage": ["Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not."]
-  }
-}
-```
-
-Die flachen Filterparameter der früheren API, etwa `company_id`, `created_after` und `assignee_ids`, liefern ein `422`, das den Ersatz nennt. Ein unbekanntes `sort` oder `include` liefert weiterhin `400`.
-
-## Tarife und Credits
-
-In Relaticle Cloud gehört die REST-API zu Cloud Pro und zur Testphase. API-Anfragen verbrauchen nie KI-Credits. Nur Nachrichten an Rela, den integrierten Assistenten, tun das. Selbst gehostete Installationen enthalten die API ohne Kosten.
+| Grenze | Details |
+|---|---|
+| Arbeitsbereiche | Einer pro Token |
+| Anfragen | {{ fact:api.workspace_limit }} pro Minute und Arbeitsbereich, dazu {{ fact:api.read_limit }} Lese- und {{ fact:api.write_limit }} Schreibzugriffe pro Token, mehr bei größeren Tarifen. Siehe [Die Ratenlimits der REST-API einhalten](/de/developers/rest-api/rate-limits) |
+| Seitengröße | 1 bis 100 Einträge, standardmäßig 15 |
+| Abfrage-Body | 256 KB |
+| Benutzerdefinierte Attribute | Nur lesen. Erstellen und ändern Sie sie in der App |
+| E-Mails und Meetings | Keine Endpunkte. E-Mails erreichen Agenten über den [MCP-Server](/de/developers/mcp) |
+| Relaticle Cloud | Funktioniert für einen Arbeitsbereich mit Abonnement oder laufender Testphase. Ein pausierter Arbeitsbereich antwortet mit `402` |
+| KI-Credits | Werden nie verbraucht. Nur Nachrichten an Rela verbrauchen Credits |
+| Selbst gehostete Installationen | Die API ist kostenlos enthalten |

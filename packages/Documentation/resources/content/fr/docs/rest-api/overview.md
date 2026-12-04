@@ -1,49 +1,34 @@
 ---
-title: API REST
-description: Connectez-vous à l'API REST de Relaticle avec un jeton d'accès personnel, des permissions, des limites de débit, des upserts et la référence des endpoints.
-order: 3
-updated: "2026-10-06"
-source: 822a44b64115
+title: Lire et écrire des enregistrements par API REST
+description: L'API REST de Relaticle lit et écrit les entreprises, personnes, opportunités, tâches et notes d'un espace de travail, avec un jeton d'accès personnel.
+order: 1
+updated: "2026-12-04"
+related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
+source: df0fe5d78466
 ---
 
-Relaticle propose une API REST pour les entreprises, les personnes, les opportunités, les tâches, les notes et les attributs personnalisés. Utilisez-la pour synchroniser des enregistrements avec un autre système ou pour créer votre propre intégration. La [référence de l'API](/developers/api) liste chaque endpoint, chaque paramètre et chaque réponse, et la spécification OpenAPI se trouve à l'adresse [/openapi.json](/openapi.json).
+L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
+
+La [référence de l'API](/developers/api) liste chaque endpoint, chaque paramètre et chaque réponse, et la spécification OpenAPI se trouve à l'adresse [/openapi.json](/openapi.json). Utilisez l'API pour synchroniser des enregistrements avec un autre système ou pour créer votre propre intégration. Un agent IA se connecte plutôt via le [MCP server](/fr/developers/mcp).
+
+## Faire votre première requête
+
+::::steps
+1. Créez un jeton d'accès personnel avec l'autorisation **Lire**, comme le décrit [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication).
+2. Listez les entreprises de l'espace de travail du jeton :
+
+   ```bash
+   curl https://api.relaticle.com/v1/companies \
+     -H "Authorization: Bearer YOUR_TOKEN" \
+     -H "Accept: application/json"
+   ```
+
+3. Lisez la réponse. C'est du JSON au format [JSON:API](https://jsonapi.org/). `data` contient les 15 premières entreprises, de la plus récente à la plus ancienne, chacune avec les valeurs de ses attributs personnalisés sous `custom_fields`. `meta` et `links` mènent à la page suivante, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
+::::
 
 ## URL de base
 
-Relaticle Cloud sert l'API à l'adresse suivante :
-
-```
-https://api.relaticle.com/v1
-```
-
-Une installation auto-hébergée la sert à `{APP_URL}/api/v1`, ou sur son propre domaine lorsque `API_DOMAIN` est défini.
-
-## Authentification
-
-Chaque requête envoie un jeton d'accès personnel comme jeton Bearer :
-
-```bash
-curl https://api.relaticle.com/v1/companies \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -H "Accept: application/json"
-```
-
-Créez un jeton depuis **Paramètres > Jetons d'accès** dans l'application. Choisissez l'espace de travail auquel il donne accès, sa date d'expiration et ses permissions. Le même jeton fonctionne aussi pour le [MCP server](/fr/developers/mcp).
-
-## Permissions des jetons
-
-Un jeton d'accès porte une ou plusieurs permissions. Quatre d'entre elles couvrent l'API REST, et chaque requête exige la permission qui correspond à sa méthode HTTP.
-
-| Permission | Autorise |
-|---|---|
-| `read` | Les requêtes `GET` |
-| `create` | Les requêtes `POST` |
-| `update` | Les requêtes `PUT` et `PATCH` |
-| `delete` | Les requêtes `DELETE` |
-
-Une requête de filtre, `POST /v1/{resource}/query`, est une lecture. Elle exige la permission `read`, pas `create`.
-
-Un jeton d'accès peut aussi porter trois permissions d'e-mail : **Lire les e-mails**, **Rédiger des brouillons d'e-mail** et **Envoyer des e-mails**. L'API REST n'a aucun endpoint d'e-mail, donc ces permissions s'appliquent uniquement au [MCP server](/fr/developers/mcp).
+Relaticle Cloud sert l'API à l'adresse `https://api.relaticle.com/v1`. Une installation auto-hébergée la sert à `{APP_URL}/api/v1`, ou sur son propre domaine quand `API_DOMAIN` est défini.
 
 ## Ressources
 
@@ -56,13 +41,20 @@ Un jeton d'accès peut aussi porter trois permissions d'e-mail : **Lire les e-ma
 | Notes | `/v1/notes` |
 | Attributs personnalisés (custom fields) | `/v1/custom-fields` (lecture seule) |
 
-Chaque ressource d'enregistrement prend en charge la liste, la création, la lecture, la mise à jour et la suppression. Les réponses suivent la norme [JSON:API](https://jsonapi.org/), et chaque enregistrement porte les valeurs de ses attributs personnalisés sous `custom_fields`. Les endpoints de liste acceptent des paramètres de filtrage, de tri et de pagination, que la [référence de l'API](/developers/api) documente pour chaque endpoint.
+Chaque ressource d'enregistrement permet de lister (`GET /v1/companies`), créer (`POST`), lire (`GET /v1/companies/{id}`), mettre à jour (`PUT` ou `PATCH`) et supprimer (`DELETE`). Une création renvoie `201` avec le nouvel enregistrement, et une suppression renvoie `204` sans corps. Écrivez un attribut personnalisé par son code dans `custom_fields`, tel que `GET /v1/custom-fields` les liste :
+
+```bash
+curl https://api.relaticle.com/v1/companies \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+```
 
 ## Filtrer une liste
 
-Les endpoints de liste des entreprises, des personnes, des opportunités, des tâches et des notes acceptent un objet `filter`. Il peut combiner des champs natifs, des attributs personnalisés et des enregistrements liés avec `$and`, `$or` et `$not`. Le [guide MCP](/fr/developers/mcp) décrit la grammaire complète, et le MCP server comme Rela, l'assistant IA intégré, lisent le même filtre.
+Les endpoints de liste des entreprises, personnes, opportunités, tâches et notes acceptent un objet `filter`. Il peut combiner des champs natifs, des attributs personnalisés et des enregistrements liés avec `$and`, `$or` et `$not`. La [référence du MCP server](/fr/developers/mcp/reference#filtrer-les-enregistrements) décrit la grammaire complète, et le MCP server et Rela, l'assistant IA intégré, lisent le même filtre.
 
-`GET /v1/companies?filter[name][$contains]=Acme` envoie un filtre dans la chaîne de requête, sous forme de crochets imbriqués. La chaîne de requête transporte chaque valeur sous forme de texte, et Relaticle la convertit dans le type du champ.
+`GET /v1/companies?filter[name][$contains]=North` envoie un filtre dans la chaîne de requête, sous forme de crochets imbriqués. La chaîne de requête transmet chaque valeur sous forme de texte, et Relaticle la convertit dans le type du champ.
 
 Un long filtre peut dépasser la limite de longueur de l'URL. Envoyez-le alors dans le corps de la requête. Chacune des cinq ressources d'enregistrement a un endpoint `query` :
 
@@ -74,7 +66,7 @@ POST /v1/tasks/query
 POST /v1/notes/query
 ```
 
-Le corps est un objet JSON. Il accepte `filter`, `sort`, `include`, `per_page`, `page` et `cursor`. Chaque clé est facultative, et un objet vide renvoie la première page d'enregistrements, 15 par défaut. `include` est une chaîne séparée par des virgules ou une liste de noms. Un corps de plus de 256 Ko renvoie `413`.
+Le corps est un objet JSON. Il accepte `filter`, `sort`, `include`, `fields`, `per_page`, `page` et `cursor`. Chaque clé est facultative, et un objet vide renvoie la première page d'enregistrements. `include` est une chaîne séparée par des virgules ou une liste de noms. Une requête de filtre est une lecture : elle ne demande que l'autorisation **Lire** et compte dans la limite de lectures.
 
 ```bash
 curl https://api.relaticle.com/v1/opportunities/query \
@@ -92,69 +84,50 @@ curl https://api.relaticle.com/v1/opportunities/query \
   }'
 ```
 
-La réponse a la même forme que la liste `GET` correspondante. Pour obtenir la page suivante, renvoyez le même corps avec la valeur suivante de `page`. Les URL `links` d'une réponse ne peuvent pas être appelées avec `GET`. Pour parcourir les pages d'une requête, renvoyez donc le corps.
+La réponse a la même forme que la liste `GET` correspondante, et `include` ajoute les enregistrements liés sous `included`. [Parcourir une liste page par page](/fr/developers/rest-api/pagination) explique comment obtenir la page suivante d'une requête de filtre.
 
-Pour un long résultat, paginez avec un curseur à la place de `page`. Envoyez `"cursor": true` pour la première page, puis renvoyez le même corps avec `cursor` défini sur `meta.next_cursor` de la réponse précédente. Une requête qui envoie à la fois `page` et `cursor` renvoie `422`, y compris sur une liste `GET`. La dernière page a un `next_cursor` égal à `null`. La pagination par curseur trie par `name` (`title` pour les tâches et les notes), `created_at` ou `updated_at`. Un tri sur un attribut personnalisé exige `page`, et en demander un avec un curseur renvoie `400`. Un curseur qui n'est ni `true` ni une valeur issue d'une page précédente renvoie `422`. Les listes `GET` acceptent les mêmes valeurs avec `?cursor=true`.
+Un opérande de date est `YYYY-MM-DD` ou une date-heure ISO 8601 comme `2026-10-01T09:30:00Z`. Une date-heure avec décalage, comme `2026-10-01T13:00:00+05:00`, est lue comme le même instant en UTC. Une date sans heure couvre toute cette journée UTC.
 
-Un opérande de date s'écrit `YYYY-MM-DD` ou sous forme de date et heure ISO 8601, comme `2026-10-01T09:30:00Z`. Tout autre format renvoie `422`. Une date et heure avec décalage, comme `2026-10-01T13:00:00+05:00`, est lue comme le même instant en UTC. Une date sans heure couvre toute cette journée UTC.
+Un corps vide compte comme une absence de filtre. C'est aussi le cas de `{}` et d'une liste vide `[]`, que PHP envoie pour un tableau vide. Les espaces autour d'un opérande sont ignorés. Utilisez `$is_empty` pour trouver les enregistrements sans valeur.
 
-Un corps qui n'est pas un objet JSON renvoie `422`. C'est le cas d'un JSON tronqué, d'une chaîne ou d'un nombre seul, et d'un corps envoyé sans l'en-tête de type de contenu `application/json`. Un corps vide équivaut à l'absence de filtre. Il en va de même pour `{}` et pour une liste vide `[]`, que PHP envoie pour un tableau vide. Une clé que l'endpoint n'accepte pas renvoie `422` et liste les clés acceptées.
+`sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Préfixez-le de `-` pour l'ordre décroissant. Les enregistrements sans valeur pour un attribut personnalisé sont triés en dernier dans les deux sens. [Gérer les erreurs de l'API REST](/fr/developers/rest-api/errors) indique ce que renvoie un filtre, un tri ou un corps mal formé.
 
-Les espaces autour d'un opérande sont ignorés. Un opérande vide renvoie `422`. Utilisez `$is_empty` pour trouver les enregistrements sans valeur.
+## Formats de valeur
 
-`sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Les enregistrements sans valeur pour un attribut personnalisé arrivent en dernier dans les deux sens. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, renvoie `400` quand on trie dessus.
-
-## Formats des valeurs
-
-Relaticle stocke certaines valeurs d'attributs personnalisés sous une seule forme, quelle que soit l'écriture envoyée par la requête. Une lecture renvoie la forme stockée.
+Relaticle stocke certaines valeurs d'attributs personnalisés sous une seule forme, quelle que soit l'écriture envoyée par une requête. Une lecture renvoie la forme stockée.
 
 | Champ | Stocké sous la forme |
 |---|---|
-| Téléphone | E.164, comme `+14155550100`. Un numéro de poste est conservé sous la forme `;ext=12` |
-| Un champ de domaine, comme `domains` pour une entreprise | Le nom d'hôte seul en minuscules, sans schéma, sans `www.` et sans chemin |
-| Autres liens | L'URL, avec son nom d'hôte en minuscules |
+| Téléphone | E.164, comme `+14155550100`. Un poste est conservé sous la forme `;ext=12` |
+| Un champ de domaine, comme les `domains` d'une entreprise | L'hôte seul, en minuscules, sans schéma, `www.` ni chemin |
+| Autres liens | L'URL, avec l'hôte en minuscules |
 | Date et heure | L'instant en UTC. `2026-10-01T13:00:00+05:00` est stocké comme 08:00 UTC |
 
-Un numéro de téléphone exige un indicatif de pays. Un numéro sans indicatif renvoie `422`.
+Un téléphone a besoin d'un indicatif de pays. Un téléphone sans indicatif renvoie `422`.
 
-## Upsert : trouver ou créer un enregistrement
+## Upsert d'une personne ou d'une entreprise
 
 `POST /v1/people/upsert` et `POST /v1/companies/upsert` mettent à jour l'enregistrement qui contient déjà une valeur, ou en créent un quand aucun ne la contient. Indiquez un attribut personnalisé marqué comme unique et la valeur à chercher :
 
 ```json
 {
-  "match": {"field": "emails", "value": "grace@navy.mil"},
-  "name": "Grace Hopper"
+  "match": {"field": "emails", "value": "grace.okafor@northwind.io"},
+  "name": "Grace Okafor"
 }
 ```
 
-La valeur est comparée sans tenir compte de la casse, y compris à l'intérieur des champs à valeurs multiples. Un domaine correspond avec ou sans schéma ou `www.`. L'API renvoie `201` quand elle crée un enregistrement et `200` quand elle en met un à jour. Quand plusieurs enregistrements contiennent la valeur, elle n'écrit rien et renvoie `409` avec les identifiants correspondants. Un upsert exige les permissions `create` et `update`.
+La valeur est comparée sans tenir compte de la casse, y compris dans les champs à plusieurs valeurs. Un domaine correspond avec ou sans schéma et `www.`. L'API renvoie `201` quand elle crée un enregistrement et `200` quand elle en met un à jour. Quand plusieurs enregistrements contiennent la valeur, elle n'écrit rien et renvoie `409` avec jusqu'à 25 des ID correspondants. Un upsert demande les autorisations **Créer** et **Mettre à jour**.
 
-## Limites de débit de l'API
+## Limites et ce qu'elle ne fait pas
 
-L'API limite le nombre de requêtes qu'un espace de travail et chaque jeton peuvent effectuer par minute :
-
-{{ fact:api.limits }}
-
-L'API compte une requête de filtre comme une lecture. Chaque réponse authentifiée de l'API porte `X-RateLimit-Limit` et `X-RateLimit-Remaining`. Au-delà d'une limite, l'API renvoie `429` avec un en-tête `Retry-After` qui indique le nombre de secondes à attendre.
-
-## Erreurs
-
-Les erreurs renvoient du JSON avec un `message`. Les échecs de validation renvoient `422` et ajoutent un objet `errors` indexé par nom de champ.
-
-Une erreur de filtre est un `422` indexé par le chemin de la partie à corriger. Un nom de filtre inconnu en fait partie. Cet exemple vient d'une liste d'entreprises, et le message liste les noms que vous pouvez utiliser :
-
-```json
-{
-  "message": "Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not.",
-  "errors": {
-    "filter.stage": ["Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not."]
-  }
-}
-```
-
-Les paramètres de filtre à plat de l'ancienne API, comme `company_id`, `created_after` et `assignee_ids`, renvoient un `422` qui nomme leur remplaçant. Un `sort` ou un `include` inconnu reste un `400`.
-
-## Offres et crédits
-
-Sur Relaticle Cloud, l'API REST fait partie de Cloud Pro et de l'essai. Les requêtes API ne dépensent jamais de crédits d'IA : seuls les messages envoyés à Rela, l'assistant intégré, en dépensent. Les installations auto-hébergées incluent l'API sans frais.
+| Limite | Détail |
+|---|---|
+| Espaces de travail | Un par jeton |
+| Requêtes | {{ fact:api.workspace_limit }} par minute et par espace de travail, et {{ fact:api.read_limit }} lectures et {{ fact:api.write_limit }} écritures par jeton, davantage sur les offres supérieures. Voir [Respecter les limites de l'API REST](/fr/developers/rest-api/rate-limits) |
+| Taille de page | De 1 à 100 enregistrements, 15 par défaut |
+| Corps de requête de filtre | 256 KB |
+| Attributs personnalisés | Lecture seule. Créez-les et modifiez-les dans l'application |
+| E-mails et réunions | Aucun endpoint. Les e-mails passent par le [MCP server](/fr/developers/mcp) pour les agents |
+| Relaticle Cloud | Fonctionne pour un espace de travail avec un abonnement ou un essai en cours. Un espace de travail en pause répond `402` |
+| Crédits IA | Jamais dépensés. Seuls les messages à Rela dépensent des crédits |
+| Installations auto-hébergées | L'API est incluse sans frais |

@@ -35,6 +35,11 @@ final readonly class CoreFacts
             __(' and '),
         ));
         $facts->define('api.limits', self::apiLimits(...));
+
+        foreach (['workspace', 'read', 'write'] as $counter) {
+            $facts->define("api.{$counter}_limit", fn (): string => (string) Number::format(Plan::default()->apiLimits()[$counter]));
+        }
+
         $facts->define('roles.matrix', self::roleMatrix(...));
 
         foreach (array_keys(RoleOptions::matrix()) as $capability) {

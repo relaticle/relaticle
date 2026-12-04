@@ -161,15 +161,15 @@ it('is registered on the assistant', function (): void {
     expect($tools)->toContain(SearchDocsTool::class);
 });
 
-it('answers a buyer api question from the REST API guide', function (string $question): void {
-    expect(searchDocs($question)['results'][0]['title'])->toBe('REST API');
+it('answers a buyer api question from the REST API page that owns it', function (string $question, string $title): void {
+    expect(searchDocs($question)['results'][0]['title'])->toBe($title);
 })->with([
-    'is there a REST API or only MCP',
-    'does Relaticle have an API',
-    'what is the API base url',
-    'which permissions can an access token have',
-    'what is the API rate limit',
-    'upsert a person by email through the API',
+    ['is there a REST API or only MCP', 'Read and write CRM records with the REST API'],
+    ['does Relaticle have an API', 'Read and write CRM records with the REST API'],
+    ['what is the API base url', 'Read and write CRM records with the REST API'],
+    ['which permissions can an access token have', 'Authenticate REST API requests'],
+    ['what is the API rate limit', 'Stay within the REST API rate limits'],
+    ['upsert a person by email through the API', 'Read and write CRM records with the REST API'],
 ]);
 
 it('quotes the production api base url', function (): void {
