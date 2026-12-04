@@ -24,15 +24,15 @@ To export only some records, tick their rows in the list (on **Opportunities** p
 
 ## What the file holds
 
-An export starts with each record's **ID** unless you switch that column off. Keep it when the file is the starting point for [updating records by import](/help/import/update-existing-records). Then come its built-in fields, who created it and how (**Creation Source**), when it was created and last updated, and a column for every custom attribute. Dates and times are in your own time zone, which the header names, as in "Created At (Europe/Berlin)".
+An export holds the columns below, in this order, then one column for each custom attribute. Keep **ID** when the file is the starting point for [updating records by import](/help/import/update-existing-records). Dates and times are in your own time zone, which the header names, as in "Created At (Europe/Berlin)".
 
-| Record type | Also holds |
+| Record type | Columns |
 |---|---|
-| Companies | Account owner, number of people, number of opportunities |
-| People | Company, deleted date |
-| Opportunities | Company, **Point of Contact**, number of notes and tasks |
-| Tasks | Title |
-| Notes | Title, deleted date |
+| Companies | ID, Company Name, Workspace, Account Owner, Created By, Number of People, Number of Opportunities, Created At, Updated At, Creation Source |
+| People | ID, Workspace, Creator, Creation Source, Company, Name, Created At, Updated At, Deleted At |
+| Opportunities | ID, Opportunity Name, Company, Point of Contact, Workspace, Created By, Number of Notes, Number of Tasks, Created At, Updated At, Creation Source |
+| Tasks | ID, Workspace, Creator, Creation source, Title, Created At, Updated At |
+| Notes | ID, Workspace, Creator, Creation source, Title, Created At, Updated At, Deleted At |
 
 On the **Pipeline** board and the tasks board, the export holds every record the filters match, including those in hidden columns and those with no stage or status.
 

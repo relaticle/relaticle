@@ -4,7 +4,7 @@ description: Exportieren Sie Unternehmen, Personen, Verkaufschancen, Aufgaben od
 order: 5
 updated: "2026-12-04"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 6588d3f94d66
+source: 02ea5511cd95
 ---
 
 Ein Export lädt die Einträge einer Liste als CSV-Datei und als Excel-Datei herunter, mit den Spalten, die Sie wählen, und nur den Einträgen, die Ihre Filter zeigen. Öffnen Sie die Liste, klicken Sie auf **Import / Export** und den Export dieser Liste, etwa **Unternehmen exportieren**, dann auf **Export**, und laden Sie die Datei aus Ihrem Posteingang, sobald sie fertig ist.
@@ -25,15 +25,17 @@ Um nur einige Einträge zu exportieren, haken Sie ihre Zeilen in der Liste an (u
 
 ## Was die Datei enthält
 
-Ein Export beginnt mit der **ID** jedes Eintrags, sofern Sie diese Spalte nicht ausschalten. Behalten Sie sie, wenn die Datei der Ausgangspunkt für das [Aktualisieren von Einträgen per Import](/de/help/import/update-existing-records) ist. Danach folgen die integrierten Felder, wer den Eintrag wie angelegt hat (**Erstellungsquelle**), wann er angelegt und zuletzt geändert wurde, und eine Spalte für jedes benutzerdefinierte Attribut. Datum und Uhrzeit stehen in Ihrer eigenen Zeitzone, die die Überschrift nennt, etwa „Erstellt am (Europe/Berlin)“.
+Ein Export enthält die Spalten unten in dieser Reihenfolge, danach eine Spalte für jedes benutzerdefinierte Attribut. Behalten Sie **ID**, wenn die Datei der Ausgangspunkt für das [Aktualisieren von Einträgen per Import](/de/help/import/update-existing-records) ist. Datum und Uhrzeit stehen in Ihrer eigenen Zeitzone, die die Überschrift nennt, etwa „Erstellt am (Europe/Berlin)“.
 
-| Eintragstyp | Enthält außerdem |
+| Eintragstyp | Spalten |
 |---|---|
-| Unternehmen | Verantwortlicher, Anzahl der Personen, Anzahl der Verkaufschancen |
-| Personen | Unternehmen, Löschdatum |
-| Verkaufschancen | Unternehmen, **Ansprechpartner**, Anzahl der Notizen und Aufgaben |
-| Aufgaben | Titel |
-| Notizen | Titel, Löschdatum |
+| Unternehmen | ID, Unternehmensname, Arbeitsbereich, Verantwortlicher, Erstellt von, Anzahl der Personen, Anzahl der Verkaufschancen, Erstellt am, Aktualisiert am, Erstellungsquelle |
+| Personen | ID, Workspace, Creator, Erstellungsquelle, Company, Name, Erstellt am, Aktualisiert am, Gelöscht am |
+| Verkaufschancen | ID, Name der Verkaufschance, Unternehmen, Ansprechpartner, Arbeitsbereich, Erstellt von, Anzahl der Notizen, Anzahl der Aufgaben, Erstellt am, Aktualisiert am, Erstellungsquelle |
+| Aufgaben | ID, Workspace, Creator, Creation source, Title, Erstellt am, Aktualisiert am |
+| Notizen | ID, Workspace, Creator, Creation source, Title, Erstellt am, Aktualisiert am, Gelöscht am |
+
+Einige Überschriften in den Exporten von Personen, Aufgaben und Notizen stehen auf Englisch, so wie die Datei sie schreibt.
 
 Im Board **Pipeline** und im Aufgaben-Board enthält der Export jeden Eintrag, auf den die Filter passen, auch die in ausgeblendeten Spalten und die ohne Phase oder Status.
 

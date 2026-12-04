@@ -4,7 +4,7 @@ description: Exportez entreprises, personnes, opportunités, tâches ou notes. L
 order: 5
 updated: "2026-12-04"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 6588d3f94d66
+source: 02ea5511cd95
 ---
 
 Un export télécharge les enregistrements d'une liste en fichier CSV et en fichier Excel, avec les colonnes choisies et seulement les enregistrements que vos filtres affichent. Ouvrez la liste, cliquez sur **Importer / Exporter**, sur l'export de cette liste, comme **Exporter des entreprises**, puis sur **Exporter**, et téléchargez le fichier depuis votre boîte de réception.
@@ -25,15 +25,17 @@ Pour n'exporter que certains enregistrements, cochez leurs lignes dans la liste 
 
 ## Ce que contient le fichier
 
-Un export commence par l'**ID** de chaque enregistrement, sauf si vous désactivez cette colonne. Gardez-la quand le fichier sert de point de départ pour [mettre à jour des enregistrements par import](/fr/help/import/update-existing-records). Viennent ensuite ses champs intégrés, qui l'a créé et comment (**Source de création**), quand il a été créé et mis à jour pour la dernière fois, et une colonne par attribut personnalisé. Les dates et heures sont dans votre propre fuseau horaire, que l'en-tête indique, comme dans « Créé le (Europe/Berlin) ».
+Un export contient les colonnes ci-dessous, dans cet ordre, puis une colonne par attribut personnalisé. Gardez **ID** quand le fichier sert de point de départ pour [mettre à jour des enregistrements par import](/fr/help/import/update-existing-records). Les dates et heures sont dans votre propre fuseau horaire, que l'en-tête indique, comme dans « Créé le (Europe/Berlin) ».
 
-| Type d'enregistrement | Contient aussi |
+| Type d'enregistrement | Colonnes |
 |---|---|
-| Entreprises | Responsable, nombre de personnes, nombre d'opportunités |
-| Personnes | Entreprise, date de suppression |
-| Opportunités | Entreprise, **Interlocuteur**, nombre de notes et de tâches |
-| Tâches | Titre |
-| Notes | Titre, date de suppression |
+| Entreprises | ID, Nom de l'entreprise, Espace de travail, Responsable, Créé par, Nombre de personnes, Nombre d'opportunités, Créé le, Mis à jour le, Source de création |
+| Personnes | ID, Workspace, Creator, Source de création, Company, Name, Créé le, Mis à jour le, Supprimé le |
+| Opportunités | ID, Nom de l'opportunité, Entreprise, Interlocuteur, Espace de travail, Créé par, Nombre de notes, Nombre de tâches, Créé le, Mis à jour le, Source de création |
+| Tâches | ID, Workspace, Creator, Creation source, Title, Créé le, Mis à jour le |
+| Notes | ID, Workspace, Creator, Creation source, Title, Créé le, Mis à jour le, Supprimé le |
+
+Certains en-têtes des exports de personnes, de tâches et de notes restent en anglais, tels que le fichier les écrit.
 
 Sur le board **Pipeline** et le board des tâches, l'export contient chaque enregistrement qui correspond aux filtres, y compris ceux des colonnes masquées et ceux sans étape ni statut.
 

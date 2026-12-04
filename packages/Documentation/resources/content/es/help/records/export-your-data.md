@@ -4,7 +4,7 @@ description: Exporte empresas, personas, oportunidades, tareas o notas desde su 
 order: 5
 updated: "2026-12-04"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 6588d3f94d66
+source: 02ea5511cd95
 ---
 
 Una exportación descarga los registros de una lista como archivo CSV y archivo Excel, con las columnas que elija y solo los registros que muestran sus filtros. Abra la lista, haga clic en **Importar / Exportar**, en la exportación de esa lista, como **Exportar empresas**, y en **Exportar**, y descargue el archivo desde su bandeja de entrada cuando esté listo.
@@ -25,15 +25,17 @@ Para exportar solo algunos registros, marque sus filas en la lista (en **Oportun
 
 ## Qué contiene el archivo
 
-Una exportación empieza con el **ID** de cada registro, salvo que desactive esa columna. Consérvelo cuando el archivo sea el punto de partida para [actualizar registros con una importación](/es/help/import/update-existing-records). Luego vienen sus campos integrados, quién lo creó y cómo (**Origen de creación**), cuándo se creó y se actualizó por última vez, y una columna por cada atributo personalizado. Las fechas y horas están en su propia zona horaria, que el encabezado indica, como en "Creado el (Europe/Berlin)".
+Una exportación contiene las columnas de abajo, en este orden, y luego una columna por cada atributo personalizado. Conserve **ID** cuando el archivo sea el punto de partida para [actualizar registros con una importación](/es/help/import/update-existing-records). Las fechas y horas están en su propia zona horaria, que el encabezado indica, como en "Creado el (Europe/Berlin)".
 
-| Tipo de registro | También contiene |
+| Tipo de registro | Columnas |
 |---|---|
-| Empresas | Responsable, número de personas, número de oportunidades |
-| Personas | Empresa, fecha de eliminación |
-| Oportunidades | Empresa, **Persona de contacto**, número de notas y tareas |
-| Tareas | Título |
-| Notas | Título, fecha de eliminación |
+| Empresas | ID, Nombre de la empresa, Espacio de trabajo, Responsable, Creado por, Número de personas, Número de oportunidades, Creado el, Actualizado el, Origen de creación |
+| Personas | ID, Workspace, Creator, Origen de creación, Company, Name, Creado el, Actualizado el, Eliminado el |
+| Oportunidades | ID, Nombre de la oportunidad, Empresa, Persona de contacto, Espacio de trabajo, Creado por, Número de notas, Número de tareas, Creado el, Actualizado el, Origen de creación |
+| Tareas | ID, Workspace, Creator, Creation source, Title, Creado el, Actualizado el |
+| Notas | ID, Workspace, Creator, Creation source, Title, Creado el, Actualizado el, Eliminado el |
+
+Algunos encabezados de las exportaciones de personas, tareas y notas aparecen en inglés, tal como los escribe el archivo.
 
 En el tablero **Pipeline** y en el tablero de tareas, la exportación contiene cada registro que coincide con los filtros, incluidos los de columnas ocultas y los que no tienen etapa ni estado.
 
