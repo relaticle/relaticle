@@ -8,12 +8,11 @@
 const RESULT_LIMIT = 12;
 const PAGEFIND_URL = '/pagefind/pagefind.js';
 
-// Each record is already one section, and Pagefind's default lean towards short
-// records ranked thin page intros above the section that answers.
+// Pagefind's default pageLength of 0.75 ranked thin page intros above the answering section.
+// 0.25 put the page of each hub question's search words first in 31 of 32 locale cases.
 const RANKING = { pageLength: 0.25 };
 
 let pagefind = null;
-let searchTicket = 0;
 
 // Pagefind wraps matches in <mark>. An inert template decodes the rest as text,
 // so nothing from the index ever renders as markup.
@@ -36,7 +35,6 @@ window.RelaticleDocs = {
     },
 
     async search(query, area) {
-        const ticket = ++searchTicket;
         const term = query.trim();
 
         if (pagefind === null || term === '') {
@@ -45,10 +43,6 @@ window.RelaticleDocs = {
 
         const response = await pagefind.search(term, { filters: area === '' ? {} : { area } });
         const pages = await Promise.all(response.results.slice(0, RESULT_LIMIT).map((result) => result.data()));
-
-        if (ticket !== searchTicket) {
-            return null;
-        }
 
         return pages.map((page) => ({
             id: page.url,

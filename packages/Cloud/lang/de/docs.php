@@ -7,7 +7,7 @@ return [
     'search' => [
         'filter' => 'Nach Bereich filtern',
         'all' => 'Alle',
-        'not_built' => 'Die Suche ist noch nicht erstellt.',
+        'not_built' => 'Die Suche konnte nicht geladen werden. Laden Sie die Seite neu.',
     ],
     'agent_index' => 'Für KI-Agenten sind alle Seiten dieser Dokumentation als Markdown unter :url aufgeführt.',
     'stale_translation' => 'Diese Seite wurde nach der Übersetzung geändert. Sie lesen daher die englische Fassung.',

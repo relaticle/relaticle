@@ -162,6 +162,7 @@ release() {
     deployed_state "$commit" > "$DEPLOYED_COMMIT_FILE"
 
     echo "✓ Deployed ${commit:0:9}"
+    [[ -z "${search_failed:-}" ]] || { echo "✗ deployed, but the docs search index is stale: rerun with bash bin/deploy.sh force" >&2; exit 1; }
 }
 
 # Keeps the previous release's compiled views for workers still finishing a job under the old config.
@@ -212,7 +213,7 @@ build_assets() {
     mv "$staged" "$published"
 }
 
-# The release is already live here, so a failed index keeps the previous one: search goes stale, the deploy goes on.
+# The release is already live here, so a failed index keeps the previous one and the deploy finishes, then exits 1.
 build_docs_search() {
     local staged=storage/framework/cache/pagefind-next published=storage/framework/cache/pagefind-published
 
@@ -222,6 +223,7 @@ build_docs_search() {
         && $PNPM exec node packages/Cloud/bin/build-docs-search.mjs "$staged" \
         && test -s "$staged/pagefind.js"; }; then
         echo "✗ the docs search index did not build: public/pagefind keeps the previous one" >&2
+        search_failed=1
         rm -rf "$staged"
         return 0
     fi

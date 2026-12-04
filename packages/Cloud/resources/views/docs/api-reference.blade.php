@@ -18,7 +18,7 @@
         <div class="relative -mx-5 -my-9 sm:-mx-8 lg:-mx-12 lg:-my-12">
             <div id="api-reference"
                  data-spec-url="{{ route('openapi.json') }}"
-                 class="min-h-[calc(100vh-3.5rem)] lg:min-h-[calc(100vh-6.25rem)]"></div>
+                 class="min-h-[calc(100vh-3.5rem)] lg:min-h-[calc(100vh-var(--spacing)*25-2px)]"></div>
             <p class="absolute inset-x-0 top-0 hidden px-5 py-9 text-sm text-gray-500 sm:px-8 lg:px-12 dark:text-gray-400 [#api-reference:empty+&]:block" role="status">
                 {{ __('cloud::docs.api_reference.loading') }}
             </p>

@@ -7,7 +7,7 @@ return [
     'search' => [
         'filter' => 'Filter by section',
         'all' => 'All',
-        'not_built' => 'Search is not built yet.',
+        'not_built' => 'Search could not load. Reload the page.',
     ],
     'agent_index' => 'For AI agents, every page of these docs is listed in Markdown at :url.',
     'stale_translation' => 'This page changed after it was translated, so you are reading the English version.',

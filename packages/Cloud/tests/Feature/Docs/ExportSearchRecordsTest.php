@@ -149,6 +149,18 @@ it('adds one record per api operation when the spec exists', function (): void {
         ->and(collect(exportedSearchRecords($this->outputPath, 'de'))->pluck('filters.area')->flatten())->not->toContain('api');
 });
 
+it('removes the records of a locale that is no longer listed', function (): void {
+    File::ensureDirectoryExists($this->outputPath);
+    File::put("{$this->outputPath}/records-nl.json", '[]');
+    File::put("{$this->outputPath}/notes.txt", 'kept');
+
+    $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
+
+    expect(File::exists("{$this->outputPath}/records-nl.json"))->toBeFalse()
+        ->and(File::exists("{$this->outputPath}/notes.txt"))->toBeTrue()
+        ->and(File::exists("{$this->outputPath}/records-en.json"))->toBeTrue();
+});
+
 it('writes the same files twice', function (): void {
     Storage::disk('local')->put('scribe/openapi.yaml', "openapi: 3.1.0\ninfo:\n  title: Fixture\n  version: 1.0.0\npaths:\n  /api/v1/ledgers:\n    get:\n      tags: [Ledgers]\n      summary: List ledgers\n      responses:\n        '200':\n          description: The ledgers.\n");
     $second = "{$this->outputPath}-again";

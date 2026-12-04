@@ -65,10 +65,17 @@
         searchStatus: 'loading',
         searching: false,
         results: [],
+        searchCalls: 0,
         active: 0,
         warmPromise: null,
         warm() {
-            return this.warmPromise ??= (window.RelaticleDocs?.loadSearch() ?? Promise.reject())
+            if (this.warmPromise !== null) {
+                return this.warmPromise;
+            }
+
+            this.searchStatus = 'loading';
+
+            return this.warmPromise = (window.RelaticleDocs?.loadSearch() ?? Promise.reject())
                 .then((areas) => {
                     this.areas = areas;
                     this.searchStatus = 'ready';
@@ -80,10 +87,17 @@
                 });
         },
         async runSearch() {
+            const call = ++this.searchCalls;
             this.searching = true;
-            const results = await (window.RelaticleDocs?.search(this.query, this.area) ?? []);
+            let results;
 
-            if (results !== null) {
+            try {
+                results = await (window.RelaticleDocs?.search(this.query, this.area) ?? []);
+            } catch {
+                results = [];
+            }
+
+            if (call === this.searchCalls) {
                 this.results = results;
                 this.active = Math.min(this.active, Math.max(results.length - 1, 0));
                 this.searching = false;

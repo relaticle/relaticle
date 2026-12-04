@@ -32,6 +32,7 @@ final class ExportSearchRecordsCommand extends Command
         $path = $this->outputPath();
 
         File::ensureDirectoryExists($path);
+        File::delete(File::glob("{$path}/records-*.json"));
 
         foreach (config()->array('app.available_locales') as $locale) {
             $records = [
