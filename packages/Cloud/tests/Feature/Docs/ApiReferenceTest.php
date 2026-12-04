@@ -26,6 +26,7 @@ it('serves the api reference inside the docs shell', function (): void {
         ->assertOk()
         ->assertSee('id="api-reference"', escape: false)
         ->assertSee('data-spec-url="'.route('openapi.json').'"', escape: false)
+        ->assertSee('data-mcp-url="'.url('/docs-mcp').'"', escape: false)
         ->assertSee('data-docs-tab="api"', escape: false)
         ->assertSee('aria-current="page"', escape: false)
         ->assertDontSee('data-api-reference-pending', escape: false)

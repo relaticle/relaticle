@@ -81,6 +81,21 @@ it('renders the reference from the spec with the bearer field in its auth sectio
         ->assertNoAccessibilityIssues();
 });
 
+it('offers the docs mcp server in the reference sidebar', function (): void {
+    $page = $this->visit('/developers/api')->resize(1280, 900)
+        ->assertSee('Fixture Ledger API')
+        ->assertVisible('#api-reference .scalar-mcp-layer')
+        ->assertScript('document.querySelector(\'#api-reference a[href*="utm_source=powered-by"]\').checkVisibility()', false);
+
+    $cursor = $page->script('[...document.querySelectorAll("#api-reference .scalar-mcp-layer a")].map((link) => link.getAttribute("href")).find((href) => href.startsWith("cursor://"))');
+    parse_str((string) parse_url((string) $cursor, PHP_URL_QUERY), $query);
+
+    expect($query['name'] ?? null)->toBe('relaticle-docs')
+        ->and(json_decode(base64_decode((string) ($query['config'] ?? '')), true))->toBe(['name' => 'relaticle-docs', 'url' => config('documentation.mcp_url')]);
+
+    $page->assertNoJavaScriptErrors();
+});
+
 it('lands a deep link on the operation slug built from its method and path', function (): void {
     $page = $this->visit('/openapi.json')->resize(1280, 900);
 

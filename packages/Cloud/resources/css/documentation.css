@@ -536,6 +536,6 @@ html.dark #api-reference,
 }
 
 /* The credit row in the reference's sidebar footer links off-site; the shell carries its own footer. */
-#api-reference .darklight-reference > :first-child {
+#api-reference .darklight-reference > :has(a[href*="utm_source=powered-by"]) {
     display: none;
 }

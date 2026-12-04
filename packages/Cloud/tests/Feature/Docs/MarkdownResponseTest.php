@@ -64,7 +64,8 @@ it('writes directives in plain form, rewrites every link form outside code and o
     $site = DocUrl::root();
 
     expect($this->get('/help/fixture/page.md')->assertOk()->getContent())->toBe(implode("\n", [
-        "> Documentation index: {$site}/help/llms.txt", '',
+        "> Documentation index: {$site}/help/llms.txt",
+        '> Docs MCP server: '.url('/docs-mcp'), '',
         '# Fixture page', '',
         'A fixture page.', '',
         "> **Note:** Read [the guide]({$site}/help/fixture).", '',
@@ -74,6 +75,21 @@ it('writes directives in plain form, rewrites every link form outside code and o
         "[guide]: {$site}/help/fixture \"Guide\"", '',
     ]));
 });
+
+it('points every markdown page at the area index and the docs mcp server', function (string $path, string $area): void {
+    $lines = explode("\n", (string) $this->get($path, ['Accept' => 'text/markdown'])->assertOk()->getContent());
+
+    expect(array_slice($lines, 0, 3))->toBe([
+        '> Documentation index: '.DocUrl::llmsTxt($area),
+        '> Docs MCP server: '.url('/docs-mcp'),
+        '',
+    ]);
+})->with([
+    'help article' => ['/help/getting-started/create-your-first-company', 'help'],
+    'german help article' => ['/de/help/getting-started/create-your-first-company', 'help'],
+    'developer page' => ['/developers/mcp/laravel-agent-kit', 'docs'],
+    'api reference' => ['/developers/api', 'docs'],
+]);
 
 it('states the update date in iso form in every locale', function (string $locale): void {
     $page = app(DocsRepository::class)->find('help/getting-started/import-your-existing-data', $locale);
@@ -166,7 +182,7 @@ it('serves a category and both hubs as markdown', function (): void {
     $category = $docs->findCategory('help/getting-started');
     $markdown = $this->get('/help/getting-started.md')->assertOk()->getContent();
 
-    expect($markdown)->toStartWith('> Documentation index: '.DocUrl::root()."/help/llms.txt\n\n# {$category->title}\n\n{$category->description}\n");
+    expect($markdown)->toStartWith('> Documentation index: '.DocUrl::root()."/help/llms.txt\n> Docs MCP server: ".url('/docs-mcp')."\n\n# {$category->title}\n\n{$category->description}\n");
 
     foreach ($docs->pagesIn('help/getting-started') as $page) {
         expect($markdown)->toContain("- [{$page->title}](".DocUrl::page($page)."): {$page->description}");

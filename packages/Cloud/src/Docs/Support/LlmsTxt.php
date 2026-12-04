@@ -81,7 +81,24 @@ final readonly class LlmsTxt
             $this->entry($apiReference['title'], $apiReference['url'], $apiReference['description']),
             $this->entry(__('OpenAPI Specification'), route('openapi.json'), __('Machine-readable OpenAPI 3.1 spec for the REST API, also available as YAML at /openapi.yaml.')),
             $this->entry(__('MCP Endpoint'), url()->getMcpUrl(), __('Streamable HTTP MCP server with OAuth; connect it from Claude, ChatGPT, or any MCP client.')),
+            ...$this->docsMcpEntries(),
         ];
+    }
+
+    /** @return list<string> */
+    private function docsMcpEntries(): array
+    {
+        $url = config('documentation.mcp_url');
+
+        if (! is_string($url) || $url === '') {
+            return [];
+        }
+
+        return [$this->entry(
+            __('Docs MCP Server'),
+            $url,
+            __('Public, read-only MCP server for these docs: search and read every help and developer page without signing in. It holds no workspace data, so CRM records need the authenticated MCP server.'),
+        )];
     }
 
     /** @param  callable(): list<string>  $lines */
@@ -162,6 +179,7 @@ final readonly class LlmsTxt
         return [
             $this->entry(DocUrl::areaTitle(DocUrl::HELP), DocUrl::llmsTxt(DocUrl::HELP), __('Every help center article for people who use Relaticle, grouped by category.')),
             $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::llmsTxt(DocUrl::DOCS), __('Every developer guide, plus the API reference, the OpenAPI spec, and the MCP endpoint.')),
+            ...$this->docsMcpEntries(),
         ];
     }
 

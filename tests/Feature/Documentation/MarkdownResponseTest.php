@@ -9,11 +9,25 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Documentation\Support\ClosestPages;
+use Relaticle\Documentation\Support\DocMarkdown;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Spatie\MarkdownResponse\Middleware\ProvideMarkdownResponse;
 
-mutates(DetectsPublicMarkdownRequest::class, DocUrl::class, ClosestPages::class);
+mutates(DetectsPublicMarkdownRequest::class, DocUrl::class, ClosestPages::class, DocMarkdown::class);
+
+it('names no docs mcp server without cloud', function (): void {
+    config()->set('documentation.mcp_url', null);
+    $page = app(DocsRepository::class)->pages('en')->first();
+
+    $lines = explode("\n", app(DocMarkdown::class)->page($page));
+
+    expect(array_slice($lines, 0, 3))->toBe([
+        '> Documentation index: '.DocUrl::llmsTxt($page->area),
+        '',
+        "# {$page->title}",
+    ]);
+});
 
 it('converts a real html table to pipe-table markdown', function (): void {
     Route::middleware(ProvideMarkdownResponse::class)->get('/__markdown-table-fixture', fn () => response(<<<'HTML'

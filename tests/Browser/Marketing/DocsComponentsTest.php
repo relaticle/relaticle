@@ -192,7 +192,7 @@ it('draws the page menu with the shared row, icon and corner spec', function ():
             };
         })()
         JS))->toBe([
-        'actions' => ['copy', 'markdown', 'chatgpt', 'claude'],
+        'actions' => ['copy', 'markdown', 'chatgpt', 'claude', 'mcp-url', 'mcp-claude-code', 'mcp-cursor'],
         'rows' => [32],
         'icons' => [16],
         'panelRadius' => '10px',
@@ -219,9 +219,9 @@ it('returns focus to the menu trigger when the page menu closes from the keyboar
 
     $page->click($trigger)
         ->assertVisible('[data-page-menu]')
-        ->script('document.querySelector(\'[data-page-action="claude"]\').focus()');
+        ->script('document.querySelector(\'[data-page-action="mcp-cursor"]\').focus()');
 
-    $page->keys('[data-page-action="claude"]', 'Tab')
+    $page->keys('[data-page-action="mcp-cursor"]', 'Tab')
         ->assertMissing('[data-page-menu]');
 
     $page->keys($trigger, 'Enter')
@@ -252,6 +252,22 @@ it('copies the page markdown to the clipboard and says so', function (array $cli
 })->with([
     'copy page button' => [['nav[aria-label="Page actions"] button >> nth=0']],
     'copy as markdown item' => [['button[aria-label="More page actions"]', '[data-page-action="copy"]']],
+]);
+
+it('copies the docs mcp server url and the claude code command from the page menu', function (string $action, string $expected): void {
+    $permissions = Playwright::defaultBrowserType() === BrowserType::SAFARI ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'];
+    $page = $this->visit('/help/components/directives', ['permissions' => $permissions])->resize(1280, 900);
+    $expected = str_replace('{url}', config()->string('documentation.mcp_url'), $expected);
+
+    $page->click('button[aria-label="More page actions"]')
+        ->click("[data-page-action=\"{$action}\"]")
+        ->assertVisible('[data-page-menu]')
+        ->assertSeeIn("[data-page-action=\"{$action}\"]", 'Copied')
+        ->assertScript('navigator.clipboard.readText()', $expected)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'server url' => ['mcp-url', '{url}'],
+    'claude code command' => ['mcp-claude-code', 'claude mcp add --transport http relaticle-docs {url}'],
 ]);
 
 it('takes a no answer with a comment and thanks the reader without a reload', function (): void {

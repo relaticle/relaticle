@@ -275,7 +275,7 @@ it('offers to open the markdown in chatgpt and claude from the page menu', funct
     $markdownUrl = url("{$path}.md");
     $prompt = rawurlencode(__('cloud::docs.menu.prompt', ['url' => $markdownUrl], $locale));
 
-    expect($actions)->toBe(['copy', 'markdown', 'chatgpt', 'claude']);
+    expect($actions)->toBe(['copy', 'markdown', 'chatgpt', 'claude', 'mcp-url', 'mcp-claude-code', 'mcp-cursor']);
 
     foreach (['chatgpt' => 'https://chatgpt.com/?q=', 'claude' => 'https://claude.ai/new?q='] as $action => $base) {
         $link = $document->querySelector("[data-page-action=\"{$action}\"]");
@@ -291,6 +291,24 @@ it('offers to open the markdown in chatgpt and claude from the page menu', funct
     'developer overview' => ['/developers/mcp', 'en'],
     'german help article' => ['/de/help/getting-started/create-your-first-company', 'de'],
 ]);
+
+it('offers to connect the docs mcp server from the page menu', function (): void {
+    $path = '/developers/mcp/laravel-agent-kit';
+    $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+    $mcpUrl = url('/docs-mcp');
+    $config = rawurlencode(base64_encode((string) json_encode(['url' => $mcpUrl], JSON_UNESCAPED_SLASHES)));
+
+    expect($document->querySelector('[data-page-action="mcp-url"]')?->getAttribute('data-copy'))->toBe($mcpUrl)
+        ->and($document->querySelector('[data-page-action="mcp-claude-code"]')?->getAttribute('data-copy'))->toBe("claude mcp add --transport http relaticle-docs {$mcpUrl}")
+        ->and($document->querySelector('[data-page-action="mcp-cursor"]')?->getAttribute('href'))->toBe("cursor://anysphere.cursor-deeplink/mcp/install?name=relaticle-docs&config={$config}")
+        ->and($document->querySelector('[data-page-menu] [role="group"]')?->querySelectorAll('[data-page-action]')->length)->toBe(3);
+
+    config()->set('documentation.mcp_url', null);
+    $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+
+    expect($document->querySelectorAll('[data-page-action^="mcp-"]')->length)->toBe(0)
+        ->and($document->querySelector('[data-page-menu] [role="group"]'))->toBeNull();
+});
 
 it('keeps the shell chrome out of the markdown variant', function (): void {
     $markdown = $this->get('/help/getting-started/create-your-first-company', ['Accept' => 'text/markdown'])

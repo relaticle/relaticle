@@ -253,6 +253,8 @@ final class CloudServiceProvider extends ServiceProvider
 
         // Outside the web group: an MCP client sends no CSRF token and keeps no session.
         $this->loadRoutesFrom(__DIR__.'/../routes/ai.php');
+
+        config(['documentation.mcp_url' => url()->getPublicUrl('docs-mcp')]);
     }
 
     private function registerGlobalRoutes(): void

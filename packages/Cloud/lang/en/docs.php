@@ -15,6 +15,10 @@ return [
         'open_in_chatgpt' => 'Open in ChatGPT',
         'open_in_claude' => 'Open in Claude',
         'prompt' => 'Read :url and answer my questions about it.',
+        'connect_mcp' => 'Docs MCP server',
+        'copy_endpoint' => 'Copy server URL',
+        'copy_claude_code' => 'Copy Claude Code command',
+        'add_to_cursor' => 'Add to Cursor',
     ],
     'feedback' => [
         'question' => 'Was this page helpful?',

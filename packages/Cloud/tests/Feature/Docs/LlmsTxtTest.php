@@ -109,6 +109,14 @@ it('links both area indexes from the root', function (): void {
     }
 });
 
+it('lists the docs mcp server in the developer llms.txt', function (): void {
+    $link = '('.url('/docs-mcp').')';
+
+    expect($this->get('/developers/llms.txt')->assertOk()->getContent())->toContain($link)
+        ->and($this->get('/llms.txt')->assertOk()->getContent())->toContain($link)
+        ->and($this->get('/help/llms.txt')->assertOk()->getContent())->not->toContain($link);
+});
+
 it('lists every help page in /help/llms.txt and every developer page in /developers/llms.txt', function (): void {
     withHostedBilling();
     app()->forgetInstance(DocsRepository::class);

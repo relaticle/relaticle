@@ -37,7 +37,7 @@ final readonly class ApiReferenceController
     private function markdown(): string
     {
         return implode("\n\n", [
-            $this->docMarkdown->indexLine(DocUrl::DOCS),
+            $this->docMarkdown->agentNote(DocUrl::DOCS),
             '# '.__('API Reference'),
             __('cloud::docs.api_reference.markdown_intro'),
             implode("\n", [

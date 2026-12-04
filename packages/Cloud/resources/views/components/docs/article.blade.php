@@ -1,3 +1,4 @@
+@use(Relaticle\Cloud\Docs\Support\DocsMcpLinks)
 @use(Relaticle\Cloud\Marketing\Enums\ConnectableAssistant)
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 @props([
@@ -19,6 +20,11 @@
         [ConnectableAssistant::ChatGPT, __('cloud::docs.menu.open_in_chatgpt')],
         [ConnectableAssistant::Claude, __('cloud::docs.menu.open_in_claude')],
     ];
+    $mcpUrl = config('documentation.mcp_url');
+    $mcpCopies = filled($mcpUrl) ? [
+        ['mcp-url', 'lucide-link', __('cloud::docs.menu.copy_endpoint'), $mcpUrl],
+        ['mcp-claude-code', 'lucide-square-terminal', __('cloud::docs.menu.copy_claude_code'), DocsMcpLinks::claudeCode($mcpUrl)],
+    ] : [];
     $hasToc = count($headings) >= 2;
 @endphp
 
@@ -57,6 +63,13 @@
                  x-data="{
                      open: false,
                      copied: false,
+                     copiedAction: null,
+                     copyText(row) {
+                         navigator.clipboard.writeText(row.dataset.copy).then(() => {
+                             this.copiedAction = row.dataset.pageAction;
+                             setTimeout(() => this.copiedAction = null, 2000);
+                         }, () => {});
+                     },
                      copyMarkdown() {
                          this.open = false;
                          {{-- Safari drops a clipboard write made after the click's activation, so the write starts now and waits on the fetch. --}}
@@ -110,7 +123,7 @@
                      x-transition:enter-start="opacity-0 -translate-y-1"
                      x-transition:enter-end="opacity-100 translate-y-0"
                      data-page-menu
-                     class="absolute left-0 z-20 mt-1.5 w-56 rounded-menu border border-gray-200 bg-white p-1 shadow-lg sm:right-0 sm:left-auto dark:border-white/10 dark:bg-gray-900">
+                     class="absolute left-0 z-20 mt-1.5 w-64 rounded-menu border border-gray-200 bg-white p-1 shadow-lg sm:right-0 sm:left-auto dark:border-white/10 dark:bg-gray-900">
                     <button type="button"
                             data-page-action="copy"
                             x-on:click="$refs.trigger.focus(); copyMarkdown()"
@@ -134,6 +147,29 @@
                             {{ $label }}
                         </a>
                     @endforeach
+                    @if($mcpCopies !== [])
+                        <div role="separator" class="-mx-1 my-1 h-px bg-gray-100 dark:bg-white/5"></div>
+                        <div role="group" aria-labelledby="page-menu-mcp">
+                            <p id="page-menu-mcp" class="px-2 pt-1.5 pb-1 text-pico font-semibold tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400">{{ __('cloud::docs.menu.connect_mcp') }}</p>
+                            @foreach($mcpCopies as [$action, $icon, $label, $text])
+                                <button type="button"
+                                        data-page-action="{{ $action }}"
+                                        data-copy="{{ $text }}"
+                                        x-on:click="copyText($el)"
+                                        class="flex h-menu-row w-full cursor-pointer items-center gap-2 rounded-menu-item px-2 text-left text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                                    <x-dynamic-component :component="$icon" x-show="copiedAction !== '{{ $action }}'" class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
+                                    <x-lucide-check x-cloak x-show="copiedAction === '{{ $action }}'" class="size-menu-icon shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                    <span x-text="copiedAction === '{{ $action }}' ? @js(__('Copied')) : @js($label)">{{ $label }}</span>
+                                </button>
+                            @endforeach
+                            <a href="{{ DocsMcpLinks::cursor($mcpUrl) }}"
+                               data-page-action="mcp-cursor"
+                               class="flex h-menu-row w-full items-center gap-2 rounded-menu-item px-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                                <x-lucide-square-arrow-out-up-right class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" />
+                                {{ __('cloud::docs.menu.add_to_cursor') }}
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </nav>
         </div>

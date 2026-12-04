@@ -27,6 +27,7 @@ if (element) {
         authentication: {preferredSecurityScheme: 'default'},
         generateTagSlug: (tag) => slug(tag.name ?? ''),
         generateOperationSlug: (operation) => slug(`${operation.method} ${operation.path.replaceAll('/', ' ')}`),
+        ...(element.dataset.mcpUrl ? {mcp: {name: element.dataset.mcpName, url: element.dataset.mcpUrl}} : {}),
     });
 
     // The reference keeps the mode it mounted with; its own styles key a few rules on these body classes.

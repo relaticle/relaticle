@@ -50,9 +50,14 @@ final readonly class DocMarkdown
         return $this->document($category->area, $category->title, $category->description, rtrim($category->body)."\n\n".$entries);
     }
 
-    public function indexLine(string $area): string
+    public function agentNote(string $area): string
     {
-        return '> Documentation index: '.DocUrl::llmsTxt($area);
+        $mcpUrl = config('documentation.mcp_url');
+
+        return implode("\n", array_filter([
+            '> Documentation index: '.DocUrl::llmsTxt($area),
+            is_string($mcpUrl) && $mcpUrl !== '' ? '> Docs MCP server: '.$mcpUrl : '',
+        ]));
     }
 
     private function document(string $area, string $title, string $description, string $body, ?CarbonImmutable $updated = null): string
@@ -60,7 +65,7 @@ final readonly class DocMarkdown
         $body = trim($this->absoluteLinks(($this->directives)($body)));
 
         return implode("\n\n", array_filter([
-            $this->indexLine($area),
+            $this->agentNote($area),
             "# {$title}",
             $description,
             $updated instanceof CarbonImmutable ? 'Updated: '.$updated->toDateString() : '',
