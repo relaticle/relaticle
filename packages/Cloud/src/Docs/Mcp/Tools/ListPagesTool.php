@@ -24,7 +24,7 @@ use Relaticle\Documentation\Support\DocUrl;
 
 #[Name('list_pages')]
 #[Title('List the Relaticle docs pages')]
-#[Description('List every page of Relaticle\'s documentation with its title, one-line description, public URL and content path, in the language set by locale. Set area to "help" for the help center for people who use the app (companies, people, opportunities, workspace settings), or to "docs" for the developer guides (REST API, MCP server, self-hosting); leave it out for both. Use it to browse what exists or to find a page that search_docs missed, then call read_page with its URL.')]
+#[Description('List every page of Relaticle\'s documentation with its title, one-line description, public URL and content path, in the language set by locale. Set area to "help" for the help center for people who use the app (companies, people (contacts), opportunities (deals), custom attributes (custom fields), workspace settings and Rela, the built-in AI assistant), or to "docs" for the developer guides (REST API, MCP server, self-hosting); leave it out for both. Use it to browse what exists or to find a page that search_docs missed, then call read_page with its URL.')]
 #[IsReadOnly]
 #[IsIdempotent]
 #[IsOpenWorld(false)]

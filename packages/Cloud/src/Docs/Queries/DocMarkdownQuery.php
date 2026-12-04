@@ -23,14 +23,14 @@ final readonly class DocMarkdownQuery
     public function find(string $path, string $locale): ?string
     {
         $path = $this->normalize($path);
+
+        if ($path === null) {
+            return null;
+        }
+
         $isUrl = str_starts_with($path, '/');
 
         return Locales::within($isUrl ? $this->localeOf($path) : $locale, fn (): ?string => $this->render($path, $isUrl));
-    }
-
-    public static function notFound(string $path): string
-    {
-        return "No documentation page at [{$path}]. Call list_pages for every page with its URL and content path, or search_docs to find one.";
     }
 
     private function render(string $path, bool $isUrl): ?string
@@ -54,11 +54,16 @@ final readonly class DocMarkdownQuery
             : null;
     }
 
-    private function normalize(string $path): string
+    // An absolute URL on another host is not one of these pages, whatever its path says.
+    private function normalize(string $path): ?string
     {
         $path = trim($path);
 
         if (preg_match('#^https?://#i', $path) === 1) {
+            if (strcasecmp((string) parse_url($path, PHP_URL_HOST), (string) parse_url(DocUrl::root(), PHP_URL_HOST)) !== 0) {
+                return null;
+            }
+
             $path = (string) parse_url($path, PHP_URL_PATH);
         }
 

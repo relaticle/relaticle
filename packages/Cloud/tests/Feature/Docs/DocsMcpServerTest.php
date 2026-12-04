@@ -80,6 +80,8 @@ it('names list_pages for a path that is not a page', function (string $path): vo
     'missing page' => 'help/import/no-such-page',
     'missing url' => '/de/help/import/no-such-page',
     'api reference' => '/developers/api',
+    'page url on another host' => 'https://docs.example.org/help/import/prepare-your-csv',
+    'markdown url on another host' => 'http://relaticle.test.example.org/de/help/import/prepare-your-csv.md',
 ]);
 
 it('lists every page of an area', function (?string $area, string $locale): void {

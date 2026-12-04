@@ -21,7 +21,7 @@ use Relaticle\Documentation\Queries\DocsSearchQuery;
 
 #[Name('search_docs')]
 #[Title('Search the Relaticle docs')]
-#[Description('Search Relaticle\'s help center and developer guides. Pass the question as keywords in query, such as "import csv duplicates". Returns up to limit sections (default 3, at most 5), each with its page title, section heading, area, public URL and the section text as Markdown. locale picks the language; a page not yet translated is answered in English. Use it first for any question about using Relaticle or building on it: companies, people, opportunities, tasks and notes, custom attributes (custom fields), importing, workspace members and roles, the AI assistant, the REST API, the MCP server, rate limits and self-hosting. Call read_page with a result\'s URL to read the whole page, and cite the URL in your answer.')]
+#[Description('Search Relaticle\'s help center and developer guides. Pass the question as keywords in query, such as "import csv duplicates". Returns up to limit sections (default '.DocsSearchQuery::DEFAULT_RESULTS.', at most '.DocsSearchQuery::MAX_RESULTS.'), each with its page title, section heading, area, public URL and the section text as Markdown. locale picks the language; a page not yet translated is answered in English. Use it first for any question about using Relaticle or building on it: companies, people (contacts), opportunities (deals), tasks and notes, custom attributes (custom fields), importing, workspace members and roles, Rela, the built-in AI assistant, the REST API, the MCP server, rate limits and self-hosting. Call read_page with a result\'s URL to read the whole page, and cite the URL in your answer.')]
 #[IsReadOnly]
 #[IsIdempotent]
 #[IsOpenWorld(false)]

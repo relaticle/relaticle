@@ -46,7 +46,12 @@ final class ReadPageTool extends Tool
         $markdown = $this->markdown->find($validated['path'], $validated['locale'] ?? LocalizedUrl::DEFAULT_LOCALE);
 
         return $markdown === null
-            ? Response::error(DocMarkdownQuery::notFound($validated['path']))
+            ? Response::error(self::notFound($validated['path']))
             : Response::text($markdown);
+    }
+
+    public static function notFound(string $path): string
+    {
+        return "No documentation page at [{$path}]. Call list_pages for every page with its URL and content path, or search_docs to find one.";
     }
 }

@@ -14,6 +14,7 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Contracts\HasUriTemplate;
 use Laravel\Mcp\Server\Resource;
 use Laravel\Mcp\Support\UriTemplate;
+use Relaticle\Cloud\Docs\Mcp\Tools\ReadPageTool;
 use Relaticle\Cloud\Docs\Queries\DocMarkdownQuery;
 
 #[Name('doc_page')]
@@ -37,7 +38,7 @@ final class DocPageResource extends Resource implements HasUriTemplate
         $markdown = Locales::isListed($locale) ? $this->markdown->find(ltrim($path, '/'), $locale) : null;
 
         return $markdown === null
-            ? Response::error(DocMarkdownQuery::notFound("docs://{$locale}/{$path}"))
+            ? Response::error(ReadPageTool::notFound("docs://{$locale}/{$path}"))
             : Response::text($markdown);
     }
 }
