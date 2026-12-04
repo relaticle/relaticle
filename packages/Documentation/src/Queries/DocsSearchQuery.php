@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Queries;
 
+use App\Support\Locales;
 use Illuminate\Support\Str;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocPage;
@@ -33,6 +34,9 @@ final readonly class DocsSearchQuery
 
     // Shorter terms match whole-word rather than by prefix, so "ai" does not hit "aim".
     private const int PREFIX_MATCH_LENGTH = 4;
+
+    // Ranking costs terms x records regex calls, so a pasted wall of text must not scale it.
+    private const int MAX_TERMS = 12;
 
     // Two-letter words are listed rather than excluded by length, because "ai" is a real term here.
     /** @var list<string> */
@@ -69,6 +73,7 @@ final readonly class DocsSearchQuery
     {
         $terms = $this->terms($query);
         $limit = max(1, min($limit, self::MAX_RESULTS));
+        $locale = Locales::isListed($locale) ? $locale : self::FALLBACK_LOCALE;
 
         return $terms === [] ? [] : $this->searchLocalizedFirst($terms, $limit, $locale);
     }
@@ -316,6 +321,6 @@ final readonly class DocsSearchQuery
                 && ! in_array($word, self::STOP_WORDS, true),
         );
 
-        return array_values(array_unique($terms));
+        return array_slice(array_values(array_unique($terms)), 0, self::MAX_TERMS);
     }
 }

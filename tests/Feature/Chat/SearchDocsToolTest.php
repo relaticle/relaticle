@@ -6,6 +6,7 @@ use App\Features\Billing;
 use App\Models\User;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
@@ -119,6 +120,31 @@ it('caps the number of sections returned', function (): void {
     expect(searchDocs('workspace', 99)['results'])->toHaveCount(5)
         ->and(searchDocs('workspace', 1)['results'])->toHaveCount(1);
 });
+
+it('answers a long query from its first terms', function (): void {
+    $query = 'delete my account '.implode(' ', array_map(fn (int $i): string => "w{$i}", range(1, 5000)));
+
+    expect(array_column(searchDocs($query)['results'], 'section'))->toContain('Delete your account');
+});
+
+it('searches English and caches nothing for a locale that is not listed', function (string $locale): void {
+    config()->set('app.debug', false);
+    config()->set('documentation.cache.enabled', true);
+    $query = resolve(DocsSearchQuery::class);
+
+    $english = $query->search('how do I export my data', 3, 'en');
+    $results = $query->search('how do I export my data', 3, $locale);
+
+    expect($results)->not->toBeEmpty()
+        ->and($results)->toBe($english)
+        ->and(Cache::has('documentation.manifest.en'))->toBeTrue()
+        ->and(Cache::has("documentation.manifest.{$locale}"))->toBeFalse()
+        ->and(Cache::has("documentation.search-index.{$locale}"))->toBeFalse();
+})->with([
+    'unlisted' => 'xx',
+    'path traversal' => '../../etc/passwd',
+    'nul byte' => "de\0",
+]);
 
 it('does not create a pending action because it is not a write', function (): void {
     searchDocs('how do I invite my workspace');
