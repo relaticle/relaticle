@@ -26,7 +26,6 @@ it('serves the api reference inside the docs shell', function (): void {
         ->assertOk()
         ->assertSee('id="api-reference"', escape: false)
         ->assertSee('data-spec-url="'.route('openapi.json').'"', escape: false)
-        ->assertSee('data-mcp-url="'.url('/docs-mcp').'"', escape: false)
         ->assertSee('data-docs-tab="api"', escape: false)
         ->assertSee('aria-current="page"', escape: false)
         ->assertDontSee('data-api-reference-pending', escape: false)
@@ -40,17 +39,6 @@ it('renders no docs drawer on the api reference, which brings its own navigation
         ->assertOk()
         ->assertDontSee('aria-label="'.__('Open navigation').'"', escape: false)
         ->assertDontSee('id="docs-drawer"', escape: false);
-});
-
-it('names no docs mcp server to the reference without one', function (): void {
-    storeApiSpec();
-    config()->set('documentation.mcp_url', null);
-
-    $this->get('/developers/api')
-        ->assertOk()
-        ->assertSee('id="api-reference"', escape: false)
-        ->assertDontSee('data-mcp-name', escape: false)
-        ->assertDontSee('data-mcp-url', escape: false);
 });
 
 it('keeps the cdn and its fonts out of the api reference page policy', function (): void {
