@@ -15,7 +15,7 @@ Rela, the built-in AI assistant, answers plain-language questions about your com
 4. Send the message. Rela answers in the chat and links each record it mentions.
 ::::
 
-![A question about import rows and Rela's answer, which links the page on preparing a CSV file, with copy, regenerate and rating buttons under it](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+![The message box on Home with a question about the opportunities that close this month, ready to send, above the attach button, the model picker on Auto and the send button](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
 
 ## What Rela can answer
 
@@ -23,7 +23,7 @@ Rela, the built-in AI assistant, answers plain-language questions about your com
 - **Summaries.** A digest of a company and everything attached to it, or an overview of the workspace.
 - **Pipeline numbers.** Counts and totals by stage or by company, straight from your opportunities.
 - **Members.** Who is in the workspace, so you can assign work.
-- **Files.** A CSV's rows become proposed records, {{ fact:chat.attachment_rows }} per reply, and Rela offers the import wizard for the rest.
+- **Files.** A CSV's rows become proposed records, {{ fact:chat.attachment_rows }} per reply. For the rest of a people or companies file, Rela links the import wizard.
 
 When you open the chat from a record's page, a chip above the message box names that record and Rela takes it as context. Dismiss the chip to leave the record out.
 
@@ -39,7 +39,7 @@ Under each answer you can copy it, regenerate it, or rate it with a thumbs up or
 |---|---|
 | Message length | 5,000 characters |
 | Files | One CSV, TXT or MD file per message, up to {{ fact:chat.max_attachment_size }} |
-| Rows proposed from a CSV | {{ fact:chat.attachment_rows }} per reply, with an import link for the rest |
+| Rows proposed from a CSV | {{ fact:chat.attachment_rows }} per reply, with a link to the import wizard for the rest of a people or companies file |
 | Sending speed | The workspace shares a per-minute limit. Past it, the chat shows **Sending too fast** with a countdown and sends your message itself |
 | Changes | Every create, update or delete waits for your approval, as [Approve changes Rela proposes](/help/ai-assistant/approve-what-the-assistant-changes) explains |
 | Exports | Rela can't export records to a file. It links the page that can |

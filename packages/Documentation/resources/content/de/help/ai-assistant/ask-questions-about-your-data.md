@@ -4,7 +4,7 @@ description: Fragen Sie Rela in einfachen Worten zu Unternehmen, Personen, Verka
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: 1bbd558511de
+source: c348d2447a1f
 ---
 
 Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen und verlinkt jeden Eintrag, den Rela nennt. Schreiben Sie auf der Startseite in **Fragen Sie, was Sie möchten…** oder klicken Sie oben auf **Rela fragen**, mit bis zu 5.000 Zeichen und einer Datei bis {{ fact:chat.max_attachment_size }} pro Nachricht.
@@ -16,7 +16,7 @@ Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu I
 4. Senden Sie die Nachricht. Rela antwortet im Chat und verlinkt jeden erwähnten Eintrag.
 ::::
 
-![Eine Frage zu Importzeilen und die Antwort von Rela, die auf die Seite zur Vorbereitung einer CSV-Datei verlinkt, darunter Schaltflächen zum Kopieren, Neugenerieren und Bewerten](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+![Das Nachrichtenfeld auf der Startseite mit einer Frage zu den Verkaufschancen, die diesen Monat abschließen, bereit zum Senden, darüber die Schaltfläche zum Anhängen, die Modellauswahl auf Auto und die Senden-Schaltfläche](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
 
 ## Was Rela beantworten kann
 
@@ -24,7 +24,7 @@ Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu I
 - **Zusammenfassungen.** Eine Übersicht zu einem Unternehmen und allem, was daran hängt, oder zum ganzen Arbeitsbereich.
 - **Pipeline-Zahlen.** Anzahl und Summen nach Phase oder Unternehmen, direkt aus Ihren Verkaufschancen.
 - **Mitglieder.** Wer im Arbeitsbereich ist, damit Sie Arbeit zuweisen können.
-- **Dateien.** Aus den Zeilen einer CSV-Datei werden vorgeschlagene Einträge, {{ fact:chat.attachment_rows }} pro Antwort, und für den Rest bietet Rela den Import-Assistenten an.
+- **Dateien.** Aus den Zeilen einer CSV-Datei werden vorgeschlagene Einträge, {{ fact:chat.attachment_rows }} pro Antwort. Für den Rest einer Datei mit Personen oder Unternehmen verlinkt Rela den Import-Assistenten.
 
 Wenn Sie den Chat auf der Seite eines Eintrags öffnen, nennt ein Chip über dem Nachrichtenfeld diesen Eintrag, und Rela nutzt ihn als Kontext. Schließen Sie den Chip, um den Eintrag wegzulassen.
 
@@ -40,7 +40,7 @@ Unter jeder Antwort können Sie sie kopieren, neu generieren oder mit Daumen hoc
 |---|---|
 | Nachrichtenlänge | 5.000 Zeichen |
 | Dateien | Eine CSV-, TXT- oder MD-Datei pro Nachricht, bis {{ fact:chat.max_attachment_size }} |
-| Vorgeschlagene Zeilen aus einer CSV-Datei | {{ fact:chat.attachment_rows }} pro Antwort, mit einem Import-Link für den Rest |
+| Vorgeschlagene Zeilen aus einer CSV-Datei | {{ fact:chat.attachment_rows }} pro Antwort, mit einem Link zum Import-Assistenten für den Rest einer Datei mit Personen oder Unternehmen |
 | Sendetempo | Der Arbeitsbereich teilt sich ein Limit pro Minute. Darüber zeigt der Chat **Zu schnelles Senden** mit einem Countdown und sendet Ihre Nachricht dann selbst |
 | Änderungen | Jedes Erstellen, Aktualisieren oder Löschen wartet auf Ihre Genehmigung, wie [Von Rela vorgeschlagene Änderungen genehmigen](/de/help/ai-assistant/approve-what-the-assistant-changes) erklärt |
 | Exporte | Rela kann keine Einträge in eine Datei exportieren. Rela verlinkt die Seite, die das kann |

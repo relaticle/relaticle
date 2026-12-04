@@ -4,13 +4,13 @@ description: Choisissez le modèle de Rela depuis la zone de message, ou laissez
 order: 3
 updated: "2026-12-04"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/research-a-company-with-rela]
-source: 863e9e8edec7
+source: ce35c98c4dac
 ---
 
 Cliquez sur **Sélectionner le modèle d'IA** dans la zone de message et choisissez un modèle, ou laissez **Auto**, qui prend le premier modèle autorisé et passe au suivant si un fournisseur tombe en panne. Sur Relaticle Cloud, le multiplicateur de chaque modèle module le coût d'un message, et les modèles **Pro** demandent l'offre Pro ou supérieure.
 
 ::::steps
-1. Ouvrez le chat sur **Accueil** ou avec **Demander à Rela**.
+1. Ouvrez le chat avec Rela, l'assistant IA intégré, sur **Accueil** ou avec **Demander à Rela**.
 2. Cliquez sur **Sélectionner le modèle d'IA** à côté du bouton d'envoi. Il affiche le choix actuel, **Auto** par défaut.
 3. Choisissez un modèle dans la liste. Une coche indique celui qui est utilisé.
 ::::

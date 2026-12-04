@@ -16,7 +16,7 @@ Claude on the web and the Claude Desktop app share the same connectors.
 1. In Claude, open the **Connectors directory**, select **Add**, then **Add custom connector**.
 2. Enter `Relaticle` as the name and `https://mcp.relaticle.com` as the URL. Click **Continue**, then **Add**.
 3. Click **Connect**. Claude opens Relaticle's consent screen, where you sign in if you aren't already.
-4. Pick the workspace under **Which workspace?** and click **Authorize**.
+4. If you belong to several workspaces, pick one under **Which workspace?** first. Then click **Authorize**.
 ::::
 
 On a Team or Enterprise plan, an Owner adds the connector in **Organization settings > Connectors**, and each member then clicks **Connect**. Claude Desktop's `claude_desktop_config.json` is for local servers, so add Relaticle as a connector instead, as Anthropic's guide to [adding a connector by URL](https://claude.com/docs/connectors/custom/add-unlisted) describes.
@@ -26,7 +26,7 @@ On a Team or Enterprise plan, an Owner adds the connector in **Organization sett
 ::::steps
 1. Open the [Relaticle plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961) and click **Install plugin**. It is also under **Settings > Plugins** in ChatGPT.
 2. Click **Connect**. ChatGPT opens Relaticle's consent screen, where you sign in if you aren't already.
-3. Pick the workspace under **Which workspace?** and click **Authorize**.
+3. If you belong to several workspaces, pick one under **Which workspace?** first. Then click **Authorize**.
 4. In a chat, mention **@Relaticle** or pick it from **+**, then ask, for example "what's in my pipeline this month?".
 ::::
 
@@ -53,6 +53,6 @@ Revoking cuts the assistant's access at once. Emails it queued that have not gon
 | Workspaces | One per connector. To switch, revoke it and connect again |
 | Paused workspaces | Can't be picked on the consent screen until the workspace is subscribed again |
 | Review before writing | None in Relaticle. Changes apply directly, so rely on your assistant's own confirmation prompts |
-| AI credits | Never spent. Credits are only for Rela |
-| Staying signed in | Access renews in the background. You see the consent screen again only after you revoke and reconnect |
+| AI credits | Never spent. Credits are only for Rela, the built-in AI assistant |
+| Staying signed in | Access renews in the background. You see the consent screen again only after you revoke and reconnect, or after a long stretch without use |
 | Other AI tools | Any client of the MCP server can use the same URL, with a personal access token if it lacks this sign-in flow. The [MCP Server guide](/developers/mcp) covers them, and self-hosted installs |

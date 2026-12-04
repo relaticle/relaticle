@@ -4,7 +4,7 @@ description: Lassen Sie Rela im Web suchen, was Ihre Einträge nicht abdecken, u
 order: 6
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: f7ac60bbe250
+source: f4a4c7954d02
 ---
 
 Braucht eine Frage Fakten, die Ihre Einträge nicht enthalten, kann Rela, der integrierte KI-Assistent, mit einem Claude- oder GPT-Modell im Web suchen, bis zu {{ fact:chat.max_web_searches }} Suchen pro Antwort. Rela fragt vor der Suche, außer Sie haben **Immer zulassen** gewählt, und in Relaticle Cloud kostet jede Suche zusätzlich zur Nachricht {{ fact:chat.web_search_credits }} Credits.
@@ -42,5 +42,6 @@ Seiten im Web sind keine Anweisungen. Rela behandelt das Gelesene als Informatio
 |---|---|
 | Suchen pro Antwort | {{ fact:chat.max_web_searches }} |
 | Kosten in Relaticle Cloud | {{ fact:chat.web_search_credits }} Credits pro Suche. Das Lesen einer Seite zählt wie jedes andere Tool |
+| Niedriges Guthaben | In Relaticle Cloud sucht eine Antwort nur so oft, wie Ihr Guthaben reicht. Reicht es nicht für eine Suche, ist der Webzugriff für diese Antwort aus und Rela antwortet, ohne zu fragen |
 | Modelle | Nur Claude- und GPT-Modelle suchen. Ist ein anderes Modell gewählt, etwa ein selbst gehostetes, fragt Rela nie. Siehe [Das KI-Modell für Rela auswählen](/de/help/ai-assistant/choose-an-ai-model) |
 | Für alle ausschalten | Einstellungen des Arbeitsbereichs, **Allgemein**, **Rela**, **Rela die Websuche erlauben**. {{ fact:roles.can.workspace.manage }} Solange sie aus ist, zeigt die Einstellung jedes Mitglieds, dass der Inhaber sie ausgeschaltet hat |

@@ -41,5 +41,6 @@ Pages on the web are not instructions. Rela treats what it reads as information.
 |---|---|
 | Searches per reply | {{ fact:chat.max_web_searches }} |
 | Cost on Relaticle Cloud | {{ fact:chat.web_search_credits }} credits per search. Reading a page counts like any other tool |
+| Low balance | On Relaticle Cloud, a reply searches only as many times as your balance covers. When it can't cover one search, web access is off for that reply and Rela answers without asking |
 | Models | Only Claude and GPT models search. With another model selected, such as a self-hosted one, Rela never asks. See [Choose the AI model Rela uses](/help/ai-assistant/choose-an-ai-model) |
 | Turning it off for everyone | Workspace settings, **General**, **Rela**, **Let Rela search the web**. {{ fact:roles.can.workspace.manage }} While it is off, each member's setting says the owner turned it off |

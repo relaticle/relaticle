@@ -4,7 +4,7 @@ description: Agregue Relaticle a Claude o ChatGPT, autorice un espacio de trabaj
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 677015a98052
+source: 46468a1b378b
 ---
 
 Agregue Relaticle a Claude como conector personalizado en `https://mcp.relaticle.com`, o instale el plugin de Relaticle en ChatGPT, y luego autorice un espacio de trabajo en la pantalla de consentimiento de Relaticle. El conector actúa como usted en ese espacio de trabajo y cambia registros directamente, sin tarjeta de aprobación, y nunca gasta créditos de IA.
@@ -17,7 +17,7 @@ Claude en la web y la aplicación Claude Desktop comparten los mismos conectores
 1. En Claude, abra el **Connectors directory**, seleccione **Add** y luego **Add custom connector**.
 2. Escriba `Relaticle` como nombre y `https://mcp.relaticle.com` como URL. Haga clic en **Continue** y luego en **Add**.
 3. Haga clic en **Connect**. Claude abre la pantalla de consentimiento de Relaticle, donde inicia sesión si aún no lo ha hecho.
-4. Elija el espacio de trabajo en **¿Qué espacio de trabajo?** y haga clic en **Autorizar**.
+4. Si pertenece a varios espacios de trabajo, elija primero uno en **¿Qué espacio de trabajo?** y luego haga clic en **Autorizar**.
 ::::
 
 En un plan Team o Enterprise de Claude, un propietario agrega el conector en **Organization settings > Connectors**, y después cada miembro hace clic en **Connect**. El archivo `claude_desktop_config.json` de Claude Desktop es para servidores locales, así que agregue Relaticle como conector, como describe la guía de Anthropic para [agregar un conector por URL](https://claude.com/docs/connectors/custom/add-unlisted).
@@ -27,7 +27,7 @@ En un plan Team o Enterprise de Claude, un propietario agrega el conector en **O
 ::::steps
 1. Abra el [plugin de Relaticle](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961) y haga clic en **Install plugin**. También está en **Settings > Plugins** de ChatGPT.
 2. Haga clic en **Connect**. ChatGPT abre la pantalla de consentimiento de Relaticle, donde inicia sesión si aún no lo ha hecho.
-3. Elija el espacio de trabajo en **¿Qué espacio de trabajo?** y haga clic en **Autorizar**.
+3. Si pertenece a varios espacios de trabajo, elija primero uno en **¿Qué espacio de trabajo?** y luego haga clic en **Autorizar**.
 4. En un chat, mencione **@Relaticle** o elíjalo desde **+**, y luego pregunte, por ejemplo "¿qué hay en mi pipeline este mes?".
 ::::
 
@@ -54,6 +54,6 @@ Revocar corta el acceso del asistente de inmediato. Los correos que dejó en col
 | Espacios de trabajo | Uno por conector. Para cambiarlo, revóquelo y vuelva a conectarlo |
 | Espacios de trabajo pausados | No se pueden elegir en la pantalla de consentimiento hasta que el espacio de trabajo tenga de nuevo una suscripción |
 | Revisión antes de escribir | Ninguna en Relaticle. Los cambios se aplican directamente, así que confíe en las confirmaciones de su asistente |
-| Créditos de IA | Nunca se gastan. Los créditos son solo para Rela |
-| Mantener la sesión | El acceso se renueva en segundo plano. Solo verá la pantalla de consentimiento de nuevo si revoca y vuelve a conectar |
+| Créditos de IA | Nunca se gastan. Los créditos son solo para Rela, el asistente de IA integrado |
+| Mantener la sesión | El acceso se renueva en segundo plano. Solo verá la pantalla de consentimiento de nuevo si revoca y vuelve a conectar, o tras un largo periodo sin uso |
 | Otras herramientas de IA | Cualquier cliente del MCP server puede usar la misma URL, con un token de acceso personal si no tiene este flujo de inicio de sesión. La [guía del MCP server](/es/developers/mcp) los cubre, junto con las instalaciones autoalojadas |

@@ -8,7 +8,7 @@ related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans
 source: bfb0df27f65c
 ---
 
-Sur Relaticle Cloud, chaque message à Rela, l'assistant IA intégré, coûte au moins 1 crédit sur l'allocation mensuelle de l'espace de travail, et davantage avec un modèle cher ou quand il utilise des outils. Le solde se trouve sous **Facturation**, **Crédits IA**, et l'allocation se renouvelle chaque mois le jour où l'abonnement a commencé.
+Sur Relaticle Cloud, chaque message à Rela, l'assistant IA intégré, coûte au moins 1 crédit sur l'allocation mensuelle de l'espace de travail, et davantage avec un modèle cher ou quand il utilise des outils. Le solde se trouve dans les paramètres de l'espace de travail, **Facturation**, **Crédits IA**, et l'allocation se renouvelle chaque mois le jour où l'abonnement a commencé.
 
 :::who
 Tous les membres voient le solde. Seul le propriétaire de l'espace de travail peut acheter des crédits.

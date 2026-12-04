@@ -84,9 +84,11 @@
                 <x-cloud::marketing.button href="{{ route('login') }}" data-analytics-intent="signup" data-analytics-placement="hero">
                     {{ __('Start for free') }}
                 </x-cloud::marketing.button>
-                <x-cloud::marketing.button variant="secondary" href="#connect">
-                    {{ __('See how to connect') }}
-                </x-cloud::marketing.button>
+                @if($docsActive)
+                    <x-cloud::marketing.button variant="secondary" href="{{ LocalizedUrl::route('help.show', ['category' => 'ai-assistant', 'slug' => 'connect-claude-or-chatgpt']) }}" data-setup-guide>
+                        {{ __('See how to connect') }}
+                    </x-cloud::marketing.button>
+                @endif
             </div>
 
             <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">{{ __('No code and no API keys. The setup is a consent screen.') }}</p>

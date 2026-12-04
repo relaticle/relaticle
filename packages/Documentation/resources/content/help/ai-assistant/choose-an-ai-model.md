@@ -9,7 +9,7 @@ related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questio
 Click **Select AI model** in the message box and pick a model, or leave it on **Auto**, which uses the first model your workspace can use and moves to the next one if a provider fails. On Relaticle Cloud, each model's credit multiplier scales what a message costs, and models marked **Pro** need the Pro plan or above.
 
 ::::steps
-1. Open the chat on **Home** or with **Ask Rela**.
+1. Open the chat with Rela, the built-in AI assistant, on **Home** or with **Ask Rela**.
 2. Click **Select AI model** beside the send button. It shows the current choice, **Auto** by default.
 3. Pick a model from the list. A check marks the one in use.
 ::::

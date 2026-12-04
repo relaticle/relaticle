@@ -4,7 +4,7 @@ description: Laissez Rela chercher sur le web ce que vos enregistrements ne couv
 order: 6
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: f7ac60bbe250
+source: f4a4c7954d02
 ---
 
 Quand une question demande des informations que vos enregistrements n'ont pas, Rela, l'assistant IA intégré, peut chercher sur le web avec un modèle Claude ou GPT, jusqu'à {{ fact:chat.max_web_searches }} recherches par réponse. Rela demande avant de chercher, sauf si vous avez choisi **Toujours autoriser**, et sur Relaticle Cloud chaque recherche coûte {{ fact:chat.web_search_credits }} crédits en plus du message.
@@ -42,5 +42,6 @@ Les pages du web ne sont pas des instructions. Rela traite ce qu'il lit comme de
 |---|---|
 | Recherches par réponse | {{ fact:chat.max_web_searches }} |
 | Coût sur Relaticle Cloud | {{ fact:chat.web_search_credits }} crédits par recherche. Lire une page compte comme tout autre outil |
+| Solde insuffisant | Sur Relaticle Cloud, une réponse ne fait que les recherches que votre solde couvre. S'il ne couvre pas une recherche, l'accès web est désactivé pour cette réponse et Rela répond sans demander |
 | Modèles | Seuls les modèles Claude et GPT cherchent. Avec un autre modèle sélectionné, comme un modèle auto-hébergé, Rela ne demande jamais. Voir [Choisir le modèle d'IA utilisé par Rela](/fr/help/ai-assistant/choose-an-ai-model) |
 | Désactiver pour tous | Paramètres de l'espace de travail, **Général**, **Rela**, **Autoriser Rela à rechercher sur le web**. {{ fact:roles.can.workspace.manage }} Tant qu'elle est désactivée, le réglage de chaque membre indique que le propriétaire l'a désactivée |

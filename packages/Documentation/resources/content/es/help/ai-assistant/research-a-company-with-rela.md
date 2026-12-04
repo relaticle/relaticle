@@ -4,7 +4,7 @@ description: Deje que Rela busque en la web una empresa o persona que sus regist
 order: 6
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: f7ac60bbe250
+source: f4a4c7954d02
 ---
 
 Cuando una pregunta necesita datos que sus registros no tienen, Rela, el asistente de IA integrado, puede buscar en la web con un modelo Claude o GPT, hasta {{ fact:chat.max_web_searches }} búsquedas por respuesta. Pregunta antes de buscar salvo que usted haya elegido **Permitir siempre**, y en Relaticle Cloud cada búsqueda cuesta {{ fact:chat.web_search_credits }} créditos además del mensaje.
@@ -42,5 +42,6 @@ Las páginas de la web no son instrucciones. Rela trata lo que lee como informac
 |---|---|
 | Búsquedas por respuesta | {{ fact:chat.max_web_searches }} |
 | Costo en Relaticle Cloud | {{ fact:chat.web_search_credits }} créditos por búsqueda. Leer una página cuenta como cualquier otra herramienta |
+| Saldo bajo | En Relaticle Cloud, una respuesta busca solo tantas veces como cubra su saldo. Si no cubre ni una búsqueda, el acceso web queda desactivado para esa respuesta y Rela responde sin preguntar |
 | Modelos | Solo los modelos Claude y GPT buscan. Con otro modelo seleccionado, como uno autoalojado, Rela nunca pregunta. Consulte [Elegir el modelo de IA que usa Rela](/es/help/ai-assistant/choose-an-ai-model) |
 | Desactivarla para todos | Configuración del espacio de trabajo, **General**, **Rela**, **Permitir que Rela busque en la web**. {{ fact:roles.can.workspace.manage }} Mientras esté desactivada, la configuración de cada miembro indica que el propietario la desactivó |
