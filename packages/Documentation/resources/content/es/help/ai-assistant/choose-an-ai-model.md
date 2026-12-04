@@ -4,7 +4,7 @@ description: Elija el modelo que usa Rela desde el cuadro de mensaje o déjelo e
 order: 3
 updated: "2026-12-04"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/research-a-company-with-rela]
-source: cbfaf92bf3cd
+source: ce35c98c4dac
 ---
 
 Haga clic en **Seleccionar modelo de IA** en el cuadro de mensaje y elija un modelo, o deje **Auto**, que usa el primer modelo permitido y pasa al siguiente si un proveedor falla. En Relaticle Cloud, el multiplicador de cada modelo escala el costo de un mensaje, y los modelos **Pro** requieren el plan Pro o superior.
@@ -21,7 +21,7 @@ Haga clic en **Seleccionar modelo de IA** en el cuadro de mensaje y elija un mod
 
 {{ fact:chat.models }}
 
-El multiplicador escala lo que cuesta un mensaje en créditos, como explica [Revisar sus créditos y límites de IA](/es/help/ai-assistant/ai-credits-and-limits). Auto cuesta lo mismo que el modelo que eligió. En Relaticle Cloud, **Plan mínimo** indica el primer plan que incluye cada modelo.
+El multiplicador escala lo que cuesta un mensaje en créditos, como explica [Revisar sus créditos y límites de IA](/es/help/ai-assistant/ai-credits-and-limits). Auto cuesta lo mismo que el modelo que eligió.
 
 Un modelo que su plan no incluye muestra una insignia **Pro**, y al hacer clic en él aparece **Disponible en el plan Pro.** con un enlace **Mejorar plan**. Durante la prueba, la insignia dice **Bloqueado** hasta que el espacio de trabajo tenga un registro propio.
 

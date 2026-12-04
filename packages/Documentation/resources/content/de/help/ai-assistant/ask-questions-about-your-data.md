@@ -4,7 +4,7 @@ description: Fragen Sie Rela in einfachen Worten zu Unternehmen, Personen, Verka
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: 4d38ab37714a
+source: 0dbe6e38a16e
 ---
 
 Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen und verlinkt jeden Eintrag, den Rela nennt. Schreiben Sie auf der Startseite in **Fragen Sie, was Sie möchten…** oder klicken Sie oben auf **Rela fragen**, mit bis zu 5.000 Zeichen und einer Datei bis {{ fact:chat.max_attachment_size }} pro Nachricht.
@@ -40,8 +40,9 @@ Unter jeder Antwort können Sie sie kopieren, neu generieren oder mit Daumen hoc
 |---|---|
 | Nachrichtenlänge | 5.000 Zeichen |
 | Dateien | Eine CSV-, TXT- oder MD-Datei pro Nachricht, bis {{ fact:chat.max_attachment_size }} |
-| Text in einer TXT- oder MD-Datei | Rela liest die ersten {{ fact:chat.text_file_limit }} jeder Datei. Ein Chat fasst bis zu {{ fact:chat.conversation_text_limit }} angehängten Text, danach starten Sie einen neuen Chat für weitere Dateien |
+| Text in einer TXT- oder MD-Datei | Rela liest die ersten {{ fact:chat.text_file_limit }} jeder Datei. Ein Chat fasst bis zu {{ fact:chat.conversation_text_limit }} an angehängtem Text, danach starten Sie einen neuen Chat für weitere Dateien |
 | Vorgeschlagene Zeilen aus einer CSV-Datei | {{ fact:chat.attachment_rows }} pro Antwort, mit einem Link zum Import-Assistenten für den Rest einer Datei mit Personen oder Unternehmen |
+| Antwortzeit | Eine Antwort endet nach {{ fact:chat.reply_timeout }} Sekunden und weist darauf hin. Bitten Sie um eine kürzere Antwort oder um eine in Teilen. Bereits vorgeschlagene Änderungen bleiben auf ihrer Karte |
 | Sendetempo | Der Arbeitsbereich teilt sich ein Limit pro Minute. Darüber zeigt der Chat **Zu schnelles Senden** mit einem Countdown und sendet Ihre Nachricht dann selbst |
 | Änderungen | Jedes Erstellen, Aktualisieren oder Löschen wartet auf Ihre Genehmigung, wie [Von Rela vorgeschlagene Änderungen genehmigen](/de/help/ai-assistant/approve-what-the-assistant-changes) erklärt |
 | Exporte | Rela kann keine Einträge in eine Datei exportieren. Rela verlinkt die Seite, die das kann |

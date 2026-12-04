@@ -4,10 +4,10 @@ description: Agregue Relaticle a Claude o ChatGPT, autorice un espacio de trabaj
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 13255688ae85
+source: 183220d3fea7
 ---
 
-Agregue Relaticle a Claude como conector personalizado en `{{ fact:mcp.url }}`, o instale el plugin de Relaticle en ChatGPT, y luego autorice un espacio de trabajo en la pantalla de consentimiento de Relaticle. El conector actúa como usted en ese espacio de trabajo y cambia registros directamente, sin tarjeta de aprobación, y nunca gasta créditos de IA.
+Agregue Relaticle a Claude como conector personalizado en `{{ fact:mcp.url }}`, o agréguelo a ChatGPT, y luego autorice un espacio de trabajo en la pantalla de consentimiento de Relaticle. El conector actúa como usted en ese espacio de trabajo y cambia registros directamente, sin tarjeta de aprobación, y nunca gasta créditos de IA.
 
 ## Claude y Claude Desktop
 
@@ -25,7 +25,7 @@ En un plan Team o Enterprise de Claude, un propietario agrega el conector en **O
 ## ChatGPT
 
 ::::steps
-1. Abra el [plugin de Relaticle]({{ fact:mcp.chatgpt_plugin_url }}) y haga clic en **Install plugin**. También está en **Settings > Plugins** de ChatGPT.
+1. {{ fact:mcp.chatgpt_install }}
 2. Haga clic en **Connect**. ChatGPT abre la pantalla de consentimiento de Relaticle, donde inicia sesión si aún no lo ha hecho.
 3. Si pertenece a varios espacios de trabajo, elija primero uno en **¿Qué espacio de trabajo?** y luego haga clic en **Autorizar**.
 4. En un chat, mencione **@Relaticle** o elíjalo desde **+**, y luego pregunte, por ejemplo "¿qué hay en mi pipeline este mes?".
@@ -56,4 +56,4 @@ Revocar corta el acceso del asistente de inmediato. Los correos que dejó en col
 | Revisión antes de escribir | Ninguna en Relaticle. Los cambios se aplican directamente, así que confíe en las confirmaciones de su asistente |
 | Créditos de IA | Nunca se gastan. Los créditos son solo para Rela, el asistente de IA integrado |
 | Mantener la sesión | El acceso se renueva en segundo plano. Solo verá la pantalla de consentimiento de nuevo si revoca y vuelve a conectar, o tras {{ fact:mcp.refresh_token_days }} días sin uso |
-| Otras herramientas de IA | Cualquier cliente del MCP server puede usar la misma URL, con un token de acceso personal si no tiene este flujo de inicio de sesión. La [guía del MCP server](/es/developers/mcp) los cubre, junto con las instalaciones autoalojadas |
+| Otras herramientas de IA | Cualquier cliente del MCP server puede usar la misma URL, con un token de acceso personal si no tiene este flujo de inicio de sesión. Consulte [Agregar Relaticle a Claude Code](/es/developers/mcp/claude-code), [Agregar Relaticle a Cursor](/es/developers/mcp/cursor), [Agregar Relaticle a VS Code](/es/developers/mcp/vs-code) y [Agregar Relaticle a un cliente MCP con un token](/es/developers/mcp/any-mcp-client). La [guía del MCP server](/es/developers/mcp) cubre las instalaciones autoalojadas |

@@ -4,10 +4,10 @@ description: Ajoutez Relaticle à Claude ou ChatGPT, autorisez un espace de trav
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 13255688ae85
+source: 183220d3fea7
 ---
 
-Ajoutez Relaticle à Claude comme connecteur personnalisé à l'adresse `{{ fact:mcp.url }}`, ou installez le plugin Relaticle dans ChatGPT, puis autorisez un espace de travail sur l'écran de consentement de Relaticle. Le connecteur agit en votre nom dans cet espace de travail et modifie les enregistrements directement, sans carte d'approbation, et il ne consomme jamais de crédits IA.
+Ajoutez Relaticle à Claude comme connecteur personnalisé à l'adresse `{{ fact:mcp.url }}`, ou ajoutez-le à ChatGPT, puis autorisez un espace de travail sur l'écran de consentement de Relaticle. Le connecteur agit en votre nom dans cet espace de travail et modifie les enregistrements directement, sans carte d'approbation, et il ne consomme jamais de crédits IA.
 
 ## Claude et Claude Desktop
 
@@ -25,7 +25,7 @@ Avec une offre Team ou Enterprise de Claude, un propriétaire ajoute le connecte
 ## ChatGPT
 
 ::::steps
-1. Ouvrez le [plugin Relaticle]({{ fact:mcp.chatgpt_plugin_url }}) et cliquez sur **Install plugin**. Il se trouve aussi dans **Settings > Plugins** de ChatGPT.
+1. {{ fact:mcp.chatgpt_install }}
 2. Cliquez sur **Connect**. ChatGPT ouvre l'écran de consentement de Relaticle, où vous vous connectez si ce n'est pas déjà fait.
 3. Si vous appartenez à plusieurs espaces de travail, choisissez-en d'abord un sous **Quel espace de travail ?**, puis cliquez sur **Autoriser**.
 4. Dans un chat, mentionnez **@Relaticle** ou choisissez-le depuis **+**, puis posez votre question, par exemple « qu'y a-t-il dans mon pipeline ce mois-ci ? ».
@@ -55,5 +55,5 @@ La révocation coupe l'accès de l'assistant immédiatement. Les e-mails qu'il a
 | Espaces de travail en pause | Impossible de les choisir sur l'écran de consentement tant que l'espace de travail n'a pas repris un abonnement |
 | Vérification avant écriture | Aucune dans Relaticle. Les modifications s'appliquent directement, fiez-vous donc aux confirmations de votre assistant |
 | Crédits IA | Jamais consommés. Les crédits sont réservés à Rela, l'assistant IA intégré |
-| Rester connecté | L'accès se renouvelle en arrière-plan. Vous ne revoyez l'écran de consentement qu'après avoir révoqué puis reconnecté, ou après {{ fact:mcp.refresh_token_days }} jours sans utilisation |
-| Autres outils d'IA | Tout client du MCP server peut utiliser la même URL, avec un jeton d'accès personnel s'il n'a pas ce parcours de connexion. Le [guide du MCP server](/fr/developers/mcp) les couvre, ainsi que les installations auto-hébergées |
+| Rester connecté | L'accès se renouvelle en arrière-plan. Vous ne revoyez l'écran de consentement qu'après avoir révoqué l'accès puis rétabli la connexion, ou après {{ fact:mcp.refresh_token_days }} jours sans utilisation |
+| Autres outils d'IA | Tout client du MCP server peut utiliser la même URL, avec un jeton d'accès personnel s'il n'a pas ce parcours de connexion. Voir [Ajouter Relaticle à Claude Code](/fr/developers/mcp/claude-code), [Ajouter Relaticle à Cursor](/fr/developers/mcp/cursor), [Ajouter Relaticle à VS Code](/fr/developers/mcp/vs-code) et [Ajouter Relaticle à un client MCP avec un jeton](/fr/developers/mcp/any-mcp-client). Le [guide du MCP server](/fr/developers/mcp) couvre les installations auto-hébergées |

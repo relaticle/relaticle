@@ -4,7 +4,7 @@ description: Posez vos questions à Rela avec vos propres mots sur vos entrepris
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: 4d38ab37714a
+source: 0dbe6e38a16e
 ---
 
 Rela, l'assistant IA intégré, répond en langage courant aux questions sur vos entreprises, personnes, opportunités, tâches et notes, et met un lien vers chaque enregistrement qu'il cite. Écrivez dans **Posez votre question...** sur l'accueil ou cliquez sur **Demander à Rela** en haut, avec jusqu'à 5 000 caractères et un fichier de {{ fact:chat.max_attachment_size }} maximum par message.
@@ -40,8 +40,9 @@ Sous chaque réponse, vous pouvez la copier, la régénérer ou la noter d'un po
 |---|---|
 | Longueur d'un message | 5 000 caractères |
 | Fichiers | Un fichier CSV, TXT ou MD par message, jusqu'à {{ fact:chat.max_attachment_size }} |
-| Texte d'un fichier TXT ou MD | Rela lit les {{ fact:chat.text_file_limit }} premiers de chaque fichier. Un chat contient au plus {{ fact:chat.conversation_text_limit }} de texte joint, ensuite ouvrez un nouveau chat pour en joindre davantage |
+| Texte d'un fichier TXT ou MD | Rela lit les premiers {{ fact:chat.text_file_limit }} de chaque fichier. Un chat contient au plus {{ fact:chat.conversation_text_limit }} de texte joint, ensuite ouvrez un nouveau chat pour en joindre davantage |
 | Lignes proposées depuis un CSV | {{ fact:chat.attachment_rows }} par réponse, avec un lien vers l'assistant d'importation pour le reste d'un fichier de personnes ou d'entreprises |
+| Durée d'une réponse | Une réponse s'arrête après {{ fact:chat.reply_timeout }} secondes et l'indique. Demandez une réponse plus courte ou en plusieurs parties. Les modifications déjà proposées restent sur leur carte |
 | Rythme d'envoi | L'espace de travail partage une limite par minute. Au-delà, le chat affiche **Envoi trop rapide** avec un compte à rebours et envoie votre message tout seul |
 | Modifications | Chaque création, mise à jour ou suppression attend votre approbation, comme l'explique [Approuver les modifications proposées par Rela](/fr/help/ai-assistant/approve-what-the-assistant-changes) |
 | Exports | Rela ne peut pas exporter d'enregistrements vers un fichier. Rela met un lien vers la page qui le fait |

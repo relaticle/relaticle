@@ -15,6 +15,7 @@ use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
@@ -26,6 +27,8 @@ use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Jobs\ProcessChatMessage;
+use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\ModelDescriptor;
@@ -34,7 +37,6 @@ use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Facts\McpToolCatalog;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
-use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
@@ -329,6 +331,7 @@ it('reads the deletion grace period and the chat limits from their owners', func
         ->and($facts->expand('{{ fact:chat.attachment_rows }}'))->toBe((string) AttachedRows::INLINE_ROW_LIMIT)
         ->and($facts->expand('{{ fact:chat.max_batch_size }}'))->toBe('30')
         ->and($facts->expand('{{ fact:chat.max_plan_steps }}'))->toBe('4')
+        ->and($facts->expand('{{ fact:chat.reply_timeout }}'))->toBe((string) ProcessChatMessage::TIMEOUT_SECONDS)
         ->and($facts->expand('{{ fact:chat.proposal_expiry_hours }}'))->toBe('1.5')
         ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2');
 });
@@ -353,14 +356,24 @@ it('states the MCP server address and the per-minute limit it enforces', functio
         ->and($facts->expand('{{ fact:mcp.limits }}'))->toBe(Number::format($limit));
 });
 
-it('links the configured ChatGPT plugin, or the MCP guide where none is configured', function (): void {
+it('gives the ChatGPT plugin step only where a plugin is configured', function (): void {
+    Config::set('app.url', 'https://crm.example.test');
+    Config::set('app.mcp_domain', null);
     Config::set('chat.chatgpt_plugin_url', 'https://chatgpt.example.test/plugin');
 
-    expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_plugin_url }}'))->toBe('https://chatgpt.example.test/plugin');
+    expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}'))->toContain('](https://chatgpt.example.test/plugin)');
 
     Config::set('chat.chatgpt_plugin_url', null);
+    $selfHosted = app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}');
 
-    expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_plugin_url }}'))->toBe(DocUrl::docsPage('mcp'));
+    expect($selfHosted)->toContain('`https://crm.example.test/mcp`')
+        ->and($selfHosted)->not->toContain('](');
+});
+
+it('states the reply time limit the chat job enforces', function (): void {
+    $timeout = (new ReflectionClass(ProcessChatMessage::class))->getAttributes(Timeout::class)[0]->newInstance()->timeout;
+
+    expect(app(DocFacts::class)->expand('{{ fact:chat.reply_timeout }}'))->toBe((string) $timeout);
 });
 
 it('reads how long a connector stays signed in from the passport setting', function (): void {

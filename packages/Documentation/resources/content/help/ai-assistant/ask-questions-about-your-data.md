@@ -41,6 +41,7 @@ Under each answer you can copy it, regenerate it, or rate it with a thumbs up or
 | Files | One CSV, TXT or MD file per message, up to {{ fact:chat.max_attachment_size }} |
 | Text in a TXT or MD file | Rela reads the first {{ fact:chat.text_file_limit }} of each file. One chat holds up to {{ fact:chat.conversation_text_limit }} of attached text, then you start a new chat to attach more |
 | Rows proposed from a CSV | {{ fact:chat.attachment_rows }} per reply, with a link to the import wizard for the rest of a people or companies file |
+| Reply time | A reply stops after {{ fact:chat.reply_timeout }} seconds and says so. Ask for a shorter answer or for it in parts. Changes it already proposed stay on their card |
 | Sending speed | The workspace shares a per-minute limit. Past it, the chat shows **Sending too fast** with a countdown and sends your message itself |
 | Changes | Every create, update or delete waits for your approval, as [Approve changes Rela proposes](/help/ai-assistant/approve-what-the-assistant-changes) explains |
 | Exports | Rela can't export records to a file. It links the page that can |

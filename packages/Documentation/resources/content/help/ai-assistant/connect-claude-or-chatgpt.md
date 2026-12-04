@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
 ---
 
-Add Relaticle to Claude as a custom connector at `{{ fact:mcp.url }}`, or install the Relaticle plugin in ChatGPT, then authorize one workspace on Relaticle's consent screen. The connector acts as you in that workspace and changes records directly, with no approval card, and it never spends AI credits.
+Add Relaticle to Claude as a custom connector at `{{ fact:mcp.url }}`, or add it to ChatGPT, then authorize one workspace on Relaticle's consent screen. The connector acts as you in that workspace and changes records directly, with no approval card, and it never spends AI credits.
 
 ## Claude and Claude Desktop
 
@@ -24,7 +24,7 @@ On a Team or Enterprise plan, an Owner adds the connector in **Organization sett
 ## ChatGPT
 
 ::::steps
-1. Open the [Relaticle plugin]({{ fact:mcp.chatgpt_plugin_url }}) and click **Install plugin**. It is also under **Settings > Plugins** in ChatGPT.
+1. {{ fact:mcp.chatgpt_install }}
 2. Click **Connect**. ChatGPT opens Relaticle's consent screen, where you sign in if you aren't already.
 3. If you belong to several workspaces, pick one under **Which workspace?** first. Then click **Authorize**.
 4. In a chat, mention **@Relaticle** or pick it from **+**, then ask, for example "what's in my pipeline this month?".
@@ -55,4 +55,4 @@ Revoking cuts the assistant's access at once. Emails it queued that have not gon
 | Review before writing | None in Relaticle. Changes apply directly, so rely on your assistant's own confirmation prompts |
 | AI credits | Never spent. Credits are only for Rela, the built-in AI assistant |
 | Staying signed in | Access renews in the background. You see the consent screen again only after you revoke and reconnect, or after {{ fact:mcp.refresh_token_days }} days without use |
-| Other AI tools | Any client of the MCP server can use the same URL, with a personal access token if it lacks this sign-in flow. The [MCP Server guide](/developers/mcp) covers them, and self-hosted installs |
+| Other AI tools | Any client of the MCP server can use the same URL, with a personal access token if it lacks this sign-in flow. See [Add Relaticle to Claude Code](/developers/mcp/claude-code), [Add Relaticle to Cursor](/developers/mcp/cursor), [Add Relaticle to VS Code](/developers/mcp/vs-code) and [Add Relaticle to any MCP client with a token](/developers/mcp/any-mcp-client). The [MCP server guide](/developers/mcp) covers self-hosted installs |

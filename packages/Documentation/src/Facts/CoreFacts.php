@@ -16,10 +16,10 @@ use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\ModelDescriptor;
-use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
@@ -60,6 +60,7 @@ final readonly class CoreFacts
         $facts->define('chat.attachment_rows', fn (): string => (string) Number::format(AttachedRows::INLINE_ROW_LIMIT));
         $facts->define('chat.max_batch_size', fn (): string => (string) Number::format(config()->integer('chat.max_batch_size')));
         $facts->define('chat.max_plan_steps', fn (): string => (string) Number::format(config()->integer('chat.max_plan_steps')));
+        $facts->define('chat.reply_timeout', fn (): string => (string) Number::format(ProcessChatMessage::TIMEOUT_SECONDS));
         $facts->define('chat.proposal_expiry_hours', fn (): string => (string) Number::format(config()->integer('chat.pending_action_expiry_minutes') / 60, maxPrecision: 1));
         $facts->define('chat.setup_proposal_expiry_days', fn (): string => (string) Number::format(config()->integer('chat.setup_pending_action_expiry_minutes') / 1440, maxPrecision: 1));
         $facts->define('chat.text_file_limit', fn (): string => DocFacts::fileSize(AttachedRows::INLINE_BYTE_LIMIT));
@@ -87,7 +88,9 @@ final readonly class CoreFacts
         $emailOn = fn (): bool => Feature::for(null)->active(EmailIntegration::class);
 
         $facts->define('mcp.url', fn (): string => url()->getMcpUrl());
-        $facts->define('mcp.chatgpt_plugin_url', fn (): string => (string) (config('chat.chatgpt_plugin_url') ?: DocUrl::docsPage('mcp')));
+        $facts->define('mcp.chatgpt_install', fn (): string => filled(config('chat.chatgpt_plugin_url'))
+            ? __('Open the [Relaticle plugin](:url) and click **Install plugin**. It is also under **Settings > Plugins** in ChatGPT.', ['url' => config('chat.chatgpt_plugin_url')])
+            : __('This install has no ChatGPT plugin. In ChatGPT, turn on developer mode and create an app named Relaticle, with `:url` as its MCP server URL and OAuth as its sign-in.', ['url' => url()->getMcpUrl()]));
         $facts->define('mcp.limits', fn (): string => (string) Number::format(Plan::default()->mcpLimit()));
         $facts->define('mcp.refresh_token_days', fn (): string => (string) Number::format(CarbonInterval::instance(Passport::refreshTokensExpireIn())->totalDays));
         $facts->define('mcp.tool_count', fn (): string => (string) Number::format(
