@@ -4,7 +4,7 @@ description: Installez Relaticle sur votre machine avec PostgreSQL et Redis. Lan
 order: 4
 updated: "2026-12-04"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
-source: 6c778a6791bc
+source: ed7d1218fe66
 ---
 
 Clonez le dépôt, lancez `composer app-install` et choisissez PostgreSQL, puis démarrez l'application avec `composer dev` sur `http://localhost:8000/app`. Avant de pousser, lancez `composer test:affected` pour les tests que votre modification touche, et laissez la CI exécuter la suite complète sur votre pull request.
@@ -46,7 +46,7 @@ Relaticle est une application Laravel 13 sur PHP 8.5, avec Filament 5, Livewire 
    cp .env.example .env
    ```
 
-   Il se connecte à la base `relaticle` en tant que `postgres` sur `127.0.0.1:5432`. Modifiez `DB_USERNAME` et `DB_PASSWORD` si vos identifiants PostgreSQL sont différents.
+   Il se connecte à la base `relaticle` en tant que `postgres` sur `127.0.0.1:5432`. Modifiez `DB_USERNAME` et `DB_PASSWORD` si vos identifiants PostgreSQL sont différents. Définissez ensuite `QUEUE_CONNECTION=redis`, car `composer dev` lance Horizon, qui ne lit que les files Redis. Avec `database`, les jobs en file d'attente, comme les imports et les notifications, restent dans la table `jobs` et ne s'exécutent jamais.
 
 4. Lancez l'installateur et choisissez **PostgreSQL** quand il demande quelle base de données utiliser :
 
@@ -106,7 +106,7 @@ php artisan test --compact tests/Feature/Path/To/YourTest.php
 Une fois, avant de pousser :
 
 ```bash
-vendor/bin/rector --dry-run
+composer test:refactor
 vendor/bin/phpstan analyse
 composer test:lint
 composer test:arch

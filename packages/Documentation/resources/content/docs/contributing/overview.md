@@ -45,7 +45,7 @@ Relaticle is a Laravel 13 app on PHP 8.5, with Filament 5, Livewire 4 and Postgr
    cp .env.example .env
    ```
 
-   It connects to the `relaticle` database as `postgres` on `127.0.0.1:5432`. Change `DB_USERNAME` and `DB_PASSWORD` if your PostgreSQL user differs.
+   It connects to the `relaticle` database as `postgres` on `127.0.0.1:5432`. Change `DB_USERNAME` and `DB_PASSWORD` if your PostgreSQL user differs. Then set `QUEUE_CONNECTION=redis`, because `composer dev` runs Horizon, which reads only Redis queues. With `database`, queued jobs such as imports and notifications wait in the `jobs` table and never run.
 
 4. Run the installer, and pick **PostgreSQL** when it asks which database to use:
 
@@ -105,7 +105,7 @@ php artisan test --compact tests/Feature/Path/To/YourTest.php
 Once, before you push:
 
 ```bash
-vendor/bin/rector --dry-run
+composer test:refactor
 vendor/bin/phpstan analyse
 composer test:lint
 composer test:arch
