@@ -105,7 +105,7 @@ it('narrows the results to the developer docs with the Developers filter', funct
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues();
 });
 
-it('keeps one gap for a search that found nothing and none for a search with results', function (): void {
+it('keeps one gap for an unfiltered search that found nothing and none for a search with results or under an area filter', function (): void {
     $this->withVite();
     config()->set('documentation.public_url', '');
     $page = $this->visit('/help')->resize(393, 851);
@@ -121,6 +121,11 @@ it('keeps one gap for a search that found nothing and none for a search with res
         ->fill($input, 'workspace')
         ->assertPresent('[role="option"]')
         ->fill($input, 'zxqv  wibblefrotz')
+        ->assertMissing('[role="option"]')
+        ->wait(1.2)
+        ->click('[data-search-area="docs"]')
+        ->assertAttribute('[data-search-area="docs"]', 'aria-pressed', 'true')
+        ->fill($input, 'plorvik snazzlewump')
         ->assertMissing('[role="option"]')
         ->wait(1.2)
         ->assertNoJavaScriptErrors();

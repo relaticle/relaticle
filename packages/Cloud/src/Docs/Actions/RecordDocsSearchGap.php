@@ -16,7 +16,7 @@ final readonly class RecordDocsSearchGap
 
     // A search box catches email addresses and phone numbers too. Such a query is dropped, and it is
     // matched before the cut, so cutting can never keep half of one.
-    private const array PERSONAL_DATA = ['/[^\s@]+@[^\s@]+\.[^\s@]+/u', '/\d(?:[\s().+-]{0,2}\d){6,}/u'];
+    private const array PERSONAL_DATA = ['/[^\s@]+@[^\s@]+\.\p{L}{2,}/u', '/\d(?:[\s().+-]{0,2}\d){6,}/u'];
 
     public function execute(string $query, string $source, string $locale): void
     {

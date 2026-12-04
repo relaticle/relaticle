@@ -13,6 +13,9 @@ final readonly class RecordDocsSearchMiss
 
     public function handle(DocsSearchMissed $event): void
     {
-        $this->recordGap->execute($event->query, $event->source, $event->locale);
+        // A gap is only a measurement: a failed write must never break the Rela or MCP search that missed.
+        rescue(function () use ($event): void {
+            $this->recordGap->execute($event->query, $event->source, $event->locale);
+        }, report: true);
     }
 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\SearchDocsTool;
@@ -63,7 +65,33 @@ it('keeps no query that is too short or looks like personal data', function (str
     'email address' => 'reset password for Jane.Doe@example.com',
     'phone number' => 'call +1 (555) 123-4567',
     'email cut at the limit' => str_repeat('a', 95).' jane@example.com',
+    'email with a long domain ending' => 'invite ops@relaticle.agency',
 ]);
+
+it('keeps a query that names a package version', function (string $query): void {
+    $this->post(route('docs.search-gaps'), ['query' => $query, 'locale' => 'en'])->assertNoContent();
+
+    expect(DocSearchGap::query()->pluck('query')->all())->toBe([$query]);
+})->with([
+    'npm install' => 'npm i foo@1.2.3',
+    'scoped package' => '@scalar/api-reference@1.86.1',
+]);
+
+it('still answers a search that missed when the gap cannot be written', function (): void {
+    Exceptions::fake();
+    Schema::rename('doc_search_gaps', 'doc_search_gaps_unavailable');
+
+    $rela = json_decode(resolve(SearchDocsTool::class)->handle(new Request(['query' => 'zxqv wibblefrotz'])), true);
+
+    DocsServer::tool(McpSearchDocsTool::class, ['query' => 'zxqv wibblefrotz'])
+        ->assertOk()
+        ->assertStructuredContent(['results' => []]);
+
+    expect($rela['results'])->toBe([])
+        ->and($rela['note'])->toContain('not covered');
+
+    Exceptions::assertReported(QueryException::class);
+});
 
 it('rejects a beacon without a query or with an unknown locale', function (array $payload): void {
     $this->postJson(route('docs.search-gaps'), $payload)->assertUnprocessable();
@@ -97,7 +125,7 @@ it('prunes gaps after 90 days', function (): void {
 it('throttles beacons', function (): void {
     $payload = ['query' => 'zxqv wibblefrotz', 'locale' => 'en'];
 
-    foreach (range(1, 30) as $attempt) {
+    foreach (range(1, 10) as $attempt) {
         $this->post(route('docs.search-gaps'), $payload)->assertNoContent();
     }
 
@@ -107,5 +135,27 @@ it('throttles beacons', function (): void {
         ->post(route('docs.search-gaps'), $payload)
         ->assertNoContent();
 
-    expect(DocSearchGap::query()->count())->toBe(31);
+    expect(DocSearchGap::query()->count())->toBe(11);
+});
+
+it('caps beacons from one visitor at 200 a day', function (): void {
+    $this->travelTo('2026-12-04 08:00:00');
+    $payload = ['query' => 'zxqv wibblefrotz', 'locale' => 'en'];
+
+    foreach (range(0, 19) as $minute) {
+        $this->travelTo(now()->setTime(8, $minute));
+
+        foreach (range(1, 10) as $attempt) {
+            $this->post(route('docs.search-gaps'), $payload)->assertNoContent();
+        }
+    }
+
+    $this->travelTo(now()->setTime(8, 30));
+    $this->post(route('docs.search-gaps'), $payload)->assertTooManyRequests();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+        ->post(route('docs.search-gaps'), $payload)
+        ->assertNoContent();
+
+    expect(DocSearchGap::query()->count())->toBe(201);
 });

@@ -53,7 +53,7 @@ if (Feature::for(null)->active(Documentation::class)) {
     Route::post('/docs-feedback', DocFeedbackController::class)->middleware(['throttle:10,1,docs-feedback', ProtectAgainstSpam::class])->name('docs.feedback');
 
     // A beacon from the search box, not a form, so it carries no honeypot fields to check.
-    Route::post('/docs-search-gaps', DocsSearchGapController::class)->middleware('throttle:30,1,docs-search-gaps')->name('docs.search-gaps');
+    Route::post('/docs-search-gaps', DocsSearchGapController::class)->middleware('throttle:docs-search-gaps')->name('docs.search-gaps');
 
     // Indexed /documentation/* and /docs/* URLs map straight to the final URL, so no chain exceeds one hop.
     $legacyDocsRedirect = function (DocsRepository $repository, string $slug = ''): RedirectResponse {

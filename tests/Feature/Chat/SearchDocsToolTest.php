@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
@@ -265,7 +266,7 @@ it('searches the language index first and fills the rest from English', function
     expect(array_column($results, 'title'))->toBe(['Widgets deutsch', 'Gadgets'])
         ->and($results[0]['url'])->toContain('/de/help/guides/widgets')
         ->and($results[1]['url'])->not->toContain('/de/');
-})->skip(fn (): bool => ! class_exists('Relaticle\Cloud\CloudServiceProvider'), 'Localized help routes come from the cloud package.');
+})->skip(fn (): bool => ! Route::has('de.help.show'), 'Localized help routes come from the cloud package.');
 
 it('adds no English results when the language index fills the limit', function (): void {
     $root = storage_path('framework/testing/search-docs-'.Str::random(8));

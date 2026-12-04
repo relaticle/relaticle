@@ -256,6 +256,10 @@ final class CloudServiceProvider extends ServiceProvider
         $this->registerLocalizedRoutes(__DIR__.'/../routes/docs.php');
 
         RateLimiter::for('docs-mcp', static fn (Request $request): Limit => Limit::perMinute(60)->by('docs-mcp:'.$request->ip()));
+        RateLimiter::for('docs-search-gaps', static fn (Request $request): array => [
+            Limit::perMinute(10)->by('docs-search-gaps:'.$request->ip()),
+            Limit::perDay(200)->by('docs-search-gaps-day:'.$request->ip()),
+        ]);
 
         // Outside the web group: an MCP client sends no CSRF token and keeps no session.
         $this->loadRoutesFrom(__DIR__.'/../routes/ai.php');
