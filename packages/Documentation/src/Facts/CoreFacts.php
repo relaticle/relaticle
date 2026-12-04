@@ -100,7 +100,7 @@ final readonly class CoreFacts
         $facts->define('mcp.url', fn (): string => url()->getMcpUrl());
         $facts->define('mcp.chatgpt_install', fn (): string => filled(config('chat.chatgpt_plugin_url'))
             ? __('Open the [Relaticle plugin](:url) and click **Install plugin**. It is also under **Settings > Plugins** in ChatGPT.', ['url' => config('chat.chatgpt_plugin_url')])
-            : __('This install has no ChatGPT plugin. In ChatGPT, turn on developer mode and create an app named Relaticle, with `:url` as its MCP server URL and OAuth as its sign-in.', ['url' => url()->getMcpUrl()]));
+            : __('This install has no ChatGPT plugin, so add it as a custom MCP server. In ChatGPT on the web, open **Plugins**, select **+**, then **Add custom MCP server**. Enter `Relaticle` as the name and `:url` under **Connection**, set authentication to OAuth, select **I understand and want to continue**, then **Create as a plugin**. ChatGPT must reach this install over public HTTPS. Changing records needs a Business, Enterprise or Edu workspace that lets you add MCP servers, and on Pro the connection can only read.', ['url' => url()->getMcpUrl()]));
         $facts->define('mcp.limits', fn (): string => (string) Number::format(Plan::default()->mcpLimit()));
         $facts->define('mcp.refresh_token_days', fn (): string => (string) Number::format(CarbonInterval::instance(Passport::refreshTokensExpireIn())->totalDays));
         $facts->define('mcp.tool_count', fn (): string => (string) Number::format(

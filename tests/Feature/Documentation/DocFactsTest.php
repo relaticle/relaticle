@@ -441,10 +441,13 @@ it('gives the ChatGPT plugin step only where a plugin is configured', function (
     expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}'))->toContain('](https://chatgpt.example.test/plugin)');
 
     Config::set('chat.chatgpt_plugin_url', null);
-    $selfHosted = app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}');
+    foreach (['en', 'de', 'es', 'fr'] as $locale) {
+        $selfHosted = Locales::within($locale, fn (): string => app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}'));
 
-    expect($selfHosted)->toContain('`https://crm.example.test/mcp`')
-        ->and($selfHosted)->not->toContain('](');
+        expect($selfHosted)->toContain('`https://crm.example.test/mcp`')
+            ->and($selfHosted)->toContain('**Add custom MCP server**')
+            ->and($selfHosted)->not->toContain('](');
+    }
 });
 
 it('states the reply time limit the chat job enforces', function (): void {

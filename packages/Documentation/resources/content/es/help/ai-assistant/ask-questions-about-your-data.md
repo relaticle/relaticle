@@ -42,7 +42,7 @@ Debajo de cada respuesta puede copiarla, regenerarla o calificarla con un pulgar
 | Archivos | Un archivo CSV, TXT o MD por mensaje, de hasta {{ fact:chat.max_attachment_size }} |
 | Texto de un archivo TXT o MD | Rela lee los primeros {{ fact:chat.text_file_limit }} de cada archivo. Un chat admite hasta {{ fact:chat.conversation_text_limit }} de texto adjunto; después, inicie un chat nuevo para adjuntar más |
 | Filas propuestas desde un CSV | {{ fact:chat.attachment_rows }} por respuesta, con un enlace al asistente de importación para el resto de un archivo de personas o empresas |
-| Tiempo de respuesta | Una respuesta se detiene a los {{ fact:chat.reply_timeout }} segundos y lo indica. Pida una respuesta más corta o por partes. Los cambios que ya propuso siguen en su tarjeta |
+| Tiempo de respuesta | Una respuesta se detiene a los {{ fact:chat.reply_timeout }} segundos y lo indica. Pida una respuesta más corta o por partes. Los cambios que Rela ya propuso siguen en su tarjeta |
 | Velocidad de envío | El espacio de trabajo comparte un límite por minuto. Si lo supera, el chat muestra **Envío demasiado rápido** con una cuenta regresiva y envía su mensaje por sí solo |
 | Cambios | Cada creación, actualización o eliminación espera su aprobación, como explica [Aprobar los cambios que propone Rela](/es/help/ai-assistant/approve-what-the-assistant-changes) |
 | Exportaciones | Rela no puede exportar registros a un archivo. Enlaza la página que sí puede |
