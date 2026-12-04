@@ -87,12 +87,16 @@ it('serves a section-level search index', function (): void {
 it('indexes the developer guides alongside help, with a link and a crumb per record', function (): void {
     $records = collect($this->get('/help/search-index.json')->assertOk()->json('records'));
 
-    $guide = $records->first(fn (array $record): bool => $record['path'] === 'docs/guides/mcp' && $record['anchor'] === '');
+    $guide = $records->first(fn (array $record): bool => $record['path'] === 'docs/mcp/overview' && $record['anchor'] === '');
+    $agentKit = $records->first(fn (array $record): bool => $record['path'] === 'docs/mcp/laravel-agent-kit' && $record['anchor'] === '');
+    $mcp = app(DocsRepository::class)->findCategory('docs/mcp');
     $article = $records->first(fn (array $record): bool => $record['path'] === 'help/getting-started/create-your-first-company' && $record['anchor'] === '');
 
     expect($guide)->not->toBeNull()
-        ->and($guide['url'])->toBe(route('documentation.show', ['type' => 'mcp']))
-        ->and($guide['crumb'])->toBe('Developers')
+        ->and($guide['url'])->toBe(route('documentation.show', ['category' => 'mcp']))
+        ->and($guide['crumb'])->toBe($mcp->title)
+        ->and($agentKit['url'])->toBe(route('documentation.page', ['category' => 'mcp', 'slug' => 'laravel-agent-kit']))
+        ->and($agentKit['crumb'])->toBe($mcp->title)
         ->and($article['url'])->toBe(route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']))
         ->and($article['crumb'])->toBe('Getting started');
 
@@ -108,13 +112,15 @@ it('builds every help and developer url on the path its route serves', function 
     foreach ($repository->pages() as $page) {
         expect(DocUrl::page($page))->toBe($page->area === DocUrl::HELP
             ? route('help.show', ['category' => $page->category, 'slug' => $page->slug])
-            : route('documentation.show', ['type' => $page->slug]));
+            : ($page->slug === DocUrl::OVERVIEW
+                ? route('documentation.show', ['category' => $page->category])
+                : route('documentation.page', ['category' => $page->category, 'slug' => $page->slug])));
     }
 
     foreach ($repository->categories() as $category) {
         expect(DocUrl::category($category))->toBe($category->area === DocUrl::HELP
             ? route('help.category', ['category' => Str::after($category->path, '/')])
-            : route('documentation.index'));
+            : route('documentation.show', ['category' => Str::after($category->path, '/')]));
     }
 
     expect(DocUrl::area(DocUrl::HELP))->toBe(route('help.index'))

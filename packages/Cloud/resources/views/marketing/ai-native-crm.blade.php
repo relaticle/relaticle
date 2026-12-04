@@ -22,7 +22,7 @@
             ['credits' => $freeCredits]
         );
 
-    $mcpDocsUrl = LocalizedUrl::route('documentation.show', ['type' => 'mcp']);
+    $mcpDocsUrl = LocalizedUrl::route('documentation.show', ['category' => 'mcp']);
 
     $checks = [
         [

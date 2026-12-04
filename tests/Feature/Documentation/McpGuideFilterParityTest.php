@@ -14,7 +14,7 @@ mutates(CustomFieldFilterSchema::class, EntityFilters::class, FilterTree::class)
 
 function mcpGuideBody(): string
 {
-    return resolve(DocsRepository::class)->find('docs/guides/mcp')->body ?? '';
+    return resolve(DocsRepository::class)->find('docs/mcp/overview')->body ?? '';
 }
 
 /**

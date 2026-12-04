@@ -4,7 +4,10 @@
     $baseTitle = __('Developer Documentation');
     $pageDescription = __('Self-host Relaticle with Docker, build integrations on the REST API, and connect AI agents over MCP. Guides for developers building on Relaticle CRM.');
 
-    $sections = collect($nav)->where('area', DocUrl::DOCS);
+    $cards = [
+        ...collect($nav)->where('area', DocUrl::DOCS)->values()->all(),
+        [...$apiReference, 'path' => 'api-reference'],
+    ];
 @endphp
 
 <x-cloud::docs.shell
@@ -26,35 +29,33 @@
     </div>
 
     <div class="mx-auto mt-14 max-w-5xl space-y-14">
-        @foreach($sections as $section)
-            <section>
-                <h2 class="sr-only">{{ $section['title'] }}</h2>
-                <ul class="grid gap-px overflow-hidden rounded-xl border border-gray-200/80 bg-gray-200/80 sm:grid-cols-2 dark:border-white/[0.06] dark:bg-white/[0.06]">
-                    @foreach($section['links'] as $link)
-                        <li class="bg-white dark:bg-gray-950">
-                            <a href="{{ $link['url'] }}" class="group flex h-full flex-col p-6 transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.03]">
-                                <span class="text-gray-400 transition-colors group-hover:text-primary-600 dark:text-gray-500 dark:group-hover:text-primary-400">
-                                    <x-cloud::docs.doc-icon :topic="$link['path'] ?? 'api-reference'" class="h-5 w-5" />
-                                </span>
-                                <span class="font-display mt-4 block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">
-                                    {{ $link['title'] }}
-                                </span>
-                                <span class="mt-1.5 block text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">
-                                    {{ $link['description'] }}
-                                </span>
-                                <span class="mt-5 inline-flex items-center gap-1 text-xs font-medium text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-                                    {{ __('Read guide') }}
-                                    <x-lucide-arrow-right class="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                                </span>
-                            </a>
-                        </li>
-                    @endforeach
-                    @if(count($section['links']) % 2 === 1)
-                        <li class="hidden bg-white sm:block dark:bg-gray-950" aria-hidden="true"></li>
-                    @endif
-                </ul>
-            </section>
-        @endforeach
+        <section>
+            <h2 class="sr-only">{{ __('Developers') }}</h2>
+            <ul class="grid gap-px overflow-hidden rounded-xl border border-gray-200/80 bg-gray-200/80 sm:grid-cols-2 dark:border-white/[0.06] dark:bg-white/[0.06]">
+                @foreach($cards as $card)
+                    <li class="bg-white dark:bg-gray-950">
+                        <a href="{{ $card['url'] }}" class="group flex h-full flex-col p-6 transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                            <span class="text-gray-400 transition-colors group-hover:text-primary-600 dark:text-gray-500 dark:group-hover:text-primary-400">
+                                <x-cloud::docs.doc-icon :topic="$card['path']" class="h-5 w-5" />
+                            </span>
+                            <span class="font-display mt-4 block text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">
+                                {{ $card['title'] }}
+                            </span>
+                            <span class="mt-1.5 block text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">
+                                {{ $card['description'] }}
+                            </span>
+                            <span class="mt-5 inline-flex items-center gap-1 text-xs font-medium text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
+                                {{ __('Read guide') }}
+                                <x-lucide-arrow-right class="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+                @if(count($cards) % 2 === 1)
+                    <li class="hidden bg-white sm:block dark:bg-gray-950" aria-hidden="true"></li>
+                @endif
+            </ul>
+        </section>
 
         <section class="rounded-xl border border-gray-200/80 bg-[var(--surface-card-bg)] p-6 sm:flex sm:items-center sm:justify-between sm:gap-6 dark:border-white/[0.06]">
             <div>

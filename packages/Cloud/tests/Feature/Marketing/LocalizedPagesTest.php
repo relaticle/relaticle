@@ -157,7 +157,7 @@ it('points hreflang and the switcher at the same docs page the reader is on', fu
         url("/es{$path}"),
         url("/fr{$path}"),
     ]);
-})->with(['/developers/mcp', '/developers/rest-api', '/help/import/prepare-your-csv']);
+})->with(['/developers/mcp', '/developers/rest-api', '/developers/mcp/laravel-agent-kit', '/help/import/prepare-your-csv']);
 
 it('builds alternates without leaking route defaults into the query string', function (): void {
     $html = (string) $this->get('/fr/crm-for-claude')->assertOk()->getContent();

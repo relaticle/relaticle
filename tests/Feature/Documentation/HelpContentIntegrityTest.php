@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Features\Billing;
+use App\Support\Locales;
 use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Documentation\Support\HeadingAnchors;
 
 mutates(DocsRepository::class, HeadingAnchors::class);
@@ -56,14 +58,17 @@ it('resolves every internal link -- including anchored and query-qualified ones 
     $prefixes = implode('|', array_diff(config('app.available_locales'), ['en']));
 
     $translated = $repo->pages($locale)->reject(fn (DocPage $page): bool => $page->staleTranslation);
+    $pathsByUrl = Locales::within('en', fn (): array => $repo->pages($locale)
+        ->mapWithKeys(fn (DocPage $page): array => [(string) parse_url(DocUrl::page($page), PHP_URL_PATH) => $page->path])
+        ->all());
 
-    $broken = $translated->flatMap(function (DocPage $page) use ($repo, $headingAnchors, $locale, $prefix, $prefixes): array {
+    $broken = $translated->flatMap(function (DocPage $page) use ($repo, $headingAnchors, $locale, $prefix, $prefixes, $pathsByUrl): array {
         // Prefix first, then the path, an optional `?query` and an optional
         // `#fragment`, all consumed before the closing `)`, or a link like
         // `/help/a/b#section` never matches at all.
         preg_match_all('/\]\(((?:\/(?:'.$prefixes.'))?)(\/(?:help|developers)(?:\/[a-z0-9\-]+)*)(?:\?[^)#]*)?(?:#([^)]*))?\)/u', $page->body, $matches, PREG_SET_ORDER);
 
-        return collect($matches)->flatMap(function (array $match) use ($page, $repo, $headingAnchors, $locale, $prefix): array {
+        return collect($matches)->flatMap(function (array $match) use ($page, $repo, $headingAnchors, $locale, $prefix, $pathsByUrl): array {
             $url = $match[1].$match[2];
             $fragment = $match[3] ?? '';
 
@@ -75,8 +80,7 @@ it('resolves every internal link -- including anchored and query-qualified ones 
                 return ["{$page->path} -> {$url} (must start with ".($prefix === '' ? 'no language prefix' : "{$prefix}/").')'];
             }
 
-            $path = ltrim($match[2], '/');
-            $path = str_starts_with($path, 'developers/') ? 'docs/guides/'.substr($path, strlen('developers/')) : $path;
+            $path = $pathsByUrl[$match[2]] ?? ltrim($match[2], '/');
             $target = $repo->find($path, $locale);
 
             if (! $target instanceof DocPage && $fragment === '' && ($match[2] === '/developers' || $match[2] === '/help' || $repo->findCategory($path, $locale) !== null)) {

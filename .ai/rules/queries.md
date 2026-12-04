@@ -137,7 +137,7 @@ Never write a filter name, an operator or a limit by hand in a tool description.
 the filter names the list query accepts for each entity" and "states every filter limit
 from the constants on every surface".
 
-The MCP guide is the exception. `packages/Documentation/resources/content/docs/guides/mcp.md`
+The MCP guide is the exception. `packages/Documentation/resources/content/docs/mcp/overview.md`
 lists the names, the operators and the limits by hand.
 `tests/Feature/Documentation/McpGuideFilterParityTest.php` fails when its names table, an
 operator list in its operator table, or a limit drifts from the registry. No test reads which

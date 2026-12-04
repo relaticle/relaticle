@@ -7,11 +7,11 @@
      */
     $icon = match ((string) $topic) {
         'help/getting-started' => 'lucide-rocket',
-        'docs/guides' => 'lucide-code',
         'help/import' => 'lucide-upload',
-        'docs/guides/contributing' => 'lucide-git-pull-request',
-        'docs/guides/self-hosting' => 'lucide-server',
-        'docs/guides/mcp' => 'lucide-cpu',
+        'docs/self-hosting' => 'lucide-server',
+        'docs/rest-api' => 'lucide-braces',
+        'docs/mcp' => 'lucide-cpu',
+        'docs/contributing' => 'lucide-git-pull-request',
         'api-reference' => 'lucide-square-terminal',
         default => 'lucide-book-open',
     };

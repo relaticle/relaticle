@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
 /**
  * The one place that knows how a content path maps onto a public URL.
  *
- * Help pages keep both of their segments (/help/{category}/{slug}); the
- * developer guides collapse their single "guides" category away and live flat
- * at /developers/{slug}. Nav, search index, and every view resolve links through
+ * Both areas keep two segments (/help/{category}/{slug}, /developers/{category}/{slug}),
+ * except that a developer page named `overview` owns its category URL
+ * (/developers/{category}). Nav, search index, and every view resolve links through
  * here so that shape is stated once.
  */
 final readonly class DocUrl
@@ -22,6 +22,8 @@ final readonly class DocUrl
     public const string HELP = 'help';
 
     public const string DOCS = 'docs';
+
+    public const string OVERVIEW = 'overview';
 
     public static function root(): string
     {
@@ -45,9 +47,11 @@ final readonly class DocUrl
 
     public static function page(DocPage $page): string
     {
-        return $page->area === self::HELP
-            ? self::helpPage($page->category, $page->slug)
-            : self::docsPage($page->slug);
+        return match (true) {
+            $page->area === self::HELP => self::helpPage($page->category, $page->slug),
+            $page->slug === self::OVERVIEW => self::docsPage($page->category),
+            default => self::docsPage("{$page->category}/{$page->slug}"),
+        };
     }
 
     /**
@@ -67,9 +71,9 @@ final readonly class DocUrl
 
     public static function category(DocCategory $category): string
     {
-        return $category->area === self::HELP
-            ? self::helpCategory(Str::after($category->path, '/'))
-            : self::area(self::DOCS);
+        $slug = Str::after($category->path, '/');
+
+        return $category->area === self::HELP ? self::helpCategory($slug) : self::docsPage($slug);
     }
 
     public static function area(string $area): string

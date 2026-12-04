@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Features\EmailIntegration;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -10,6 +12,7 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Ink\Models\Post;
 
 dataset('documentation shell pages', [
@@ -18,6 +21,7 @@ dataset('documentation shell pages', [
     '/help/getting-started/create-your-first-company',
     '/developers',
     '/developers/mcp',
+    '/developers/mcp/laravel-agent-kit',
 ]);
 
 mutates(DocsNavigation::class);
@@ -121,8 +125,32 @@ it('offers both areas in the sidebar of every documentation page', function (str
     $html = $this->get($path)->assertOk()->getContent();
 
     expect($html)->toContain(route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']))
-        ->and($html)->toContain(route('documentation.show', ['type' => 'mcp']));
+        ->and($html)->toContain(route('documentation.show', ['category' => 'mcp']));
 })->with('documentation shell pages');
+
+it('lists one sidebar section per developer category', function (): void {
+    $sections = collect(app(DocsNavigation::class)())->where('area', DocUrl::DOCS);
+    $html = $this->get('/developers/mcp/laravel-agent-kit')->assertOk()->getContent();
+
+    expect($sections->pluck('path')->all())->toBe(['docs/self-hosting', 'docs/rest-api', 'docs/mcp', 'docs/contributing']);
+
+    foreach ($sections as $section) {
+        expect($html)->toContain('href="'.$section['url'].'"')
+            ->and($html)->toContain(e($section['title']));
+    }
+});
+
+it('keeps the previous and next links of a developer page inside its category', function (): void {
+    $html = $this->get('/developers/mcp/laravel-agent-kit')->assertOk()->getContent();
+
+    $pagination = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('nav[aria-label="Article pagination"]');
+    $targets = array_map(
+        fn (Element $link): string => (string) $link->getAttribute('href'),
+        iterator_to_array($pagination?->querySelectorAll('a') ?? []),
+    );
+
+    expect($targets)->toBe([route('documentation.show', ['category' => 'mcp'])]);
+});
 
 it('serves the .md variant the article copy-page action fetches', function (): void {
     $this->get('/help/getting-started/create-your-first-company.md')

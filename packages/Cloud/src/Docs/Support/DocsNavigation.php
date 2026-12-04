@@ -20,21 +20,22 @@ use Relaticle\Documentation\Support\DocUrl;
  */
 final readonly class DocsNavigation
 {
-    private const string GUIDES_CATEGORY = 'docs/guides';
+    // The API reference has no content file, so it joins the REST API section as an extra link.
+    private const string API_REFERENCE_CATEGORY = 'docs/rest-api';
 
     public function __construct(private DocsRepository $repository) {}
 
     /** @return list<NavSection> */
     public function __invoke(): array
     {
-        return [...$this->helpSections(), ...$this->developerSections()];
+        return [...$this->sections(DocUrl::HELP), ...$this->sections(DocUrl::DOCS)];
     }
 
     /** @return list<NavSection> */
-    private function helpSections(): array
+    private function sections(string $area): array
     {
         return array_values($this->repository->categories()
-            ->filter(fn (DocCategory $category): bool => $category->area === DocUrl::HELP)
+            ->filter(fn (DocCategory $category): bool => $category->area === $area)
             ->map(fn (DocCategory $category): array => [
                 'title' => $category->title,
                 'description' => $category->description,
@@ -42,45 +43,17 @@ final readonly class DocsNavigation
                 'path' => $category->path,
                 'area' => $category->area,
                 'areaTitle' => DocUrl::areaTitle($category->area),
-                'links' => $this->links($category->path),
+                'links' => $category->path === self::API_REFERENCE_CATEGORY
+                    ? [...$this->links($category->path), $this->apiReferenceLink()]
+                    : $this->links($category->path),
             ])
             ->all());
     }
 
-    /**
-     * One section, not one per category: the guides are the only developer
-     * content, and the API reference joins them as a link with no content
-     * file of its own (Scribe generates that page).
-     *
-     * @return list<NavSection>
-     */
-    private function developerSections(): array
+    /** @return NavLink */
+    private function apiReferenceLink(): array
     {
-        $category = $this->repository->findCategory(self::GUIDES_CATEGORY);
-
-        if (! $category instanceof DocCategory) {
-            return [];
-        }
-
-        $apiReference = $this->apiReference();
-
-        return [[
-            'title' => __('Developer guides'),
-            'description' => $category->description,
-            'url' => DocUrl::area(DocUrl::DOCS),
-            'path' => $category->path,
-            'area' => $category->area,
-            'areaTitle' => DocUrl::areaTitle($category->area),
-            'links' => [
-                ...$this->links($category->path),
-                [
-                    'title' => $apiReference['title'],
-                    'description' => $apiReference['description'],
-                    'url' => $apiReference['url'],
-                    'path' => null,
-                ],
-            ],
-        ]];
+        return [...$this->apiReference(), 'path' => null];
     }
 
     /** @return array{title: string, url: string, description: string} */

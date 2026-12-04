@@ -151,3 +151,17 @@ it('covers every docs url in the sitemap', function (): void {
         expect($indexes)->toContain('('.$url.')');
     }
 });
+
+it('groups the developer index by category and lists each page at its two-level url', function (): void {
+    $developers = (string) $this->get('/developers/llms.txt')->assertOk()->getContent();
+    $repository = app(DocsRepository::class);
+
+    foreach (['docs/self-hosting', 'docs/rest-api', 'docs/mcp', 'docs/contributing'] as $path) {
+        expect($developers)->toContain("\n## ".$repository->findCategory($path, 'en')->title."\n");
+    }
+
+    expect($developers)->toContain('('.DocUrl::area(DocUrl::DOCS).'/mcp/laravel-agent-kit)')
+        ->and($developers)->toContain('('.DocUrl::area(DocUrl::DOCS).'/mcp)')
+        ->and($developers)->not->toContain('/developers/laravel-agent-kit)')
+        ->and($developers)->not->toContain('/overview)');
+});

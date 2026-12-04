@@ -3,7 +3,7 @@ title: Capture leads from a web form
 description: Connect a Maxforms form to Relaticle Cloud so each submission creates linked people, companies, opportunities, notes and tasks.
 order: 5
 updated: "2026-10-04"
-related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/guides/rest-api]
+related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/rest-api/overview]
 ---
 
 Relaticle has no form builder of its own.

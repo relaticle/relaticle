@@ -3,7 +3,7 @@ title: Conectar Claude o ChatGPT a Relaticle
 description: Configure un conector de IA con Relaticle mediante OAuth. Esta guía explica el acceso y por qué los clientes MCP escriben directamente en los registros.
 order: 5
 updated: "2026-10-05"
-related: [docs/guides/mcp, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
+related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
 source: 0c744f3459ed
 ---
 

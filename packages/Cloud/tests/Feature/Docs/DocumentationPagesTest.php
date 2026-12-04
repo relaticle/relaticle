@@ -80,4 +80,26 @@ it('renders a code fence whose language has no letter as plain code', function (
 
 it('returns 404 for non-existent documentation page', function (): void {
     $this->get('/developers/non-existent-page')->assertNotFound();
+    $this->get('/developers/mcp/non-existent-page')->assertNotFound();
 });
+
+it('trails a developer page through its category in the breadcrumbs', function (string $path, array $trail): void {
+    $html = $this->get($path)->assertOk()->getContent();
+
+    preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $scripts);
+    $breadcrumbs = collect($scripts[1])
+        ->flatMap(fn (string $json): array => json_decode($json, true)['@graph'] ?? [])
+        ->firstWhere('@type', 'BreadcrumbList');
+
+    expect(array_column($breadcrumbs['itemListElement'], 'item'))->toBe(array_map(route(...), array_keys($trail), $trail));
+})->with([
+    'a page' => ['/developers/mcp/laravel-agent-kit', [
+        'documentation.index' => [],
+        'documentation.show' => ['category' => 'mcp'],
+        'documentation.page' => ['category' => 'mcp', 'slug' => 'laravel-agent-kit'],
+    ]],
+    'an overview' => ['/developers/rest-api', [
+        'documentation.index' => [],
+        'documentation.show' => ['category' => 'rest-api'],
+    ]],
+]);

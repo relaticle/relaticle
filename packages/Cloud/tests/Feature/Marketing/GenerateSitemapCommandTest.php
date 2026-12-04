@@ -118,6 +118,24 @@ it('adds developer guide urls with lastmod from front matter', function (): void
         ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>2026-11-09#s');
 });
 
+it('lists a developer page under its category with its language alternates and no retired url', function (): void {
+    $this->artisan('app:generate-sitemap')->assertSuccessful();
+
+    $xml = Storage::disk('public')->get('sitemap.xml');
+    $page = 'developers/mcp/laravel-agent-kit';
+
+    preg_match('#<url>\s*<loc>'.preg_quote(url('/es/'.$page), '#').'</loc>.*?</url>#s', $xml, $entry);
+
+    foreach (['en' => '', 'de' => '/de', 'es' => '/es', 'fr' => '/fr', 'x-default' => ''] as $hreflang => $prefix) {
+        expect($entry[0])->toContain('hreflang="'.$hreflang.'" href="'.url($prefix.'/'.$page).'"');
+    }
+
+    expect($xml)->toMatch('#developers/mcp/laravel-agent-kit</loc>(?:(?!</url>).)*?<lastmod>2026-12-03#s')
+        ->and($xml)->not->toContain('/developers/laravel-agent-kit<')
+        ->and($xml)->not->toContain('/overview<')
+        ->and($xml)->not->toContain('/developers/guides');
+});
+
 it('omits lastmod for a help page with no updated front matter', function (): void {
     $fixturePath = storage_path('framework/testing/sitemap-help-'.Str::random(8));
 

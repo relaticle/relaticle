@@ -46,7 +46,7 @@ it('links to the assistant page, self-hosting, and the MCP docs', function (): v
 
     expect($html)->toContain(route('ai'))
         ->and($html)->toContain(route('selfHosted'))
-        ->and($html)->toContain(route('documentation.show', ['type' => 'mcp']));
+        ->and($html)->toContain(route('documentation.show', ['category' => 'mcp']));
 });
 
 it('is linked from the assistant page so the sitemap crawler can find it', function (): void {
@@ -92,6 +92,6 @@ it('links every check to the page that proves it', function (): void {
     $html = $this->get('/ai-native-crm')->assertOk()->getContent();
 
     expect(substr_count($html, 'data-ai-native-check>'))->toBe(5)
-        ->and($html)->toContain(route('documentation.show', ['type' => 'mcp']).'#schema-resources')
+        ->and($html)->toContain(route('documentation.show', ['category' => 'mcp']).'#schema-resources')
         ->and($html)->toContain(route('help.show', ['category' => 'ai-assistant', 'slug' => 'approve-what-the-assistant-changes']));
 });

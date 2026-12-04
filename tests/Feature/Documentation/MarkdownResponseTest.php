@@ -117,6 +117,8 @@ it('suggests the closest pages in the markdown 404', function (string $path, arr
     'more than three matches' => ['/help/records/to-records.md', ['help/records/people-records', 'help/records/company-records', 'help/records/opportunity-records']],
     'shared category prefix only' => ['/help/getting-started/zzzz.md', []],
     'segment under three characters' => ['/developers/mc.md', []],
+    'misspelt developer category' => ['/developers/rest-apii.md', ['docs/rest-api/overview']],
+    'misspelt developer page' => ['/developers/mcp/laravel-agent-kt.md', ['docs/mcp/laravel-agent-kit']],
 ]);
 
 it('links the closest pages at their english url from a localized path', function (): void {

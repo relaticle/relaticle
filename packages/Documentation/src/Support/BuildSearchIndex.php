@@ -126,17 +126,8 @@ final readonly class BuildSearchIndex
         ];
     }
 
-    /**
-     * Where the result sits, said the way the sidebar says it -- the category
-     * title for help, the area name for the developer guides, whose single
-     * "Guides" category is collapsed out of the URL anyway.
-     */
     private function crumb(DocPage $page, string $locale): string
     {
-        if ($page->area !== DocUrl::HELP) {
-            return DocUrl::areaTitle($page->area);
-        }
-
         $category = $this->repository->findCategory("{$page->area}/{$page->category}", $locale);
 
         return $category instanceof DocCategory ? $category->title : DocUrl::areaTitle($page->area);

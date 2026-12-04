@@ -8,11 +8,13 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Pennant\Feature;
+use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Http\Controllers\LlmsTxtController;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\Documentation\Support\DocUrl;
 
 Route::get('/sitemap.xml', function (): Response {
     $sitemap = Storage::disk('public')->get('sitemap.xml');
@@ -34,7 +36,7 @@ Route::get('/{key}.txt', function (string $key): Response {
 Route::get('/discord', fn (): RedirectResponse => redirect()->away(config('services.discord.invite_url')))->name('discord');
 
 if (Feature::for(null)->active(Documentation::class)) {
-    // Registered before the localized docs routes, so /developers/{type} never takes /developers/llms.txt.
+    // Registered before the localized docs routes, so /developers/{category} never takes /developers/llms.txt.
     Route::get('/llms.txt', [LlmsTxtController::class, 'root'])->name('llms-txt');
     Route::get('/help/llms.txt', [LlmsTxtController::class, 'help'])->name('llms-txt.help');
     Route::get('/developers/llms.txt', [LlmsTxtController::class, 'developers'])->name('llms-txt.developers');
@@ -46,13 +48,14 @@ if (Feature::for(null)->active(Documentation::class)) {
             'getting-started' => '/help/getting-started',
             'import' => '/help/import',
             'developer' => '/developers/contributing',
+            ...array_map(fn (string $path): string => "/developers/{$path}", DocumentationController::MOVED),
         ];
 
         if (isset($map[$slug])) {
             return redirect($map[$slug], 301);
         }
 
-        $isKnownTarget = $repository->find("docs/guides/{$slug}", LocalizedUrl::DEFAULT_LOCALE) instanceof DocPage
+        $isKnownTarget = $repository->find("docs/{$slug}/".DocUrl::OVERVIEW, LocalizedUrl::DEFAULT_LOCALE) instanceof DocPage
             || "/developers/{$slug}" === config('documentation.api_reference.url');
 
         return $isKnownTarget

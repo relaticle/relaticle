@@ -3,7 +3,7 @@ title: Leads aus einem Webformular erfassen
 description: Verbinden Sie ein Maxforms-Formular mit Relaticle Cloud, damit jede Einsendung verknüpfte Personen, Unternehmen, Verkaufschancen, Notizen und Aufgaben anlegt.
 order: 5
 updated: "2026-10-04"
-related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/guides/rest-api]
+related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/rest-api/overview]
 source: b7e83d0a8457
 ---
 

@@ -29,7 +29,7 @@ final readonly class ClosestPages
 
         return $this->docs->pages('en')
             ->map(function (DocPage $page) use ($segment): array {
-                similar_text($segment, $page->slug, $percent);
+                similar_text($segment, str(DocUrl::page($page))->afterLast('/')->value(), $percent);
 
                 return ['page' => $page, 'score' => $percent];
             })

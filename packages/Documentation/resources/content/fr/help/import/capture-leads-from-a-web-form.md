@@ -3,7 +3,7 @@ title: Capturer des prospects depuis un formulaire
 description: Connectez un formulaire Maxforms à Relaticle Cloud pour que chaque envoi crée des personnes, entreprises, opportunités, notes et tâches liées.
 order: 5
 updated: "2026-10-04"
-related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/guides/rest-api]
+related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/rest-api/overview]
 source: b7e83d0a8457
 ---
 
