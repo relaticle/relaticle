@@ -1,43 +1,48 @@
 ---
-title: Exporte sus datos
-description: Descargue cualquier tipo de registro como CSV o Excel. Listas completas o filas seleccionadas, con atributos personalizados.
+title: Exporte sus registros a CSV o Excel
+description: Exporte empresas, personas, oportunidades, tareas o notas desde su lista. El archivo sigue sus filtros y llega en CSV y Excel a su bandeja de entrada.
 order: 5
-updated: "2026-11-12"
-related: [help/import/update-existing-records, help/import/prepare-your-csv]
-source: bdf5f1086c92
+updated: "2026-12-04"
+related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
+source: 6588d3f94d66
 ---
 
-Todos los tipos de registro (empresas, personas, oportunidades, tareas y notas)
-se pueden exportar a CSV o Excel. Las exportaciones incluyen los IDs de los
-registros y todos los atributos personalizados, lo que convierte una exportación
-en la plantilla ideal para una
-[actualización masiva por importación](/es/help/import/update-existing-records).
+Una exportación descarga los registros de una lista como archivo CSV y archivo Excel, con las columnas que elija y solo los registros que muestran sus filtros. Abra la lista, haga clic en **Importar / Exportar**, en la exportación de esa lista, como **Exportar empresas**, y en **Exportar**, y descargue el archivo desde su bandeja de entrada cuando esté listo.
 
-## Exporte una lista
+:::who
+{{ fact:roles.can.data.export }}
+:::
 
-1. Abra la lista del tipo de registro.
-2. Haga clic en **Importar / Exportar** y luego en **Exportar**.
-3. Elija las columnas y el formato.
+::::steps
+1. Abra la lista en la barra lateral: **Empresas**, **Personas**, **Oportunidades**, **Tareas** o **Notas**. Agregue primero un filtro con **Filtrar** si solo quiere algunos registros.
+2. Haga clic en **Importar / Exportar** y luego en **Exportar empresas** (o **Exportar personas**, **Exportar oportunidades**, **Exportar tareas**, **Exportar notas**).
+3. En **Columnas**, desactive cualquier columna que no quiera, o cambie el nombre de su encabezado. **Deseleccionar todo** desactiva todas las columnas.
+4. Haga clic en **Exportar**. Un aviso indica cuántas filas tendrá la exportación.
+5. Cuando termine, el botón de la bandeja de entrada junto al cuadro de búsqueda contiene **Exportación completada** con dos enlaces. Haga clic en **Descargar .csv** o **Descargar .xlsx**.
+::::
 
-En un tablero de oportunidades o tareas, el mismo botón exporta todos los
-registros que cumplen los filtros. Eso incluye los registros de columnas ocultas
-y los registros sin valor.
+Para exportar solo algunos registros, marque sus filas en la lista (en **Oportunidades** elija primero **Lista completa de oportunidades** en el selector de vistas, y en **Notas** elija **Lista completa de notas**) y haga clic en **Exportar empresas** (o la exportación de esa lista) en la barra que aparece abajo.
 
-Para exportar solo algunos registros, marque primero sus filas y haga clic en el
-botón de exportar de la barra inferior de la lista.
+## Qué contiene el archivo
 
-## Qué obtiene
+Una exportación empieza con el **ID** de cada registro, salvo que desactive esa columna. Consérvelo cuando el archivo sea el punto de partida para [actualizar registros con una importación](/es/help/import/update-existing-records). Luego vienen sus campos integrados, quién lo creó y cómo (**Origen de creación**), cuándo se creó y se actualizó por última vez, y una columna por cada atributo personalizado. Las fechas y horas están en su propia zona horaria, que el encabezado indica, como en "Creado el (Europe/Berlin)".
 
-La exportación se ejecuta en segundo plano. Cuando termina, aparece una
-notificación con un enlace **Descargar .csv** (o **Descargar .xlsx**). El archivo contiene
-el ID de cada registro, sus campos principales, el espacio de trabajo, quién lo
-creó y cómo, las marcas de tiempo y una columna por cada atributo personalizado.
-Las exportaciones de empresas también incluyen al responsable y el número de
-personas y oportunidades vinculadas.
+| Tipo de registro | También contiene |
+|---|---|
+| Empresas | Responsable, número de personas, número de oportunidades |
+| Personas | Empresa, fecha de eliminación |
+| Oportunidades | Empresa, **Persona de contacto**, número de notas y tareas |
+| Tareas | Título |
+| Notas | Título, fecha de eliminación |
 
-## Las exportaciones como respaldo
+En el tablero **Pipeline** y en el tablero de tareas, la exportación contiene cada registro que coincide con los filtros, incluidos los de columnas ocultas y los que no tienen etapa ni estado.
 
-Como las eliminaciones normales se pueden
-[restaurar](/es/help/records/restore-deleted-records) pero las eliminaciones
-forzadas no, haga una exportación antes de cualquier limpieza grande. Es el botón
-de deshacer más barato que tendrá.
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Quién puede descargar | Solo la persona que ejecutó la exportación, mientras siga siendo miembro de su espacio de trabajo |
+| Una lista por exportación | Cada exportación contiene un tipo de registro. Exporte cada lista para tenerlos todos |
+| Registros eliminados | Se incluyen solo cuando el filtro **Registros eliminados** de la lista los incluye |
+| Actividad | El historial de cambios no forma parte de ninguna exportación |
+| De vuelta a Relaticle | Una exportación no es una copia de seguridad que se restaura sola. Recupere registros con una [importación](/es/help/import/update-existing-records) |

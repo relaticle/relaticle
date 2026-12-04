@@ -295,6 +295,21 @@ it('states how many matching ids an upsert conflict lists', function (): void {
     expect($response->json('matches'))->toHaveCount($limit);
 });
 
+it('states the domains and emails a new workspace allows per record', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->personalWorkspace();
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:records.max_domains }}'))->toBe((string) WorkspaceCustomField::byCode($workspace->id, 'company', 'domains')->settings->max_values)
+        ->and($facts->expand('{{ fact:records.max_emails }}'))->toBe((string) WorkspaceCustomField::byCode($workspace->id, 'people', 'emails')->settings->max_values);
+});
+
+it('reads how long activity is kept from the activity log config', function (): void {
+    Config::set('activitylog.clean_after_days', 90);
+
+    expect(app(DocFacts::class)->expand('{{ fact:activity.retention_days }}'))->toBe('90');
+});
+
 it('renders the role matrix RoleOptions grants', function (): void {
     $expected = collect(RoleOptions::matrix())
         ->mapWithKeys(fn (array $roles, string $capability): array => [

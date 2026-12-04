@@ -69,7 +69,7 @@ it('reads the retired word field as attribute', function (string $query): void {
 it('keeps the word field for a question about built-in fields', function (): void {
     $sections = array_map(fn (array $result): string => $result['title'].' | '.$result['section'], searchDocs('what fields does a company record have')['results']);
 
-    expect($sections)->toContain('Company records | The fields');
+    expect($sections)->toContain('Work with company records | The fields');
 });
 
 it('matches a stemmed term in both directions', function (): void {

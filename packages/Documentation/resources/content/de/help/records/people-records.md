@@ -1,43 +1,50 @@
 ---
-title: Personeneinträge
-description: Personen mit eindeutigen E-Mail-Adressen, Telefon, Position und Unternehmensverknüpfung, eigenständig oder aus einem Unternehmen heraus angelegt.
+title: Mit Personeneinträgen arbeiten
+description: Ein Personeneintrag hält E-Mail-Adressen, Telefon, Position und Unternehmen einer Person fest. Seine Seite bündelt ihre Aufgaben, Notizen und Änderungen.
 order: 2
-updated: "2026-11-12"
+updated: "2026-12-04"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: edd29331bc02
+source: 14c046db46ac
 ---
 
-Eine Person ist jemand, mit dem Sie arbeiten: ihre E-Mail-Adressen, Telefonnummer,
-Rolle und das Unternehmen, zu dem sie gehört. Legen Sie Personen in der Liste
-**Personen** an, auf dem Tab **Personen** eines Unternehmens oder in großer Zahl
-[per Import](/de/help/import/what-each-record-type-needs).
+Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten: standardmäßig bis zu {{ fact:records.max_emails }} E-Mail-Adressen, eine Telefonnummer, Position, LinkedIn und das Unternehmen der Person. Klicken Sie in der Seitenleiste auf **Personen** und dann auf einen Namen, um ihre Seite zu öffnen, wo **Bearbeiten** ihre Details ändert und die Tabs ihre Aufgaben, Notizen und ihren Verlauf zeigen.
+
+:::who
+{{ fact:roles.can.records.update }}
+:::
+
+::::steps
+1. Klicken Sie in der Seitenleiste auf **Personen**. Die Liste zeigt Unternehmen, E-Mail-Adressen und Position jeder Person.
+2. Klicken Sie auf einen Namen, um die Seite der Person zu öffnen, oder auf **Vorschau öffnen** daneben, um sie in einem Seitenbereich zu lesen.
+3. Um sie zu ändern, klicken Sie auf **Bearbeiten**, ändern Sie **Name**, **Unternehmen**, **E-Mail-Adressen**, **Telefonnummer**, **Position**, **LinkedIn** oder Ihre eigenen Attribute und klicken Sie auf **Speichern**.
+4. Ist das Unternehmen der Person noch nicht in Relaticle, klicken Sie neben **Unternehmen** auf **Unternehmen erstellen**, geben Sie die Unternehmensdaten ein und speichern Sie sie. Es ist dann in **Unternehmen** ausgewählt und kann mit der Person gespeichert werden.
+::::
+
+Sie können eine Person auch im Tab **Personen** eines Unternehmens hinzufügen, was sie mit diesem Unternehmen verknüpft, oder viele auf einmal [per Import](/de/help/import/what-each-record-type-needs).
 
 ## Die Felder
 
-- **Name**: erforderlich.
-- **Unternehmen**: das Unternehmen, zu dem die Person gehört. Existiert das
-  Unternehmen noch nicht, klicken Sie direkt in der Auswahl auf **Unternehmen
-  erstellen**, und es wird in einem Schritt angelegt und verknüpft.
-- **E-Mail-Adressen**: eine oder mehrere Adressen, über alle Personen hinweg
-  eindeutig. Darauf stützen sich der Abgleich beim Import und die Vermeidung von
-  Duplikaten.
-- **Telefonnummer**, **Position**, **LinkedIn**: die übliche Visitenkarte.
-- Dazu die benutzerdefinierten Attribute Ihres Arbeitsbereichs für Personen.
+| Feld | Was es enthält |
+|---|---|
+| **Name** | Der Name der Person. Das einzige Pflichtfeld |
+| **Unternehmen** | Das eine Unternehmen, zu dem sie gehört. Es verlinkt auf die Seite des Unternehmens |
+| **E-Mail-Adressen** | Ihre E-Mail-Adressen. Der Import erkennt bestehende Personen daran |
+| **Telefonnummer** | Eine Nummer, mit Länderauswahl |
+| **Position** | Ihre Rolle |
+| **LinkedIn** | Ihr LinkedIn-Profil |
+
+Jedes benutzerdefinierte Attribut, das Ihr Arbeitsbereich für Personen anlegt, erscheint hier ebenfalls.
 
 ## Die Eintragsseite
 
-Die Seite einer Person zeigt ihre Details mit dem Unternehmen als Link. Springen
-Sie jederzeit zum Unternehmen. Die Seite öffnet sich mit der **Übersicht**: ihre
-Schlüsselfelder, die nächste fällige Aufgabe sowie letzte Aktivität, Notizen und
-offene Aufgaben. Zwei Arbeits-Tabs, **Aufgaben** und **Notizen**, erstellen mit
-dieser Person vorverknüpfte Einträge, und **Aktivität** zeigt den
-Änderungsverlauf.
+Die Seite hat denselben Kopf wie ein Unternehmen: **Bearbeiten**, die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen** sowie Symbolschaltflächen, die eine verknüpfte Notiz oder Aufgabe hinzufügen. Ihre Tabs sind **Übersicht**, **Aktivität**, **Aufgaben** und **Notizen**, dazu **E-Mails** und **Meetings** bei aktiver E-Mail- und Kalendersynchronisierung. Eine Person hat keinen Tab **Personen**. Öffnen Sie ihr Unternehmen, um Kollegen zu sehen.
 
-Ist die Synchronisierung von E-Mail und Kalender eingeschaltet, erscheinen hier
-auch die Tabs **E-Mails** und **Meetings**.
+## Grenzen und was nicht geht
 
-In der Liste **Personen** verlinkt auch die Unternehmensspalte auf das
-Unternehmen, sodass Sie von überall zwischen einer Person und ihrem Unternehmen
-wechseln können. Um eine Person in einem Seitenbereich zu öffnen, ohne die Liste
-zu verlassen, fahren Sie mit der Maus über ihre Zeile und klicken auf die
-Vorschau-Schaltfläche neben dem Namen.
+| Grenze | Details |
+|---|---|
+| Name | Pflichtfeld |
+| E-Mail-Adressen | Bis zu {{ fact:records.max_emails }} pro Person, außer **Maximale Anzahl an Werten** am Attribut wird geändert. Jede Adresse gehört zu einer Person. Eine Adresse, die schon eine andere Person hat, wird mit „ist bereits einem anderen Eintrag zugewiesen“ abgelehnt |
+| **E-Mail-Adressen** löschen | **E-Mail-Adressen** ist ein Attribut mit der Markierung **System**. Sie können es unter **Benutzerdefinierte Attribute** bearbeiten, aber nicht löschen. **Telefonnummer**, **Position** und **LinkedIn** lassen sich deaktivieren |
+| Unternehmen | Ein Unternehmen pro Person |
+| Telefonnummer | Eine Nummer pro Person |

@@ -6,6 +6,8 @@ namespace Relaticle\Documentation\Facts;
 
 use App\Concerns\ResolvesUpsertMatch;
 use App\Data\ListQuery;
+use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomFields\PeopleField;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing;
@@ -64,6 +66,9 @@ final readonly class CoreFacts
         $facts->define('members.invite_window_seconds', fn (): string => (string) Number::format(WorkspaceInvitation::INVITE_WINDOW_SECONDS));
         $facts->define('members.invitation_expiry_days', fn (): string => (string) Number::format(WorkspaceInvitation::expiryDays()));
         $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::NAME_MAX_LENGTH));
+        $facts->define('records.max_domains', fn (): string => (string) Number::format(CompanyField::DOMAINS->getMaxValues()));
+        $facts->define('records.max_emails', fn (): string => (string) Number::format(PeopleField::EMAILS->getMaxValues()));
+        $facts->define('activity.retention_days', fn (): string => (string) Number::format(config()->integer('activitylog.clean_after_days')));
 
         self::registerChat($facts);
         self::registerMcp($facts);

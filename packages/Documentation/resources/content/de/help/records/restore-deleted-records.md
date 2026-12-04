@@ -1,43 +1,42 @@
 ---
 title: Einen gelöschten Eintrag wiederherstellen
-description: Löschen lässt sich rückgängig machen. Filtern Sie jede Liste auf gelöschte Einträge und stellen Sie sie wieder her. Nur endgültiges Löschen ist final.
+description: Gelöschte Einträge bleiben bis zum endgültigen Löschen erhalten. Filtern Sie nach ihnen, haken Sie den Eintrag an und wählen Sie Ausgewählte wiederherstellen.
 order: 4
-updated: "2026-11-13"
-related: [help/records/company-records, help/records/export-your-data]
-source: 07e60935c47a
+updated: "2026-12-04"
+related: [help/records/company-records, help/records/export-your-data, help/records/see-who-changed-a-record]
+source: cc0eb4acff9b
 ---
 
-Wer ein Unternehmen, eine Person, eine Verkaufschance, eine Aufgabe oder eine
-Notiz löscht, zerstört sie nicht. Der Eintrag wird aus dem Blickfeld genommen und
-kann wiederhergestellt werden. Nur **Endgültig löschen**, dem Inhaber des
-Arbeitsbereichs und Administratoren vorbehalten, entfernt Daten dauerhaft.
+Gelöschte Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen behalten ihre Werte und Verknüpfungen unter **Gelöschte Einträge**, bis jemand sie endgültig löscht. Öffnen Sie ihre Liste, fügen Sie den Filter **Gelöschte Einträge** mit **nur** hinzu, haken Sie den Eintrag an und klicken Sie auf **Ausgewählte wiederherstellen**.
 
-## Einen Eintrag wiederherstellen
+:::who
+{{ fact:roles.can.records.delete }}
+:::
 
-1. Öffnen Sie die Liste des Eintragstyps, zum Beispiel **Unternehmen**.
-2. Klicken Sie auf **Filter** und wählen Sie am Ende der Feldliste **Gelöschte
-   Einträge**. Klicken Sie auf den zweiten Teil des Chips und wählen Sie **nur**.
-3. Markieren Sie den Eintrag und klicken Sie in der Leiste am unteren Rand der
-   Liste auf **Ausgewählte wiederherstellen**.
+::::steps
+1. Öffnen Sie die Liste des Eintragstyps in der Seitenleiste, etwa **Unternehmen**. Unter **Verkaufschancen** wählen Sie **Alle Verkaufschancen** im Ansichtswechsler, unter **Notizen** **Alle Notizen**, denn Board und Karten haben keine Auswahlkästchen.
+2. Klicken Sie auf **Filter** und wählen Sie **Gelöschte Einträge**, das letzte Feld der Liste. Wählen Sie dann **nur**. Die Liste zeigt jetzt nur gelöschte Einträge.
+3. Haken Sie den Eintrag an, oder mehrere.
+4. Klicken Sie in der Leiste unten in der Liste auf **Ausgewählte wiederherstellen**, dann auf **Wiederherstellen**.
+::::
 
-Der Eintrag kommt vollständig zurück: Feldwerte, verknüpfte Aufgaben und Notizen,
-Aktivitätsverlauf. Markieren Sie mehrere Zeilen, um sie gemeinsam
-wiederherzustellen.
+Der Eintrag kehrt mit seinen Werten und Verknüpfungen in seine Liste zurück: die Personen und Verkaufschancen eines Unternehmens und die Aufgaben und Notizen daran. Sein Tab **Aktivität** behält den Verlauf der letzten {{ fact:activity.retention_days }} Tage. Um zur normalen Liste zurückzukehren, klicken Sie am Filter-Chip auf **Gelöschte Einträge entfernen**.
 
-## Dauerhaft löschen
+## Einen Eintrag löschen
 
-Bei aktivem Filter für gelöschte Einträge sehen der Inhaber des Arbeitsbereichs
-und Administratoren in dieser Leiste unter **Mehr** außerdem **Ausgewählte
-endgültig löschen**. Das entfernt den Eintrag für immer. Das lässt sich nicht rückgängig machen,
-und auch der Relaticle-Support kann ihn nicht zurückholen. Im Zweifel
-[exportieren Sie die Einträge zuerst](/de/help/records/export-your-data).
+Klicken Sie auf der Seite eines Eintrags auf die Schaltfläche **Aktionen** (drei Punkte), dann auf **Eintrag löschen** und **Löschen**. In einer Liste haken Sie die Zeilen an und wählen **Mehr**, **Ausgewählte löschen**. In beiden Fällen verschwindet der Eintrag aus Listen, Suche und Board und wandert zu **Gelöschte Einträge**.
 
-## Gut zu wissen
+## Einen Eintrag endgültig löschen
 
-- Gelöschte Einträge erscheinen weder in Listen, in der Suche und auf dem Board
-  noch in den Antworten des KI-Assistenten.
-- Wird ein Unternehmen gelöscht, werden die daran hängenden Personen, Aufgaben
-  und Notizen nicht mitgelöscht. Wird das Unternehmen wiederhergestellt, erscheinen
-  sie wieder auf seiner Seite.
-- Alle außer Betrachtern können löschen und wiederherstellen. Nur der Inhaber und
-  Administratoren können endgültig löschen.
+Haken Sie bei gesetztem **nur** den Eintrag an und wählen Sie dann **Mehr**, **Ausgewählte endgültig löschen** und **Löschen**. Das entfernt den Eintrag dauerhaft, und in Relaticle lässt er sich nicht wiederherstellen. {{ fact:roles.can.records.force_delete }} Im Zweifel [exportieren Sie die Einträge](/de/help/records/export-your-data) vorher.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Wie lange gelöschte Einträge bleiben | Bis jemand sie endgültig löscht. Sie laufen nicht von selbst ab |
+| Den ganzen Arbeitsbereich löschen | Entfernt jeden Eintrag, gelöscht oder nicht, {{ fact:deletion.grace_days }} Tage nachdem der Inhaber den Arbeitsbereich gelöscht hat |
+| Domains und E-Mail-Adressen, die inzwischen vergeben sind | Die Domains eines gelöschten Unternehmens und die E-Mail-Adressen einer gelöschten Person sind für andere Einträge frei. Hat ein anderer Eintrag eine davon übernommen, bricht die Wiederherstellung mit „1 Eintrag wurde nicht wiederhergestellt“ ab und nennt den Wert und wer ihn hat. Ändern Sie zuerst diesen Eintrag |
+| Verknüpfte Einträge | Ein gelöschtes Unternehmen lässt seine Personen, Verkaufschancen, Aufgaben und Notizen bestehen. Die Wiederherstellung verknüpft sie wieder |
+| Endgültig löschen | Dauerhaft. Keine Liste, kein Filter und keine Wiederherstellung holt den Eintrag zurück |
+| Verlauf | Das Protokoll **Aktivität** des Arbeitsbereichs behält {{ fact:activity.retention_days }} Tage lang, wer einen Eintrag gelöscht und wiederhergestellt hat, auch nach dem endgültigen Löschen. Siehe [Sehen, wer einen Eintrag geändert hat](/de/help/records/see-who-changed-a-record) |
