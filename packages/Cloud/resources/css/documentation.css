@@ -27,8 +27,10 @@
     scrollbar-color: var(--color-gray-700) transparent;
 }
 
+/* The sticky header row plus its bottom border, so focus and anchors never land under it. */
 html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--spacing) * 14 + 1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -92,7 +94,7 @@ html {
 }
 
 .prose-docs :is(h2, h3, h4) {
-    @apply font-display relative w-fit scroll-mt-24 font-bold tracking-[-0.015em] text-balance text-gray-950 dark:text-white;
+    @apply font-display relative w-fit scroll-mt-10 font-bold tracking-[-0.015em] text-balance text-gray-950 dark:text-white;
 }
 
 .prose-docs h2 {
@@ -251,7 +253,7 @@ html {
 }
 
 .prose-docs .doc-callout .doc-callout-label {
-    @apply mb-1 text-pico font-semibold tracking-[0.08em] uppercase;
+    @apply mb-1 text-micro font-semibold tracking-[0.08em] uppercase;
 }
 
 .prose-docs .doc-callout-note {
@@ -390,11 +392,11 @@ html {
 
 /*
  * The permalink is the element that actually carries the heading id, and it is
- * absolutely positioned, so it needs its own scroll margin. Otherwise a
- * deep-linked heading lands underneath the sticky header.
+ * absolutely positioned, so it needs its own scroll margin on top of the html
+ * scroll padding to clear the heading above it.
  */
 .prose-docs .heading-permalink {
-    @apply scroll-mt-28 lg:scroll-mt-39;
+    @apply scroll-mt-14;
 }
 
 /* ─── API reference ─── */
@@ -408,7 +410,7 @@ html {
 /* With theme: 'none' these are the reference's whole theme. Keyed on html.dark they flip with the site, no remount;
    tokens the package derives at the body are restated, and its always-dark request cards get the site's dark set. */
 #api-reference {
-    /* The shell header plus its bottom border; from lg also the tab bar and its top border. */
+    /* The shell header row plus its bottom border. */
     --scalar-custom-header-height: calc(var(--spacing) * 14 + 1px);
     --scalar-font: var(--font-sans);
     --scalar-font-code: var(--font-mono);
@@ -441,12 +443,6 @@ html {
     --scalar-focus-color: var(--color-primary-500);
 
     font-family: var(--font-sans);
-}
-
-@media (min-width: 64rem) {
-    #api-reference {
-        --scalar-custom-header-height: calc(var(--spacing) * 25 + 2px);
-    }
 }
 
 html:not(.dark) #api-reference,

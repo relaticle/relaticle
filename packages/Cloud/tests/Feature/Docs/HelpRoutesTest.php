@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Features\EmailIntegration;
+use App\Models\User;
+use App\Support\Auth\LoginDestination;
 use App\Support\Locales;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -235,6 +237,69 @@ it('marks the current tab and shows only that area in the sidebar', function (st
         ->and($sidebarLinks)->toContain(...array_column(app(DocsNavigation::class)->forArea($area), 'url'))
         ->and($sidebarLinks)->each->not->toStartWith(DocUrl::area($otherArea).'/');
 })->with('documentation shell pages');
+
+it('puts the tabs, search, theme control and the sign in links of a guest in one header row', function (): void {
+    $document = HTMLDocument::createFromString($this->get('/help')->assertOk()->getContent(), LIBXML_NOERROR);
+    $header = $document->querySelector('header');
+    $footer = $document->querySelector('footer');
+
+    expect($document->querySelectorAll('header > div')->length)->toBe(1)
+        ->and($header->querySelectorAll('nav[aria-label="Documentation sections"] a')->length)->toBe(3)
+        ->and($header->querySelector('button[aria-label="System theme"]'))->not->toBeNull()
+        ->and($header->querySelector('a[data-analytics-intent="login"]')?->getAttribute('href'))->toBe(route('login'))
+        ->and($header->querySelector('a[data-analytics-intent="signup"]')?->getAttribute('href'))->toBe(route('login'))
+        ->and($header->querySelector('a[href*="github.com"]'))->toBeNull()
+        ->and($header->querySelector('a[href="'.route('discord').'"]'))->toBeNull()
+        ->and($footer->querySelector('a[href*="github.com"]'))->not->toBeNull()
+        ->and($footer->querySelector('a[href="'.route('discord').'"]'))->not->toBeNull();
+});
+
+it('swaps the sign in links for one link to the workspace once signed in', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $destination = app(LoginDestination::class)->resolve($user, null);
+
+    $document = HTMLDocument::createFromString($this->actingAs($user)->get('/help')->assertOk()->getContent(), LIBXML_NOERROR);
+    $header = $document->querySelector('header');
+    $workspaceLinks = array_values(array_filter(
+        iterator_to_array($header->querySelectorAll('a')),
+        fn (Element $link): bool => trim($link->textContent) === __('Go to your workspace'),
+    ));
+
+    expect($workspaceLinks)->toHaveCount(1)
+        ->and($workspaceLinks[0]->getAttribute('href'))->toBe($destination)
+        ->and($header->querySelector('a[data-analytics-intent="login"]'))->toBeNull()
+        ->and($header->querySelector('a[data-analytics-intent="signup"]'))->toBeNull();
+});
+
+it('renders a missing docs page inside the docs shell with search and the area categories', function (string $locale, string $area, string $path): void {
+    $prefix = $locale === 'en' ? '' : "/{$locale}";
+    $html = $this->get($prefix.$path, ['Accept' => 'text/html'])->assertNotFound()->getContent();
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $links = array_map(
+        fn (Element $link): string => (string) $link->getAttribute('href'),
+        iterator_to_array($document->querySelectorAll('main a')),
+    );
+    $categories = Locales::within($locale, fn (): array => array_column(app(DocsNavigation::class)->forArea($area), 'url'));
+
+    expect($document->querySelector('#main-header'))->toBeNull()
+        ->and($document->documentElement->getAttribute('lang'))->toBe($locale)
+        ->and($document->querySelector("header [data-docs-tab=\"{$area}\"][aria-current]"))->not->toBeNull()
+        ->and($document->querySelector('main [data-hub-section="search"]'))->not->toBeNull()
+        ->and($document->querySelector('main h1')?->textContent)->toContain(Locales::within($locale, fn (): string => __('Page not found')))
+        ->and($document->querySelector('meta[name="robots"]')?->getAttribute('content'))->toContain('noindex')
+        ->and($links)->toContain(...$categories);
+})->with(['en', 'de', 'es', 'fr'])->with([
+    'a missing help article' => [DocUrl::HELP, '/help/import/no-such-article'],
+    'a developer path no route matches' => [DocUrl::DOCS, '/developers/rest-api/no/such-page'],
+]);
+
+it('points a missing help article at the category its path names', function (): void {
+    $html = $this->get('/help/import/no-such-article', ['Accept' => 'text/html'])->assertNotFound()->getContent();
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $import = app(DocsRepository::class)->findCategory('help/import');
+
+    expect($document->querySelector('main [data-docs-suggestion]')?->getAttribute('href'))->toBe(DocUrl::category($import));
+});
 
 it('lists one sidebar section per developer category', function (): void {
     $sections = collect(app(DocsNavigation::class)->forArea(DocUrl::DOCS));

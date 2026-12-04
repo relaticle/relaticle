@@ -9,7 +9,7 @@ it('switches to the developer tab from the phone drawer and shows its sidebar', 
     config()->set('documentation.public_url', '');
 
     $page = $this->visit('/help')->resize(393, 851);
-    $drawer = '[role="dialog"]';
+    $drawer = 'dialog#docs-drawer';
 
     $page->click('button[aria-label="Open navigation"]')
         ->assertVisible("{$drawer} [data-docs-tab=\"help\"][aria-current]")

@@ -314,7 +314,7 @@ it('puts the article before the sidebar navigation in the html source', function
     }
 });
 
-it('opens every docs page with a hidden sentence linking its area llms.txt', function (): void {
+it('opens every docs page with a sentence for agents linking its area llms.txt, hidden from screen readers', function (): void {
     $root = DocUrl::root();
 
     $pages = [
@@ -329,11 +329,11 @@ it('opens every docs page with a hidden sentence linking its area llms.txt', fun
     foreach ($pages as $url => $index) {
         $html = $this->get($url)->assertOk()->getContent();
 
-        expect($html)->toMatch('#<p class="sr-only">[^<]*<a href="'.preg_quote($index, '#').'" tabindex="-1">#');
+        expect($html)->toMatch('#<p class="sr-only" aria-hidden="true"[^>]*>[^<]*<a href="'.preg_quote($index, '#').'" tabindex="-1">#');
     }
 
     expect($this->get('/developers/mcp')->getContent())
-        ->toMatch('#<article id="documentation-content"[^>]*>\s*<p class="sr-only">#');
+        ->toMatch('#<main id="docs-content"[^>]*>\s*<p class="sr-only" aria-hidden="true"[^>]*>[^<]*<a [^>]*>[^<]*</a>[^<]*</p>#');
 });
 
 function writeTranslatedHelp(string $root): void

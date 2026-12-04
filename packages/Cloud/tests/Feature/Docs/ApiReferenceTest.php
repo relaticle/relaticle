@@ -33,6 +33,15 @@ it('serves the api reference inside the docs shell', function (): void {
         ->assertDontSee('cdn.jsdelivr.net', escape: false);
 });
 
+it('renders no docs drawer on the api reference, which brings its own navigation', function (): void {
+    storeApiSpec();
+
+    $this->get('/developers/api')
+        ->assertOk()
+        ->assertDontSee('aria-label="'.__('Open navigation').'"', escape: false)
+        ->assertDontSee('id="docs-drawer"', escape: false);
+});
+
 it('names no docs mcp server to the reference without one', function (): void {
     storeApiSpec();
     config()->set('documentation.mcp_url', null);

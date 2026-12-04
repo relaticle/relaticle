@@ -317,13 +317,19 @@ it('renders the language switcher with every language and a check on the current
         ->and($items->eq(1)->attr('href'))->toBe(url('/de/pricing'))
         ->and($items->eq(1)->attr('aria-current'))->toBe('true')
         ->and($items->eq(0)->attr('href'))->toBe(url('/pricing'))
-        ->and($items->eq(1)->text())->toContain('Deutsch')->toContain('German');
+        ->and($items->eq(1)->text())->toContain('Deutsch')->toContain('German')
+        ->and(substr_count($items->eq(0)->text(), 'English'))->toBe(1);
 });
 
-it('renders the language switcher in the docs shell', function (): void {
-    $html = (string) $this->get('/help')->assertOk()->getContent();
+it('renders the language switcher in the docs shell footer and drawer, each with its own menu', function (): void {
+    $crawler = new Crawler((string) $this->get('/help')->assertOk()->getContent());
+    $menus = $crawler->filter('[data-language-switcher] button')->each(fn (Crawler $button): string => (string) $button->attr('aria-controls'));
 
-    expect((new Crawler($html))->filter('footer [data-language-switcher]'))->toHaveCount(1);
+    expect($crawler->filter('footer [data-language-switcher]'))->toHaveCount(1)
+        ->and($crawler->filter('#docs-drawer [data-language-switcher]'))->toHaveCount(1)
+        ->and(array_unique($menus))->toHaveCount(2)
+        ->and($crawler->filter('#'.$menus[0]))->toHaveCount(1)
+        ->and($crawler->filter('#'.$menus[1]))->toHaveCount(1);
 });
 
 it('does not suggest the localized home page on a German 404', function (): void {

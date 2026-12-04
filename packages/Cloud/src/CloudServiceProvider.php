@@ -30,7 +30,9 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +79,7 @@ use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Docs\Console\DocsReportCommand;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
+use Relaticle\Cloud\Docs\Http\Controllers\DocsNotFoundController;
 use Relaticle\Cloud\Docs\Listeners\RecordDocsSearchMiss;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Cloud\Docs\Models\DocSearchGap;
@@ -94,6 +97,7 @@ use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Ink\Models\Post;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class CloudServiceProvider extends ServiceProvider
 {
@@ -265,6 +269,20 @@ final class CloudServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/ai.php');
 
         config(['documentation.mcp_url' => url()->getPublicUrl(DocsMcpLinks::PATH)]);
+
+        $this->renderMissingDocsPagesInTheShell();
+    }
+
+    // A route fallback only sees URLs no route matched, and most docs misses are a controller's abort(404).
+    private function renderMissingDocsPagesInTheShell(): void
+    {
+        $this->callAfterResolving(Handler::class, static function (Handler $handler): void {
+            $handler->renderable(static function (NotFoundHttpException $exception, Request $request): ?Response {
+                $area = DocsNotFoundController::areaOf($request->path());
+
+                return $area === null || $request->expectsJson() ? null : resolve(DocsNotFoundController::class)($request, $area);
+            });
+        });
     }
 
     private function registerGlobalRoutes(): void

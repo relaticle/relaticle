@@ -25,6 +25,7 @@
     ];
     $tabCurrent = trim((string) parse_url($tabs[$area]['url'] ?? '', PHP_URL_PATH), '/') === trim(request()->path(), '/') ? 'page' : 'true';
     $assistantName = config()->string('chat.assistant_name');
+    $user = auth('web')->user();
     $answerConfig = auth()->user()?->hasVerifiedEmail() ? [
         'store' => route('docs.answer', absolute: false),
         'text' => [
@@ -35,6 +36,8 @@
             'reload' => __('cloud::docs.answer.reload'),
         ],
     ] : null;
+    $headerLink = 'text-[13px] font-medium text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white';
+    $iconButton = 'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white';
 @endphp
 
 <!DOCTYPE html>
@@ -131,6 +134,11 @@
                 this.$refs.searchInput?.setSelectionRange(query.length, query.length);
             });
         },
+        openDrawer() {
+            this.sidebarOpen = true;
+            this.$refs.drawer.showModal();
+            this.$nextTick(() => this.$refs.drawerClose.focus());
+        },
         closeSearch() {
             this.searchOpen = false;
             this.$refs.searchDialog.close();
@@ -144,12 +152,10 @@
     x-init="
         $watch('query', () => runSearch());
         $watch('area', () => { active = 0; runSearch(); });
-        $watch('sidebarOpen', (open) => open ? $nextTick(() => $refs.drawerClose.focus()) : $refs.drawerOpen.focus());
     "
     x-effect="document.body.style.overflow = (sidebarOpen || searchOpen) ? 'hidden' : ''"
     x-on:keydown.cmd.k.window.prevent="openSearch()"
     x-on:keydown.ctrl.k.window.prevent="openSearch()"
-    x-on:keydown.escape.window="sidebarOpen = false"
 >
     <nav aria-label="{{ __('Skip links') }}">
         <a href="#docs-content"
@@ -159,65 +165,37 @@
     </nav>
 
     <header class="sticky top-0 z-40 border-b border-gray-200/70 bg-white/85 backdrop-blur-md dark:border-white/[0.06] dark:bg-gray-950/85">
-        <div class="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-3 px-4 sm:px-6">
-            <button type="button"
-                    x-ref="drawerOpen"
-                    x-on:click="sidebarOpen = true"
-                    class="-ml-1.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
-                    aria-label="{{ __('Open navigation') }}">
-                <x-lucide-menu class="h-5 w-5" />
-            </button>
+        <div class="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-2 px-4 max-[359px]:px-3 sm:gap-3 sm:px-6">
+            @if($sidebar)
+                <button type="button"
+                        x-ref="drawerOpen"
+                        x-on:click="openDrawer()"
+                        aria-haspopup="dialog"
+                        aria-controls="docs-drawer"
+                        class="{{ $iconButton }} -ml-1.5 lg:hidden"
+                        aria-label="{{ __('Open navigation') }}">
+                    <x-lucide-menu class="size-5" />
+                </button>
+            @endif
 
-            <a href="{{ LocalizedUrl::route('home') }}" class="flex shrink-0 items-center gap-2.5" aria-label="{{ __('Relaticle home') }}">
+            <a href="{{ LocalizedUrl::route('home') }}" class="flex shrink-0 items-center gap-2.5 max-[359px]:hidden" aria-label="{{ __('Relaticle home') }}">
                 <x-brand.logomark size="sm" />
-                <span class="hidden items-center gap-2.5 sm:flex">
-                    <span class="font-display text-[15px] font-bold tracking-tight text-gray-900 dark:text-white">Relaticle</span>
-                    <span aria-hidden="true" class="h-3.5 w-px bg-gray-200 dark:bg-white/15"></span>
-                </span>
+                <span class="font-display hidden text-[15px] font-bold tracking-tight text-gray-900 md:block dark:text-white">Relaticle</span>
             </a>
             <a href="{{ LocalizedUrl::route('help.index') }}"
-               class="font-display text-[15px] font-semibold tracking-tight text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+               @class([
+                   'font-display block h-8 min-w-0 truncate text-[15px] leading-8 font-semibold tracking-tight text-gray-500 transition-colors hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:text-white',
+                   'max-sm:hidden' => $sidebar,
+               ])>
                 {{ __('Docs') }}
             </a>
 
-            <div class="ml-auto flex items-center gap-2">
-                <x-cloud::layout.community-links class="hidden sm:flex"/>
-
-                <button type="button"
-                        x-on:click="openSearch()"
-                        x-on:mouseenter="warm()"
-                        x-on:focus="warm()"
-                        class="hidden w-60 cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--surface-input-border)] bg-[var(--surface-input-bg)] px-3 py-1.5 text-left text-[13px] text-gray-500 transition-colors hover:border-gray-300 hover:text-gray-700 md:flex dark:text-gray-400 dark:hover:border-white/15 dark:hover:text-gray-200">
-                    <x-lucide-search class="h-4 w-4 shrink-0" />
-                    <span class="min-w-0 flex-1 truncate">{{ __('Search the docs') }}</span>
-                    <kbd class="rounded border border-gray-200 bg-white px-1.5 font-sans text-pico font-medium text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">⌘K</kbd>
-                </button>
-                <button type="button"
-                        x-on:click="openSearch()"
-                        class="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 md:hidden dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
-                        aria-label="{{ __('Search the docs') }}">
-                    <x-lucide-search class="h-5 w-5" />
-                </button>
-
-                <span aria-hidden="true" class="mx-1 hidden h-5 w-px bg-gray-200 sm:block dark:bg-white/10"></span>
-
-                <a href="{{ route('login') }}" referrerpolicy="no-referrer-when-downgrade" data-analytics-intent="login" data-analytics-placement="docs"
-                   class="hidden rounded-lg px-2 py-1.5 text-[13px] font-medium text-gray-600 transition-colors hover:text-gray-900 sm:block dark:text-gray-400 dark:hover:text-white">
-                    {{ __('Sign in') }}
-                </a>
-                <x-cloud::marketing.button size="sm" href="{{ route('login') }}" class="whitespace-nowrap" data-analytics-intent="signup" data-analytics-placement="docs">
-                    {{ __('Start for free') }}
-                </x-cloud::marketing.button>
-            </div>
-        </div>
-
-        <div class="hidden border-t border-gray-200/70 lg:block dark:border-white/[0.06]">
-            <nav aria-label="{{ __('Documentation sections') }}" class="mx-auto flex h-11 w-full max-w-[90rem] items-stretch gap-6 px-6">
+            <nav aria-label="{{ __('Documentation sections') }}" class="ml-3 hidden gap-6 self-stretch lg:flex">
                 @foreach($tabs as $tabArea => $tab)
                     <a href="{{ $tab['url'] }}"
                        data-docs-tab="{{ $tabArea }}"
                        @class([
-                           '-mb-px flex items-center border-b-2 text-[13px] font-medium transition-colors',
+                           '-mb-px flex min-w-6 items-center justify-center border-b-2 text-[13px] font-medium whitespace-nowrap transition-colors',
                            'border-primary-500 text-gray-900 dark:border-primary-400 dark:text-white' => $tabArea === $area,
                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900 dark:text-gray-400 dark:hover:border-white/25 dark:hover:text-white' => $tabArea !== $area,
                        ])
@@ -226,6 +204,42 @@
                     </a>
                 @endforeach
             </nav>
+
+            <div class="ml-auto flex shrink-0 items-center justify-end gap-2 sm:gap-3 md:min-w-0 md:flex-1">
+                <button type="button"
+                        x-on:click="openSearch()"
+                        x-on:mouseenter="warm()"
+                        x-on:focus="warm()"
+                        class="hidden h-8 w-full max-w-60 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--surface-input-border)] bg-[var(--surface-input-bg)] px-3 text-left text-[13px] text-gray-500 transition-colors hover:border-gray-300 hover:text-gray-700 md:flex dark:text-gray-400 dark:hover:border-white/15 dark:hover:text-gray-200">
+                    <x-lucide-search class="size-4 shrink-0" />
+                    <span class="min-w-0 flex-1 truncate">{{ __('Search the docs') }}</span>
+                    <kbd class="rounded border border-gray-200 bg-white px-1.5 font-sans text-micro font-medium text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">⌘K</kbd>
+                </button>
+                <button type="button"
+                        x-on:click="openSearch()"
+                        class="{{ $iconButton }} md:hidden"
+                        aria-label="{{ __('Search the docs') }}">
+                    <x-lucide-search class="size-5" />
+                </button>
+
+                <div class="hidden shrink-0 sm:block">
+                    <x-theme-switcher />
+                </div>
+
+                @if($user)
+                    <x-cloud::marketing.button size="sm" class="shrink-0 whitespace-nowrap max-sm:px-3 max-sm:text-[13px]" :href="app(\App\Support\Auth\LoginDestination::class)->resolve($user, null)">
+                        {{ __('Go to your workspace') }}
+                    </x-cloud::marketing.button>
+                @else
+                    <a href="{{ route('login') }}" referrerpolicy="no-referrer-when-downgrade" data-analytics-intent="login" data-analytics-placement="docs"
+                       class="{{ $headerLink }} hidden h-8 shrink-0 items-center rounded-lg px-2 whitespace-nowrap sm:inline-flex">
+                        {{ __('Sign in') }}
+                    </a>
+                    <x-cloud::marketing.button size="sm" href="{{ route('login') }}" class="shrink-0 whitespace-nowrap max-sm:px-3 max-sm:text-[13px]" data-analytics-intent="signup" data-analytics-placement="docs">
+                        {{ __('Start for free') }}
+                    </x-cloud::marketing.button>
+                @endif
+            </div>
         </div>
     </header>
 
@@ -234,11 +248,12 @@
     <div @class(['mx-auto w-full max-w-[90rem] lg:grid lg:grid-rows-[auto_1fr]', 'lg:grid-cols-[16rem_minmax(0,1fr)]' => $sidebar])>
         {{-- A page whose content brings its own <main> takes the wrapper as a div, so the skip link still lands. --}}
         <{{ $landmark ? 'main' : 'div' }} id="docs-content" tabindex="-1" @class(['px-5 py-9 sm:px-8 lg:row-start-1 lg:px-12 lg:py-12', 'lg:col-start-2' => $sidebar])>
+            @stack('docs-agent-index')
             {{ $slot }}
         </{{ $landmark ? 'main' : 'div' }}>
 
         @if($sidebar)
-            <aside class="sticky top-[calc(var(--spacing)*25+2px)] hidden h-[calc(100vh-var(--spacing)*25-2px)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
+            <aside class="sticky top-[calc(var(--spacing)*14+1px)] hidden h-[calc(100vh-var(--spacing)*14-1px)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
                 <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
                     <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
                 </nav>
@@ -249,13 +264,13 @@
             <div class="flex flex-col gap-4 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between dark:text-gray-400">
                 <p>&copy; {{ date('Y') }} Relaticle</p>
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                    <a href="{{ LocalizedUrl::route('home') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Product') }}</a>
-                    <a href="{{ LocalizedUrl::route('pricing') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Pricing') }}</a>
-                    <a href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
+                    <a href="{{ LocalizedUrl::route('home') }}" class="inline-flex min-h-6 items-center transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Product') }}</a>
+                    <a href="{{ LocalizedUrl::route('pricing') }}" class="inline-flex min-h-6 items-center transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Pricing') }}</a>
+                    <a href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-6 items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
                         <x-ri-discord-fill class="h-4 w-4" />
                         {{ __('Discord') }}
                     </a>
-                    <a href="https://github.com/Relaticle/relaticle" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
+                    <a href="https://github.com/Relaticle/relaticle" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-6 items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
                         <x-ri-github-fill class="h-4 w-4" />
                         {{ __('GitHub') }}
                     </a>
@@ -266,48 +281,52 @@
         </footer>
     </div>
 
-    {{-- Mobile navigation drawer --}}
-    <div x-cloak x-show="sidebarOpen" class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="{{ __('Browse the docs') }}">
-        <div x-show="sidebarOpen" x-transition.opacity.duration.200ms class="fixed inset-0 bg-gray-950/40 dark:bg-black/60" x-on:click="sidebarOpen = false"></div>
-        <div x-show="sidebarOpen"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="-translate-x-full"
-             x-transition:enter-end="translate-x-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="translate-x-0"
-             x-transition:leave-end="-translate-x-full"
-             class="docs-scroll fixed inset-y-0 left-0 w-[17.5rem] overflow-y-auto border-r border-gray-200 bg-white px-6 py-5 dark:border-white/[0.06] dark:bg-gray-950">
-            <div class="mb-5 flex items-center justify-between">
-                <span class="font-display text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{{ __('Browse the docs') }}</span>
-                <button type="button"
-                        x-ref="drawerClose"
-                        x-on:click="sidebarOpen = false"
-                        class="-mr-1.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
-                        aria-label="{{ __('Close navigation') }}">
-                    <x-lucide-x class="h-5 w-5" />
-                </button>
-            </div>
-            <nav aria-label="{{ __('Documentation sections') }}" class="mb-7 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
-                @foreach($tabs as $tabArea => $tab)
-                    <a href="{{ $tab['url'] }}"
-                       data-docs-tab="{{ $tabArea }}"
-                       @class([
-                           'flex-1 rounded-md px-2 py-1.5 text-center text-[13px] font-medium transition-colors',
-                           'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white' => $tabArea === $area,
-                           'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => $tabArea !== $area,
-                       ])
-                       @if($tabArea === $area) aria-current="{{ $tabCurrent }}" @endif>
-                        {{ $tab['label'] }}
-                    </a>
-                @endforeach
-            </nav>
-            @if($sidebar)
-                <nav aria-label="{{ __('Documentation navigation') }}">
+    @if($sidebar)
+        <dialog id="docs-drawer"
+                x-ref="drawer"
+                x-on:close="sidebarOpen = false; $refs.drawerOpen.focus()"
+                x-init="window.matchMedia('(min-width: 64rem)').addEventListener('change', (event) => event.matches && $el.close())"
+                aria-label="{{ __('Browse the docs') }}"
+                class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent text-inherit backdrop:bg-transparent lg:hidden">
+            <div x-show="sidebarOpen" x-transition.opacity.duration.200ms class="fixed inset-0 bg-gray-950/40 dark:bg-black/60" x-on:click="$refs.drawer.close()"></div>
+            <div x-show="sidebarOpen"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="-translate-x-full"
+                 x-transition:enter-end="translate-x-0"
+                 class="docs-scroll fixed inset-y-0 left-0 flex w-[17.5rem] flex-col overflow-y-auto border-r border-gray-200 bg-white px-6 py-5 dark:border-white/[0.06] dark:bg-gray-950">
+                <div class="mb-5 flex items-center justify-between">
+                    <span class="font-display text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{{ __('Browse the docs') }}</span>
+                    <button type="button"
+                            x-ref="drawerClose"
+                            x-on:click="$refs.drawer.close()"
+                            class="{{ $iconButton }} -mr-1.5"
+                            aria-label="{{ __('Close navigation') }}">
+                        <x-lucide-x class="size-5" />
+                    </button>
+                </div>
+                <nav aria-label="{{ __('Documentation sections') }}" class="mb-7 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
+                    @foreach($tabs as $tabArea => $tab)
+                        <a href="{{ $tab['url'] }}"
+                           data-docs-tab="{{ $tabArea }}"
+                           @class([
+                               'flex-1 rounded-md px-2 py-1.5 text-center text-[13px] font-medium transition-colors',
+                               'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white' => $tabArea === $area,
+                               'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => $tabArea !== $area,
+                           ])
+                           @if($tabArea === $area) aria-current="{{ $tabCurrent }}" @endif>
+                            {{ $tab['label'] }}
+                        </a>
+                    @endforeach
+                </nav>
+                <nav aria-label="{{ __('Documentation navigation') }}" class="flex-1">
                     <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
                 </nav>
-            @endif
-        </div>
-    </div>
+                <div class="mt-7 border-t border-gray-200/70 pt-4 dark:border-white/[0.06]">
+                    <x-cloud::language-switcher menu="docs-drawer-language-list" class="-mx-2.5 flex" />
+                </div>
+            </div>
+        </dialog>
+    @endif
 
     <x-cloud::docs.search-dialog :areas="array_map(fn (array $tab): string => $tab['label'], $tabs)" />
 </div>

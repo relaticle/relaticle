@@ -473,8 +473,9 @@ function trackTableOfContents() {
     let active = null;
 
     const sync = () => {
-        // A heading scrolled to lands at its anchor's scroll margin, so the line follows the CSS.
-        const threshold = parseFloat(getComputedStyle(targets[0].anchor).scrollMarginTop) + 8;
+        // A heading scrolled to lands at the page's scroll padding plus its anchor's scroll margin, so the line follows the CSS.
+        const threshold = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+            + parseFloat(getComputedStyle(targets[0].anchor).scrollMarginTop) + 8;
         let current = targets[0];
 
         for (const target of targets) {
