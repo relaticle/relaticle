@@ -408,6 +408,7 @@ html {
 /* With theme: 'none' these are the reference's whole theme. Keyed on html.dark they flip with the site, no remount;
    tokens the package derives at the body are restated, and its always-dark request cards get the site's dark set. */
 #api-reference {
+    /* The shell header plus its bottom border; from lg also the tab bar and its top border. */
     --scalar-custom-header-height: calc(var(--spacing) * 14 + 1px);
     --scalar-font: var(--font-sans);
     --scalar-font-code: var(--font-mono);

@@ -207,7 +207,7 @@
         </{{ $landmark ? 'main' : 'div' }}>
 
         @if($sidebar)
-            <aside class="sticky top-25 hidden h-[calc(100vh-6.25rem)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
+            <aside class="sticky top-[calc(var(--spacing)*25+2px)] hidden h-[calc(100vh-var(--spacing)*25-2px)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
                 <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
                     <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
                 </nav>

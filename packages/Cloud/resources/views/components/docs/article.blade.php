@@ -360,7 +360,7 @@
          x-position on every page. --}}
     <aside class="hidden w-56 shrink-0 xl:block">
         @if($hasToc)
-            <nav aria-label="{{ __('On this page') }}" class="sticky top-29 text-[13px]">
+            <nav aria-label="{{ __('On this page') }}" class="sticky top-[calc(var(--spacing)*29+2px)] text-[13px]">
                 <h2 class="text-pico font-semibold tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400">{{ __('On this page') }}</h2>
                 <ul id="docs-toc" @if($page->staleTranslation) lang="en" @endif class="mt-3 space-y-0.5 border-l border-gray-200 dark:border-white/10">
                     @foreach($headings as $heading)
