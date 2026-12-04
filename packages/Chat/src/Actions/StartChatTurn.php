@@ -18,6 +18,7 @@ use Relaticle\Chat\Support\ChatAttachment;
 use Relaticle\Chat\Support\ConversationTitleGate;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\TurnPresence;
+use stdClass;
 
 final readonly class StartChatTurn
 {
@@ -45,6 +46,8 @@ final readonly class StartChatTurn
         ?ChatAttachment $attachment = null,
         ?string $nextStep = null,
     ): ?string {
+        $this->authorizeTurn($user, $workspace, $conversationId);
+
         $turnId = (string) Str::ulid();
 
         if (! $this->creditService->reserveCredit($workspace, reservationKey: "reserve-{$turnId}", conversationId: $conversationId, userId: (string) $user->getKey())) {
@@ -54,14 +57,9 @@ final readonly class StartChatTurn
         $this->bindWorkspace($user, $workspace, $conversationId);
 
         $resolved = $this->modelResolver->resolve($user, $model);
-        $pageContext = $this->resolvePageContext($pageContext, $user);
+        $pageContext = $this->resolvePageContext($pageContext, $user, $workspace);
 
-        $this->maybeTitleConversation(
-            $conversationId,
-            $attachment instanceof ChatAttachment && $text === '' ? $attachment->name() : $text,
-            $resolved['provider'],
-            $pageContext,
-        );
+        $this->maybeTitleConversation($conversationId, $text, $attachment, $resolved['provider'], $pageContext);
 
         TurnPresence::begin(
             $conversationId,
@@ -93,6 +91,27 @@ final readonly class StartChatTurn
         return $turnId;
     }
 
+    private function authorizeTurn(User $user, Workspace $workspace, string $conversationId): void
+    {
+        abort_unless($workspace->is($user->currentWorkspace), 403);
+
+        $row = DB::table('agent_conversations')->where('id', $conversationId)->first();
+
+        abort_if($row === null, 404);
+
+        $this->assertOwnedConversation($row, $user, $workspace);
+    }
+
+    private function assertOwnedConversation(stdClass $row, User $user, Workspace $workspace): void
+    {
+        abort_if(
+            $row->participant_type !== $user->getMorphClass()
+                || $row->participant_id !== (string) $user->getKey()
+                || ($row->workspace_id !== null && $row->workspace_id !== $workspace->getKey()),
+            403
+        );
+    }
+
     private function bindWorkspace(User $user, Workspace $workspace, string $conversationId): void
     {
         DB::transaction(function () use ($conversationId, $user, $workspace): void {
@@ -105,11 +124,7 @@ final readonly class StartChatTurn
                 return;
             }
 
-            abort_if(
-                $row->participant_type !== $user->getMorphClass()
-                    || $row->participant_id !== (string) $user->getKey(),
-                403
-            );
+            $this->assertOwnedConversation($row, $user, $workspace);
 
             if ($row->workspace_id !== null) {
                 return;
@@ -121,23 +136,12 @@ final readonly class StartChatTurn
         });
     }
 
-    /**
-     * Title the conversation from the message that just arrived, racing the turn
-     * rather than waiting for it. A chat that streams for a minute should not sit
-     * in the sidebar under a truncated sentence for that whole minute.
-     *
-     * ConversationTitleGate decides whether there is anything to do: it returns
-     * the provisional title (the opening message, sanitized) only while the
-     * stored title still IS that, and only for the conversation's first few typed
-     * messages. That single condition carries two rules, a chat the user has
-     * named is never re-titled, and a chat whose opener carried no topic stays
-     * eligible, so the next few messages get a chance to name it instead of it
-     * being stuck on "hey" forever.
-     *
-     * @param  array{type: string, id: string, label: string}|null  $pageContext
-     */
-    private function maybeTitleConversation(string $conversationId, string $message, ?string $provider, ?array $pageContext): void
+    // Races the turn so a long answer never sits in the sidebar under a truncated
+    // sentence; ConversationTitleGate never re-titles a chat the user has named.
+    /** @param  array{type: string, id: string, label: string}|null  $pageContext */
+    private function maybeTitleConversation(string $conversationId, string $text, ?ChatAttachment $attachment, ?string $provider, ?array $pageContext): void
     {
+        $message = $attachment instanceof ChatAttachment && $text === '' ? $attachment->name() : $text;
         $provisional = ConversationTitleGate::beforeTurn($conversationId, $message);
 
         if ($provisional === null) {
@@ -153,18 +157,13 @@ final readonly class StartChatTurn
         ));
     }
 
+    // The client payload is untrusted, so the record is re-read under the workspace and
+    // the view policy: a forged id for another workspace's record yields null.
     /**
-     * Resolve the record the user was viewing when they sent the message.
-     *
-     * The client payload is untrusted: it names a type and id, and nothing
-     * more. Both are re-resolved here under workspace scope and the view policy,
-     * exactly as BaseReadShowTool does, so a forged id for another workspace's
-     * record yields null rather than leaking a label.
-     *
      * @param  array<string, mixed>|null  $payload
      * @return array{type: string, id: string, label: string}|null
      */
-    private function resolvePageContext(?array $payload, User $user): ?array
+    private function resolvePageContext(?array $payload, User $user, Workspace $workspace): ?array
     {
         if ($payload === null) {
             return null;
@@ -187,7 +186,7 @@ final readonly class StartChatTurn
         }
 
         $record = $modelClass::query()
-            ->whereBelongsTo($user->currentWorkspace)
+            ->whereBelongsTo($workspace)
             ->whereKey($id)
             ->first();
 
