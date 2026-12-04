@@ -1,7 +1,7 @@
 @use(Relaticle\Cloud\Marketing\Enums\ConnectableAssistant)
 
 {{--
-    Signed in, the shell spreads RelaticleDocs.answerPanel() into its state, so this reads
+    Signed in with a verified email, the shell spreads RelaticleDocs.answerPanel() into its state, so this reads
     `answer`, `canAsk()` and `ask()`. A guest gets the ChatGPT and Claude links instead.
 --}}
 @php
@@ -9,7 +9,7 @@
     $queryToken = 'RELATICLE_DOCS_QUERY';
 @endphp
 
-@auth
+@if(auth()->user()?->hasVerifiedEmail())
     <section data-docs-answer
              x-show="query.trim().length >= 3 || answer.status !== 'idle'"
              aria-label="{{ __('cloud::docs.answer.label', ['name' => $assistantName]) }}"
@@ -78,4 +78,4 @@
             </a>
         @endforeach
     </div>
-@endauth
+@endif

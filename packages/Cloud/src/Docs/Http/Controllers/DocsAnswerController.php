@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Relaticle\Chat\Actions\CreateConversation;
+use Relaticle\Chat\Actions\DeleteConversation;
 use Relaticle\Chat\Actions\StartChatTurn;
 use Relaticle\Chat\Http\Responses\CreditsExhaustedResponse;
 use Relaticle\Chat\Models\AgentConversationMessage;
@@ -27,6 +28,7 @@ final readonly class DocsAnswerController
         private TipTapDocumentParser $documentParser,
         private CreditsExhaustedResponse $creditsExhausted,
         private ConversationsQuery $conversations,
+        private DeleteConversation $deleteConversation,
     ) {}
 
     public function store(Request $request): JsonResponse
@@ -52,6 +54,8 @@ final readonly class DocsAnswerController
         );
 
         if ($turnId === null) {
+            $this->deleteConversation->execute($user, $conversationId);
+
             return $this->creditsExhausted->for($workspace);
         }
 

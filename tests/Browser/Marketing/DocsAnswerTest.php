@@ -58,7 +58,7 @@ it('answers a docs search with rela and links the cited page and the conversatio
         'participant_id' => (string) $user->getKey(),
         'agent' => CrmAssistant::class,
         'role' => 'assistant',
-        'content' => "One import takes up to 10,000 rows. See [Prepare your CSV file](/help/import/prepare-your-csv).\n\n<form><input name=\"password\"></form>",
+        'content' => "One import takes up to 10,000 rows. See [Prepare your CSV file](/help/import/prepare-your-csv).\n\n[x](javascript:alert(1)) [y](https://evil.example)\n\n<form><input name=\"password\"></form>",
         'document' => ChatDocument::emptyJson(),
         'attachments' => '[]',
         'steps' => '[]',
@@ -74,6 +74,8 @@ it('answers a docs search with rela and links the cited page and the conversatio
         ->assertMissing('[data-docs-answer-body] form')
         ->assertMissing('[data-docs-answer-body] input')
         ->assertPresent('[data-docs-answer-body] a[href$="/help/import/prepare-your-csv"]:not([target])')
+        ->assertScript('(() => { const link = [...document.querySelectorAll("[data-docs-answer-body] a")].find((a) => a.textContent === "x"); return link !== undefined && !link.hasAttribute("href"); })()', true)
+        ->assertPresent('[data-docs-answer-body] a[href="https://evil.example/"][target="_blank"][rel="noopener noreferrer"]')
         ->assertNoJavaScriptErrors();
 
     expect(parse_url((string) $page->attribute('[data-docs-answer-continue]', 'href'), PHP_URL_PATH))

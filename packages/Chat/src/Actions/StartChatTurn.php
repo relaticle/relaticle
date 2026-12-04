@@ -120,9 +120,7 @@ final readonly class StartChatTurn
                 ->lockForUpdate()
                 ->first();
 
-            if ($row === null) {
-                return;
-            }
+            abort_if($row === null, 404);
 
             $this->assertOwnedConversation($row, $user, $workspace);
 

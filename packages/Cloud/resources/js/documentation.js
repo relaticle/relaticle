@@ -47,7 +47,7 @@ const ANSWER_POLL_MS = 1500;
 // The chat watchdog's window: past it the turn is reported as still working, never waited on forever.
 const ANSWER_WAIT_MS = 125000;
 const ANSWER_TAGS = ['p', 'br', 'hr', 'blockquote', 'pre', 'code', 'em', 'strong', 'del', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td'];
-const DOCS_PATH = /^\/([a-z]{2}\/)?(help|developers)(\/|$)/;
+const DOCS_PATH = /^\/([a-z]{2}\/)?(help|developers)(\/|$|[?#])/;
 
 let answerRenderer = null;
 
@@ -62,6 +62,12 @@ function loadAnswerRenderer() {
 function settleLink(link, appOrigin) {
     const href = link.getAttribute('href') ?? '';
     let url = null;
+
+    if (href === '') {
+        link.removeAttribute('href');
+
+        return;
+    }
 
     try {
         url = new URL(href, href.startsWith('/') && !DOCS_PATH.test(href) ? appOrigin : window.location.origin);
@@ -180,6 +186,12 @@ function answerPanel(config) {
                 const reply = await answerRequest(url).catch(() => ({ status: 0, body: {} }));
 
                 if (!current()) {
+                    return;
+                }
+
+                if (reply.status === 404) {
+                    this.answer = { ...this.answer, status: 'failed', message: config.text.failed };
+
                     return;
                 }
 

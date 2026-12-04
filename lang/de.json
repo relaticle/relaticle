@@ -677,6 +677,7 @@
     "You no longer have permission to make this change.": "Sie haben keine Berechtigung mehr, diese Änderung vorzunehmen.",
     "You set :field to :value :when, after :assistant proposed this.": "Sie haben :field auf :value gesetzt (:when), nachdem :assistant dies vorgeschlagen hat.",
     "You turned web search off in your settings.": "Sie haben die Websuche in Ihren Einstellungen ausgeschaltet.",
+    "You're sending messages quickly. You can send again in :seconds seconds.": "Sie senden Nachrichten sehr schnell. Sie können in :seconds Sekunden wieder senden.",
     "You've been invited to join <strong>:workspace</strong>": "Sie wurden eingeladen, <strong>:workspace</strong> beizutreten",
     "You've used all your AI credits": "Sie haben alle Ihre KI-Credits verbraucht",
     "Your email address is unverified.": "Ihre E-Mail-Adresse ist nicht bestätigt.",

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Features\Documentation;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
-use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -59,8 +58,7 @@ if (Feature::for(null)->active(Documentation::class)) {
     // A beacon from the search box, not a form, so it carries no honeypot fields to check.
     Route::post('/docs-search-gaps', DocsSearchGapController::class)->middleware('throttle:docs-search-gaps')->name('docs.search-gaps');
 
-    // ForceJsonResponse makes a guest's refusal a 401 body; a redirect to the login page would land inside the search panel's fetch.
-    Route::middleware([ForceJsonResponse::class, 'auth:web', AuthenticateSession::class, 'verified', EnsureHostedWorkspaceAccess::class])->group(function (): void {
+    Route::middleware(['auth:web', AuthenticateSession::class, 'verified', EnsureHostedWorkspaceAccess::class])->group(function (): void {
         Route::post('/docs-answer', [DocsAnswerController::class, 'store'])->middleware('throttle:chat-send')->name('docs.answer');
         Route::get('/docs-answer/{conversation}', [DocsAnswerController::class, 'show'])->middleware('throttle:60,1,docs-answer-poll')->whereUuid('conversation')->name('docs.answer.show');
     });

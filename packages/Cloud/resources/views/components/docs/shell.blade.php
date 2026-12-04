@@ -25,7 +25,7 @@
     ];
     $tabCurrent = trim((string) parse_url($tabs[$area]['url'] ?? '', PHP_URL_PATH), '/') === trim(request()->path(), '/') ? 'page' : 'true';
     $assistantName = config()->string('chat.assistant_name');
-    $answerConfig = auth()->check() ? [
+    $answerConfig = auth()->user()?->hasVerifiedEmail() ? [
         'store' => route('docs.answer', absolute: false),
         'text' => [
             'needs_review' => __('cloud::docs.answer.needs_review', ['name' => $assistantName]),

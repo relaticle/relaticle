@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Filament\Pages\ChatConversation;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -65,11 +66,11 @@ it('refuses an answer without a session and calls no model', function (): void {
     Http::fake();
     Queue::fake();
 
-    $this->post(route('docs.answer'), ['query' => 'How many rows can one import have?'])
+    $this->postJson(route('docs.answer'), ['query' => 'How many rows can one import have?'])
         ->assertUnauthorized()
         ->assertExactJson(['message' => 'Unauthenticated.']);
 
-    $this->get(route('docs.answer.show', (string) Str::uuid7()))
+    $this->getJson(route('docs.answer.show', (string) Str::uuid7()))
         ->assertUnauthorized()
         ->assertExactJson(['message' => 'Unauthenticated.']);
 
@@ -124,6 +125,7 @@ it('returns the credits exhausted body when the workspace is out', function (): 
         ->assertJsonStructure(['error', 'message', 'plan', 'allowance', 'reset_on', 'upgrade_available', 'upgrade_url', 'top_up_available', 'top_up_url']);
 
     Queue::assertNotPushed(ProcessChatMessage::class);
+    expect(AgentConversation::query()->count())->toBe(0);
 });
 
 it('hides the answer panel from a visitor without a session', function (): void {
@@ -138,6 +140,15 @@ it('hides the answer panel from a visitor without a session', function (): void 
         ->assertOk()
         ->assertSee('data-docs-answer', false)
         ->assertDontSee('data-docs-assistant="chatgpt"', false);
+
+    $unverified = docsAnswerUser();
+    $unverified->forceFill(['email_verified_at' => null])->save();
+
+    $this->actingAs($unverified)
+        ->get('/help')
+        ->assertOk()
+        ->assertDontSee('data-docs-answer', false)
+        ->assertSee('data-docs-assistant="chatgpt"', false);
 });
 
 it('reads only the signed-in user\'s own conversation', function (): void {
@@ -149,6 +160,28 @@ it('reads only the signed-in user\'s own conversation', function (): void {
         ->json('conversation_id');
 
     $this->actingAs(docsAnswerUser())
+        ->getJson(route('docs.answer.show', $conversationId))
+        ->assertNotFound();
+});
+
+it('reads no conversation the same user keeps in another workspace', function (): void {
+    $user = docsAnswerUser();
+    $otherWorkspace = Workspace::factory()->create();
+    $user->workspaces()->attach($otherWorkspace, ['role' => 'member']);
+    $conversationId = (string) Str::uuid7();
+
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => $user->getMorphClass(),
+        'participant_id' => (string) $user->getKey(),
+        'workspace_id' => $otherWorkspace->getKey(),
+        'title' => 'Elsewhere',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    docsAnswerReply($user, $conversationId, 'An answer from the other workspace.');
+
+    $this->actingAs($user)
         ->getJson(route('docs.answer.show', $conversationId))
         ->assertNotFound();
 });

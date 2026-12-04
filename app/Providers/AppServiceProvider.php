@@ -640,7 +640,7 @@ final class AppServiceProvider extends ServiceProvider
 
                 return response()->json([
                     'error' => 'rate_limited',
-                    'message' => "You're sending messages quickly. You can send again in {$seconds} seconds.",
+                    'message' => __("You're sending messages quickly. You can send again in :seconds seconds.", ['seconds' => $seconds]),
                     'retry_after_seconds' => $seconds,
                     'plan' => $workspace->plan->value,
                 ], 429, $headers);

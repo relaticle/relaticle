@@ -677,6 +677,7 @@
     "You no longer have permission to make this change.": "You no longer have permission to make this change.",
     "You set :field to :value :when, after :assistant proposed this.": "You set :field to :value :when, after :assistant proposed this.",
     "You turned web search off in your settings.": "You turned web search off in your settings.",
+    "You're sending messages quickly. You can send again in :seconds seconds.": "You're sending messages quickly. You can send again in :seconds seconds.",
     "You've been invited to join <strong>:workspace</strong>": "You've been invited to join <strong>:workspace</strong>",
     "You've used all your AI credits": "You've used all your AI credits",
     "Your email address is unverified.": "Your email address is unverified.",
