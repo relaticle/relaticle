@@ -4,7 +4,7 @@ description: Ejecute Relaticle en su propio servidor con Docker Compose y un arc
 order: 1
 updated: "2026-12-04"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 86abc99b6650
+source: 39d826d90c80
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -91,7 +91,7 @@ Las pasa `compose.yml`, salvo `PASSKEYS_USER_HANDLE_SECRET`.
 - `APP_NAME` (`Relaticle`): aparece en la pestaña del navegador y en los correos.
 - `APP_ENV` (`production`): mantenga `production` en un servidor.
 - `APP_DEBUG` (`false`): `true` solo mientras depura. Las páginas de depuración exponen su configuración.
-- `APP_TIMEZONE` (`UTC`): la zona horaria de la aplicación.
+- `APP_TIMEZONE` (`UTC`): la zona horaria de la aplicación. Mantenga `UTC`. `compose.yml` la pasa solo a `app`, así que otro valor hace que `app` y `horizon` escriban horas distintas. Para cambiarla, pásela a cada contenedor con el override.
 - `APP_URL` (`http://localhost`): la dirección completa de su instalación, con el esquema.
 - `APP_PORT` (`80`): el puerto del host al que se vincula el contenedor `app`. Dentro del contenedor escucha en el 8080.
 - `APP_PANEL_DOMAIN` (vacío): un dominio como `app.example.com` para servir el panel en su propio host. Vacío lo sirve en `/app`.
@@ -111,7 +111,7 @@ Las pasa `compose.yml`, salvo `PASSKEYS_USER_HANDLE_SECRET`.
 
 Solo se pasa al contenedor `app`. Agregue el [override](#pasar-la-configuración-a-los-contenedores) para que los trabajos en segundo plano también envíen correo.
 
-- `MAIL_MAILER` (`log`): `smtp`, `ses`, `mailgun`, `postmark` o `log`. `log` escribe cada correo en el registro y no envía nada.
+- `MAIL_MAILER` (`log`): `smtp`, `ses`, `postmark` o `log`. `log` escribe cada correo en el registro y no envía nada. `ses` necesita `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_DEFAULT_REGION`, y `postmark` necesita `POSTMARK_TOKEN`. `compose.yml` no pasa ninguna de estas claves, así que agréguelas con el override.
 - `MAIL_HOST`, `MAIL_PORT` (`587`), `MAIL_USERNAME`, `MAIL_PASSWORD`: su servidor SMTP.
 - `MAIL_ENCRYPTION` (`tls`): `tls` o `ssl`.
 - `MAIL_FROM_ADDRESS` (`hello@example.com`) y `MAIL_FROM_NAME` (`Relaticle`): el remitente.
@@ -189,7 +189,7 @@ Estas necesitan el [override](#pasar-la-configuración-a-los-contenedores). Acti
 - `RELATICLE_FEATURE_EMAIL_INTEGRATION` (`false`): la sincronización de correo y calendario, el editor de correo y las páginas de ayuda de Correo y calendario. Necesita el cliente de Google de arriba, y la aplicación de Entra para las cuentas de Microsoft.
 - `RELATICLE_FEATURE_SIGNUP_CHALLENGE` (`false`): pide a los nuevos registros superar una verificación de Cloudflare Turnstile, que necesita `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`. También rechaza registros desde relays de salida de Tor, según una lista que actualiza cada hora. El registro por correo permite entonces 3 cuentas por día por dirección IP y 5 por hora en toda la instalación. Cambie los límites con `RELATICLE_SIGNUP_MAX_PER_IP_PER_DAY` y `RELATICLE_SIGNUP_MAX_PER_HOUR`, o ponga uno en `0` para desactivarlo. Relaticle guarda la dirección IP y el navegador de cada registro durante 90 días para los administradores del sistema.
 
-Deje `RELATICLE_FEATURE_BILLING` sin definir. Una instalación autoalojada no tiene checkout, así que ningún espacio de trabajo puede suscribirse. Con la opción activa, el envío de correo y la sincronización de buzones y calendarios se detienen en cada espacio de trabajo en estado Free o Trial ended. El correo en cola falla cuando vence su envío, y desactivar la opción no lo reenvía. `RELATICLE_FEATURE_BLOG` no hace nada aquí: el blog, el sitio de marketing y estas páginas de documentación no están en la imagen de Docker.
+Deje `RELATICLE_FEATURE_BILLING` sin definir. Una instalación autoalojada no tiene checkout, así que ningún espacio de trabajo puede suscribirse. Con la opción activa, el envío de correo y la sincronización de buzones y calendarios se detienen en cada espacio de trabajo creado después de que su instalación ejecutara la migración de facturación de julio de 2026. En una instalación nueva, eso es cada espacio de trabajo. El correo en cola falla cuando vence su envío, y desactivar la opción no lo reenvía. `RELATICLE_FEATURE_BLOG` no hace nada aquí: el blog, el sitio de marketing y estas páginas de documentación no están en la imagen de Docker.
 
 ## Arquitectura
 
@@ -670,7 +670,7 @@ docker compose exec app chmod -R 775 /var/www/html/storage
 |---|---|
 | Créditos de IA | Ninguno. Usted paga directamente a su proveedor de IA |
 | Mensajes a Rela | `CHAT_RATE_LIMIT_PER_MINUTE` por espacio de trabajo, 60 por minuto de forma predeterminada. `0` lo quita |
-| Duración de una respuesta de Rela | Una respuesta se detiene a los {{ fact:chat.reply_timeout }} segundos |
+| Tiempo de respuesta de Rela | Una respuesta se detiene a los {{ fact:chat.reply_timeout }} segundos |
 | API REST | {{ fact:api.workspace_limit }} solicitudes por minuto por espacio de trabajo, {{ fact:api.read_limit }} lecturas y {{ fact:api.write_limit }} escrituras por token, igual para todos los espacios de trabajo |
 | MCP server | {{ fact:mcp.limits }} solicitudes de herramientas por minuto por usuario |
 | Actualizaciones | Descargar imágenes nuevas y reiniciar ejecuta las migraciones y reconstruye las cachés, y nada más |

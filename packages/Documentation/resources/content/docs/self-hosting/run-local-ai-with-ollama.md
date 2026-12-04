@@ -80,7 +80,7 @@ Each request carries Rela's tools and instructions, about 19,000 tokens on a tes
 | Reply time | {{ fact:chat.reply_timeout }} seconds. Then the reply stops, and your message stays with a note that it hit the limit |
 | Messages | `CHAT_RATE_LIMIT_PER_MINUTE` per workspace, 60 a minute by default. `0` removes it |
 | AI credits | None on a self-hosted install |
-| Changes | Rela's instructions ask a local model to propose one change at a time. Relaticle has no API switch to enforce it there, and every change still waits for your approval |
+| Changes | Relaticle asks the Claude and GPT APIs for one tool call at a time. A local model has no such switch and follows Rela's instructions only. Every change still waits for your approval on a card |
 | Web search | Only with a Claude or GPT model, never a local one |
 | Models | `OLLAMA_MODEL` adds one. `SELF_HOSTED_AI_MODELS` adds as many as you list |
 | Relaticle Cloud | Local models are for self-hosted installs only |

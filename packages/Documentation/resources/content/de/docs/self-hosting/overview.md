@@ -4,7 +4,7 @@ description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf
 order: 1
 updated: "2026-12-04"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 86abc99b6650
+source: 39d826d90c80
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -91,7 +91,7 @@ Von der `compose.yml` übergeben, außer `PASSKEYS_USER_HANDLE_SECRET`.
 - `APP_NAME` (`Relaticle`): erscheint im Browser-Tab und in E-Mails.
 - `APP_ENV` (`production`): behalten Sie auf einem Server `production` bei.
 - `APP_DEBUG` (`false`): nur zur Fehlersuche `true`. Debug-Seiten zeigen Ihre Konfiguration.
-- `APP_TIMEZONE` (`UTC`): die Zeitzone der Anwendung.
+- `APP_TIMEZONE` (`UTC`): die Zeitzone der Anwendung. Behalten Sie `UTC`. `compose.yml` übergibt sie nur an `app`, daher schreiben `app` und `horizon` bei einem anderen Wert unterschiedliche Uhrzeiten. Um sie zu ändern, übergeben Sie sie über die Override-Datei an jeden Container.
 - `APP_URL` (`http://localhost`): die vollständige Adresse Ihrer Installation, mit Schema.
 - `APP_PORT` (`80`): der Host-Port, an den der Container `app` gebunden wird. Im Container lauscht er auf 8080.
 - `APP_PANEL_DOMAIN` (leer): eine Domain wie `app.example.com`, um das Panel auf einem eigenen Host auszuliefern. Leer liefert es unter `/app` aus.
@@ -111,7 +111,7 @@ Von der `compose.yml` übergeben, außer `PASSKEYS_USER_HANDLE_SECRET`.
 
 Nur an den Container `app` übergeben. Fügen Sie die [Override-Datei](#einstellungen-an-die-container-übergeben) hinzu, damit auch Hintergrundjobs E-Mails senden.
 
-- `MAIL_MAILER` (`log`): `smtp`, `ses`, `mailgun`, `postmark` oder `log`. `log` schreibt jede E-Mail ins Log und sendet nichts.
+- `MAIL_MAILER` (`log`): `smtp`, `ses`, `postmark` oder `log`. `log` schreibt jede E-Mail ins Log und sendet nichts. `ses` braucht `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` und `AWS_DEFAULT_REGION`, `postmark` braucht `POSTMARK_TOKEN`. `compose.yml` übergibt keinen dieser Schlüssel, also fügen Sie sie über die Override-Datei hinzu.
 - `MAIL_HOST`, `MAIL_PORT` (`587`), `MAIL_USERNAME`, `MAIL_PASSWORD`: Ihr SMTP-Server.
 - `MAIL_ENCRYPTION` (`tls`): `tls` oder `ssl`.
 - `MAIL_FROM_ADDRESS` (`hello@example.com`) und `MAIL_FROM_NAME` (`Relaticle`): der Absender.
@@ -189,7 +189,7 @@ Diese brauchen die [Override-Datei](#einstellungen-an-die-container-übergeben).
 - `RELATICLE_FEATURE_EMAIL_INTEGRATION` (`false`): die Synchronisierung von E-Mail und Kalender, der E-Mail-Editor und die Hilfeseiten zu E-Mail und Kalender. Sie braucht den Google-Client oben und für Microsoft-Konten die Entra-App.
 - `RELATICLE_FEATURE_SIGNUP_CHALLENGE` (`false`): verlangt von neuen Registrierungen eine Prüfung mit Cloudflare Turnstile, die `TURNSTILE_SITE_KEY` und `TURNSTILE_SECRET_KEY` braucht. Es lehnt auch Registrierungen von Tor-Exit-Relays ab, nach einer Liste, die es stündlich aktualisiert. Die Registrierung per E-Mail erlaubt dann 3 Konten pro Tag und IP-Adresse und 5 pro Stunde für die ganze Installation. Ändern Sie die Grenzen mit `RELATICLE_SIGNUP_MAX_PER_IP_PER_DAY` und `RELATICLE_SIGNUP_MAX_PER_HOUR`, oder setzen Sie eine auf `0`, um sie abzuschalten. Relaticle speichert IP-Adresse und Browser jeder Registrierung 90 Tage lang für Systemadministratoren.
 
-Lassen Sie `RELATICLE_FEATURE_BILLING` ungesetzt. Eine selbst gehostete Installation hat keinen Checkout, also kann kein Arbeitsbereich ein Abonnement abschließen. Mit dem Flag stoppen E-Mail-Versand, Postfach- und Kalendersynchronisierung für jeden Arbeitsbereich mit dem Status Free oder Trial ended. Eingeplante E-Mails schlagen fehl, sobald sie fällig werden, und das Abschalten des Flags sendet sie nicht erneut. `RELATICLE_FEATURE_BLOG` bewirkt hier nichts: Blog, Marketing-Website und diese Dokumentationsseiten sind nicht im Docker-Image.
+Lassen Sie `RELATICLE_FEATURE_BILLING` ungesetzt. Eine selbst gehostete Installation hat keinen Checkout, also kann kein Arbeitsbereich ein Abonnement abschließen. Mit dem Flag stoppen E-Mail-Versand, Postfach- und Kalendersynchronisierung in jedem Arbeitsbereich, der nach der Billing-Migration vom Juli 2026 Ihrer Installation angelegt wurde. Auf einer neuen Installation ist das jeder Arbeitsbereich. Eingeplante E-Mails schlagen fehl, sobald sie fällig werden, und das Abschalten des Flags sendet sie nicht erneut. `RELATICLE_FEATURE_BLOG` bewirkt hier nichts: Blog, Marketing-Website und diese Dokumentationsseiten sind nicht im Docker-Image.
 
 ## Architektur
 
@@ -670,7 +670,7 @@ docker compose exec app chmod -R 775 /var/www/html/storage
 |---|---|
 | KI-Credits | Keine. Sie bezahlen Ihren KI-Anbieter direkt |
 | Nachrichten an Rela | `CHAT_RATE_LIMIT_PER_MINUTE` pro Arbeitsbereich, standardmäßig 60 pro Minute. `0` hebt die Grenze auf |
-| Antwortdauer von Rela | Eine Antwort stoppt nach {{ fact:chat.reply_timeout }} Sekunden |
+| Antwortzeit von Rela | Eine Antwort stoppt nach {{ fact:chat.reply_timeout }} Sekunden |
 | REST-API | {{ fact:api.workspace_limit }} Anfragen pro Minute und Arbeitsbereich, {{ fact:api.read_limit }} Lese- und {{ fact:api.write_limit }} Schreibzugriffe pro Token, für jeden Arbeitsbereich gleich |
 | MCP-Server | {{ fact:mcp.limits }} Tool-Anfragen pro Minute und Benutzer |
 | Updates | Neue Images laden und neu starten führt Migrationen aus und baut Caches neu auf, sonst nichts |

@@ -4,7 +4,7 @@ description: Betreiben Sie Rela auf Ihrer eigenen Hardware mit einem Modell in O
 order: 2
 updated: "2026-12-04"
 related: [docs/self-hosting/overview, help/ai-assistant/choose-an-ai-model, help/ai-assistant/approve-what-the-assistant-changes]
-source: 969ce2ab060f
+source: 1cf963a1d415
 ---
 
 Laden Sie in Ollama ein Modell, das Tools aufrufen kann, und setzen Sie `OLLAMA_MODEL` und `OLLAMA_BASE_URL` in der `.env` Ihrer selbst gehosteten Installation, damit Rela, der integrierte KI-Assistent, darauf läuft. Jede Antwort läuft dann auf Ihrem Server, verbraucht keine KI-Credits und stoppt nach {{ fact:chat.reply_timeout }} Sekunden.
@@ -81,7 +81,7 @@ Jede Anfrage enthält die Tools und Anweisungen von Rela, in einem Test-Arbeitsb
 | Antwortdauer | {{ fact:chat.reply_timeout }} Sekunden. Dann stoppt die Antwort, und Ihre Nachricht bleibt mit einem Hinweis auf die Grenze stehen |
 | Nachrichten | `CHAT_RATE_LIMIT_PER_MINUTE` pro Arbeitsbereich, standardmäßig 60 pro Minute. `0` hebt die Grenze auf |
 | KI-Credits | Keine in einer selbst gehosteten Installation |
-| Änderungen | Die Anweisungen von Rela bitten ein lokales Modell, jeweils eine Änderung vorzuschlagen. Relaticle kann das dort nicht per API erzwingen, und jede Änderung wartet weiter auf Ihre Freigabe |
+| Änderungen | Relaticle fordert bei den APIs von Claude und GPT jeweils nur einen Tool-Aufruf an. Ein lokales Modell hat keinen solchen Schalter und folgt nur den Anweisungen von Rela. Jede Änderung wartet weiter auf Ihre Freigabe auf einer Karte |
 | Websuche | Nur mit einem Claude- oder GPT-Modell, nie mit einem lokalen |
 | Modelle | `OLLAMA_MODEL` fügt eines hinzu. `SELF_HOSTED_AI_MODELS` fügt so viele hinzu, wie Sie auflisten |
 | Relaticle Cloud | Lokale Modelle gibt es nur für selbst gehostete Installationen |

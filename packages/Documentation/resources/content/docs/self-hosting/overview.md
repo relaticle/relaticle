@@ -90,7 +90,7 @@ Passed by `compose.yml`, except `PASSKEYS_USER_HANDLE_SECRET`.
 - `APP_NAME` (`Relaticle`): shown in the browser tab and in emails.
 - `APP_ENV` (`production`): keep `production` on a server.
 - `APP_DEBUG` (`false`): set `true` only while you debug. Debug pages expose your configuration.
-- `APP_TIMEZONE` (`UTC`): the application timezone.
+- `APP_TIMEZONE` (`UTC`): the application timezone. Keep `UTC`. `compose.yml` passes it to `app` only, so another value makes `app` and `horizon` write different wall-clock times. To change it, pass it to every container through the override.
 - `APP_URL` (`http://localhost`): the full address of your install, with the scheme.
 - `APP_PORT` (`80`): the host port the `app` container binds to. Inside the container it listens on 8080.
 - `APP_PANEL_DOMAIN` (empty): a domain such as `app.example.com` to serve the panel on its own host. Empty serves it at `/app`.
@@ -110,7 +110,7 @@ Passed by `compose.yml`, except `PASSKEYS_USER_HANDLE_SECRET`.
 
 Passed to the `app` container only. Add the [override](#pass-settings-to-the-containers) so background jobs send mail too.
 
-- `MAIL_MAILER` (`log`): `smtp`, `ses`, `mailgun`, `postmark` or `log`. `log` writes each email to the log and sends nothing.
+- `MAIL_MAILER` (`log`): `smtp`, `ses`, `postmark` or `log`. `log` writes each email to the log and sends nothing. `ses` needs `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION`, and `postmark` needs `POSTMARK_TOKEN`. `compose.yml` passes none of these keys, so add them through the override.
 - `MAIL_HOST`, `MAIL_PORT` (`587`), `MAIL_USERNAME`, `MAIL_PASSWORD`: your SMTP server.
 - `MAIL_ENCRYPTION` (`tls`): `tls` or `ssl`.
 - `MAIL_FROM_ADDRESS` (`hello@example.com`) and `MAIL_FROM_NAME` (`Relaticle`): the sender.
@@ -188,7 +188,7 @@ These need the [override](#pass-settings-to-the-containers). They turn features 
 - `RELATICLE_FEATURE_EMAIL_INTEGRATION` (`false`): email and calendar sync, the email composer and the Email & calendar help pages. It needs the Google client above, and the Entra app for Microsoft accounts.
 - `RELATICLE_FEATURE_SIGNUP_CHALLENGE` (`false`): asks new sign-ups to pass a Cloudflare Turnstile check, which needs `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. It also refuses sign-ups from Tor exit relays, from a list it refreshes every hour. Email sign-up then allows 3 accounts a day per IP address and 5 an hour across the install. Change the caps with `RELATICLE_SIGNUP_MAX_PER_IP_PER_DAY` and `RELATICLE_SIGNUP_MAX_PER_HOUR`, or set one to `0` to turn it off. Relaticle keeps each sign-up's IP address and browser for system administrators for 90 days.
 
-Leave `RELATICLE_FEATURE_BILLING` unset. A self-hosted install has no checkout, so no workspace can subscribe. With the flag on, email sending, mailbox sync and calendar sync stop for every workspace in Free or Trial ended status. Queued mail fails when it comes due, and turning the flag off does not resend it. `RELATICLE_FEATURE_BLOG` does nothing here: the blog, the marketing site and these docs pages are not in the Docker image.
+Leave `RELATICLE_FEATURE_BILLING` unset. A self-hosted install has no checkout, so no workspace can subscribe. With the flag on, email sending, mailbox sync and calendar sync stop in every workspace created after your install ran its July 2026 billing migration. On a new install, that is every workspace. Queued mail fails when it comes due, and turning the flag off does not resend it. `RELATICLE_FEATURE_BLOG` does nothing here: the blog, the marketing site and these docs pages are not in the Docker image.
 
 ## Architecture
 
@@ -669,7 +669,7 @@ docker compose exec app chmod -R 775 /var/www/html/storage
 |---|---|
 | AI credits | None. You pay your AI provider directly |
 | Messages to Rela | `CHAT_RATE_LIMIT_PER_MINUTE` per workspace, 60 a minute by default. `0` removes it |
-| Rela reply length | A reply stops after {{ fact:chat.reply_timeout }} seconds |
+| Rela reply time | A reply stops after {{ fact:chat.reply_timeout }} seconds |
 | REST API | {{ fact:api.workspace_limit }} requests a minute per workspace, {{ fact:api.read_limit }} reads and {{ fact:api.write_limit }} writes per token, the same for every workspace |
 | MCP server | {{ fact:mcp.limits }} tool requests a minute for each user |
 | Upgrades | Pulling new images and restarting runs migrations and rebuilds caches, and nothing else |

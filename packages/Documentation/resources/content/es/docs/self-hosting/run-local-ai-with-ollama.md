@@ -4,7 +4,7 @@ description: Ejecute Rela en su propio hardware con un modelo en Ollama u otro s
 order: 2
 updated: "2026-12-04"
 related: [docs/self-hosting/overview, help/ai-assistant/choose-an-ai-model, help/ai-assistant/approve-what-the-assistant-changes]
-source: 969ce2ab060f
+source: 1cf963a1d415
 ---
 
 Descargue en Ollama un modelo que llame herramientas y defina `OLLAMA_MODEL` y `OLLAMA_BASE_URL` en el `.env` de su instalación autoalojada para ejecutar en él a Rela, el asistente de IA integrado. Cada respuesta corre entonces en su servidor, no consume créditos de IA y se detiene a los {{ fact:chat.reply_timeout }} segundos.
@@ -81,7 +81,7 @@ Los modelos "que piensan", como `qwen3`, razonan antes de responder, lo que deja
 | Duración de una respuesta | {{ fact:chat.reply_timeout }} segundos. Luego la respuesta se detiene, y su mensaje queda con una nota de que alcanzó el límite |
 | Mensajes | `CHAT_RATE_LIMIT_PER_MINUTE` por espacio de trabajo, 60 por minuto de forma predeterminada. `0` lo quita |
 | Créditos de IA | Ninguno en una instalación autoalojada |
-| Cambios | Las instrucciones de Rela piden a un modelo local proponer un cambio a la vez. Relaticle no puede imponerlo por API ahí, y cada cambio sigue esperando su aprobación |
+| Cambios | Relaticle pide a las API de Claude y GPT una sola llamada a herramienta a la vez. Un modelo local no tiene ese interruptor y solo sigue las instrucciones de Rela. Cada cambio sigue esperando su aprobación en una tarjeta |
 | Búsqueda web | Solo con un modelo Claude o GPT, nunca con uno local |
 | Modelos | `OLLAMA_MODEL` agrega uno. `SELF_HOSTED_AI_MODELS` agrega todos los que enumere |
 | Relaticle Cloud | Los modelos locales son solo para instalaciones autoalojadas |
