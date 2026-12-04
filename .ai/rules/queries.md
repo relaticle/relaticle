@@ -67,11 +67,11 @@ for a scope written as a query class.
 ## The shape of a query class
 
 - It is `final readonly`.
-- It takes the acting `User`, with three exceptions. `EntitiesByFieldValueQuery` takes a
+- It takes the acting `User`, with four exceptions. `EntitiesByFieldValueQuery` takes a
   `CustomField` and bounds both of its subqueries by that field's `tenant_id`, so its caller
   must resolve the field inside the acting workspace. `DocsSearchQuery` and Cloud's
-  `DocMarkdownQuery` take no user, because docs are public content with no tenant, so no user
-  bounds the read.
+  `DocMarkdownQuery` and `DocsSignalsQuery` take no user, because docs are public content with
+  no tenant, so no user bounds the read.
 - It reads no ambient user, request or workspace, because chat tools run in queued jobs. The
   `ArchTest` tests "takes the acting user and reads no ambient user, request or workspace" fail
   `auth()`, `request()`, the `Auth` and `Request` facades, an injected `Request`, `Filament` and
