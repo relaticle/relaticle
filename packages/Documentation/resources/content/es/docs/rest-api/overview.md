@@ -4,7 +4,7 @@ description: La API REST de Relaticle lee y escribe las empresas, personas, opor
 order: 1
 updated: "2026-12-04"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: df0fe5d78466
+source: 1429bb5335e4
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -23,7 +23,7 @@ La [referencia de la API](/developers/api) enumera cada endpoint, parámetro y r
      -H "Accept: application/json"
    ```
 
-3. Lea la respuesta. Es JSON con la forma de [JSON:API](https://jsonapi.org/). `data` contiene las primeras 15 empresas, de la más reciente a la más antigua, cada una con los valores de sus atributos personalizados en `custom_fields`. `meta` y `links` llevan a la página siguiente, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
+3. Lea la respuesta. Es JSON con la forma de [JSON:API](https://jsonapi.org/). `data` contiene las primeras {{ fact:api.page_size }} empresas, de la más reciente a la más antigua, cada una con los valores de sus atributos personalizados en `custom_fields`. `meta` y `links` llevan a la página siguiente, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
 ::::
 
 ## URL base
@@ -116,7 +116,7 @@ Un teléfono necesita el código de país. Un teléfono sin él devuelve `422`.
 }
 ```
 
-El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de campos con varios valores. Un dominio coincide con o sin esquema y `www.`. La API devuelve `201` cuando crea un registro y `200` cuando actualiza uno. Cuando más de un registro contiene el valor, no escribe nada y devuelve `409` con hasta 25 de los ID coincidentes. Un upsert necesita los permisos **Crear** y **Actualizar**.
+El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de campos con varios valores. Un dominio coincide con o sin esquema y `www.`. La API devuelve `201` cuando crea un registro y `200` cuando actualiza uno. Cuando más de un registro contiene el valor, no escribe nada y devuelve `409` con hasta {{ fact:api.upsert_match_limit }} de los ID coincidentes. Un upsert necesita los permisos **Crear** y **Actualizar**.
 
 ## Límites y lo que no puede hacer
 
@@ -124,8 +124,8 @@ El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de 
 |---|---|
 | Espacios de trabajo | Uno por token |
 | Solicitudes | {{ fact:api.workspace_limit }} por minuto por espacio de trabajo, y {{ fact:api.read_limit }} lecturas y {{ fact:api.write_limit }} escrituras por token, más en planes mayores. Consulte [Respetar los límites de uso de la API REST](/es/developers/rest-api/rate-limits) |
-| Tamaño de página | De 1 a 100 registros, 15 por defecto |
-| Cuerpo de consulta | 256 KB |
+| Tamaño de página | De 1 a {{ fact:api.max_page_size }} registros, {{ fact:api.page_size }} por defecto |
+| Cuerpo de consulta | {{ fact:api.query_body_limit }} |
 | Atributos personalizados | Solo lectura. Créelos y cámbielos en la aplicación |
 | Correo y reuniones | Sin endpoints. El correo llega a los agentes a través del [MCP server](/es/developers/mcp) |
 | Relaticle Cloud | Funciona para un espacio de trabajo con suscripción o con una prueba en curso. Un espacio de trabajo en pausa responde `402` |

@@ -12,6 +12,12 @@ final readonly class ListQuery
 {
     public const int MAX_PAGE = 1_000_000;
 
+    public const int DEFAULT_PER_PAGE = 15;
+
+    public const int MAX_PER_PAGE = 100;
+
+    public const int MAX_BODY_KILOBYTES = 256;
+
     /**
      * @param  array<int|string, mixed>|string|null  $include
      * @param  array<int|string, mixed>|string|null  $fields
@@ -21,7 +27,7 @@ final readonly class ListQuery
         public ?string $sort = null,
         public array|string|null $include = null,
         public array|string|null $fields = null,
-        public int $perPage = 15,
+        public int $perPage = self::DEFAULT_PER_PAGE,
         public ?int $page = null,
         public bool $cursor = false,
         public ?ViewerZone $viewerZone = null,

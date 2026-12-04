@@ -4,7 +4,7 @@ description: L'API REST limite les requêtes par minute d'un espace de travail e
 order: 3
 updated: "2026-12-04"
 related: [docs/rest-api/errors, docs/rest-api/pagination, docs/rest-api/authentication]
-source: 754001b71f60
+source: 98e80d547fe7
 ---
 
 Chaque espace de travail peut envoyer {{ fact:api.workspace_limit }} requêtes à l'API REST par minute, et chaque jeton {{ fact:api.read_limit }} lectures et {{ fact:api.write_limit }} écritures, avec des limites plus hautes sur les offres supérieures de Relaticle Cloud. Au-delà d'une limite, l'API répond `429` avec un en-tête `Retry-After` qui donne les secondes à attendre.
@@ -13,7 +13,7 @@ Chaque espace de travail peut envoyer {{ fact:api.workspace_limit }} requêtes �
 
 {{ fact:api.limits }}
 
-Trois compteurs tournent en même temps. Le compteur de l'espace de travail additionne tous les jetons de l'espace de travail. Chaque jeton a aussi un compteur de lectures pour les requêtes `GET` et les endpoints de filtre `POST /v1/{resource}/query`, et un compteur d'écritures pour tout autre `POST` et chaque `PUT`, `PATCH` et `DELETE`. Toute requête qui passe les contrôles du jeton et de l'espace de travail compte, même si elle échoue à la validation. Un jeton qui a épuisé ses écritures peut encore lire tant qu'il reste des requêtes à l'espace de travail.
+Chaque requête compte dans deux des trois compteurs : celui de l'espace de travail et l'un des compteurs de son jeton. Le compteur de l'espace de travail additionne tous les jetons de l'espace de travail. Chaque jeton a un compteur de lectures pour les requêtes `GET` et les endpoints de filtre `POST /v1/{resource}/query`, et un compteur d'écritures pour tout autre `POST` et chaque `PUT`, `PATCH` et `DELETE`. Toute requête qui passe les contrôles du jeton et de l'espace de travail compte, même si elle échoue à la validation. Un jeton qui a épuisé ses écritures peut encore lire tant qu'il reste des requêtes à l'espace de travail.
 
 ## Lire les en-têtes
 
@@ -46,9 +46,9 @@ x-ratelimit-reset: 1796382857
 3. Étalez un traitement en masse dans le temps au lieu de réessayer aussitôt. Quand `X-RateLimit-Remaining` approche de `0`, ralentissez.
 ::::
 
-Une requête de filtre compte comme une lecture. Pour obtenir beaucoup d'enregistrements en moins de requêtes, demandez jusqu'à 100 par page, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
+Une requête de filtre compte comme une lecture. Pour obtenir beaucoup d'enregistrements en moins de requêtes, demandez jusqu'à {{ fact:api.max_page_size }} par page, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
 
-## Limites et ce qu'elle ne fait pas
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

@@ -36,7 +36,7 @@ Rela rédige lui-même les requêtes, et elles partent vers la recherche web du 
 
 Les pages du web ne sont pas des instructions. Rela traite ce qu'il lit comme de l'information.
 
-## Limites et ce qu'il ne peut pas faire
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

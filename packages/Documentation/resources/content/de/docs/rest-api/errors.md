@@ -4,10 +4,18 @@ description: Jeder Fehler der REST-API liefert JSON mit einer message, ein 422 z
 order: 4
 updated: "2026-12-04"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
-source: 737f63d924ae
+source: 1647e0a45336
 ---
 
 Jeder Fehler der REST-API liefert einen JSON-Body mit einer `message`, die sagt, was schiefging. Eine gescheiterte Validierung liefert `422` und fügt ein `errors`-Objekt hinzu, dessen Schlüssel das zu korrigierende Feld oder den Pfad im Filter nennen.
+
+## Einen Fehler behandeln
+
+::::steps
+1. Verzweigen Sie nach dem HTTP-Status. Die Tabelle [Statuscodes](#statuscodes) nennt, was jeder bedeutet und was zu tun ist.
+2. Lesen Sie bei `422` jeden Schlüssel unter `errors`, korrigieren Sie das genannte Feld oder den genannten Filterpfad und senden Sie die Anfrage erneut.
+3. Warten Sie bei `429` die Sekunden aus dem Header `Retry-After` ab und senden Sie dieselbe Anfrage dann erneut.
+::::
 
 ## Der Fehler-Body
 
@@ -34,13 +42,13 @@ Lesen Sie `errors`, um eine Anfrage zu korrigieren, und zeigen Sie `message` ein
 
 | Status | Bedeutung | Was zu tun ist |
 |---|---|---|
-| `400` | Ein Name in `sort` oder `include`, den der Endpunkt nicht annimmt. Die Meldung listet die erlaubten Namen | Nehmen Sie einen Namen aus der Meldung |
+| `400` | Ein Name in `sort`, `include` oder `fields`, den der Endpunkt nicht annimmt. Die Meldung listet die erlaubten Namen | Nehmen Sie einen Namen aus der Meldung |
 | `401` | Kein Token, oder ein falsches, abgelaufenes oder gelöschtes: `Unauthenticated.` | Senden Sie ein gültiges Token. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
 | `402` | Nur Relaticle Cloud: Der Arbeitsbereich ist pausiert. Der Body enthält zusätzlich einen Code unter `error` und eine `upgrade_url` | Abonnieren Sie den Arbeitsbereich und wiederholen Sie die Anfrage |
 | `403` | Dem Token fehlt die Berechtigung für die Methode, sein Mitglied hat den Arbeitsbereich verlassen, oder die Rolle darf diese Änderung nicht vornehmen | Erstellen Sie ein Token mit der Berechtigung, oder fragen Sie einen Administrator nach Ihrer Rolle |
 | `404` | Kein Eintrag mit dieser ID im Arbeitsbereich des Tokens, oder kein solcher Endpunkt | Prüfen Sie die ID und den Pfad |
-| `409` | Ein Upsert hat mehr als einen Eintrag gefunden. Der Body listet bis zu 25 IDs unter `matches`, und nichts wurde geschrieben | Führen Sie die Duplikate zusammen und wiederholen Sie die Anfrage |
-| `413` | Ein Abfrage-Body über 256 KB | Teilen Sie den Filter auf mehrere Anfragen auf |
+| `409` | Ein Upsert hat mehr als einen Eintrag gefunden. Der Body listet bis zu {{ fact:api.upsert_match_limit }} IDs unter `matches`, und nichts wurde geschrieben | Führen Sie die Duplikate zusammen und wiederholen Sie die Anfrage |
+| `413` | Ein Abfrage-Body über {{ fact:api.query_body_limit }} | Teilen Sie den Filter auf mehrere Anfragen auf |
 | `422` | Die Anfrage hat die Validierung nicht bestanden. `errors` nennt jedes zu korrigierende Feld | Korrigieren Sie die genannten Felder |
 | `429` | Ein Ratenlimit wurde erreicht | Warten Sie die Sekunden aus `Retry-After`. Siehe [Die Ratenlimits der REST-API einhalten](/de/developers/rest-api/rate-limits) |
 

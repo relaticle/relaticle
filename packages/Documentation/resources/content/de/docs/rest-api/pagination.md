@@ -4,10 +4,10 @@ description: REST-API-Listen liefern standardmäßig 15 Einträge pro Seite und 
 order: 5
 updated: "2026-12-04"
 related: [docs/rest-api/overview, docs/rest-api/rate-limits, docs/rest-api/errors]
-source: 5ed9652c1b06
+source: 4691af59d8a9
 ---
 
-Eine REST-API-Liste von Unternehmen, Personen, Verkaufschancen, Aufgaben oder Notizen liefert 15 Einträge pro Seite, es sei denn, `per_page` setzt 1 bis 100. Fordern Sie die nächste Seite mit `page` nach Nummer an, oder senden Sie `cursor=true` und folgen Sie `meta.next_cursor` durch ein langes Ergebnis.
+Eine REST-API-Liste von Unternehmen, Personen, Verkaufschancen, Aufgaben oder Notizen liefert {{ fact:api.page_size }} Einträge pro Seite, es sei denn, `per_page` setzt 1 bis {{ fact:api.max_page_size }}. Fordern Sie die nächste Seite mit `page` nach Nummer an, oder senden Sie `cursor=true` und folgen Sie `meta.next_cursor` durch ein langes Ergebnis.
 
 ## Nach Seitennummer blättern
 
@@ -53,11 +53,11 @@ Ein Body für `POST /v1/{resource}/query` nimmt `per_page`, `page` und `cursor` 
 
 | Grenze | Details |
 |---|---|
-| Seitengröße | `per_page` von 1 bis 100. Eine Zahl außerhalb liefert `422` |
+| Seitengröße | `per_page` von 1 bis {{ fact:api.max_page_size }}. Eine Zahl außerhalb liefert `422` |
 | `page` und `cursor` zusammen | `422`. Senden Sie das eine oder das andere |
 | Ein unlesbarer Cursor | `422`. Senden Sie `true` oder einen `next_cursor` der vorherigen Seite |
 | Ein Cursor mit Sortierung nach einem benutzerdefinierten Attribut | `400`. Sortieren Sie nach einem benutzerdefinierten Attribut nur mit `page` |
 | Ein Cursor aus einer anderen Sortierung | Kann `422` liefern. Behalten Sie dieselbe `sort` für jede Seite |
-| Seitennummer | Bis 1.000.000. Eine höhere `page` liefert `422` |
+| Seitennummer | Bis {{ fact:api.max_page }}. Eine höhere `page` liefert `422` |
 | Liste der benutzerdefinierten Attribute | `GET /v1/custom-fields` nimmt `page` und `per_page` an, aber keinen Cursor |
 | Anfragen | Jede Seite zählt als ein Lesezugriff gegen die [Ratenlimits](/de/developers/rest-api/rate-limits) |

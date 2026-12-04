@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Facts;
 
+use App\Concerns\ResolvesUpsertMatch;
+use App\Data\ListQuery;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing;
@@ -14,6 +16,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
+use ReflectionClassConstant;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
@@ -39,6 +42,13 @@ final readonly class CoreFacts
         foreach (['workspace', 'read', 'write'] as $counter) {
             $facts->define("api.{$counter}_limit", fn (): string => (string) Number::format(Plan::default()->apiLimits()[$counter]));
         }
+
+        $facts->define('api.page_size', fn (): string => (string) Number::format(ListQuery::DEFAULT_PER_PAGE));
+        $facts->define('api.max_page_size', fn (): string => (string) Number::format(ListQuery::MAX_PER_PAGE));
+        $facts->define('api.max_page', fn (): string => (string) Number::format(ListQuery::MAX_PAGE));
+        $facts->define('api.query_body_limit', fn (): string => DocFacts::fileSize(ListQuery::MAX_BODY_KILOBYTES * 1024));
+        // PHP forbids reading ResolvesUpsertMatch's constants directly, and every class using it lives in App\Http.
+        $facts->define('api.upsert_match_limit', fn (): string => (string) Number::format((int) (new ReflectionClassConstant(ResolvesUpsertMatch::class, 'REPORTED_MATCH_LIMIT'))->getValue()));
 
         $facts->define('roles.matrix', self::roleMatrix(...));
 

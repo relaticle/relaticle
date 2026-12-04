@@ -4,10 +4,10 @@ description: Las listas de la API REST devuelven 15 registros por página por de
 order: 5
 updated: "2026-12-04"
 related: [docs/rest-api/overview, docs/rest-api/rate-limits, docs/rest-api/errors]
-source: 5ed9652c1b06
+source: 4691af59d8a9
 ---
 
-Una lista de empresas, personas, oportunidades, tareas o notas de la API REST devuelve 15 registros por página, salvo que `per_page` fije de 1 a 100. Pida la página siguiente por número con `page`, o envíe `cursor=true` y siga `meta.next_cursor` a lo largo de un resultado largo.
+Una lista de empresas, personas, oportunidades, tareas o notas de la API REST devuelve {{ fact:api.page_size }} registros por página, salvo que `per_page` fije de 1 a {{ fact:api.max_page_size }}. Pida la página siguiente por número con `page`, o envíe `cursor=true` y siga `meta.next_cursor` a lo largo de un resultado largo.
 
 ## Paginar por número
 
@@ -53,11 +53,11 @@ Un cuerpo de `POST /v1/{resource}/query` acepta `per_page`, `page` y `cursor` co
 
 | Límite | Detalle |
 |---|---|
-| Tamaño de página | `per_page` de 1 a 100. Un número fuera de ese rango devuelve `422` |
+| Tamaño de página | `per_page` de 1 a {{ fact:api.max_page_size }}. Un número fuera de ese rango devuelve `422` |
 | `page` y `cursor` juntos | `422`. Envíe uno u otro |
 | Un cursor ilegible | `422`. Envíe `true`, o un `next_cursor` de la página anterior |
 | Un cursor con orden por un atributo personalizado | `400`. Ordene por un atributo personalizado solo con `page` |
 | Un cursor de otro orden | Puede devolver `422`. Mantenga el mismo `sort` en cada página |
-| Número de página | Hasta 1.000.000. Una `page` mayor devuelve `422` |
+| Número de página | Hasta {{ fact:api.max_page }}. Una `page` mayor devuelve `422` |
 | Lista de atributos personalizados | `GET /v1/custom-fields` acepta `page` y `per_page`, pero no cursor |
 | Solicitudes | Cada página cuenta como una lectura contra los [límites de solicitudes](/es/developers/rest-api/rate-limits) |

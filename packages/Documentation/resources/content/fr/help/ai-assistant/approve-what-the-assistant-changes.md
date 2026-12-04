@@ -47,7 +47,7 @@ Inviter quelqu'un dans votre espace de travail lui envoie aussi un e-mail, c'est
 
 La carte disparaît et la conversation garde un reçu, par exemple **3 modifications appliquées**, avec une ligne par enregistrement qui renvoie vers lui. Ce que vous avez exclu apparaît barré. Une proposition abandonnée laisse une ligne grise, et la plus récente propose **Proposer à nouveau**.
 
-## Limites et ce qu'il ne peut pas faire
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

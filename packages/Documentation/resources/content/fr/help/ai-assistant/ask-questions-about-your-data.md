@@ -34,7 +34,7 @@ Chaque chat est enregistré et reçoit un titre tiré du premier échange. Dans 
 
 Sous chaque réponse, vous pouvez la copier, la régénérer ou la noter d'un pouce levé ou baissé. Survolez un message envoyé et cliquez sur **Modifier le message** pour le changer : la conversation reprend à partir de là.
 
-## Limites et ce qu'il ne peut pas faire
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

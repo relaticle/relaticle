@@ -8,6 +8,14 @@ related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api
 
 Every REST API error returns a JSON body with a `message` that says what went wrong. A validation failure returns `422` and adds an `errors` object keyed by the field or filter path to fix.
 
+## Handle an error
+
+::::steps
+1. Branch on the HTTP status. The [status codes](#status-codes) table says what each one means and what to do.
+2. On a `422`, read each key under `errors` and fix the field or filter path it names, then send the request again.
+3. On a `429`, wait the number of seconds in the `Retry-After` header, then send the same request again.
+::::
+
 ## The error body
 
 Most errors carry only a message, like this `403` for a token without the permission:
@@ -33,13 +41,13 @@ Read `errors` to fix a request, and show `message` to a person. The [API referen
 
 | Status | Meaning | What to do |
 |---|---|---|
-| `400` | A `sort` or `include` name the endpoint doesn't accept. The message lists the allowed names | Use a name from the message |
+| `400` | A `sort`, `include` or `fields` name the endpoint doesn't accept. The message lists the allowed names | Use a name from the message |
 | `401` | No token, or a wrong, expired or deleted one: `Unauthenticated.` | Send a valid token. See [Authenticate REST API requests](/developers/rest-api/authentication) |
 | `402` | Relaticle Cloud only: the workspace is paused. The body adds an `error` code and an `upgrade_url` | Subscribe the workspace, then retry |
 | `403` | The token lacks the permission for the method, its member has left the workspace, or the role may not make this change | Create a token with the permission, or ask an admin about your role |
 | `404` | No record with that ID in the token's workspace, or no such endpoint | Check the ID and the path |
-| `409` | An upsert matched more than one record. The body lists up to 25 IDs under `matches`, and nothing was written | Merge the duplicates, then retry |
-| `413` | A query body over 256 KB | Split the filter into several requests |
+| `409` | An upsert matched more than one record. The body lists up to {{ fact:api.upsert_match_limit }} IDs under `matches`, and nothing was written | Merge the duplicates, then retry |
+| `413` | A query body over {{ fact:api.query_body_limit }} | Split the filter into several requests |
 | `422` | The request failed validation. `errors` names each field to fix | Fix the named fields |
 | `429` | A rate limit was reached | Wait the seconds in `Retry-After`. See [Stay within the REST API rate limits](/developers/rest-api/rate-limits) |
 

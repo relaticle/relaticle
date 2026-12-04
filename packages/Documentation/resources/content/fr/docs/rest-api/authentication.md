@@ -57,7 +57,7 @@ Un upsert, `POST /v1/people/upsert` ou `POST /v1/companies/upsert`, demande **Cr
 
 L'espace de travail et l'expiration d'un jeton ne se modifient pas. Créez plutôt un nouveau jeton et supprimez l'ancien.
 
-## Limites et ce qu'elle ne fait pas
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

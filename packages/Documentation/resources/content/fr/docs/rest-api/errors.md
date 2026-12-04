@@ -4,10 +4,18 @@ description: Chaque erreur de l'API REST renvoie du JSON avec un message, et un 
 order: 4
 updated: "2026-12-04"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
-source: 737f63d924ae
+source: 1647e0a45336
 ---
 
 Chaque erreur de l'API REST renvoie un corps JSON avec un `message` qui dit ce qui s'est mal passé. Un échec de validation renvoie `422` et ajoute un objet `errors` dont les clés nomment le champ ou le chemin du filtre à corriger.
+
+## Gérer une erreur
+
+::::steps
+1. Décidez selon le statut HTTP. Le tableau des [codes de statut](#codes-de-statut) indique ce que chacun signifie et ce qu'il faut faire.
+2. Sur un `422`, lisez chaque clé sous `errors`, corrigez le champ ou le chemin de filtre qu'elle nomme, puis renvoyez la requête.
+3. Sur un `429`, attendez le nombre de secondes indiqué par l'en-tête `Retry-After`, puis renvoyez la même requête.
+::::
 
 ## Le corps de l'erreur
 
@@ -34,13 +42,13 @@ Lisez `errors` pour corriger une requête, et montrez `message` à une personne.
 
 | Statut | Signification | Que faire |
 |---|---|---|
-| `400` | Un nom de `sort` ou d'`include` que l'endpoint n'accepte pas. Le message liste les noms autorisés | Utilisez un nom du message |
+| `400` | Un nom de `sort`, d'`include` ou de `fields` que l'endpoint n'accepte pas. Le message liste les noms autorisés | Utilisez un nom du message |
 | `401` | Aucun jeton, ou un jeton erroné, expiré ou supprimé : `Unauthenticated.` | Envoyez un jeton valide. Voir [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication) |
 | `402` | Relaticle Cloud uniquement : l'espace de travail est en pause. Le corps ajoute un code sous `error` et une `upgrade_url` | Abonnez l'espace de travail, puis réessayez |
 | `403` | Le jeton n'a pas l'autorisation de la méthode, son membre a quitté l'espace de travail, ou le rôle ne peut pas faire cette modification | Créez un jeton avec l'autorisation, ou interrogez un administrateur sur votre rôle |
 | `404` | Aucun enregistrement avec cet ID dans l'espace de travail du jeton, ou aucun endpoint de ce nom | Vérifiez l'ID et le chemin |
-| `409` | Un upsert a trouvé plus d'un enregistrement. Le corps liste jusqu'à 25 ID sous `matches`, et rien n'a été écrit | Fusionnez les doublons, puis réessayez |
-| `413` | Un corps de requête de filtre de plus de 256 KB | Répartissez le filtre sur plusieurs requêtes |
+| `409` | Un upsert a trouvé plus d'un enregistrement. Le corps liste jusqu'à {{ fact:api.upsert_match_limit }} ID sous `matches`, et rien n'a été écrit | Fusionnez les doublons, puis réessayez |
+| `413` | Un corps de requête de filtre de plus de {{ fact:api.query_body_limit }} | Répartissez le filtre sur plusieurs requêtes |
 | `422` | La requête a échoué à la validation. `errors` nomme chaque champ à corriger | Corrigez les champs nommés |
 | `429` | Une limite de requêtes a été atteinte | Attendez les secondes de `Retry-After`. Voir [Respecter les limites de l'API REST](/fr/developers/rest-api/rate-limits) |
 
@@ -67,7 +75,7 @@ Ces requêtes renvoient aussi `422` :
 
 Un `sort` sur un attribut personnalisé qui contient une liste, comme un e-mail, un téléphone, un lien ou des tags, renvoie `400`, comme tout autre tri que l'endpoint n'accepte pas.
 
-## Limites et ce qu'elle ne fait pas
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

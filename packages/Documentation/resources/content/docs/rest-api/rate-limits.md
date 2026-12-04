@@ -12,7 +12,7 @@ Each workspace can make {{ fact:api.workspace_limit }} REST API requests a minut
 
 {{ fact:api.limits }}
 
-Three counters run at once. The workspace counter adds up every token in the workspace. Each token also has a read counter for `GET` requests and the `POST /v1/{resource}/query` filter endpoints, and a write counter for every other `POST`, and every `PUT`, `PATCH` and `DELETE`. Every request that passes the token and workspace checks counts, including one that fails validation. A token that has used up its writes can still read while the workspace has requests left.
+Each request counts against two of three counters: the workspace counter and one of its token's counters. The workspace counter adds up every token in the workspace. Each token has a read counter for `GET` requests and the `POST /v1/{resource}/query` filter endpoints, and a write counter for every other `POST`, and every `PUT`, `PATCH` and `DELETE`. Every request that passes the token and workspace checks counts, including one that fails validation. A token that has used up its writes can still read while the workspace has requests left.
 
 ## Read the headers
 
@@ -45,7 +45,7 @@ x-ratelimit-reset: 1796382857
 3. Spread a bulk job over time instead of retrying at once. When `X-RateLimit-Remaining` nears `0`, slow down.
 ::::
 
-A filter query counts as a read. To fetch many records in fewer requests, ask for up to 100 a page, as [Page through a list](/developers/rest-api/pagination) explains.
+A filter query counts as a read. To fetch many records in fewer requests, ask for up to {{ fact:api.max_page_size }} a page, as [Page through a list](/developers/rest-api/pagination) explains.
 
 ## Limits and what it can't do
 

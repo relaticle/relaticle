@@ -4,7 +4,7 @@ description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen
 order: 1
 updated: "2026-12-04"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: df0fe5d78466
+source: 1429bb5335e4
 ---
 
 Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
@@ -23,7 +23,7 @@ Die [API-Referenz](/developers/api) listet jeden Endpunkt, jeden Parameter und j
      -H "Accept: application/json"
    ```
 
-3. Lesen Sie die Antwort. Sie ist JSON in der Form von [JSON:API](https://jsonapi.org/). `data` enthält die ersten 15 Unternehmen, die neuesten zuerst, jedes mit den Werten seiner benutzerdefinierten Attribute unter `custom_fields`. `meta` und `links` führen zur nächsten Seite, wie [Durch eine Liste blättern](/de/developers/rest-api/pagination) erklärt.
+3. Lesen Sie die Antwort. Sie ist JSON in der Form von [JSON:API](https://jsonapi.org/). `data` enthält die ersten {{ fact:api.page_size }} Unternehmen, die neuesten zuerst, jedes mit den Werten seiner benutzerdefinierten Attribute unter `custom_fields`. `meta` und `links` führen zur nächsten Seite, wie [Durch eine Liste blättern](/de/developers/rest-api/pagination) erklärt.
 ::::
 
 ## Basis-URL
@@ -116,7 +116,7 @@ Eine Telefonnummer braucht eine Landesvorwahl. Eine Telefonnummer ohne Landesvor
 }
 ```
 
-Der Wert passt ohne Rücksicht auf Groß- und Kleinschreibung, auch innerhalb von Feldern mit mehreren Werten. Eine Domain passt mit oder ohne Schema und `www.`. Die API liefert `201`, wenn sie einen Eintrag erstellt, und `200`, wenn sie einen aktualisiert. Enthalten mehrere Einträge den Wert, schreibt sie nichts und liefert `409` mit bis zu 25 der passenden IDs. Ein Upsert braucht die Berechtigungen **Erstellen** und **Aktualisieren**.
+Der Wert passt ohne Rücksicht auf Groß- und Kleinschreibung, auch innerhalb von Feldern mit mehreren Werten. Eine Domain passt mit oder ohne Schema und `www.`. Die API liefert `201`, wenn sie einen Eintrag erstellt, und `200`, wenn sie einen aktualisiert. Enthalten mehrere Einträge den Wert, schreibt sie nichts und liefert `409` mit bis zu {{ fact:api.upsert_match_limit }} der passenden IDs. Ein Upsert braucht die Berechtigungen **Erstellen** und **Aktualisieren**.
 
 ## Grenzen und was nicht geht
 
@@ -124,8 +124,8 @@ Der Wert passt ohne Rücksicht auf Groß- und Kleinschreibung, auch innerhalb vo
 |---|---|
 | Arbeitsbereiche | Einer pro Token |
 | Anfragen | {{ fact:api.workspace_limit }} pro Minute und Arbeitsbereich, dazu {{ fact:api.read_limit }} Lese- und {{ fact:api.write_limit }} Schreibzugriffe pro Token, mehr bei größeren Tarifen. Siehe [Die Ratenlimits der REST-API einhalten](/de/developers/rest-api/rate-limits) |
-| Seitengröße | 1 bis 100 Einträge, standardmäßig 15 |
-| Abfrage-Body | 256 KB |
+| Seitengröße | 1 bis {{ fact:api.max_page_size }} Einträge, standardmäßig {{ fact:api.page_size }} |
+| Abfrage-Body | {{ fact:api.query_body_limit }} |
 | Benutzerdefinierte Attribute | Nur lesen. Erstellen und ändern Sie sie in der App |
 | E-Mails und Meetings | Keine Endpunkte. E-Mails erreichen Agenten über den [MCP-Server](/de/developers/mcp) |
 | Relaticle Cloud | Funktioniert für einen Arbeitsbereich mit Abonnement oder laufender Testphase. Ein pausierter Arbeitsbereich antwortet mit `402` |

@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [docs/rest-api/overview, docs/rest-api/rate-limits, docs/rest-api/errors]
 ---
 
-A REST API list of companies, people, opportunities, tasks or notes returns 15 records a page unless `per_page` sets 1 to 100. Ask for the next page by number with `page`, or send `cursor=true` and follow `meta.next_cursor` through a long result.
+A REST API list of companies, people, opportunities, tasks or notes returns {{ fact:api.page_size }} records a page unless `per_page` sets 1 to {{ fact:api.max_page_size }}. Ask for the next page by number with `page`, or send `cursor=true` and follow `meta.next_cursor` through a long result.
 
 ## Page by number
 
@@ -52,11 +52,11 @@ A `POST /v1/{resource}/query` body takes `per_page`, `page` and `cursor` like th
 
 | Limit | Detail |
 |---|---|
-| Page size | `per_page` from 1 to 100. A number outside that range returns `422` |
+| Page size | `per_page` from 1 to {{ fact:api.max_page_size }}. A number outside that range returns `422` |
 | `page` and `cursor` together | `422`. Send one or the other |
 | An unreadable cursor | `422`. Send `true`, or a `next_cursor` from the previous page |
 | A cursor with a custom attribute sort | `400`. Sort by a custom attribute with `page` only |
 | A cursor from another sort | Can return `422`. Keep the same `sort` for every page |
-| Page number | Up to 1,000,000. A higher `page` returns `422` |
+| Page number | Up to {{ fact:api.max_page }}. A higher `page` returns `422` |
 | Custom attributes list | `GET /v1/custom-fields` takes `page` and `per_page`, but no cursor |
 | Requests | Every page counts as one read against the [rate limits](/developers/rest-api/rate-limits) |

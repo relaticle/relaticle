@@ -4,7 +4,7 @@ description: L'API REST de Relaticle lit et écrit les entreprises, personnes, o
 order: 1
 updated: "2026-12-04"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: df0fe5d78466
+source: 1429bb5335e4
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -23,7 +23,7 @@ La [référence de l'API](/developers/api) liste chaque endpoint, chaque paramè
      -H "Accept: application/json"
    ```
 
-3. Lisez la réponse. C'est du JSON au format [JSON:API](https://jsonapi.org/). `data` contient les 15 premières entreprises, de la plus récente à la plus ancienne, chacune avec les valeurs de ses attributs personnalisés sous `custom_fields`. `meta` et `links` mènent à la page suivante, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
+3. Lisez la réponse. C'est du JSON au format [JSON:API](https://jsonapi.org/). `data` contient les {{ fact:api.page_size }} premières entreprises, de la plus récente à la plus ancienne, chacune avec les valeurs de ses attributs personnalisés sous `custom_fields`. `meta` et `links` mènent à la page suivante, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
 ::::
 
 ## URL de base
@@ -116,16 +116,16 @@ Un téléphone a besoin d'un indicatif de pays. Un téléphone sans indicatif re
 }
 ```
 
-La valeur est comparée sans tenir compte de la casse, y compris dans les champs à plusieurs valeurs. Un domaine correspond avec ou sans schéma et `www.`. L'API renvoie `201` quand elle crée un enregistrement et `200` quand elle en met un à jour. Quand plusieurs enregistrements contiennent la valeur, elle n'écrit rien et renvoie `409` avec jusqu'à 25 des ID correspondants. Un upsert demande les autorisations **Créer** et **Mettre à jour**.
+La valeur est comparée sans tenir compte de la casse, y compris dans les champs à plusieurs valeurs. Un domaine correspond avec ou sans schéma et `www.`. L'API renvoie `201` quand elle crée un enregistrement et `200` quand elle en met un à jour. Quand plusieurs enregistrements contiennent la valeur, elle n'écrit rien et renvoie `409` avec jusqu'à {{ fact:api.upsert_match_limit }} des ID correspondants. Un upsert demande les autorisations **Créer** et **Mettre à jour**.
 
-## Limites et ce qu'elle ne fait pas
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|
 | Espaces de travail | Un par jeton |
 | Requêtes | {{ fact:api.workspace_limit }} par minute et par espace de travail, et {{ fact:api.read_limit }} lectures et {{ fact:api.write_limit }} écritures par jeton, davantage sur les offres supérieures. Voir [Respecter les limites de l'API REST](/fr/developers/rest-api/rate-limits) |
-| Taille de page | De 1 à 100 enregistrements, 15 par défaut |
-| Corps de requête de filtre | 256 KB |
+| Taille de page | De 1 à {{ fact:api.max_page_size }} enregistrements, {{ fact:api.page_size }} par défaut |
+| Corps de requête de filtre | {{ fact:api.query_body_limit }} |
 | Attributs personnalisés | Lecture seule. Créez-les et modifiez-les dans l'application |
 | E-mails et réunions | Aucun endpoint. Les e-mails passent par le [MCP server](/fr/developers/mcp) pour les agents |
 | Relaticle Cloud | Fonctionne pour un espace de travail avec un abonnement ou un essai en cours. Un espace de travail en pause répond `402` |

@@ -25,7 +25,7 @@ Le multiplicateur module le coût d'un message en crédits, comme l'explique [Co
 
 Un modèle que votre offre n'inclut pas porte un badge **Pro**, et un clic dessus affiche **Disponible avec l'offre Pro.** avec un lien **Mettre à niveau**. Pendant l'essai, le badge affiche **Verrouillé** jusqu'à ce que l'espace de travail contienne un enregistrement à lui.
 
-## Limites et ce qu'il ne peut pas faire
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

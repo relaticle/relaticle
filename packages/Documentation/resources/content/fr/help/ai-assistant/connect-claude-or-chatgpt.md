@@ -47,7 +47,7 @@ L'écran liste ce que le connecteur pourra faire, et la liste suit votre rôle d
 
 La révocation coupe l'accès de l'assistant immédiatement. Les e-mails qu'il a mis en file d'attente et qui ne sont pas encore partis passent dans la boîte d'envoi sous **Échoués**, où vous pouvez les envoyer vous-même avec **Réessayer**. Vous pouvez le reconnecter à tout moment.
 
-## Limites et ce qu'il ne peut pas faire
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|

@@ -4,7 +4,7 @@ description: La API REST limita las solicitudes por minuto de un espacio de trab
 order: 3
 updated: "2026-12-04"
 related: [docs/rest-api/errors, docs/rest-api/pagination, docs/rest-api/authentication]
-source: 754001b71f60
+source: 98e80d547fe7
 ---
 
 Cada espacio de trabajo puede hacer {{ fact:api.workspace_limit }} solicitudes a la API REST por minuto, y cada token {{ fact:api.read_limit }} lecturas y {{ fact:api.write_limit }} escrituras, con límites más altos en los planes mayores de Relaticle Cloud. Al superar un límite, la API responde `429` con un encabezado `Retry-After` que indica los segundos que debe esperar.
@@ -13,7 +13,7 @@ Cada espacio de trabajo puede hacer {{ fact:api.workspace_limit }} solicitudes a
 
 {{ fact:api.limits }}
 
-Hay tres contadores a la vez. El contador del espacio de trabajo suma todos los tokens del espacio de trabajo. Cada token tiene además un contador de lecturas para las solicitudes `GET` y los endpoints de filtro `POST /v1/{resource}/query`, y un contador de escrituras para cualquier otro `POST` y para cada `PUT`, `PATCH` y `DELETE`. Cuenta toda solicitud que pase las comprobaciones del token y del espacio de trabajo, incluso una que falle la validación. Un token que agotó sus escrituras puede seguir leyendo mientras al espacio de trabajo le queden solicitudes.
+Cada solicitud cuenta en dos de tres contadores: el del espacio de trabajo y uno de los contadores de su token. El contador del espacio de trabajo suma todos los tokens del espacio de trabajo. Cada token tiene un contador de lecturas para las solicitudes `GET` y los endpoints de filtro `POST /v1/{resource}/query`, y un contador de escrituras para cualquier otro `POST` y para cada `PUT`, `PATCH` y `DELETE`. Cuenta toda solicitud que pase las comprobaciones del token y del espacio de trabajo, incluso una que falle la validación. Un token que agotó sus escrituras puede seguir leyendo mientras al espacio de trabajo le queden solicitudes.
 
 ## Leer los encabezados
 
@@ -46,7 +46,7 @@ x-ratelimit-reset: 1796382857
 3. Reparta un trabajo masivo en el tiempo en lugar de reintentar de inmediato. Cuando `X-RateLimit-Remaining` se acerque a `0`, vaya más despacio.
 ::::
 
-Una consulta con filtro cuenta como lectura. Para obtener muchos registros con menos solicitudes, pida hasta 100 por página, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
+Una consulta con filtro cuenta como lectura. Para obtener muchos registros con menos solicitudes, pida hasta {{ fact:api.max_page_size }} por página, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
 
 ## Límites y lo que no puede hacer
 

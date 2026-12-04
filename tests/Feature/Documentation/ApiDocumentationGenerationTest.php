@@ -145,7 +145,7 @@ it('covers every api resource group in the rest api pages', function (): void {
 
     $missing = array_values(array_filter(
         $groups,
-        fn (string $group): bool => ! str_contains($pages, API_GROUP_COPY_NAMES[$group] ?? $group),
+        fn (string $group): bool => preg_match('/^\| '.preg_quote(API_GROUP_COPY_NAMES[$group] ?? $group, '/').'[^|]*\| `\/v1\//m', $pages) !== 1,
     ));
 
     expect($groups)->toContain('Companies', 'Custom Fields')

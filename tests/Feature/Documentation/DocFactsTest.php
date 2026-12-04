@@ -9,6 +9,7 @@ use App\Features\EmailIntegration;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\CreateUploadUrlTool;
 use App\Mcp\Tools\UploadFileTool;
+use App\Models\Company;
 use App\Models\User;
 use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
@@ -19,12 +20,14 @@ use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
+use Laravel\Sanctum\Sanctum;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
@@ -38,6 +41,7 @@ use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
+use Tests\Helpers\WorkspaceCustomField;
 
 mutates(DocFacts::class, DocsRepository::class, CoreFacts::class, McpToolCatalog::class, Plan::class);
 
@@ -209,6 +213,81 @@ it('states the API limits the API enforces', function (): void {
         ->and($facts->expand('{{ fact:api.workspace_limit }}'))->toBe(Number::format($workspaceLimit))
         ->and($facts->expand('{{ fact:api.read_limit }}'))->toBe(Number::format((int) $readLimit))
         ->and($facts->expand('{{ fact:api.write_limit }}'))->toBe(Number::format((int) $writeLimit));
+});
+
+it('states the page size an API list returns by default', function (): void {
+    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+
+    $facts = new DocFacts;
+    CoreFacts::register($facts);
+
+    expect($this->getJson('/api/v1/companies')->assertOk()->json('meta.per_page'))
+        ->toBe((int) $facts->expand('{{ fact:api.page_size }}'));
+});
+
+it('states the largest page size the API accepts', function (): void {
+    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+
+    $facts = new DocFacts;
+    CoreFacts::register($facts);
+    $maxPageSize = (int) $facts->expand('{{ fact:api.max_page_size }}');
+
+    $this->getJson("/api/v1/companies?per_page={$maxPageSize}")->assertOk();
+    $this->getJson('/api/v1/companies?per_page='.($maxPageSize + 1))->assertUnprocessable();
+});
+
+it('states the highest page number the API accepts', function (): void {
+    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+
+    $facts = new DocFacts;
+    CoreFacts::register($facts);
+    $maxPage = (int) str_replace(',', '', $facts->expand('{{ fact:api.max_page }}'));
+
+    $this->getJson("/api/v1/companies?page={$maxPage}")->assertOk();
+    $this->getJson('/api/v1/companies?page='.($maxPage + 1))->assertUnprocessable();
+});
+
+it('states the query body size the API accepts', function (): void {
+    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+
+    $facts = new DocFacts;
+    CoreFacts::register($facts);
+    $bytes = (int) $facts->expand('{{ fact:api.query_body_limit }}') * 1024;
+    $body = fn (int $size): string => '{"filter":{"name":{"$contains":"'.str_repeat('a', $size - 36).'"}}}';
+    $query = fn (int $size): int => $this->call('POST', '/api/v1/companies/query', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: $body($size))->status();
+
+    expect(strlen($body($bytes)))->toBe($bytes)
+        ->and($query($bytes))->not->toBe(413)
+        ->and($query($bytes + 1))->toBe(413);
+});
+
+it('states how many matching ids an upsert conflict lists', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->personalWorkspace();
+    $domains = WorkspaceCustomField::byCode($workspace->id, 'company', 'domains');
+
+    $facts = new DocFacts;
+    CoreFacts::register($facts);
+    $limit = (int) $facts->expand('{{ fact:api.upsert_match_limit }}');
+
+    Company::factory()->count($limit + 1)->recycle([$user, $workspace])->create()
+        ->each(fn (Company $company): bool => DB::table('custom_field_values')->insert([
+            'id' => (string) Str::ulid(),
+            'tenant_id' => $workspace->id,
+            'entity_type' => 'company',
+            'entity_id' => $company->id,
+            'custom_field_id' => $domains->getKey(),
+            'json_value' => json_encode(['acme.com']),
+        ]));
+
+    Sanctum::actingAs($user);
+
+    $response = $this->postJson('/api/v1/companies/upsert', [
+        'match' => ['field' => 'domains', 'value' => 'acme.com'],
+        'name' => 'Acme',
+    ])->assertConflict();
+
+    expect($response->json('matches'))->toHaveCount($limit);
 });
 
 it('renders the role matrix RoleOptions grants', function (): void {

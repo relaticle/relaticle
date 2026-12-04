@@ -22,7 +22,7 @@ The [API reference](/developers/api) lists every endpoint, parameter and respons
      -H "Accept: application/json"
    ```
 
-3. Read the reply. It is JSON in the [JSON:API](https://jsonapi.org/) shape. `data` holds the first 15 companies, newest first, each with its custom attribute values under `custom_fields`. `meta` and `links` lead to the next page, as [Page through a list](/developers/rest-api/pagination) explains.
+3. Read the reply. It is JSON in the [JSON:API](https://jsonapi.org/) shape. `data` holds the first {{ fact:api.page_size }} companies, newest first, each with its custom attribute values under `custom_fields`. `meta` and `links` lead to the next page, as [Page through a list](/developers/rest-api/pagination) explains.
 ::::
 
 ## Base URL
@@ -115,7 +115,7 @@ A phone needs a country code. A phone without one returns `422`.
 }
 ```
 
-The value matches case-insensitively, including inside multi-value fields. A domain matches with or without a scheme or `www.`. The API returns `201` when it creates a record and `200` when it updates one. When more than one record holds the value, it writes nothing and returns `409` with up to 25 of the matching IDs. An upsert needs both the **Create** and **Update** permissions.
+The value matches case-insensitively, including inside multi-value fields. A domain matches with or without a scheme or `www.`. The API returns `201` when it creates a record and `200` when it updates one. When more than one record holds the value, it writes nothing and returns `409` with up to {{ fact:api.upsert_match_limit }} of the matching IDs. An upsert needs both the **Create** and **Update** permissions.
 
 ## Limits and what it can't do
 
@@ -123,8 +123,8 @@ The value matches case-insensitively, including inside multi-value fields. A dom
 |---|---|
 | Workspaces | One per token |
 | Requests | {{ fact:api.workspace_limit }} a minute per workspace, and {{ fact:api.read_limit }} reads and {{ fact:api.write_limit }} writes per token, higher on larger plans. See [Stay within the REST API rate limits](/developers/rest-api/rate-limits) |
-| Page size | 1 to 100 records, 15 by default |
-| Query body | 256 KB |
+| Page size | 1 to {{ fact:api.max_page_size }} records, {{ fact:api.page_size }} by default |
+| Query body | {{ fact:api.query_body_limit }} |
 | Custom attributes | Read only. Create and change them in the app |
 | Email and meetings | No endpoints. Email reaches agents through the [MCP server](/developers/mcp) |
 | Relaticle Cloud | Works for a workspace with a subscription or a running trial. A paused workspace answers `402` |

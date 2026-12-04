@@ -34,7 +34,7 @@ Une réponse coûte le multiplicateur de crédits du modèle plus un demi-crédi
 
 Le chat affiche **Vous avez utilisé tous vos crédits d'IA** avec votre date de renouvellement, et les nouveaux messages attendent jusque-là. Les espaces de travail payants voient un bouton **Ajouter des crédits** dans le même avis. Seuls les messages à Rela consomment des crédits : le reste du CRM continue de fonctionner.
 
-## Limites et ce qu'il ne peut pas faire
+## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|
