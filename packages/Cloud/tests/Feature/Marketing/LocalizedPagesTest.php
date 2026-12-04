@@ -177,7 +177,7 @@ it('sets html lang and og:locale from the prefix', function (): void {
 
 function nonLocalizedPublicPath(string $path): bool
 {
-    return in_array($path, ['/login', '/register', '/discord', '/llms.txt', '/openapi.json', '/openapi.yaml', '/developers/api', '/.well-known/security.txt', '/security.txt'], true)
+    return in_array($path, ['/login', '/register', '/discord', '/llms.txt', '/help/llms.txt', '/developers/llms.txt', '/openapi.json', '/openapi.yaml', '/developers/api', '/.well-known/security.txt', '/security.txt'], true)
         || Str::startsWith($path, ['/blog', '/brand/', '/images/', '/build/', '/storage/', '/app', '/auth']);
 }
 

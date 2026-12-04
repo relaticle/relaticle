@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Features\Billing;
 use App\Models\User;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
+use Laravel\Pennant\Feature;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\SearchDocsTool;
@@ -91,6 +93,7 @@ it('cites urls on the documentation public url', function (): void {
 
 it('rewrites root-relative doc links to absolute urls on the documentation public url', function (): void {
     config()->set('documentation.public_url', 'https://docs.example.test');
+    Feature::define(Billing::class, true);
 
     $content = implode("\n", array_column(searchDocs('billing and plans')['results'], 'content'));
 
@@ -146,6 +149,8 @@ it('quotes the production api base url', function (): void {
 });
 
 it('answers a trial or price question from the plans article', function (string $question): void {
+    Feature::define(Billing::class, true);
+
     expect(array_column(searchDocs($question)['results'], 'title'))->toContain('Billing and plans');
 })->with([
     'is there a free trial',
