@@ -25,14 +25,17 @@ use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Http\Request;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -245,6 +248,11 @@ final class CloudServiceProvider extends ServiceProvider
         }
 
         $this->registerLocalizedRoutes(__DIR__.'/../routes/docs.php');
+
+        RateLimiter::for('docs-mcp', static fn (Request $request): Limit => Limit::perMinute(60)->by('docs-mcp:'.$request->ip()));
+
+        // Outside the web group: an MCP client sends no CSRF token and keeps no session.
+        $this->loadRoutesFrom(__DIR__.'/../routes/ai.php');
     }
 
     private function registerGlobalRoutes(): void
