@@ -248,3 +248,13 @@ it('writes every directive in its plain markdown form', function (): void {
         ->and((new DirectivesToMarkdown)(":::note\nA\n:::\n:::tip\nB\n:::"))->toBe("> **Note:** A\n\n> **Tip:** B")
         ->and((new DirectivesToMarkdown)(":::steps\n1. a\n:::\nNext"))->toBe("1. a\n\nNext");
 });
+
+it('keeps a directive opened on a list item inside that item', function (string $markdown, string $expected): void {
+    expect((new DirectivesToMarkdown)($markdown))->toBe($expected);
+})->with([
+    'callout' => ["- :::note\n  Body line.\n  :::\n- next", "- > **Note:** Body line.\n\n- next"],
+    'alert' => ["- > [!NOTE]\n  > Body line.\n- next", "- > **Note:** Body line.\n- next"],
+    'ordered with two paragraphs' => ["1. :::tip\n   First.\n\n   Second.\n   :::\n2. next", "1. > **Tip:** First.\n   >\n   > Second.\n\n2. next"],
+    'steps' => ["- :::steps\n  1. a\n  2. b\n  :::", "- 1. a\n  2. b"],
+    'inside a blockquote' => ["> - :::warning\n>   Careful.\n>   :::", '> - > **Warning:** Careful.'],
+]);

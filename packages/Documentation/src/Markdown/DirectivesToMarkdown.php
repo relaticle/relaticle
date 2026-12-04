@@ -82,14 +82,24 @@ final readonly class DirectivesToMarkdown
     private function rewrite(Directive $node, array &$lines): void
     {
         $start = (int) $node->getStartLine() - 1;
-        $outer = (string) strstr($lines[$start][0], ':', true);
+        $outer = (string) strstr($lines[$start][0], $node->alert ? '[' : ':', true);
+        $indent = $this->withoutListMarkers($outer);
 
         if ($node->isCallout()) {
-            $this->callout($node, $lines);
-
-            return;
+            $this->callout($node, $indent, $lines);
+        } else {
+            $this->block($node, $indent, $lines);
         }
 
+        if ($indent !== $outer) {
+            $this->restoreListMarker($start, $outer, $indent, $lines);
+        }
+    }
+
+    /** @param  list<list<string>>  $lines */
+    private function block(Directive $node, string $outer, array &$lines): void
+    {
+        $start = (int) $node->getStartLine() - 1;
         $opener = match ($node->name) {
             'tab' => $this->heading($outer, $node->attribute('title')),
             'card' => $this->card($node, $outer, $lines),
@@ -104,11 +114,30 @@ final readonly class DirectivesToMarkdown
         $this->removeCloser($node, $lines);
     }
 
+    // Body lines sit at the item's indentation, so only the directive's first emitted line keeps the marker.
+    private function withoutListMarkers(string $outer): string
+    {
+        return (string) preg_replace_callback('/(?<![^ >])(?:[-*+]|\d{1,9}[.)])(?= |\z)/', fn (array $marker): string => str_repeat(' ', strlen($marker[0])), $outer);
+    }
+
     /** @param  list<list<string>>  $lines */
-    private function callout(Directive $node, array &$lines): void
+    private function restoreListMarker(int $start, string $outer, string $indent, array &$lines): void
+    {
+        for ($index = $start; $index < count($lines); $index++) {
+            foreach ($lines[$index] as $position => $line) {
+                if (! str_ends_with($line, self::BREAK) && ! $this->isBlank($line) && str_starts_with($line, $indent)) {
+                    $lines[$index][$position] = $outer.substr($line, strlen($indent));
+
+                    return;
+                }
+            }
+        }
+    }
+
+    /** @param  list<list<string>>  $lines */
+    private function callout(Directive $node, string $outer, array &$lines): void
     {
         $start = (int) $node->getStartLine() - 1;
-        $outer = (string) strstr($lines[$start][0], $node->alert ? '[' : ':', true);
         $quote = $node->alert ? $outer : $outer.'> ';
 
         if (! $node->alert) {
