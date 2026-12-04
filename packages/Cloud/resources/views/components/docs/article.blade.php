@@ -67,8 +67,13 @@
 
                              return new Blob([await response.text()], { type: 'text/plain' });
                          });
+                         markdown.catch(() => {});
 
-                         navigator.clipboard.write([new ClipboardItem({ 'text/plain': markdown })]).then(() => {
+                         const written = window.ClipboardItem
+                             ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': markdown })])
+                             : markdown.then((blob) => blob.text()).then((text) => navigator.clipboard.writeText(text));
+
+                         written.then(() => {
                              this.copied = true;
                              setTimeout(() => this.copied = false, 2000);
                          }, () => {});
