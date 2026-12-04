@@ -4,10 +4,10 @@ description: Créez avec Laravel Agent Kit un agent commercial pour Slack ou Tel
 order: 6
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: 896e2178290d
+source: 2492bfa35601
 ---
 
-L'agent que vous créez ici avec [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) répond à vos questions à partir de vos enregistrements Relaticle dans Slack, Telegram ou votre terminal, via le MCP server. Avant de modifier un enregistrement, il vous demande d'approuver le changement.
+Créez une application avec [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit), connectez son client MCP à Relaticle avec un jeton d'accès personnel, et appelez `requireApproval()` sur chaque outil qui écrit. L'agent répond alors à vos questions à partir de vos enregistrements Relaticle dans Slack, Telegram ou votre terminal, et vous demande votre accord avant de modifier un enregistrement.
 
 Vous ajoutez trois éléments à une nouvelle application Agent Kit : un client Relaticle, une classe d'agent et un bot.
 
@@ -224,20 +224,6 @@ Le [guide d'Agent Kit](https://laravel.com/php/docs/agent-kit) couvre la Slack A
 
 ---
 
-## Limites et ce qui n'est pas possible
-
-| Limite | Détail |
-|---|---|
-| Espaces de travail | Le seul espace de travail pour lequel le jeton a été créé |
-| Vérification avant écriture | Se fait dans votre application. Relaticle applique une écriture d'un client MCP dès qu'elle arrive |
-| Suppressions | Bloquées par la liste `except`, quelles que soient les autorisations du jeton |
-| Requêtes | 120 requêtes d'outils MCP par minute et par utilisateur |
-| Connexion | Par jeton uniquement. La connexion OAuth de Relaticle accepte une liste fixe d'adresses de retour, donc une application sur son propre domaine se connecte avec un jeton |
-
-La [référence](/fr/developers/mcp/reference) liste chaque outil que l'agent peut appeler et le langage de filtre des outils de liste.
-
----
-
 ## Dépannage
 
 ### Invalid ability provided
@@ -247,3 +233,17 @@ Il manque au jeton l'autorisation dont l'outil a besoin. Ouvrez **Jetons d'accè
 ### Unauthorized ou erreur 401
 
 Le jeton est incorrect ou expiré. Créez-en un nouveau et définissez de nouveau `MCP_RELATICLE_TOKEN`.
+---
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Espaces de travail | Le seul espace de travail pour lequel le jeton a été créé |
+| Vérification avant écriture | Se fait dans votre application. Relaticle applique une écriture d'un client MCP dès qu'elle arrive |
+| Suppressions | Bloquées par la liste `except`, quelles que soient les autorisations du jeton |
+| Requêtes | {{ fact:mcp.limits }} requêtes d'outils MCP par minute et par utilisateur |
+| Connexion | Par jeton uniquement. La connexion OAuth de Relaticle accepte une liste fixe d'adresses de retour, donc une application sur son propre domaine se connecte avec un jeton |
+
+La [référence](/fr/developers/mcp/reference) liste chaque outil que l'agent peut appeler et le langage de filtre des outils de liste.
+

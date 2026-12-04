@@ -4,10 +4,10 @@ description: Ajoutez le MCP server de Relaticle à VS Code pour Copilot, avec un
 order: 4
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
-source: 163f7a2cd121
+source: 22547f403835
 ---
 
-Dans VS Code, lancez **MCP: Add Server**, choisissez **HTTP**, saisissez `https://mcp.relaticle.com` et enregistrez dans **Copilot Global**, puis ajoutez un en-tête `Authorization` qui lit un jeton d'accès personnel depuis votre environnement. Copilot peut ensuite utiliser les outils de Relaticle dans tout projet que vous ouvrez sur cette machine.
+Dans VS Code, lancez **MCP: Add Server**, choisissez **HTTP**, saisissez `{{ fact:mcp.url }}` et enregistrez dans **Copilot Global**, puis ajoutez un en-tête `Authorization` qui lit un jeton d'accès personnel depuis votre environnement. Copilot peut ensuite utiliser les outils de Relaticle dans tout projet que vous ouvrez sur cette machine.
 
 ## Ajouter le serveur
 
@@ -19,9 +19,10 @@ Dans VS Code, lancez **MCP: Add Server**, choisissez **HTTP**, saisissez `https:
    export RELATICLE_TOKEN=your-token
    ```
 
-3. Ouvrez la palette de commandes et lancez **MCP: Add Server**. Choisissez **HTTP** et saisissez `https://mcp.relaticle.com`.
-4. Saisissez `relaticle` comme identifiant du serveur, puis sélectionnez **Global** et **Copilot Global**.
-5. Dans le formulaire de configuration du serveur, ajoutez l'en-tête `Authorization` avec la valeur `Bearer ${RELATICLE_TOKEN}`. Approuvez le serveur quand VS Code vous demande si vous lui faites confiance.
+3. Dans la vue de chat, sélectionnez **Copilot** dans la liste déroulante **Session Target**.
+4. Ouvrez la palette de commandes et lancez **MCP: Add Server**. Choisissez **HTTP** et saisissez `{{ fact:mcp.url }}`.
+5. Saisissez `relaticle` comme identifiant du serveur, puis sélectionnez **Global** et **Copilot Global**. Si **Copilot Global** n'est pas proposé, vérifiez les [exigences du harness Copilot](https://code.visualstudio.com/docs/agents/run/agent-harnesses#_copilot) : vous devez être connecté à GitHub avec un accès à Copilot, et une stratégie d'organisation peut restreindre cette option.
+6. Dans le formulaire de configuration du serveur, ajoutez l'en-tête `Authorization` avec la valeur `Bearer ${RELATICLE_TOKEN}`. Approuvez le serveur quand VS Code vous demande si vous lui faites confiance.
 ::::
 
 L'entrée enregistrée dans `~/.copilot/mcp-config.json` ressemble à ceci :
@@ -54,7 +55,7 @@ Pour que tous ceux qui ouvrent un dépôt aient le même serveur, placez la mêm
 | Espaces de travail | Un par jeton. Ajoutez une deuxième entrée avec un autre nom et un autre jeton pour un autre espace de travail |
 | Vérification avant écriture | Aucune dans Relaticle. Les changements s'appliquent dès que Copilot appelle un outil |
 | Autorisations du jeton | Un outil pour lequel le jeton n'a pas l'autorisation renvoie `Invalid ability provided.` |
-| Requêtes | 120 requêtes d'outils MCP par minute et par utilisateur |
+| Requêtes | {{ fact:mcp.limits }} requêtes d'outils MCP par minute et par utilisateur |
 | Format de variable | Écrivez `${RELATICLE_TOKEN}` avec des accolades. VS Code lit un `$RELATICLE_TOKEN` sans accolades comme du texte |
 | Anciennes configurations | `.vscode/mcp.json` avec un objet `servers` relève du Local harness de VS Code, que VS Code supprime en février 2027 |
 | Installations auto-hébergées | Utilisez l'URL de votre installation, par exemple `https://crm.example.com/mcp` |

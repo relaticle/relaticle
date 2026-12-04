@@ -4,10 +4,10 @@ description: Cree con Laravel Agent Kit un agente de ventas para Slack o Telegra
 order: 6
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: 896e2178290d
+source: 2492bfa35601
 ---
 
-El agente que usted crea aquí con [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) responde sus preguntas a partir de sus registros de Relaticle en Slack, Telegram o su terminal, a través del MCP server. Antes de cambiar un registro, le pide que apruebe el cambio.
+Cree una aplicación con [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit), conecte su cliente MCP a Relaticle con un token de acceso personal y llame a `requireApproval()` en cada herramienta que escribe. El agente responde entonces sus preguntas a partir de sus registros de Relaticle en Slack, Telegram o su terminal, y le pregunta antes de cambiar un registro.
 
 Usted agrega tres cosas a una aplicación nueva de Agent Kit: un cliente de Relaticle, una clase de agente y un bot.
 
@@ -224,20 +224,6 @@ La [guía de Agent Kit](https://laravel.com/php/docs/agent-kit) cubre la Slack A
 
 ---
 
-## Límites y lo que no puede hacer
-
-| Límite | Detalle |
-|---|---|
-| Espacios de trabajo | El único espacio de trabajo para el que se creó el token |
-| Revisión antes de escribir | Ocurre en su aplicación. Relaticle aplica una escritura de un cliente MCP en cuanto llega |
-| Eliminaciones | Bloqueadas por la lista `except`, permita lo que permita el token |
-| Solicitudes | 120 solicitudes de herramientas MCP por minuto por usuario |
-| Inicio de sesión | Solo con token. El inicio de sesión con OAuth de Relaticle acepta una lista fija de direcciones de retorno, así que una aplicación en su propio dominio se conecta con un token |
-
-La [referencia](/es/developers/mcp/reference) enumera cada herramienta que el agente puede llamar y el lenguaje de filtros de las herramientas de lista.
-
----
-
 ## Solución de problemas
 
 ### Invalid ability provided
@@ -247,3 +233,17 @@ Al token le falta el permiso que la herramienta necesita. Abra **Tokens de acces
 ### Error Unauthorized o 401
 
 El token es incorrecto o venció. Cree uno nuevo y vuelva a definir `MCP_RELATICLE_TOKEN`.
+---
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Espacios de trabajo | El único espacio de trabajo para el que se creó el token |
+| Revisión antes de escribir | Ocurre en su aplicación. Relaticle aplica una escritura de un cliente MCP en cuanto llega |
+| Eliminaciones | Bloqueadas por la lista `except`, permita lo que permita el token |
+| Solicitudes | {{ fact:mcp.limits }} solicitudes de herramientas MCP por minuto por usuario |
+| Inicio de sesión | Solo con token. El inicio de sesión con OAuth de Relaticle acepta una lista fija de direcciones de retorno, así que una aplicación en su propio dominio se conecta con un token |
+
+La [referencia](/es/developers/mcp/reference) enumera cada herramienta que el agente puede llamar y el lenguaje de filtros de las herramientas de lista.
+

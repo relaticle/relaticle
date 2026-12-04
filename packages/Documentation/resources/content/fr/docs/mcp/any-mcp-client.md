@@ -4,16 +4,16 @@ description: Connectez un client MCP à Relaticle en Streamable HTTP en envoyant
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: 5a42312ed38a
+source: 8fd62df85aa7
 ---
 
-Pointez le client vers `https://mcp.relaticle.com` en Streamable HTTP et envoyez un jeton d'accès personnel sous la forme `Authorization: Bearer YOUR_TOKEN` à chaque requête. Le jeton donne accès au seul espace de travail choisi à sa création, avec les autorisations que vous avez cochées.
+Pointez le client vers `{{ fact:mcp.url }}` en Streamable HTTP et envoyez un jeton d'accès personnel sous la forme `Authorization: Bearer YOUR_TOKEN` à chaque requête. Le jeton donne accès au seul espace de travail choisi à sa création, avec les autorisations que vous avez cochées.
 
 ## Paramètres de connexion
 
 | Paramètre | Valeur |
 |---|---|
-| URL | `https://mcp.relaticle.com`, ou `/mcp` sur votre propre domaine pour une installation auto-hébergée |
+| URL | `{{ fact:mcp.url }}`, ou `/mcp` sur votre propre domaine pour une installation auto-hébergée |
 | Transport | Streamable HTTP. Certains clients l'appellent `http` ou `streamable-http` |
 | En-tête | `Authorization: Bearer YOUR_TOKEN` |
 | Sessions | Inutiles. Chaque requête est indépendante |
@@ -33,7 +33,7 @@ Pointez le client vers `https://mcp.relaticle.com` en Streamable HTTP et envoyez
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-4. Lisez la réponse. Un jeton valide renvoie une liste `tools`, de {{ fact:mcp.tool_count_without_email }} outils pour un jeton sans autorisations d'e-mail.
+4. Lisez la réponse. Un jeton valide renvoie une liste `tools`.
 ::::
 
 Un jeton incorrect, expiré ou supprimé renvoie HTTP 401 avec `{"message":"Unauthenticated."}` et un en-tête `WWW-Authenticate` qui pointe vers les métadonnées OAuth du serveur. Un outil pour lequel le jeton n'a pas l'autorisation renvoie `Invalid ability provided.` comme résultat d'erreur.
@@ -49,5 +49,5 @@ Un client qui ne peut pas envoyer d'en-tête a besoin de la connexion OAuth de R
 | Espaces de travail | Un par jeton |
 | Durée de vie du jeton | Vous choisissez de 1 jour à 1 an, ou sans expiration. La valeur par défaut est 180 jours |
 | Vérification avant écriture | Aucune dans Relaticle. Les changements s'appliquent dès que le client appelle un outil |
-| Requêtes | 120 requêtes d'outils MCP par minute et par utilisateur |
+| Requêtes | {{ fact:mcp.limits }} requêtes d'outils MCP par minute et par utilisateur |
 | Transports | Streamable HTTP uniquement. Relaticle ne fait tourner aucun serveur stdio local |

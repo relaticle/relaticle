@@ -46,14 +46,14 @@ it('answers the connector question that used to be a dead end', function (): voi
 
     $content = implode("\n", array_column($results, 'content'));
 
-    expect($content)->toContain('https://mcp.relaticle.com')
+    expect($content)->toContain(url()->getMcpUrl())
         ->and(array_column($results, 'title'))->toContain('Connect an AI agent to the MCP server');
 });
 
 it('keeps inline code the flattened search index drops', function (): void {
     $results = searchDocs('what url do I add as a custom connector')['results'];
 
-    expect(implode("\n", array_column($results, 'content')))->toContain('mcp.relaticle.com');
+    expect(implode("\n", array_column($results, 'content')))->toContain(url()->getMcpUrl());
 });
 
 it('surfaces a second article instead of letting one page take every slot', function (): void {

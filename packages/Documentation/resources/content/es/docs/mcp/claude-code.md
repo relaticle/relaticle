@@ -4,10 +4,10 @@ description: Agregue el MCP server de Relaticle a Claude Code con un comando e i
 order: 2
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
-source: 062114ac724e
+source: 0aa9762697e3
 ---
 
-Ejecute `claude mcp add relaticle --transport http https://mcp.relaticle.com` y luego `claude mcp login relaticle` para iniciar sesión en la pantalla de consentimiento de Relaticle y elegir un espacio de trabajo. Para omitir el navegador, pase un token de acceso personal en un encabezado `Authorization` al agregar el servidor.
+Ejecute `claude mcp add relaticle --transport http {{ fact:mcp.url }}` y luego `claude mcp login relaticle` para iniciar sesión en la pantalla de consentimiento de Relaticle y elegir un espacio de trabajo. Para omitir el navegador, pase un token de acceso personal en un encabezado `Authorization` al agregar el servidor.
 
 ## Iniciar sesión en la pantalla de consentimiento
 
@@ -29,7 +29,7 @@ Ejecute `claude mcp add relaticle --transport http https://mcp.relaticle.com` y 
 3. Elija el espacio de trabajo y haga clic en **Autorizar**. La terminal muestra `Authenticated with "relaticle".`
 ::::
 
-También puede iniciar sesión desde `/mcp` dentro de una sesión de Claude Code. Claude Code guarda el inicio de sesión por su cuenta, así que su configuración solo contiene la URL del servidor. En un equipo sin navegador, `claude mcp login relaticle --no-browser` muestra la dirección para abrirla en otro lugar.
+También puede iniciar sesión desde `/mcp` dentro de una sesión de Claude Code. Claude Code guarda el inicio de sesión por su cuenta, así que su configuración solo contiene la URL del servidor. En un equipo sin navegador, como por SSH, `claude mcp login relaticle` muestra la dirección de inicio de sesión en su lugar, y `--no-browser` lo fuerza. Abra la dirección en su equipo local y luego pegue en la consola la URL de redirección completa de la barra de direcciones de su navegador. Ese paso necesita una terminal interactiva, así que conéctese con `ssh -t`.
 
 ## Usar un token de acceso personal
 
@@ -48,7 +48,7 @@ También puede iniciar sesión desde `/mcp` dentro de una sesión de Claude Code
      --header 'Authorization: Bearer ${RELATICLE_TOKEN}'
    ```
 
-4. Ejecute `claude mcp list`. Muestra `relaticle: https://mcp.relaticle.com (HTTP) - ✔ Connected`.
+4. Ejecute `claude mcp list`. Muestra `relaticle: {{ fact:mcp.url }} (HTTP) - ✔ Connected`.
 ::::
 
 Cuando la variable no está definida, `claude mcp list` advierte `Missing environment variables: RELATICLE_TOKEN`. Cuando el token es incorrecto o venció, muestra `Server rejected the configured Authorization header (HTTP 401)`. Con un encabezado definido, Claude Code no recurre a la pantalla de consentimiento.
@@ -70,5 +70,5 @@ Un servidor en `.mcp.json` espera como `Pending approval` hasta que cada persona
 | Espacios de trabajo | Uno por inicio de sesión o token. Para llegar a un segundo espacio de trabajo, agregue el servidor otra vez con otro nombre y un token para ese espacio de trabajo |
 | Revisión antes de escribir | Ninguna en Relaticle. Los cambios se aplican en cuanto Claude Code llama a una herramienta |
 | Permisos del token | Una herramienta para la que el token no tiene permiso devuelve `Invalid ability provided.` |
-| Solicitudes | 120 solicitudes de herramientas MCP por minuto por usuario |
+| Solicitudes | {{ fact:mcp.limits }} solicitudes de herramientas MCP por minuto por usuario |
 | Instalaciones autoalojadas | Use la URL de su instalación, como `https://crm.example.com/mcp` |

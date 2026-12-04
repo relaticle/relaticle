@@ -105,8 +105,7 @@ it('states the actual MCP rate limits in the rendered reference as :format', fun
     expect($response->headers->get('Content-Type'))->toStartWith($contentType);
 
     $response
-        ->assertSee('120 per minute per authenticated user')
-        ->assertSee('20 per minute per IP address')
+        ->assertSeeInOrder(['Tool requests', '120 per minute per authenticated user', 'OAuth sign-in endpoints', '20 per minute per IP address'])
         ->assertDontSee('The MCP server uses the same rate limits as the REST API.');
 })->with([
     'HTML' => [[], 'text/html'],

@@ -4,10 +4,10 @@ description: Mit dem MCP-Server von Relaticle lesen und ändern KI-Agenten die E
 order: 1
 updated: "2026-12-04"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: 6f613bd4fa6c
+source: cef307552ac9
 ---
 
-Über den MCP-Server von Relaticle unter `https://mcp.relaticle.com` sucht, erstellt, aktualisiert und löscht ein KI-Agent die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Claude, ChatGPT und Claude Code können sich auf dem Zustimmungsbildschirm von Relaticle anmelden, und ein Client, der einen Header senden kann, verbindet sich mit einem persönlichen Zugriffstoken.
+Über den MCP-Server von Relaticle unter `{{ fact:mcp.url }}` sucht, erstellt, aktualisiert und löscht ein KI-Agent die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Claude, ChatGPT und Claude Code können sich auf dem Zustimmungsbildschirm von Relaticle anmelden, und ein Client, der einen Header senden kann, verbindet sich mit einem persönlichen Zugriffstoken.
 
 ## Ihren Client wählen
 
@@ -15,11 +15,11 @@ source: 6f613bd4fa6c
 |---|---|---|
 | Claude, Claude Desktop | Zustimmungsbildschirm | [Claude oder ChatGPT verbinden](/de/help/ai-assistant/connect-claude-or-chatgpt) |
 | ChatGPT | Zustimmungsbildschirm | [Claude oder ChatGPT verbinden](/de/help/ai-assistant/connect-claude-or-chatgpt) |
-| Claude Code | Zustimmungsbildschirm oder Token | [Claude Code verbinden](/de/developers/mcp/claude-code) |
-| Cursor | Token | [Cursor verbinden](/de/developers/mcp/cursor) |
-| VS Code | Token | [VS Code verbinden](/de/developers/mcp/vs-code) |
+| Claude Code | Zustimmungsbildschirm oder Token | [Relaticle zu Claude Code hinzufügen](/de/developers/mcp/claude-code) |
+| Cursor | Token | [Relaticle zu Cursor hinzufügen](/de/developers/mcp/cursor) |
+| VS Code | Token | [Relaticle zu VS Code hinzufügen](/de/developers/mcp/vs-code) |
 | Ein Laravel-Agent für Slack oder Telegram | Token | [CRM-Agent mit Laravel Agent Kit bauen](/de/developers/mcp/laravel-agent-kit) |
-| Jeder andere MCP-Client | Token | [Beliebigen MCP-Client verbinden](/de/developers/mcp/any-mcp-client) |
+| Jeder andere MCP-Client | Token | [Relaticle per Token zu MCP-Clients hinzufügen](/de/developers/mcp/any-mcp-client) |
 
 Die [Referenz](/de/developers/mcp/reference) führt jedes Tool auf, dazu die Filtersprache der Listen-Tools, die Schema-Ressourcen und die Schritte zur Fehlerbehebung.
 
@@ -46,11 +46,11 @@ Ein Token erreicht einen Arbeitsbereich und handelt als Sie, mit Ihrer Rolle in 
 5. Klicken Sie auf **Erstellen** und kopieren Sie das Token aus dem Fenster **Zugriffstoken**. Relaticle zeigt es nur einmal an.
 ::::
 
-Der Client sendet das Token bei jeder Anfrage als `Authorization: Bearer YOUR_TOKEN`. Ein Token ohne E-Mail-Berechtigungen sieht {{ fact:mcp.tool_count_without_email }} Tools, und ein Tool, für das dem Token die Berechtigung fehlt, liefert `Invalid ability provided.`
+Der Client sendet das Token bei jeder Anfrage als `Authorization: Bearer YOUR_TOKEN`. Ein Token ohne E-Mail-Berechtigungen sieht die E-Mail-Tools nicht, und ein Tool, für das dem Token die Berechtigung fehlt, liefert `Invalid ability provided.` Die [Referenz](/de/developers/mcp/reference) führt jedes Tool auf.
 
 ## Mit OAuth anmelden
 
-Clients mit OAuth-2.1-Unterstützung brauchen nur die Server-URL. Der Server veröffentlicht seine Metadaten unter `https://mcp.relaticle.com/.well-known/oauth-protected-resource` und `https://mcp.relaticle.com/.well-known/oauth-authorization-server`.
+Clients mit OAuth-2.1-Unterstützung brauchen nur die Server-URL. Der Server veröffentlicht seine Metadaten unter `/.well-known/oauth-protected-resource` und `/.well-known/oauth-authorization-server` auf seiner eigenen Domain.
 
 - Der Client registriert sich per Dynamic Client Registration (RFC 7591) und nutzt PKCE mit `S256`.
 - Die Anmeldung akzeptiert eine feste Liste von Rücksprungadressen. Dazu gehören Claude, ChatGPT und Clients, die auf `localhost` lauschen, etwa Claude Code. Ein Client außerhalb dieser Liste verbindet sich mit einem Token.
@@ -63,7 +63,7 @@ Konnektoren erscheinen unter **Zugriffstoken**, **KI-Konnektoren**, wo **Widerru
 
 ## Selbst gehostete Installationen
 
-Eine selbst gehostete Installation stellt den MCP-Server unter `/mcp` auf ihrer eigenen Domain bereit, etwa `https://crm.example.com/mcp`. Ist `MCP_DOMAIN` gesetzt, stellt sie ihn stattdessen im Stammverzeichnis dieser Domain bereit. Verwenden Sie diese URL überall dort, wo diese Leitfäden `https://mcp.relaticle.com` nennen.
+Eine selbst gehostete Installation stellt den MCP-Server unter `/mcp` auf ihrer eigenen Domain bereit, etwa `https://crm.example.com/mcp`. Ist `MCP_DOMAIN` gesetzt, stellt sie ihn stattdessen im Stammverzeichnis dieser Domain bereit. Verwenden Sie diese URL in den Codebeispielen dieser Seiten anstelle von `https://mcp.relaticle.com`.
 
 ## Limits und was nicht geht
 
@@ -71,8 +71,7 @@ Eine selbst gehostete Installation stellt den MCP-Server unter `/mcp` auf ihrer 
 |---|---|
 | Arbeitsbereiche | Einer pro Token oder Konnektor |
 | Prüfung vor dem Schreiben | Keine in Relaticle. Änderungen gelten sofort |
-| Tools | {{ fact:mcp.tool_count }}, oder {{ fact:mcp.tool_count_without_email }} ohne E-Mail-Zugriff |
-| Anfragen | 120 MCP-Tool-Anfragen pro Minute und Benutzer. Bei Relaticle Cloud erhöhen Tarife mit höheren API-Limits das Limit um denselben Faktor |
+| Anfragen | {{ fact:mcp.limits }} MCP-Tool-Anfragen pro Minute und Benutzer. Bei Relaticle Cloud erhöhen Tarife mit höheren API-Limits das Limit um denselben Faktor |
 | Limits der REST-API | Gelten nicht. Der MCP-Server hat sein eigenes Limit |
 | Meetings | Über MCP nicht verfügbar |
 | KI-Credits | Werden nie verbraucht. Credits gelten nur für Rela |

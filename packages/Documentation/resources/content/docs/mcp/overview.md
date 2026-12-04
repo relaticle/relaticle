@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
 ---
 
-The Relaticle MCP server at `https://mcp.relaticle.com` lets an AI agent search, create, update and delete the companies, people, opportunities, tasks and notes of one workspace. Claude, ChatGPT and Claude Code can sign in on Relaticle's consent screen, and a client that can send a header connects with a personal access token.
+The Relaticle MCP server at `{{ fact:mcp.url }}` lets an AI agent search, create, update and delete the companies, people, opportunities, tasks and notes of one workspace. Claude, ChatGPT and Claude Code can sign in on Relaticle's consent screen, and a client that can send a header connects with a personal access token.
 
 ## Pick your client
 
@@ -14,11 +14,11 @@ The Relaticle MCP server at `https://mcp.relaticle.com` lets an AI agent search,
 |---|---|---|
 | Claude, Claude Desktop | Consent screen | [Connect Claude or ChatGPT](/help/ai-assistant/connect-claude-or-chatgpt) |
 | ChatGPT | Consent screen | [Connect Claude or ChatGPT](/help/ai-assistant/connect-claude-or-chatgpt) |
-| Claude Code | Consent screen or a token | [Connect Claude Code](/developers/mcp/claude-code) |
-| Cursor | A token | [Connect Cursor](/developers/mcp/cursor) |
-| VS Code | A token | [Connect VS Code](/developers/mcp/vs-code) |
+| Claude Code | Consent screen or a token | [Add Relaticle to Claude Code](/developers/mcp/claude-code) |
+| Cursor | A token | [Add Relaticle to Cursor](/developers/mcp/cursor) |
+| VS Code | A token | [Add Relaticle to VS Code](/developers/mcp/vs-code) |
 | A Laravel agent for Slack or Telegram | A token | [Build a CRM agent with Laravel Agent Kit](/developers/mcp/laravel-agent-kit) |
-| Any other MCP client | A token | [Connect any MCP client](/developers/mcp/any-mcp-client) |
+| Any other MCP client | A token | [Add Relaticle to any MCP client with a token](/developers/mcp/any-mcp-client) |
 
 The [reference](/developers/mcp/reference) lists every tool, the filter language of the list tools, the schema resources and the troubleshooting steps.
 
@@ -45,11 +45,11 @@ A token reaches one workspace and acts as you, with your role in that workspace 
 5. Click **Create**, then copy the token from the **Access Token** window. Relaticle shows it once.
 ::::
 
-The client sends the token as `Authorization: Bearer YOUR_TOKEN` on every request. A token without email permissions sees {{ fact:mcp.tool_count_without_email }} tools, and a tool the token lacks the permission for returns `Invalid ability provided.`
+The client sends the token as `Authorization: Bearer YOUR_TOKEN` on every request. A token without email permissions doesn't see the email tools, and a tool the token lacks the permission for returns `Invalid ability provided.` The [reference](/developers/mcp/reference) lists every tool.
 
 ## Sign in with OAuth
 
-Clients that support OAuth 2.1 need only the server URL. The server advertises its metadata at `https://mcp.relaticle.com/.well-known/oauth-protected-resource` and `https://mcp.relaticle.com/.well-known/oauth-authorization-server`.
+Clients that support OAuth 2.1 need only the server URL. The server advertises its metadata at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` on its own domain.
 
 - The client registers itself through Dynamic Client Registration (RFC 7591) and uses PKCE with `S256`.
 - The sign-in accepts a fixed list of return addresses, which includes Claude, ChatGPT and clients that listen on `localhost`, such as Claude Code. A client outside that list connects with a token.
@@ -62,7 +62,7 @@ Connectors appear under **Access Tokens**, **AI Connectors**, where **Revoke** c
 
 ## Self-hosted installs
 
-A self-hosted install serves the MCP server at `/mcp` on its own domain, such as `https://crm.example.com/mcp`. With `MCP_DOMAIN` set, it serves it at the root of that domain instead. Use that URL wherever these guides say `https://mcp.relaticle.com`.
+A self-hosted install serves the MCP server at `/mcp` on its own domain, such as `https://crm.example.com/mcp`. With `MCP_DOMAIN` set, it serves it at the root of that domain instead. Use that URL in place of `https://mcp.relaticle.com` in the code examples on these pages.
 
 ## Limits and what it can't do
 
@@ -70,8 +70,7 @@ A self-hosted install serves the MCP server at `/mcp` on its own domain, such as
 |---|---|
 | Workspaces | One per token or connector |
 | Review before writing | None in Relaticle. Changes apply directly |
-| Tools | {{ fact:mcp.tool_count }}, or {{ fact:mcp.tool_count_without_email }} without email access |
-| Requests | 120 MCP tool requests per minute for each user. On Relaticle Cloud, plans with higher API limits raise it by the same factor |
+| Requests | {{ fact:mcp.limits }} MCP tool requests per minute for each user. On Relaticle Cloud, plans with higher API limits raise it by the same factor |
 | REST API limits | Don't apply. The MCP server has its own limit |
 | Meetings | Not exposed over MCP |
 | AI credits | Never spent. Credits are only for Rela |

@@ -239,7 +239,7 @@ The MCP server scopes all data to the workspace associated with your token. Make
 
 ### Connection refused
 
-Check the MCP URL: `https://mcp.relaticle.com` on Relaticle Cloud, or `/mcp` on your own domain for a self-hosted install.
+Check the MCP URL: `{{ fact:mcp.url }}` on Relaticle Cloud, or `/mcp` on your own domain for a self-hosted install.
 
 ### Custom attributes not showing
 
@@ -249,7 +249,7 @@ Custom attributes are workspace-specific. If you don't see them, confirm they're
 
 | Limit | Detail |
 |---|---|
-| Tool requests | 120 per minute per authenticated user. On Relaticle Cloud, plans with higher API limits raise it by the same factor |
+| Tool requests | {{ fact:mcp.limits }} per minute per authenticated user. On Relaticle Cloud, plans with higher API limits raise it by the same factor |
 | OAuth sign-in endpoints | 20 per minute per IP address |
 | Records per page | 25, with 15 when `per_page` is left out |
 | Filter size | 20 conditions, 3 levels of logic, 2 levels of relations and 100 values in a list |

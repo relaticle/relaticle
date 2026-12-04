@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: c2688e802309
+source: c4bc0f5af118
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -240,7 +240,7 @@ Le MCP server limite toutes les données à l'espace de travail associé à votr
 
 ### Connexion refusée
 
-Vérifiez l'URL MCP : `https://mcp.relaticle.com` sur Relaticle Cloud, ou `/mcp` sur votre propre domaine pour une installation auto-hébergée.
+Vérifiez l'URL MCP : `{{ fact:mcp.url }}` sur Relaticle Cloud, ou `/mcp` sur votre propre domaine pour une installation auto-hébergée.
 
 ### Les attributs personnalisés n'apparaissent pas
 
@@ -250,7 +250,7 @@ Les attributs personnalisés sont propres à chaque espace de travail. Si vous n
 
 | Limite | Détail |
 |---|---|
-| Requêtes d'outils | 120 par minute et par utilisateur authentifié. Sur Relaticle Cloud, les offres aux limites d'API plus élevées l'augmentent du même facteur |
+| Requêtes d'outils | {{ fact:mcp.limits }} par minute et par utilisateur authentifié. Sur Relaticle Cloud, les offres aux limites d'API plus élevées l'augmentent du même facteur |
 | Points d'accès de connexion OAuth | 20 par minute et par adresse IP |
 | Enregistrements par page | 25, et 15 quand `per_page` est omis |
 | Taille du filtre | 20 conditions, 3 niveaux de logique, 2 niveaux de relations et 100 valeurs dans une liste |

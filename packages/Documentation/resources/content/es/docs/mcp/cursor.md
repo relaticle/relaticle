@@ -4,10 +4,10 @@ description: Agregue el MCP server de Relaticle a Cursor en .cursor/mcp.json, co
 order: 3
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/vs-code]
-source: 728e62df30f1
+source: fc2cc02078cb
 ---
 
-Agregue Relaticle a `.cursor/mcp.json` con la URL `https://mcp.relaticle.com` y un encabezado `Authorization` que lea un token de acceso personal desde su entorno. Cursor carga las herramientas de Relaticle en cuanto usted aprueba el servidor nuevo.
+Agregue Relaticle a `.cursor/mcp.json` con la URL `{{ fact:mcp.url }}` y un encabezado `Authorization` que lea un token de acceso personal desde su entorno. Cursor carga las herramientas de Relaticle en cuanto usted aprueba el servidor nuevo.
 
 ## Agregar el servidor
 
@@ -51,6 +51,6 @@ La CLI de Cursor puede iniciar sesión en la pantalla de consentimiento de Relat
 | Espacios de trabajo | Uno por token o inicio de sesión. Agregue una segunda entrada con otro nombre y token para llegar a otro espacio de trabajo |
 | Revisión antes de escribir | Ninguna en Relaticle. Los cambios se aplican en cuanto Cursor llama a una herramienta |
 | Permisos del token | Una herramienta para la que el token no tiene permiso devuelve `Invalid ability provided.` |
-| Solicitudes | 120 solicitudes de herramientas MCP por minuto por usuario |
+| Solicitudes | {{ fact:mcp.limits }} solicitudes de herramientas MCP por minuto por usuario |
 | Proyectos compartidos | Mantenga el token en la variable de entorno. Un token escrito en `.cursor/mcp.json` viaja con el archivo |
 | Instalaciones autoalojadas | Use la URL de su instalación, como `https://crm.example.com/mcp` |

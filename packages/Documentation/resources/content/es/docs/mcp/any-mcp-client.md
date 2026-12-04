@@ -4,16 +4,16 @@ description: Conecte cualquier cliente MCP a Relaticle por Streamable HTTP envia
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: 5a42312ed38a
+source: 8fd62df85aa7
 ---
 
-Apunte el cliente a `https://mcp.relaticle.com` por Streamable HTTP y envíe un token de acceso personal como `Authorization: Bearer YOUR_TOKEN` en cada solicitud. El token llega al único espacio de trabajo que eligió al crearlo, con los permisos que marcó.
+Apunte el cliente a `{{ fact:mcp.url }}` por Streamable HTTP y envíe un token de acceso personal como `Authorization: Bearer YOUR_TOKEN` en cada solicitud. El token llega al único espacio de trabajo que eligió al crearlo, con los permisos que marcó.
 
 ## Datos de conexión
 
 | Dato | Valor |
 |---|---|
-| URL | `https://mcp.relaticle.com`, o `/mcp` en su propio dominio en una instalación autoalojada |
+| URL | `{{ fact:mcp.url }}`, o `/mcp` en su propio dominio en una instalación autoalojada |
 | Transporte | Streamable HTTP. Algunos clientes lo llaman `http` o `streamable-http` |
 | Encabezado | `Authorization: Bearer YOUR_TOKEN` |
 | Sesiones | No son necesarias. Cada solicitud es independiente |
@@ -33,7 +33,7 @@ Apunte el cliente a `https://mcp.relaticle.com` por Streamable HTTP y envíe un 
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-4. Lea la respuesta. Un token válido devuelve una lista `tools`, de {{ fact:mcp.tool_count_without_email }} herramientas para un token sin permisos de correo.
+4. Lea la respuesta. Un token válido devuelve una lista `tools`.
 ::::
 
 Un token incorrecto, vencido o eliminado devuelve HTTP 401 con `{"message":"Unauthenticated."}` y un encabezado `WWW-Authenticate` que apunta a los metadatos de OAuth del servidor. Una herramienta para la que el token no tiene permiso devuelve `Invalid ability provided.` como resultado de error.
@@ -49,5 +49,5 @@ Un cliente que no puede enviar un encabezado necesita el inicio de sesión con O
 | Espacios de trabajo | Uno por token |
 | Vigencia del token | Usted elige de 1 día a 1 año, o sin vencimiento. El predeterminado es 180 días |
 | Revisión antes de escribir | Ninguna en Relaticle. Los cambios se aplican en cuanto el cliente llama a una herramienta |
-| Solicitudes | 120 solicitudes de herramientas MCP por minuto por usuario |
+| Solicitudes | {{ fact:mcp.limits }} solicitudes de herramientas MCP por minuto por usuario |
 | Transportes | Solo Streamable HTTP. Relaticle no ejecuta un servidor stdio local |

@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
 ---
 
-Run `claude mcp add relaticle --transport http https://mcp.relaticle.com`, then `claude mcp login relaticle` to sign in on Relaticle's consent screen and pick one workspace. To skip the browser, pass a personal access token in an `Authorization` header when you add the server.
+Run `claude mcp add relaticle --transport http {{ fact:mcp.url }}`, then `claude mcp login relaticle` to sign in on Relaticle's consent screen and pick one workspace. To skip the browser, pass a personal access token in an `Authorization` header when you add the server.
 
 ## Sign in on the consent screen
 
@@ -28,7 +28,7 @@ Run `claude mcp add relaticle --transport http https://mcp.relaticle.com`, then 
 3. Pick the workspace and click **Authorize**. The terminal prints `Authenticated with "relaticle".`
 ::::
 
-You can also sign in from `/mcp` inside a Claude Code session. Claude Code stores the sign-in itself, so its configuration holds only the server URL. On a machine without a browser, `claude mcp login relaticle --no-browser` prints the address to open elsewhere.
+You can also sign in from `/mcp` inside a Claude Code session. Claude Code stores the sign-in itself, so its configuration holds only the server URL. On a machine without a browser, such as over SSH, `claude mcp login relaticle` prints the sign-in address instead, and `--no-browser` forces that. Open the address on your local machine, then paste the full redirect URL from your browser's address bar back at the prompt. The paste step needs an interactive terminal, so connect with `ssh -t`.
 
 ## Use a personal access token
 
@@ -47,7 +47,7 @@ You can also sign in from `/mcp` inside a Claude Code session. Claude Code store
      --header 'Authorization: Bearer ${RELATICLE_TOKEN}'
    ```
 
-4. Run `claude mcp list`. It shows `relaticle: https://mcp.relaticle.com (HTTP) - ✔ Connected`.
+4. Run `claude mcp list`. It shows `relaticle: {{ fact:mcp.url }} (HTTP) - ✔ Connected`.
 ::::
 
 When the variable is unset, `claude mcp list` warns `Missing environment variables: RELATICLE_TOKEN`. When the token is wrong or expired, it shows `Server rejected the configured Authorization header (HTTP 401)`. With a header set, Claude Code doesn't fall back to the consent screen.
@@ -69,5 +69,5 @@ A server in `.mcp.json` waits as `Pending approval` until each person approves i
 | Workspaces | One per sign-in or token. To reach a second workspace, add the server again under another name with a token for that workspace |
 | Review before writing | None in Relaticle. Changes apply as soon as Claude Code calls a tool |
 | Token permissions | A tool the token lacks the permission for returns `Invalid ability provided.` |
-| Requests | 120 MCP tool requests per minute for each user |
+| Requests | {{ fact:mcp.limits }} MCP tool requests per minute for each user |
 | Self-hosted installs | Use your install's URL, such as `https://crm.example.com/mcp` |

@@ -4,10 +4,10 @@ description: Ajoutez le MCP server de Relaticle à Cursor dans .cursor/mcp.json,
 order: 3
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/vs-code]
-source: 728e62df30f1
+source: fc2cc02078cb
 ---
 
-Ajoutez Relaticle à `.cursor/mcp.json` avec l'URL `https://mcp.relaticle.com` et un en-tête `Authorization` qui lit un jeton d'accès personnel depuis votre environnement. Cursor charge les outils de Relaticle dès que vous approuvez le nouveau serveur.
+Ajoutez Relaticle à `.cursor/mcp.json` avec l'URL `{{ fact:mcp.url }}` et un en-tête `Authorization` qui lit un jeton d'accès personnel depuis votre environnement. Cursor charge les outils de Relaticle dès que vous approuvez le nouveau serveur.
 
 ## Ajouter le serveur
 
@@ -51,6 +51,6 @@ La CLI de Cursor peut se connecter sur l'écran de consentement de Relaticle au 
 | Espaces de travail | Un par jeton ou connexion. Ajoutez une deuxième entrée avec un autre nom et un autre jeton pour un autre espace de travail |
 | Vérification avant écriture | Aucune dans Relaticle. Les changements s'appliquent dès que Cursor appelle un outil |
 | Autorisations du jeton | Un outil pour lequel le jeton n'a pas l'autorisation renvoie `Invalid ability provided.` |
-| Requêtes | 120 requêtes d'outils MCP par minute et par utilisateur |
+| Requêtes | {{ fact:mcp.limits }} requêtes d'outils MCP par minute et par utilisateur |
 | Projets partagés | Gardez le jeton dans la variable d'environnement. Un jeton écrit dans `.cursor/mcp.json` est transmis avec le fichier |
 | Installations auto-hébergées | Utilisez l'URL de votre installation, par exemple `https://crm.example.com/mcp` |

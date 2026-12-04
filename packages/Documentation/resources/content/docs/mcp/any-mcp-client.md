@@ -6,13 +6,13 @@ updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
 ---
 
-Point the client at `https://mcp.relaticle.com` over Streamable HTTP and send a personal access token as `Authorization: Bearer YOUR_TOKEN` on every request. The token reaches the one workspace you chose when you created it, with the permissions you ticked.
+Point the client at `{{ fact:mcp.url }}` over Streamable HTTP and send a personal access token as `Authorization: Bearer YOUR_TOKEN` on every request. The token reaches the one workspace you chose when you created it, with the permissions you ticked.
 
 ## Connection settings
 
 | Setting | Value |
 |---|---|
-| URL | `https://mcp.relaticle.com`, or `/mcp` on your own domain for a self-hosted install |
+| URL | `{{ fact:mcp.url }}`, or `/mcp` on your own domain for a self-hosted install |
 | Transport | Streamable HTTP. Some clients call it `http` or `streamable-http` |
 | Header | `Authorization: Bearer YOUR_TOKEN` |
 | Sessions | None needed. Each request stands on its own |
@@ -32,7 +32,7 @@ Point the client at `https://mcp.relaticle.com` over Streamable HTTP and send a 
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-4. Read the reply. A working token returns a `tools` list, {{ fact:mcp.tool_count_without_email }} tools long for a token without email permissions.
+4. Read the reply. A working token returns a `tools` list.
 ::::
 
 A wrong, expired or deleted token returns HTTP 401 with `{"message":"Unauthenticated."}` and a `WWW-Authenticate` header that points to the server's OAuth metadata. A tool the token lacks the permission for returns `Invalid ability provided.` as an error result.
@@ -48,5 +48,5 @@ A client that can't send a header needs Relaticle's OAuth sign-in instead. It wo
 | Workspaces | One per token |
 | Token lifetime | You pick 1 day to 1 year, or no expiration. The default is 180 days |
 | Review before writing | None in Relaticle. Changes apply as soon as the client calls a tool |
-| Requests | 120 MCP tool requests per minute for each user |
+| Requests | {{ fact:mcp.limits }} MCP tool requests per minute for each user |
 | Transports | Streamable HTTP only. Relaticle runs no local stdio server |

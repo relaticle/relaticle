@@ -4,10 +4,10 @@ description: Bauen Sie mit Laravel Agent Kit einen Vertriebsagenten für Slack o
 order: 6
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: 896e2178290d
+source: 2492bfa35601
 ---
 
-Der Agent, den Sie hier mit [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) bauen, beantwortet Ihre Fragen aus Ihren Relaticle-Einträgen in Slack, Telegram oder Ihrem Terminal, über den MCP-Server. Bevor er einen Eintrag ändert, bittet er Sie, die Änderung zu genehmigen.
+Erstellen Sie mit [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) eine Anwendung, verbinden Sie ihren MCP-Client mit einem persönlichen Zugriffstoken mit Relaticle und rufen Sie `requireApproval()` für jedes schreibende Tool auf. Der Agent beantwortet dann Ihre Fragen aus Ihren Relaticle-Einträgen in Slack, Telegram oder Ihrem Terminal und fragt Sie, bevor er einen Eintrag ändert.
 
 Sie ergänzen eine neue Agent-Kit-Anwendung um drei Dinge: einen Relaticle-Client, eine Agent-Klasse und einen Bot.
 
@@ -224,20 +224,6 @@ Der [Agent-Kit-Leitfaden](https://laravel.com/php/docs/agent-kit) behandelt die 
 
 ---
 
-## Limits und was nicht geht
-
-| Limit | Detail |
-|---|---|
-| Arbeitsbereiche | Der eine Arbeitsbereich, für den das Token erstellt wurde |
-| Prüfung vor dem Schreiben | Findet in Ihrer Anwendung statt. Relaticle übernimmt einen Schreibvorgang eines MCP-Clients, sobald er ankommt |
-| Löschen | Durch die `except`-Liste gesperrt, egal was das Token erlaubt |
-| Anfragen | 120 MCP-Tool-Anfragen pro Minute und Benutzer |
-| Anmeldung | Nur per Token. Die OAuth-Anmeldung von Relaticle akzeptiert eine feste Liste von Rücksprungadressen, deshalb verbindet sich eine Anwendung auf eigener Domain mit einem Token |
-
-Die [Referenz](/de/developers/mcp/reference) führt jedes Tool auf, das der Agent aufrufen kann, und die Filtersprache der Listen-Tools.
-
----
-
 ## Fehlerbehebung
 
 ### Invalid ability provided
@@ -247,3 +233,17 @@ Dem Token fehlt die Berechtigung, die das Tool braucht. Öffnen Sie **Zugriffsto
 ### Unauthorized oder Fehler 401
 
 Das Token ist falsch oder abgelaufen. Erstellen Sie ein neues und setzen Sie `MCP_RELATICLE_TOKEN` erneut.
+---
+
+## Limits und was nicht geht
+
+| Limit | Detail |
+|---|---|
+| Arbeitsbereiche | Der eine Arbeitsbereich, für den das Token erstellt wurde |
+| Prüfung vor dem Schreiben | Findet in Ihrer Anwendung statt. Relaticle übernimmt einen Schreibvorgang eines MCP-Clients, sobald er ankommt |
+| Löschen | Durch die `except`-Liste gesperrt, egal was das Token erlaubt |
+| Anfragen | {{ fact:mcp.limits }} MCP-Tool-Anfragen pro Minute und Benutzer |
+| Anmeldung | Nur per Token. Die OAuth-Anmeldung von Relaticle akzeptiert eine feste Liste von Rücksprungadressen, deshalb verbindet sich eine Anwendung auf eigener Domain mit einem Token |
+
+Die [Referenz](/de/developers/mcp/reference) führt jedes Tool auf, das der Agent aufrufen kann, und die Filtersprache der Listen-Tools.
+

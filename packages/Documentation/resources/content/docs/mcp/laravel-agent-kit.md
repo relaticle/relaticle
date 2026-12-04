@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
 ---
 
-The agent you build here with [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) answers your questions from your Relaticle records in Slack, Telegram or your terminal, through the MCP server. Before it changes a record, it asks you to approve the change.
+Create a [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) app, connect its MCP client to Relaticle with a personal access token, and call `requireApproval()` on every write tool. The agent then answers from your Relaticle records in Slack, Telegram or your terminal, and asks you before it changes a record.
 
 You add three things to a new Agent Kit application: a Relaticle client, an agent class and a bot.
 
@@ -221,20 +221,6 @@ The [Agent Kit guide](https://laravel.com/php/docs/agent-kit) covers the Slack A
 
 ---
 
-## Limits and what it can't do
-
-| Limit | Detail |
-|---|---|
-| Workspaces | The one workspace the token was made for |
-| Review before writing | Happens in your application. Relaticle applies a write from an MCP client as soon as it arrives |
-| Deletes | Blocked by the `except` list, whatever the token allows |
-| Requests | 120 MCP tool requests per minute for each user |
-| Sign-in | A token only. Relaticle's OAuth sign-in accepts a fixed list of return addresses, so an application on its own domain connects with a token |
-
-The [reference](/developers/mcp/reference) lists every tool the agent can call and the filter language of the list tools.
-
----
-
 ## Troubleshooting
 
 ### Invalid ability provided
@@ -244,3 +230,17 @@ The token lacks the permission the tool needs. Open **Access Tokens** from your 
 ### Unauthorized or 401 error
 
 The token is wrong or expired. Create a new one and set `MCP_RELATICLE_TOKEN` again.
+---
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Workspaces | The one workspace the token was made for |
+| Review before writing | Happens in your application. Relaticle applies a write from an MCP client as soon as it arrives |
+| Deletes | Blocked by the `except` list, whatever the token allows |
+| Requests | {{ fact:mcp.limits }} MCP tool requests per minute for each user |
+| Sign-in | A token only. Relaticle's OAuth sign-in accepts a fixed list of return addresses, so an application on its own domain connects with a token |
+
+The [reference](/developers/mcp/reference) lists every tool the agent can call and the filter language of the list tools.
+
