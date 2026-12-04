@@ -2,4 +2,4 @@
 
 declare(strict_types=1);
 
-dataset('rewritten categories', ['help/ai-assistant', 'docs/mcp', 'docs/rest-api', 'docs/self-hosting']);
+dataset('rewritten categories', ['help/ai-assistant', 'docs/mcp', 'docs/rest-api', 'docs/self-hosting', 'docs/contributing']);

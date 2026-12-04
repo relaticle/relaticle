@@ -1005,7 +1005,6 @@ it('keeps the retired custom field words out of published copy', function (): vo
 
     $filesCarryingTheSynonym = [
         'lang/en/validation.php',
-        'packages/Documentation/resources/content/docs/contributing/overview.md',
         'packages/Documentation/resources/content/docs/mcp/reference.md',
         'packages/Documentation/resources/content/docs/rest-api/overview.md',
         'resources/views/scribe/index.blade.php',

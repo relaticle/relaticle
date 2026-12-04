@@ -62,7 +62,7 @@ it('names the API reference in the page language', function (string $path, strin
 it('displays the contributing guide', function (): void {
     $this->get('/developers/contributing')
         ->assertOk()
-        ->assertSee('Contributing Guide');
+        ->assertSee('Contribute code to Relaticle');
 });
 
 it('displays the self-hosting guide', function (): void {

@@ -1,183 +1,189 @@
 ---
-title: Guide de contribution
-description: Installez l'environnement de développement de Relaticle et découvrez son code PHP 8.5, Laravel 13 et Filament 5 avant d'ouvrir votre première PR.
+title: Contribuer au code de Relaticle
+description: Installez Relaticle sur votre machine avec PostgreSQL et Redis. Lancez ensuite les vérifications utiles et ouvrez une pull request que la CI teste en entier.
 order: 4
-updated: "2026-10-29"
-source: 3d33c6ddff23
+updated: "2026-12-04"
+related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
+source: 6c778a6791bc
 ---
 
-Documentation technique pour les développeurs et les contributeurs.
+Clonez le dépôt, lancez `composer app-install` et choisissez PostgreSQL, puis démarrez l'application avec `composer dev` sur `http://localhost:8000/app`. Avant de pousser, lancez `composer test:affected` pour les tests que votre modification touche, et laissez la CI exécuter la suite complète sur votre pull request.
 
----
+Relaticle est une application Laravel 13 sur PHP 8.5, avec Filament 5, Livewire 4 et PostgreSQL. `AGENTS.md`, à la racine du dépôt, contient les règles du projet. Les tests d'architecture de `tests/Arch` et PHPStan en font respecter une grande partie.
 
-## Démarrage rapide
+## Prérequis
 
-```
-git clone https://github.com/Relaticle/relaticle.git
-cd relaticle && composer app-install
-composer run dev
-```
+- PHP 8.5 avec les extensions `intl`, `pdo_pgsql`, `redis`, `gd`, `bcmath`, `mbstring` et `xml`. L'installateur s'arrête aussi si `pdo_sqlite` manque.
+- PostgreSQL 17 ou plus récent.
+- Redis. Le cache et le worker de file d'attente Horizon l'utilisent.
+- Node.js 22.22 ou plus récent, avec pnpm.
+- Composer 2.
+- La CLI GitHub, connectée avec `gh auth login`. `composer test:affected` s'en sert pour télécharger la référence de tests.
 
-Ouvrez `http://localhost:8000` pour accéder à l'application.
+## Préparer une copie locale
 
----
+::::steps
+1. Faites un fork de Relaticle sur GitHub. Clonez ensuite le dépôt principal et ajoutez votre fork comme second remote :
 
-## Stack technique
+   ```bash
+   git clone https://github.com/Relaticle/relaticle.git
+   cd relaticle
+   git remote add fork https://github.com/YOUR-USERNAME/relaticle.git
+   ```
 
-| Composant | Technologie                           |
-|-----------|---------------------------------------|
-| Backend | PHP 8.5, Laravel 13                   |
-| Interface d'administration | Filament 5                            |
-| Frontend | Livewire 4, Alpine.js, Tailwind CSS 4 |
-| Base de données | PostgreSQL                             |
-| File d'attente | Laravel Horizon                       |
-| Tests | Pest v5                               |
-| Analyse statique | PHPStan (niveau 7)                     |
-| Style de code | Laravel Pint, Rector                  |
-| Authentification | Laravel Jetstream                     |
+   Gardez `origin` sur `relaticle/relaticle`. `composer test:affected` lit la référence de tests du dépôt vers lequel pointe `origin`.
 
----
+2. Créez une base de données pour l'application et une pour les tests :
 
-## Architecture
+   ```bash
+   createdb relaticle
+   createdb relaticle_testing
+   ```
 
-### Modèles principaux
+3. Copiez le fichier d'environnement :
 
-```
-Workspace ─┬─ User (via Membership)
-           ├─ Company ─┬─ People
-           │           └─ Opportunity ─── People
-           ├─ Task (many-to-many with Company, People, Opportunity)
-           └─ Note (many-to-many with Company, People, Opportunity)
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-### Architecture multi-tenant
+   Il se connecte à la base `relaticle` en tant que `postgres` sur `127.0.0.1:5432`. Modifiez `DB_USERNAME` et `DB_PASSWORD` si vos identifiants PostgreSQL sont différents.
 
-Les données de chaque espace de travail sont isolées grâce au trait `HasWorkspace`. Chaque requête est automatiquement limitée à l'espace de travail courant.
+4. Lancez l'installateur et choisissez **PostgreSQL** quand il demande quelle base de données utiliser :
 
-### Traits principaux
+   ```bash
+   composer app-install
+   ```
 
-| Trait | Rôle |
-|-------|---------|
-| `HasWorkspace` | Isolation par espace de travail |
-| `HasCreator` | Enregistre l'auteur de la création d'un enregistrement |
-| `HasNotes` | Relation polymorphe avec les notes |
+   Il installe les paquets Composer et pnpm, génère la clé de l'application, exécute les migrations, compile le frontend et crée le lien vers le stockage. Répondez oui à **Install demo data?** pour obtenir des enregistrements d'exemple et des comptes de test. SQLite est le choix par défaut de l'installateur, et les migrations échouent avec lui.
 
----
+5. Démarrez l'application :
 
-## Installation pour le développement
+   ```bash
+   composer dev
+   ```
 
-### Prérequis
+   Cette commande lance ensemble le serveur web, le worker de file d'attente Horizon, le suivi des logs et Vite. Quand l'un d'eux s'arrête, les quatre s'arrêtent.
 
-- **PHP 8.5+** avec les extensions : pdo_pgsql, gd, bcmath, mbstring, xml
-- **PostgreSQL 17+**
-- **Node.js 22+** avec pnpm
-- **Composer 2+**
+6. Ouvrez `http://localhost:8000/app`. Avec les données de démonstration, connectez-vous en tant que `owner@relaticle.test` avec le mot de passe `password`.
+::::
 
-### Installation manuelle
+Les tests lisent `.env.testing`, qui se connecte à `relaticle_testing` en tant que `root` sans mot de passe. Si vos identifiants PostgreSQL sont différents, exportez `DB_USERNAME` et `DB_PASSWORD` dans votre shell avant de lancer les tests. Les valeurs du shell priment sur le fichier.
 
-```
-git clone https://github.com/Relaticle/relaticle.git
-cd relaticle
-composer install
-pnpm install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate
-php artisan storage:link
-pnpm run build
-composer run dev
-```
+## Où se trouve le code
 
-### Configuration de l'environnement
+Relaticle est un monolithe modulaire. Le CRM se trouve dans `app/`, et chaque sous-système autonome est un paquet sous `packages/` avec l'espace de noms `Relaticle\<Name>`.
 
-Pour PostgreSQL :
-```
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=relaticle
-DB_USERNAME=postgres
-DB_PASSWORD=your_password
+| Chemin | Contient |
+|---|---|
+| `app/` | Le CRM : modèles, actions, queries, le panneau de l'application, l'API REST et le MCP server |
+| `packages/Chat` | Rela, l'assistant IA intégré |
+| `packages/EmailIntegration` | La synchronisation des e-mails et de l'agenda |
+| `packages/ImportWizard` | Les imports CSV |
+| `packages/Documentation` | Ces guides pour développeurs et le centre d'aide |
+| `packages/SystemAdmin` | Le panneau d'administration interne |
+| `packages/OnboardSeed` | Les données d'exemple des nouveaux espaces de travail |
+| `packages/Cloud` | L'activité hébergée derrière relaticle.com, sous sa propre licence |
+
+Les opérations métier sont des classes action dans `app/Actions/<Domain>/`, et chacune a une méthode `execute()`. Les lectures réutilisables sont des classes query dans `app/Queries/`. Les contrôleurs, les classes Filament, les composants Livewire et les outils MCP les appellent et ne contiennent aucune logique métier. Un simple formulaire Filament de création ou de modification sans effet de bord fait exception. PHPStan échoue sur toute autre écriture Eloquent dans ces classes, sauf dans les anciens fichiers que liste `phpstan.neon`.
+
+`packages/Cloud` ne se charge qu'avec `RELATICLE_CLOUD=true`, et les tests l'activent. Les attributs personnalisés viennent du paquet séparé `relaticle/custom-fields`.
+
+## Vérifier votre modification
+
+Pendant le travail, formatez les fichiers modifiés et lancez les tests que votre modification touche :
+
+```bash
+vendor/bin/pint --dirty
+composer test:affected
 ```
 
----
+`composer test:affected` choisit les tests à partir de la référence que la CI enregistre sur `main`. `composer test:affected -- --plan` les liste sans rien exécuter. La commande nomme aussi les fichiers modifiés que les données de couverture ne permettent pas de relier à des tests, comme ceux de `config/` et `routes/`. Choisissez leurs tests à la main. Elle refuse de s'exécuter quand la modification touche plus de 60 fichiers de test ou qu'aucune référence ne correspond à votre checkout. Lancez alors les fichiers de test que vous avez modifiés et les tests qui utilisent les classes modifiées (`grep -rl 'ClassName' tests` les trouve) :
 
-## Outils de qualité
-
-```
-composer lint          # Format with Pint + Rector
-composer test:lint     # Check formatting
-composer test:types    # PHPStan analysis
-composer test:pest     # Run tests
-composer test          # All checks (required before PR)
+```bash
+php artisan test --compact tests/Feature/Path/To/YourTest.php
 ```
 
-### Hooks Git
+Une fois, avant de pousser :
 
-Activez les vérifications avant commit :
-```
-git config core.hooksPath .githooks
-```
-
----
-
-## Tests
-
-Toute contribution exige :
-- Des tests de fonctionnalité passant par les vrais points d'entrée pour tout nouveau comportement
-- Des tests de fonctionnalité pour les interactions utilisateur
-- 100 % de couverture des types
-
-Lancez des tests précis :
-```
-php artisan test tests/Feature/ExampleTest.php
-php artisan test --filter="test_method_name"
+```bash
+vendor/bin/rector --dry-run
+vendor/bin/phpstan analyse
+composer test:lint
+composer test:arch
 ```
 
----
+La CI exécute le lint, Rector, PHPStan, la couverture des types, la suite de tests complète et les tests navigateur à chaque push sur une pull request. Son workflow `Tests` décide si une pull request peut être fusionnée. Ne lancez pas `composer test`, `composer test:pest`, `composer test:pest:full`, `composer test:type-coverage` ni `composer test:browser` pour confirmer un push. La CI les exécute sur le commit que vous avez poussé.
 
-## Attributs personnalisés
+Quand votre modification touche une page, lancez les tests navigateur qui la couvrent dans Chromium, puis dans WebKit :
 
-Relaticle inclut un système d'attributs personnalisés qui permet d'étendre les entités sans migration.
+```bash
+pnpm exec playwright install chromium webkit
+php artisan test --compact tests/Browser/Path/To/PageTest.php
+php artisan test --compact tests/Browser/Path/To/PageTest.php --browser safari
+```
 
-- **Licence** : AGPL-3.0 (gratuite pour l'open source) ou commerciale
-- **Documentation** : [Documentation des attributs personnalisés](https://relaticle.github.io/custom-fields/)
+## Écrire des tests
 
----
+- Les tests se trouvent dans les suites que déclare `phpunit.xml` : surtout `tests/Feature`, plus `tests/Browser`, `tests/Smoke`, `tests/Arch`, `tests/PHPStan` et `packages/Cloud/tests`. `tests/Evals` fait tourner Rela sur de vrais modèles et coûte de l'argent, donc le workflow `Tests` ne l'exécute jamais. Il n'y a pas de suite unitaire, et `tests/Arch/TestSuiteIntegrityTest.php` échoue sur un fichier de test hors d'une suite déclarée.
+- Testez une action, un service ou un enum par son vrai point d'entrée : un endpoint de l'API, une ressource Filament ou un composant Livewire.
+- Une correction de bug s'accompagne d'un test qui échoue sans la correction.
+- Étendez le fichier de test qui couvre déjà la classe avant d'en créer un.
+- Déclarez chaque type de paramètre et de retour. La CI échoue sous 100 % de couverture des types.
+- Les migrations n'ont pas de tests. Elles n'ont qu'une méthode `up()` et ne ciblent que PostgreSQL.
 
-## Déploiement
+## Ouvrir une pull request
 
-Pour le déploiement en production, y compris la configuration Docker, l'environnement, le reverse proxy et les guides propres à chaque plateforme (Dokploy, Coolify), consultez le **guide d'auto-hébergement**.
+::::steps
+1. Créez une branche depuis `main` et nommez-la d'après la modification, par exemple `feat/opportunity-stages` ou `fix/import-encoding`.
+2. Écrivez des messages de commit au format Conventional Commits, par exemple `fix: keep the stage when an import updates an opportunity`.
+3. Poussez la branche vers votre fork :
 
----
+   ```bash
+   git push fork feat/opportunity-stages
+   ```
+
+4. Ouvrez une pull request vers `main` sur `relaticle/relaticle`. Remplissez le modèle : ce qui a changé, pourquoi, comment vous l'avez vérifié, et sa liste de contrôle. Ajoutez des captures avant et après pour tout ce qui est visuel.
+5. Lors de votre première pull request, acceptez le Contributor License Agreement. Publiez ce commentaire sur la pull request :
+
+   ```text
+   I have read the Relaticle CLA version 1.0 and I agree to it
+   ```
+
+6. Corrigez ce que signale la CI et poussez de nouveau. Une personne qui maintient le projet relit chaque pull request.
+::::
+
+Une pull request suit aussi ces règles, et la CI vérifie la plupart d'entre elles :
+
+- Placez chaque texte visible par l'utilisateur dans `__()`. Lancez `php artisan lang:extract`, puis ajoutez les valeurs en allemand, en espagnol et en français. PHPStan échoue sur un libellé codé en dur, et `tests/Arch/TranslationsTest.php` sur une traduction manquante.
+- Aucun tiret cadratin dans le code, les textes, les commentaires ou les messages de commit. `tests/Arch/ConventionsTest.php` échoue sur un tiret de ce type dans les fichiers de code et de contenu.
+- Limitez une pull request à une seule modification.
 
 ## Dépannage
 
-| Problème | Solution |
-|-------|----------|
-| La file d'attente ne traite rien | `php artisan queue:restart` |
-| Erreurs d'envoi de fichiers | `chmod -R 775 storage bootstrap/cache` |
-| Problèmes de cache des vues | `php artisan view:clear && pnpm run build` |
+### `composer dev` s'arrête tout de suite
 
----
+`composer dev` arrête les quatre processus quand l'un d'eux échoue. Remontez jusqu'à la première erreur et vérifiez que PostgreSQL et Redis tournent.
 
-## Contribuer
+### La file d'attente exécute du code ancien
 
-1. Faites un fork du dépôt
-2. Créez une branche de fonctionnalité : `git checkout -b feat/your-feature`
-3. Apportez vos modifications en respectant les normes de code
-4. Lancez les tests : `composer test`
-5. Faites un commit avec des messages conventionnels
-6. Ouvrez une Pull Request
-7. Lors de votre première PR, signez le [Contributor License Agreement](https://github.com/relaticle/relaticle/blob/main/.github/CLA.md) en répondant par la phrase que publie le bot CLA
+Horizon garde les classes en mémoire jusqu'au redémarrage de son worker. Installez `watchexec`, et `composer dev` redémarre le worker après chaque modification PHP dans `app`, `packages`, `config` ou `routes`. Sans cet outil, arrêtez `composer dev` puis relancez-le.
 
-Les PR doivent réussir toutes les vérifications et avoir un CLA signé avant la fusion.
+### Unable to locate file in Vite manifest
 
----
+Lancez `pnpm run build`, ou gardez `composer dev` en marche pour que Vite serve les assets.
 
-## Ressources
+### `composer test:affected` vous demande de vous connecter
 
-- [Documentation Laravel](https://laravel.com/docs/13.x)
-- [Documentation Filament](https://filamentphp.com/docs)
-- [Documentation Livewire](https://livewire.laravel.com/)
-- [Documentation Pest](https://pestphp.com/)
+Lancez `gh auth login`. La commande télécharge la référence de tests avec la CLI GitHub.
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Base de données | PostgreSQL uniquement. L'installateur propose SQLite par défaut, et les migrations échouent avec lui |
+| Suite de tests complète | S'exécute dans la CI à chaque push sur une pull request, jamais en local pour confirmer un push |
+| `composer test:affected` | Demande la CLI GitHub connectée et `origin` sur `relaticle/relaticle`. Refuse de s'exécuter au-delà de 60 fichiers de test |
+| Tests navigateur WebKit | La CI les saute sur les pull requests, lancez-les donc vous-même pour une page modifiée |
+| Données de démonstration | Les comptes de test payants n'obtiennent un abonnement que si `STRIPE_SECRET` dans `.env` est une clé de test Stripe. Sans elle, ils n'ont pas d'abonnement |
+| `packages/Cloud` | Sa licence permet de le copier et de le modifier pour le développement et les tests. L'usage en production demande un accord avec Relaticle |
+| Fusion | Demande un CLA accepté et des vérifications réussies. Une personne qui maintient le projet fusionne |

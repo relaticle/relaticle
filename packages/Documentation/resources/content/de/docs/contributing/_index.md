@@ -1,6 +1,6 @@
 ---
 title: Mitwirken
-description: Richten Sie Relaticle für die lokale Entwicklung ein, lernen Sie den Aufbau des Codes kennen und führen Sie die Tests aus, bevor Sie einen Pull Request öffnen.
+description: Richten Sie Relaticle lokal ein, finden Sie den Code und prüfen Sie Ihren Pull Request, bevor CI ihn vollständig testet.
 order: 4
 source: e3b0c44298fc
 ---
