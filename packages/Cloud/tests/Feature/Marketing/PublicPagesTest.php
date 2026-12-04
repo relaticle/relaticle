@@ -219,7 +219,7 @@ describe('Feature counts', function () {
 
         expect($text)->not->toMatch('/\d+[ -](?:first-party )?(?:MCP )?tools?\b/i')
             ->not->toMatch('/\d+ (?:custom )?field types\b/i');
-    })->with(['/', '/pricing', '/press', '/ai-native-crm', '/crm-for-cleaning-business', '/crm-for-claude', '/crm-for-chatgpt', '/alternatives/hubspot', '/compare/relaticle-vs-espocrm']);
+    })->with(['/', '/pricing', '/press', '/about', '/ai-native-crm', '/crm-for-cleaning-business', '/crm-for-claude', '/crm-for-chatgpt', '/alternatives/hubspot', '/compare/relaticle-vs-espocrm']);
 });
 
 describe('Community redirects', function () {
