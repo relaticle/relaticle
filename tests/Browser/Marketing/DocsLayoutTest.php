@@ -50,3 +50,14 @@ it('marks the clicked table of contents entry and passes the accessibility check
         ->assertNoAccessibilityIssues()
         ->assertNoJavaScriptErrors();
 });
+
+it('fits both hubs on a phone without sideways scrolling or accessibility issues', function (string $path): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+
+    $this->visit($path)->resize(390, 844)
+        ->assertVisible('[data-hub-section="search"]')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertNoAccessibilityIssues()
+        ->assertNoJavaScriptErrors();
+})->with(['/help', '/developers']);

@@ -8,6 +8,12 @@
     $icon = match ((string) $topic) {
         'help/getting-started' => 'lucide-rocket',
         'help/import' => 'lucide-upload',
+        'help/ai-assistant' => 'lucide-sparkles',
+        'help/email-and-calendar' => 'lucide-mail',
+        'help/custom-fields' => 'lucide-sliders-horizontal',
+        'help/records' => 'lucide-rows-3',
+        'help/tasks-and-notes' => 'lucide-list-checks',
+        'help/workspace' => 'lucide-users',
         'docs/self-hosting' => 'lucide-server',
         'docs/rest-api' => 'lucide-braces',
         'docs/mcp' => 'lucide-cpu',

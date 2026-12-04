@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Relaticle\Cloud\Docs\Support\DocAlternates;
 use Relaticle\Cloud\Docs\Support\DocResponder;
+use Relaticle\Cloud\Docs\Support\DocsHub;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\LlmsTxt;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
@@ -35,6 +36,7 @@ final readonly class HelpController
         private DocResponder $responder,
         private DocMarkdown $markdown,
         private LlmsTxt $llmsTxt,
+        private DocsHub $hub,
     ) {}
 
     public function index(Request $request): View|Response
@@ -43,7 +45,10 @@ final readonly class HelpController
             $request,
             fn (): View => view('cloud::help.hub', [
                 'nav' => $this->navigation->forArea(self::AREA),
-                'sections' => ($this->navigation)(),
+                'questions' => $this->hub->questions(self::AREA),
+                'startHere' => $this->hub->startHere(),
+                'agentLinks' => $this->hub->agentLinks(),
+                'apiReference' => $this->navigation->apiReference(),
             ]),
             $this->llmsTxt->help(...),
         );

@@ -22,6 +22,29 @@ return [
         'failed' => 'No se pudo enviar su respuesta. Inténtelo de nuevo.',
         'reload' => 'Su sesión ha caducado. Recargue la página e inténtelo de nuevo.',
     ],
+    'hub' => [
+        'questions_heading' => 'Preguntas frecuentes',
+        'questions' => [
+            'help' => [
+                'custom_attribute' => ['question' => '¿Cómo agrego un atributo personalizado?', 'search' => 'agregar atributo'],
+                'roles' => ['question' => '¿Qué puede hacer cada rol?', 'search' => 'roles'],
+                'restore' => ['question' => '¿Puedo restaurar un registro eliminado?', 'search' => 'restaurar eliminado'],
+                'approval' => ['question' => '¿El asistente de IA cambia registros sin preguntar?', 'search' => 'aprobar cambios'],
+            ],
+            'docs' => [
+                'docker' => ['question' => '¿Cómo autoalojo Relaticle con Docker?', 'search' => 'autoalojamiento docker'],
+                'upgrade' => ['question' => '¿Cómo actualizo una instalación autoalojada?', 'search' => 'actualización'],
+                'authentication' => ['question' => '¿Cómo autentico las solicitudes a la API REST?', 'search' => 'api autenticación'],
+                'rate_limits' => ['question' => '¿Cuáles son los límites de uso de la API REST?', 'search' => 'límites de uso de la api'],
+            ],
+        ],
+        'start_here' => 'Empiece aquí',
+        'start_here_intro' => 'De un espacio de trabajo vacío a un pipeline en marcha.',
+        'connect_agent' => 'Conecte un agente de IA',
+        'connect_agent_intro' => 'Consulte y actualice su CRM desde el asistente que ya usa.',
+        'browse' => 'Explorar por tema',
+        'building' => '¿Desarrolla sobre Relaticle?',
+    ],
     'tabs' => [
         'help' => 'Ayuda',
         'developers' => 'Desarrolladores',

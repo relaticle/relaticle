@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use App\Support\Markdown\ClearLetterlessFenceLanguage;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Http;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
+use Relaticle\Cloud\Docs\Support\DocsHub;
+use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\Documentation\Support\DocUrl;
 
 mutates(DocumentationController::class, ClearLetterlessFenceLanguage::class);
 
@@ -23,6 +27,25 @@ it('displays the developers index', function (): void {
         ->assertSee('Documentation');
 });
 
+it('opens the developers hub with search, the agent block, the categories, then the api reference', function (): void {
+    $document = HTMLDocument::createFromString($this->get('/developers')->assertOk()->getContent(), LIBXML_NOERROR);
+    $hub = app(DocsHub::class);
+    $hrefs = fn (string $selector): array => array_map(
+        fn (Element $link): string => (string) $link->getAttribute('href'),
+        iterator_to_array($document->querySelectorAll($selector)),
+    );
+    $sections = array_map(
+        fn (Element $section): string => (string) $section->getAttribute('data-hub-section'),
+        iterator_to_array($document->querySelectorAll('[data-hub-section]')),
+    );
+
+    expect($sections)->toBe(['search', 'agents', 'categories', 'api-reference'])
+        ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::DOCS), 'url'))
+        ->and($hrefs('[data-hub-section="agents"] a'))->toBe(array_column($hub->agentLinks(), 'url'))
+        ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::DOCS), 'url'))
+        ->and($hrefs('[data-hub-section="api-reference"] a'))->toBe([app(DocsNavigation::class)->apiReference()['url']]);
+});
+
 it('names the API reference in the page language', function (string $path, string $title, string $description): void {
     $this->get($path)->assertOk()->assertSee($title, false)->assertSee($description, false);
 })->with([
@@ -30,7 +53,6 @@ it('names the API reference in the page language', function (string $path, strin
     ['/de/developers', 'API-Referenz', 'REST-API-Dokumentation zur Verwaltung von CRM-Einträgen.'],
     ['/es/developers', 'Referencia de la API', 'Documentación de la REST API para administrar registros del CRM.'],
     ['/fr/developers', 'Référence de l&#039;API', 'Documentation de la REST API pour gérer les enregistrements du CRM.'],
-    ['/de/help', 'API-Referenz', 'REST-API-Dokumentation zur Verwaltung von CRM-Einträgen.'],
 ]);
 
 it('displays the contributing guide', function (): void {

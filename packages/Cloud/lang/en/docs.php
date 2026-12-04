@@ -22,6 +22,29 @@ return [
         'failed' => 'Your answer was not sent. Try again.',
         'reload' => 'Your session expired. Reload the page and try again.',
     ],
+    'hub' => [
+        'questions_heading' => 'Common questions',
+        'questions' => [
+            'help' => [
+                'custom_attribute' => ['question' => 'How do I add a custom attribute?', 'search' => 'add attribute'],
+                'roles' => ['question' => 'What can each role do?', 'search' => 'roles'],
+                'restore' => ['question' => 'Can I restore a deleted record?', 'search' => 'restore deleted'],
+                'approval' => ['question' => 'Does the AI assistant change records without asking?', 'search' => 'approve changes'],
+            ],
+            'docs' => [
+                'docker' => ['question' => 'How do I self-host Relaticle with Docker?', 'search' => 'self-hosting docker'],
+                'upgrade' => ['question' => 'How do I upgrade a self-hosted install?', 'search' => 'upgrading'],
+                'authentication' => ['question' => 'How do I authenticate REST API requests?', 'search' => 'api authentication'],
+                'rate_limits' => ['question' => 'What are the REST API rate limits?', 'search' => 'api rate limits'],
+            ],
+        ],
+        'start_here' => 'Start here',
+        'start_here_intro' => 'Go from an empty workspace to a working pipeline.',
+        'connect_agent' => 'Connect an AI agent',
+        'connect_agent_intro' => 'Read and update your CRM from the assistant you already use.',
+        'browse' => 'Browse by topic',
+        'building' => 'Building on Relaticle?',
+    ],
     'tabs' => [
         'help' => 'Help',
         'developers' => 'Developers',

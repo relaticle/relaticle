@@ -48,3 +48,21 @@ it('opens the visible selected result from the documentation search box', functi
         ->assertMissing('dialog:modal')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens the search with the words of a hub question and lists its page first', function (string $path): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit($path)->resize(1280, 900);
+    $question = '[data-hub-question] >> nth=0';
+    $search = $page->attribute($question, 'data-search');
+    $answer = parse_url((string) $page->attribute($question, 'href'), PHP_URL_PATH);
+
+    $page->click($question)
+        ->assertPresent('dialog:modal')
+        ->assertValue('[role="combobox"]', $search)
+        ->assertPresent('[role="option"][aria-selected="true"]')
+        ->assertPathIs($path)
+        ->assertNoJavaScriptErrors();
+
+    expect(parse_url((string) $page->attribute('[role="option"][aria-selected="true"]', 'href'), PHP_URL_PATH))->toBe($answer);
+})->with(['/help', '/developers']);

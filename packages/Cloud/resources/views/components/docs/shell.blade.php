@@ -66,13 +66,16 @@
                 .then((records) => { this.records = records; })
                 .catch(() => { this.warmPromise = null; });
         },
-        openSearch() {
+        openSearch(query = '') {
             this.searchOpen = true;
-            this.query = '';
+            this.query = query;
             this.active = 0;
             this.warm();
             this.$refs.searchDialog.showModal();
-            this.$nextTick(() => this.$refs.searchInput?.focus());
+            this.$nextTick(() => {
+                this.$refs.searchInput?.focus();
+                this.$refs.searchInput?.setSelectionRange(query.length, query.length);
+            });
         },
         closeSearch() {
             this.searchOpen = false;

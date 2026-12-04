@@ -22,6 +22,29 @@ return [
         'failed' => 'Ihre Antwort wurde nicht gesendet. Bitte versuchen Sie es erneut.',
         'reload' => 'Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es erneut.',
     ],
+    'hub' => [
+        'questions_heading' => 'Häufige Fragen',
+        'questions' => [
+            'help' => [
+                'custom_attribute' => ['question' => 'Wie füge ich ein benutzerdefiniertes Attribut hinzu?', 'search' => 'Attribut hinzufügen'],
+                'roles' => ['question' => 'Was darf jede Rolle?', 'search' => 'Rollen'],
+                'restore' => ['question' => 'Kann ich einen gelöschten Eintrag wiederherstellen?', 'search' => 'wiederherstellen'],
+                'approval' => ['question' => 'Ändert der KI-Assistent Einträge ohne Rückfrage?', 'search' => 'Änderungen genehmigen'],
+            ],
+            'docs' => [
+                'docker' => ['question' => 'Wie hoste ich Relaticle selbst mit Docker?', 'search' => 'Self-Hosting Docker'],
+                'upgrade' => ['question' => 'Wie aktualisiere ich eine selbst gehostete Installation?', 'search' => 'Self-Hosting aktualisieren'],
+                'authentication' => ['question' => 'Wie authentifiziere ich Anfragen an die REST-API?', 'search' => 'API Authentifizierung'],
+                'rate_limits' => ['question' => 'Welche Ratenlimits gelten für die REST-API?', 'search' => 'Ratenlimits der API'],
+            ],
+        ],
+        'start_here' => 'Hier beginnen',
+        'start_here_intro' => 'Vom leeren Arbeitsbereich zur laufenden Pipeline.',
+        'connect_agent' => 'KI-Agenten verbinden',
+        'connect_agent_intro' => 'Lesen und ändern Sie Ihr CRM mit dem Assistenten, den Sie bereits nutzen.',
+        'browse' => 'Alle Themen',
+        'building' => 'Entwickeln Sie auf Relaticle?',
+    ],
     'tabs' => [
         'help' => 'Hilfe',
         'developers' => 'Entwickler',

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\EmailIntegration;
+use App\Support\Locales;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Artisan;
@@ -10,7 +11,9 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Relaticle\Cloud\Docs\Support\DocsHub;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
+use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Ink\Models\Post;
@@ -24,7 +27,85 @@ dataset('documentation shell pages', [
     '/developers/mcp/laravel-agent-kit',
 ]);
 
-mutates(DocsNavigation::class);
+mutates(DocsNavigation::class, DocsHub::class);
+
+it('links every hub question and start step to a real page in every locale', function (string $locale): void {
+    $hub = app(DocsHub::class);
+    $repository = app(DocsRepository::class);
+    $questions = Locales::within($locale, fn (): array => [...$hub->questions(DocUrl::HELP), ...$hub->questions(DocUrl::DOCS)]);
+    $startHere = Locales::within($locale, fn (): array => $hub->startHere());
+
+    expect($questions)->toHaveCount(8)
+        ->and(array_map(fn (DocPage $page): string => $page->path, $startHere))->toBe([
+            'help/getting-started/create-your-first-company',
+            'help/getting-started/add-your-first-person',
+            'help/getting-started/track-a-deal-through-the-pipeline',
+            'help/getting-started/import-your-existing-data',
+            'help/getting-started/invite-your-team',
+        ]);
+
+    foreach ($questions as $question) {
+        $page = $repository->find($question['path'], $locale);
+
+        expect($page)->toBeInstanceOf(DocPage::class)
+            ->and($question['url'])->toBe(Locales::within($locale, fn (): string => DocUrl::page($page)))
+            ->and($question['question'])->toEndWith('?')
+            ->and($question['question'])->not->toStartWith('cloud::');
+    }
+})->with(['en', 'de', 'es', 'fr']);
+
+it('finds the page of every hub question with its search words in every locale', function (string $locale): void {
+    $questions = Locales::within($locale, fn (): array => [
+        ...app(DocsHub::class)->questions(DocUrl::HELP),
+        ...app(DocsHub::class)->questions(DocUrl::DOCS),
+    ]);
+
+    foreach ($questions as $question) {
+        $page = app(DocsRepository::class)->find($question['path'], $locale);
+        $text = mb_strtolower("{$page?->title} {$page?->body}");
+        preg_match_all('/[\p{L}\p{N}]{2,}/u', mb_strtolower($question['search']), $words);
+
+        expect($words[0])->not->toBeEmpty();
+
+        foreach ($words[0] as $word) {
+            expect($text)->toContain($word);
+        }
+    }
+})->with(['en', 'de', 'es', 'fr']);
+
+it('opens the help hub with search, start here, the agent block, then categories', function (): void {
+    $document = HTMLDocument::createFromString($this->get('/help')->assertOk()->getContent(), LIBXML_NOERROR);
+    $hub = app(DocsHub::class);
+    $hrefs = fn (string $selector): array => array_map(
+        fn (Element $link): string => (string) $link->getAttribute('href'),
+        iterator_to_array($document->querySelectorAll($selector)),
+    );
+    $sections = array_map(
+        fn (Element $section): string => (string) $section->getAttribute('data-hub-section'),
+        iterator_to_array($document->querySelectorAll('[data-hub-section]')),
+    );
+
+    expect($sections)->toBe(['search', 'start-here', 'agents', 'categories'])
+        ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::HELP), 'url'))
+        ->and($hrefs('[data-hub-section="start-here"] ol a'))->toBe(array_map(DocUrl::page(...), $hub->startHere()))
+        ->and($hrefs('[data-hub-section="agents"] a'))->toBe(array_column($hub->agentLinks(), 'url'))
+        ->and($hrefs('[data-hub-section="agents"] a'))->toContain(DocUrl::helpPage('ai-assistant', 'connect-claude-or-chatgpt'), DocUrl::docsPage('mcp'))
+        ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::HELP), 'url'));
+});
+
+it('renders the German help hub with German questions and start steps', function (): void {
+    $document = HTMLDocument::createFromString($this->get('/de/help')->assertOk()->getContent(), LIBXML_NOERROR);
+    $questions = Locales::within('de', fn (): array => app(DocsHub::class)->questions(DocUrl::HELP));
+    $texts = array_map(
+        fn (Element $link): string => trim((string) $link->textContent),
+        iterator_to_array($document->querySelectorAll('a[data-hub-question]')),
+    );
+
+    expect($texts)->toBe(array_column($questions, 'question'))
+        ->and($texts)->not->toBe(array_column(Locales::within('en', fn (): array => app(DocsHub::class)->questions(DocUrl::HELP)), 'question'))
+        ->and($document->querySelector('[data-hub-section="start-here"] ol a')?->getAttribute('href'))->toStartWith(DocUrl::root().'/de/help/')
+        ->and(trim((string) $document->querySelector('[data-hub-section="categories"] a[href="'.app(DocsNavigation::class)->apiReference()['url'].'"]')?->textContent))->toBe(Locales::within('de', fn (): string => app(DocsNavigation::class)->apiReference()['title']));
+});
 
 it('renders the help hub with category cards', function (): void {
     $this->get('/help')->assertOk()->assertSee('Getting started', false);

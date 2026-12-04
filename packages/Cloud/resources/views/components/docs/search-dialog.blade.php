@@ -55,7 +55,7 @@
                        :id="'docs-search-result-' + index"
                        :aria-selected="index === active"
                        x-on:click="if ($event.button === 0 && !$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey) closeSearch()"
-                       x-on:mouseenter="active = index"
+                       x-on:mousemove="active = index"
                        :class="index === active ? 'bg-primary-50 dark:bg-primary-500/10' : ''"
                        class="block rounded-lg px-3 py-2.5 transition-colors">
                         <span class="block text-pico font-semibold tracking-[0.06em] text-gray-600 uppercase dark:text-gray-400">
