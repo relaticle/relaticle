@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Support;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -15,8 +16,11 @@ use Relaticle\Documentation\Markdown\DirectivesToMarkdown;
 
 final readonly class DocMarkdown
 {
-    // A code span is matched first so a link inside it stays literal.
-    private const string LINK = '/(`+)(?:(?!\1).)+\1|\]\((\/(?!\/)[^)\s]*)/';
+    // A code span is matched first so a link inside it stays literal. Group 2 is an inline or
+    // angle-bracket target's opener or a reference definition's label; group 3 is the path.
+    private const string LINK = '/(`+)(?:(?!\1).)+\1|(\]\(<?|^ {0,3}\[[^\]]+\]:[ \t]*<?)(\/(?!\/)[^\s)>]*)/';
+
+    private const string ROOT_RELATIVE = '/\]\(<?\/(?!\/)|^ {0,3}\[[^\]]+\]:[ \t]*<?\/(?!\/)/m';
 
     private MarkdownParser $parser;
 
@@ -33,7 +37,7 @@ final readonly class DocMarkdown
 
     public function page(DocPage $page): string
     {
-        return $this->document($page->area, $page->title, $page->description, $page->body);
+        return $this->document($page->area, $page->title, $page->description, $page->body, $page->updated);
     }
 
     /** @param  Collection<array-key, DocPage>  $pages */
@@ -46,7 +50,7 @@ final readonly class DocMarkdown
         return $this->document($category->area, $category->title, $category->description, rtrim($category->body)."\n\n".$entries);
     }
 
-    private function document(string $area, string $title, string $description, string $body): string
+    private function document(string $area, string $title, string $description, string $body, ?CarbonImmutable $updated = null): string
     {
         $index = DocUrl::llmsTxt($area);
         $body = trim($this->absoluteLinks(($this->directives)($body)));
@@ -55,13 +59,14 @@ final readonly class DocMarkdown
             "> Documentation index: {$index}",
             "# {$title}",
             $description,
+            $updated instanceof CarbonImmutable ? 'Updated: '.$updated->toDateString() : '',
             $body,
         ], fn (string $part): bool => $part !== ''))."\n";
     }
 
     private function absoluteLinks(string $markdown): string
     {
-        if (! str_contains($markdown, '](/')) {
+        if (preg_match(self::ROOT_RELATIVE, $markdown) !== 1) {
             return $markdown;
         }
 
@@ -71,7 +76,7 @@ final readonly class DocMarkdown
         foreach ($this->proseLines($markdown) as $index) {
             $lines[$index] = (string) preg_replace_callback(
                 self::LINK,
-                fn (array $match): string => isset($match[2]) ? ']('.$this->absolute($match[2], $docUrls) : $match[0],
+                fn (array $match): string => isset($match[3]) ? $match[2].$this->absolute($match[3], $docUrls) : $match[0],
                 $lines[$index],
             );
         }

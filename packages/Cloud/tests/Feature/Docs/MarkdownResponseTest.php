@@ -38,11 +38,13 @@ it('serves every page as markdown from its source', function (string $locale): v
             ->and($markdown)->toContain("\n# {$page->title}\n")
             ->and($markdown)->not->toContain('{{ fact:')
             ->and($markdown)->not->toContain(':::')
-            ->and($markdown)->not->toContain('](/');
+            ->and($markdown)->not->toContain('](/')
+            ->and($markdown)->not->toContain('](</')
+            ->and($markdown)->not->toMatch('/^ {0,3}\[[^\]]+\]:[ \t]*<?\//m');
     });
 })->with(['en', 'de', 'es', 'fr']);
 
-it('writes directives in plain form and leaves links inside code alone', function (): void {
+it('writes directives in plain form, rewrites every link form outside code and omits a missing update date', function (): void {
     $root = storage_path('framework/testing/doc-markdown-'.Str::random(8));
     $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
     File::ensureDirectoryExists("{$root}/help/fixture");
@@ -52,6 +54,8 @@ it('writes directives in plain form and leaves links inside code alone', functio
         ':::note', 'Read [the guide](/help/fixture).', ':::', '',
         '```text', '[kept](/help/fixture)', '```', '',
         'See [pricing](/pricing) and `[inline](/help)`.', '',
+        'Open [the reference][guide] or [the plans](</pricing>).', '',
+        '[guide]: /help/fixture "Guide"', '',
     ]));
     config()->set('documentation.content_path', $root);
     config()->set('documentation.cache.enabled', false);
@@ -66,7 +70,45 @@ it('writes directives in plain form and leaves links inside code alone', functio
         "> **Note:** Read [the guide]({$site}/help/fixture).", '',
         '```text', '[kept](/help/fixture)', '```', '',
         "See [pricing]({$site}/pricing) and `[inline](/help)`.", '',
+        "Open [the reference][guide] or [the plans](<{$site}/pricing>).", '',
+        "[guide]: {$site}/help/fixture \"Guide\"", '',
     ]));
+});
+
+it('states the update date in iso form in every locale', function (string $locale): void {
+    $page = app(DocsRepository::class)->find('help/getting-started/import-your-existing-data', $locale);
+    $path = (string) parse_url(Locales::within($locale, fn (): string => DocUrl::markdown($page)), PHP_URL_PATH);
+
+    expect($page->updated)->not->toBeNull()
+        ->and($this->get($path)->assertOk()->getContent())
+        ->toContain("\n\n{$page->description}\n\nUpdated: {$page->updated->format('Y-m-d')}\n\n");
+})->with(['en', 'de']);
+
+it('serves html when markdown responses are switched off', function (): void {
+    config()->set('markdown-response.enabled', false);
+
+    $this->get('/help/getting-started/import-your-existing-data', ['Accept' => 'text/markdown'])
+        ->assertOk()
+        ->assertHeader('content-type', 'text/html; charset=UTF-8')
+        ->assertHeaderMissing('Link');
+});
+
+it('sends the same content signal as a marketing page', function (): void {
+    $marketing = $this->get('/compare/relaticle-vs-twenty', ['Accept' => 'text/markdown'])->assertOk()->headers->get('Content-Signal');
+    $docs = $this->get('/help/getting-started/import-your-existing-data.md')->assertOk()->headers->get('Content-Signal');
+
+    expect($marketing)->not->toBeEmpty()
+        ->and($docs)->toBe($marketing);
+});
+
+it('keeps html for a wire:navigate fetch', function (): void {
+    $this->get('/help/getting-started/import-your-existing-data', [
+        'Accept' => '*/*',
+        'X-Livewire-Navigate' => '1',
+        'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+    ])
+        ->assertOk()
+        ->assertHeader('content-type', 'text/html; charset=UTF-8');
 });
 
 it('localizes links to docs pages and leaves other links unprefixed', function (): void {
