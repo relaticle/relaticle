@@ -158,7 +158,7 @@
                 @if($previous)
                     <a href="{{ \Relaticle\Documentation\Support\DocUrl::page($previous) }}"
                        class="group rounded-xl border border-gray-200/80 p-4 transition-colors hover:border-gray-300 dark:border-white/[0.06] dark:hover:border-white/15">
-                        <span class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
+                        <span class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                             <x-lucide-arrow-left class="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
                             {{ __('Previous') }}
                         </span>
@@ -171,7 +171,7 @@
                 @if($next)
                     <a href="{{ \Relaticle\Documentation\Support\DocUrl::page($next) }}"
                        class="group rounded-xl border border-gray-200/80 p-4 text-right transition-colors hover:border-gray-300 sm:col-start-2 dark:border-white/[0.06] dark:hover:border-white/15">
-                        <span class="flex items-center justify-end gap-1.5 text-xs text-gray-400 dark:text-gray-500">
+                        <span class="flex items-center justify-end gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                             {{ __('Next') }}
                             <x-lucide-arrow-right class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                         </span>

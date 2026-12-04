@@ -10,9 +10,6 @@ use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 
 /**
- * The navigation tree behind every documentation surface. Each tab's sidebar
- * reads one area through forArea(); the help hub lists both areas.
- *
  * @phpstan-type NavLink array{title: string, description: string, url: string, path: ?string}
  * @phpstan-type NavSection array{title: string, description: string, url: string, path: string, area: string, links: list<NavLink>}
  */

@@ -22,6 +22,7 @@
         DocUrl::DOCS => ['label' => __('cloud::docs.tabs.developers'), 'url' => LocalizedUrl::route('documentation.index')],
         'api' => ['label' => __('cloud::docs.tabs.api'), 'url' => app(DocsNavigation::class)->apiReference()['url']],
     ];
+    $tabCurrent = trim((string) parse_url($tabs[$area]['url'] ?? '', PHP_URL_PATH), '/') === trim(request()->path(), '/') ? 'page' : 'true';
 @endphp
 
 <!DOCTYPE html>
@@ -182,7 +183,7 @@
                            'border-primary-500 text-gray-900 dark:border-primary-400 dark:text-white' => $tabArea === $area,
                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900 dark:text-gray-400 dark:hover:border-white/25 dark:hover:text-white' => $tabArea !== $area,
                        ])
-                       @if($tabArea === $area) aria-current="page" @endif>
+                       @if($tabArea === $area) aria-current="{{ $tabCurrent }}" @endif>
                         {{ $tab['label'] }}
                     </a>
                 @endforeach
@@ -256,7 +257,7 @@
                            'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white' => $tabArea === $area,
                            'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => $tabArea !== $area,
                        ])
-                       @if($tabArea === $area) aria-current="page" @endif>
+                       @if($tabArea === $area) aria-current="{{ $tabCurrent }}" @endif>
                         {{ $tab['label'] }}
                     </a>
                 @endforeach

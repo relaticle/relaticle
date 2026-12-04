@@ -12,14 +12,14 @@ it('switches to the developer tab from the phone drawer and shows its sidebar', 
     $drawer = '[role="dialog"]';
 
     $page->click('button[aria-label="Open navigation"]')
-        ->assertVisible("{$drawer} [data-docs-tab=\"help\"][aria-current=\"page\"]")
+        ->assertVisible("{$drawer} [data-docs-tab=\"help\"][aria-current]")
         ->assertVisible("{$drawer} [data-docs-tab=\"docs\"]")
         ->assertVisible("{$drawer} [data-docs-tab=\"api\"]")
         ->assertNoAccessibilityIssues()
         ->click("{$drawer} [data-docs-tab=\"docs\"]")
         ->assertPathIs('/developers')
         ->click('button[aria-label="Open navigation"]')
-        ->assertVisible("{$drawer} [data-docs-tab=\"docs\"][aria-current=\"page\"]")
+        ->assertVisible("{$drawer} [data-docs-tab=\"docs\"][aria-current]")
         ->assertVisible("{$drawer} nav[aria-label=\"Documentation navigation\"] a[href\$=\"/developers/mcp/laravel-agent-kit\"]")
         ->assertMissing("{$drawer} nav[aria-label=\"Documentation navigation\"] a[href*=\"/help/\"]")
         ->assertNoAccessibilityIssues()

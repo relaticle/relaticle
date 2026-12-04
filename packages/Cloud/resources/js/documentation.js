@@ -295,7 +295,7 @@ function trackTableOfContents() {
             // The renderer puts the id on a permalink anchor inside the
             // heading, and that anchor is absolutely positioned, so measure the
             // heading instead.
-            return anchor ? { link, element: anchor.closest('h2, h3, h4') ?? anchor } : null;
+            return anchor ? { link, anchor, element: anchor.closest('h2, h3, h4') ?? anchor } : null;
         })
         .filter(Boolean);
 
@@ -306,7 +306,8 @@ function trackTableOfContents() {
     let active = null;
 
     const sync = () => {
-        const threshold = 120;
+        // A heading scrolled to lands at its anchor's scroll margin, so the line follows the CSS.
+        const threshold = parseFloat(getComputedStyle(targets[0].anchor).scrollMarginTop) + 8;
         let current = targets[0];
 
         for (const target of targets) {

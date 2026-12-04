@@ -36,3 +36,17 @@ it('opens the docs drawer on a phone with focus inside it and returns focus on c
         ->assertMissing('[role="dialog"] nav[aria-label="Documentation navigation"]')
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Open navigation');
 });
+
+it('marks the clicked table of contents entry and passes the accessibility check on a developer page', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+
+    $page = $this->visit('/developers/mcp')->resize(1280, 900);
+
+    $page->assertVisible('nav[aria-label="Article pagination"]')
+        ->click('#docs-toc a >> nth=2')
+        ->wait(1)
+        ->assertScript('document.querySelector("#docs-toc a[data-active]")?.getAttribute("href") === document.querySelectorAll("#docs-toc a")[2].getAttribute("href")', true)
+        ->assertNoAccessibilityIssues()
+        ->assertNoJavaScriptErrors();
+});

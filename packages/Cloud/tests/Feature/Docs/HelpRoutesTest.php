@@ -132,7 +132,8 @@ it('marks the current tab and shows only that area in the sidebar', function (st
     $sidebarLinks = $read('aside nav[aria-label="Documentation navigation"] a', 'href');
 
     expect($read('nav[aria-label="Documentation sections"] a', 'data-docs-tab'))->toBe(['help', 'docs', 'api', 'help', 'docs', 'api'])
-        ->and($read('nav[aria-label="Documentation sections"] a[aria-current="page"]', 'data-docs-tab'))->toBe([$area, $area])
+        ->and($read('nav[aria-label="Documentation sections"] a[aria-current]', 'data-docs-tab'))->toBe([$area, $area])
+        ->and($read('nav[aria-label="Documentation sections"] a[aria-current]', 'aria-current'))->toBe(array_fill(0, 2, in_array($path, ['/help', '/developers'], true) ? 'page' : 'true'))
         ->and($sidebarLinks)->toContain(...array_column(app(DocsNavigation::class)->forArea($area), 'url'))
         ->and($sidebarLinks)->each->not->toStartWith(DocUrl::area($otherArea).'/');
 })->with('documentation shell pages');
