@@ -20,7 +20,7 @@ final readonly class DocResponder
      */
     public function respond(Request $request, Closure $html, Closure $markdown): View|Response
     {
-        if (! config()->boolean('markdown-response.enabled', true)
+        if (! config('markdown-response.enabled', true)
             || ! Config::getAction('detection.detector', DetectsMarkdownRequest::class)($request) instanceof DetectionMethod) {
             return $html();
         }

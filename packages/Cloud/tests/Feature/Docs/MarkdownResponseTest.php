@@ -85,12 +85,14 @@ it('states the update date in iso form in every locale', function (string $local
 })->with(['en', 'de']);
 
 it('serves html when markdown responses are switched off', function (): void {
-    config()->set('markdown-response.enabled', false);
+    foreach ([false, '0'] as $switchedOff) {
+        config()->set('markdown-response.enabled', $switchedOff);
 
-    $this->get('/help/getting-started/import-your-existing-data', ['Accept' => 'text/markdown'])
-        ->assertOk()
-        ->assertHeader('content-type', 'text/html; charset=UTF-8')
-        ->assertHeaderMissing('Link');
+        $this->get('/help/getting-started/import-your-existing-data', ['Accept' => 'text/markdown'])
+            ->assertOk()
+            ->assertHeader('content-type', 'text/html; charset=UTF-8')
+            ->assertHeaderMissing('Link');
+    }
 });
 
 it('sends the same content signal as a marketing page', function (): void {
