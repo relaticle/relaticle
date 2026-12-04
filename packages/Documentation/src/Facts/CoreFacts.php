@@ -45,11 +45,11 @@ final readonly class CoreFacts
         }
 
         $facts->define('api.page_size', fn (): string => (string) Number::format(ListQuery::DEFAULT_PER_PAGE));
-        $facts->define('api.max_page_size', fn (): string => (string) Number::format(ListQuery::MAX_PER_PAGE));
+        $facts->define('api.max_page_size', fn (): string => (string) Number::format(ListQuery::REST_MAX_PER_PAGE));
         $facts->define('api.max_page', fn (): string => (string) Number::format(ListQuery::MAX_PAGE));
-        $facts->define('api.query_body_limit', fn (): string => DocFacts::fileSize(ListQuery::MAX_BODY_KILOBYTES * 1024));
+        $facts->define('api.query_body_limit', fn (): string => DocFacts::fileSize(ListQuery::REST_MAX_BODY_KILOBYTES * 1024));
         // PHP forbids reading ResolvesUpsertMatch's constants directly, and every class using it lives in App\Http.
-        $facts->define('api.upsert_match_limit', fn (): string => (string) Number::format((int) (new ReflectionClassConstant(ResolvesUpsertMatch::class, 'REPORTED_MATCH_LIMIT'))->getValue()));
+        $facts->define('api.upsert_match_limit', fn (): string => (string) Number::format((int) new ReflectionClassConstant(ResolvesUpsertMatch::class, 'REPORTED_MATCH_LIMIT')->getValue()));
 
         $facts->define('roles.matrix', self::roleMatrix(...));
 

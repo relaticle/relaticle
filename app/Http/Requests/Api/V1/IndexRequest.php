@@ -25,7 +25,7 @@ final class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.ListQuery::MAX_PER_PAGE],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.ListQuery::REST_MAX_PER_PAGE],
             'cursor' => ['sometimes'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:'.ListQuery::MAX_PAGE],
             'include' => ['sometimes', 'string'],
@@ -73,9 +73,9 @@ final class IndexRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         abort_if(
-            strlen($this->getContent()) > ListQuery::MAX_BODY_KILOBYTES * 1024,
+            strlen($this->getContent()) > ListQuery::REST_MAX_BODY_KILOBYTES * 1024,
             Response::HTTP_REQUEST_ENTITY_TOO_LARGE,
-            __('validation.filter.body_too_large', ['max' => ListQuery::MAX_BODY_KILOBYTES]),
+            __('validation.filter.body_too_large', ['max' => ListQuery::REST_MAX_BODY_KILOBYTES]),
         );
 
         foreach (array_keys($this->rules()) as $key) {

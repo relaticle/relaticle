@@ -14,9 +14,9 @@ final readonly class ListQuery
 
     public const int DEFAULT_PER_PAGE = 15;
 
-    public const int MAX_PER_PAGE = 100;
+    public const int REST_MAX_PER_PAGE = 100;
 
-    public const int MAX_BODY_KILOBYTES = 256;
+    public const int REST_MAX_BODY_KILOBYTES = 256;
 
     /**
      * @param  array<int|string, mixed>|string|null  $include
