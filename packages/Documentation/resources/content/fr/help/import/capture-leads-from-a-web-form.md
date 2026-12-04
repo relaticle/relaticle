@@ -1,80 +1,57 @@
 ---
 title: Capturer des prospects depuis un formulaire
-description: Connectez un formulaire Maxforms à Relaticle Cloud pour que chaque envoi crée des personnes, entreprises, opportunités, notes et tâches liées.
+description: Relaticle n'a pas de générateur de formulaires. Maxforms se connecte à Relaticle Cloud et crée à chaque envoi les enregistrements liés que vous choisissez.
 order: 5
-updated: "2026-10-04"
-related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/rest-api/overview]
-source: b7e83d0a8457
+updated: "2026-12-04"
+related: [help/import/update-existing-records, docs/rest-api/overview, help/ai-assistant/connect-claude-or-chatgpt]
+source: 3dcf8b068089
 ---
 
-Relaticle n'a pas de générateur de formulaires. [Maxforms](https://maxforms.com/integrations/relaticle),
-un générateur de formulaires, se connecte à Relaticle Cloud et transforme chaque
-envoi en enregistrements dans votre espace de travail. Vous configurez la
-connexion dans Maxforms, et Relaticle vous demande d'approuver l'accès une seule
-fois.
+Maxforms, un générateur de formulaires, se connecte à Relaticle Cloud et transforme chaque envoi en enregistrements liés que vous activez par formulaire : une entreprise, une personne, une opportunité, une note et une tâche. Connectez-le depuis l'onglet **Integrate** du formulaire dans Maxforms, puis approuvez-le une fois dans Relaticle avec **Autoriser**.
+
+:::who
+{{ fact:roles.can.records.create }} Maxforms écrit au nom de la personne qui l'a connecté.
+:::
+
+::::steps
+1. Dans Maxforms, ouvrez l'onglet **Integrate** du formulaire, trouvez la carte **Relaticle** et cliquez sur **Connect**.
+2. Cliquez sur **Connect New Account** et connectez-vous à Relaticle si on vous le demande.
+3. Sur l'écran de Relaticle, choisissez l'espace de travail sous **Quel espace de travail ?** si vous appartenez à plusieurs espaces de travail, puis cliquez sur **Autoriser**.
+4. De retour dans Maxforms, sous **What each submission creates**, activez les enregistrements voulus, comme **Create Company**, et associez chaque attribut Relaticle à une réponse du formulaire. Vos attributs personnalisés figurent à côté des attributs intégrés.
+5. Enregistrez, envoyez un test et ouvrez les nouveaux enregistrements dans Relaticle.
+::::
+
+Maxforms affiche ses libellés en anglais.
 
 ## Ce que crée un envoi
 
-Un envoi peut créer jusqu'à cinq enregistrements, chacun lié aux autres :
-
 | Enregistrement | Ce qu'il contient en général |
-|--------|----------------------|
-| **Entreprise** | L'organisation de la personne qui remplit le formulaire |
-| **Personne** | La personne qui remplit le formulaire, liée à l'entreprise |
-| **Opportunité** | Ce que le formulaire ouvre, liée aux deux |
-| **Note** | Les réponses, rattachées aux enregistrements ci-dessus |
-| **Tâche** | Une relance, rattachée de la même façon |
+|---|---|
+| Entreprise | L'organisation de la personne qui remplit le formulaire |
+| Personne | La personne qui remplit le formulaire, liée à l'entreprise |
+| Opportunité | Ce que le formulaire ouvre, liée à l'entreprise et à la personne |
+| Note | Les réponses, rattachées aux enregistrements ci-dessus |
+| Tâche | Un suivi, rattaché de la même façon |
 
-Vous activez ou désactivez chaque enregistrement par formulaire. Un formulaire
-qui n'a besoin que d'une personne et d'une note ne crée que ces deux-là.
+Un formulaire qui n'a besoin que d'une personne et d'une note ne crée que ces deux enregistrements.
 
-## Connecter un formulaire
+## Éviter les personnes et entreprises en double
 
-1. Dans Maxforms, ouvrez l'onglet **Integrate** du formulaire, trouvez la carte
-   **Relaticle** et sélectionnez **Connect**.
-2. Sélectionnez **Connect New Account** et connectez-vous à Relaticle si on vous
-   le demande.
-3. Approuvez l'accès et **choisissez l'espace de travail** dans lequel le
-   formulaire peut écrire.
-4. De retour dans Maxforms, activez les enregistrements voulus et associez chaque
-   champ de Relaticle à une réponse du formulaire. Vos attributs personnalisés
-   sont listés à côté des attributs intégrés.
-5. Enregistrez, faites un envoi de test et ouvrez les nouveaux enregistrements
-   dans Relaticle.
+Maxforms peut retrouver une personne ou une entreprise que vous avez déjà au lieu d'en ajouter une deuxième. Les personnes correspondent par **E-mails** et les entreprises par **Domaines**, car deux enregistrements ne partagent jamais un e-mail ou un domaine.
 
-Maxforms demande deux autorisations : lire vos enregistrements, et les créer et
-les mettre à jour. Il ne peut rien supprimer.
+Dans les réglages Relaticle du formulaire dans Maxforms, associez la réponse e-mail à **E-mails**, puis choisissez **E-mails** sous **Match existing people by**. Faites de même avec **Domaines** pour les entreprises. Un nouvel envoi de la même personne met alors à jour sa personne et son entreprise. L'opportunité, la note et la tâche sont ajoutées à chaque fois.
 
-## Éviter les doublons
+## Voir ou révoquer la connexion
 
-Maxforms peut faire correspondre un envoi à un enregistrement que vous avez déjà
-au lieu d'en créer un second. Les personnes correspondent sur **E-mails** et les
-entreprises sur **Domaines**, les deux champs que Relaticle garde uniques.
+Ouvrez **Jetons d'accès** depuis le menu de votre avatar. Maxforms figure sous **Connecteurs IA** avec l'espace de travail dans lequel il écrit. **Révoquer** coupe son accès immédiatement pour chaque formulaire connecté, et les nouveaux envois n'arrivent plus tant que vous ne le reconnectez pas.
 
-Dans la carte Relaticle de Maxforms, associez la réponse e-mail du formulaire à
-E-mails, puis choisissez E-mails sous **Match existing people by**. Faites de
-même avec Domaines pour les entreprises.
+## Limites et ce qui n'est pas possible
 
-Si une même personne renvoie le formulaire, sa personne et son entreprise
-existantes sont mises à jour. L'opportunité, la note et la tâche sont de nouveau
-créées à chaque fois.
-
-## Voir et révoquer la connexion
-
-Ouvrez **Paramètres → Jetons d'accès** depuis le menu de votre avatar. Maxforms
-apparaît dans la liste **Connecteurs IA**, à côté des assistants que vous avez
-connectés, avec l'espace de travail dans lequel il écrit. **Révoquer** coupe son
-accès immédiatement, pour tous les formulaires que vous avez connectés. Les
-nouveaux envois échouent alors jusqu'à ce que vous reconnectiez Maxforms.
-
-## Bon à savoir
-
-- La connexion fonctionne avec Relaticle Cloud. Maxforms ne peut pas se
-  connecter à une installation auto-hébergée. Une installation auto-hébergée peut
-  recevoir les données d'un formulaire via les endpoints d'upsert du
-  [guide de l'API REST](/fr/developers/rest-api).
-- Maxforms agit au nom de la personne qui l'a connecté, dans l'unique espace de
-  travail choisi sur l'écran de consentement.
-- Un espace de travail en pause ne peut pas être choisi sur l'écran de
-  consentement. Les livraisons vers un espace de travail qui se met en pause plus
-  tard échouent jusqu'à ce que son abonnement soit réactivé.
+| Limite | Détail |
+|---|---|
+| Générateur de formulaires | Relaticle n'a pas son propre générateur de formulaires. Le formulaire se trouve dans [Maxforms](https://maxforms.com/integrations/relaticle) |
+| Relaticle Cloud uniquement | Maxforms ne peut pas se connecter à une installation auto-hébergée. Une installation auto-hébergée peut recevoir les données d'un formulaire par l'[API REST](/fr/developers/rest-api#upsert-dune-personne-ou-dune-entreprise), dont les endpoints d'upsert mettent à jour une personne ou une entreprise par un attribut unique |
+| Autorisations | Maxforms demande à lire vos enregistrements, et à les créer et les mettre à jour. Il ne peut rien supprimer |
+| Un espace de travail | Chaque connexion écrit dans l'unique espace de travail choisi avec **Autoriser** |
+| Espaces de travail en pause | Un espace de travail en pause ne peut pas être choisi. Les envois vers un espace de travail mis en pause plus tard échouent jusqu'à ce qu'il soit de nouveau abonné |
+| Mises à jour | Seules les personnes et les entreprises sont mises à jour. Les opportunités, les notes et les tâches sont ajoutées à chaque envoi |

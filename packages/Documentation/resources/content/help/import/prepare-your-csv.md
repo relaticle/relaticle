@@ -1,87 +1,48 @@
 ---
 title: Prepare your CSV file
-description: File requirements, column naming, and formatting rules that make an import succeed on the first try.
+description: Save a UTF-8 CSV with column names in the first row and one record per row, and name each column after the attribute it fills.
 order: 1
-updated: "2026-08-13"
+updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
 ---
 
-A CSV imports cleanly when it is UTF-8 encoded, has headers in the first row,
-and formats each column consistently. This page covers the rules; the
-[walkthrough](/help/getting-started/import-your-existing-data) covers the
-clicks.
+Save the file as CSV UTF-8 with the column names in the first row and one record per row, up to {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }}. Name each column after the attribute it fills, so the import maps it for you.
 
-## File requirements
+::::steps
+1. Keep one record type in the file: {{ fact:import.record_types }}. Each list has its own import.
+2. Write the column names in the first row. A column named after an attribute, such as `Name`, `Domains` or `Job Title`, maps to it on its own. [Columns each record type can import](/help/import/what-each-record-type-needs) lists them.
+3. Write each value in the format its attribute takes, from the table below.
+4. Save as CSV UTF-8. In Excel, choose **File**, **Save As**, then **CSV UTF-8**.
+::::
 
-| Requirement | Value |
-|-------------|-------|
-| Format | CSV (comma-separated values) |
-| Encoding | UTF-8 |
-| Maximum rows | {{ fact:import.max_rows }} per file |
-| Maximum size | {{ fact:import.max_file_size }} |
-| Headers | Required in the first row |
+## Value formats
 
-In Excel, use **Save As → CSV UTF-8 (Comma delimited)**. Excel's default CSV
-encoding breaks accented characters.
+| Attribute type | Write | Example |
+|---|---|---|
+| Text, Link | The value as it should read | `Head of Product` |
+| Number, Currency | Digits with no currency symbol and no thousands separator | `24000.50` |
+| Date | `YYYY-MM-DD`. Day-first or month-first dates also work once you choose **European** or **American** on **Review** | `2027-02-15` |
+| Date and Time | `YYYY-MM-DD HH:MM:SS`, read in your own time zone | `2027-01-10 09:00:00` |
+| Email, Phone Number, Domains | One or more values, separated by commas | `karim@ramp.com, k@ramp.com` |
+| Select, Radio, Toggle Buttons | One option label, in any letter case | `Qualification` |
+| Multi Select, Checkbox List | Option labels, separated by commas | `Referral, Event` |
+| Tags Input | Tags separated by commas. A new tag joins the list | `enterprise, renewal` |
+| Checkbox, Toggle | `true`, `false`, `yes`, `no`, `1` or `0` | `yes` |
 
-## Required columns
+Quote a value that holds a comma: `"Acme, Inc."`. A cell left empty leaves that attribute empty on a new record.
 
-Only one column is required per record type:
+## Start from an export
 
-| Record type | Required column |
-|-------------|-----------------|
-| Companies | Name |
-| People | Name |
-| Opportunities | Name |
-| Tasks | Title |
-| Notes | Title |
+An export of the same list makes a good template. Click **Import / Export**, then the export for that list. Its `ID` column maps to **Record ID**, which [updates those records](/help/import/update-existing-records) instead of adding copies, and each custom attribute has its own column. Link columns such as **Account Owner** hold names rather than IDs or emails, so clear them on **Map** with their **×**. Delete the rows you do not want to change, edit the rest and import the file.
 
-Every other column is optional; a blank cell simply leaves that field empty.
+## Limits and what it can't do
 
-## Custom attribute columns
-
-Name custom attribute columns with the prefix `custom_fields_` followed by the
-field's code:
-
-```
-custom_fields_industry
-custom_fields_emails
-custom_fields_website
-```
-
-Find each field's code in **Settings → Custom attributes**, under the **Code**
-column. The wizard also auto-maps close names, so a column called "Industry"
-usually lands on the Industry field without the prefix. The prefix makes
-the match exact.
-
-## Format values by field type
-
-| Field type | Format | Example |
-|------|--------|---------|
-| Text | Plain text | `Technology` |
-| Number | Digits only, no symbols | `50000` |
-| Date | YYYY-MM-DD, DD/MM/YYYY, or MM/DD/YYYY | `2024-03-15` |
-| Email | Valid email(s), comma-separated | `john@acme.com,jane@acme.com` |
-| Select | The exact option label | `Enterprise` |
-| Multi-select | Comma-separated option labels | `CRM,Analytics` |
-| Boolean | true/false, yes/no, or 1/0 | `true` |
-
-## Do
-
-- Include headers in the first row.
-- Quote values that contain commas: `"Last, First"`.
-- Keep one consistent format within each column, especially dates.
-- Test with a small sample (5-10 rows) before importing the full file.
-
-## Don't
-
-- Use Excel's default encoding; pick "CSV UTF-8".
-- Mix date formats in the same column (`2024-03-15` and `03/15/2024`).
-- Include currency symbols in numbers; use `50000`, not `$50,000`.
-- Leave empty rows at the end of the file.
-
-## Get a ready-made template
-
-Export a few existing records from any list. The exported file includes the
-`id` column and every custom attribute your workspace uses, already named
-correctly. Delete the rows, keep the headers, and fill in your data.
+| Limit | Detail |
+|---|---|
+| File | One CSV file, up to {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }}. Split a larger file and import each part |
+| Encoding | UTF-8 only. Another encoding is refused at upload, naming the first row it cannot read |
+| Column names | Only the letters a to z, digits, spaces, `-` and `_` are kept, so `Téléphone` arrives as `Tlphone` and needs mapping by hand. Two columns with one name are refused, and a column with no name becomes `Column_1`, `Column_2` and so on |
+| Empty rows | Skipped, wherever they are in the file |
+| Record types | One per file |
+| Dates | One format per column: ISO, European or American |
+| Numbers | One decimal separator per column. With **Point**, `1.500` reads as 1.5, so choose **Comma** for a file that writes `1.500,00` |

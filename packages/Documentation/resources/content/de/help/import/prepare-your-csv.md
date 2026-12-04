@@ -1,93 +1,49 @@
 ---
 title: CSV-Datei vorbereiten
-description: Dateianforderungen, Spaltenbenennung und Formatierungsregeln, damit ein Import auf Anhieb gelingt.
+description: Speichern Sie eine UTF-8-CSV mit Spaltennamen in der ersten Zeile und einem Eintrag pro Zeile, und benennen Sie jede Spalte nach ihrem Attribut.
 order: 1
-updated: "2026-08-13"
+updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 5b3072313d01
+source: 7c2e2fbc0870
 ---
 
-Eine CSV-Datei lässt sich sauber importieren, wenn sie UTF-8-codiert ist, in der
-ersten Zeile Spaltenüberschriften hat und jede Spalte einheitlich formatiert
-ist. Diese Seite behandelt die Regeln. Die
-[Schritt-für-Schritt-Anleitung](/de/help/getting-started/import-your-existing-data)
-behandelt die Klicks.
+Speichern Sie die Datei als CSV UTF-8, mit den Spaltennamen in der ersten Zeile und einem Eintrag pro Zeile, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Benennen Sie jede Spalte nach dem Attribut, das sie füllt, damit der Import sie selbst zuordnet.
 
-## Dateianforderungen
+::::steps
+1. Nehmen Sie nur einen Eintragstyp in die Datei: {{ fact:import.record_types }}. Jede Liste hat ihren eigenen Import.
+2. Schreiben Sie die Spaltennamen in die erste Zeile. Eine Spalte mit dem Namen eines Attributs, etwa `Name`, `Domains` oder `Position`, wird diesem Attribut automatisch zugeordnet. [Spalten, die jeder Eintragstyp importiert](/de/help/import/what-each-record-type-needs) listet sie auf.
+3. Schreiben Sie jeden Wert im Format seines Attributs, nach der Tabelle unten.
+4. Speichern Sie als CSV UTF-8. Wählen Sie in Excel **Datei**, **Speichern unter** und dann **CSV UTF-8**.
+::::
 
-| Anforderung | Wert |
-|-------------|-------|
-| Format | CSV (durch Kommas getrennte Werte) |
-| Codierung | UTF-8 |
-| Maximale Zeilenzahl | {{ fact:import.max_rows }} pro Datei |
-| Maximale Größe | {{ fact:import.max_file_size }} |
-| Überschriften | In der ersten Zeile erforderlich |
+## Wertformate
 
-Verwenden Sie in Excel **Speichern unter → CSV UTF-8 (durch Trennzeichen
-getrennt)**. Die Standardcodierung von Excel für CSV zerstört Umlaute und andere
-Sonderzeichen.
+| Attributtyp | Schreiben Sie | Beispiel |
+|---|---|---|
+| Text, Link | Den Wert so, wie er lauten soll | `Head of Product` |
+| Zahl, Währung | Ziffern ohne Währungszeichen und ohne Trennzeichen für Tausender | `24000.50` |
+| Datum | `JJJJ-MM-TT`. Daten mit Tag oder Monat zuerst gehen auch, wenn Sie unter **Prüfen** **Europäisch** oder **Amerikanisch** wählen | `2027-02-15` |
+| Datum und Uhrzeit | `JJJJ-MM-TT HH:MM:SS`, gelesen in Ihrer eigenen Zeitzone | `2027-01-10 09:00:00` |
+| E-Mail, Telefonnummer, Domains | Ein oder mehrere Werte, durch Kommas getrennt | `karim@ramp.com, k@ramp.com` |
+| Auswahl, Optionsfeld, Umschaltflächen | Der Name einer Option, Groß- und Kleinschreibung egal | `Qualification` |
+| Mehrfachauswahl, Checkbox-Liste | Namen von Optionen, durch Kommas getrennt | `Referral, Event` |
+| Tag-Eingabe | Tags, durch Kommas getrennt. Ein neues Tag kommt in die Liste | `enterprise, renewal` |
+| Checkbox, Schalter | `true`, `false`, `yes`, `no`, `1` oder `0` | `yes` |
 
-## Erforderliche Spalten
+Setzen Sie einen Wert mit Komma in Anführungszeichen: `"Acme, Inc."`. Eine leere Zelle lässt das Attribut bei einem neuen Eintrag leer.
 
-Pro Eintragstyp ist nur eine Spalte erforderlich:
+## Mit einem Export beginnen
 
-| Eintragstyp | Erforderliche Spalte |
-|-------------|-----------------|
-| Unternehmen | Name |
-| Personen | Name |
-| Verkaufschancen | Name |
-| Aufgaben | Titel |
-| Notizen | Titel |
+Ein Export derselben Liste ist eine gute Vorlage. Klicken Sie auf **Import / Export** und dann auf den Export dieser Liste. Seine Spalte `ID` wird **Eintrags-ID** zugeordnet, womit der Import [diese Einträge aktualisiert](/de/help/import/update-existing-records), statt Kopien anzulegen, und jedes benutzerdefinierte Attribut hat eine eigene Spalte. Verknüpfungsspalten wie **Verantwortlicher** enthalten Namen statt IDs oder E-Mail-Adressen, also entfernen Sie unter **Zuordnen** ihre Zuordnung mit dem **×**. Löschen Sie die Zeilen, die Sie nicht ändern, bearbeiten Sie den Rest und importieren Sie die Datei.
 
-Alle anderen Spalten sind optional. Eine leere Zelle lässt das Feld einfach leer.
+## Grenzen und was nicht geht
 
-## Spalten für benutzerdefinierte Attribute
-
-Benennen Sie Spalten für benutzerdefinierte Attribute mit dem Präfix
-`custom_fields_`, gefolgt vom Code des Attributs:
-
-```
-custom_fields_industry
-custom_fields_emails
-custom_fields_website
-```
-
-Den Code jedes Attributs finden Sie unter **Einstellungen → Benutzerdefinierte
-Attribute** in der Spalte **Code**. Der Import-Assistent ordnet auch ähnliche Namen
-automatisch zu, sodass eine Spalte namens „Industry“ meist ohne Präfix beim Attribut
-Industry landet. Das Präfix macht die Zuordnung exakt.
-
-## Werte nach Feldtyp formatieren
-
-| Feldtyp | Format | Beispiel |
-|------|--------|---------|
-| Text | Reiner Text | `Technology` |
-| Zahl | Nur Ziffern, keine Symbole | `50000` |
-| Datum | JJJJ-MM-TT, TT/MM/JJJJ oder MM/TT/JJJJ | `2024-03-15` |
-| E-Mail | Gültige E-Mail-Adresse(n), durch Kommas getrennt | `john@acme.com,jane@acme.com` |
-| Auswahl | Die exakte Optionsbezeichnung | `Enterprise` |
-| Mehrfachauswahl | Optionsbezeichnungen, durch Kommas getrennt | `CRM,Analytics` |
-| Boolescher Wert | true/false, yes/no oder 1/0 | `true` |
-
-## Empfohlen
-
-- Fügen Sie in der ersten Zeile Überschriften ein.
-- Setzen Sie Werte, die Kommas enthalten, in Anführungszeichen: `"Last, First"`.
-- Halten Sie innerhalb jeder Spalte ein einheitliches Format ein, besonders bei
-  Datumsangaben.
-- Testen Sie mit einer kleinen Stichprobe (5 bis 10 Zeilen), bevor Sie die ganze
-  Datei importieren.
-
-## Zu vermeiden
-
-- Die Standardcodierung von Excel verwenden. Wählen Sie „CSV UTF-8“.
-- Datumsformate in derselben Spalte mischen (`2024-03-15` und `03/15/2024`).
-- Währungssymbole in Zahlen aufnehmen. Schreiben Sie `50000`, nicht `$50,000`.
-- Leere Zeilen am Ende der Datei lassen.
-
-## Eine fertige Vorlage erhalten
-
-Exportieren Sie einige bestehende Einträge aus einer beliebigen Liste. Die
-exportierte Datei enthält die Spalte `id` und jedes benutzerdefinierte Attribut,
-das Ihr Arbeitsbereich verwendet, bereits richtig benannt. Löschen Sie die
-Zeilen, behalten Sie die Überschriften und tragen Sie Ihre Daten ein.
+| Grenze | Details |
+|---|---|
+| Datei | Eine CSV-Datei, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Teilen Sie eine größere Datei und importieren Sie jeden Teil |
+| Kodierung | Nur UTF-8. Eine andere Kodierung wird beim Upload abgelehnt, mit der ersten Zeile, die nicht lesbar ist |
+| Spaltennamen | Nur die Buchstaben a bis z, Ziffern, Leerzeichen, `-` und `_` bleiben erhalten. `Größe` kommt also als `Gre` an und muss von Hand zugeordnet werden. Zwei Spalten mit gleichem Namen werden abgelehnt, und eine Spalte ohne Namen wird zu `Column_1`, `Column_2` und so weiter |
+| Leere Zeilen | Werden übersprungen, egal wo sie in der Datei stehen |
+| Eintragstypen | Einer pro Datei |
+| Datumswerte | Ein Format pro Spalte: ISO, Europäisch oder Amerikanisch |
+| Zahlen | Ein Dezimaltrennzeichen pro Spalte. Mit **Punkt** wird `1.500` als 1,5 gelesen, wählen Sie also **Komma** für eine Datei, die `1.500,00` schreibt |

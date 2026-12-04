@@ -1,79 +1,77 @@
 ---
 title: Corrija errores de importación
-description: Qué hacer cuando falla un paso de carga, asignación o validación, y cómo se tratan las fechas ambiguas.
+description: Qué significa cada carga rechazada y cada valor marcado, cómo corregirlo u omitirlo en Revisar y cómo descargar las filas que fallaron.
 order: 4
-updated: "2026-08-13"
-related: [help/import/prepare-your-csv, help/import/update-existing-records]
-source: 48f5eda23707
+updated: "2026-12-04"
+related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
+source: 1eb0a2e4d4c7
 ---
 
-La mayoría de los problemas de importación son de uno de cuatro tipos: el
-archivo no se carga, una columna no se asigna, los valores no pasan la
-validación o la importación misma se comporta mal. Busque el síntoma más abajo.
-Cada solución es algo que puede hacer usted mismo.
+Corrija u omita cada valor que la importación marca en **Revisar** antes de hacer clic en **Iniciar importación**, porque un valor que sigue marcado no se importa. Las filas que fallan durante la importación vuelven como CSV en **Descargar filas fallidas**, para que las corrija e importe solo esas filas.
 
-## Problemas de carga
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-| Problema | Solución |
-|---------|----------|
-| El archivo es demasiado grande | Divídalo en archivos de menos de {{ fact:import.max_rows }} filas cada uno |
-| Formato no válido | Vuelva a guardarlo como "CSV UTF-8" desde Excel |
-| La carga falla | Revise su conexión y pruebe con un archivo más pequeño |
+## La carga se rechaza
 
-## Problemas de asignación
+El mensaje aparece debajo del área de carga.
 
-| Problema | Solución |
-|---------|----------|
-| Una columna no se asignó automáticamente | Elija usted mismo el campo en el menú desplegable **Asignar a** |
-| Falta un atributo personalizado en el menú desplegable | Revise el código del campo en **Configuración → Atributos personalizados** |
-| Un campo obligatorio aparece en rojo | Asígnele una de las columnas de su CSV |
+| Mensaje | Solución |
+|---|---|
+| Se permiten como máximo {{ fact:import.max_rows }} filas. | Divida el archivo en partes de hasta {{ fact:import.max_rows }} filas e importe cada una |
+| La fila 2 no es texto UTF-8. En Excel, elija Archivo > Guardar como > CSV UTF-8 y vuelva a cargar el archivo. | Guarde el archivo como CSV UTF-8, como indica el mensaje, y vuelva a cargarlo |
+| El archivo CSV no tiene filas de datos | Agregue filas debajo de los nombres de columna |
+| CSV file is empty | El archivo no tiene nombres de columna. Expórtelo de nuevo desde su origen. Este mensaje aparece en inglés |
+| Se encontraron nombres de columna duplicados. | Cambie el nombre de una de las columnas que comparten nombre |
 
-## Problemas de validación
+Un archivo de más de {{ fact:import.max_file_size }} se rechaza al cargarlo. Divídalo de la misma forma.
 
-| Problema | Solución |
-|---------|----------|
-| Correo electrónico no válido | Corrija el formato: `user@domain.com` |
-| Fecha no válida | Use el formato ISO, europeo o estadounidense de manera uniforme |
-| ID de registro no válido | Vuelva a exportar para obtener IDs nuevos |
-| Opción de selección desconocida | Use la etiqueta exacta de la opción tal como aparece en los ajustes del campo |
+## Asignar no continúa
 
-En el paso de revisión también puede corregir un valor una sola vez (**Corregir este valor**)
-para que se corrija en todas las filas que lo tienen, u omitirlo (**Omitir**). Las
-filas se importan igual, con ese campo vacío.
+| Lo que ve | Solución |
+|---|---|
+| **Obligatorio: Nombre** (o **Título**) y **Continuar** desactivado | Asigne una columna a Nombre, o a Título en tareas y notas |
+| **Evite crear registros duplicados** | Haga clic en **Volver** y asigne una columna de coincidencia, o en **Continuar sin asignar** para agregar cada fila como nueva. Vea [Actualice registros con una importación](/es/help/import/update-existing-records) |
+| Una columna no se asignó | Abra su lista **Asignar a** y elija el atributo |
 
-## Fechas ambiguas
+## Valores marcados en Revisar
 
-El asistente reconoce tres formatos de fecha y detecta cuál usa cada columna:
+Un valor marcado lleva un signo de advertencia, y su columna tiene un punto en la lista de la izquierda. Abra la columna y su pestaña **Requiere revisión**, y apunte al signo de advertencia para leer el mensaje.
 
-| Formato | Patrón | Ejemplo |
-|--------|---------|---------|
-| ISO | YYYY-MM-DD | `2024-05-15` |
-| Europeo | DD/MM/YYYY | `15/05/2024` |
-| Estadounidense | MM/DD/YYYY | `05/15/2024` |
+::::steps
+1. Escriba encima del valor, o elija una opción en un atributo de selección. La corrección se aplica a cada fila que tiene ese valor y lo pasa a **Modificados**.
+2. O haga clic en **Omitir este valor** para importar esas filas sin él. Pasa a **Omitidos**.
+3. Haga clic en **Continuar** cuando **Requiere revisión** muestre 0 en cada columna.
+::::
 
-Cuando el día es mayor que 12, el formato no deja dudas: `31/01/2024` solo puede
-ser europeo. Cuando ambas posiciones son 12 o menos (`01/02/2024`, ¿2 de enero o
-1 de febrero?), el asistente muestra una advertencia y un menú desplegable de
-formato en esa columna. Elija **Europeo** o **Estadounidense** para indicar
-qué lectura es la correcta. Las fechas ISO nunca son ambiguas, y por eso son el
-formato más seguro para exportar desde otras herramientas.
+| Mensaje | Solución |
+|---|---|
+| El campo Correos electrónicos no es un correo válido. | Corrija la dirección u omítala |
+| Formato de número no válido. Se esperaba: Punto | Quite letras y símbolos de moneda. Si el archivo escribe `24,50`, ponga **Separador decimal** en **Coma** |
+| Opción no válida. Debe ser una de: ... | Elija una de las opciones de la lista, o agregue primero la opción al atributo y vuelva a cargar el archivo |
+| Formato de fecha no válido. Se esperaba: Estándar ISO | Ponga **Formato de fecha** en **Europeo** (día primero) o **Estadounidense** (mes primero). Corrija en el archivo las fechas que sigan marcadas |
+| Sin coincidencias en Empresa para 'ramp.com' (buscado por ID del registro) | La columna tiene dominios, no IDs. Vuelva con **Volver** a **Asignar** y elija **Dominio** en **Buscar coincidencias por** |
+| El valor debe ser verdadero o falso (se aceptan: true, false, 1, 0, yes, no). | Escriba `true`, `false`, `yes`, `no`, `1` o `0` |
 
-## Problemas de importación
+Una fecha como `03/04/2027` se lee como 3 de abril con **Europeo** y como 4 de marzo con **Estadounidense**, así que elija el formato antes de corregir nada. Las fechas escritas como `AAAA-MM-DD` se leen de una sola forma.
 
-| Problema | Solución |
-|---------|----------|
-| Se queda en «Procesando…» | Las importaciones grandes se ejecutan en segundo plano. Vuelva en unos minutos |
-| Algunas filas fallaron | Descargue las filas fallidas, corríjalas y vuelva a importar solo esas |
-| Duplicados inesperados | Asigne una columna única (correo electrónico, dominio o ID). Consulte [Actualice registros con una importación](/es/help/import/update-existing-records) |
+## Filas que fallan durante la importación
 
-## Conviene saber
+**Importación completada** cuenta las filas fallidas, y **Descargar filas fallidas** las devuelve como CSV con sus columnas y una columna **Error de importación**. El mismo archivo queda en **Configuración del espacio de trabajo**, **Historial de importaciones**, **Filas fallidas**. Corrija esas filas e importe solo ellas. Las filas que funcionaron ya están guardadas.
 
-- **No hay forma de deshacer.** Pruebe con una muestra de 5 a 10 filas antes de
-  importar el archivo completo.
-- **Una importación fallida conserva las filas que sí se importaron.** Corrija y
-  vuelva a importar solo las filas fallidas que descargó.
-- **Un tipo de registro por archivo.** Al importar personas, igualmente se pueden
-  crear sus empresas automáticamente si relaciona la empresa por Nombre.
-- **Cada ejecución queda registrada.** La página **Historial de importaciones**,
-  bajo el nombre de su espacio de trabajo, muestra los totales de registros
-  creados, actualizados, omitidos y fallidos de cada importación.
+| Error de importación | Solución |
+|---|---|
+| Name is required and was empty. | Escriba el nombre. Una celda obligatoria vacía no se marca en **Revisar** |
+| Una fecha que no es válida para el formato elegido | Escriba la fecha como `AAAA-MM-DD` e importe la fila de nuevo |
+| Un valor que ya tiene otro registro | Cada correo y cada dominio pertenece a un registro. Quite el valor o haga coincidir la fila con ese registro |
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Deshacer | No es posible. Importe primero unas pocas filas y revíselas |
+| Valores marcados que se dejan así | No se importan, sin error. Un registro nuevo deja el atributo vacío, una actualización conserva el valor guardado, y un Nombre o Título marcado hace fallar la fila |
+| Fechas corregidas | En una columna con **Europeo** o **Estadounidense**, una fecha corregida en **Revisar** falla al importar. Corrija esas fechas en el archivo |
+| Archivo | Hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}. Vea [Prepare su archivo CSV](/es/help/import/prepare-your-csv) |
+| Historial | El **Historial de importaciones** lista cada importación con sus filas totales, creadas, actualizadas, omitidas y fallidas |

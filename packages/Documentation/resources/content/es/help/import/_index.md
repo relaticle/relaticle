@@ -1,16 +1,18 @@
 ---
 title: Importación de datos
-description: Traiga sus datos existentes a Relaticle desde archivos CSV y corrija lo que marque el asistente de importación.
+description: Traiga empresas, personas, oportunidades, tareas y notas desde archivos CSV, actualice los registros que tiene y corrija lo que la importación marca.
 order: 2
-source: 08d6e60341c6
+source: a20d3b7957bb
 ---
 
-Todo sobre cómo traer datos a Relaticle: preparar un CSV que el asistente acepte
-a la primera, vincular filas con los registros que ya tiene y resolver los
-valores que marca en el camino.
+Una importación crea o actualiza registros de un tipo desde un archivo CSV: {{ fact:import.record_types }}, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }} por archivo. Una fila que coincide con un registro que ya tiene lo actualiza en lugar de agregar una copia.
 
-Si nunca ha hecho una importación, empiece por el recorrido paso a paso:
-[Importe sus datos existentes](/es/help/getting-started/import-your-existing-data).
+Para ver los pasos, empiece por [Importe sus datos existentes](/es/help/getting-started/import-your-existing-data).
 
-Para traer prospectos nuevos a medida que llegan, consulte
-[Capture prospectos desde un formulario web](/es/help/import/capture-leads-from-a-web-form).
+| Página | Léala cuando |
+|---|---|
+| [Prepare su archivo CSV](/es/help/import/prepare-your-csv) | Está creando o exportando el archivo |
+| [Columnas que importa cada tipo de registro](/es/help/import/what-each-record-type-needs) | Quiere vincular filas con empresas, personas o miembros |
+| [Actualice registros con una importación](/es/help/import/update-existing-records) | Los registros ya están en Relaticle |
+| [Corrija errores de importación](/es/help/import/fix-import-errors) | La carga se rechaza, se marca un valor o falla una fila |
+| [Capture prospectos desde un formulario web](/es/help/import/capture-leads-from-a-web-form) | Los nuevos prospectos deben llegar solos, no en un archivo |

@@ -1,72 +1,59 @@
 ---
 title: Mettre à jour des enregistrements par import
-description: Faites correspondre les lignes par ID, e-mail, téléphone ou domaine pour mettre à jour les enregistrements au lieu de créer des doublons.
+description: Une ligne qui correspond par ID de l'enregistrement, e-mail, téléphone ou domaine met à jour l'enregistrement sans le copier. Les notes sont toujours ajoutées.
 order: 3
-updated: "2026-08-13"
-related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
-source: 97430b560e92
+updated: "2026-12-04"
+related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
+source: 5eaec67f8773
 ---
 
-Quand une colonne du CSV identifie un enregistrement de façon unique (un ID, un
-e-mail, un domaine), l'assistant d'import fait correspondre les lignes à vos
-données existantes et met à jour ces enregistrements au lieu de les dupliquer.
-Vous choisissez la méthode de correspondance pendant l'association des
-colonnes, et l'aperçu montre exactement ce qui sera créé et ce qui sera mis à
-jour avant que quoi que ce soit change.
+Un import met à jour un enregistrement au lieu d'ajouter une copie quand une ligne lui correspond : les personnes par ID de l'enregistrement, e-mail ou téléphone, les entreprises par ID de l'enregistrement ou domaine, les opportunités et les tâches par ID de l'enregistrement. Avant **Démarrer l'import**, le récapitulatif indique combien d'enregistrements seront créés et mis à jour.
 
-## Méthodes de correspondance
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-| Méthode | Comportement | Disponible pour |
-|--------|----------|---------------|
-| **ID de l'enregistrement** | Met à jour cet enregistrement précis ; ignore la ligne si l'ID est introuvable | Tous les types d'enregistrements |
-| **Domaine** | Trouve l'entreprise existante par son domaine, ou en crée une nouvelle | Entreprises |
-| **E-mail** | Trouve la personne existante par son e-mail, ou en crée une nouvelle | Personnes |
-| **Téléphone** | Trouve la personne existante par son téléphone, ou en crée une nouvelle | Personnes |
-| **Nom** | Crée toujours un nouvel enregistrement ; les noms ne sont pas uniques | Entreprises, Personnes |
+::::steps
+1. Mettez une colonne de correspondance dans le fichier : une colonne `ID` issue d'un export, ou les e-mails des personnes ou les domaines des entreprises.
+2. Téléversez le fichier. À l'étape **Associer**, vérifiez que la colonne est associée à **ID de l'enregistrement**, **E-mails**, **Numéro de téléphone** ou **Domaines**.
+3. À l'étape **Vérifier**, corrigez ou ignorez les valeurs que l'import signale, puis cliquez sur **Continuer**.
+4. Lisez le récapitulatif. « 1 seront mis à jour » signifie qu'une ligne a trouvé son enregistrement. Cliquez sur **Démarrer l'import**, puis sur **Lancer l'import** pour confirmer.
+::::
 
-L'étape d'aperçu étiquette ensuite chaque ligne :
+Si le fichier a plusieurs colonnes de correspondance, l'ID de l'enregistrement décide en premier, puis l'e-mail, puis le domaine, puis le téléphone. Un fichier sans colonne de correspondance pour son type d'enregistrement ouvre **Évitez de créer des enregistrements en double** quand vous cliquez sur **Continuer** à l'étape **Associer**. Cliquez sur **Retour** pour en associer une, ou sur **Continuer sans association** pour ajouter chaque ligne comme nouvelle.
 
-- Correspond à un enregistrement existant → **Mettre à jour**
-- Aucune correspondance, ou correspondance par Nom → **Créer un nouveau**
-- Un ID d'enregistrement qui n'existe pas → **Ignorer**
+## Ce que change une mise à jour
 
-Si vous n'associez aucune colonne de correspondance, l'assistant vous avertit
-que chaque ligne sera créée comme nouvelle. Vous pouvez revenir en arrière pour
-en associer une, ou continuer quand même.
+| Dans le fichier | Ce qui arrive à l'enregistrement |
+|---|---|
+| Une valeur dans une colonne associée | Remplace la valeur enregistrée |
+| Une cellule vide dans une colonne associée | Vide cet attribut. Le nom, le titre et les liens gardent leur valeur |
+| Une colonne que vous n'avez pas associée, ou une valeur ignorée à l'étape **Vérifier** | Laisse la valeur enregistrée telle quelle |
+| De nouveaux e-mails, numéros de téléphone, domaines ou options de sélection multiple | S'ajoutent à ceux que l'enregistrement a déjà |
+| Deux lignes qui correspondent au même enregistrement | La ligne suivante met à jour ce que la précédente a écrit |
+| Un ID de l'enregistrement qui ne correspond à aucun enregistrement | La ligne est ignorée. L'**Historique des imports** la compte dans **Ignorés** |
 
-## Comment se comportent les mises à jour
+## Mettre à jour depuis un export
 
-- **Les cellules vides sont ignorées.** Une cellule CSV vide préserve la valeur
-  existante. N'incluez que les colonnes que vous voulez modifier.
-- **Les champs à valeurs multiples fusionnent.** Les e-mails, numéros de
-  téléphone, tags et valeurs de sélection multiple sont ajoutés à ce qui figure
-  déjà sur l'enregistrement, sans le remplacer.
-- **Les doublons au sein du fichier fusionnent.** Si deux lignes aboutissent au
-  même enregistrement (par exemple le même e-mail deux fois), la seconde ligne
-  met à jour le résultat de la première au lieu de créer un doublon.
+La correspondance la plus sûre est l'ID de l'enregistrement, car deux enregistrements n'ont jamais le même.
 
-## Mettre à jour par ID d'enregistrement
-
-Pour des mises à jour précises, partez d'un export :
-
-1. **Exportez** les enregistrements que vous voulez modifier. Le fichier inclut
-   une colonne `id`.
-2. **Modifiez** le CSV en gardant la colonne `id` intacte.
-3. **Réimportez**. Les lignes avec un ID valide mettent à jour ces
-   enregistrements précis.
+1. Exportez la liste, comme dans [Exporter vos données](/fr/help/records/export-your-data). Le fichier a une colonne `ID`.
+2. Modifiez les valeurs, supprimez les lignes que vous ne modifiez pas, et gardez `ID` tel quel.
+3. Importez le fichier. `ID` s'associe tout seul à **ID de l'enregistrement**.
 
 ```
-id,name,custom_fields_industry
-01KCCFMZ52QWZSQZWVG0AP704V,Acme Corporation,Software
-01KCCFN1A8XVQR4ZFWB3KC5M7P,TechStart Inc,Hardware
+ID,Name,Email,Job Title
+01m912vg8j39v9w3t9sx8ff1t3,Karim Atiyeh,karim.atiyeh@ramp.com,
 ```
 
-## Créer et mettre à jour dans un même fichier
+Cette ligne a ajouté `karim.atiyeh@ramp.com` à côté du premier e-mail de Karim et a vidé son poste. Une ligne avec un `ID` vide est ajoutée comme nouvel enregistrement.
 
-Les lignes avec un ID mettent à jour ; les lignes avec un ID vide créent :
+## Limites et ce qui n'est pas possible
 
-```
-id,name
-01KCCFMZ52QWZSQZWVG0AP704V,Update This Company
-,New Company (blank ID = create new)
-```
+| Limite | Détail |
+|---|---|
+| Opportunités et tâches | Correspondance par ID de l'enregistrement uniquement |
+| Notes | Jamais mises à jour. Chaque ligne ajoute une note, même avec une colonne `ID` |
+| Enregistrements supprimés | Jamais trouvés. Une ligne qui correspondrait à l'un d'eux ajoute un nouvel enregistrement |
+| Annulation | Impossible. Importez d'abord quelques lignes et vérifiez-les |
+| E-mails et domaines d'autres enregistrements | Chaque e-mail et chaque domaine appartient à un seul enregistrement. Une ligne qui correspond à un enregistrement par ID mais porte l'e-mail ou le domaine d'un autre échoue, et apparaît sous **Télécharger les lignes en échec** |
