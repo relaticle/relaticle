@@ -130,6 +130,12 @@ it('answers a long query from its first terms', function (): void {
     expect(array_column(searchDocs($query)['results'], 'section'))->toContain('Delete your account');
 });
 
+it('ranks the same answer first when the query holds a word no page has', function (): void {
+    expect(searchDocs('delete my account')['results'][0]['section'])->toBe('Delete your account')
+        ->and(searchDocs('delete my account qzxv')['results'][0]['section'])->toBe('Delete your account')
+        ->and(searchDocs('qzxv wkpl')['results'])->toBe([]);
+});
+
 it('searches English and caches nothing for a locale that is not listed', function (string $locale): void {
     config()->set('app.debug', false);
     config()->set('documentation.cache.enabled', true);

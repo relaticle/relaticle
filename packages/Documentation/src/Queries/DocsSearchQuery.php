@@ -108,6 +108,10 @@ final readonly class DocsSearchQuery
         $records = ($this->index)($locale)['records'];
         $weights = $this->weights($records, $terms);
 
+        if ($weights === []) {
+            return [];
+        }
+
         $scored = [];
 
         foreach ($records as $record) {
@@ -167,6 +171,11 @@ final readonly class DocsSearchQuery
                     $record['title'].' '.$record['section'].' '.$record['content'],
                 ),
             ));
+
+            // A word no page holds, such as a typo, would otherwise deny every record the coverage bonus.
+            if ($frequency === 0) {
+                continue;
+            }
 
             // Rarity weighting: otherwise "custom connector" ranks the custom attribute articles first.
             $weights[$term] = max(log($total / (1 + $frequency)), 0.1);
