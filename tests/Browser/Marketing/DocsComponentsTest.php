@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Relaticle\Documentation\Support\DocsRepository;
+
+pest()->group('webkit');
+
+beforeEach(function (): void {
+    $this->withVite();
+    $this->contentRoot = storage_path('framework/testing/docs-components-'.Str::random(8));
+    $category = "{$this->contentRoot}/help/components";
+
+    File::ensureDirectoryExists($category);
+    File::put("{$category}/_index.md", "---\ntitle: Components\ndescription: Every directive.\norder: 1\n---\n\nBody.\n");
+    File::put("{$category}/other.md", "---\ntitle: Other page\ndescription: A related page.\norder: 2\n---\n\nOther body.\n");
+    File::put("{$category}/directives.md", <<<'MD'
+        ---
+        title: Every directive
+        description: A page that uses every directive.
+        order: 1
+        updated: "2026-12-04"
+        related: [help/components/other]
+        ---
+
+        A lead that answers the title.
+
+        :::who
+        {{ fact:roles.can.members.manage }}
+        :::
+
+        :::note
+        A note with a [link](/help/components/other) and `code`.
+        :::
+
+        :::tip
+        A tip.
+        :::
+
+        :::warning
+        A warning.
+        :::
+
+        ## Steps
+
+        ::::steps
+        1. Open **Settings**.
+        2. Choose a role.
+        3. Save.
+        ::::
+
+        ## Install
+
+        :::::tabs
+        ::::tab{title="Cloud"}
+        Cloud body.
+        ::::
+
+        ::::tab{title="Self-hosted"}
+        Self-hosted body.
+        ::::
+        :::::
+
+        :::code-group
+        ```bash title="Install"
+        composer install
+        ```
+
+        ```php title="Configure"
+        config('app.name');
+        ```
+        :::
+
+        :::card{title="Quickstart" href="/help/components/other"}
+        Set up a workspace.
+        :::
+        MD);
+
+    Config::set('documentation.content_path', $this->contentRoot);
+    Config::set('documentation.cache.enabled', false);
+    Config::set('documentation.public_url', '');
+    app()->forgetInstance(DocsRepository::class);
+});
+
+afterEach(function (): void {
+    File::deleteDirectory($this->contentRoot);
+});
+
+it('turns tabs into a tab list that arrow keys switch and remembers the choice', function (): void {
+    $page = $this->visit('/help/components/directives')->resize(1280, 900);
+    $tabs = '.doc-tabs [role="tablist"] [role="tab"]';
+
+    $page->assertVisible('.doc-tabs [role="tablist"]')
+        ->assertVisible('.doc-code-group [role="tablist"]')
+        ->assertCount($tabs, 2)
+        ->assertAttribute("{$tabs} >> nth=0", 'aria-selected', 'true')
+        ->assertVisible('.doc-tabs [role="tabpanel"] >> nth=0')
+        ->assertMissing('.doc-tabs [role="tabpanel"] >> nth=1')
+        ->assertScript('[...document.querySelectorAll(".doc-tabs .doc-tab-title")].every((title) => title.hidden)')
+        ->keys("{$tabs} >> nth=0", 'ArrowRight')
+        ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
+        ->assertAttribute("{$tabs} >> nth=0", 'tabindex', '-1')
+        ->assertScript('document.activeElement.textContent.trim()', 'Self-hosted')
+        ->assertVisible('.doc-tabs [role="tabpanel"] >> nth=1')
+        ->assertMissing('.doc-tabs [role="tabpanel"] >> nth=0')
+        ->keys("{$tabs} >> nth=1", 'ArrowRight')
+        ->assertAttribute("{$tabs} >> nth=0", 'aria-selected', 'true')
+        ->keys("{$tabs} >> nth=0", 'End')
+        ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
+        ->assertNoJavaScriptErrors();
+
+    $page->refresh()
+        ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
+        ->assertVisible('.doc-tabs [role="tabpanel"] >> nth=1');
+});
+
+it('passes the accessibility check on an article with every directive', function (string $theme, int $width, int $height): void {
+    $page = $this->visit('/help/components/directives')->{$theme}()->resize($width, $height);
+
+    $page->assertVisible('.doc-callout-who')
+        ->assertVisible('.doc-steps')
+        ->assertVisible('.doc-tabs [role="tablist"]')
+        ->assertVisible('.doc-card')
+        ->assertNoAccessibilityIssues()
+        ->assertNoJavaScriptErrors();
+})->with(['inLightMode', 'inDarkMode'])->with([
+    'desktop' => [1280, 900],
+    'phone' => [393, 851],
+]);

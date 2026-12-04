@@ -160,6 +160,15 @@ it('labels a callout in the reader\'s language', function (): void {
         ->and((new DirectivesToMarkdown)(":::tip\nKurz.\n:::"))->toBe('> **Tipp:** Kurz.');
 });
 
+it('renders a who callout and its plain form', function (): void {
+    $markdown = ":::who\nOwners and admins can do this.\n:::";
+
+    expect(directiveHtml($markdown))
+        ->toContain("<div class=\"doc-callout doc-callout-who\" role=\"note\">\n<p class=\"doc-callout-label\">Who can use this</p>\n<p>Owners and admins can do this.</p>\n</div>")
+        ->and((new DirectivesToMarkdown)($markdown))->toBe('> **Who can use this:** Owners and admins can do this.')
+        ->and((new DirectivesToMarkdown)("- :::who\n  Owners only.\n  :::"))->toBe('- > **Who can use this:** Owners only.');
+});
+
 it('turns github alerts into callouts', function (): void {
     $markdown = "> [!NOTE]\n> Alert body.\n\n> [!tip]\n> Lower case.\n\n> [!WARNING]\n> - Careful.\n\n> [!CAUTION]\n> Stays a quote.";
     $html = directiveHtml($markdown);

@@ -9,7 +9,7 @@ use League\CommonMark\Node\Block\AbstractBlock;
 
 final class Directive extends AbstractBlock
 {
-    public const array CALLOUTS = ['note', 'tip', 'warning'];
+    public const array CALLOUTS = ['note', 'tip', 'warning', 'who'];
 
     public bool $closed = false;
 

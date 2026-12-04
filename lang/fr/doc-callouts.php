@@ -6,4 +6,5 @@ return [
     'note' => 'Remarque',
     'tip' => 'Astuce',
     'warning' => 'Avertissement',
+    'who' => 'Qui peut l\'utiliser',
 ];

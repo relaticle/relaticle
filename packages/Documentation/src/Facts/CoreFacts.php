@@ -27,6 +27,11 @@ final readonly class CoreFacts
         ));
         $facts->define('api.limits', self::apiLimits(...));
         $facts->define('roles.matrix', self::roleMatrix(...));
+
+        foreach (WorkspaceCapability::cases() as $capability) {
+            $facts->define("roles.can.{$capability->value}", fn (): string => self::rolesThatCan($capability));
+        }
+
         $facts->define('deletion.grace_days', fn (): string => (string) Number::format(config()->integer('relaticle.deletion.grace_period_days')));
         $facts->define('chat.web_search_credits', fn (): string => (string) Number::format(config()->integer('chat.web_search_credit_cost')));
         $facts->define('chat.max_attachment_size', fn (): string => DocFacts::fileSize(StoreChatAttachment::MAX_KILOBYTES * 1024));
@@ -83,5 +88,20 @@ final readonly class CoreFacts
             ['', ...array_map(fn (string $role): string => __("workspaces.roles.{$role}.label"), $roleKeys)],
             $rows,
         );
+    }
+
+    private static function rolesThatCan(WorkspaceCapability $capability): string
+    {
+        $holders = array_keys(array_filter(RoleOptions::matrix()[$capability->value] ?? []));
+
+        return match ($holders) {
+            [] => __('No role can do this.'),
+            ['owner'] => __('Only the workspace owner can do this.'),
+            default => __(':Roles can do this.', ['roles' => Arr::join(
+                array_map(fn (string $role): string => __("workspaces.roles.{$role}.plural"), $holders),
+                ', ',
+                __(' and '),
+            )]),
+        };
     }
 }

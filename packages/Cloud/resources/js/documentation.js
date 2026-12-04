@@ -189,6 +189,98 @@ function addCopyButtons(root) {
     });
 }
 
+const TAB_STORAGE_PREFIX = 'relaticle.docs.tab:';
+
+function rememberedTab(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function rememberTab(key, title) {
+    try {
+        localStorage.setItem(key, title);
+    } catch {
+        // Storage blocked (private mode or a full quota): the choice lasts for this page only.
+    }
+}
+
+function enhanceTabGroup(group, index) {
+    const panels = [...group.children].filter((child) => child.classList.contains('doc-tab'));
+    const titles = panels.map((panel) => panel.querySelector(':scope > .doc-tab-title'));
+
+    if (panels.length < 2 || titles.some((title) => title === null)) {
+        return;
+    }
+
+    const labels = titles.map((title) => title.textContent.trim());
+    const storageKey = TAB_STORAGE_PREFIX + labels.join('|');
+    const tablist = document.createElement('div');
+    tablist.setAttribute('role', 'tablist');
+    tablist.className = 'doc-tablist';
+
+    const buttons = panels.map((panel, position) => {
+        const button = document.createElement('button');
+        const id = `doc-tabs-${index}-${position}`;
+        button.type = 'button';
+        button.id = `${id}-tab`;
+        button.textContent = labels[position];
+        button.setAttribute('role', 'tab');
+        button.setAttribute('aria-controls', `${id}-panel`);
+        panel.id = `${id}-panel`;
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', button.id);
+        panel.tabIndex = 0;
+        titles[position].hidden = true;
+        tablist.appendChild(button);
+
+        return button;
+    });
+
+    const select = (position, focus = false) => {
+        buttons.forEach((button, current) => {
+            const active = current === position;
+            button.setAttribute('aria-selected', active ? 'true' : 'false');
+            button.tabIndex = active ? 0 : -1;
+            panels[current].hidden = !active;
+        });
+
+        if (focus) {
+            buttons[position].focus();
+        }
+    };
+
+    tablist.addEventListener('click', (event) => {
+        const position = buttons.indexOf(event.target.closest('[role="tab"]'));
+
+        if (position !== -1) {
+            select(position);
+            rememberTab(storageKey, labels[position]);
+        }
+    });
+
+    tablist.addEventListener('keydown', (event) => {
+        const current = buttons.indexOf(document.activeElement);
+        const last = buttons.length - 1;
+        const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: last }[event.key];
+
+        if (current === -1 || next === undefined) {
+            return;
+        }
+
+        event.preventDefault();
+        const position = next > last ? 0 : next < 0 ? last : next;
+        select(position, true);
+        rememberTab(storageKey, labels[position]);
+    });
+
+    group.insertBefore(tablist, group.firstChild);
+    group.dataset.enhanced = '';
+    select(Math.max(0, labels.indexOf(rememberedTab(storageKey))));
+}
+
 function trackTableOfContents() {
     const toc = document.getElementById('docs-toc');
 
@@ -256,6 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (content) {
         addCopyButtons(content);
+        content.querySelectorAll('.doc-tabs, .doc-code-group').forEach(enhanceTabGroup);
     }
 
     trackTableOfContents();
