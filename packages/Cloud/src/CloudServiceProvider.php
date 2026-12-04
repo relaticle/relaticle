@@ -76,7 +76,9 @@ use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
+use Relaticle\Cloud\Docs\Listeners\RecordDocsSearchMiss;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
+use Relaticle\Cloud\Docs\Models\DocSearchGap;
 use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
@@ -88,6 +90,7 @@ use Relaticle\Cloud\Marketing\Mail\NewContactSubmissionMail;
 use Relaticle\Cloud\Marketing\Services\DockerHubService;
 use Relaticle\Cloud\Marketing\Services\GitHubService;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
+use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Ink\Models\Post;
 
@@ -143,6 +146,7 @@ final class CloudServiceProvider extends ServiceProvider
         Event::listen(WebhookHandled::class, [CaptureSubscriptionOutcome::class, 'handle']);
         Event::listen(Login::class, [CancelInactivityDeletionOnLogin::class, 'handle']);
         Event::listen(WorkspaceDeleted::class, [SendInactiveWorkspaceDeletedMail::class, 'handle']);
+        Event::listen(DocsSearchMissed::class, [RecordDocsSearchMiss::class, 'handle']);
 
         $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ExportSearchRecordsCommand::class]);
         $this->registerBlogPreviewRoute();
@@ -157,7 +161,7 @@ final class CloudServiceProvider extends ServiceProvider
             $schedule->command('billing:process-trials')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
             $schedule->command('billing:schedule-inactive-deletions')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
             $schedule->command('app:generate-sitemap')->daily()->onOneServer();
-            $schedule->command('model:prune', ['--model' => [DocFeedback::class]])->daily()->onOneServer();
+            $schedule->command('model:prune', ['--model' => [DocFeedback::class, DocSearchGap::class]])->daily()->onOneServer();
         });
 
         $this->linkWebsiteFromCore();

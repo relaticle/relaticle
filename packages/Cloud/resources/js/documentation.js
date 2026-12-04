@@ -14,6 +14,26 @@ const RANKING = { pageLength: 0.25 };
 
 let pagefind = null;
 
+const MISS_DELAY_MS = 800;
+const reportedMisses = new Set();
+let missTimer = null;
+
+function normalizedQuery(query) {
+    return query.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// Pagefind runs in the browser, so the server hears of a search that found nothing only through this beacon.
+function sendMiss(term, endpoint) {
+    reportedMisses.add(term);
+
+    const data = new FormData();
+    data.set('_token', document.querySelector('meta[name=csrf-token]')?.content ?? '');
+    data.set('query', term);
+    data.set('locale', document.documentElement.lang);
+
+    navigator.sendBeacon?.(endpoint, data);
+}
+
 // Pagefind wraps matches in <mark>. An inert template decodes the rest as text,
 // so nothing from the index ever renders as markup.
 function excerptSegments(excerpt) {
@@ -34,7 +54,17 @@ window.RelaticleDocs = {
         return (await module.filters()).area ?? {};
     },
 
+    noteMiss(query, endpoint) {
+        const term = normalizedQuery(query);
+
+        if (term !== '' && !reportedMisses.has(term)) {
+            missTimer = setTimeout(() => sendMiss(term, endpoint), MISS_DELAY_MS);
+        }
+    },
+
     async search(query, area) {
+        clearTimeout(missTimer);
+
         const term = query.trim();
 
         if (pagefind === null || term === '') {

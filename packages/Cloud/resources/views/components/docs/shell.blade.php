@@ -89,18 +89,21 @@
         async runSearch() {
             const call = ++this.searchCalls;
             this.searching = true;
-            let results;
+            let results = null;
 
             try {
                 results = await (window.RelaticleDocs?.search(this.query, this.area) ?? []);
-            } catch {
-                results = [];
-            }
+            } catch {}
 
             if (call === this.searchCalls) {
-                this.results = results;
-                this.active = Math.min(this.active, Math.max(results.length - 1, 0));
+                this.results = results ?? [];
+                this.active = Math.min(this.active, Math.max(this.results.length - 1, 0));
                 this.searching = false;
+
+                {{-- A miss under an area filter may be answered in the other area, so only an unfiltered search counts. --}}
+                if (results?.length === 0 && this.searchStatus === 'ready' && this.area === '') {
+                    window.RelaticleDocs.noteMiss(this.query, @js(route('docs.search-gaps', absolute: false)));
+                }
             }
         },
         openSearch(query = '') {

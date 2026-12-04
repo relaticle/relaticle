@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
@@ -14,6 +15,7 @@ use Laravel\Pennant\Feature;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\SearchDocsTool;
+use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Queries\DocsSearchQuery;
 use Relaticle\Documentation\Support\DocsRepository;
 
@@ -290,4 +292,15 @@ it('falls back to English search results for Rela when a language has no docs ye
 
     expect($english)->not->toBeEmpty()
         ->and($french)->toBe($english);
+});
+
+it('announces a miss', function (): void {
+    Event::fake([DocsSearchMissed::class]);
+    app()->setLocale('de');
+
+    searchDocs('import csv');
+    searchDocs('zxqv wibblefrotz');
+
+    Event::assertDispatchedTimes(DocsSearchMissed::class, 1);
+    Event::assertDispatched(DocsSearchMissed::class, fn (DocsSearchMissed $event): bool => [$event->query, $event->source, $event->locale] === ['zxqv wibblefrotz', 'rela', 'de']);
 });

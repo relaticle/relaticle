@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Relaticle\Cloud\Docs\Models\DocSearchGap;
+
 pest()->group('webkit');
 
 beforeEach(function (): void {
@@ -101,4 +103,28 @@ it('narrows the results to the developer docs with the Developers filter', funct
         ->and(array_unique($developers))->toBe(['developers']);
 
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues();
+});
+
+it('keeps one gap for a search that found nothing and none for a search with results', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit('/help')->resize(393, 851);
+    $input = '[role="combobox"]';
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->fill($input, 'workspace')
+        ->assertPresent('[role="option"]')
+        ->wait(1.2)
+        ->fill($input, 'Zxqv Wibblefrotz')
+        ->assertMissing('[role="option"]')
+        ->wait(1.2)
+        ->fill($input, 'workspace')
+        ->assertPresent('[role="option"]')
+        ->fill($input, 'zxqv  wibblefrotz')
+        ->assertMissing('[role="option"]')
+        ->wait(1.2)
+        ->assertNoJavaScriptErrors();
+
+    expect(DocSearchGap::query()->get(['query', 'source', 'locale'])->toArray())
+        ->toBe([['query' => 'zxqv wibblefrotz', 'source' => 'site', 'locale' => 'en']]);
 });

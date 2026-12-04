@@ -7,6 +7,7 @@ namespace Relaticle\Chat\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Queries\DocsSearchQuery;
 use Relaticle\Documentation\Support\DocUrl;
 
@@ -47,13 +48,16 @@ final readonly class SearchDocsTool implements Tool
 
     public function handle(Request $request): string
     {
+        $query = (string) $request->string('query');
         $results = $this->query->search(
-            (string) $request->string('query'),
+            $query,
             (int) ($request['limit'] ?? DocsSearchQuery::DEFAULT_RESULTS),
             app()->getLocale(),
         );
 
         if ($results === []) {
+            event(new DocsSearchMissed($query, 'rela', app()->getLocale()));
+
             return (string) json_encode([
                 'results' => [],
                 'note' => 'The documentation has no section on this. Tell the user it is not covered and '

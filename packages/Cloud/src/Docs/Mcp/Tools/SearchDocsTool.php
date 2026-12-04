@@ -17,6 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
+use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Queries\DocsSearchQuery;
 
 #[Name('search_docs')]
@@ -46,10 +47,17 @@ final class SearchDocsTool extends Tool
             'locale' => ['sometimes', 'string', Rule::in(config('app.available_locales'))],
         ]);
 
-        return Response::structured(['results' => $this->query->search(
+        $locale = $validated['locale'] ?? LocalizedUrl::DEFAULT_LOCALE;
+        $results = $this->query->search(
             $validated['query'],
             (int) ($validated['limit'] ?? DocsSearchQuery::DEFAULT_RESULTS),
-            $validated['locale'] ?? LocalizedUrl::DEFAULT_LOCALE,
-        )]);
+            $locale,
+        );
+
+        if ($results === []) {
+            event(new DocsSearchMissed($validated['query'], 'mcp', $locale));
+        }
+
+        return Response::structured(['results' => $results]);
     }
 }
