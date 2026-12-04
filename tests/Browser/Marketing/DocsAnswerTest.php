@@ -98,3 +98,32 @@ it('offers chatgpt and claude to a visitor without a session instead of an answe
     expect($page->attribute('[data-docs-assistant="chatgpt"]', 'href'))->toStartWith('https://chatgpt.com/?q=')->toEndWith('import%20rows')
         ->and($page->attribute('[data-docs-assistant="claude"]', 'href'))->toStartWith('https://claude.ai/new?q=')->toEndWith('import%20rows');
 });
+
+it('keeps the rela row above the results and offers one next step when nothing matched', function (): void {
+    Queue::fake();
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $panel = 'Alpine.$data(document.querySelector("[data-docs-answer]")).answer.status';
+
+    $page = visitAs(signedInDocsReader(), '/help', 393, 851);
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->fill('[role="combobox"]', 'import csv')
+        ->assertPresent('[role="option"]')
+        ->assertScript('document.querySelector("[data-docs-answer]").compareDocumentPosition(document.querySelector("#docs-search-results")) === Node.DOCUMENT_POSITION_FOLLOWING', true)
+        ->assertMissing('[data-docs-assistants]')
+        ->fill('[role="combobox"]', 'qx')
+        ->assertVisible('[data-search-empty]')
+        ->assertVisible('[data-search-discord]')
+        ->assertMissing('[data-docs-answer-ask]')
+        ->assertMissing('[data-search-hints]')
+        ->fill('[role="combobox"]', 'plorvik snazzlewump')
+        ->assertVisible('[data-search-empty]')
+        ->assertVisible('[data-docs-answer-ask]')
+        ->assertMissing('[data-search-discord]')
+        ->click('[data-docs-answer-ask]')
+        ->assertScript($panel, 'running')
+        ->assertVisible('[data-search-empty]')
+        ->assertMissing('[data-search-discord]')
+        ->assertNoJavaScriptErrors();
+});

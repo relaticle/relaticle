@@ -11,6 +11,7 @@ use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Documentation\Support\PageSections;
+use Relaticle\Documentation\Support\SearchStopWords;
 
 final readonly class DocsSearchQuery
 {
@@ -37,18 +38,6 @@ final readonly class DocsSearchQuery
 
     // Ranking costs terms x records regex calls, so a pasted wall of text must not scale it.
     private const int MAX_TERMS = 12;
-
-    // Two-letter words are listed rather than excluded by length, because "ai" is a real term here.
-    /** @var list<string> */
-    private const array STOP_WORDS = [
-        'about', 'all', 'am', 'an', 'and', 'any', 'are', 'as', 'at', 'be', 'but',
-        'by', 'can', 'do', 'does', 'for', 'from', 'get', 'got', 'has', 'have',
-        'help', 'here', 'how', 'if', 'in', 'into', 'is', 'it', 'its', 'me', 'my',
-        'need', 'no', 'not', 'of', 'on', 'or', 'out', 'own', 'please', 'so',
-        'that', 'the', 'them', 'there', 'they', 'this', 'to', 'up', 'use',
-        'using', 'want', 'was', 'we', 'what', 'when', 'where', 'which', 'who',
-        'why', 'will', 'with', 'would', 'you', 'your',
-    ];
 
     /** @var array<string, string> */
     private const array SPELLINGS = [
@@ -327,7 +316,7 @@ final readonly class DocsSearchQuery
         $terms = array_filter(
             $words,
             fn (string $word): bool => mb_strlen($word) >= self::MIN_TERM_LENGTH
-                && ! in_array($word, self::STOP_WORDS, true),
+                && ! in_array($word, SearchStopWords::for(self::FALLBACK_LOCALE), true),
         );
 
         return array_slice(array_values(array_unique($terms)), 0, self::MAX_TERMS);

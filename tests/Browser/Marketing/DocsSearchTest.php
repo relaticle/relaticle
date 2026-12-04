@@ -21,7 +21,7 @@ it('opens the visible selected result from the documentation search box', functi
     $trigger = 'button[aria-label="Search the docs"]';
     $input = '[role="combobox"]';
     $selected = '[role="option"][aria-selected="true"]';
-    $settled = '(() => { const nav = document.querySelector(\'nav[aria-label="Search the docs"]\'); return getComputedStyle(nav).opacity === "1" && nav.getAnimations({ subtree: true }).length === 0; })()';
+    $settled = '(() => { const nav = document.querySelector("[x-ref=searchDialog] > nav"); return getComputedStyle(nav).opacity === "1" && nav.getAnimations({ subtree: true }).length === 0; })()';
 
     $page->click($trigger)
         ->fill($input, 'workspace')
@@ -85,7 +85,7 @@ it('narrows the results to the developer docs with the Developers filter', funct
     $paths = 'JSON.stringify([...document.querySelectorAll(\'[role="option"]\')].map((option) => new URL(option.href).pathname.split("/")[1]))';
 
     $page->click('button[aria-label="Search the docs"]')
-        ->fill($input, 'token')
+        ->fill($input, 'claude')
         ->assertPresent('[role="option"]');
 
     $all = json_decode((string) $page->wait(0.5)->script($paths), true);
@@ -115,12 +115,12 @@ it('keeps one gap for an unfiltered search that found nothing and none for a sea
         ->fill($input, 'workspace')
         ->assertPresent('[role="option"]')
         ->wait(1.2)
-        ->fill($input, 'Zxqv Wibblefrotz')
+        ->fill($input, 'Qxjv Wibblefrotz')
         ->assertMissing('[role="option"]')
         ->wait(1.2)
         ->fill($input, 'workspace')
         ->assertPresent('[role="option"]')
-        ->fill($input, 'zxqv  wibblefrotz')
+        ->fill($input, 'qxjv  wibblefrotz')
         ->assertMissing('[role="option"]')
         ->wait(1.2)
         ->click('[data-search-area="docs"]')
@@ -131,5 +131,75 @@ it('keeps one gap for an unfiltered search that found nothing and none for a sea
         ->assertNoJavaScriptErrors();
 
     expect(DocSearchGap::query()->get(['query', 'source', 'locale'])->toArray())
-        ->toBe([['query' => 'zxqv wibblefrotz', 'source' => 'site', 'locale' => 'en']]);
+        ->toBe([['query' => 'qxjv wibblefrotz', 'source' => 'site', 'locale' => 'en']]);
+});
+
+it('shows each page once with its matching sections under it and no table syntax in a snippet', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit('/help')->resize(393, 851);
+    $rows = 'JSON.stringify([...document.querySelectorAll(\'[role="option"]\')].map((option) => ({ kind: option.dataset.searchRow, path: new URL(option.href).pathname, text: option.textContent.replace(/\\s+/g, " ").trim() })))';
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->fill('[role="combobox"]', 'import csv')
+        ->assertPresent('[data-search-row="section"]');
+
+    $results = collect(json_decode((string) $page->wait(0.5)->script($rows), true));
+    $pages = $results->where('kind', 'page');
+
+    expect($results->first()['kind'])->toBe('page')
+        ->and($pages->pluck('path')->duplicates())->toBeEmpty()
+        ->and($results->every(fn (array $row, int $index): bool => $row['kind'] === 'page' || $results->take($index)->last(fn (array $earlier): bool => $earlier['kind'] === 'page')['path'] === $row['path']))->toBeTrue()
+        ->and($results->pluck('text')->filter(fn (string $text): bool => str_contains($text, '|') || str_contains($text, ':::') || str_contains($text, '---')))->toBeEmpty();
+
+    $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues();
+});
+
+it('finds the page that answers a typed question', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit('/help/import/update-existing-records')->resize(393, 851);
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->fill('[role="combobox"]', 'how do I update records with a csv')
+        ->assertPresent('[role="option"][data-search-row="page"][href$="/help/import/update-existing-records"]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('names the search once and asks to search the docs from every area', function (string $path): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit($path)->resize(393, 851);
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->assertAttribute('[role="combobox"]', 'placeholder', __('Search the docs'))
+        ->assertScript('document.querySelector("[x-ref=searchDialog] > nav").hasAttribute("aria-label")', false)
+        ->assertScript('document.querySelector("[role=listbox]").hasAttribute("aria-label")', false)
+        ->assertNoJavaScriptErrors();
+})->with(['/help', '/developers', '/developers/api']);
+
+it('offers a signed-out reader one next step below the results', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+    $page = $this->visit('/help')->resize(393, 851);
+    $input = '[role="combobox"]';
+    $below = '(() => { const row = document.querySelector("[data-docs-assistants]"); const above = document.querySelector(%s); return row.compareDocumentPosition(above) === Node.DOCUMENT_POSITION_PRECEDING; })()';
+
+    $page->click('button[aria-label="Search the docs"]')
+        ->fill($input, 'import csv')
+        ->assertPresent('[role="option"]')
+        ->assertVisible('[data-docs-assistants]')
+        ->assertScript(sprintf($below, '"#docs-search-results"'), true)
+        ->assertVisible('[data-search-hints]')
+        ->fill($input, 'plorvik snazzlewump')
+        ->assertVisible('[data-search-empty]')
+        ->assertVisible('[data-docs-assistants]')
+        ->assertScript(sprintf($below, '"[data-search-empty]"'), true)
+        ->assertMissing('[data-search-discord]')
+        ->assertMissing('[data-search-hints]')
+        ->fill($input, 'qx')
+        ->assertVisible('[data-search-empty]')
+        ->assertVisible('[data-search-discord]')
+        ->assertMissing('[data-docs-assistants]')
+        ->assertNoJavaScriptErrors();
 });

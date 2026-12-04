@@ -64,7 +64,8 @@
         $guestPrompt = __('cloud::docs.answer.guest_prompt', ['url' => url(\Relaticle\Documentation\Support\DocUrl::root().'/llms.txt'), 'query' => $queryToken]);
     @endphp
     <div x-show="query.trim().length >= 3"
-         class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200/70 px-4 py-2.5 dark:border-white/[0.06]">
+         data-docs-assistants
+         class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-200/70 px-4 py-2.5 dark:border-white/[0.06]">
         <span class="text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::docs.answer.guest_intro') }}</span>
         @foreach([[ConnectableAssistant::ChatGPT, __('cloud::docs.menu.open_in_chatgpt')], [ConnectableAssistant::Claude, __('cloud::docs.menu.open_in_claude')]] as [$assistant, $label])
             <a data-docs-assistant="{{ $assistant->value }}"

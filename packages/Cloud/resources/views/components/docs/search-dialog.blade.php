@@ -1,4 +1,7 @@
+@use(Relaticle\Documentation\Support\SearchStopWords)
 @props(['areas'])
+
+@php($asksRela = (bool) auth()->user()?->hasVerifiedEmail())
 
 {{--
     Driven by the shell's Alpine state (searchOpen, query, area, searchStatus, results),
@@ -7,6 +10,7 @@
 --}}
 <dialog x-ref="searchDialog"
         x-on:cancel.prevent="closeSearch()"
+        data-search-stop-words="{{ json_encode(SearchStopWords::for(app()->getLocale()), JSON_UNESCAPED_UNICODE) }}"
         class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent text-inherit backdrop:bg-transparent"
         aria-label="{{ __('Search the docs') }}">
     <div x-show="searchOpen"
@@ -15,7 +19,6 @@
          x-on:click="closeSearch()"></div>
 
     <nav x-show="searchOpen"
-         aria-label="{{ __('Search the docs') }}"
          x-transition:enter="transition ease-out duration-150"
          x-transition:enter-start="scale-[0.98] opacity-0"
          x-transition:enter-end="scale-100 opacity-100"
@@ -34,7 +37,7 @@
                    aria-controls="docs-search-results"
                    :aria-expanded="results.length > 0"
                    :aria-activedescendant="results.length > 0 ? 'docs-search-result-' + active : null"
-                   placeholder="{{ __('Search help articles and guides') }}"
+                   placeholder="{{ __('Search the docs') }}"
                    aria-label="{{ __('Search the docs') }}"
                    autocomplete="off"
                    class="w-full border-0 bg-transparent py-3.5 text-sm text-gray-900 placeholder-gray-600 focus:ring-0 focus:outline-none dark:text-white dark:placeholder-gray-400">
@@ -60,7 +63,9 @@
             @endforeach
         </div>
 
-        <x-cloud::docs.search-answer />
+        @if($asksRela)
+            <x-cloud::docs.search-answer />
+        @endif
 
         <span class="sr-only" aria-live="polite"
               x-text="query.trim() === '' || searchStatus !== 'ready' || searching ? '' : results.length + ' {{ __('results') }}'"></span>
@@ -68,28 +73,27 @@
         <ul id="docs-search-results"
             x-show="results.length > 0"
             role="listbox"
-            aria-label="{{ __('Search the docs') }}"
             class="docs-scroll max-h-[22rem] overflow-y-auto p-2">
             <template x-for="(result, index) in results" :key="result.id">
-                <li role="none">
+                <li role="none"
+                    :class="result.kind === 'section' ? 'ml-3 border-l border-gray-200 pl-1.5 dark:border-white/10' : (index > 0 ? 'mt-2' : '')">
                     <a :href="result.url"
                        role="option"
                        tabindex="-1"
                        :id="'docs-search-result-' + index"
+                       :data-search-row="result.kind"
                        :aria-selected="index === active"
                        x-on:click="if ($event.button === 0 && !$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey) closeSearch()"
                        x-on:mousemove="active = index"
                        :class="index === active ? 'bg-primary-50 dark:bg-primary-500/10' : ''"
-                       class="block rounded-lg px-3 py-2.5 transition-colors">
-                        <span class="block text-pico font-semibold tracking-[0.06em] text-gray-600 uppercase dark:text-gray-400">
-                            <span x-text="result.crumb"></span>
-                            <template x-if="result.section">
-                                <span> › <span x-text="result.title"></span></span>
-                            </template>
-                        </span>
-                        <span class="mt-0.5 block text-[13px] font-medium text-gray-900 dark:text-white"
-                              x-text="result.section || result.title"></span>
-                        <span class="mt-0.5 block truncate text-xs text-gray-600 dark:text-gray-300">
+                       class="block rounded-lg px-3 py-2 transition-colors">
+                        <span x-show="result.crumb !== ''"
+                              x-text="result.crumb"
+                              class="mb-0.5 block text-pico font-semibold tracking-[0.06em] text-gray-600 uppercase dark:text-gray-400"></span>
+                        <span x-text="result.title"
+                              :class="result.kind === 'page' ? 'font-semibold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-200'"
+                              class="block text-[13px]"></span>
+                        <span x-show="result.snippet.length > 0" class="mt-0.5 block truncate text-xs text-gray-600 dark:text-gray-300">
                             <template x-for="(segment, part) in result.snippet" :key="part">
                                 <span x-text="segment.text" :class="segment.mark && 'docs-search-mark'"></span>
                             </template>
@@ -107,21 +111,32 @@
             {{ __('cloud::docs.search.not_built') }}
         </p>
 
-        <p x-show="searchStatus === 'ready' && !searching && query.trim() !== '' && results.length === 0" class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
+        {{-- The answer row is the next step whenever it shows, so Discord is offered only when it does not. --}}
+        <p x-show="searchStatus === 'ready' && !searching && query.trim() !== '' && results.length === 0"
+           data-search-empty
+           class="px-4 py-10 text-center text-[13px] text-gray-500 dark:text-gray-400">
             {{ __('Nothing matched that.') }}
-            <a href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer"
+            <a x-show="query.trim().length < 3{{ $asksRela ? " && answer.status === 'idle'" : '' }}"
+               data-search-discord
+               href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer"
                class="font-medium text-primary-600 underline underline-offset-4 dark:text-primary-400">{{ __('Ask in Discord') }}</a>
         </p>
 
+        @unless($asksRela)
+            <x-cloud::docs.search-answer />
+        @endunless
+
         <div class="flex items-center gap-4 border-t border-gray-200/70 px-4 py-2.5 text-pico text-gray-600 dark:border-white/[0.06] dark:text-gray-400">
-            <span class="flex items-center gap-1">
-                <kbd class="rounded bg-gray-100 px-1 py-0.5 font-medium dark:bg-white/10">↑</kbd>
-                <kbd class="rounded bg-gray-100 px-1 py-0.5 font-medium dark:bg-white/10">↓</kbd>
-                {{ __('to navigate') }}
-            </span>
-            <span class="flex items-center gap-1">
-                <kbd class="rounded bg-gray-100 px-1 py-0.5 font-medium dark:bg-white/10">↵</kbd>
-                {{ __('to open') }}
+            <span x-show="results.length > 0" data-search-hints class="flex items-center gap-4">
+                <span class="flex items-center gap-1">
+                    <kbd class="rounded bg-gray-100 px-1 py-0.5 font-medium dark:bg-white/10">↑</kbd>
+                    <kbd class="rounded bg-gray-100 px-1 py-0.5 font-medium dark:bg-white/10">↓</kbd>
+                    {{ __('to navigate') }}
+                </span>
+                <span class="flex items-center gap-1">
+                    <kbd class="rounded bg-gray-100 px-1 py-0.5 font-medium dark:bg-white/10">↵</kbd>
+                    {{ __('to open') }}
+                </span>
             </span>
             <span class="ml-auto hidden sm:block">{{ __('Searching help and developer docs') }}</span>
         </div>

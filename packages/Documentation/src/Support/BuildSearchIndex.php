@@ -135,6 +135,7 @@ final readonly class BuildSearchIndex
 
     private function plainText(string $markdown, bool $withCode): string
     {
+        $markdown = $this->withoutBlockSyntax($markdown);
         $text = $withCode
             ? preg_replace(['/```[^\n]*/', '/`([^`]*)`/'], [' ', '$1'], $markdown) ?? $markdown
             : preg_replace(['/```.*?```/s', '/`[^`]*`/'], ' ', $markdown) ?? $markdown;
@@ -143,7 +144,37 @@ final readonly class BuildSearchIndex
         // Code keeps the underscore inside a word, so `custom_fields` stays one searchable term.
         $text = preg_replace($withCode ? '/[*#>`]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u' : '/[*_#>`]/', ' ', $text) ?? $text;
         $text = preg_replace('/\s+/', ' ', $text) ?? $text;
+        $text = preg_replace(['/ +(?=[,.;:!?)])/', '/\( +/'], ['', '('], $text) ?? $text;
 
         return trim($text);
+    }
+
+    // Search shows this text as excerpts, so table syntax and headers, list markers and directive fences would read as noise.
+    private function withoutBlockSyntax(string $markdown): string
+    {
+        $text = preg_replace([
+            '/^[ \t]*\|.*\R(?=[ \t]*\|?[ \t:|-]*-{3,})/m',
+            '/^[ \t]*:{3,}[\w-]*[ \t]*$/m',
+            '/^[ \t]*[|: \t-]*-{3,}[|: \t-]*$/m',
+            '/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/m',
+        ], '', $markdown) ?? $markdown;
+
+        return preg_replace_callback('/^[ \t]*\|(.*)$/m', fn (array $row): string => $this->tableRow($row[1]), $text) ?? $text;
+    }
+
+    private function tableRow(string $row): string
+    {
+        $cells = array_values(array_filter(
+            array_map(trim(...), preg_split('/(?<!\\\\)\|/', $row) ?: []),
+            fn (string $cell): bool => $cell !== '',
+        ));
+
+        if ($cells === []) {
+            return '';
+        }
+
+        $text = count($cells) === 1 ? $cells[0] : $cells[0].': '.implode(', ', array_slice($cells, 1));
+
+        return preg_match('/[.!?:]$/', $text) === 1 ? $text : "{$text}.";
     }
 }

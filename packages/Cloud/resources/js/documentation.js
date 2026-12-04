@@ -5,14 +5,16 @@
  * Search is exposed on `window` because the shell drives it from Alpine.
  */
 
-const RESULT_LIMIT = 12;
+const PAGE_LIMIT = 8;
+const SECTION_LIMIT = 2;
 const PAGEFIND_URL = '/pagefind/pagefind.js';
 
-// Pagefind's default pageLength of 0.75 ranked thin page intros above the answering section.
-// 0.25 put the page of each hub question's search words first in 31 of 32 locale cases.
-const RANKING = { pageLength: 0.25 };
+// Counting each word once per page and weighting the category topic put the page of every
+// hub question's search words first in 32 of 32 locale cases, where Pagefind's defaults put 31.
+const RANKING = { pageLength: 0.25, termFrequency: 0, metaWeights: { topic: 3 } };
 
 let pagefind = null;
+let stopWords = new Set();
 
 const MISS_DELAY_MS = 800;
 const reportedMisses = new Set();
@@ -41,6 +43,48 @@ function excerptSegments(excerpt) {
     template.innerHTML = excerpt;
 
     return [...template.content.childNodes].map((node) => ({ text: node.textContent, mark: node.nodeName === 'MARK' }));
+}
+
+// Pagefind keeps only pages that hold every word, so a typed question's "how" or "I" would empty the results.
+function searchTerm(query) {
+    const term = query.trim();
+    const words = term.split(/\s+/).filter((word) => {
+        const bare = word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+        return bare.length > 1 && !stopWords.has(bare);
+    });
+
+    return term.includes('"') || words.length === 0 ? term : words.join(' ');
+}
+
+const matchWeight = (section) => section.weighted_locations.reduce((total, location) => total + location.balanced_score, 0);
+
+// One row for the page, then its best matching sections under it, so a page's title shows once.
+function pageRows(page) {
+    const lead = page.sub_results.find((section) => section.url === page.url);
+    const sections = page.sub_results
+        .filter((section) => section !== lead)
+        .sort((first, second) => matchWeight(second) - matchWeight(first))
+        .slice(0, SECTION_LIMIT);
+
+    return [
+        {
+            id: page.url,
+            url: page.url,
+            kind: 'page',
+            title: page.meta.title,
+            crumb: page.meta.crumb === page.meta.title ? '' : page.meta.crumb,
+            snippet: lead ? excerptSegments(lead.excerpt) : [],
+        },
+        ...sections.map((section) => ({
+            id: section.url,
+            url: section.url,
+            kind: 'section',
+            title: section.title,
+            crumb: '',
+            snippet: excerptSegments(section.excerpt),
+        })),
+    ];
 }
 
 const ANSWER_POLL_MS = 1500;
@@ -223,6 +267,7 @@ window.RelaticleDocs = {
 
     async loadSearch() {
         const module = await import(/* @vite-ignore */ PAGEFIND_URL);
+        stopWords = new Set(JSON.parse(document.querySelector('[data-search-stop-words]')?.dataset.searchStopWords ?? '[]'));
         await module.options({ ranking: RANKING });
         await module.init();
 
@@ -242,23 +287,16 @@ window.RelaticleDocs = {
     async search(query, area) {
         clearTimeout(missTimer);
 
-        const term = query.trim();
+        const term = searchTerm(query);
 
         if (pagefind === null || term === '') {
             return [];
         }
 
         const response = await pagefind.search(term, { filters: area === '' ? {} : { area } });
-        const pages = await Promise.all(response.results.slice(0, RESULT_LIMIT).map((result) => result.data()));
+        const pages = await Promise.all(response.results.slice(0, PAGE_LIMIT).map((result) => result.data()));
 
-        return pages.map((page) => ({
-            id: page.url,
-            url: page.url,
-            title: page.meta.title,
-            section: page.meta.section,
-            crumb: page.meta.crumb,
-            snippet: excerptSegments(page.excerpt),
-        }));
+        return pages.flatMap(pageRows);
     },
 };
 

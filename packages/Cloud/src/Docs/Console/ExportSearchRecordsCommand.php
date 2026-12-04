@@ -11,11 +11,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Relaticle\Documentation\Http\Controllers\OpenApiSpecController;
 use Relaticle\Documentation\Support\BuildSearchIndex;
+use Relaticle\Documentation\Support\DocPage;
+use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * @phpstan-type SearchRecord array{url: string, content: string, language: string, meta: array{title: string, section: string, crumb: string}, filters: array{area: list<string>}}
+ * @phpstan-type SearchSection array{anchor: string, title: string, content: string}
+ * @phpstan-type SearchRecord array{url: string, language: string, meta: array{title: string, crumb: string, topic: string}, filters: array{area: list<string>}, sections: list<SearchSection>}
  */
 #[Description('Write the docs search records the Pagefind index is built from, one file per locale')]
 #[Signature('docs:search-records {--path=storage/app/docs-search : The directory the records files are written to}')]
@@ -27,7 +30,7 @@ final class ExportSearchRecordsCommand extends Command
 
     private const array HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
-    public function handle(BuildSearchIndex $index): int
+    public function handle(BuildSearchIndex $index, DocsRepository $repository): int
     {
         $path = $this->outputPath();
 
@@ -36,7 +39,7 @@ final class ExportSearchRecordsCommand extends Command
 
         foreach (config()->array('app.available_locales') as $locale) {
             $records = [
-                ...$this->sectionRecords($index, $locale),
+                ...$this->pageRecords($index, $repository, $locale),
                 ...($locale === self::API_LOCALE ? $this->operationRecords() : []),
             ];
 
@@ -56,15 +59,33 @@ final class ExportSearchRecordsCommand extends Command
     }
 
     /** @return list<SearchRecord> */
-    private function sectionRecords(BuildSearchIndex $index, string $locale): array
+    private function pageRecords(BuildSearchIndex $index, DocsRepository $repository, string $locale): array
     {
-        return array_map(fn (array $record): array => [
-            'url' => $this->rootRelative($record['url']),
-            'content' => $record['content'],
-            'language' => $locale,
-            'meta' => ['title' => $record['title'], 'section' => $record['section'], 'crumb' => $record['crumb']],
-            'filters' => ['area' => [Str::before($record['path'], '/')]],
-        ], $index($locale, withCode: true)['records']);
+        $pages = [];
+
+        foreach ($index($locale, withCode: true)['records'] as $section) {
+            $pages[$section['path']] ??= [
+                'url' => $this->rootRelative(Str::before($section['url'], '#')),
+                'language' => $locale,
+                'meta' => ['title' => $section['title'], 'crumb' => $section['crumb'], 'topic' => $this->topic($repository, $section['path'], $locale)],
+                'filters' => ['area' => [Str::before($section['path'], '/')]],
+                'sections' => [],
+            ];
+
+            $pages[$section['path']]['sections'][] = ['anchor' => $section['anchor'], 'title' => $section['section'], 'content' => $section['content']];
+        }
+
+        return array_values($pages);
+    }
+
+    // A page that never repeats its category's words, such as "CSV" on an import page, still matches them.
+    private function topic(DocsRepository $repository, string $path, string $locale): string
+    {
+        $page = $repository->find($path, $locale);
+
+        return $page instanceof DocPage
+            ? $repository->findCategory("{$page->area}/{$page->category}", $locale)->description ?? ''
+            : '';
     }
 
     private function rootRelative(string $url): string
@@ -81,45 +102,56 @@ final class ExportSearchRecordsCommand extends Command
             return [];
         }
 
-        $records = [];
+        $sections = [];
 
         /** @var array<string, array<string, mixed>> $paths */
         $paths = Yaml::parse($yaml)['paths'] ?? [];
 
         foreach ($paths as $path => $item) {
             foreach (array_intersect_key($item, array_flip(self::HTTP_METHODS)) as $method => $operation) {
-                $records[] = $this->operationRecord((string) $path, (string) $method, $operation, $item['parameters'] ?? []);
+                $sections[(string) ($operation['tags'][0] ?? '')][] = $this->operationSection((string) $path, (string) $method, $operation, $item['parameters'] ?? []);
             }
         }
 
-        return $records;
+        return array_map($this->tagRecord(...), array_map(strval(...), array_keys($sections)), array_values($sections));
+    }
+
+    /**
+     * @param  list<SearchSection>  $sections
+     * @return SearchRecord
+     */
+    private function tagRecord(string $tag, array $sections): array
+    {
+        $api = __('cloud::docs.tabs.api');
+
+        return [
+            'url' => config()->string('documentation.api_reference.url').($tag === '' ? '' : '#tag/'.Str::slug($tag)),
+            'language' => self::API_LOCALE,
+            'meta' => ['title' => $tag === '' ? $api : $tag, 'crumb' => $api, 'topic' => ''],
+            'filters' => ['area' => [self::API_AREA]],
+            'sections' => $sections,
+        ];
     }
 
     /**
      * @param  array<string, mixed>  $operation
      * @param  list<array{name?: string}>  $sharedParameters
-     * @return SearchRecord
+     * @return SearchSection
      */
-    private function operationRecord(string $path, string $method, array $operation, array $sharedParameters): array
+    private function operationSection(string $path, string $method, array $operation, array $sharedParameters): array
     {
         $tag = $operation['tags'][0] ?? null;
         $endpoint = Str::upper($method)." {$path}";
         $slug = Str::slug("{$method} ".str_replace('/', ' ', $path));
 
         return [
-            'url' => config()->string('documentation.api_reference.url').'#'.($tag === null ? $slug : 'tag/'.Str::slug($tag)."/{$slug}"),
+            'anchor' => $tag === null ? $slug : 'tag/'.Str::slug($tag)."/{$slug}",
+            'title' => filled($operation['summary'] ?? null) ? $operation['summary'] : $endpoint,
             'content' => trim(implode(' ', [
                 preg_replace('/[`*]/', '', (string) ($operation['description'] ?? '')),
                 $endpoint,
                 ...$this->parameterNames($operation, $sharedParameters),
             ])),
-            'language' => self::API_LOCALE,
-            'meta' => [
-                'title' => $tag ?? __('cloud::docs.tabs.api'),
-                'section' => filled($operation['summary'] ?? null) ? $operation['summary'] : $endpoint,
-                'crumb' => __('cloud::docs.tabs.api'),
-            ],
-            'filters' => ['area' => [self::API_AREA]],
         ];
     }
 

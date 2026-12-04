@@ -21,37 +21,99 @@ afterEach(function (): void {
     File::deleteDirectory($this->outputPath);
 });
 
-/** @return list<array{url: string, content: string, language: string, meta: array{title: string, section: string, crumb: string}, filters: array{area: list<string>}}> */
+/** @return list<array{url: string, language: string, meta: array{title: string, crumb: string, topic: string}, filters: array{area: list<string>}, sections: list<array{anchor: string, title: string, content: string}>}> */
 function exportedSearchRecords(string $path, string $locale): array
 {
     return json_decode((string) file_get_contents("{$path}/records-{$locale}.json"), true, flags: JSON_THROW_ON_ERROR);
 }
 
-it('writes one record per section per locale with its area filter', function (): void {
+it('writes one record per page per locale with its sections in order and its area filter', function (): void {
     config()->set('documentation.public_url', 'https://docs.example.test');
 
     $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
 
     foreach (config('app.available_locales') as $locale) {
         $records = exportedSearchRecords($this->outputPath, $locale);
+        $sections = app(BuildSearchIndex::class)($locale, withCode: true)['records'];
 
-        expect($records)->toHaveSameSize(app(BuildSearchIndex::class)($locale, withCode: true)['records'])
+        expect($records)->toHaveCount(count(array_unique(array_column($sections, 'path'))))
+            ->and(collect($records)->pluck('sections')->flatten(1))->toHaveSameSize($sections)
             ->and(array_unique(array_column($records, 'language')))->toBe([$locale])
-            ->and(collect($records)->pluck('url')->every(fn (string $url): bool => str_starts_with($url, $locale === 'en' ? '/' : "/{$locale}/")))->toBeTrue()
+            ->and(collect($records)->pluck('url')->every(fn (string $url): bool => str_starts_with($url, $locale === 'en' ? '/' : "/{$locale}/") && ! str_contains($url, '#')))->toBeTrue()
             ->and(collect($records)->pluck('filters.area')->flatten()->unique()->sort()->values()->all())->toBe(['docs', 'help'])
-            ->and(collect($records)->every(fn (array $record): bool => array_keys($record['meta']) === ['title', 'section', 'crumb']))->toBeTrue();
+            ->and(collect($records)->every(fn (array $record): bool => array_keys($record['meta']) === ['title', 'crumb', 'topic']))->toBeTrue();
     }
 
     $english = collect(exportedSearchRecords($this->outputPath, 'en'));
-    $section = $english->firstWhere('url', '/help/getting-started/create-your-first-company#limits-and-what-it-cant-do');
+    $page = $english->firstWhere('url', '/help/getting-started/create-your-first-company');
+    $limits = collect($page['sections'])->firstWhere('anchor', 'limits-and-what-it-cant-do');
     $guide = $english->firstWhere('url', '/developers/mcp');
 
-    expect($section['meta']['section'])->toBe("Limits and what it can't do")
-        ->and($section['meta']['crumb'])->toBe('Getting started')
-        ->and($section['filters'])->toBe(['area' => ['help']])
-        ->and($section['content'])->toContain('Custom attributes')
+    expect($page['meta']['title'])->toBe(app(DocsRepository::class)->find('help/getting-started/create-your-first-company')->title)
+        ->and($page['meta']['crumb'])->toBe('Getting started')
+        ->and($page['filters'])->toBe(['area' => ['help']])
+        ->and($page['sections'][0]['anchor'])->toBe('')
+        ->and($limits['title'])->toBe("Limits and what it can't do")
+        ->and($limits['content'])->toContain('Custom attributes')
         ->and($guide['meta']['crumb'])->toBe(app(DocsRepository::class)->findCategory('docs/mcp')->title)
         ->and($guide['filters'])->toBe(['area' => ['docs']]);
+});
+
+it('gives each page its category description as a topic', function (): void {
+    $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
+
+    $update = collect(exportedSearchRecords($this->outputPath, 'en'))->firstWhere('url', '/help/import/update-existing-records');
+
+    expect($update['meta']['topic'])->toBe(app(DocsRepository::class)->findCategory('help/import')->description)
+        ->and($update['meta']['topic'])->toContain('CSV');
+});
+
+it('writes prose without table syntax, list markers or directive fences', function (): void {
+    $content = storage_path('framework/testing/docs-search-content-'.Str::random(8));
+    File::ensureDirectoryExists("{$content}/help/ledgers");
+    File::put("{$content}/help/ledgers/_index.md", "---\ntitle: Ledgers\ndescription: Keep ledgers in step.\norder: 1\n---\n");
+    File::put("{$content}/help/ledgers/balance-a-ledger.md", <<<'MARKDOWN'
+        ---
+        title: Balance a ledger
+        description: Balances a ledger.
+        order: 1
+        ---
+
+        :::who
+        Owners can do this.
+        :::
+
+        ::::steps
+        1. Open the **Ledger** page.
+        2. Click **Balance**, then **Confirm**.
+        ::::
+
+        ## Limits
+
+        | Limit | Detail |
+        |:------|-------:|
+        | Entries | Up to 500 a day |
+        | Undo | None. Check the totals first |
+
+        - Archived ledgers stay as they are.
+        * Closed ledgers too.
+        MARKDOWN);
+    Config::set('documentation.content_path', $content);
+    Config::set('documentation.cache.enabled', false);
+    app()->forgetInstance(DocsRepository::class);
+
+    $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
+
+    $page = collect(exportedSearchRecords($this->outputPath, 'en'))->firstWhere('url', '/help/ledgers/balance-a-ledger');
+    $forRela = collect(app(BuildSearchIndex::class)('en')['records'])->where('path', 'help/ledgers/balance-a-ledger')->pluck('content');
+
+    File::deleteDirectory($content);
+
+    expect(array_column($page['sections'], 'content'))->toBe([
+        'Owners can do this. Open the Ledger page. Click Balance, then Confirm.',
+        'Entries: Up to 500 a day. Undo: None. Check the totals first. Archived ledgers stay as they are. Closed ledgers too.',
+    ])
+        ->and($forRela->all())->toBe(array_column($page['sections'], 'content'));
 });
 
 it('keeps code in search records', function (): void {
@@ -78,7 +140,7 @@ it('keeps code in search records', function (): void {
 
     $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
 
-    $exported = collect(exportedSearchRecords($this->outputPath, 'en'))->firstWhere('meta.section', 'Connect');
+    $exported = collect(collect(exportedSearchRecords($this->outputPath, 'en'))->firstWhere('url', '/developers/agents/terminal')['sections'])->firstWhere('title', 'Connect');
     $forRela = collect(app(BuildSearchIndex::class)('en')['records'])->firstWhere('section', 'Connect');
 
     File::deleteDirectory($content);
@@ -89,7 +151,7 @@ it('keeps code in search records', function (): void {
         ->and($forRela['content'])->not->toContain('QUOKKA_TOKEN');
 });
 
-it('adds one record per api operation when the spec exists', function (): void {
+it('adds one record per api tag with a section per operation when the spec exists', function (): void {
     Storage::disk('local')->put('scribe/openapi.yaml', <<<'YAML'
         openapi: 3.1.0
         info:
@@ -135,17 +197,20 @@ it('adds one record per api operation when the spec exists', function (): void {
 
     $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
 
-    $operations = collect(exportedSearchRecords($this->outputPath, 'en'))->filter(fn (array $record): bool => $record['filters']['area'] === ['api'])->values();
-    $show = $operations->firstWhere('url', '/developers/api#tag/ledgers/get-api-v1-ledgers-id');
-    $create = $operations->firstWhere('url', '/developers/api#tag/ledger-entries/post-api-v1-ledger-entries');
+    $tags = collect(exportedSearchRecords($this->outputPath, 'en'))->filter(fn (array $record): bool => $record['filters']['area'] === ['api'])->values();
+    $ledgers = $tags->firstWhere('url', '/developers/api#tag/ledgers');
+    $entries = $tags->firstWhere('url', '/developers/api#tag/ledger-entries');
 
-    expect($operations)->toHaveCount(2)
-        ->and($show['meta'])->toBe(['title' => 'Ledgers', 'section' => 'Show a ledger', 'crumb' => __('cloud::docs.tabs.api')])
-        ->and($show['content'])->toContain('Returns one ledger with its balance_cents.')
-        ->and($show['content'])->toContain('include_archived')
-        ->and($show['content'])->toContain('GET /api/v1/ledgers/{id}')
-        ->and($create['meta']['section'])->toBe('POST /api/v1/ledger-entries')
-        ->and($create['content'])->toContain('amount_cents')
+    expect($tags)->toHaveCount(2)
+        ->and($ledgers['meta'])->toBe(['title' => 'Ledgers', 'crumb' => __('cloud::docs.tabs.api'), 'topic' => ''])
+        ->and($ledgers['sections'])->toHaveCount(1)
+        ->and($ledgers['sections'][0]['anchor'])->toBe('tag/ledgers/get-api-v1-ledgers-id')
+        ->and($ledgers['sections'][0]['title'])->toBe('Show a ledger')
+        ->and($ledgers['sections'][0]['content'])->toContain('Returns one ledger with its balance_cents.')
+        ->and($ledgers['sections'][0]['content'])->toContain('include_archived')
+        ->and($ledgers['sections'][0]['content'])->toContain('GET /api/v1/ledgers/{id}')
+        ->and($entries['sections'][0]['title'])->toBe('POST /api/v1/ledger-entries')
+        ->and($entries['sections'][0]['content'])->toContain('amount_cents')
         ->and(collect(exportedSearchRecords($this->outputPath, 'de'))->pluck('filters.area')->flatten())->not->toContain('api');
 });
 
