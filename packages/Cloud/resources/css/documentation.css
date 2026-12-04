@@ -302,21 +302,13 @@ html {
 }
 
 .prose-docs .doc-steps > ol > li::before {
-    @apply absolute top-0 left-0 flex size-7 items-center justify-center rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-700;
+    @apply absolute top-0 left-0 flex size-7 items-center justify-center rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] text-xs font-semibold;
     content: counter(doc-step);
 }
 
-:is(.dark) .prose-docs .doc-steps > ol > li::before {
-    @apply border-white/15 bg-gray-950 text-gray-200;
-}
-
 .prose-docs .doc-steps > ol > li:not(:last-child)::after {
-    @apply absolute top-8 bottom-1 left-3.5 w-px bg-gray-200;
+    @apply absolute top-8 bottom-1 left-3.5 w-px bg-[var(--surface-block-border)];
     content: "";
-}
-
-:is(.dark) .prose-docs .doc-steps > ol > li:not(:last-child)::after {
-    @apply bg-white/10;
 }
 
 .prose-docs .doc-steps > ol > li > :first-child {
@@ -329,11 +321,11 @@ html {
 }
 
 .prose-docs :is(.doc-tabs, .doc-code-group)[data-enhanced] {
-    @apply overflow-hidden rounded-xl border border-gray-200 dark:border-white/10;
+    @apply overflow-hidden rounded-xl border border-[var(--surface-block-border)];
 }
 
 .prose-docs .doc-tablist {
-    @apply flex gap-1 overflow-x-auto border-b border-gray-200 px-2 dark:border-white/10;
+    @apply flex gap-1 overflow-x-auto border-b border-[var(--surface-block-border)] px-2;
     scrollbar-width: none;
 }
 
@@ -354,11 +346,25 @@ html {
 }
 
 .prose-docs .doc-code-group[data-enhanced] .doc-tablist {
-    @apply bg-white dark:bg-gray-900;
+    @apply bg-[var(--surface-block-bg)];
 }
 
 .prose-docs .doc-code-group[data-enhanced] :is(.code-block-wrapper, pre) {
     @apply my-0 rounded-none border-0;
+}
+
+/* Printed pages show every panel under its own title. In the base layer, an important rule beats preflight's [hidden] and the unlayered flex. */
+@layer base {
+    @media print {
+        .prose-docs .doc-tablist {
+            display: none !important;
+        }
+
+        .prose-docs :is(.doc-tabs, .doc-code-group) > [role="tabpanel"],
+        .prose-docs [role="tabpanel"] > .doc-tab-title {
+            display: block !important;
+        }
+    }
 }
 
 /* Cards */

@@ -17,6 +17,25 @@ beforeEach(function (): void {
     File::ensureDirectoryExists($category);
     File::put("{$category}/_index.md", "---\ntitle: Components\ndescription: Every directive.\norder: 1\n---\n\nBody.\n");
     File::put("{$category}/other.md", "---\ntitle: Other page\ndescription: A related page.\norder: 2\n---\n\nOther body.\n");
+    File::put("{$category}/repeated.md", <<<'MD'
+        ---
+        title: Repeated tab titles
+        description: Two tabs share one title.
+        order: 3
+        ---
+
+        ::::tabs
+        :::tab{title="Option"}
+        First option body.
+        :::
+
+        :::tab{title="Option"}
+        ### Second option heading
+
+        Second option body.
+        :::
+        ::::
+        MD);
     File::put("{$category}/directives.md", <<<'MD'
         ---
         title: Every directive
@@ -115,6 +134,39 @@ it('turns tabs into a tab list that arrow keys switch and remembers the choice',
     $page->refresh()
         ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
         ->assertVisible('.doc-tabs [role="tabpanel"] >> nth=1');
+});
+
+it('restores the chosen tab when two tabs share a title', function (): void {
+    $page = $this->visit('/help/components/repeated')->resize(1280, 900);
+    $tabs = '.doc-tabs [role="tablist"] [role="tab"]';
+
+    $page->assertAttribute("{$tabs} >> nth=0", 'aria-selected', 'true')
+        ->click("{$tabs} >> nth=1")
+        ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true');
+
+    $page->refresh()
+        ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
+        ->assertAttribute("{$tabs} >> nth=0", 'aria-selected', 'false')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens the tab that holds the heading a link points to', function (): void {
+    $tabs = '.doc-tabs [role="tablist"] [role="tab"]';
+    $panels = '.doc-tabs [role="tabpanel"]';
+
+    $url = $this->visit('/help/components/repeated')->script('location.origin + location.pathname');
+    $page = $this->visit("{$url}#second-option-heading")->resize(1280, 900);
+
+    $page->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
+        ->assertVisible("{$panels} >> nth=1")
+        ->click("{$tabs} >> nth=0")
+        ->assertMissing("{$panels} >> nth=1")
+        ->script("location.hash = 'top'; location.hash = 'second-option-heading';");
+
+    $page->wait(0.2)
+        ->assertAttribute("{$tabs} >> nth=1", 'aria-selected', 'true')
+        ->assertVisible("{$panels} >> nth=1")
+        ->assertNoJavaScriptErrors();
 });
 
 it('draws the page menu with the shared row, icon and corner spec', function (): void {

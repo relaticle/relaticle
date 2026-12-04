@@ -28,8 +28,8 @@ final readonly class CoreFacts
         $facts->define('api.limits', self::apiLimits(...));
         $facts->define('roles.matrix', self::roleMatrix(...));
 
-        foreach (WorkspaceCapability::cases() as $capability) {
-            $facts->define("roles.can.{$capability->value}", fn (): string => self::rolesThatCan($capability));
+        foreach (array_keys(RoleOptions::matrix()) as $capability) {
+            $facts->define("roles.can.{$capability}", fn (): string => self::rolesThatCan($capability));
         }
 
         $facts->define('deletion.grace_days', fn (): string => (string) Number::format(config()->integer('relaticle.deletion.grace_period_days')));
@@ -90,12 +90,11 @@ final readonly class CoreFacts
         );
     }
 
-    private static function rolesThatCan(WorkspaceCapability $capability): string
+    private static function rolesThatCan(string $capability): string
     {
-        $holders = array_keys(array_filter(RoleOptions::matrix()[$capability->value] ?? []));
+        $holders = array_keys(array_filter(RoleOptions::matrix()[$capability] ?? []));
 
         return match ($holders) {
-            [] => __('No role can do this.'),
             ['owner'] => __('Only the workspace owner can do this.'),
             default => __(':Roles can do this.', ['roles' => Arr::join(
                 array_map(fn (string $role): string => __("workspaces.roles.{$role}.plural"), $holders),

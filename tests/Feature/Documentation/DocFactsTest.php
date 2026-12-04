@@ -14,7 +14,6 @@ use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
@@ -210,38 +209,33 @@ it('renders the role matrix RoleOptions grants', function (): void {
     expect(parseHelpRoleMatrix(app(DocFacts::class)->expand("{{ fact:roles.matrix }}\n")))->toBe($expected);
 });
 
-it('names the roles that hold each capability', function (string $locale, bool $billing): void {
+it('defines a role sentence for exactly the capabilities the role matrix lists', function (bool $billing): void {
     Feature::define(Billing::class, $billing);
     Feature::purge(Billing::class);
-    $facts = app(DocFacts::class);
-    $matrix = RoleOptions::matrix();
+    app()->forgetInstance(DocFacts::class);
 
-    foreach (WorkspaceCapability::cases() as $capability) {
-        $holders = array_keys(array_filter($matrix[$capability->value] ?? []));
-        $expected = match (true) {
-            $holders === [] => __('No role can do this.', [], $locale),
-            $holders === ['owner'] => __('Only the workspace owner can do this.', [], $locale),
-            default => __(':Roles can do this.', ['roles' => Arr::join(
-                array_map(fn (string $role): string => __("workspaces.roles.{$role}.plural", [], $locale), $holders),
-                ', ',
-                __(' and ', [], $locale),
-            )], $locale),
-        };
+    $keys = array_values(array_filter(app(DocFacts::class)->keys(), fn (string $key): bool => str_starts_with($key, 'roles.can.')));
 
-        expect(Locales::within($locale, fn (): string => $facts->expand("{{ fact:roles.can.{$capability->value} }}")))->toBe($expected);
-    }
-})->with(['en', 'de', 'es', 'fr'])->with(['billing on' => true, 'billing off' => false]);
+    expect($keys)->toBe(array_map(fn (string $capability): string => "roles.can.{$capability}", array_keys(RoleOptions::matrix())))
+        ->and(in_array('roles.can.billing.manage', $keys, true))->toBe($billing)
+        ->and(app(DocFacts::class)->expand('{{ fact:roles.can.billing.manage }}') === '{{ fact:roles.can.billing.manage }}')->toBe(! $billing);
+})->with(['billing on' => true, 'billing off' => false]);
 
-it('words the role sentence from the matrix', function (): void {
+it('words the role sentence from the matrix in each locale', function (string $locale, string $everyone, string $managers, string $ownerOnly): void {
     Feature::define(Billing::class, true);
     $facts = app(DocFacts::class);
+    $sentence = fn (string $capability): string => Locales::within($locale, fn (): string => $facts->expand("{{ fact:roles.can.{$capability} }}"));
 
-    expect($facts->expand('{{ fact:roles.can.records.view }}'))->toBe('Owners, admins, members and viewers can do this.')
-        ->and($facts->expand('{{ fact:roles.can.members.manage }}'))->toBe('Owners and admins can do this.')
-        ->and($facts->expand('{{ fact:roles.can.workspace.manage }}'))->toBe('Only the workspace owner can do this.')
-        ->and(Locales::within('de', fn (): string => $facts->expand('{{ fact:roles.can.members.manage }}')))->toBe('Inhaber und Administratoren können das tun.')
-        ->and(Locales::within('fr', fn (): string => $facts->expand('{{ fact:roles.can.members.manage }}')))->toBe('Les propriétaires et administrateurs peuvent le faire.');
-});
+    expect($sentence('records.view'))->toBe($everyone)
+        ->and($sentence('members.manage'))->toBe($managers)
+        ->and($sentence('workspace.manage'))->toBe($ownerOnly)
+        ->and($sentence('billing.manage'))->toBe($ownerOnly);
+})->with([
+    'en' => ['en', 'Owners, admins, members and viewers can do this.', 'Owners and admins can do this.', 'Only the workspace owner can do this.'],
+    'de' => ['de', 'Inhaber, Administratoren, Mitglieder und Betrachter können das tun.', 'Inhaber und Administratoren können das tun.', 'Nur der Inhaber des Arbeitsbereichs kann das tun.'],
+    'es' => ['es', 'Los propietarios, administradores, miembros y lectores pueden hacerlo.', 'Los propietarios y administradores pueden hacerlo.', 'Solo el propietario del espacio de trabajo puede hacerlo.'],
+    'fr' => ['fr', 'Les propriétaires, administrateurs, membres et lecteurs peuvent le faire.', 'Les propriétaires et administrateurs peuvent le faire.', 'Seul le propriétaire de l\'espace de travail peut le faire.'],
+]);
 
 it('states the email tools and the tool count a connection can reach on this install', function (bool $emailOn): void {
     Feature::define(EmailIntegration::class, $emailOn);

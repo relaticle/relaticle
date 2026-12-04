@@ -207,16 +207,14 @@ function rememberTab(key, title) {
     }
 }
 
-function enhanceTabGroup(group, index) {
-    const panels = [...group.children].filter((child) => child.classList.contains('doc-tab'));
-    const titles = panels.map((panel) => panel.querySelector(':scope > .doc-tab-title'));
+const tabGroups = [];
 
-    if (panels.length < 2 || titles.some((title) => title === null)) {
-        return;
-    }
+// A repeated title gets its occurrence number, so restoring a choice never lands on its twin.
+function tabKeys(labels) {
+    return labels.map((label, position) => `${label}#${labels.slice(0, position).filter((earlier) => earlier === label).length}`);
+}
 
-    const labels = titles.map((title) => title.textContent.trim());
-    const storageKey = TAB_STORAGE_PREFIX + labels.join('|');
+function buildTabList(panels, titles, labels, index) {
     const tablist = document.createElement('div');
     tablist.setAttribute('role', 'tablist');
     tablist.className = 'doc-tablist';
@@ -239,7 +237,35 @@ function enhanceTabGroup(group, index) {
         return button;
     });
 
-    const select = (position, focus = false) => {
+    return { tablist, buttons };
+}
+
+function tabFromKey(event, buttons) {
+    const current = buttons.indexOf(document.activeElement);
+    const last = buttons.length - 1;
+    const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: last }[event.key];
+
+    if (current === -1 || next === undefined) {
+        return -1;
+    }
+
+    return next > last ? 0 : next < 0 ? last : next;
+}
+
+function enhanceTabGroup(group, index) {
+    const panels = [...group.children].filter((child) => child.classList.contains('doc-tab'));
+    const titles = panels.map((panel) => panel.querySelector(':scope > .doc-tab-title'));
+
+    if (panels.length < 2 || titles.some((title) => title === null)) {
+        return;
+    }
+
+    const labels = titles.map((title) => title.textContent.trim());
+    const keys = tabKeys(labels);
+    const storageKey = TAB_STORAGE_PREFIX + labels.join('|');
+    const { tablist, buttons } = buildTabList(panels, titles, labels, index);
+
+    const select = (position, { focus = false, remember = false } = {}) => {
         buttons.forEach((button, current) => {
             const active = current === position;
             button.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -250,35 +276,57 @@ function enhanceTabGroup(group, index) {
         if (focus) {
             buttons[position].focus();
         }
+
+        if (remember) {
+            rememberTab(storageKey, keys[position]);
+        }
     };
 
     tablist.addEventListener('click', (event) => {
         const position = buttons.indexOf(event.target.closest('[role="tab"]'));
 
         if (position !== -1) {
-            select(position);
-            rememberTab(storageKey, labels[position]);
+            select(position, { remember: true });
         }
     });
 
     tablist.addEventListener('keydown', (event) => {
-        const current = buttons.indexOf(document.activeElement);
-        const last = buttons.length - 1;
-        const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: last }[event.key];
+        const position = tabFromKey(event, buttons);
 
-        if (current === -1 || next === undefined) {
-            return;
+        if (position !== -1) {
+            event.preventDefault();
+            select(position, { focus: true, remember: true });
         }
-
-        event.preventDefault();
-        const position = next > last ? 0 : next < 0 ? last : next;
-        select(position, true);
-        rememberTab(storageKey, labels[position]);
     });
 
     group.insertBefore(tablist, group.firstChild);
     group.dataset.enhanced = '';
-    select(Math.max(0, labels.indexOf(rememberedTab(storageKey))));
+    select(Math.max(0, keys.indexOf(rememberedTab(storageKey))));
+    tabGroups.push({ panels, select });
+}
+
+function revealHashTarget() {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const target = id === '' ? null : document.getElementById(id);
+
+    if (!target) {
+        return;
+    }
+
+    let switched = false;
+
+    for (const { panels, select } of tabGroups) {
+        const position = panels.findIndex((panel) => panel.contains(target));
+
+        if (position !== -1 && panels[position].hidden) {
+            select(position);
+            switched = true;
+        }
+    }
+
+    if (switched) {
+        target.scrollIntoView();
+    }
 }
 
 function trackTableOfContents() {
@@ -350,6 +398,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (content) {
         addCopyButtons(content);
         content.querySelectorAll('.doc-tabs, .doc-code-group').forEach(enhanceTabGroup);
+        revealHashTarget();
+        window.addEventListener('hashchange', revealHashTarget);
     }
 
     trackTableOfContents();
