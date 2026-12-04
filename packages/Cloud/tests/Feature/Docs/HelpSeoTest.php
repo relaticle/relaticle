@@ -323,3 +323,57 @@ it('busts the cached search index on a front-matter-only title edit', function (
     expect($firstRecord['title'])->toBe('Original title')
         ->and($secondRecord['title'])->toBe('Updated title');
 });
+
+it('links the markdown variant and llms.txt from every docs page head', function (): void {
+    $root = DocUrl::root();
+
+    $pages = [
+        '/help' => "{$root}/help/llms.txt",
+        '/help/getting-started' => "{$root}/help/getting-started.md",
+        '/help/getting-started/create-your-first-company' => "{$root}/help/getting-started/create-your-first-company.md",
+        '/de/help/getting-started/create-your-first-company' => "{$root}/de/help/getting-started/create-your-first-company.md",
+        '/developers' => "{$root}/developers/llms.txt",
+        '/developers/mcp' => "{$root}/developers/mcp.md",
+    ];
+
+    foreach ($pages as $url => $markdown) {
+        $head = Str::before($this->get($url)->assertOk()->getContent(), '</head>');
+
+        expect($head)
+            ->toContain("<link rel=\"alternate\" type=\"text/markdown\" href=\"{$markdown}\">")
+            ->toContain("<link rel=\"alternate\" type=\"text/plain\" title=\"llms.txt\" href=\"{$root}/llms.txt\">");
+    }
+});
+
+it('puts the article before the sidebar navigation in the html source', function (): void {
+    foreach (['/help/getting-started/create-your-first-company', '/developers/mcp'] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        $article = strpos($html, 'id="documentation-content"');
+        $sidebar = strpos($html, 'aria-label="Documentation navigation"');
+
+        expect($article)->toBeInt()
+            ->and($sidebar)->toBeInt()
+            ->and($article)->toBeLessThan($sidebar);
+    }
+});
+
+it('opens every docs page with a hidden sentence linking its area llms.txt', function (): void {
+    $root = DocUrl::root();
+
+    $pages = [
+        '/help' => "{$root}/help/llms.txt",
+        '/help/getting-started' => "{$root}/help/llms.txt",
+        '/de/help/getting-started/create-your-first-company' => "{$root}/help/llms.txt",
+        '/developers' => "{$root}/developers/llms.txt",
+        '/developers/mcp' => "{$root}/developers/llms.txt",
+    ];
+
+    foreach ($pages as $url => $index) {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        expect($html)->toMatch('#<p class="sr-only">[^<]*<a href="'.preg_quote($index, '#').'">#');
+    }
+
+    expect($this->get('/developers/mcp')->getContent())
+        ->toMatch('#<article id="documentation-content"[^>]*>\s*<p class="sr-only">#');
+});

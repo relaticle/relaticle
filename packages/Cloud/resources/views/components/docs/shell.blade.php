@@ -7,6 +7,7 @@
     'ogType' => 'website',
     'nav' => [],
     'currentPath' => null,
+    'markdownUrl' => null,
 ])
 
 <!DOCTYPE html>
@@ -17,7 +18,9 @@
         :description="$description"
         :og-title="$ogTitle ?? $title"
         :og-description="$ogDescription ?? $description"
-        :og-type="$ogType" />
+        :og-type="$ogType"
+        :markdown-url="$markdownUrl"
+        :llms-txt-url="\Relaticle\Documentation\Support\DocUrl::root().'/llms.txt'" />
 
     {{-- documentation.js before app.js on purpose: app.js calls Alpine.start()
          as it executes, and the shell's x-data reaches for window.RelaticleDocs
@@ -84,7 +87,10 @@
             document.getElementById('docs-search-result-' + this.active)?.scrollIntoView({ block: 'nearest' });
         },
     }"
-    x-init="('requestIdleCallback' in window) ? requestIdleCallback(() => warm(), { timeout: 3000 }) : setTimeout(() => warm(), 2000)"
+    x-init="
+        ('requestIdleCallback' in window) ? requestIdleCallback(() => warm(), { timeout: 3000 }) : setTimeout(() => warm(), 2000);
+        $watch('sidebarOpen', (open) => open ? $nextTick(() => $refs.drawerClose.focus()) : $refs.drawerOpen.focus());
+    "
     x-effect="document.body.style.overflow = (sidebarOpen || searchOpen) ? 'hidden' : ''"
     x-on:keydown.cmd.k.window.prevent="openSearch()"
     x-on:keydown.ctrl.k.window.prevent="openSearch()"
@@ -100,6 +106,7 @@
     <header class="sticky top-0 z-40 border-b border-gray-200/70 bg-white/85 backdrop-blur-md dark:border-white/[0.06] dark:bg-gray-950/85">
         <div class="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-3 px-4 sm:px-6">
             <button type="button"
+                    x-ref="drawerOpen"
                     x-on:click="sidebarOpen = true"
                     class="-ml-1.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
                     aria-label="{{ __('Open navigation') }}">
@@ -150,6 +157,40 @@
         </div>
     </header>
 
+    {{-- Content precedes the navigation in the source so agents and screen readers
+         reach it first; the grid draws the sidebar back on the left. --}}
+    <div class="mx-auto w-full max-w-[90rem] lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <main id="docs-content" tabindex="-1" class="px-5 py-9 sm:px-8 lg:col-start-2 lg:row-start-1 lg:px-12 lg:py-12">
+            {{ $slot }}
+        </main>
+
+        <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
+            <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
+                <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
+            </nav>
+        </aside>
+
+        <footer class="border-t border-gray-200/70 px-5 py-8 sm:px-8 lg:col-start-2 lg:row-start-2 lg:px-12 dark:border-white/[0.06]">
+            <div class="flex flex-col gap-4 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between dark:text-gray-400">
+                <p>&copy; {{ date('Y') }} Relaticle</p>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <a href="{{ LocalizedUrl::route('home') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Product') }}</a>
+                    <a href="{{ LocalizedUrl::route('pricing') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Pricing') }}</a>
+                    <a href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
+                        <x-ri-discord-fill class="h-4 w-4" />
+                        {{ __('Discord') }}
+                    </a>
+                    <a href="https://github.com/Relaticle/relaticle" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
+                        <x-ri-github-fill class="h-4 w-4" />
+                        {{ __('GitHub') }}
+                    </a>
+                    <x-cloud::language-switcher />
+                    <x-theme-switcher />
+                </div>
+            </div>
+        </footer>
+    </div>
+
     {{-- Mobile navigation drawer --}}
     <div x-cloak x-show="sidebarOpen" class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="{{ __('Browse the docs') }}">
         <div x-show="sidebarOpen" x-transition.opacity.duration.200ms class="fixed inset-0 bg-gray-950/40 dark:bg-black/60" x-on:click="sidebarOpen = false"></div>
@@ -165,6 +206,7 @@
             <div class="mb-7 flex items-center justify-between">
                 <span class="font-display text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{{ __('Browse the docs') }}</span>
                 <button type="button"
+                        x-ref="drawerClose"
                         x-on:click="sidebarOpen = false"
                         class="-mr-1.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
                         aria-label="{{ __('Close navigation') }}">
@@ -173,40 +215,6 @@
             </div>
             <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
         </nav>
-    </div>
-
-    <div class="mx-auto flex w-full max-w-[90rem]">
-        <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 border-r border-gray-200/70 lg:block dark:border-white/[0.06]">
-            <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
-                <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
-            </nav>
-        </aside>
-
-        <div class="min-w-0 flex-1">
-            <main id="docs-content" tabindex="-1" class="px-5 py-9 sm:px-8 lg:px-12 lg:py-12">
-                {{ $slot }}
-            </main>
-
-            <footer class="border-t border-gray-200/70 px-5 py-8 sm:px-8 lg:px-12 dark:border-white/[0.06]">
-                <div class="flex flex-col gap-4 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between dark:text-gray-400">
-                    <p>&copy; {{ date('Y') }} Relaticle</p>
-                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                        <a href="{{ LocalizedUrl::route('home') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Product') }}</a>
-                        <a href="{{ LocalizedUrl::route('pricing') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Pricing') }}</a>
-                        <a href="{{ route('discord') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
-                            <x-ri-discord-fill class="h-4 w-4" />
-                            {{ __('Discord') }}
-                        </a>
-                        <a href="https://github.com/Relaticle/relaticle" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 transition-colors hover:text-gray-900 dark:hover:text-white">
-                            <x-ri-github-fill class="h-4 w-4" />
-                            {{ __('GitHub') }}
-                        </a>
-                        <x-cloud::language-switcher />
-                        <x-theme-switcher />
-                    </div>
-                </div>
-            </footer>
-        </div>
     </div>
 
     <x-cloud::docs.search-dialog />

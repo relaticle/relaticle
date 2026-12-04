@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Code in die Zwischenablage kopieren',
+    'agent_index' => 'Für KI-Agenten sind alle Seiten dieser Dokumentation als Markdown unter :url aufgeführt.',
     'facts' => [
         'plan' => 'Tarif',
         'workspace_requests' => 'Anfragen pro Minute und Arbeitsbereich',

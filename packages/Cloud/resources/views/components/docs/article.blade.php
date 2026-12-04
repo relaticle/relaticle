@@ -128,6 +128,7 @@
         @endif
 
         <article id="documentation-content" data-copy-label="{{ __('cloud::docs.copy_code') }}" class="prose-docs mt-9">
+            <x-cloud::docs.agent-index :area="$page->area" />
             <x-cloud::markdown-body :html="$body" />
         </article>
 

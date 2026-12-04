@@ -160,8 +160,8 @@ final readonly class LlmsTxt
     private function areaEntries(): array
     {
         return [
-            $this->entry(DocUrl::areaTitle(DocUrl::HELP), DocUrl::area(DocUrl::HELP).'/llms.txt', __('Every help center article for people who use Relaticle, grouped by category.')),
-            $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::area(DocUrl::DOCS).'/llms.txt', __('Every developer guide, plus the API reference, the OpenAPI spec, and the MCP endpoint.')),
+            $this->entry(DocUrl::areaTitle(DocUrl::HELP), DocUrl::llmsTxt(DocUrl::HELP), __('Every help center article for people who use Relaticle, grouped by category.')),
+            $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::llmsTxt(DocUrl::DOCS), __('Every developer guide, plus the API reference, the OpenAPI spec, and the MCP endpoint.')),
         ];
     }
 

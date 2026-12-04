@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Support;
 
-use App\Support\Locales;
 use Illuminate\Support\Collection;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -49,7 +48,7 @@ final readonly class DocMarkdown
 
     private function document(string $area, string $title, string $description, string $body): string
     {
-        $index = Locales::within('en', fn (): string => DocUrl::area($area)).'/llms.txt';
+        $index = DocUrl::llmsTxt($area);
         $body = trim($this->absoluteLinks(($this->directives)($body)));
 
         return implode("\n\n", array_filter([

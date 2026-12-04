@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copiar código al portapapeles',
+    'agent_index' => 'Para agentes de IA, todas las páginas de esta documentación están listadas en Markdown en :url.',
     'facts' => [
         'plan' => 'Plan',
         'workspace_requests' => 'Solicitudes por minuto por espacio de trabajo',

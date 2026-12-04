@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copier le code dans le presse-papiers',
+    'agent_index' => 'Pour les agents IA, toutes les pages de cette documentation sont listées en Markdown sur :url.',
     'facts' => [
         'plan' => 'Offre',
         'workspace_requests' => 'Requêtes par minute et par espace de travail',

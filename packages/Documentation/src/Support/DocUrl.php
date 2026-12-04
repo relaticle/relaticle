@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Support;
 
+use App\Support\Locales;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -50,12 +51,18 @@ final readonly class DocUrl
     }
 
     /**
-     * The `.md` variant every page answers to, courtesy of the markdown
-     * response middleware, which is what the article's "copy page" action fetches.
+     * The `.md` variant every page and category answers to, which is what the
+     * article's "copy page" action fetches and the HTML head points agents at.
      */
-    public static function markdown(DocPage $page): string
+    public static function markdown(DocPage|DocCategory $doc): string
     {
-        return self::page($page).'.md';
+        return ($doc instanceof DocPage ? self::page($doc) : self::category($doc)).'.md';
+    }
+
+    /** The per-area index is English only, so every locale points at the same file. */
+    public static function llmsTxt(string $area): string
+    {
+        return Locales::within('en', fn (): string => self::area($area)).'/llms.txt';
     }
 
     public static function category(DocCategory $category): string

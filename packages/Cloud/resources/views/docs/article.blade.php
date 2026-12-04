@@ -4,7 +4,8 @@
     :description="$page->description"
     og-type="article"
     :nav="$nav"
-    :current-path="$currentPath">
+    :current-path="$currentPath"
+    :markdown-url="\Relaticle\Documentation\Support\DocUrl::markdown($page)">
     <x-cloud::docs.article
         :page="$page"
         :body="$body"

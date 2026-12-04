@@ -78,7 +78,8 @@ html {
     @apply text-[15px]/[1.75] text-gray-600 dark:text-gray-300;
 }
 
-.prose-docs > :first-child {
+.prose-docs > :first-child,
+.prose-docs > .sr-only:first-child + * {
     margin-top: 0;
 }
 

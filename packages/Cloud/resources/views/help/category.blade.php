@@ -3,10 +3,12 @@
     :title="__(':title - :brand', ['title' => $category->title, 'brand' => config('app.name')])"
     :description="$category->description"
     :nav="$nav"
-    :current-path="$currentPath">
+    :current-path="$currentPath"
+    :markdown-url="\Relaticle\Documentation\Support\DocUrl::markdown($category)">
     <div class="flex gap-12">
     <div class="min-w-0 flex-1">
     <div class="mx-auto w-full max-w-[45rem]">
+        <x-cloud::docs.agent-index :area="$category->area" />
         <nav aria-label="{{ __('Breadcrumb') }}" class="mb-7 text-[13px] text-gray-500 dark:text-gray-400">
             <ol class="flex flex-wrap items-center gap-2">
                 <li><a href="{{ LocalizedUrl::route('help.index') }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ __('Help center') }}</a></li>

@@ -8,6 +8,8 @@
     'ogType' => 'website',
     'canonical' => null,
     'robots' => null,
+    'markdownUrl' => null,
+    'llmsTxtUrl' => null,
 ])
 
 @php
@@ -28,6 +30,12 @@
      pages. Pages that genuinely paginate pass their own page-aware canonical. --}}
 <link rel="canonical" href="{{ $canonical }}" />
 <x-cloud::layout.alternate-links />
+@if($markdownUrl)
+    <link rel="alternate" type="text/markdown" href="{{ $markdownUrl }}">
+@endif
+@if($llmsTxtUrl)
+    <link rel="alternate" type="text/plain" title="llms.txt" href="{{ $llmsTxtUrl }}">
+@endif
 @if($robots)
     <meta name="robots" content="{{ $robots }}">
 @endif

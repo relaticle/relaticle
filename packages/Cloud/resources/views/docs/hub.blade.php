@@ -1,16 +1,19 @@
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
+@use(Relaticle\Documentation\Support\DocUrl)
 @php
     $baseTitle = __('Developer Documentation');
     $pageDescription = __('Self-host Relaticle with Docker, build integrations on the REST API, and connect AI agents over MCP. Guides for developers building on Relaticle CRM.');
 
-    $sections = collect($nav)->where('area', \Relaticle\Documentation\Support\DocUrl::DOCS);
+    $sections = collect($nav)->where('area', DocUrl::DOCS);
 @endphp
 
 <x-cloud::docs.shell
     :title="$baseTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
-    :nav="$nav">
+    :nav="$nav"
+    :markdown-url="DocUrl::llmsTxt(DocUrl::DOCS)">
     <div class="mx-auto max-w-5xl">
+        <x-cloud::docs.agent-index :area="DocUrl::DOCS" />
         <p class="text-pico font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
             {{ __('Build on Relaticle') }}
         </p>

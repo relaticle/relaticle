@@ -1,4 +1,5 @@
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
+@use(Relaticle\Documentation\Support\DocUrl)
 @php
     $baseTitle = __('Help center');
     $pageTitle = __('Help center: Records, imports and setup');
@@ -8,8 +9,10 @@
 <x-cloud::docs.shell
     :title="$pageTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
-    :nav="$nav">
+    :nav="$nav"
+    :markdown-url="DocUrl::llmsTxt(DocUrl::HELP)">
     <div class="mx-auto max-w-5xl">
+        <x-cloud::docs.agent-index :area="DocUrl::HELP" />
         <p class="text-pico font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
             {{ __('Relaticle docs') }}
         </p>
