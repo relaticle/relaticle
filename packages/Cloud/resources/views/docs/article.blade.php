@@ -3,13 +3,21 @@
 @php
     $pageUrl = DocUrl::page($page);
 
-    $breadcrumbTrail = [['name' => __('Developers'), 'url' => LocalizedUrl::route('documentation.index')]];
+    $hubUrl = LocalizedUrl::route('documentation.index');
+    $isOverview = $page->slug === DocUrl::OVERVIEW;
+    $breadcrumbTrail = [['name' => __('Developers'), 'url' => $hubUrl]];
 
-    if ($category && $page->slug !== DocUrl::OVERVIEW) {
+    if ($category && ! $isOverview) {
         $breadcrumbTrail[] = ['name' => $category->title, 'url' => DocUrl::category($category)];
     }
 
     $breadcrumbTrail[] = ['name' => $page->title, 'url' => $pageUrl];
+
+    $eyebrowUrl = match (true) {
+        ! $category => null,
+        $isOverview => $hubUrl,
+        default => DocUrl::category($category),
+    };
 @endphp
 <x-cloud::docs.shell
     :title="$page->title . ' - ' . config('app.name')"
@@ -27,7 +35,7 @@
         :previous="$previous"
         :next="$next"
         :eyebrow="$category?->title"
-        :eyebrow-url="$category ? DocUrl::category($category) : null">
+        :eyebrow-url="$eyebrowUrl">
         <x-slot:breadcrumbs>
             <ol class="flex flex-wrap items-center gap-2">
                 @foreach($breadcrumbTrail as $crumb)

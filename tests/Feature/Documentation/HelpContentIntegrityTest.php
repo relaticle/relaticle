@@ -6,6 +6,7 @@ use App\Features\Billing;
 use App\Support\Locales;
 use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Support\DocCategory;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
@@ -186,6 +187,17 @@ it('gives every category a unique, length-bounded title and description, distinc
     expect($overLong)->toBeEmpty(offendersMessage('Category metadata over bounds', $overLong))
         ->and($titles->duplicates()->values()->all())->toBe([])
         ->and($descriptions->duplicates()->values()->all())->toBe([]);
+})->with('content locales');
+
+it('gives every developer category an overview page to serve its url', function (string $locale): void {
+    $repo = app(DocsRepository::class);
+
+    $missing = $repo->categories($locale)
+        ->filter(fn (DocCategory $category): bool => $category->area === DocUrl::DOCS)
+        ->reject(fn (DocCategory $category): bool => $repo->find($category->path.'/'.DocUrl::OVERVIEW, $locale) instanceof DocPage)
+        ->keys();
+
+    expect($missing)->toBeEmpty(offendersMessage('Developer categories without an overview page', $missing));
 })->with('content locales');
 
 it('gives every page exactly one h1-equivalent, which is its front-matter title', function (string $locale): void {
