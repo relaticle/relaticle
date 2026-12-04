@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Pennant\Feature;
+use Relaticle\Cloud\Docs\Http\Controllers\DocFeedbackController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Http\Controllers\LlmsTxtController;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
@@ -15,6 +16,7 @@ use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
+use Spatie\Honeypot\ProtectAgainstSpam;
 
 Route::get('/sitemap.xml', function (): Response {
     $sitemap = Storage::disk('public')->get('sitemap.xml');
@@ -40,6 +42,8 @@ if (Feature::for(null)->active(Documentation::class)) {
     Route::get('/llms.txt', [LlmsTxtController::class, 'root'])->name('llms-txt');
     Route::get('/help/llms.txt', [LlmsTxtController::class, 'help'])->name('llms-txt.help');
     Route::get('/developers/llms.txt', [LlmsTxtController::class, 'developers'])->name('llms-txt.developers');
+
+    Route::post('/docs-feedback', DocFeedbackController::class)->middleware(['throttle:10,1,docs-feedback', ProtectAgainstSpam::class])->name('docs.feedback');
 
     // Indexed /documentation/* and /docs/* URLs map straight to the final URL, so no chain exceeds one hop.
     $legacyDocsRedirect = function (DocsRepository $repository, string $slug = ''): RedirectResponse {

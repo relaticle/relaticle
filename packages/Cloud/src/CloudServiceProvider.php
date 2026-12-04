@@ -72,6 +72,7 @@ use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
+use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
@@ -151,6 +152,7 @@ final class CloudServiceProvider extends ServiceProvider
             $schedule->command('billing:process-trials')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
             $schedule->command('billing:schedule-inactive-deletions')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
             $schedule->command('app:generate-sitemap')->daily()->onOneServer();
+            $schedule->command('model:prune', ['--model' => [DocFeedback::class]])->daily()->onOneServer();
         });
 
         $this->linkWebsiteFromCore();

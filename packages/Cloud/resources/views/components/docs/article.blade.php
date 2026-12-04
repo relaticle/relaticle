@@ -129,12 +129,6 @@
             <p @if($page->staleTranslation) lang="en" @endif class="mt-3.5 text-[17px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $page->description }}</p>
         @endif
 
-        @if($page->updated)
-            <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Updated :date', ['date' => $page->updated->isoFormat('LL')]) }}
-            </p>
-        @endif
-
         @if($hasToc)
             <nav aria-label="{{ __('On this page') }}" class="mt-7 xl:hidden">
                 <details class="rounded-xl border border-gray-200 dark:border-white/10">
@@ -175,6 +169,104 @@
                 </div>
             </nav>
         @endif
+
+        {{-- FormData carries the honeypot fields, which ProtectAgainstSpam requires on every post. --}}
+        <form action="{{ route('docs.feedback', absolute: false) }}"
+              method="post"
+              data-doc-feedback
+              x-data="{
+                  step: 'ask',
+                  sending: false,
+                  failed: false,
+                  async send(helpful) {
+                      const data = new FormData(this.$root);
+                      data.set('helpful', helpful ? '1' : '0');
+                      this.sending = true;
+                      this.failed = false;
+                      try {
+                          const response = await fetch(this.$root.action, {
+                              method: 'POST',
+                              body: data,
+                              headers: {
+                                  'Accept': 'application/json',
+                                  'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '',
+                              },
+                          });
+                          if (response.ok) {
+                              this.step = 'sent';
+                          } else {
+                              this.failed = true;
+                          }
+                      } catch {
+                          this.failed = true;
+                      }
+                      this.sending = false;
+                  },
+              }"
+              x-on:submit.prevent="send(false)"
+              class="mt-12 border-t border-gray-200/80 pt-6 dark:border-white/[0.06]">
+            <x-honeypot />
+            <input type="hidden" name="path" value="{{ $page->path }}">
+            <input type="hidden" name="locale" value="{{ app()->getLocale() }}">
+
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <div>
+                    <div x-show="step !== 'sent'" role="group" aria-labelledby="doc-feedback-question" class="flex flex-wrap items-center gap-3">
+                        <p id="doc-feedback-question" class="text-[13px] font-medium text-gray-700 dark:text-gray-300">{{ __('cloud::docs.feedback.question') }}</p>
+                        <div class="flex gap-2">
+                            <button type="button"
+                                    data-feedback-answer="yes"
+                                    x-on:click="send(true)"
+                                    x-bind:disabled="sending"
+                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-default disabled:opacity-60 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white">
+                                <x-lucide-thumbs-up class="h-3.5 w-3.5" aria-hidden="true" />
+                                {{ __('cloud::docs.feedback.yes') }}
+                            </button>
+                            <button type="button"
+                                    data-feedback-answer="no"
+                                    x-on:click="step = 'comment'; $nextTick(() => $refs.comment.focus())"
+                                    x-bind:disabled="sending"
+                                    x-bind:aria-expanded="step === 'comment'"
+                                    aria-controls="doc-feedback-comment"
+                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-default disabled:opacity-60 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white aria-expanded:bg-gray-50 aria-expanded:text-gray-900 dark:aria-expanded:bg-white/5 dark:aria-expanded:text-white">
+                                <x-lucide-thumbs-down class="h-3.5 w-3.5" aria-hidden="true" />
+                                {{ __('cloud::docs.feedback.no') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <p role="status" data-feedback-status class="text-[13px]"
+                       x-bind:class="failed ? 'mt-2 text-red-600 dark:text-red-400' : 'font-medium text-gray-700 dark:text-gray-300'"
+                       x-text="failed ? @js(__('cloud::docs.feedback.failed')) : (step === 'sent' ? @js(__('cloud::docs.feedback.thanks')) : '')"></p>
+                </div>
+
+                @if($page->updated)
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('Updated :date', ['date' => $page->updated->isoFormat('LL')]) }}
+                    </p>
+                @endif
+            </div>
+
+            <div id="doc-feedback-comment" hidden x-bind:hidden="step !== 'comment'" class="mt-4">
+                <label for="doc-feedback-comment-input" class="block text-[13px] font-medium text-gray-700 dark:text-gray-300">
+                    {{ __('cloud::docs.feedback.comment_label') }}
+                </label>
+                <p id="doc-feedback-comment-hint" class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::docs.feedback.comment_hint') }}</p>
+                <textarea id="doc-feedback-comment-input"
+                          name="comment"
+                          x-ref="comment"
+                          rows="3"
+                          maxlength="500"
+                          aria-describedby="doc-feedback-comment-hint"
+                          class="mt-2 block w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-[13px] text-gray-900 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white"></textarea>
+                <button type="submit"
+                        data-feedback-send
+                        x-bind:disabled="sending"
+                        class="mt-2 inline-flex cursor-pointer items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60">
+                    {{ __('cloud::docs.feedback.send') }}
+                </button>
+            </div>
+        </form>
 
         @if($previous || $next)
             <nav aria-label="{{ __('Article pagination') }}" class="mt-10 grid gap-3 border-t border-gray-200/80 pt-8 sm:grid-cols-2 dark:border-white/[0.06]">

@@ -11,6 +11,16 @@ return [
         'open_in_claude' => 'Ouvrir dans Claude',
         'prompt' => 'Lisez :url et répondez à mes questions à ce sujet.',
     ],
+    'feedback' => [
+        'question' => 'Cette page vous a-t-elle été utile ?',
+        'yes' => 'Oui',
+        'no' => 'Non',
+        'comment_label' => 'Qu\'est-ce qui manquait ou était incorrect ?',
+        'comment_hint' => 'Facultatif, 500 caractères maximum.',
+        'send' => 'Envoyer',
+        'thanks' => 'Merci pour votre retour.',
+        'failed' => 'Votre réponse n\'a pas été envoyée. Veuillez réessayer.',
+    ],
     'tabs' => [
         'help' => 'Aide',
         'developers' => 'Développeurs',

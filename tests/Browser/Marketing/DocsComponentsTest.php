@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Documentation\Support\DocsRepository;
 
 pest()->group('webkit');
@@ -227,6 +228,53 @@ it('returns focus to the menu trigger when the page menu closes from the keyboar
         ->assertMissing('[data-page-menu]')
         ->assertScript('document.activeElement.matches(\'button[aria-label="More page actions"]\')')
         ->assertNoJavaScriptErrors();
+});
+
+it('takes a no answer with a comment and thanks the reader without a reload', function (): void {
+    config(['honeypot.enabled' => true]);
+
+    $page = $this->visit('/help/components/directives')->resize(1280, 900);
+
+    $page->script('window.feedbackPageMarker = true');
+
+    $page->wait(1.2)
+        ->assertMissing('#doc-feedback-comment-input')
+        ->assertSeeIn('#doc-feedback-question', __('cloud::docs.feedback.question'))
+        ->click('[data-feedback-answer="no"]')
+        ->assertAttribute('[data-feedback-answer="no"]', 'aria-expanded', 'true')
+        ->assertVisible('#doc-feedback-comment-input')
+        ->assertScript('document.activeElement.id', 'doc-feedback-comment-input')
+        ->type('#doc-feedback-comment-input', 'The role table is missing.')
+        ->click('[data-feedback-send]')
+        ->assertSeeIn('[data-feedback-status]', __('cloud::docs.feedback.thanks'))
+        ->assertMissing('[data-feedback-answer="no"]')
+        ->assertMissing('#doc-feedback-comment-input')
+        ->assertScript('window.feedbackPageMarker', true)
+        ->assertNoJavaScriptErrors();
+
+    $feedback = DocFeedback::query()->sole();
+
+    expect($feedback->path)->toBe('help/components/directives')
+        ->and($feedback->locale)->toBe('en')
+        ->and($feedback->helpful)->toBeFalse()
+        ->and($feedback->comment)->toBe('The role table is missing.');
+});
+
+it('takes a yes answer in one click', function (): void {
+    config(['honeypot.enabled' => true]);
+
+    $page = $this->visit('/help/components/directives')->resize(1280, 900);
+
+    $page->wait(1.2)
+        ->click('[data-feedback-answer="yes"]')
+        ->assertSeeIn('[data-feedback-status]', __('cloud::docs.feedback.thanks'))
+        ->assertMissing('[data-feedback-answer="yes"]')
+        ->assertNoJavaScriptErrors();
+
+    $feedback = DocFeedback::query()->sole();
+
+    expect($feedback->helpful)->toBeTrue()
+        ->and($feedback->comment)->toBeNull();
 });
 
 it('passes the accessibility check on an article with every directive', function (string $theme, int $width, int $height): void {
