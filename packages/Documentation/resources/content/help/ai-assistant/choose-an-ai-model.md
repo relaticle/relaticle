@@ -20,7 +20,7 @@ Click **Select AI model** in the message box and pick a model, or leave it on **
 
 {{ fact:chat.models }}
 
-The multiplier scales what a message costs in credits, as [Check your AI credits and limits](/help/ai-assistant/ai-credits-and-limits) explains. Auto costs whatever the model it picked costs.
+The multiplier scales what a message costs in credits, as [Check your AI credits and limits](/help/ai-assistant/ai-credits-and-limits) explains. Auto costs whatever the model it picked costs. On Relaticle Cloud, **Lowest plan** names the first plan that includes each model.
 
 A model your plan doesn't include shows a **Pro** badge, and clicking it shows **Available on the Pro plan.** with an **Upgrade** link. During the trial the badge reads **Locked** until the workspace holds a record of its own.
 

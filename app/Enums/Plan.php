@@ -205,6 +205,11 @@ enum Plan: string implements HasColor, HasLabel
         ];
     }
 
+    public function mcpLimit(): int
+    {
+        return 120 * $this->throughputMultiplier();
+    }
+
     public function isSelfServe(): bool
     {
         return match ($this) {

@@ -220,7 +220,7 @@ it('opens every rewritten page with a lead of at most two sentences', function (
         ->map(function (string $body): ?string {
             $lead = preg_split('/\R\s*\R/', trim($body))[0] ?? '';
             $text = trim(str_replace(['**', '`'], '', $lead));
-            $sentences = preg_match_all('/[.!?…](?=\s+\p{Lu}|$)/u', $text);
+            $sentences = preg_match_all('/[.!?…](?=\s+[\p{Lu}\p{N}\[{"“«¿¡]|$)/u', $text);
             $words = count(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: []);
 
             return match (true) {
@@ -236,4 +236,4 @@ it('opens every rewritten page with a lead of at most two sentences', function (
 
     expect($bodies->count())->toBeGreaterThan(1)
         ->and($offenders)->toBeEmpty(offendersMessage('Leads that break the template', $offenders));
-})->with(['help/ai-assistant', 'docs/mcp'])->with('content locales');
+})->with('rewritten categories')->with('content locales');

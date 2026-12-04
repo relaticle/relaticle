@@ -4,7 +4,7 @@ description: Pregunte a Rela con sus propias palabras sobre empresas, personas, 
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: c348d2447a1f
+source: 4d38ab37714a
 ---
 
 Rela, el asistente de IA integrado, responde preguntas en lenguaje sencillo sobre sus empresas, personas, oportunidades, tareas y notas, y enlaza cada registro que nombra. Escriba en **Pregunte lo que quiera...** en la página de inicio o haga clic en **Preguntar a Rela** en la barra superior, con hasta 5.000 caracteres y un archivo de hasta {{ fact:chat.max_attachment_size }} por mensaje.
@@ -40,6 +40,7 @@ Debajo de cada respuesta puede copiarla, regenerarla o calificarla con un pulgar
 |---|---|
 | Longitud del mensaje | 5.000 caracteres |
 | Archivos | Un archivo CSV, TXT o MD por mensaje, de hasta {{ fact:chat.max_attachment_size }} |
+| Texto de un archivo TXT o MD | Rela lee los primeros {{ fact:chat.text_file_limit }} de cada archivo. Un chat admite hasta {{ fact:chat.conversation_text_limit }} de texto adjunto; después, inicie un chat nuevo para adjuntar más |
 | Filas propuestas desde un CSV | {{ fact:chat.attachment_rows }} por respuesta, con un enlace al asistente de importación para el resto de un archivo de personas o empresas |
 | Velocidad de envío | El espacio de trabajo comparte un límite por minuto. Si lo supera, el chat muestra **Envío demasiado rápido** con una cuenta regresiva y envía su mensaje por sí solo |
 | Cambios | Cada creación, actualización o eliminación espera su aprobación, como explica [Aprobar los cambios que propone Rela](/es/help/ai-assistant/approve-what-the-assistant-changes) |

@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
 ---
 
-Add Relaticle to Claude as a custom connector at `https://mcp.relaticle.com`, or install the Relaticle plugin in ChatGPT, then authorize one workspace on Relaticle's consent screen. The connector acts as you in that workspace and changes records directly, with no approval card, and it never spends AI credits.
+Add Relaticle to Claude as a custom connector at `{{ fact:mcp.url }}`, or install the Relaticle plugin in ChatGPT, then authorize one workspace on Relaticle's consent screen. The connector acts as you in that workspace and changes records directly, with no approval card, and it never spends AI credits.
 
 ## Claude and Claude Desktop
 
@@ -14,7 +14,7 @@ Claude on the web and the Claude Desktop app share the same connectors.
 
 ::::steps
 1. In Claude, open the **Connectors directory**, select **Add**, then **Add custom connector**.
-2. Enter `Relaticle` as the name and `https://mcp.relaticle.com` as the URL. Click **Continue**, then **Add**.
+2. Enter `Relaticle` as the name and `{{ fact:mcp.url }}` as the URL. Click **Continue**, then **Add**.
 3. Click **Connect**. Claude opens Relaticle's consent screen, where you sign in if you aren't already.
 4. If you belong to several workspaces, pick one under **Which workspace?** first. Then click **Authorize**.
 ::::
@@ -24,7 +24,7 @@ On a Team or Enterprise plan, an Owner adds the connector in **Organization sett
 ## ChatGPT
 
 ::::steps
-1. Open the [Relaticle plugin](https://chatgpt.com/plugins/plugin_asdk_app_6a92c3af04a0819180ed6652ebe09961) and click **Install plugin**. It is also under **Settings > Plugins** in ChatGPT.
+1. Open the [Relaticle plugin]({{ fact:mcp.chatgpt_plugin_url }}) and click **Install plugin**. It is also under **Settings > Plugins** in ChatGPT.
 2. Click **Connect**. ChatGPT opens Relaticle's consent screen, where you sign in if you aren't already.
 3. If you belong to several workspaces, pick one under **Which workspace?** first. Then click **Authorize**.
 4. In a chat, mention **@Relaticle** or pick it from **+**, then ask, for example "what's in my pipeline this month?".
@@ -54,5 +54,5 @@ Revoking cuts the assistant's access at once. Emails it queued that have not gon
 | Paused workspaces | Can't be picked on the consent screen until the workspace is subscribed again |
 | Review before writing | None in Relaticle. Changes apply directly, so rely on your assistant's own confirmation prompts |
 | AI credits | Never spent. Credits are only for Rela, the built-in AI assistant |
-| Staying signed in | Access renews in the background. You see the consent screen again only after you revoke and reconnect, or after a long stretch without use |
+| Staying signed in | Access renews in the background. You see the consent screen again only after you revoke and reconnect, or after {{ fact:mcp.refresh_token_days }} days without use |
 | Other AI tools | Any client of the MCP server can use the same URL, with a personal access token if it lacks this sign-in flow. The [MCP Server guide](/developers/mcp) covers them, and self-hosted installs |

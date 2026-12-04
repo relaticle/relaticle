@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
+use Carbon\CarbonInterval;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
@@ -32,6 +34,7 @@ use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Facts\McpToolCatalog;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
@@ -327,7 +330,51 @@ it('reads the deletion grace period and the chat limits from their owners', func
         ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2');
 });
 
-it('lists the models the product offers with their credit multipliers and nothing else', function (): void {
+it('reads the attached text limits from the chat code that enforces them', function (): void {
+    Config::set('chat.max_attached_text_bytes', 128 * 1024);
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:chat.text_file_limit }}'))->toBe(Number::fileSize(AttachedRows::INLINE_BYTE_LIMIT))
+        ->and($facts->expand('{{ fact:chat.conversation_text_limit }}'))->toBe('128 KB');
+});
+
+it('states the MCP server address and the per-minute limit it enforces', function (): void {
+    Config::set('app.url', 'https://crm.example.test');
+    Config::set('app.mcp_domain', 'mcp.example.test');
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $limit = RateLimiter::limiter('mcp')(Request::create('/mcp')->setUserResolver(fn (): User => $user))->maxAttempts;
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:mcp.url }}'))->toBe('https://mcp.example.test')
+        ->and($user->personalWorkspace()->plan)->toBe(Plan::default())
+        ->and($facts->expand('{{ fact:mcp.limits }}'))->toBe(Number::format($limit));
+});
+
+it('links the configured ChatGPT plugin, or the MCP guide where none is configured', function (): void {
+    Config::set('chat.chatgpt_plugin_url', 'https://chatgpt.example.test/plugin');
+
+    expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_plugin_url }}'))->toBe('https://chatgpt.example.test/plugin');
+
+    Config::set('chat.chatgpt_plugin_url', null);
+
+    expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_plugin_url }}'))->toBe(DocUrl::docsPage('mcp'));
+});
+
+it('reads how long a connector stays signed in from the passport setting', function (): void {
+    $configured = Passport::refreshTokensExpireIn();
+
+    try {
+        Passport::refreshTokensExpireIn(CarbonInterval::days(45));
+
+        expect(app(DocFacts::class)->expand('{{ fact:mcp.refresh_token_days }}'))->toBe('45');
+    } finally {
+        Passport::refreshTokensExpireIn($configured);
+    }
+});
+
+it('lists the models the product offers with their credit multipliers and nothing else', function (bool $billing): void {
+    Feature::define(Billing::class, $billing);
+    Feature::purge(Billing::class);
     $registry = resolve(ModelRegistry::class);
     $offered = $registry->offered();
     $table = app(DocFacts::class)->expand('{{ fact:chat.models }}');
@@ -335,13 +382,16 @@ it('lists the models the product offers with their credit multipliers and nothin
     expect($offered)->not->toBeEmpty();
 
     foreach ($offered as $model) {
-        expect($table)->toContain('| '.$model->displayLabel().' | '.Number::format($model->creditMultiplier, maxPrecision: 1).'x |');
+        $row = '| '.$model->displayLabel().' | '.Number::format($model->creditMultiplier, maxPrecision: 1).'x |';
+
+        expect($table)->toMatch('/^'.preg_quote($billing ? "{$row} {$model->minPlan->marketingLabel()} |" : $row, '/').'$/m')
+            ->and(str_contains($table, __('Lowest plan')))->toBe($billing);
     }
 
     foreach (array_udiff($registry->all(), $offered, fn (ModelDescriptor $a, ModelDescriptor $b): int => strcmp($a->id, $b->id)) as $model) {
         expect($table)->not->toContain('| '.$model->displayLabel().' |');
     }
-});
+})->with(['billing on' => true, 'billing off' => false]);
 
 it('names every import record type', function (): void {
     $facts = app(DocFacts::class);

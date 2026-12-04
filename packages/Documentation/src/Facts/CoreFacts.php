@@ -6,16 +6,20 @@ namespace Relaticle\Documentation\Facts;
 
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
+use App\Features\Billing;
 use App\Features\EmailIntegration;
 use App\Support\Workspaces\RoleOptions;
+use Carbon\CarbonInterval;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
+use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\ModelDescriptor;
+use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
@@ -53,18 +57,23 @@ final readonly class CoreFacts
         $facts->define('chat.max_plan_steps', fn (): string => (string) Number::format(config()->integer('chat.max_plan_steps')));
         $facts->define('chat.proposal_expiry_hours', fn (): string => (string) Number::format(config()->integer('chat.pending_action_expiry_minutes') / 60, maxPrecision: 1));
         $facts->define('chat.setup_proposal_expiry_days', fn (): string => (string) Number::format(config()->integer('chat.setup_pending_action_expiry_minutes') / 1440, maxPrecision: 1));
+        $facts->define('chat.text_file_limit', fn (): string => DocFacts::fileSize(AttachedRows::INLINE_BYTE_LIMIT));
+        $facts->define('chat.conversation_text_limit', fn (): string => DocFacts::fileSize(config()->integer('chat.max_attached_text_bytes')));
         $facts->define('chat.models', self::chatModels(...));
     }
 
     private static function chatModels(): string
     {
-        return DocFacts::table([__('Model'), __('Credit multiplier')], array_map(
-            fn (ModelDescriptor $model): array => [
+        $plans = Feature::for(null)->active(Billing::class);
+
+        return DocFacts::table(
+            [__('Model'), __('Credit multiplier'), ...($plans ? [__('Lowest plan')] : [])],
+            array_map(fn (ModelDescriptor $model): array => [
                 $model->displayLabel(),
                 Number::format($model->creditMultiplier, maxPrecision: 1).'x',
-            ],
-            resolve(ModelRegistry::class)->offered(),
-        ));
+                ...($plans ? [$model->minPlan->marketingLabel()] : []),
+            ], resolve(ModelRegistry::class)->offered()),
+        );
     }
 
     private static function registerMcp(DocFacts $facts): void
@@ -72,6 +81,10 @@ final readonly class CoreFacts
         $withoutEmail = fn (): int => McpToolCatalog::registeredCount() - count(McpToolCatalog::GROUPS['email']);
         $emailOn = fn (): bool => Feature::for(null)->active(EmailIntegration::class);
 
+        $facts->define('mcp.url', fn (): string => url()->getMcpUrl());
+        $facts->define('mcp.chatgpt_plugin_url', fn (): string => (string) (config('chat.chatgpt_plugin_url') ?: DocUrl::docsPage('mcp')));
+        $facts->define('mcp.limits', fn (): string => (string) Number::format(Plan::default()->mcpLimit()));
+        $facts->define('mcp.refresh_token_days', fn (): string => (string) Number::format(CarbonInterval::instance(Passport::refreshTokensExpireIn())->totalDays));
         $facts->define('mcp.tool_count', fn (): string => (string) Number::format(
             $emailOn() ? McpToolCatalog::registeredCount() : $withoutEmail(),
         ));

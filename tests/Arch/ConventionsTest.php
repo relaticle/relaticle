@@ -1091,7 +1091,7 @@ it('keeps marketing tests from quoting marketing copy', function (): void {
         'ContactFormTest.php' => 3,
         'LocalizedPagesTest.php' => 1,
         'MarketingNavigationTest.php' => 6,
-        'PricingPageTest.php' => 65,
+        'PricingPageTest.php' => 63,
         'PublicPagesTest.php' => 21,
         'SecurityPageTest.php' => 15,
     ];

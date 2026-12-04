@@ -660,12 +660,16 @@ it('keeps the credits help article in step with each plan allowance', function (
     $rows = collect($article->filter('table tbody tr')->each(fn (Crawler $row): array => $row->filter('td')->each(fn (Crawler $cell): string => $cell->text())))
         ->keyBy(fn (array $cells): string => $cells[0]);
 
-    expect($rows->all())->toBe([
-        'Cloud Pro' => ['Cloud Pro', number_format(Plan::Pro->credits()), (string) Plan::Pro->rateLimit()],
-        'Cloud Pro trial' => ['Cloud Pro trial', number_format(Plan::trialCredits()), (string) Plan::Pro->rateLimit()],
-        'Cloud Scale' => ['Cloud Scale', number_format(Plan::Scale->credits()), (string) Plan::Scale->rateLimit()],
-        'Enterprise' => ['Enterprise', 'Agreed with your team', 'Agreed with your team'],
-    ]);
+    $agreed = __('cloud::billing.allowance.agreed');
+    $trial = __('cloud::docs.facts.trial', ['plan' => Plan::Pro->marketingLabel()]);
+    $expected = [
+        Plan::Pro->marketingLabel() => [Plan::Pro->marketingLabel(), number_format(Plan::Pro->credits()), (string) Plan::Pro->rateLimit()],
+        $trial => [$trial, number_format(Plan::trialCredits()), (string) Plan::Pro->rateLimit()],
+        Plan::Scale->marketingLabel() => [Plan::Scale->marketingLabel(), number_format(Plan::Scale->credits()), (string) Plan::Scale->rateLimit()],
+        Plan::Enterprise->marketingLabel() => [Plan::Enterprise->marketingLabel(), $agreed, $agreed],
+    ];
+
+    expect($rows->only(array_keys($expected))->all())->toBe($expected);
 });
 
 it('leaves the cloud metering questions off a self-hosted pricing page', function (): void {

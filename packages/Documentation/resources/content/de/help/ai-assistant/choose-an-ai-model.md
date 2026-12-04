@@ -4,7 +4,7 @@ description: Wählen Sie das Modell hinter Rela im Nachrichtenfeld oder lassen S
 order: 3
 updated: "2026-12-04"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/research-a-company-with-rela]
-source: ce35c98c4dac
+source: cbfaf92bf3cd
 ---
 
 Klicken Sie im Nachrichtenfeld auf **KI-Modell auswählen** und wählen Sie ein Modell, oder lassen Sie **Auto** stehen: Auto nutzt das erste Modell, das Ihr Arbeitsbereich nutzen darf, und wechselt zum nächsten, wenn ein Anbieter ausfällt. In Relaticle Cloud skaliert der Credit-Multiplikator jedes Modells, was eine Nachricht kostet, und mit **Pro** markierte Modelle brauchen den Pro-Tarif oder höher.
@@ -21,7 +21,7 @@ Klicken Sie im Nachrichtenfeld auf **KI-Modell auswählen** und wählen Sie ein 
 
 {{ fact:chat.models }}
 
-Der Multiplikator skaliert, was eine Nachricht in Credits kostet, wie [KI-Credits und Limits prüfen](/de/help/ai-assistant/ai-credits-and-limits) erklärt. Auto kostet so viel wie das Modell, das es gewählt hat.
+Der Multiplikator skaliert, was eine Nachricht in Credits kostet, wie [KI-Credits und Limits prüfen](/de/help/ai-assistant/ai-credits-and-limits) erklärt. Auto kostet so viel wie das Modell, das es gewählt hat. In Relaticle Cloud nennt **Niedrigster Tarif** den ersten Tarif, der ein Modell enthält.
 
 Ein Modell, das Ihr Tarif nicht enthält, trägt ein **Pro**-Abzeichen, und ein Klick darauf zeigt **Im Pro-Tarif verfügbar.** mit einem Link **Upgrade**. In der Testphase heißt das Abzeichen **Gesperrt**, bis der Arbeitsbereich einen eigenen Eintrag enthält.
 

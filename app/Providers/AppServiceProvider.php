@@ -63,6 +63,7 @@ use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -298,7 +299,7 @@ final class AppServiceProvider extends ServiceProvider
         // Connectors are long-lived but must not be immortal: a user who revokes one from
         // the Access Tokens page should not be outlived by a year-long bearer token.
         Passport::tokensExpireIn(now()->addDays(30));
-        Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         $this->configureConsentScreen();
 
@@ -553,11 +554,6 @@ final class AppServiceProvider extends ServiceProvider
         return $plan ?? Plan::default();
     }
 
-    private function planThroughput(?Authenticatable $user): int
-    {
-        return $this->plan($user)->throughputMultiplier();
-    }
-
     /** @return list<Limit> */
     private function apiLimits(Request $request): array
     {
@@ -588,7 +584,7 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', function (Request $request): Limit {
             $user = $request->user();
 
-            return Limit::perMinute(120 * $this->planThroughput($user))->by($user?->getAuthIdentifier() ?: $request->ip());
+            return Limit::perMinute($this->plan($user)->mcpLimit())->by($user?->getAuthIdentifier() ?: $request->ip());
         });
 
         RateLimiter::for(
