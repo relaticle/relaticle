@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\EmailIntegration;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -163,6 +164,7 @@ function writeGermanHelp(string $root): void
 
     Config::set('documentation.content_path', $root);
     Config::set('documentation.cache.enabled', false);
+    Artisan::call('docs:stamp-translations');
     app()->forgetInstance(DocsRepository::class);
 }
 

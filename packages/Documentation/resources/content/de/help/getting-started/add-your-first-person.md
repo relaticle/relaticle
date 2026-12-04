@@ -4,6 +4,7 @@ description: Legen Sie in Relaticle eine Person an, tragen Sie Kontaktdaten ein 
 order: 2
 updated: "2026-08-12"
 related: [help/getting-started/create-your-first-company, help/getting-started/track-a-deal-through-the-pipeline]
+source: 4e1a227dd58f
 ---
 
 Ein Personeneintrag steht für jeden, mit dem Sie in Kontakt sind: jemanden bei

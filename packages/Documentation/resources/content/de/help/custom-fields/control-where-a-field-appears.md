@@ -4,6 +4,7 @@ description: Die Einstellungen eines Attributs bestimmen seinen Platz in Listen 
 order: 3
 updated: "2026-11-10"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
+source: daf53816c546
 ---
 
 Jedes Attribut hat einen Abschnitt **Einstellungen**, der steuert, wo es

@@ -19,6 +19,10 @@
 <div class="flex gap-12">
     <div class="min-w-0 flex-1">
     <div class="mx-auto w-full max-w-[45rem]">
+        @if($page->staleTranslation)
+            <x-cloud::docs.stale-translation />
+        @endif
+
         @isset($breadcrumbs)
             <nav aria-label="{{ __('Breadcrumb') }}" class="mb-7 text-[13px] text-gray-500 dark:text-gray-400">
                 {{ $breadcrumbs }}

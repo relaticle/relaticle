@@ -4,6 +4,7 @@ description: Consignez comptes rendus de réunion et contexte en texte enrichi, 
 order: 3
 updated: "2026-10-05"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records]
+source: b0cf52004e9d
 ---
 
 Une note est l'endroit où vit le contexte : comptes rendus de réunion, résumés

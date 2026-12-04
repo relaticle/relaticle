@@ -4,6 +4,7 @@ description: Faites correspondre les lignes par ID, e-mail, téléphone ou domai
 order: 3
 updated: "2026-08-13"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
+source: 97430b560e92
 ---
 
 Quand une colonne du CSV identifie un enregistrement de façon unique (un ID, un

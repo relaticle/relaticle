@@ -2,18 +2,23 @@
 
 declare(strict_types=1);
 
+use GuzzleHttp\HandlerStack;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Docs\Http\Controllers\HelpController;
+use Relaticle\Cloud\Docs\Support\DocAlternates;
 use Relaticle\Cloud\Docs\Support\DocsJsonLd;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\Documentation\Support\HeadingAnchors;
+use Spatie\Crawler\Faking\FakeHandler;
 
-mutates(HelpController::class, DocsJsonLd::class, BuildSearchIndex::class, HeadingAnchors::class, DocUrl::class);
+mutates(HelpController::class, DocsJsonLd::class, BuildSearchIndex::class, HeadingAnchors::class, DocUrl::class, DocAlternates::class);
 
 /** @return list<string> Real heading-permalink ids, in document order, extracted from rendered HTML. */
 function renderedHeadingIds(string $html): array
@@ -377,4 +382,69 @@ it('opens every docs page with a hidden sentence linking its area llms.txt', fun
 
     expect($this->get('/developers/mcp')->getContent())
         ->toMatch('#<article id="documentation-content"[^>]*>\s*<p class="sr-only">#');
+});
+
+function writeTranslatedHelp(string $root): void
+{
+    File::ensureDirectoryExists("{$root}/help/open");
+    File::ensureDirectoryExists("{$root}/de/help/open");
+    File::put("{$root}/help/open/_index.md", "---\ntitle: Open\ndescription: An open category.\norder: 1\n---\n\nBody.\n");
+    File::put("{$root}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nEnglish text.\n");
+    File::put("{$root}/de/help/open/_index.md", "---\ntitle: Offen\ndescription: Eine offene Kategorie.\norder: 1\n---\n\nInhalt.\n");
+    File::put("{$root}/de/help/open/outside.md", "---\ntitle: Draussen\ndescription: Eine deutsche Seite.\norder: 1\n---\n\nDeutscher Text.\n");
+
+    Config::set('documentation.content_path', $root);
+    Config::set('documentation.cache.enabled', false);
+    Artisan::call('docs:stamp-translations');
+    app()->forgetInstance(DocsRepository::class);
+}
+
+it('serves english with noindex when the english body changed after translation', function (): void {
+    $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
+    $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
+    writeTranslatedHelp($root);
+    File::put("{$root}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nRewritten English text.\n");
+    app()->forgetInstance(DocsRepository::class);
+    $notice = __('cloud::docs.stale_translation', [], 'de');
+
+    $this->get('/de/help/open/outside')->assertOk()
+        ->assertSee('Rewritten English text.', false)
+        ->assertDontSee('Deutscher Text.', false)
+        ->assertSee('<meta name="robots" content="noindex, follow">', false)
+        ->assertSee($notice, false);
+
+    $this->get('/de/help/open')->assertOk()
+        ->assertSee('Inhalt.', false)
+        ->assertDontSee('<meta name="robots"', false)
+        ->assertDontSee($notice, false);
+
+    expect($this->get('/de/help/open/outside.md')->assertOk()->getContent())
+        ->toContain('Rewritten English text.')
+        ->not->toContain('Deutscher Text.');
+});
+
+it('drops a stale translation from hreflang and the sitemap', function (): void {
+    $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
+    $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
+    writeTranslatedHelp($root);
+    File::put("{$root}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nRewritten English text.\n");
+    app()->forgetInstance(DocsRepository::class);
+    config(['sitemap.guzzle_options.handler' => HandlerStack::create(new FakeHandler([config('app.url') => '<html><body></body></html>']))]);
+    Storage::fake('public');
+
+    $page = Str::before($this->get('/help/open/outside')->assertOk()->getContent(), '</head>');
+    $category = Str::before($this->get('/help/open')->assertOk()->getContent(), '</head>');
+
+    expect($page)->not->toContain('hreflang="de"')
+        ->toContain('hreflang="en" href="'.route('help.show', ['category' => 'open', 'slug' => 'outside']).'"')
+        ->toContain('hreflang="x-default"')
+        ->toContain('hreflang="es"')
+        ->and($category)->toContain('hreflang="de" href="'.route('de.help.category', ['category' => 'open']).'"');
+
+    $this->artisan('app:generate-sitemap')->assertSuccessful();
+
+    expect(Storage::disk('public')->get('sitemap.xml'))
+        ->toContain('<loc>'.route('help.show', ['category' => 'open', 'slug' => 'outside']).'</loc>')
+        ->toContain('<loc>'.route('de.help.category', ['category' => 'open']).'</loc>')
+        ->not->toContain(route('de.help.show', ['category' => 'open', 'slug' => 'outside']));
 });

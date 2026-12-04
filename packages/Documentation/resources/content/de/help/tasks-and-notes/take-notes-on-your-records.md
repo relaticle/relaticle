@@ -4,6 +4,7 @@ description: Halten Sie Meeting-Notizen und Kontext als Rich-Text fest, angehän
 order: 3
 updated: "2026-10-05"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records]
+source: b0cf52004e9d
 ---
 
 Eine Notiz ist der Ort für den Kontext: Meeting-Protokolle, Gesprächszusammenfassungen,

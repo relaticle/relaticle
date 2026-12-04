@@ -3,6 +3,7 @@ title: Guía de contribución
 description: Obtenga los pasos para preparar el entorno de desarrollo de Relaticle y una guía de su código base con PHP 8.5, Laravel 13 y Filament 5.
 order: 4
 updated: "2026-10-29"
+source: 3d33c6ddff23
 ---
 
 Documentación técnica para desarrolladores y colaboradores.

@@ -8,6 +8,8 @@
     'nav' => [],
     'currentPath' => null,
     'markdownUrl' => null,
+    'robots' => null,
+    'alternates' => null,
 ])
 
 <!DOCTYPE html>
@@ -19,6 +21,8 @@
         :og-title="$ogTitle ?? $title"
         :og-description="$ogDescription ?? $description"
         :og-type="$ogType"
+        :robots="$robots"
+        :alternates="$alternates"
         :markdown-url="$markdownUrl"
         :llms-txt-url="\Relaticle\Documentation\Support\DocUrl::root().'/llms.txt'" />
 

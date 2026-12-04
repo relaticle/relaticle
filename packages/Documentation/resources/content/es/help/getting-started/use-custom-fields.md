@@ -4,6 +4,7 @@ description: Agregue, edite o reutilice los atributos que capturan los datos que
 order: 5
 updated: "2026-11-10"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
+source: 47886f5fd371
 ---
 
 Los atributos personalizados capturan todo lo que Relaticle no registra de

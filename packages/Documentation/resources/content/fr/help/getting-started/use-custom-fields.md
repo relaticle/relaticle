@@ -4,6 +4,7 @@ description: Ajoutez, modifiez ou réutilisez les attributs qui capturent les do
 order: 5
 updated: "2026-11-10"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
+source: 47886f5fd371
 ---
 
 Les attributs personnalisés capturent tout ce que Relaticle ne suit pas d'office,

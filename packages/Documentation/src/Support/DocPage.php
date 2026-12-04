@@ -25,5 +25,11 @@ final readonly class DocPage
         public ?CarbonImmutable $updated,
         public ?string $feature = null,
         public bool $staleTranslation = false,
+        public ?string $source = null,
     ) {}
+
+    public function asStaleTranslation(): self
+    {
+        return clone ($this, ['staleTranslation' => true]);
+    }
 }

@@ -4,6 +4,7 @@ description: Erstellen Sie Aufgaben mit Status, Priorität, Fälligkeitsdatum un
 order: 1
 updated: "2026-11-13"
 related: [help/tasks-and-notes/use-the-task-board, help/records/company-records, help/custom-fields/edit-the-options-in-a-select-field]
+source: f05c7f90c861
 ---
 
 Eine Aufgabe ist eine Nachfassaktion mit Frist: den Kunden zurückrufen, das Angebot

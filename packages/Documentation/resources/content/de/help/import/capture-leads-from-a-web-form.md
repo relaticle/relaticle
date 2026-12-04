@@ -4,6 +4,7 @@ description: Verbinden Sie ein Maxforms-Formular mit Relaticle Cloud, damit jede
 order: 5
 updated: "2026-10-04"
 related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/guides/rest-api]
+source: b7e83d0a8457
 ---
 
 Relaticle hat keinen eigenen Formular-Builder.

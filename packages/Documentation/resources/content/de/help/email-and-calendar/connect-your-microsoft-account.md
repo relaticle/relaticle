@@ -4,6 +4,7 @@ description: Verknüpfen Sie ein Outlook- oder Microsoft-365-Postfach für die S
 order: 2
 updated: "2026-11-08"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: f1974e5bb6fc
 ---
 
 Wenn Sie ein Microsoft-Postfach verbinden, kommen ein Outlook- oder

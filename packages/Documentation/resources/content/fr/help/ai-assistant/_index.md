@@ -2,6 +2,7 @@
 title: Assistant IA
 description: Posez vos questions sur votre CRM à Rela, et laissez-le créer et modifier des enregistrements avec votre approbation.
 order: 3
+source: 44f1e13ce721
 ---
 
 Rela est l'assistant IA intégré de Relaticle. Posez-lui des questions sur votre

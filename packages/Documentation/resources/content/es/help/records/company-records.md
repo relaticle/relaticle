@@ -4,6 +4,7 @@ description: Qué contiene una empresa, desde el responsable y los dominios hast
 order: 1
 updated: "2026-11-12"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
+source: f58eea75e29a
 ---
 
 Un registro de empresa reúne a una empresa en un solo lugar: quién administra la

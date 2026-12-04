@@ -4,6 +4,7 @@ description: Vea los eventos del calendario sincronizados en Inicio y en sus reg
 order: 8
 updated: "2026-10-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
+source: e775831ced42
 ---
 
 Cuando su cuenta de Google o Microsoft está conectada, los eventos de su

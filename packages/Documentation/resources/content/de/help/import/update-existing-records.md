@@ -4,6 +4,7 @@ description: Gleichen Sie Zeilen über ID, E-Mail, Telefon oder Domain ab, um Ei
 order: 3
 updated: "2026-08-13"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
+source: 97430b560e92
 ---
 
 Wenn eine CSV-Spalte einen Eintrag eindeutig identifiziert (eine ID, eine

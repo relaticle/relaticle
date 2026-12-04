@@ -2,6 +2,7 @@
 title: Primeros pasos
 description: "Pasos iniciales para su espacio de trabajo de Relaticle y sus cinco tipos de registro: empresas, personas, oportunidades, tareas y notas."
 order: 1
+source: 17e30009082f
 ---
 
 ¿Es nuevo en Relaticle? Empiece aquí para agregar sus primeros registros e

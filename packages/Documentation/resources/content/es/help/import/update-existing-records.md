@@ -4,6 +4,7 @@ description: Relacione filas por ID, correo, teléfono o dominio para actualizar
 order: 3
 updated: "2026-08-13"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
+source: 97430b560e92
 ---
 
 Cuando una columna del CSV identifica de forma única un registro (un ID, un

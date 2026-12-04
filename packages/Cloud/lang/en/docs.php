@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'copy_code' => 'Copy code to clipboard',
     'agent_index' => 'For AI agents, every page of these docs is listed in Markdown at :url.',
+    'stale_translation' => 'This page changed after it was translated, so you are reading the English version.',
     'facts' => [
         'plan' => 'Plan',
         'workspace_requests' => 'Requests a minute per workspace',

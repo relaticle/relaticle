@@ -4,6 +4,7 @@ description: Erstellen Sie Attribute auf der Seite Benutzerdefinierte Attribute,
 order: 2
 updated: "2026-11-10"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
+source: b9aec8f65c9c
 ---
 
 Attribute verwalten Sie auf der Seite **Benutzerdefinierte Attribute**:

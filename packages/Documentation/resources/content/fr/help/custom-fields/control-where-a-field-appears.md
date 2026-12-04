@@ -4,6 +4,7 @@ description: Les paramètres d'un attribut décident de sa place dans les listes
 order: 3
 updated: "2026-11-10"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
+source: daf53816c546
 ---
 
 Chaque attribut a une section **Paramètres** qui contrôle où il apparaît et

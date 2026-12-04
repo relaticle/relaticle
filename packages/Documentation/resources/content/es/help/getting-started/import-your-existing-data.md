@@ -4,6 +4,7 @@ description: Pasos para importar un CSV en Relaticle, asignar sus columnas y rev
 order: 4
 updated: "2026-08-12"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
+source: a0312e2bcf22
 ---
 
 La importación trae a Relaticle los registros que ya tiene en una hoja de

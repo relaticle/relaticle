@@ -4,6 +4,7 @@ description: Mueva una oportunidad por sus etapas de venta, desde Prospección h
 order: 3
 updated: "2026-11-13"
 related: [help/getting-started/add-your-first-person, help/getting-started/use-custom-fields]
+source: 584720ef2f5e
 ---
 
 Una oportunidad es una venta en curso. Avanza por su pipeline como una tarjeta

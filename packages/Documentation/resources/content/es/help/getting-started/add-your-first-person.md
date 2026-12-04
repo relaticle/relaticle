@@ -4,6 +4,7 @@ description: Siga los pasos para agregar una persona en Relaticle, ingresar sus 
 order: 2
 updated: "2026-08-12"
 related: [help/getting-started/create-your-first-company, help/getting-started/track-a-deal-through-the-pipeline]
+source: 4e1a227dd58f
 ---
 
 Un registro de persona es cualquiera con quien usted tiene contacto: alguien de

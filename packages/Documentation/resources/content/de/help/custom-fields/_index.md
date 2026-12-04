@@ -2,6 +2,7 @@
 title: Benutzerdefinierte Attribute
 description: Gestalten Sie jeden Eintragstyp nach Ihrem Prozess mit eigenen Attributen, Optionen und Sichtbarkeitsregeln.
 order: 5
+source: 540431c4805d
 ---
 
 Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen tragen jeweils

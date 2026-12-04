@@ -3,6 +3,7 @@ title: MCP-Server
 description: Referenz zum MCP-Server von Relaticle mit Einrichtung per OAuth und persönlichem Zugriffstoken, Zugriff auf benutzerdefinierte Attribute und direktem Schreiben.
 order: 2
 updated: "2026-11-09"
+source: 53bf2bfe8d33
 ---
 
 MCP (Model Context Protocol) lässt KI-Assistenten wie Claude direkt mit Ihren Relaticle-CRM-Daten arbeiten. Statt zwischen Tools zu kopieren und einzufügen, kann Ihr KI-Assistent Unternehmen auflisten, Aufgaben erstellen, Personen aktualisieren und mehr, alles in einer natürlichen Unterhaltung.

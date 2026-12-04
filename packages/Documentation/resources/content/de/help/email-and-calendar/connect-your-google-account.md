@@ -4,6 +4,7 @@ description: Verknüpfen Sie ein Google-Postfach, damit E-Mails und Kalender in 
 order: 1
 updated: "2026-11-08"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: dd0e5cda8cdd
 ---
 
 Wenn Sie ein Google-Postfach verbinden, kommen Ihre E-Mails und Ihr Kalender in

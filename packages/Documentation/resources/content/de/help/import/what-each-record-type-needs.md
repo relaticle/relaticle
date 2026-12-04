@@ -4,6 +4,7 @@ description: Spalten, Beziehungen und Beispiel-CSVs für Unternehmen, Personen, 
 order: 2
 updated: "2026-08-13"
 related: [help/import/prepare-your-csv, help/import/update-existing-records]
+source: 9f2fd1487b16
 ---
 
 Jeder Eintragstyp wird einzeln importiert, eine Datei pro Typ. Diese Seite

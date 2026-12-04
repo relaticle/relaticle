@@ -4,6 +4,7 @@ description: Was die Rollen Inhaber, Administrator, Mitglied und Betrachter jewe
 order: 1
 updated: "2026-11-19"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
+source: 190f0e61091f
 ---
 
 Mitglieder verwalten Sie unter **Einstellungen des Arbeitsbereichs**. Klicken Sie oben

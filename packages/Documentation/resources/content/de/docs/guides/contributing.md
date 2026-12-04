@@ -3,6 +3,7 @@ title: Leitfaden für Mitwirkende
 description: Einrichtung der Entwicklungsumgebung für Relaticle und ein Überblick über die Codebasis mit PHP 8.5, Laravel 13 und Filament 5.
 order: 4
 updated: "2026-10-29"
+source: 3d33c6ddff23
 ---
 
 Technische Dokumentation für Entwickler und Mitwirkende.

@@ -5,6 +5,7 @@ order: 4
 updated: "2026-11-04"
 feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
+source: 65603a0030c3
 ---
 
 In Relaticle Cloud kostet jede Nachricht, die Sie an den Assistenten senden,

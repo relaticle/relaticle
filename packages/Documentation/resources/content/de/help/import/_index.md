@@ -2,6 +2,7 @@
 title: Daten importieren
 description: Übernehmen Sie bestehende Daten aus CSV-Dateien in Relaticle und beheben Sie alles, was der Import-Assistent markiert.
 order: 2
+source: 08d6e60341c6
 ---
 
 Alles rund um das Übernehmen von Daten in Relaticle: eine CSV-Datei

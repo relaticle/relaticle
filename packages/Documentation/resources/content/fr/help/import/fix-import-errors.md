@@ -4,6 +4,7 @@ description: Que faire quand une étape de téléversement, d'association ou de 
 order: 4
 updated: "2026-08-13"
 related: [help/import/prepare-your-csv, help/import/update-existing-records]
+source: 48f5eda23707
 ---
 
 La plupart des problèmes d'import sont de quatre types : le fichier ne se

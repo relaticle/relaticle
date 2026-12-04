@@ -4,6 +4,7 @@ description: Reliez une boîte mail Google pour synchroniser e-mails et agenda d
 order: 1
 updated: "2026-11-08"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: dd0e5cda8cdd
 ---
 
 Connecter une boîte mail Google amène vos e-mails et votre agenda dans Relaticle.

@@ -4,6 +4,7 @@ description: Des opportunités avec un montant, une date de clôture et une éta
 order: 3
 updated: "2026-11-13"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+source: f41d1938017f
 ---
 
 Une opportunité est une vente en cours : ce qu'elle vaut, quand elle doit se

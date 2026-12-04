@@ -4,6 +4,7 @@ description: Colonnes, relations et exemples de CSV pour les entreprises, person
 order: 2
 updated: "2026-08-13"
 related: [help/import/prepare-your-csv, help/import/update-existing-records]
+source: 9f2fd1487b16
 ---
 
 Chaque type d'enregistrement s'importe séparément, un fichier par type. Cette

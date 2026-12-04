@@ -4,6 +4,7 @@ description: Suivez les étapes pour créer une entreprise dans Relaticle, rense
 order: 1
 updated: "2026-08-12"
 related: [help/getting-started/add-your-first-person, help/getting-started/import-your-existing-data]
+source: 8b3bbfc325c3
 ---
 
 Un enregistrement d'entreprise suit une entreprise à laquelle vous vendez ou avec laquelle

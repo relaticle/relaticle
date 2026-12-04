@@ -3,6 +3,7 @@ title: REST-API
 description: Verbinden Sie sich mit der Relaticle-REST-API über ein persönliches Zugriffstoken, mit Berechtigungen, Ratenlimits, Upserts und Endpunkt-Referenz.
 order: 3
 updated: "2026-10-06"
+source: 822a44b64115
 ---
 
 Relaticle hat eine REST-API für Unternehmen, Personen, Verkaufschancen, Aufgaben, Notizen und benutzerdefinierte Attribute. Nutzen Sie sie, um Einträge mit einem anderen System abzugleichen oder eine eigene Integration zu bauen. Die [API-Referenz](/developers/api) listet jeden Endpunkt, jeden Parameter und jede Antwort. Die OpenAPI-Spezifikation finden Sie unter [/openapi.json](/openapi.json).

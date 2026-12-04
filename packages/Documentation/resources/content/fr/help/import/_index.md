@@ -2,6 +2,7 @@
 title: Importer des données
 description: Faites entrer vos données existantes dans Relaticle depuis des fichiers CSV, et corrigez ce que l'assistant d'import signale.
 order: 2
+source: 08d6e60341c6
 ---
 
 Tout sur l'import de données dans Relaticle : préparer un CSV que l'assistant

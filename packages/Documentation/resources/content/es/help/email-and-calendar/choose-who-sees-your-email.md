@@ -4,6 +4,7 @@ description: Defina cuánto de cada buzón puede ver su espacio de trabajo, desd
 order: 5
 updated: "2026-11-08"
 related: [help/email-and-calendar/set-workspace-email-privacy, help/email-and-calendar/request-access-to-an-email, help/email-and-calendar/connect-your-google-account]
+source: 445bcb6accfd
 ---
 
 Usted controla cuánto de su correo sincronizado ve su espacio de trabajo. Cada

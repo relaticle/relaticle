@@ -4,6 +4,7 @@ description: Changez le nom et l'identifiant d'URL d'un espace de travail, gére
 order: 2
 updated: "2026-11-06"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans]
+source: 12d8bb3ce1ae
 ---
 
 Un espace de travail est un CRM autonome : ses propres enregistrements, attributs

@@ -4,6 +4,7 @@ description: Aprenda a buscar registros en Relaticle y a filtrar listas de empre
 order: 7
 updated: "2026-11-13"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
+source: a1a3c76578ca
 ---
 
 Presione **⌘K**, o haga clic en el cuadro de búsqueda de la barra lateral, para

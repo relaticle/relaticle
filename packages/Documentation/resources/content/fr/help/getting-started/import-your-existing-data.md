@@ -4,6 +4,7 @@ description: Les étapes de l'import CSV dans Relaticle pour téléverser un fic
 order: 4
 updated: "2026-08-12"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
+source: a0312e2bcf22
 ---
 
 L'import fait entrer dans Relaticle des enregistrements existants depuis un

@@ -4,6 +4,7 @@ description: Encuentre cada conversación sincronizada en una persona, empresa u
 order: 3
 updated: "2026-11-08"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/request-access-to-an-email]
+source: 57abfe76e242
 ---
 
 El correo sincronizado vive en el registro que involucra. Abra una persona,

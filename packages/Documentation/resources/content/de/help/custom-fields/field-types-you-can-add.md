@@ -4,6 +4,7 @@ description: Jeder Attributtyp, der für Ihre Einträge verfügbar ist, von einf
 order: 1
 updated: "2026-09-12"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
+source: a68fe924b500
 ---
 
 Wenn Sie ein Attribut hinzufügen, wählen Sie seinen Typ. Der Typ bestimmt, wie

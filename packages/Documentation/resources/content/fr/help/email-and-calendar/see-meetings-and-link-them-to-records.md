@@ -4,6 +4,7 @@ description: Consultez les événements d'agenda synchronisés sur la page Accue
 order: 8
 updated: "2026-10-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
+source: e775831ced42
 ---
 
 Une fois votre boîte mail Google ou Microsoft connectée, les événements de votre

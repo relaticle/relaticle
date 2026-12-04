@@ -4,6 +4,7 @@ description: Ce que peuvent faire les rôles Propriétaire, Administrateur, Memb
 order: 1
 updated: "2026-11-19"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
+source: 190f0e61091f
 ---
 
 Les membres se gèrent dans **Paramètres de l'espace de travail**. Cliquez sur le nom

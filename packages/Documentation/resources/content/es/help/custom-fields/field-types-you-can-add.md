@@ -4,6 +4,7 @@ description: Todos los tipos de atributo disponibles para sus registros, desde t
 order: 1
 updated: "2026-09-12"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
+source: a68fe924b500
 ---
 
 Al agregar un atributo, usted elige su tipo, y el tipo decide cómo se ingresa, se

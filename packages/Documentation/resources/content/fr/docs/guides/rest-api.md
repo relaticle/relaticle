@@ -3,6 +3,7 @@ title: API REST
 description: Connectez-vous à l'API REST de Relaticle avec un jeton d'accès personnel, des permissions, des limites de débit, des upserts et la référence des endpoints.
 order: 3
 updated: "2026-10-06"
+source: 822a44b64115
 ---
 
 Relaticle propose une API REST pour les entreprises, les personnes, les opportunités, les tâches, les notes et les attributs personnalisés. Utilisez-la pour synchroniser des enregistrements avec un autre système ou pour créer votre propre intégration. La [référence de l'API](/developers/api) liste chaque endpoint, chaque paramètre et chaque réponse, et la spécification OpenAPI se trouve à l'adresse [/openapi.json](/openapi.json).

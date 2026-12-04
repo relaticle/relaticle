@@ -4,6 +4,7 @@ description: Benennen Sie die Auswahlmöglichkeiten jedes Auswahl-Attributs um, 
 order: 4
 updated: "2026-08-13"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
+source: 9bddb90309ea
 ---
 
 Die Auswahlmöglichkeiten in jedem Auswahl-Attribut können Sie selbst

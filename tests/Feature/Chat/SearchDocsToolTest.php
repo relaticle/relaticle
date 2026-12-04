@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
@@ -214,6 +215,7 @@ function writeLocalizedDocs(string $root): void
 
     config()->set('documentation.content_path', $root);
     config()->set('documentation.cache.enabled', false);
+    Artisan::call('docs:stamp-translations');
     app()->forgetInstance(DocsRepository::class);
 }
 

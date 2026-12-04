@@ -8,6 +8,7 @@
     'ogType' => 'website',
     'canonical' => null,
     'robots' => null,
+    'alternates' => null,
     'markdownUrl' => null,
     'llmsTxtUrl' => null,
 ])
@@ -29,7 +30,7 @@
 {{-- Defaults to the query-stripped URL, which is what consolidates the marketing
      pages. Pages that genuinely paginate pass their own page-aware canonical. --}}
 <link rel="canonical" href="{{ $canonical }}" />
-<x-cloud::layout.alternate-links />
+<x-cloud::layout.alternate-links :alternates="$alternates" />
 @if($markdownUrl)
     <link rel="alternate" type="text/markdown" href="{{ $markdownUrl }}">
 @endif

@@ -4,6 +4,7 @@ description: Columnas, relaciones y CSV de ejemplo para importar empresas, perso
 order: 2
 updated: "2026-08-13"
 related: [help/import/prepare-your-csv, help/import/update-existing-records]
+source: 9f2fd1487b16
 ---
 
 Cada tipo de registro se importa por separado, con un archivo por tipo. Esta

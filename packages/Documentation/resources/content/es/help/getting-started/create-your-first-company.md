@@ -4,6 +4,7 @@ description: Siga los pasos para crear un registro de empresa en Relaticle, comp
 order: 1
 updated: "2026-08-12"
 related: [help/getting-started/add-your-first-person, help/getting-started/import-your-existing-data]
+source: 8b3bbfc325c3
 ---
 
 Un registro de empresa sigue a una organización a la que usted le vende o con

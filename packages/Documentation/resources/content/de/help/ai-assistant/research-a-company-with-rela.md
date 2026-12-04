@@ -4,6 +4,7 @@ description: Lassen Sie Rela im Web nach einem Unternehmen oder einer Person suc
 order: 6
 updated: "2026-11-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
+source: 2ffc27f65d40
 ---
 
 Rela, der integrierte KI-Assistent, antwortet zuerst aus Ihrem Arbeitsbereich.

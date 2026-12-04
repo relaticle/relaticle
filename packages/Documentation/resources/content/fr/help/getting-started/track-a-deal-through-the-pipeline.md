@@ -4,6 +4,7 @@ description: Faites avancer une opportunité dans vos étapes de vente, de Prosp
 order: 3
 updated: "2026-11-13"
 related: [help/getting-started/add-your-first-person, help/getting-started/use-custom-fields]
+source: 584720ef2f5e
 ---
 
 Une opportunité est une vente en cours. Elle avance dans votre pipeline sous

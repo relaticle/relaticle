@@ -7,6 +7,7 @@ namespace Relaticle\Cloud\Docs\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Relaticle\Cloud\Docs\Support\DocAlternates;
 use Relaticle\Cloud\Docs\Support\DocResponder;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\LlmsTxt;
@@ -78,6 +79,8 @@ final readonly class DocumentationController
             'next' => $currentIndex !== false && $currentIndex < $pages->count() - 1 ? $pages->get($currentIndex + 1) : null,
             'nav' => ($this->navigation)(),
             'currentPath' => $page->path,
+            'robots' => $page->staleTranslation ? DocAlternates::STALE_ROBOTS : null,
+            'alternates' => DocAlternates::for($page->path),
         ]);
     }
 }

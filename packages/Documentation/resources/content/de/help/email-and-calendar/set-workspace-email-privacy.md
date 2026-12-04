@@ -4,6 +4,7 @@ description: Inhaber und Administratoren blenden E-Mails geschützter oder gespe
 order: 6
 updated: "2026-11-08"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
+source: ef48364df3e6
 ---
 
 Inhaber und Administratoren legen die E-Mail-Regeln für den ganzen Arbeitsbereich

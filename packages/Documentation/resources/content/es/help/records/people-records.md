@@ -4,6 +4,7 @@ description: Personas con correos electrónicos únicos, teléfono, cargo y vín
 order: 2
 updated: "2026-11-12"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
+source: edd29331bc02
 ---
 
 Una persona es alguien con quien usted trabaja: sus correos electrónicos, su

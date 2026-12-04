@@ -1,8 +1,9 @@
 ---
 title: Guía de autoalojamiento
-description: Obtenga los pasos de despliegue de Relaticle con Docker Compose, Coolify, Dokploy y Laravel Cloud, con la configuración de PostgreSQL, Redis y Ollama.
+description: Pasos para desplegar Relaticle con Docker Compose, Coolify, Dokploy, Laravel Cloud y Selfhost.dev, con la configuración de PostgreSQL, Redis y Ollama.
 order: 1
-updated: "2026-10-31"
+updated: "2026-11-23"
+source: 118700bf4c31
 ---
 
 Despliegue Relaticle en su propia infraestructura, con Docker o de forma manual.
@@ -407,6 +408,48 @@ php artisan make:filament-user
 ```
 
 Su instancia de Relaticle ya está activa en `https://crm.yourdomain.com/app`.
+
+---
+
+## Desplegar en Selfhost.dev
+
+[Selfhost.dev](https://selfhost.dev/) despliega aplicaciones de código abierto en servidores administrados en la nube, así que no tiene que aprovisionar ningún servidor ni configurar ningún contenedor. También se encarga de las notificaciones de despliegue, el monitoreo y los dominios personalizados.
+
+Relaticle está disponible en Selfhost.dev como una plantilla de un clic. La plantilla despliega los mismos seis contenedores definidos en su `compose.yml`, configura las variables de entorno necesarias y crea su cuenta de administrador durante el despliegue. No necesita generar claves, ejecutar comandos en la terminal ni hacer ninguna otra configuración.
+
+### 1. Crear una cuenta
+
+Regístrese en [console.selfhost.dev](https://console.selfhost.dev/).
+
+### 2. Abrir la plantilla de Relaticle
+
+Visite la [página de despliegue de Relaticle](https://console.selfhost.dev/deploy/relaticle?src=relaticle_docs), o busque **Relaticle** en **Templates** dentro de la sección **Projects** del panel.
+
+### 3. Revisar la configuración del despliegue
+
+Toda la configuración viene predefinida, y puede cambiar cualquier opción antes de desplegar:
+
+1. **Server**: el tipo de máquina, la región y el tamaño del servidor (4 GB de RAM de forma predeterminada). La región no se puede cambiar después del despliegue
+2. **Login**: el correo electrónico de su cuenta ya viene completado; cámbielo si prefiere otra dirección. Selfhost.dev genera una contraseña segura para su cuenta de administrador de Relaticle. Ambos datos aparecen en los detalles del servicio después del despliegue
+
+`APP_KEY`, la contraseña de la base de datos y `APP_URL` se generan y configuran automáticamente.
+
+### 4. Desplegar
+
+Haga clic en **Deploy**. Selfhost.dev aprovisiona su servidor, descarga las imágenes de los contenedores e inicia los seis contenedores. Cuando terminan las migraciones de la base de datos, se crea su cuenta de administrador.
+
+### 5. Usar su propio dominio (opcional)
+
+Su instancia de Relaticle incluye una dirección HTTPS lista para usar. Para usar su propio dominio en su lugar:
+
+1. Abra el servicio de Relaticle en su proyecto y vaya a **Settings** → **Domain**
+2. Escriba su dominio (por ejemplo, `crm.yourdomain.com`) en **Your domain** y haga clic en **Add domain**
+3. Agregue el registro A que muestra Selfhost.dev en la configuración DNS de su dominio
+4. Haga clic en **Check now**. Selfhost.dev verifica el registro, aplica su dominio y emite su certificado HTTPS automáticamente
+
+### 6. Iniciar sesión
+
+Abra el servicio de Relaticle en su proyecto y haga clic en **Open Relaticle**. Inicie sesión con el correo electrónico y la contraseña que aparecen en su sección **Credentials**. Luego siga la breve incorporación de Relaticle (el nombre de su empresa y algunos datos) para configurar su espacio de trabajo.
 
 ---
 

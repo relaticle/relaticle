@@ -4,6 +4,7 @@ description: Fügen Sie Attribute hinzu, bearbeiten oder verwenden Sie sie wiede
 order: 5
 updated: "2026-11-10"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
+source: 47886f5fd371
 ---
 
 Benutzerdefinierte Attribute erfassen alles, was Relaticle nicht von Haus aus

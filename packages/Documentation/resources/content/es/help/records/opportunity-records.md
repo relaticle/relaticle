@@ -4,6 +4,7 @@ description: Oportunidades con monto, fecha de cierre y etapa, vinculadas con un
 order: 3
 updated: "2026-11-13"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+source: f41d1938017f
 ---
 
 Una oportunidad es una venta en curso: cuánto vale, cuándo debería cerrarse, en

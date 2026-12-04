@@ -4,6 +4,7 @@ description: Une vue kanban de vos tâches, avec une colonne par statut, un glis
 order: 2
 updated: "2026-11-13"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/getting-started/track-a-deal-through-the-pipeline]
+source: 51c428311dc7
 ---
 
 Le board des tâches affiche les mêmes tâches que la liste, présentées en kanban : une

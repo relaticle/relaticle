@@ -4,6 +4,7 @@ description: Laden Sie jeden Eintragstyp als CSV oder Excel herunter. Ganze List
 order: 5
 updated: "2026-11-12"
 related: [help/import/update-existing-records, help/import/prepare-your-csv]
+source: bdf5f1086c92
 ---
 
 Jeder Eintragstyp (Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen)

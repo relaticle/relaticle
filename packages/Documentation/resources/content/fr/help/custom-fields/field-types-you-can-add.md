@@ -4,6 +4,7 @@ description: Tous les types d'attributs disponibles pour vos enregistrements, du
 order: 1
 updated: "2026-09-12"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
+source: a68fe924b500
 ---
 
 Quand vous ajoutez un attribut, vous choisissez son type, et le type décide de

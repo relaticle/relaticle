@@ -4,6 +4,7 @@ description: Administre su perfil, contraseña, llaves de acceso, autenticación
 order: 4
 updated: "2026-09-09"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
+source: a320e0cb5ee3
 ---
 
 Su configuración personal está bajo su avatar, en la esquina superior derecha.

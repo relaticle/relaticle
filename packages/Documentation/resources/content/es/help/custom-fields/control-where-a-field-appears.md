@@ -4,6 +4,7 @@ description: Los ajustes de un atributo deciden su lugar en las listas y las pá
 order: 3
 updated: "2026-11-10"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
+source: daf53816c546
 ---
 
 Cada atributo tiene una sección de **Ajustes** que controla dónde aparece y cómo

@@ -4,6 +4,7 @@ description: Was Sie tun, wenn ein Upload, eine Zuordnung oder eine Prüfung feh
 order: 4
 updated: "2026-08-13"
 related: [help/import/prepare-your-csv, help/import/update-existing-records]
+source: 48f5eda23707
 ---
 
 Die meisten Importprobleme gehören zu einer von vier Arten: Die Datei lässt sich

@@ -4,6 +4,7 @@ description: Converse con su CRM en lenguaje natural. Busque registros, resuma s
 order: 1
 updated: "2026-10-05"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
+source: 888ac20ed301
 ---
 
 El asistente lee las empresas, personas, oportunidades, tareas y notas de su

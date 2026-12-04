@@ -4,6 +4,7 @@ description: Cree atributos en la página Atributos personalizados, reordénelos
 order: 2
 updated: "2026-11-10"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
+source: b9aec8f65c9c
 ---
 
 Los atributos se administran en la página **Atributos personalizados**: haga clic

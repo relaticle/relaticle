@@ -4,6 +4,7 @@ description: Wählen Sie das Modell hinter dem Assistenten pro Unterhaltung oder
 order: 3
 updated: "2026-10-02"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data]
+source: 653ac75b9318
 ---
 
 Die Modellauswahl sitzt im Nachrichtenfeld. Ein Klick zeigt, welche KI-Modelle

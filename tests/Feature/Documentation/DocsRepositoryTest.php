@@ -3,15 +3,18 @@
 declare(strict_types=1);
 
 use App\Features\EmailIntegration;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Console\StampTranslationsCommand;
+use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
 
-mutates(DocsRepository::class, BuildSearchIndex::class);
+mutates(DocsRepository::class, BuildSearchIndex::class, StampTranslationsCommand::class);
 
 beforeEach(function (): void {
     $this->fixturePath = storage_path('framework/testing/docs-repository-'.Str::random(8));
@@ -45,6 +48,7 @@ function writeLocalizedFixture(string $root): void
 
     Config::set('documentation.content_path', $root);
     Config::set('documentation.cache.enabled', false);
+    Artisan::call('docs:stamp-translations');
 }
 
 it('loads a German page from content/de', function (): void {
@@ -236,4 +240,102 @@ it('throws and names the offending file when a page gates on an unknown feature'
 
     expect(fn () => new DocsRepository)
         ->toThrow(RuntimeException::class, 'help/open/billing.md');
+});
+
+it('serves the english version flagged stale once the english body changes', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    File::put("{$this->fixturePath}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\n## Visible\n\nRewritten English text.\n");
+
+    $repository = new DocsRepository;
+    $page = $repository->find('help/open/outside', 'de');
+
+    expect($page->staleTranslation)->toBeTrue()
+        ->and($page->title)->toBe('Outside')
+        ->and($page->body)->toContain('Rewritten English text.')
+        ->and($repository->find('help/open/outside', 'en')->staleTranslation)->toBeFalse()
+        ->and($repository->findCategory('help/open', 'de')->title)->toBe('Offen')
+        ->and($repository->findCategory('help/open', 'de')->staleTranslation)->toBeFalse();
+});
+
+it('keeps a translation fresh when only english front matter changed', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    File::put("{$this->fixturePath}/help/open/outside.md", "---\ntitle: Outside renamed\ndescription: An English page.\norder: 1\nupdated: 2026-12-01\n---\n\n## Visible\n\nEnglish text.\n");
+
+    $page = (new DocsRepository)->find('help/open/outside', 'de');
+
+    expect($page->staleTranslation)->toBeFalse()
+        ->and($page->title)->toBe('Draussen');
+});
+
+it('keeps a translation fresh when a fact value changes', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    File::put("{$this->fixturePath}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nUp to {{ fact:test.rows }} rows.\n");
+    Artisan::call('docs:stamp-translations');
+    app(DocFacts::class)->define('test.rows', fn (): string => '20,000');
+
+    expect((new DocsRepository)->find('help/open/outside', 'de')->staleTranslation)->toBeFalse();
+});
+
+it('treats a translation with no source as stale', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    File::put("{$this->fixturePath}/de/help/open/outside.md", "---\ntitle: Draussen\ndescription: Eine deutsche Seite.\norder: 1\n---\n\n## Sichtbar\n\nDeutscher Text.\n");
+
+    expect((new DocsRepository)->find('help/open/outside', 'de')->staleTranslation)->toBeTrue();
+});
+
+it('clears staleness when the translation is stamped again', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    File::put("{$this->fixturePath}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nRewritten English text.\n");
+
+    expect((new DocsRepository)->find('help/open/outside', 'de')->staleTranslation)->toBeTrue();
+
+    $this->artisan('docs:stamp-translations')
+        ->expectsOutputToContain('de/help/open/outside.md')
+        ->assertSuccessful();
+
+    $page = (new DocsRepository)->find('help/open/outside', 'de');
+    $stamped = File::get("{$this->fixturePath}/de/help/open/outside.md");
+
+    expect($page->staleTranslation)->toBeFalse()
+        ->and($page->title)->toBe('Draussen')
+        ->and(substr_count($stamped, 'source:'))->toBe(1);
+
+    $this->artisan('docs:stamp-translations')
+        ->expectsOutputToContain('Stamped 0 file(s).')
+        ->doesntExpectOutputToContain('de/help/open/outside.md')
+        ->assertSuccessful();
+
+    expect(File::get("{$this->fixturePath}/de/help/open/outside.md"))->toBe($stamped);
+});
+
+it('stamps only the paths and languages it is given', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    File::put("{$this->fixturePath}/help/open/_index.md", "---\ntitle: Open\ndescription: An open category.\norder: 1\n---\n\nNew body.\n");
+    File::put("{$this->fixturePath}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nRewritten English text.\n");
+
+    $this->artisan('docs:stamp-translations', ['--path' => ['help/open/outside'], '--locale' => ['de']])
+        ->expectsOutputToContain('Stamped 1 file(s).')
+        ->assertSuccessful();
+
+    $repository = new DocsRepository;
+
+    expect($repository->find('help/open/outside', 'de')->staleTranslation)->toBeFalse()
+        ->and($repository->findCategory('help/open', 'de')->staleTranslation)->toBeTrue();
+});
+
+it('notices an english edit while the german manifest is cached', function (): void {
+    writeLocalizedFixture($this->fixturePath);
+    Config::set('app.debug', false);
+    Config::set('documentation.cache.enabled', true);
+    Cache::forget('documentation.manifest.en');
+    Cache::forget('documentation.manifest.de');
+
+    expect((new DocsRepository)->find('help/open/outside', 'de')->staleTranslation)->toBeFalse();
+
+    $english = "{$this->fixturePath}/help/open/outside.md";
+    File::put($english, "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\nRewritten English text.\n");
+    touch($english, time() + 60);
+    clearstatcache();
+
+    expect((new DocsRepository)->find('help/open/outside', 'de')->staleTranslation)->toBeTrue();
 });

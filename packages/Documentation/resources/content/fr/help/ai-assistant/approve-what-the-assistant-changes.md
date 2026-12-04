@@ -4,6 +4,7 @@ description: Chaque création, modification ou suppression proposée par l'IA at
 order: 2
 updated: "2026-11-06"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+source: 3c4d911ce860
 ---
 
 Quand vous demandez à l'assistant de changer quelque chose (« crée une tâche de

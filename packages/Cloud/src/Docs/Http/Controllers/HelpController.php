@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
+use Relaticle\Cloud\Docs\Support\DocAlternates;
 use Relaticle\Cloud\Docs\Support\DocResponder;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\LlmsTxt;
@@ -64,6 +65,8 @@ final readonly class HelpController
                 'pages' => $pages,
                 'nav' => ($this->navigation)(),
                 'currentPath' => $docCategory->path,
+                'robots' => $docCategory->staleTranslation ? DocAlternates::STALE_ROBOTS : null,
+                'alternates' => DocAlternates::for($docCategory->path),
             ]),
             fn (): string => $this->markdown->category($docCategory, $pages),
         );
@@ -86,6 +89,8 @@ final readonly class HelpController
                 'related' => $this->resolveRelated($page),
                 'nav' => ($this->navigation)(),
                 'currentPath' => $page->path,
+                'robots' => $page->staleTranslation ? DocAlternates::STALE_ROBOTS : null,
+                'alternates' => DocAlternates::for($page->path),
             ]),
             fn (): string => $this->markdown->page($page),
         );

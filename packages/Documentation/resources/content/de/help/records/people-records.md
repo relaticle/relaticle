@@ -4,6 +4,7 @@ description: Personen mit eindeutigen E-Mail-Adressen, Telefon, Position und Unt
 order: 2
 updated: "2026-11-12"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
+source: edd29331bc02
 ---
 
 Eine Person ist jemand, mit dem Sie arbeiten: ihre E-Mail-Adressen, Telefonnummer,

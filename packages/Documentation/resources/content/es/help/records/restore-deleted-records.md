@@ -4,6 +4,7 @@ description: Eliminar es reversible. Filtre cualquier lista por registros elimin
 order: 4
 updated: "2026-11-13"
 related: [help/records/company-records, help/records/export-your-data]
+source: 07e60935c47a
 ---
 
 Eliminar una empresa, persona, oportunidad, tarea o nota no la destruye. El

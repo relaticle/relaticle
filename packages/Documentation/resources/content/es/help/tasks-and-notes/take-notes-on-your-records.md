@@ -4,6 +4,7 @@ description: Capture notas de reuniones y contexto en texto enriquecido, adjunta
 order: 3
 updated: "2026-10-05"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records]
+source: b0cf52004e9d
 ---
 
 Una nota es donde vive el contexto: actas de reuniones, resúmenes de llamadas y

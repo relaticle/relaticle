@@ -4,6 +4,7 @@ description: La pestaña Actividad muestra cada cambio de campo y quién lo hizo
 order: 6
 updated: "2026-11-08"
 related: [help/records/company-records, help/records/restore-deleted-records]
+source: aabb3438f6b4
 ---
 
 Las empresas, las personas y las oportunidades tienen cada una una pestaña

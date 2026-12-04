@@ -2,6 +2,7 @@
 title: Premiers pas
 description: "Les étapes de départ pour votre espace de travail Relaticle et ses cinq types d'enregistrements : entreprises, personnes, opportunités, tâches et notes."
 order: 1
+source: 17e30009082f
 ---
 
 Vous découvrez Relaticle ? Commencez ici pour ajouter vos premiers

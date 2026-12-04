@@ -4,6 +4,7 @@ description: Elija el modelo detrás del asistente en cada conversación, o déj
 order: 3
 updated: "2026-10-02"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data]
+source: 653ac75b9318
 ---
 
 El selector de modelo está en el cuadro de mensaje. Haga clic en él para ver qué

@@ -4,6 +4,7 @@ description: Legen Sie in Relaticle einen Unternehmenseintrag an, füllen Sie di
 order: 1
 updated: "2026-08-12"
 related: [help/getting-started/add-your-first-person, help/getting-started/import-your-existing-data]
+source: 8b3bbfc325c3
 ---
 
 Ein Unternehmenseintrag hält ein Unternehmen fest, an das Sie verkaufen oder mit

@@ -4,6 +4,7 @@ description: Verkaufschancen mit Betrag, Abschlussdatum und Phase, verknüpft mi
 order: 3
 updated: "2026-11-13"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+source: f41d1938017f
 ---
 
 Eine Verkaufschance ist ein laufendes Verkaufsprojekt: was es wert ist, wann es

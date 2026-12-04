@@ -155,12 +155,16 @@ final class GenerateSitemapCommand extends Command
         foreach (config('app.available_locales') as $locale) {
             Locales::within($locale, function () use ($docsRepository, $locale, &$versions): void {
                 foreach ($docsRepository->categories($locale) as $category) {
-                    if ($category->area === DocUrl::HELP) {
+                    if ($category->area === DocUrl::HELP && ! $category->staleTranslation) {
                         $versions[$category->path][$locale] = [DocUrl::category($category), null];
                     }
                 }
 
                 foreach ($docsRepository->pages($locale) as $page) {
+                    if ($page->staleTranslation) {
+                        continue;
+                    }
+
                     $versions[$page->path][$locale] = [DocUrl::page($page), $page->updated];
                 }
             });

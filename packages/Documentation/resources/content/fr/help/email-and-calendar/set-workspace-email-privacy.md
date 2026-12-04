@@ -4,6 +4,7 @@ description: Les propriétaires et administrateurs masquent les e-mails d'adress
 order: 6
 updated: "2026-11-08"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
+source: ef48364df3e6
 ---
 
 Les propriétaires et les administrateurs définissent les règles e-mail de tout

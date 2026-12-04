@@ -4,6 +4,7 @@ description: Sehen Sie synchronisierte Kalendertermine auf der Startseite und an
 order: 8
 updated: "2026-10-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
+source: e775831ced42
 ---
 
 Sobald Ihr Google- oder Microsoft-Postfach verbunden ist, werden Ihre Kalendertermine

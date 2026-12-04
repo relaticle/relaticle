@@ -4,6 +4,7 @@ description: Sélectionnez des personnes ou des entreprises, rédigez un message
 order: 4
 updated: "2026-11-12"
 related: [help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/connect-your-google-account, help/records/people-records]
+source: dd3dd29d16df
 ---
 
 L'envoi en masse rédige un seul message et l'envoie comme un e-mail distinct à chaque

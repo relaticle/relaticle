@@ -4,6 +4,7 @@ description: Der Tab Aktivität zeigt jede Feldänderung und wer sie vorgenommen
 order: 6
 updated: "2026-11-08"
 related: [help/records/company-records, help/records/restore-deleted-records]
+source: aabb3438f6b4
 ---
 
 Unternehmen, Personen und Verkaufschancen haben jeweils einen Tab **Aktivität**,

@@ -4,6 +4,7 @@ description: Legen Sie fest, wie viel von jedem Postfach Ihr Arbeitsbereich sieh
 order: 5
 updated: "2026-11-08"
 related: [help/email-and-calendar/set-workspace-email-privacy, help/email-and-calendar/request-access-to-an-email, help/email-and-calendar/connect-your-google-account]
+source: 445bcb6accfd
 ---
 
 Sie bestimmen, wie viel von Ihren synchronisierten E-Mails Ihr Arbeitsbereich

@@ -4,6 +4,7 @@ description: Ändern Sie Name und URL-Slug eines Arbeitsbereichs, betreiben Sie 
 order: 2
 updated: "2026-11-06"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans]
+source: 12d8bb3ce1ae
 ---
 
 Ein Arbeitsbereich ist ein in sich geschlossenes CRM: eigene Einträge, eigene

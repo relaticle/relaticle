@@ -4,6 +4,7 @@ description: Discutez avec votre CRM en langage naturel. Recherchez des enregist
 order: 1
 updated: "2026-10-05"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
+source: 888ac20ed301
 ---
 
 L'assistant lit les entreprises, personnes, opportunités, tâches et notes de

@@ -4,6 +4,7 @@ description: Wählen Sie Personen oder Unternehmen aus, schreiben Sie eine Nachr
 order: 4
 updated: "2026-11-12"
 related: [help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/connect-your-google-account, help/records/people-records]
+source: dd3dd29d16df
 ---
 
 Beim Massenversand schreiben Sie eine Nachricht, und sie wird als separate E-Mail an

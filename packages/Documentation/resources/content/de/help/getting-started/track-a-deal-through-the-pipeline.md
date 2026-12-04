@@ -4,6 +4,7 @@ description: Bewegen Sie eine Verkaufschance durch Ihre Vertriebsphasen, von Akq
 order: 3
 updated: "2026-11-13"
 related: [help/getting-started/add-your-first-person, help/getting-started/use-custom-fields]
+source: 584720ef2f5e
 ---
 
 Eine Verkaufschance ist ein laufendes Verkaufsprojekt. Sie wandert als Karte auf dem

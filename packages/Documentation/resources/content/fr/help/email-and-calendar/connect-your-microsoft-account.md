@@ -4,6 +4,7 @@ description: Reliez une boîte Outlook ou Microsoft 365 pour synchroniser ses e-
 order: 2
 updated: "2026-11-08"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: f1974e5bb6fc
 ---
 
 Connecter une boîte mail Microsoft amène une boîte Outlook ou Microsoft 365 et son

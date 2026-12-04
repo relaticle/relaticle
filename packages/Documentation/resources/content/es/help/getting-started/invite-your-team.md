@@ -4,6 +4,7 @@ description: Agregue compañeros a su espacio de trabajo como Administrador, Mie
 order: 6
 updated: "2026-09-22"
 related: [help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
+source: f08697713080
 ---
 
 Incorpore a su equipo al espacio de trabajo para que todos trabajen con los

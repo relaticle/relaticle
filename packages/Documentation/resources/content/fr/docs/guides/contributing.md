@@ -3,6 +3,7 @@ title: Guide de contribution
 description: Installez l'environnement de développement de Relaticle et découvrez son code PHP 8.5, Laravel 13 et Filament 5 avant d'ouvrir votre première PR.
 order: 4
 updated: "2026-10-29"
+source: 3d33c6ddff23
 ---
 
 Documentation technique pour les développeurs et les contributeurs.

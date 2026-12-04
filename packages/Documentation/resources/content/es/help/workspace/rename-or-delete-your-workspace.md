@@ -4,6 +4,7 @@ description: Cambie el nombre y el slug de URL de un espacio de trabajo, use var
 order: 2
 updated: "2026-11-06"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans]
+source: 12d8bb3ce1ae
 ---
 
 Un espacio de trabajo es un CRM autónomo: tiene sus propios registros, atributos

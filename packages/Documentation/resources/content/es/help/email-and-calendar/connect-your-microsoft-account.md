@@ -4,6 +4,7 @@ description: Vincule un buzón de Outlook o Microsoft 365 para sincronizar su co
 order: 2
 updated: "2026-11-08"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: f1974e5bb6fc
 ---
 
 Al conectar una cuenta de Microsoft, un buzón de Outlook o Microsoft 365 y su

@@ -4,6 +4,7 @@ description: Cada creación, actualización o eliminación que propone la IA esp
 order: 2
 updated: "2026-11-06"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+source: 3c4d911ce860
 ---
 
 Cuando le pide al asistente que cambie algo ("cree una tarea de seguimiento

@@ -4,6 +4,7 @@ description: Eine Kanban-Ansicht Ihrer Aufgaben. Eine Spalte pro Status, per Zie
 order: 2
 updated: "2026-11-13"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/getting-started/track-a-deal-through-the-pipeline]
+source: 51c428311dc7
 ---
 
 Das Aufgaben-Board zeigt dieselben Aufgaben wie die Liste, nur als Kanban: eine Spalte

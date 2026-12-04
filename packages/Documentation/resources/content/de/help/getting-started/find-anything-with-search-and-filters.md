@@ -4,6 +4,7 @@ description: So durchsuchen Sie Relaticle-Einträge und filtern Listen mit Unter
 order: 7
 updated: "2026-11-13"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
+source: a1a3c76578ca
 ---
 
 Drücken Sie **⌘K** oder klicken Sie auf das Suchfeld in der Seitenleiste, um

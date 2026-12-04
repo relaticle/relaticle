@@ -4,6 +4,7 @@ description: Des personnes avec e-mails uniques, téléphone, poste et lien vers
 order: 2
 updated: "2026-11-12"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
+source: edd29331bc02
 ---
 
 Une personne est quelqu'un avec qui vous travaillez : ses e-mails, son

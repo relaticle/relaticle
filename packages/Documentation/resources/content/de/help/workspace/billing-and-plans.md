@@ -5,6 +5,7 @@ order: 3
 updated: "2026-11-08"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
+source: 4ead3eac976a
 ---
 
 Relaticle Cloud wird **pro Arbeitsbereich abgerechnet, nie pro Platz**. Sie können also

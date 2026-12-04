@@ -4,6 +4,7 @@ description: Renombre, reordene, agregue o coloree las opciones de cualquier sel
 order: 4
 updated: "2026-08-13"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
+source: 9bddb90309ea
 ---
 
 Usted puede editar las opciones de cualquier atributo de tipo selección, incluidas las dos selecciones que Relaticle trae ya definidas con criterio propio: el atributo **Etapa** de la oportunidad (su pipeline) y el atributo

@@ -4,6 +4,7 @@ description: Deje que Rela busque en la web una empresa o persona que aún no es
 order: 6
 updated: "2026-11-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
+source: 2ffc27f65d40
 ---
 
 Rela, el asistente de IA integrado, responde primero con lo que hay en su

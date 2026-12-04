@@ -4,6 +4,7 @@ description: Cree tareas con estado, prioridad, fechas de vencimiento y asignado
 order: 1
 updated: "2026-11-13"
 related: [help/tasks-and-notes/use-the-task-board, help/records/company-records, help/custom-fields/edit-the-options-in-a-select-field]
+source: f05c7f90c861
 ---
 
 Una tarea es un seguimiento con fecha límite: devolver la llamada al cliente,

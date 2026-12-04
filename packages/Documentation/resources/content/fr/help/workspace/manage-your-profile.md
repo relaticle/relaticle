@@ -4,6 +4,7 @@ description: Gérez votre profil, mot de passe, clés d'accès, authentification
 order: 4
 updated: "2026-09-09"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
+source: a320e0cb5ee3
 ---
 
 Vos paramètres personnels se trouvent sous votre avatar, en haut à droite. Choisissez

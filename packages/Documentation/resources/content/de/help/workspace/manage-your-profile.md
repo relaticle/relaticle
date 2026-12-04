@@ -4,6 +4,7 @@ description: Verwalten Sie Profil, Passwort, Passkeys, Zwei-Faktor-Authentifizie
 order: 4
 updated: "2026-09-09"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
+source: a320e0cb5ee3
 ---
 
 Ihre persönlichen Einstellungen finden Sie unter Ihrem Avatar oben rechts. Wählen Sie

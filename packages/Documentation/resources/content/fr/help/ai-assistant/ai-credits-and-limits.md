@@ -5,6 +5,7 @@ order: 4
 updated: "2026-11-04"
 feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
+source: 65603a0030c3
 ---
 
 Sur Relaticle Cloud, chaque message que vous envoyez à l'assistant consomme des

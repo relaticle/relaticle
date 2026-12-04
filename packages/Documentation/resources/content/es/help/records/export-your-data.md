@@ -4,6 +4,7 @@ description: Descargue cualquier tipo de registro como CSV o Excel. Listas compl
 order: 5
 updated: "2026-11-12"
 related: [help/import/update-existing-records, help/import/prepare-your-csv]
+source: bdf5f1086c92
 ---
 
 Todos los tipos de registro (empresas, personas, oportunidades, tareas y notas)

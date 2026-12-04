@@ -4,6 +4,7 @@ description: Cherchez dans les enregistrements Relaticle et filtrez les listes d
 order: 7
 updated: "2026-11-13"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
+source: a1a3c76578ca
 ---
 
 Appuyez sur **⌘K**, ou cliquez sur la zone de recherche de la barre latérale,

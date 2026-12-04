@@ -13,6 +13,7 @@ use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -49,6 +50,7 @@ function writeFactsFixture(string $root, string $body): void
 
     Config::set('documentation.content_path', $root);
     Config::set('documentation.cache.enabled', false);
+    Artisan::call('docs:stamp-translations');
 }
 
 it('expands a fact token in the page body, its search records and its category body', function (): void {

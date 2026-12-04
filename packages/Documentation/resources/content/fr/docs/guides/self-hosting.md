@@ -1,8 +1,9 @@
 ---
 title: Guide d'auto-hébergement
-description: Déployez Relaticle avec Docker Compose, Coolify, Dokploy ou Laravel Cloud, avec la configuration de PostgreSQL, de Redis et d'Ollama.
+description: Déployez Relaticle avec Docker Compose, Coolify, Dokploy, Laravel Cloud ou Selfhost.dev, avec la configuration de PostgreSQL, de Redis et d'Ollama.
 order: 1
-updated: "2026-10-31"
+updated: "2026-11-23"
+source: 118700bf4c31
 ---
 
 Déployez Relaticle sur votre propre infrastructure, avec Docker ou manuellement.
@@ -407,6 +408,48 @@ php artisan make:filament-user
 ```
 
 Votre instance Relaticle est maintenant en ligne à l'adresse `https://crm.yourdomain.com/app`.
+
+---
+
+## Déployer sur Selfhost.dev
+
+[Selfhost.dev](https://selfhost.dev/) déploie des applications open source sur des serveurs cloud gérés. Vous n'avez donc aucun serveur à provisionner ni aucun conteneur à configurer. La plateforme gère aussi les notifications de déploiement, la surveillance et les domaines personnalisés.
+
+Relaticle est disponible sur Selfhost.dev sous forme de modèle en un clic. Ce modèle déploie les six mêmes conteneurs que ceux définis dans son `compose.yml`, configure les variables d'environnement requises et crée votre compte administrateur pendant le déploiement. Aucune génération de clé, aucune commande dans le terminal ni aucune configuration supplémentaire n'est nécessaire.
+
+### 1. Créer un compte
+
+Inscrivez-vous sur [console.selfhost.dev](https://console.selfhost.dev/).
+
+### 2. Ouvrir le modèle Relaticle
+
+Rendez-vous sur la [page de déploiement de Relaticle](https://console.selfhost.dev/deploy/relaticle?src=relaticle_docs), ou recherchez **Relaticle** dans **Templates**, sous la section **Projects** du tableau de bord.
+
+### 3. Vérifier les paramètres de déploiement
+
+Tous les paramètres sont préconfigurés, et vous pouvez modifier chacun d'eux avant de déployer :
+
+1. **Server** : le type de machine, la région et la taille du serveur (4 Go de RAM par défaut). La région ne peut plus être modifiée après le déploiement
+2. **Login** : l'adresse e-mail de votre compte est préremplie ; modifiez-la si vous préférez une autre adresse. Selfhost.dev génère un mot de passe sécurisé pour votre compte administrateur Relaticle. Les deux s'affichent dans les détails du service après le déploiement
+
+`APP_KEY`, le mot de passe de la base de données et `APP_URL` sont générés et configurés automatiquement.
+
+### 4. Déployer
+
+Cliquez sur **Deploy**. Selfhost.dev provisionne votre serveur, télécharge les images des conteneurs et démarre les six conteneurs. Une fois les migrations de la base de données terminées, votre compte administrateur est créé.
+
+### 5. Utiliser votre propre domaine (facultatif)
+
+Votre instance Relaticle dispose d'une adresse HTTPS prête à l'emploi. Pour utiliser plutôt votre propre domaine :
+
+1. Ouvrez le service Relaticle dans votre projet et allez dans **Settings** → **Domain**
+2. Saisissez votre domaine (par exemple `crm.yourdomain.com`) sous **Your domain** et cliquez sur **Add domain**
+3. Ajoutez l'enregistrement A affiché par Selfhost.dev dans les paramètres DNS de votre domaine
+4. Cliquez sur **Check now**. Selfhost.dev vérifie l'enregistrement, applique votre domaine et émet automatiquement son certificat HTTPS
+
+### 6. Se connecter
+
+Ouvrez le service Relaticle dans votre projet et cliquez sur **Open Relaticle**. Connectez-vous avec l'adresse e-mail et le mot de passe indiqués dans sa section **Credentials**. Suivez ensuite le court parcours d'intégration de Relaticle (le nom de votre entreprise et quelques informations) pour configurer votre espace de travail.
 
 ---
 

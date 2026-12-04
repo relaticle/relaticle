@@ -4,6 +4,7 @@ description: Conecte un formulario de Maxforms a Relaticle Cloud para que cada e
 order: 5
 updated: "2026-10-04"
 related: [help/import/update-existing-records, help/ai-assistant/connect-claude-or-chatgpt, docs/guides/rest-api]
+source: b7e83d0a8457
 ---
 
 Relaticle no tiene su propio creador de formularios.

@@ -4,6 +4,7 @@ description: Choisissez le modèle derrière l'assistant pour chaque conversatio
 order: 3
 updated: "2026-10-02"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data]
+source: 653ac75b9318
 ---
 
 Le sélecteur de modèle se trouve dans la zone de message. Cliquez dessus pour

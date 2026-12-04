@@ -4,6 +4,7 @@ description: Configurez un connecteur IA vers Relaticle avec OAuth. Ce guide exp
 order: 5
 updated: "2026-10-05"
 related: [docs/guides/mcp, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
+source: 0c744f3459ed
 ---
 
 Les assistants que vous utilisez déjà, Claude et ChatGPT, peuvent travailler

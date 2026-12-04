@@ -4,6 +4,7 @@ description: Lassen Sie Rela, Claude oder ChatGPT E-Mails lesen, die Sie sehen k
 order: 9
 updated: "2026-11-08"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
+source: d7d8e919b82a
 ---
 
 Rela, der integrierte KI-Assistent, kann mit Ihren synchronisierten E-Mails arbeiten.

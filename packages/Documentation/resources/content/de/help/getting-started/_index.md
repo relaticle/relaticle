@@ -2,6 +2,7 @@
 title: Erste Schritte
 description: "Einrichtungsschritte für Ihren Relaticle-Arbeitsbereich und seine fünf Eintragstypen: Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen."
 order: 1
+source: 17e30009082f
 ---
 
 Neu bei Relaticle? Beginnen Sie hier, um Ihre ersten Einträge anzulegen und Ihr

@@ -4,6 +4,7 @@ description: Los propietarios y administradores ocultan el correo de direcciones
 order: 6
 updated: "2026-11-08"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
+source: ef48364df3e6
 ---
 
 Los propietarios y administradores definen las reglas de correo de todo el

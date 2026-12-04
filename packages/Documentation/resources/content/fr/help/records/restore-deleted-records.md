@@ -4,6 +4,7 @@ description: Supprimer est réversible. Filtrez une liste sur les enregistrement
 order: 4
 updated: "2026-11-13"
 related: [help/records/company-records, help/records/export-your-data]
+source: 07e60935c47a
 ---
 
 Supprimer une entreprise, une personne, une opportunité, une tâche ou une note

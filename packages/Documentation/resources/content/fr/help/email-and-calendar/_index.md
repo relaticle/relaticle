@@ -3,6 +3,7 @@ title: E-mail et agenda
 description: Connectez une boîte mail Google ou Microsoft pour garder e-mails et réunions sur vos enregistrements, envoyer depuis Relaticle et contrôler la visibilité.
 order: 4
 feature: EmailIntegration
+source: 66a7b13ff714
 ---
 
 Connectez une boîte mail Google ou Microsoft, et Relaticle range vos e-mails et

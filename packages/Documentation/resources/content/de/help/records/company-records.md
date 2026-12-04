@@ -4,6 +4,7 @@ description: Was zu einem Unternehmen gehört, vom Verantwortlichen und den Doma
 order: 1
 updated: "2026-11-12"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
+source: f58eea75e29a
 ---
 
 Ein Unternehmenseintrag bündelt ein Unternehmen an einem Ort: wer die Beziehung

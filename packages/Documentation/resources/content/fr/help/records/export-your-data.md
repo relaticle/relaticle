@@ -4,6 +4,7 @@ description: Téléchargez n'importe quel type d'enregistrement en CSV ou Excel.
 order: 5
 updated: "2026-11-12"
 related: [help/import/update-existing-records, help/import/prepare-your-csv]
+source: bdf5f1086c92
 ---
 
 Chaque type d'enregistrement (entreprises, personnes, opportunités, tâches et

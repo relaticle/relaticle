@@ -4,6 +4,7 @@ description: Chatten Sie in einfacher Sprache mit Ihrem CRM. Suchen Sie Einträg
 order: 1
 updated: "2026-10-05"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
+source: 888ac20ed301
 ---
 
 Der Assistent liest die Unternehmen, Personen, Verkaufschancen, Aufgaben und

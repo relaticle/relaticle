@@ -4,6 +4,7 @@ description: Requisitos del archivo, nombres de columna y reglas de formato para
 order: 1
 updated: "2026-08-13"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
+source: 5b3072313d01
 ---
 
 Un CSV se importa sin problemas cuando tiene codificación UTF-8, encabezados en

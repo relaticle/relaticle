@@ -3,6 +3,7 @@ title: CRM-KI-Agent mit Laravel MCP und Agent Kit
 description: Bauen Sie mit Laravel Agent Kit einen Vertriebsagenten für Slack oder Telegram. Er liest und ändert Relaticle über den MCP-Server und fragt vor jedem Schreiben.
 order: 5
 updated: "2026-12-03"
+source: 425a04376e48
 ---
 
 [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) ist Laravels Starter-Kit für KI-Agenten, die in Slack, Telegram und GitHub arbeiten. Dieser Leitfaden gibt einem solchen Agenten Ihr CRM. Der Agent beantwortet Fragen aus Relaticle in einem Chat-Thread. Bevor er einen Eintrag ändert, bittet er um Genehmigung.

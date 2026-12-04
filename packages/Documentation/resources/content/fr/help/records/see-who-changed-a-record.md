@@ -4,6 +4,7 @@ description: L'onglet Activité d'un enregistrement montre chaque modification d
 order: 6
 updated: "2026-11-08"
 related: [help/records/company-records, help/records/restore-deleted-records]
+source: aabb3438f6b4
 ---
 
 Les entreprises, les personnes et les opportunités ont chacune un onglet

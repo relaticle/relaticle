@@ -4,6 +4,7 @@ description: Choisissez ce que votre espace de travail voit de chaque boîte mai
 order: 5
 updated: "2026-11-08"
 related: [help/email-and-calendar/set-workspace-email-privacy, help/email-and-calendar/request-access-to-an-email, help/email-and-calendar/connect-your-google-account]
+source: 445bcb6accfd
 ---
 
 Vous contrôlez la part de vos e-mails synchronisés que votre espace de travail

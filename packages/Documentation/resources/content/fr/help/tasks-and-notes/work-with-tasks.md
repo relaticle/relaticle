@@ -4,6 +4,7 @@ description: Créez des tâches avec statut, priorité, échéance et assignés,
 order: 1
 updated: "2026-11-13"
 related: [help/tasks-and-notes/use-the-task-board, help/records/company-records, help/custom-fields/edit-the-options-in-a-select-field]
+source: f05c7f90c861
 ---
 
 Une tâche est une relance avec une échéance : rappeler le client, envoyer la

@@ -4,6 +4,7 @@ description: Renommez, réordonnez, ajoutez ou colorez les choix de toute liste 
 order: 4
 updated: "2026-08-13"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
+source: 9bddb90309ea
 ---
 
 Vous pouvez modifier les choix de chaque attribut de type liste, y compris les deux listes pour lesquelles Relaticle a des idées bien

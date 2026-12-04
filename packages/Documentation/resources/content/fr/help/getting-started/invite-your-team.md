@@ -4,6 +4,7 @@ description: Ajoutez des collègues à votre espace de travail comme administrat
 order: 6
 updated: "2026-09-22"
 related: [help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
+source: f08697713080
 ---
 
 Faites entrer votre équipe dans l'espace de travail pour que chacun travaille

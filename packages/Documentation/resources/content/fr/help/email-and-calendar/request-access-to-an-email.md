@@ -4,6 +4,7 @@ description: Demandez à un membre de partager l'objet ou le corps complet d'un 
 order: 7
 updated: "2026-10-07"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
+source: 0fe1abfd2469
 ---
 
 Quand l'e-mail d'un membre en montre moins que ce dont vous avez besoin, demandez-lui
