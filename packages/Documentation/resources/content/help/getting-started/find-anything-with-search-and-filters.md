@@ -29,7 +29,7 @@ Press **⌘K** (**Ctrl K** on Windows and Linux) or click **Search** in the side
 
 Each filter shows as a chip. Click its attribute, condition or value to change it, or click **⋮** on the chip, then **Remove filter**. A record must match every chip to stay in the list. When the filters hide every record, click **Clear filters**.
 
-To find a record by name inside a list, filter on **Name** with **contains**: lists have no search box of their own.
+The **Companies**, **People**, **Opportunities** and **Tasks** lists and the **All notes** view have no search box. To find a record by name in one, filter on **Name** (**Title** for tasks and notes) with **contains**. The **Cards** view of notes and a record's **People**, **Tasks** and **Notes** tabs do have a **Search** box.
 
 ## Dates that stay relative
 

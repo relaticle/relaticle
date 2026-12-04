@@ -4,7 +4,7 @@ description: Appuyez sur ⌘K pour chercher un enregistrement par son nom ou son
 order: 7
 updated: "2026-12-04"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: a0c75b48e632
+source: 753ffb921685
 ---
 
 Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Rechercher** dans la barre latérale pour trouver un enregistrement par son nom ou son titre. Pour réduire une liste, cliquez plutôt sur **Filtrer** au-dessus et choisissez un attribut et une condition.
@@ -30,7 +30,7 @@ Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Recherc
 
 Chaque filtre s'affiche sous forme de puce. Cliquez sur son attribut, sa condition ou sa valeur pour le modifier, ou cliquez sur **⋮** sur la puce, puis sur **Retirer le filtre**. Un enregistrement doit correspondre à toutes les puces pour rester dans la liste. Quand les filtres masquent tous les enregistrements, cliquez sur **Effacer les filtres**.
 
-Pour trouver un enregistrement par son nom dans une liste, filtrez sur **Nom** avec **contient** : les listes n'ont pas de champ de recherche à elles.
+Les listes **Entreprises**, **Personnes**, **Opportunités** et **Tâches** et la vue **Toutes les notes** n'ont pas de champ de recherche. Pour y trouver un enregistrement par son nom, filtrez sur **Nom** (**Titre** pour les tâches et les notes) avec **contient**. La vue **Cartes** des notes et les onglets **Personnes**, **Tâches** et **Notes** d'un enregistrement ont, eux, un champ **Rechercher**.
 
 ## Des dates qui restent relatives
 

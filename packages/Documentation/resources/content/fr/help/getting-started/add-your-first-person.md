@@ -4,7 +4,7 @@ description: Une personne est quelqu'un avec qui vous travaillez. Dans Personnes
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
-source: fadc3488e1ce
+source: 922b05cde1ef
 ---
 
 Un enregistrement de personne suit quelqu'un avec qui vous travaillez, en général dans une entreprise, et seul le nom est obligatoire. Cliquez sur **Personnes** dans la barre latérale, puis sur **Créer**, saisissez le nom, choisissez son **Entreprise** si cette personne en a une et cliquez sur **Créer**.

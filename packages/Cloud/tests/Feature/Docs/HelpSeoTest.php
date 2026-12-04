@@ -41,11 +41,12 @@ function renderedHeadingIds(string $html): array
 it('emits article and breadcrumb json-ld on a help article', function (): void {
     $html = $this->get('/help/getting-started/create-your-first-company')->assertOk()->getContent();
     $url = route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']);
+    $page = app(DocsRepository::class)->find('help/getting-started/create-your-first-company');
 
     expect($html)->toContain('"@type":"Article"')
         ->and($html)->toContain('"@type":"BreadcrumbList"')
         ->and($html)->toContain('"headline":"Create your first company"')
-        ->and($html)->toContain('"description":"A company record tracks a business you sell to or work with. Click Companies, then New company, type its name and click Create. Nothing else is required."')
+        ->and($html)->toContain('"description":"'.$page->description.'"')
         ->and($html)->toContain('"mainEntityOfPage":"'.$url.'"')
         ->and($html)->toContain('"publisher":{"@type":"Organization","name":"'.config('app.name').'"')
         ->and($html)->toContain('"position":1')

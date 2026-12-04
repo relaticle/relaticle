@@ -4,7 +4,7 @@ description: Ein benutzerdefiniertes Attribut speichert einen Wert ohne eingebau
 order: 5
 updated: "2026-12-04"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: d91aef1fd3df
+source: 4bcc6f3367c7
 ---
 
 Ein benutzerdefiniertes Attribut speichert einen Wert, für den Relaticle keinen eingebauten Platz hat, etwa eine Lead-Quelle, und erscheint in den Formularen dieses Eintragstyps, sobald Sie es speichern. Öffnen Sie **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute**, wählen Sie den Eintragstyp, klicken Sie auf **Attribut hinzufügen**, wählen Sie einen **Typ**, geben Sie unter **Name** einen Namen ein und klicken Sie auf **Absenden**.
@@ -34,13 +34,15 @@ Jedes Attribut hat Schalter für **In der Liste sichtbar**, **In der Detailansic
 
 ## Systemattribute
 
-Attribute, die Relaticle mitbringt, etwa **Betrag**, **Abschlussdatum** und **Phase** bei Verkaufschancen, tragen ein **System**-Abzeichen. Ihr Zeilenmenü bietet nur **Bearbeiten**, wo Sie ihre Einstellungen und die Optionen einer Auswahl wie **Phase** ändern können. Umbenennen, deaktivieren oder löschen können Sie sie nicht. Ihre eigenen Attribute bieten zusätzlich **Deaktivieren**.
+Ein **System**-Abzeichen tragen **E-Mail-Adressen** bei Personen, **Domains** bei Unternehmen, **Betrag**, **Abschlussdatum** und **Phase** bei Verkaufschancen, **Status** und **Priorität** bei Aufgaben sowie **Inhalt** bei Notizen. Ihr Zeilenmenü bietet nur **Bearbeiten**, wo Sie ihre Einstellungen und die Optionen einer Auswahl wie **Phase** ändern können. Umbenennen, deaktivieren oder löschen können Sie sie nicht.
+
+Jedes andere Attribut bietet zusätzlich **Deaktivieren**, und Sie können es umbenennen. Das gilt auch für Attribute, die Relaticle mitbringt, etwa **Position**, **Telefonnummer** und **LinkedIn** bei Personen und **ICP** bei Unternehmen.
 
 ## Grenzen und was nicht geht
 
 | Grenze | Details |
 |---|---|
-| Namen | Eindeutig innerhalb eines Eintragstyps. Ein bereits vergebener Name wird mit „Name ist bereits vergeben.“ abgelehnt |
+| Namen | Bis zu {{ fact:attributes.max_name_length }} Zeichen, eindeutig innerhalb eines Eintragstyps. Ein bereits vergebener Name wird mit „Name ist bereits vergeben.“ abgelehnt |
 | Auswahltypen | Brauchen mindestens eine Option, bevor **Absenden** sie speichert |
 | Filtern | Jedes Attribut lässt sich filtern, außer Mehrzeiliger Text, Rich-Text-Editor und Farbwähler, verschlüsselte und deaktivierte Attribute |
 | Entfernen | Deaktivieren Sie ein Attribut zuerst. **Löschen** erscheint erst danach und entfernt jeden gespeicherten Wert. Siehe [Attribute hinzufügen, bearbeiten, archivieren](/de/help/custom-fields/add-and-manage-fields) |

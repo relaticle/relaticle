@@ -4,7 +4,7 @@ description: Importe un CSV de empresas, personas, oportunidades, tareas o notas
 order: 4
 updated: "2026-12-04"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/import/fix-import-errors]
-source: 8eb0aed117e7
+source: 70e4dbe6b619
 ---
 
 Una importación agrega registros desde un archivo CSV: {{ fact:import.record_types }}, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }} por archivo. Abra la lista, haga clic en **Importar / Exportar** y en la importación de esa lista, luego asigne las columnas y revise cada valor antes de que se guarde un registro.

@@ -6,7 +6,7 @@ updated: "2026-12-04"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
 ---
 
-An invitation emails someone a link to join your workspace that expires after {{ fact:members.invitation_expiry_days }} days. In **Workspace Settings**, **Members**, click **Invite workspace members**, enter up to {{ fact:members.max_invites }} email addresses, choose a role under **Invite as** and click **Send invitations**.
+An invitation emails someone a link, valid for {{ fact:members.invitation_expiry_days }} days, to join your workspace. In **Workspace Settings**, **Members**, click **Invite workspace members**, enter up to {{ fact:members.max_invites }} email addresses, choose a role under **Invite as** and click **Send invitations**.
 
 :::who
 {{ fact:roles.can.members.manage }}
@@ -29,6 +29,7 @@ Each invitation appears in the **Members** list as **Invite pending**, with the 
 | Limit | Detail |
 |---|---|
 | Addresses per batch | {{ fact:members.max_invites }}. More is refused with "You can invite up to {{ fact:members.max_invites }} people at a time." |
+| Sending rate | Once you have sent {{ fact:members.invites_per_window }} invitations within {{ fact:members.invite_window_seconds }} seconds, more are refused with "Too many invitations sent" until the time is up |
 | Role | One role for every address in a batch. Send a second batch for another role |
 | Inviting an admin | {{ fact:roles.can.members.promote_admin }} An admin sees only **Member** and **Viewer** under **Invite as** |
 | Expiry | {{ fact:members.invitation_expiry_days }} days. After that the link no longer works, and **Resend** sends a new one |

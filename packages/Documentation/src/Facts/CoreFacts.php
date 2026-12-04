@@ -10,7 +10,8 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing;
 use App\Features\EmailIntegration;
-use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
+use App\Models\WorkspaceInvitation;
+use App\Support\CustomFieldDefinitionValidator;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Arr;
@@ -58,8 +59,11 @@ final readonly class CoreFacts
         }
 
         $facts->define('deletion.grace_days', fn (): string => (string) Number::format(config()->integer('relaticle.deletion.grace_period_days')));
-        $facts->define('members.max_invites', fn (): string => (string) Number::format((int) (new ReflectionClassConstant(SendsWorkspaceInvitations::class, 'MAX_INVITES_PER_SUBMISSION'))->getValue()));
-        $facts->define('members.invitation_expiry_days', fn (): string => (string) Number::format(config()->integer('jetstream.invitation_expiry_days')));
+        $facts->define('members.max_invites', fn (): string => (string) Number::format(WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION));
+        $facts->define('members.invites_per_window', fn (): string => (string) Number::format(WorkspaceInvitation::MAX_INVITES_PER_WINDOW));
+        $facts->define('members.invite_window_seconds', fn (): string => (string) Number::format(WorkspaceInvitation::INVITE_WINDOW_SECONDS));
+        $facts->define('members.invitation_expiry_days', fn (): string => (string) Number::format(WorkspaceInvitation::expiryDays()));
+        $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::NAME_MAX_LENGTH));
 
         self::registerChat($facts);
         self::registerMcp($facts);

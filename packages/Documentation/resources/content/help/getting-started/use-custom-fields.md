@@ -33,13 +33,15 @@ Each attribute has switches for **Visible in List**, **Visible in View**, **Togg
 
 ## System attributes
 
-Attributes that ship with Relaticle, such as **Amount**, **Close Date** and **Stage** on opportunities, carry a **System** badge. Their row menu offers only **Edit**, where you can change their settings and the options of a select such as **Stage**. You can't rename, deactivate or delete them. Your own attributes also offer **Deactivate**.
+A **System** badge marks **Emails** on people, **Domains** on companies, **Amount**, **Close Date** and **Stage** on opportunities, **Status** and **Priority** on tasks, and **Body** on notes. Their row menu offers only **Edit**, where you can change their settings and the options of a select such as **Stage**. You can't rename, deactivate or delete them.
+
+Every other attribute also offers **Deactivate**, and you can rename it. That includes ones that ship with Relaticle, such as **Job Title**, **Phone Number** and **LinkedIn** on people and **ICP** on companies.
 
 ## Limits and what it can't do
 
 | Limit | Detail |
 |---|---|
-| Names | Unique within a record type. A name already in use is refused with "The name has already been taken." |
+| Names | Up to {{ fact:attributes.max_name_length }} characters, unique within a record type. A name already in use is refused with "The name has already been taken." |
 | Choice types | Need at least one option before **Submit** saves them |
 | Filtering | Every attribute can be filtered except Textarea, Rich Editor and Color Picker attributes, encrypted ones and deactivated ones |
 | Removing | Deactivate an attribute first. **Delete** appears only once it is deactivated, and it removes every stored value. See [Add, edit, and archive attributes](/help/custom-fields/add-and-manage-fields) |

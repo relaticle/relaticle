@@ -4,7 +4,7 @@ description: Importieren Sie Unternehmen, Personen, Verkaufschancen, Aufgaben od
 order: 4
 updated: "2026-12-04"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/import/fix-import-errors]
-source: 8eb0aed117e7
+source: 70e4dbe6b619
 ---
 
 Ein Import legt Einträge aus einer CSV-Datei an: {{ fact:import.record_types }}, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }} pro Datei. Öffnen Sie die Liste, klicken Sie auf **Import / Export** und den Import für diese Liste, ordnen Sie dann die Spalten zu und prüfen Sie jeden Wert, bevor ein Eintrag gespeichert wird.

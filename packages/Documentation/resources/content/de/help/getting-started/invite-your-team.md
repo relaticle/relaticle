@@ -4,10 +4,10 @@ description: Laden Sie Ihr Team per E-Mail ein, unter Einstellungen des Arbeitsb
 order: 6
 updated: "2026-12-04"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: bd595a7ac2ec
+source: f0392210e3a7
 ---
 
-Eine Einladung schickt jemandem per E-Mail einen Link zum Beitritt in Ihren Arbeitsbereich, der nach {{ fact:members.invitation_expiry_days }} Tagen abläuft. Klicken Sie in den **Einstellungen des Arbeitsbereichs** unter **Mitglieder** auf **Mitglieder einladen**, geben Sie bis zu {{ fact:members.max_invites }} E-Mail-Adressen ein, wählen Sie unter **Einladen als** eine Rolle und klicken Sie auf **Einladungen senden**.
+Eine Einladung schickt jemandem per E-Mail einen {{ fact:members.invitation_expiry_days }} Tage gültigen Link zum Beitritt zu Ihrem Arbeitsbereich. Klicken Sie in den **Einstellungen des Arbeitsbereichs** unter **Mitglieder** auf **Mitglieder einladen**, geben Sie bis zu {{ fact:members.max_invites }} E-Mail-Adressen ein, wählen Sie unter **Einladen als** eine Rolle und klicken Sie auf **Einladungen senden**.
 
 :::who
 {{ fact:roles.can.members.manage }}
@@ -30,6 +30,7 @@ Jede Einladung erscheint in der Liste **Mitglieder** als **Einladung ausstehend*
 | Grenze | Details |
 |---|---|
 | Adressen pro Durchgang | {{ fact:members.max_invites }}. Mehr wird mit „Sie können höchstens {{ fact:members.max_invites }} Mitglieder auf einmal einladen.“ abgelehnt |
+| Senderate | Sobald Sie innerhalb von {{ fact:members.invite_window_seconds }} Sekunden {{ fact:members.invites_per_window }} Einladungen gesendet haben, werden weitere mit „Zu viele Einladungen gesendet“ abgelehnt, bis das Zeitfenster abgelaufen ist |
 | Rolle | Eine Rolle für alle Adressen eines Durchgangs. Senden Sie für eine andere Rolle einen zweiten Durchgang |
 | Einen Administrator einladen | {{ fact:roles.can.members.promote_admin }} Ein Administrator sieht unter **Einladen als** nur **Mitglied** und **Betrachter** |
 | Ablauf | {{ fact:members.invitation_expiry_days }} Tage. Danach funktioniert der Link nicht mehr, und **Erneut senden** schickt einen neuen |

@@ -4,7 +4,7 @@ description: Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten. Klicken
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
-source: fadc3488e1ce
+source: 922b05cde1ef
 ---
 
 Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten, meist bei einem Unternehmen, und nur der Name ist Pflicht. Klicken Sie in der Seitenleiste auf **Personen**, dann auf **Erstellen**, geben Sie den Namen ein, wählen Sie bei Bedarf das **Unternehmen** und klicken Sie auf **Erstellen**.

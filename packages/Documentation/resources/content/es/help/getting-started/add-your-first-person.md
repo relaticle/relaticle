@@ -4,7 +4,7 @@ description: Un registro de persona sigue a alguien con quien trabaja. En Person
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
-source: fadc3488e1ce
+source: 922b05cde1ef
 ---
 
 Un registro de persona sigue a alguien con quien trabaja, por lo general en una empresa, y solo el nombre es obligatorio. Haga clic en **Personas** en la barra lateral, luego en **Crear persona**, escriba el nombre, elija su **Empresa** si la tiene y haga clic en **Crear**.

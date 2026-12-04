@@ -4,7 +4,7 @@ description: Un attribut personnalisé garde une valeur sans place prévue, comm
 order: 5
 updated: "2026-12-04"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: d91aef1fd3df
+source: 4bcc6f3367c7
 ---
 
 Un attribut personnalisé garde une valeur pour laquelle Relaticle n'a pas de place prévue, comme l'origine d'un lead, et il apparaît dans les formulaires de ce type d'enregistrement dès que vous l'enregistrez. Ouvrez **Paramètres de l'espace de travail**, **Attributs personnalisés**, choisissez le type d'enregistrement, cliquez sur **Ajouter un attribut**, choisissez un **Type**, saisissez un **Nom** et cliquez sur **Valider**.
@@ -34,13 +34,15 @@ Chaque attribut a des interrupteurs **Visible dans la liste**, **Visible dans la
 
 ## Attributs système
 
-Les attributs fournis avec Relaticle, comme **Montant**, **Date de clôture** et **Étape** sur les opportunités, portent un badge **Système**. Le menu de leur ligne ne propose que **Modifier**, où vous pouvez changer leurs réglages et les options d'une sélection comme **Étape**. Vous ne pouvez ni les renommer, ni les désactiver, ni les supprimer. Vos propres attributs proposent aussi **Désactiver**.
+Un badge **Système** marque **E-mails** sur les personnes, **Domaines** sur les entreprises, **Montant**, **Date de clôture** et **Étape** sur les opportunités, **Statut** et **Priorité** sur les tâches, et **Contenu** sur les notes. Le menu de leur ligne ne propose que **Modifier**, où vous pouvez changer leurs réglages et les options d'une sélection comme **Étape**. Vous ne pouvez ni les renommer, ni les désactiver, ni les supprimer.
+
+Tout autre attribut propose aussi **Désactiver**, et vous pouvez le renommer. C'est aussi le cas des attributs fournis avec Relaticle, comme **Poste**, **Numéro de téléphone** et **LinkedIn** sur les personnes et **ICP** sur les entreprises.
 
 ## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|
-| Noms | Uniques au sein d'un type d'enregistrement. Un nom déjà utilisé est refusé avec « La valeur du champ nom est déjà utilisée. » |
+| Noms | Jusqu'à {{ fact:attributes.max_name_length }} caractères, uniques au sein d'un type d'enregistrement. Un nom déjà utilisé est refusé avec « La valeur du champ nom est déjà utilisée. » |
 | Types à choix | Il leur faut au moins une option avant que **Valider** les enregistre |
 | Filtrage | Tout attribut peut être filtré, sauf Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur, les attributs chiffrés et ceux désactivés |
 | Retrait | Désactivez d'abord l'attribut. **Supprimer** n'apparaît qu'une fois désactivé, et efface chaque valeur enregistrée. Voir [Ajouter, modifier et archiver des attributs](/fr/help/custom-fields/add-and-manage-fields) |

@@ -4,7 +4,7 @@ description: Pulse ⌘K para buscar cualquier registro por su nombre o título, 
 order: 7
 updated: "2026-12-04"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: a0c75b48e632
+source: 753ffb921685
 ---
 
 Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para encontrar cualquier registro por su nombre o título. Para acotar una lista, haga clic en **Filtrar** sobre ella y elija un atributo y una condición.
@@ -30,7 +30,7 @@ Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la b
 
 Cada filtro aparece como un chip. Haga clic en su atributo, su condición o su valor para cambiarlo, o haga clic en **⋮** en el chip y luego en **Quitar filtro**. Un registro debe cumplir todos los chips para seguir en la lista. Si los filtros ocultan todos los registros, haga clic en **Borrar filtros**.
 
-Para encontrar un registro por su nombre dentro de una lista, filtre **Nombre** con **contiene**: las listas no tienen cuadro de búsqueda propio.
+Las listas **Empresas**, **Personas**, **Oportunidades** y **Tareas** y la vista **Lista completa de notas** no tienen cuadro de búsqueda. Para encontrar en ellas un registro por su nombre, filtre **Nombre** (**Título** en tareas y notas) con **contiene**. La vista **Tarjetas** de las notas y las pestañas **Personas**, **Tareas** y **Notas** de un registro sí tienen un cuadro **Buscar**.
 
 ## Fechas que se mantienen relativas
 

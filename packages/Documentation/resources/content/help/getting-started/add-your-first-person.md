@@ -15,7 +15,7 @@ A person record tracks someone you work with, usually at a company, and only a n
 ::::steps
 1. Click **People** in the sidebar, then **New person** in the top right.
 2. Type their name into **Name**.
-3. Pick a **Company**. If it isn't in the list yet, click **Create company** beside the field to add it without leaving the form.
+3. Pick a **Company**. If it isn't in the list yet, click **+** beside the field to add it without leaving the form.
 4. If you have them, add **Emails**, a **Phone Number**, a **Job Title** or **LinkedIn**.
 5. Click **Create**, or **Create & create another** to add the next person.
 ::::

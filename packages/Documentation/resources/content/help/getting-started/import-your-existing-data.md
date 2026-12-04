@@ -16,7 +16,7 @@ An import adds records from a CSV file: {{ fact:import.record_types }}, up to {{
 1. Open the list you are importing into: **Companies**, **People**, **Opportunities**, **Tasks** or **Notes**.
 2. Click **Import / Export**, then **Import companies**. The label names the list you are on.
 3. Drop your file on the upload area or click **Choose a .CSV file**, then click **Continue**.
-4. On **Map**, check the **Map To** field beside each column. Columns with matching names map themselves. Pick another attribute to change one, or click its **×** to leave the column out. Click **Continue**.
+4. On **Map**, check the **Map to** field beside each column. Columns with matching names map themselves. Pick another attribute to change one, or click its **×** to leave the column out. Click **Continue**.
 5. On **Review**, open each column. Its values sit under **All**, **Needs Review**, **Modified** and **Skipped**. Correct a value inline or skip it, then click **Continue**.
 6. Check how many records will be created and updated, click **Start Import**, then **Start import** to confirm.
 ::::

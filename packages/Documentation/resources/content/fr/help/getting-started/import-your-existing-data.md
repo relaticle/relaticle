@@ -4,7 +4,7 @@ description: Importez un CSV d'entreprises, de personnes, d'opportunités, de t�
 order: 4
 updated: "2026-12-04"
 related: [help/import/prepare-your-csv, help/import/update-existing-records, help/import/fix-import-errors]
-source: 8eb0aed117e7
+source: 70e4dbe6b619
 ---
 
 Un import ajoute des enregistrements depuis un fichier CSV : {{ fact:import.record_types }}, jusqu'à {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }} par fichier. Ouvrez la liste, cliquez sur **Importer / Exporter** puis sur l'import de cette liste, associez ensuite les colonnes et vérifiez chaque valeur avant que le moindre enregistrement soit sauvegardé.

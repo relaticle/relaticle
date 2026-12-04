@@ -4,10 +4,10 @@ description: Invitez votre équipe par e-mail depuis Paramètres de l'espace de 
 order: 6
 updated: "2026-12-04"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: bd595a7ac2ec
+source: f0392210e3a7
 ---
 
-Une invitation envoie par e-mail un lien pour rejoindre votre espace de travail, valable {{ fact:members.invitation_expiry_days }} jours. Dans **Paramètres de l'espace de travail**, **Membres**, cliquez sur **Inviter des membres de l'espace de travail**, saisissez jusqu'à {{ fact:members.max_invites }} adresses e-mail, choisissez un rôle sous **Inviter en tant que** et cliquez sur **Envoyer les invitations**.
+Une invitation envoie par e-mail un lien, valable {{ fact:members.invitation_expiry_days }} jours, pour rejoindre votre espace de travail. Dans **Paramètres de l'espace de travail**, **Membres**, cliquez sur **Inviter des membres de l'espace de travail**, saisissez jusqu'à {{ fact:members.max_invites }} adresses e-mail, choisissez un rôle sous **Inviter en tant que** et cliquez sur **Envoyer les invitations**.
 
 :::who
 {{ fact:roles.can.members.manage }}
@@ -30,6 +30,7 @@ Chaque invitation apparaît dans la liste **Membres** comme **Invitation en atte
 | Limite | Détail |
 |---|---|
 | Adresses par envoi | {{ fact:members.max_invites }}. Au-delà, l'envoi est refusé avec « Vous pouvez inviter jusqu'à {{ fact:members.max_invites }} membres à la fois. » |
+| Rythme d'envoi | Une fois que vous avez envoyé {{ fact:members.invites_per_window }} invitations en {{ fact:members.invite_window_seconds }} secondes, les suivantes sont refusées avec « Trop d'invitations envoyées » jusqu'à la fin de ce délai |
 | Rôle | Un seul rôle pour toutes les adresses d'un envoi. Faites un second envoi pour un autre rôle |
 | Inviter un administrateur | {{ fact:roles.can.members.promote_admin }} Un administrateur ne voit que **Membre** et **Lecteur** sous **Inviter en tant que** |
 | Expiration | {{ fact:members.invitation_expiry_days }} jours. Ensuite le lien ne fonctionne plus, et **Renvoyer** en envoie un nouveau |

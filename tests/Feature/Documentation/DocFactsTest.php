@@ -13,6 +13,7 @@ use App\Mcp\Tools\CreateUploadUrlTool;
 use App\Mcp\Tools\UploadFileTool;
 use App\Models\Company;
 use App\Models\User;
+use App\Support\CustomFieldDefinitionValidator;
 use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
@@ -414,7 +415,8 @@ it('reads the deletion grace period and the chat limits from their owners', func
         ->and($facts->expand('{{ fact:chat.max_batch_size }}'))->toBe('30')
         ->and($facts->expand('{{ fact:chat.max_plan_steps }}'))->toBe('4')
         ->and($facts->expand('{{ fact:chat.proposal_expiry_hours }}'))->toBe('1.5')
-        ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2');
+        ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2')
+        ->and($facts->expand('{{ fact:attributes.max_name_length }}'))->toBe((string) CustomFieldDefinitionValidator::NAME_MAX_LENGTH);
 });
 
 it('reads the attached text limits from the chat code that enforces them', function (): void {
@@ -528,4 +530,38 @@ it('states the invitation batch cap and expiry the invite form enforces', functi
 
     expect($workspace->fresh()->workspaceInvitations)->toHaveCount($limit)
         ->and($facts->expand('{{ fact:members.invitation_expiry_days }}'))->toBe('5');
+});
+
+it('states the invitation rate cap the invite form enforces', function (): void {
+    Mail::fake();
+    $this->travelTo('2026-11-13 10:00:00');
+    $owner = User::factory()->withWorkspace()->create();
+    $workspace = $owner->currentWorkspace;
+    $this->actingAs($owner);
+    Filament::setTenant($workspace);
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+
+    $facts = app(DocFacts::class);
+    $batch = (int) $facts->expand('{{ fact:members.max_invites }}');
+    $cap = (int) $facts->expand('{{ fact:members.invites_per_window }}');
+    $window = (int) $facts->expand('{{ fact:members.invite_window_seconds }}');
+    $sent = 0;
+    $invite = function (int $count) use ($workspace, &$sent): void {
+        $emails = collect(range($sent + 1, $sent + $count))->map(fn (int $i): string => "invitee{$i}@example.test")->implode("\n");
+        $sent += $count;
+
+        livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
+            ->callAction('invitePeople', ['emails' => $emails, 'role' => WorkspaceRole::Member->value]);
+    };
+
+    while ($sent < $cap - 1) {
+        $invite(min($batch, $cap - 1 - $sent));
+    }
+
+    $invite(1);
+    $invite(1);
+
+    expect($workspace->fresh()->workspaceInvitations)->toHaveCount($cap)
+        ->and(RateLimiter::tooManyAttempts("invite-workspace-members:{$owner->id}", $cap))->toBeTrue()
+        ->and(RateLimiter::availableIn("invite-workspace-members:{$owner->id}"))->toBe($window);
 });

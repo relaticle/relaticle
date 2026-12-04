@@ -4,7 +4,7 @@ description: Drücken Sie ⌘K, um jeden Eintrag nach Name oder Titel zu suchen,
 order: 7
 updated: "2026-12-04"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: a0c75b48e632
+source: 753ffb921685
 ---
 
 Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suchen**, um einen Eintrag über seinen Namen oder Titel zu finden. Um stattdessen eine Liste einzugrenzen, klicken Sie darüber auf **Filter** und wählen ein Attribut und eine Bedingung.
@@ -30,7 +30,7 @@ Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in d
 
 Jeder Filter erscheint als Chip. Klicken Sie auf sein Attribut, seine Bedingung oder seinen Wert, um ihn zu ändern, oder klicken Sie auf **⋮** am Chip und dann auf **Filter entfernen**. Ein Eintrag muss jeden Chip erfüllen, um in der Liste zu bleiben. Wenn die Filter alle Einträge ausblenden, klicken Sie auf **Filter zurücksetzen**.
 
-Um einen Eintrag in einer Liste über seinen Namen zu finden, filtern Sie **Name** mit **enthält**: Listen haben kein eigenes Suchfeld.
+Die Listen **Unternehmen**, **Personen**, **Verkaufschancen** und **Aufgaben** sowie die Ansicht **Alle Notizen** haben kein Suchfeld. Um dort einen Eintrag über seinen Namen zu finden, filtern Sie **Name** (bei Aufgaben und Notizen **Titel**) mit **enthält**. Die Ansicht **Karten** bei Notizen und die Tabs **Personen**, **Aufgaben** und **Notizen** eines Eintrags haben dagegen ein Feld **Suche**.
 
 ## Datumswerte, die relativ bleiben
 

@@ -4,10 +4,10 @@ description: Invite a su equipo por correo desde Configuración del espacio de t
 order: 6
 updated: "2026-12-04"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: bd595a7ac2ec
+source: f0392210e3a7
 ---
 
-Una invitación envía por correo un enlace para unirse a su espacio de trabajo que vence a los {{ fact:members.invitation_expiry_days }} días. En **Configuración del espacio de trabajo**, **Miembros**, haga clic en **Invitar miembros del espacio de trabajo**, escriba hasta {{ fact:members.max_invites }} direcciones de correo, elija un rol en **Invitar como** y haga clic en **Enviar invitaciones**.
+Una invitación envía por correo un enlace, válido durante {{ fact:members.invitation_expiry_days }} días, para unirse a su espacio de trabajo. En **Configuración del espacio de trabajo**, **Miembros**, haga clic en **Invitar miembros del espacio de trabajo**, escriba hasta {{ fact:members.max_invites }} direcciones de correo, elija un rol en **Invitar como** y haga clic en **Enviar invitaciones**.
 
 :::who
 {{ fact:roles.can.members.manage }}
@@ -30,6 +30,7 @@ Cada invitación aparece en la lista **Miembros** como **Invitación pendiente**
 | Límite | Detalle |
 |---|---|
 | Direcciones por envío | {{ fact:members.max_invites }}. Si son más, se rechaza con "Puede invitar hasta {{ fact:members.max_invites }} personas a la vez." |
+| Ritmo de envío | Cuando haya enviado {{ fact:members.invites_per_window }} invitaciones en {{ fact:members.invite_window_seconds }} segundos, las siguientes se rechazan con "Se enviaron demasiadas invitaciones" hasta que pase ese tiempo |
 | Rol | Un rol para todas las direcciones de un envío. Haga un segundo envío para otro rol |
 | Invitar a un administrador | {{ fact:roles.can.members.promote_admin }} Un administrador solo ve **Miembro** y **Lector** en **Invitar como** |
 | Vencimiento | {{ fact:members.invitation_expiry_days }} días. Después el enlace deja de funcionar, y **Reenviar** envía uno nuevo |
