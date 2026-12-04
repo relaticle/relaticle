@@ -239,7 +239,7 @@ The MCP server scopes all data to the workspace associated with your token. Make
 
 ### Connection refused
 
-Check the MCP URL: `{{ fact:mcp.url }}` on Relaticle Cloud, or `/mcp` on your own domain for a self-hosted install.
+Check that the client points at `{{ fact:mcp.url }}`.
 
 ### Custom attributes not showing
 

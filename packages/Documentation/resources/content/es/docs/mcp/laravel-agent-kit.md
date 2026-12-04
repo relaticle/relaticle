@@ -4,7 +4,7 @@ description: Cree con Laravel Agent Kit un agente de ventas para Slack o Telegra
 order: 6
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: 2492bfa35601
+source: a17e645eb6cc
 ---
 
 Cree una aplicación con [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit), conecte su cliente MCP a Relaticle con un token de acceso personal y llame a `requireApproval()` en cada herramienta que escribe. El agente responde entonces sus preguntas a partir de sus registros de Relaticle en Slack, Telegram o su terminal, y le pregunta antes de cambiar un registro.
@@ -233,6 +233,7 @@ Al token le falta el permiso que la herramienta necesita. Abra **Tokens de acces
 ### Error Unauthorized o 401
 
 El token es incorrecto o venció. Cree uno nuevo y vuelva a definir `MCP_RELATICLE_TOKEN`.
+
 ---
 
 ## Límites y lo que no puede hacer

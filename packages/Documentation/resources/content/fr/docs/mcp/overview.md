@@ -4,7 +4,7 @@ description: Le MCP server de Relaticle permet aux agents IA de lire et modifier
 order: 1
 updated: "2026-12-04"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: cef307552ac9
+source: e732ee3c004a
 ---
 
 Le MCP server de Relaticle, à `{{ fact:mcp.url }}`, permet à un agent IA de rechercher, créer, mettre à jour et supprimer les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Claude, ChatGPT et Claude Code peuvent se connecter sur l'écran de consentement de Relaticle, et un client capable d'envoyer un en-tête se connecte avec un jeton d'accès personnel.
@@ -50,7 +50,7 @@ Le client envoie le jeton sous la forme `Authorization: Bearer YOUR_TOKEN` à ch
 
 ## Se connecter avec OAuth
 
-Les clients compatibles OAuth 2.1 n'ont besoin que de l'URL du serveur. Le serveur publie ses métadonnées à `/.well-known/oauth-protected-resource` et `/.well-known/oauth-authorization-server` sur son propre domaine.
+Les clients compatibles OAuth 2.1 n'ont besoin que de l'URL du serveur. Une requête sans jeton reçoit une réponse HTTP 401 avec un en-tête `WWW-Authenticate` dont le paramètre `resource_metadata` indique l'adresse des métadonnées du serveur. Pour un serveur à la racine du domaine, comme `https://mcp.relaticle.com`, il s'agit de `/.well-known/oauth-protected-resource`. Pour un serveur sous `/mcp`, c'est `/.well-known/oauth-protected-resource/mcp`. Les métadonnées du serveur d'autorisation se trouvent à `/.well-known/oauth-authorization-server` sur le même domaine dans les deux cas.
 
 - Le client s'enregistre via Dynamic Client Registration (RFC 7591) et utilise PKCE avec `S256`.
 - La connexion accepte une liste fixe d'adresses de retour, qui inclut Claude, ChatGPT et les clients qui écoutent sur `localhost`, comme Claude Code. Un client hors de cette liste se connecte avec un jeton.

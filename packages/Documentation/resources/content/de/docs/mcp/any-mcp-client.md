@@ -4,7 +4,7 @@ description: Verbinden Sie jeden MCP-Client über Streamable HTTP mit Relaticle,
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: 8fd62df85aa7
+source: a95393f8eb15
 ---
 
 Richten Sie den Client über Streamable HTTP auf `{{ fact:mcp.url }}` aus und senden Sie bei jeder Anfrage ein persönliches Zugriffstoken als `Authorization: Bearer YOUR_TOKEN`. Das Token erreicht den einen Arbeitsbereich, den Sie beim Erstellen gewählt haben, mit den Berechtigungen, die Sie aktiviert haben.
@@ -13,7 +13,7 @@ Richten Sie den Client über Streamable HTTP auf `{{ fact:mcp.url }}` aus und se
 
 | Einstellung | Wert |
 |---|---|
-| URL | `{{ fact:mcp.url }}`, oder `/mcp` auf Ihrer eigenen Domain bei einer selbst gehosteten Installation |
+| URL | `{{ fact:mcp.url }}` |
 | Transport | Streamable HTTP. Manche Clients nennen es `http` oder `streamable-http` |
 | Header | `Authorization: Bearer YOUR_TOKEN` |
 | Sitzungen | Nicht nötig. Jede Anfrage steht für sich |

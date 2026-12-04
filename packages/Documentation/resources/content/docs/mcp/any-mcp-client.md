@@ -12,7 +12,7 @@ Point the client at `{{ fact:mcp.url }}` over Streamable HTTP and send a persona
 
 | Setting | Value |
 |---|---|
-| URL | `{{ fact:mcp.url }}`, or `/mcp` on your own domain for a self-hosted install |
+| URL | `{{ fact:mcp.url }}` |
 | Transport | Streamable HTTP. Some clients call it `http` or `streamable-http` |
 | Header | `Authorization: Bearer YOUR_TOKEN` |
 | Sessions | None needed. Each request stands on its own |

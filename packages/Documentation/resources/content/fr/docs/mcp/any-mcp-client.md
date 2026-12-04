@@ -4,7 +4,7 @@ description: Connectez un client MCP à Relaticle en Streamable HTTP en envoyant
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: 8fd62df85aa7
+source: a95393f8eb15
 ---
 
 Pointez le client vers `{{ fact:mcp.url }}` en Streamable HTTP et envoyez un jeton d'accès personnel sous la forme `Authorization: Bearer YOUR_TOKEN` à chaque requête. Le jeton donne accès au seul espace de travail choisi à sa création, avec les autorisations que vous avez cochées.
@@ -13,7 +13,7 @@ Pointez le client vers `{{ fact:mcp.url }}` en Streamable HTTP et envoyez un jet
 
 | Paramètre | Valeur |
 |---|---|
-| URL | `{{ fact:mcp.url }}`, ou `/mcp` sur votre propre domaine pour une installation auto-hébergée |
+| URL | `{{ fact:mcp.url }}` |
 | Transport | Streamable HTTP. Certains clients l'appellent `http` ou `streamable-http` |
 | En-tête | `Authorization: Bearer YOUR_TOKEN` |
 | Sessions | Inutiles. Chaque requête est indépendante |

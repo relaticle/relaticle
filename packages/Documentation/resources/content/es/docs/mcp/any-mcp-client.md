@@ -4,7 +4,7 @@ description: Conecte cualquier cliente MCP a Relaticle por Streamable HTTP envia
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: 8fd62df85aa7
+source: a95393f8eb15
 ---
 
 Apunte el cliente a `{{ fact:mcp.url }}` por Streamable HTTP y envíe un token de acceso personal como `Authorization: Bearer YOUR_TOKEN` en cada solicitud. El token llega al único espacio de trabajo que eligió al crearlo, con los permisos que marcó.
@@ -13,7 +13,7 @@ Apunte el cliente a `{{ fact:mcp.url }}` por Streamable HTTP y envíe un token d
 
 | Dato | Valor |
 |---|---|
-| URL | `{{ fact:mcp.url }}`, o `/mcp` en su propio dominio en una instalación autoalojada |
+| URL | `{{ fact:mcp.url }}` |
 | Transporte | Streamable HTTP. Algunos clientes lo llaman `http` o `streamable-http` |
 | Encabezado | `Authorization: Bearer YOUR_TOKEN` |
 | Sesiones | No son necesarias. Cada solicitud es independiente |

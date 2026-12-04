@@ -4,7 +4,7 @@ description: Mit dem MCP-Server von Relaticle lesen und ändern KI-Agenten die E
 order: 1
 updated: "2026-12-04"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: cef307552ac9
+source: e732ee3c004a
 ---
 
 Über den MCP-Server von Relaticle unter `{{ fact:mcp.url }}` sucht, erstellt, aktualisiert und löscht ein KI-Agent die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Claude, ChatGPT und Claude Code können sich auf dem Zustimmungsbildschirm von Relaticle anmelden, und ein Client, der einen Header senden kann, verbindet sich mit einem persönlichen Zugriffstoken.
@@ -50,7 +50,7 @@ Der Client sendet das Token bei jeder Anfrage als `Authorization: Bearer YOUR_TO
 
 ## Mit OAuth anmelden
 
-Clients mit OAuth-2.1-Unterstützung brauchen nur die Server-URL. Der Server veröffentlicht seine Metadaten unter `/.well-known/oauth-protected-resource` und `/.well-known/oauth-authorization-server` auf seiner eigenen Domain.
+Clients mit OAuth-2.1-Unterstützung brauchen nur die Server-URL. Eine Anfrage ohne Token erhält HTTP 401 mit einem `WWW-Authenticate`-Header, dessen `resource_metadata` die Metadatenadresse des Servers nennt. Bei einem Server im Stammverzeichnis der Domain, etwa `https://mcp.relaticle.com`, ist das `/.well-known/oauth-protected-resource`. Bei einem Server unter `/mcp` ist es `/.well-known/oauth-protected-resource/mcp`. Die Metadaten des Autorisierungsservers liegen in beiden Fällen unter `/.well-known/oauth-authorization-server` auf derselben Domain.
 
 - Der Client registriert sich per Dynamic Client Registration (RFC 7591) und nutzt PKCE mit `S256`.
 - Die Anmeldung akzeptiert eine feste Liste von Rücksprungadressen. Dazu gehören Claude, ChatGPT und Clients, die auf `localhost` lauschen, etwa Claude Code. Ein Client außerhalb dieser Liste verbindet sich mit einem Token.

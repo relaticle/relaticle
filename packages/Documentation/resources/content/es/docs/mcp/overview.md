@@ -4,7 +4,7 @@ description: Con el MCP server de Relaticle, un agente de IA lee y cambia los re
 order: 1
 updated: "2026-12-04"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: cef307552ac9
+source: e732ee3c004a
 ---
 
 El MCP server de Relaticle en `{{ fact:mcp.url }}` permite que un agente de IA busque, cree, actualice y elimine empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Claude, ChatGPT y Claude Code pueden iniciar sesión en la pantalla de consentimiento de Relaticle, y un cliente que envía un encabezado se conecta con un token de acceso personal.
@@ -50,7 +50,7 @@ El cliente envía el token como `Authorization: Bearer YOUR_TOKEN` en cada solic
 
 ## Iniciar sesión con OAuth
 
-Los clientes compatibles con OAuth 2.1 solo necesitan la URL del servidor. El servidor publica sus metadatos en `/.well-known/oauth-protected-resource` y `/.well-known/oauth-authorization-server` en su propio dominio.
+Los clientes compatibles con OAuth 2.1 solo necesitan la URL del servidor. Una solicitud sin token recibe HTTP 401 con un encabezado `WWW-Authenticate` cuyo `resource_metadata` indica la dirección de los metadatos del servidor. Para un servidor en la raíz del dominio, como `https://mcp.relaticle.com`, es `/.well-known/oauth-protected-resource`. Para un servidor en `/mcp`, es `/.well-known/oauth-protected-resource/mcp`. Los metadatos del servidor de autorización están en `/.well-known/oauth-authorization-server` en el mismo dominio en ambos casos.
 
 - El cliente se registra mediante Dynamic Client Registration (RFC 7591) y usa PKCE con `S256`.
 - El inicio de sesión acepta una lista fija de direcciones de retorno, que incluye Claude, ChatGPT y los clientes que escuchan en `localhost`, como Claude Code. Un cliente fuera de esa lista se conecta con un token.

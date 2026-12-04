@@ -49,7 +49,7 @@ The client sends the token as `Authorization: Bearer YOUR_TOKEN` on every reques
 
 ## Sign in with OAuth
 
-Clients that support OAuth 2.1 need only the server URL. The server advertises its metadata at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` on its own domain.
+Clients that support OAuth 2.1 need only the server URL. A request without a token gets HTTP 401 with a `WWW-Authenticate` header whose `resource_metadata` names the server's metadata address. For a server at the domain root, such as `https://mcp.relaticle.com`, that is `/.well-known/oauth-protected-resource`. For a server at `/mcp`, it is `/.well-known/oauth-protected-resource/mcp`. The authorization server metadata is at `/.well-known/oauth-authorization-server` on the same domain in both cases.
 
 - The client registers itself through Dynamic Client Registration (RFC 7591) and uses PKCE with `S256`.
 - The sign-in accepts a fixed list of return addresses, which includes Claude, ChatGPT and clients that listen on `localhost`, such as Claude Code. A client outside that list connects with a token.

@@ -4,7 +4,7 @@ description: Créez avec Laravel Agent Kit un agent commercial pour Slack ou Tel
 order: 6
 updated: "2026-12-04"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: 2492bfa35601
+source: a17e645eb6cc
 ---
 
 Créez une application avec [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit), connectez son client MCP à Relaticle avec un jeton d'accès personnel, et appelez `requireApproval()` sur chaque outil qui écrit. L'agent répond alors à vos questions à partir de vos enregistrements Relaticle dans Slack, Telegram ou votre terminal, et vous demande votre accord avant de modifier un enregistrement.
@@ -233,6 +233,7 @@ Il manque au jeton l'autorisation dont l'outil a besoin. Ouvrez **Jetons d'accè
 ### Unauthorized ou erreur 401
 
 Le jeton est incorrect ou expiré. Créez-en un nouveau et définissez de nouveau `MCP_RELATICLE_TOKEN`.
+
 ---
 
 ## Limites et ce qui n'est pas possible

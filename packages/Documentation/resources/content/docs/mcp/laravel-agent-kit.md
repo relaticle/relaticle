@@ -230,6 +230,7 @@ The token lacks the permission the tool needs. Open **Access Tokens** from your 
 ### Unauthorized or 401 error
 
 The token is wrong or expired. Create a new one and set `MCP_RELATICLE_TOKEN` again.
+
 ---
 
 ## Limits and what it can't do
