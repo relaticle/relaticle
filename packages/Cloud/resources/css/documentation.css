@@ -238,5 +238,5 @@ html {
  * deep-linked heading lands underneath the sticky header.
  */
 .prose-docs .heading-permalink {
-    scroll-margin-top: 7rem;
+    @apply scroll-mt-28 lg:scroll-mt-39;
 }

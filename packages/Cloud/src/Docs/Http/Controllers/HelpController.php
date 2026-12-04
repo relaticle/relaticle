@@ -42,7 +42,8 @@ final readonly class HelpController
         return $this->responder->respond(
             $request,
             fn (): View => view('cloud::help.hub', [
-                'nav' => ($this->navigation)(),
+                'nav' => $this->navigation->forArea(self::AREA),
+                'sections' => ($this->navigation)(),
             ]),
             $this->llmsTxt->help(...),
         );
@@ -63,7 +64,7 @@ final readonly class HelpController
                 'category' => $docCategory,
                 'categoryBody' => trim($docCategory->body) !== '' ? ($this->renderMarkdown)($docCategory->body) : null,
                 'pages' => $pages,
-                'nav' => ($this->navigation)(),
+                'nav' => $this->navigation->forArea(self::AREA),
                 'currentPath' => $docCategory->path,
                 'robots' => $docCategory->staleTranslation ? DocAlternates::STALE_ROBOTS : null,
                 'alternates' => DocAlternates::for($docCategory->path),
@@ -88,7 +89,7 @@ final readonly class HelpController
                 'body' => ($this->renderMarkdown)($page->body),
                 'headings' => $this->headingAnchors->headings($page->body),
                 'related' => $this->resolveRelated($page),
-                'nav' => ($this->navigation)(),
+                'nav' => $this->navigation->forArea(self::AREA),
                 'currentPath' => $page->path,
                 'robots' => $page->staleTranslation ? DocAlternates::STALE_ROBOTS : null,
                 'alternates' => DocAlternates::for($page->path),

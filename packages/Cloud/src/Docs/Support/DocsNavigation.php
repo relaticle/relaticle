@@ -10,13 +10,11 @@ use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 
 /**
- * The single navigation tree behind every documentation surface: the sidebar
- * on all three page types, the help hub's section listing, and the /docs
- * index. Both areas are in one tree because the reader sees one site: an
- * article about importing data sits three links away from the MCP guide.
+ * The navigation tree behind every documentation surface. Each tab's sidebar
+ * reads one area through forArea(); the help hub lists both areas.
  *
  * @phpstan-type NavLink array{title: string, description: string, url: string, path: ?string}
- * @phpstan-type NavSection array{title: string, description: string, url: string, path: string, area: string, areaTitle: string, links: list<NavLink>}
+ * @phpstan-type NavSection array{title: string, description: string, url: string, path: string, area: string, links: list<NavLink>}
  */
 final readonly class DocsNavigation
 {
@@ -28,11 +26,11 @@ final readonly class DocsNavigation
     /** @return list<NavSection> */
     public function __invoke(): array
     {
-        return [...$this->sections(DocUrl::HELP), ...$this->sections(DocUrl::DOCS)];
+        return [...$this->forArea(DocUrl::HELP), ...$this->forArea(DocUrl::DOCS)];
     }
 
     /** @return list<NavSection> */
-    private function sections(string $area): array
+    public function forArea(string $area): array
     {
         return array_values($this->repository->categories()
             ->filter(fn (DocCategory $category): bool => $category->area === $area)
@@ -42,7 +40,6 @@ final readonly class DocsNavigation
                 'url' => DocUrl::category($category),
                 'path' => $category->path,
                 'area' => $category->area,
-                'areaTitle' => DocUrl::areaTitle($category->area),
                 'links' => $category->path === self::API_REFERENCE_CATEGORY
                     ? [...$this->links($category->path), $this->apiReferenceLink()]
                     : $this->links($category->path),

@@ -40,7 +40,7 @@ final readonly class DocumentationController
         return $this->responder->respond(
             $request,
             fn (): View => view('cloud::docs.hub', [
-                'nav' => ($this->navigation)(),
+                'nav' => $this->navigation->forArea(DocUrl::DOCS),
                 'apiReference' => $this->navigation->apiReference(),
             ]),
             $this->llmsTxt->developers(...),
@@ -92,7 +92,7 @@ final readonly class DocumentationController
             'headings' => $this->headingAnchors->headings($page->body),
             'previous' => $currentIndex !== false && $currentIndex > 0 ? $pages->get($currentIndex - 1) : null,
             'next' => $currentIndex !== false && $currentIndex < $pages->count() - 1 ? $pages->get($currentIndex + 1) : null,
-            'nav' => ($this->navigation)(),
+            'nav' => $this->navigation->forArea(DocUrl::DOCS),
             'currentPath' => $page->path,
             'robots' => $page->staleTranslation ? DocAlternates::STALE_ROBOTS : null,
             'alternates' => DocAlternates::for($page->path),

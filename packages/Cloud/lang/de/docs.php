@@ -6,6 +6,11 @@ return [
     'copy_code' => 'Code in die Zwischenablage kopieren',
     'agent_index' => 'Für KI-Agenten sind alle Seiten dieser Dokumentation als Markdown unter :url aufgeführt.',
     'stale_translation' => 'Diese Seite wurde nach der Übersetzung geändert. Sie lesen daher die englische Fassung.',
+    'tabs' => [
+        'help' => 'Hilfe',
+        'developers' => 'Entwickler',
+        'api' => 'API',
+    ],
     'facts' => [
         'plan' => 'Tarif',
         'workspace_requests' => 'Anfragen pro Minute und Arbeitsbereich',

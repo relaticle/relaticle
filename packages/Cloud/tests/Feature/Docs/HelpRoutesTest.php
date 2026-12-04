@@ -121,11 +121,20 @@ it('renders documentation pages in their own shell, not the marketing chrome', f
         ->and($html)->toContain('Search the docs');
 })->with('documentation shell pages');
 
-it('offers both areas in the sidebar of every documentation page', function (string $path): void {
-    $html = $this->get($path)->assertOk()->getContent();
+it('marks the current tab and shows only that area in the sidebar', function (string $path): void {
+    $area = str_starts_with($path, '/help') ? DocUrl::HELP : DocUrl::DOCS;
+    $otherArea = $area === DocUrl::HELP ? DocUrl::DOCS : DocUrl::HELP;
+    $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+    $read = fn (string $selector, string $attribute): array => array_map(
+        fn (Element $element): string => (string) $element->getAttribute($attribute),
+        iterator_to_array($document->querySelectorAll($selector)),
+    );
+    $sidebarLinks = $read('aside nav[aria-label="Documentation navigation"] a', 'href');
 
-    expect($html)->toContain(route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']))
-        ->and($html)->toContain(route('documentation.show', ['category' => 'mcp']));
+    expect($read('nav[aria-label="Documentation sections"] a', 'data-docs-tab'))->toBe(['help', 'docs', 'api', 'help', 'docs', 'api'])
+        ->and($read('nav[aria-label="Documentation sections"] a[aria-current="page"]', 'data-docs-tab'))->toBe([$area, $area])
+        ->and($sidebarLinks)->toContain(...array_column(app(DocsNavigation::class)->forArea($area), 'url'))
+        ->and($sidebarLinks)->each->not->toStartWith(DocUrl::area($otherArea).'/');
 })->with('documentation shell pages');
 
 it('lists one sidebar section per developer category', function (): void {

@@ -1,5 +1,8 @@
+@use(Relaticle\Cloud\Docs\Support\DocsNavigation)
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
+@use(Relaticle\Documentation\Support\DocUrl)
 @props([
+    'area',
     'title',
     'description',
     'ogTitle' => null,
@@ -10,7 +13,16 @@
     'markdownUrl' => null,
     'robots' => null,
     'alternates' => null,
+    'sidebar' => true,
 ])
+
+@php
+    $tabs = [
+        DocUrl::HELP => ['label' => __('cloud::docs.tabs.help'), 'url' => LocalizedUrl::route('help.index')],
+        DocUrl::DOCS => ['label' => __('cloud::docs.tabs.developers'), 'url' => LocalizedUrl::route('documentation.index')],
+        'api' => ['label' => __('cloud::docs.tabs.api'), 'url' => app(DocsNavigation::class)->apiReference()['url']],
+    ];
+@endphp
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -159,22 +171,41 @@
                 </x-cloud::marketing.button>
             </div>
         </div>
+
+        <div class="hidden border-t border-gray-200/70 lg:block dark:border-white/[0.06]">
+            <nav aria-label="{{ __('Documentation sections') }}" class="mx-auto flex h-11 w-full max-w-[90rem] items-stretch gap-6 px-6">
+                @foreach($tabs as $tabArea => $tab)
+                    <a href="{{ $tab['url'] }}"
+                       data-docs-tab="{{ $tabArea }}"
+                       @class([
+                           '-mb-px flex items-center border-b-2 text-[13px] font-medium transition-colors',
+                           'border-primary-500 text-gray-900 dark:border-primary-400 dark:text-white' => $tabArea === $area,
+                           'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900 dark:text-gray-400 dark:hover:border-white/25 dark:hover:text-white' => $tabArea !== $area,
+                       ])
+                       @if($tabArea === $area) aria-current="page" @endif>
+                        {{ $tab['label'] }}
+                    </a>
+                @endforeach
+            </nav>
+        </div>
     </header>
 
     {{-- Content precedes the navigation in the source so agents and screen readers
          reach it first; the grid draws the sidebar back on the left. --}}
-    <div class="mx-auto w-full max-w-[90rem] lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <main id="docs-content" tabindex="-1" class="px-5 py-9 sm:px-8 lg:col-start-2 lg:row-start-1 lg:px-12 lg:py-12">
+    <div @class(['mx-auto w-full max-w-[90rem] lg:grid lg:grid-rows-[auto_1fr]', 'lg:grid-cols-[16rem_minmax(0,1fr)]' => $sidebar])>
+        <main id="docs-content" tabindex="-1" @class(['px-5 py-9 sm:px-8 lg:row-start-1 lg:px-12 lg:py-12', 'lg:col-start-2' => $sidebar])>
             {{ $slot }}
         </main>
 
-        <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
-            <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
-                <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
-            </nav>
-        </aside>
+        @if($sidebar)
+            <aside class="sticky top-25 hidden h-[calc(100vh-6.25rem)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
+                <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
+                    <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
+                </nav>
+            </aside>
+        @endif
 
-        <footer class="border-t border-gray-200/70 px-5 py-8 sm:px-8 lg:col-start-2 lg:row-start-2 lg:px-12 dark:border-white/[0.06]">
+        <footer @class(['border-t border-gray-200/70 px-5 py-8 sm:px-8 lg:row-start-2 lg:px-12 dark:border-white/[0.06]', 'lg:col-start-2' => $sidebar])>
             <div class="flex flex-col gap-4 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between dark:text-gray-400">
                 <p>&copy; {{ date('Y') }} Relaticle</p>
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -198,8 +229,7 @@
     {{-- Mobile navigation drawer --}}
     <div x-cloak x-show="sidebarOpen" class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="{{ __('Browse the docs') }}">
         <div x-show="sidebarOpen" x-transition.opacity.duration.200ms class="fixed inset-0 bg-gray-950/40 dark:bg-black/60" x-on:click="sidebarOpen = false"></div>
-        <nav aria-label="{{ __('Documentation navigation') }}"
-             x-show="sidebarOpen"
+        <div x-show="sidebarOpen"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="-translate-x-full"
              x-transition:enter-end="translate-x-0"
@@ -207,7 +237,7 @@
              x-transition:leave-start="translate-x-0"
              x-transition:leave-end="-translate-x-full"
              class="docs-scroll fixed inset-y-0 left-0 w-[17.5rem] overflow-y-auto border-r border-gray-200 bg-white px-6 py-5 dark:border-white/[0.06] dark:bg-gray-950">
-            <div class="mb-7 flex items-center justify-between">
+            <div class="mb-5 flex items-center justify-between">
                 <span class="font-display text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{{ __('Browse the docs') }}</span>
                 <button type="button"
                         x-ref="drawerClose"
@@ -217,8 +247,26 @@
                     <x-lucide-x class="h-5 w-5" />
                 </button>
             </div>
-            <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
-        </nav>
+            <nav aria-label="{{ __('Documentation sections') }}" class="mb-7 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
+                @foreach($tabs as $tabArea => $tab)
+                    <a href="{{ $tab['url'] }}"
+                       data-docs-tab="{{ $tabArea }}"
+                       @class([
+                           'flex-1 rounded-md px-2 py-1.5 text-center text-[13px] font-medium transition-colors',
+                           'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white' => $tabArea === $area,
+                           'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => $tabArea !== $area,
+                       ])
+                       @if($tabArea === $area) aria-current="page" @endif>
+                        {{ $tab['label'] }}
+                    </a>
+                @endforeach
+            </nav>
+            @if($sidebar)
+                <nav aria-label="{{ __('Documentation navigation') }}">
+                    <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
+                </nav>
+            @endif
+        </div>
     </div>
 
     <x-cloud::docs.search-dialog />

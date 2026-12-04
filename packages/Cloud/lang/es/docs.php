@@ -6,6 +6,11 @@ return [
     'copy_code' => 'Copiar código al portapapeles',
     'agent_index' => 'Para agentes de IA, todas las páginas de esta documentación están listadas en Markdown en :url.',
     'stale_translation' => 'Esta página cambió después de su traducción, por eso la está leyendo en inglés.',
+    'tabs' => [
+        'help' => 'Ayuda',
+        'developers' => 'Desarrolladores',
+        'api' => 'API',
+    ],
     'facts' => [
         'plan' => 'Plan',
         'workspace_requests' => 'Solicitudes por minuto por espacio de trabajo',

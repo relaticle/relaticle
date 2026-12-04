@@ -7,6 +7,7 @@ use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Http;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
+use Relaticle\Documentation\Support\DocsRepository;
 
 mutates(DocumentationController::class, ClearLetterlessFenceLanguage::class);
 
@@ -84,17 +85,19 @@ it('returns 404 for non-existent documentation page', function (): void {
     $this->get('/developers/mcp/non-existent-page')->assertNotFound();
 });
 
-it('trails a developer page through its category in the breadcrumbs and eyebrow', function (string $path, array $trail, array $eyebrow): void {
+it('trails a developer page through its category in the breadcrumbs and eyebrow', function (string $path, array $trail, ?array $eyebrowRoute): void {
     $html = $this->get($path)->assertOk()->getContent();
 
     preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $scripts);
     $breadcrumbs = collect($scripts[1])
         ->flatMap(fn (string $json): array => json_decode($json, true)['@graph'] ?? [])
         ->firstWhere('@type', 'BreadcrumbList');
-    $eyebrowLink = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('h1')?->previousElementSibling?->querySelector('a');
+    $eyebrow = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('h1')?->previousElementSibling;
+    $category = app(DocsRepository::class)->findCategory('docs/'.$trail['documentation.show']['category']);
 
     expect(array_column($breadcrumbs['itemListElement'], 'item'))->toBe(array_map(route(...), array_keys($trail), $trail))
-        ->and($eyebrowLink?->getAttribute('href'))->toBe(route(...$eyebrow));
+        ->and(trim((string) $eyebrow?->textContent))->toBe($category?->title)
+        ->and($eyebrow?->querySelector('a')?->getAttribute('href'))->toBe($eyebrowRoute === null ? null : route(...$eyebrowRoute));
 })->with([
     'a page' => ['/developers/mcp/laravel-agent-kit', [
         'documentation.index' => [],
@@ -104,5 +107,5 @@ it('trails a developer page through its category in the breadcrumbs and eyebrow'
     'an overview' => ['/developers/rest-api', [
         'documentation.index' => [],
         'documentation.show' => ['category' => 'rest-api'],
-    ], ['documentation.index']],
+    ], null],
 ]);

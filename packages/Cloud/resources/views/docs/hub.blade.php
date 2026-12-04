@@ -5,12 +5,13 @@
     $pageDescription = __('Self-host Relaticle with Docker, build integrations on the REST API, and connect AI agents over MCP. Guides for developers building on Relaticle CRM.');
 
     $cards = [
-        ...collect($nav)->where('area', DocUrl::DOCS)->values()->all(),
+        ...$nav,
         [...$apiReference, 'path' => 'api-reference'],
     ];
 @endphp
 
 <x-cloud::docs.shell
+    :area="DocUrl::DOCS"
     :title="$baseTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
     :nav="$nav"

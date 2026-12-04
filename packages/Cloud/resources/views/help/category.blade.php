@@ -1,5 +1,6 @@
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 <x-cloud::docs.shell
+    :area="\Relaticle\Documentation\Support\DocUrl::HELP"
     :title="__(':title - :brand', ['title' => $category->title, 'brand' => config('app.name')])"
     :description="$category->description"
     :nav="$nav"

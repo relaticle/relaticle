@@ -7,6 +7,7 @@
 @endphp
 
 <x-cloud::docs.shell
+    :area="DocUrl::HELP"
     :title="$pageTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
     :nav="$nav"
@@ -35,7 +36,7 @@
     </div>
 
     <div class="mx-auto mt-16 max-w-5xl space-y-14">
-        @foreach($nav as $section)
+        @foreach($sections as $section)
             <section aria-labelledby="section-{{ str_replace('/', '-', $section['path']) }}">
                 <div class="flex items-start gap-3.5">
                     <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">

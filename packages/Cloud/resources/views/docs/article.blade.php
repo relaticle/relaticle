@@ -13,13 +13,10 @@
 
     $breadcrumbTrail[] = ['name' => $page->title, 'url' => $pageUrl];
 
-    $eyebrowUrl = match (true) {
-        ! $category => null,
-        $isOverview => $hubUrl,
-        default => DocUrl::category($category),
-    };
+    $eyebrowUrl = $category && ! $isOverview ? DocUrl::category($category) : null;
 @endphp
 <x-cloud::docs.shell
+    :area="DocUrl::DOCS"
     :title="$page->title . ' - ' . config('app.name')"
     :description="$page->description"
     og-type="article"
