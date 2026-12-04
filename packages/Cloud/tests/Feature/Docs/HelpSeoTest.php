@@ -427,7 +427,7 @@ it('serves english with noindex when the english body changed after translation'
 
     expect($category)->not->toMatch('#lang="en"\s+class="(min-w-0|prose-docs mt-8)"#');
 
-    $markdown = $this->get('/de/help/open/outside.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $markdown = $this->get('/de/help/open/outside.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, follow');
 
     expect($markdown->getContent())
         ->toContain('Rewritten English text.')
@@ -457,7 +457,7 @@ it('serves an english category with noindex when the english category body chang
         ->toMatch('#<div\s+lang="en"\s+class="min-w-0">\s*<h1[^>]*>\s*Open\s*</h1>#')
         ->and(Str::before($html, $notice))->not->toMatch('#\slang="en"#');
 
-    $this->get('/de/help/open.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->get('/de/help/open.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, follow');
 });
 
 it('drops a stale translation from hreflang and the sitemap', function (): void {

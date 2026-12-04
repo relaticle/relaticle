@@ -29,7 +29,7 @@ final readonly class DocResponder
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Link' => '<'.$request->url().'>; rel="canonical"',
             'Content-Signal' => $this->contentSignal(),
-            'X-Robots-Tag' => $noindex ? 'noindex, nofollow' : null,
+            'X-Robots-Tag' => $noindex ? 'noindex, follow' : null,
         ]));
     }
 
