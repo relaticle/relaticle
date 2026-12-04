@@ -119,6 +119,13 @@ it('suggests the closest pages in the markdown 404', function (string $path, arr
     'segment under three characters' => ['/developers/mc.md', []],
 ]);
 
+it('links the closest pages at their english url from a localized path', function (): void {
+    $body = $this->get('/de/developers/mcpp.md', ['Accept' => '*/*'])->assertNotFound()->getContent();
+
+    expect(closestPageLines($body))->toContain('- MCP Server: '.DocUrl::root().'/developers/mcp')
+        ->and(implode("\n", closestPageLines($body)))->not->toContain('/de/');
+});
+
 it('suggests a page scoring exactly 60 and drops one just under', function (): void {
     $root = storage_path('framework/testing/closest-pages-'.Str::random(8));
     $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
