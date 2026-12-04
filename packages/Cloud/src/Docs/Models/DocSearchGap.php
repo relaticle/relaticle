@@ -26,7 +26,9 @@ final class DocSearchGap extends Model
 
     public const null UPDATED_AT = null;
 
-    private const int RETENTION_DAYS = 90;
+    public const array SOURCES = ['rela', 'mcp', 'site'];
+
+    public const int RETENTION_DAYS = 90;
 
     /** @return Builder<self> */
     public function prunable(): Builder

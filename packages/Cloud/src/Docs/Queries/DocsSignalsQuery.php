@@ -11,6 +11,8 @@ use Relaticle\Cloud\Docs\Models\DocSearchGap;
 
 final readonly class DocsSignalsQuery
 {
+    public const int TOP_GAPS = 50;
+
     private const int COMMENTS_PER_PAGE = 3;
 
     /** @return list<array{path: string, no: int, yes: int, comments: list<string>}> */
@@ -57,24 +59,39 @@ final readonly class DocsSignalsQuery
         ])->all());
     }
 
-    /** @return list<array{query: string, source: string, searches: int}> */
+    /** @return list<array{query: string, sources: array<string, int>, total: int}> */
     public function gaps(CarbonImmutable $since): array
     {
-        $rows = DocSearchGap::query()->toBase()
-            ->select(['query', 'source'])
-            ->selectRaw('count(*) as searches')
+        $query = DocSearchGap::query()->toBase()->select('query');
+
+        foreach (DocSearchGap::SOURCES as $source) {
+            $query->selectRaw('count(*) filter (where source = ?) as "'.$source.'"', [$source]);
+        }
+
+        $rows = $query->selectRaw('count(*) as total')
             ->where('created_at', '>=', $since)
-            ->groupBy(['query', 'source'])
-            ->orderByDesc('searches')
+            ->groupBy('query')
+            ->orderByDesc('total')
             ->orderBy('query')
-            ->orderBy('source')
+            ->limit(self::TOP_GAPS)
             ->get();
 
         return array_values($rows->map(fn (object $row): array => [
             'query' => (string) $row->query,
-            'source' => (string) $row->source,
-            'searches' => (int) $row->searches,
+            'sources' => array_map(fn (string $source): int => (int) $row->{$source}, array_combine(DocSearchGap::SOURCES, DocSearchGap::SOURCES)),
+            'total' => (int) $row->total,
         ])->all());
+    }
+
+    /** @return array{searches: int, queries: int} */
+    public function gapTotals(CarbonImmutable $since): array
+    {
+        $totals = DocSearchGap::query()->toBase()
+            ->selectRaw('count(*) as searches, count(distinct query) as queries')
+            ->where('created_at', '>=', $since)
+            ->first();
+
+        return ['searches' => (int) ($totals->searches ?? 0), 'queries' => (int) ($totals->queries ?? 0)];
     }
 
     /** @return list<string> */

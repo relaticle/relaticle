@@ -8,6 +8,8 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use Relaticle\Cloud\Docs\Models\DocFeedback;
+use Relaticle\Cloud\Docs\Models\DocSearchGap;
 use Relaticle\Cloud\Docs\Queries\DocsSignalsQuery;
 
 #[Description('Report docs helpfulness votes, AI agent fetches and searches that found nothing. Read-only.')]
@@ -15,8 +17,6 @@ use Relaticle\Cloud\Docs\Queries\DocsSignalsQuery;
 final class DocsReportCommand extends Command
 {
     private const int MAX_DAYS = 365;
-
-    private const int GAP_ROWS = 50;
 
     private const int COMMENT_LENGTH = 60;
 
@@ -30,13 +30,18 @@ final class DocsReportCommand extends Command
             return self::INVALID;
         }
 
-        $since = today()->subDays($days);
+        $since = today('UTC')->subDays($days - 1);
 
-        $this->components->info(sprintf('Docs signals for %d days, from %s 00:00 to now.', $days, $since->toDateString()));
+        $this->components->info(sprintf('Docs signals for %d %s, from %s to now.', $days, Str::plural('day', $days), $since->format('Y-m-d H:i T')));
+        $this->line(sprintf(
+            'Votes are kept %d days and unanswered searches %d days, so a longer window shows no older ones. Agent fetches are kept in full.',
+            DocFeedback::RETENTION_DAYS,
+            DocSearchGap::RETENTION_DAYS,
+        ));
 
         $this->helpfulnessTable($signals->helpfulness($since));
         $this->agentHitsTable($signals->agentHits($since));
-        $this->gapsTable($signals->gaps($since));
+        $this->gapsTable($signals->gaps($since), $signals->gapTotals($since));
 
         return self::SUCCESS;
     }
@@ -46,7 +51,7 @@ final class DocsReportCommand extends Command
     {
         $this->newLine();
         $this->line(sprintf(
-            'Helpfulness: %d votes on %d pages, %d No and %d Yes.',
+            'Helpfulness, all languages merged: %d votes on %d pages, %d No and %d Yes.',
             array_sum(array_column($pages, 'no')) + array_sum(array_column($pages, 'yes')),
             count($pages),
             array_sum(array_column($pages, 'no')),
@@ -81,21 +86,24 @@ final class DocsReportCommand extends Command
         ], $paths));
     }
 
-    /** @param  list<array{query: string, source: string, searches: int}>  $gaps */
-    private function gapsTable(array $gaps): void
+    /**
+     * @param  list<array{query: string, sources: array<string, int>, total: int}>  $gaps
+     * @param  array{searches: int, queries: int}  $totals
+     */
+    private function gapsTable(array $gaps, array $totals): void
     {
         $this->newLine();
         $this->line(sprintf(
-            'Searches that found nothing: %d searches, %d distinct by source, showing the top %d.',
-            array_sum(array_column($gaps, 'searches')),
+            'Searches that found nothing: %d searches of %d distinct queries, showing the top %d.',
+            $totals['searches'],
+            $totals['queries'],
             count($gaps),
-            min(self::GAP_ROWS, count($gaps)),
         ));
 
-        $this->table(['Query', 'Source', 'Searches'], array_map(fn (array $gap): array => [
+        $this->table(['Query', ...DocSearchGap::SOURCES, 'Total'], array_map(fn (array $gap): array => [
             $gap['query'],
-            $gap['source'],
-            $gap['searches'],
-        ], array_slice($gaps, 0, self::GAP_ROWS)));
+            ...array_values($gap['sources']),
+            $gap['total'],
+        ], $gaps));
     }
 }

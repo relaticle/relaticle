@@ -12,13 +12,22 @@ use Relaticle\Cloud\Docs\Queries\DocsSignalsQuery;
 
 mutates(DocsReportCommand::class, DocsSignalsQuery::class);
 
-/** @return list<list<list<string>>> */
-function docsReportTables(string $output): array
+/** @param  array<string, mixed>  $options */
+function runDocsReport(array $options = []): string
 {
-    $tables = [];
-    $rows = null;
+    expect(Artisan::call('docs:report', $options))->toBe(Command::SUCCESS);
 
-    foreach (explode("\n", $output) as $line) {
+    return Artisan::output();
+}
+
+/** @return list<array{numbers: list<int>, rows: list<list<string>>}> */
+function docsReportSections(string $output): array
+{
+    $sections = [];
+    $rows = null;
+    $heading = '';
+
+    foreach ([...explode("\n", $output), ''] as $line) {
         $line = trim($line);
 
         if (str_starts_with($line, '+')) {
@@ -27,26 +36,25 @@ function docsReportTables(string $output): array
 
         if (str_starts_with($line, '|')) {
             $rows[] = array_map(trim(...), explode('|', trim($line, '|')));
-        } elseif ($rows !== null) {
-            $tables[] = array_slice($rows, 1);
+
+            continue;
+        }
+
+        if ($rows !== null) {
+            preg_match_all('/\d+/', $heading, $numbers);
+            $sections[] = ['numbers' => array_map(intval(...), $numbers[0]), 'rows' => array_slice($rows, 1)];
             $rows = null;
         }
+
+        $heading = $line === '' ? $heading : $line;
     }
 
-    return $tables;
+    return $sections;
 }
 
-/** @param  array<string, mixed>  $options */
-function runDocsReport(array $options = []): array
+function seedDocFeedback(string $path, bool $helpful, string $at, ?string $comment = null, string $locale = 'en'): void
 {
-    expect(Artisan::call('docs:report', $options))->toBe(Command::SUCCESS);
-
-    return docsReportTables(Artisan::output());
-}
-
-function seedDocFeedback(string $path, bool $helpful, string $at, ?string $comment = null): void
-{
-    DocFeedback::query()->insert(['path' => $path, 'locale' => 'en', 'helpful' => $helpful, 'comment' => $comment, 'created_at' => $at]);
+    DocFeedback::query()->insert(['path' => $path, 'locale' => $locale, 'helpful' => $helpful, 'comment' => $comment, 'created_at' => $at]);
 }
 
 function seedDocAgentHits(string $day, string $path, string $format, int $hits, string $agent = 'gptbot'): void
@@ -65,7 +73,7 @@ beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
 });
 
-it('lists pages by no votes with their yes votes and three latest comments', function (): void {
+it('lists pages by no votes across languages with their yes votes and three latest comments', function (): void {
     seedDocFeedback('help/import/csv', false, '2026-11-01 09:00:00', 'oldest');
     seedDocFeedback('help/import/csv', false, '2026-11-02 09:00:00', 'second');
     seedDocFeedback('help/import/csv', false, '2026-11-03 09:00:00', str_repeat('a', 80));
@@ -74,68 +82,80 @@ it('lists pages by no votes with their yes votes and three latest comments', fun
     seedDocFeedback('docs/mcp/overview', false, '2026-11-06 09:00:00');
     seedDocFeedback('docs/mcp/overview', true, '2026-11-06 10:00:00');
     seedDocFeedback('docs/mcp/overview', true, '2026-11-06 11:00:00');
-    seedDocFeedback('help/billing/plans', false, '2026-11-07 09:00:00');
-    seedDocFeedback('help/billing/plans', false, '2026-10-13 09:59:59', 'outside');
+    seedDocFeedback('help/billing/plans', false, '2026-11-07 09:00:00', locale: 'de');
+    seedDocFeedback('help/billing/plans', false, '2026-11-08 09:00:00', locale: 'fr');
+    seedDocFeedback('help/billing/plans', false, '2026-10-14 23:59:59', 'outside');
     seedDocFeedback('help/tasks/create', false, '2026-10-01 09:00:00', 'outside');
+    seedDocFeedback('help/tasks/assign', true, '2026-10-15 00:00:00');
 
-    expect(runDocsReport()[0])->toBe([
-        ['help/import/csv', '4', '1', 'newest / '.str_repeat('a', 60).'... / second'],
-        ['docs/mcp/overview', '1', '2', ''],
-        ['help/billing/plans', '1', '0', ''],
+    expect(docsReportSections(runDocsReport())[0])->toBe([
+        'numbers' => [11, 4, 7, 4],
+        'rows' => [
+            ['help/import/csv', '4', '1', 'newest / '.str_repeat('a', 60).'... / second'],
+            ['help/billing/plans', '2', '0', ''],
+            ['docs/mcp/overview', '1', '2', ''],
+            ['help/tasks/assign', '0', '1', ''],
+        ],
     ]);
 });
 
 it('lists agent fetches per path split by html and markdown', function (): void {
     seedDocAgentHits('2026-11-10', 'help/import/csv', 'html', 3);
     seedDocAgentHits('2026-11-11', 'help/import/csv', 'markdown', 5, 'claudebot');
-    seedDocAgentHits('2026-10-14', 'llms.txt', 'markdown', 8);
+    seedDocAgentHits('2026-10-15', 'llms.txt', 'markdown', 8);
     seedDocAgentHits('2026-11-12', 'de/help/import/csv', 'html', 4);
     seedDocAgentHits('2026-11-12', 'developers/api', 'html', 4);
-    seedDocAgentHits('2026-10-13', 'help', 'html', 50);
+    seedDocAgentHits('2026-10-14', 'help', 'html', 50);
 
-    expect(runDocsReport()[1])->toBe([
-        ['help/import/csv', '3', '5', '8'],
-        ['llms.txt', '0', '8', '8'],
-        ['de/help/import/csv', '4', '0', '4'],
-        ['developers/api', '4', '0', '4'],
+    expect(docsReportSections(runDocsReport())[1])->toBe([
+        'numbers' => [24, 4, 11, 13],
+        'rows' => [
+            ['help/import/csv', '3', '5', '8'],
+            ['llms.txt', '0', '8', '8'],
+            ['de/help/import/csv', '4', '0', '4'],
+            ['developers/api', '4', '0', '4'],
+        ],
     ]);
 });
 
-it('lists the 50 most frequent searches that found nothing with their source', function (): void {
-    seedDocSearchGaps('webhooks', 'site', 3, '2026-11-10 09:00:00');
+it('ranks the 50 most frequent searches that found nothing by their total across sources', function (): void {
+    seedDocSearchGaps('webhooks', 'site', 2, '2026-11-10 09:00:00');
     seedDocSearchGaps('webhooks', 'rela', 2, '2026-11-10 09:00:00');
     seedDocSearchGaps('zapier', 'mcp', 3, '2026-11-11 09:00:00');
-    seedDocSearchGaps('sso', 'site', 9, '2026-10-12 09:00:00');
+    seedDocSearchGaps('sso', 'site', 9, '2026-10-14 23:59:59');
 
     foreach (range(1, 50) as $number) {
         seedDocSearchGaps(sprintf('query %02d', $number), 'site', 1, '2026-11-12 09:00:00');
     }
 
-    $gaps = runDocsReport()[2];
+    ['numbers' => $numbers, 'rows' => $gaps] = docsReportSections(runDocsReport())[2];
 
-    expect($gaps)->toHaveCount(50)
-        ->and(array_slice($gaps, 0, 4))->toBe([
-            ['webhooks', 'site', '3'],
-            ['zapier', 'mcp', '3'],
-            ['webhooks', 'rela', '2'],
-            ['query 01', 'site', '1'],
+    expect($numbers)->toBe([57, 52, 50])
+        ->and($gaps)->toHaveCount(50)
+        ->and(array_slice($gaps, 0, 3))->toBe([
+            ['webhooks', '2', '0', '2', '4'],
+            ['zapier', '0', '3', '0', '3'],
+            ['query 01', '0', '0', '1', '1'],
         ])
-        ->and(end($gaps))->toBe(['query 47', 'site', '1']);
+        ->and(end($gaps))->toBe(['query 48', '0', '0', '1', '1']);
 });
 
-it('reads only the days asked for', function (): void {
-    seedDocFeedback('help/import/csv', false, '2026-11-12 23:00:00');
-    seedDocFeedback('help/billing/plans', false, '2026-11-11 23:59:59');
-    seedDocAgentHits('2026-11-12', 'help/import/csv', 'html', 2);
-    seedDocAgentHits('2026-11-11', 'help/billing/plans', 'html', 2);
-    seedDocSearchGaps('webhooks', 'site', 1, '2026-11-12 00:00:00');
-    seedDocSearchGaps('zapier', 'site', 1, '2026-11-11 12:00:00');
+it('reads only today for a one day window', function (): void {
+    seedDocFeedback('help/import/csv', false, '2026-11-13 00:00:00');
+    seedDocFeedback('help/billing/plans', false, '2026-11-12 23:59:59');
+    seedDocAgentHits('2026-11-13', 'help/import/csv', 'html', 2);
+    seedDocAgentHits('2026-11-12', 'help/billing/plans', 'html', 2);
+    seedDocSearchGaps('webhooks', 'site', 1, '2026-11-13 00:00:00');
+    seedDocSearchGaps('zapier', 'site', 1, '2026-11-12 23:59:59');
 
-    expect(runDocsReport(['--days' => 1]))->toBe([
-        [['help/import/csv', '1', '0', '']],
-        [['help/import/csv', '2', '0', '2']],
-        [['webhooks', 'site', '1']],
-    ]);
+    $output = runDocsReport(['--days' => 1]);
+
+    expect($output)->toContain('2026-11-13 00:00 UTC')
+        ->and(array_column(docsReportSections($output), 'rows'))->toBe([
+            [['help/import/csv', '1', '0', '']],
+            [['help/import/csv', '2', '0', '2']],
+            [['webhooks', '0', '0', '1', '1']],
+        ]);
 });
 
 it('refuses a window outside 1 to 365 days', function (string $days): void {

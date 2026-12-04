@@ -8,8 +8,6 @@ use Relaticle\Cloud\Docs\Models\DocSearchGap;
 
 final readonly class RecordDocsSearchGap
 {
-    private const array SOURCES = ['rela', 'mcp', 'site'];
-
     private const int MAX_LENGTH = 100;
 
     private const int MIN_LENGTH = 2;
@@ -24,7 +22,7 @@ final readonly class RecordDocsSearchGap
 
         if (
             mb_strlen($query) < self::MIN_LENGTH
-            || ! in_array($source, self::SOURCES, true)
+            || ! in_array($source, DocSearchGap::SOURCES, true)
             || ! in_array($locale, config('app.available_locales'), true)
             || $this->looksPersonal($query)
         ) {
