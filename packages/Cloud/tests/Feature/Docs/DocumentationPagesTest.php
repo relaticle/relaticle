@@ -74,7 +74,7 @@ it('displays the self-hosting guide', function (): void {
 it('displays the MCP guide', function (): void {
     $this->get('/developers/mcp')
         ->assertOk()
-        ->assertSee('MCP Server');
+        ->assertSee('Connect an AI agent to the MCP server');
 });
 
 it('shows edit on GitHub link on documentation pages', function (): void {

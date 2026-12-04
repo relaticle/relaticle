@@ -1,0 +1,260 @@
+---
+title: Llamar a herramientas MCP y filtrar registros
+description: Las herramientas del MCP server de Relaticle, el lenguaje de filtros de sus listas, sus recursos de esquema, su prompt CRM Overview y sus límites.
+order: 7
+updated: "2026-12-04"
+related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
+source: c2688e802309
+---
+
+El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
+
+## Herramientas disponibles
+
+El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo y el envío y la programación de correo. Una conexión sin acceso al correo ve {{ fact:mcp.tool_count_without_email }} herramientas.
+
+### Descubrimiento entre entidades
+
+{{ fact:mcp.tools.discovery }}
+
+### Cuenta
+
+{{ fact:mcp.tools.account }}
+
+### Inteligencia del espacio de trabajo
+
+{{ fact:mcp.tools.workspace }}
+
+### Empresas
+
+{{ fact:mcp.tools.companies }}
+
+### Personas
+
+{{ fact:mcp.tools.people }}
+
+### Oportunidades
+
+{{ fact:mcp.tools.opportunities }}
+
+### Tareas
+
+{{ fact:mcp.tools.tasks }}
+
+### Notas
+
+{{ fact:mcp.tools.notes }}
+
+### Correo electrónico
+
+Estas herramientas aparecen solo para una conexión a la que se dio acceso al correo. Las herramientas de lectura muestran el correo sincronizado que su usuario puede ver, con el nivel de uso compartido que eligió el propietario del buzón, además de los borradores y la bandeja de salida del propio usuario. Las herramientas de buzón, borrador, envío y bandeja de salida trabajan sobre los buzones y correos del propio usuario.
+
+Las dos herramientas de lectura necesitan acceso de lectura. La herramienta de buzón aparece para una conexión con permiso de redactar o enviar, y las tres herramientas de borrador para una con permiso de redactar. Las herramientas de envío, cancelación, reprogramación y reintento necesitan el permiso de envío y un rol que pueda enviar mediante un asistente. Un envío programado nunca sale antes de la retención. Un correo va a un máximo de {{ fact:mcp.email_max_recipients }} destinatarios en total entre Para, CC y CCO. Un usuario puede tener hasta {{ fact:mcp.email_max_due }} correos del asistente programados para salir en las próximas 24 horas. Los correos programados para más tarde no cuentan para ese límite.
+
+Un correo en cola sigue ligado a la conexión que lo puso en cola. No se envía si esa conexión se revoca, se elimina o vence antes de la hora de envío. Lo mismo ocurre si el rol de su usuario ya no permite enviar mediante un asistente. Entonces espera en la bandeja de salida, en **Fallidos**, con el motivo.
+
+{{ fact:mcp.tools.email }}
+
+### Archivos
+
+{{ fact:mcp.tools.files }}
+
+Las subidas quedan pendientes durante 24 horas. Guardar un registro cuyo cuerpo de editor de texto enriquecido incrusta el archivo lo reclama. Los archivos no reclamados se purgan.
+
+## Listar y escribir registros
+
+Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per_page` (15 por defecto, máximo 25) y `page`. `sort` es un objeto con `field` y `direction` (`asc` o `desc`). `include` es una lista de relaciones en singular o de conteos de relaciones. Una herramienta de lista rechaza cualquier otro argumento. Para encontrar registros por palabras en todas las entidades, use la herramienta `search`.
+
+`sort` acepta un campo nativo o un atributo personalizado que guarde un solo valor. Un campo que guarda una lista, como correo, teléfono, enlace o etiquetas, no se puede ordenar.
+
+Las respuestas de lista incluyen `page`, `per_page`, `total`, `has_more` y `next_page`. Las herramientas de creación y actualización aceptan `custom_fields` como pares clave-valor. Una escritura guarda un teléfono en formato E.164, un dominio como host simple y una fecha y hora como su instante UTC. Una fecha sin hora escrita en un atributo de fecha y hora se guarda como el inicio de ese día en la zona horaria del usuario del token. Una hora sin desfase se sigue leyendo como UTC.
+
+## Filtrar registros
+
+Pase `filter` a una herramienta de lista para acotar los registros que devuelve. Un filtro es un objeto JSON. La [API REST](/es/developers/rest-api) y Rela, el asistente de IA integrado, leen el mismo filtro.
+
+Cada clave de un filtro es una de estas:
+
+| Clave | Significado |
+|---|---|
+| `$and`, `$or`, `$not` | Lógica |
+| `$eq`, `$in`, `$contains` y los demás operadores | Una prueba sobre el campo o la relación que los rodea |
+| Un campo nativo como `name` o `created_at` | Una condición sobre una de las columnas propias del registro |
+| Una relación como `company` o `assignees` | Una condición sobre registros vinculados |
+| `custom_fields` | Condiciones sobre sus atributos personalizados, con el código del campo como clave |
+| Un subcampo como `domain` | Una parte de un valor de correo o de enlace |
+
+Una clave que empieza con `$` es una palabra clave. Toda otra clave es un nombre. No hay forma abreviada: `{"stage": "Won"}` es un error, y también lo es un operador sin su `$`.
+
+Los campos nativos y las relaciones van en el nivel superior. Los atributos personalizados van bajo `custom_fields`, así que un atributo personalizado con el código `name` nunca choca con el `name` nativo.
+
+### Campos nativos y relaciones
+
+| Entidad | Nombres de filtro |
+|---|---|
+| Empresas | Campos nativos `name`, `created_at`, `updated_at`, `creation_source`. Relaciones de registro `people`, `opportunities`. Relaciones de miembro `creator`, `accountOwner`. |
+| Personas | Campos nativos `name`, `created_at`, `updated_at`, `creation_source`. Relación de registro `company`. Relación de miembro `creator`. |
+| Oportunidades | Campos nativos `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`. Relaciones de registro `company`, `contact`. Relación de miembro `creator`. |
+| Tareas | Campos nativos `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Relaciones de registro `companies`, `people`, `opportunities`. Relaciones de miembro `creator`, `assignees`. |
+| Notas | Campos nativos `title`, `created_at`, `updated_at`, `creation_source`. Relaciones de registro `companies`, `people`, `opportunities`. Relación de miembro `creator`. |
+
+`name` y `title` aceptan los operadores de texto. `created_at` y `updated_at` aceptan los operadores de fecha y hora. Un operando de fecha es `YYYY-MM-DD` o una fecha y hora ISO 8601 como `2026-10-01T09:30:00Z`, y cualquier otro formato es un error. Una fecha y hora con desfase, como `2026-10-01T13:00:00+05:00`, se lee como el mismo instante en UTC. En estos campos y en un atributo personalizado de fecha y hora, una fecha sin hora cubre ese día completo en la zona horaria del usuario del token, que devuelve la herramienta de identidad. `creation_source` es una selección única con los valores `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` y `system`. `stale_days` coincide con oportunidades por días completos sin actividad, como en `{"$gte": 30}`. `assigned_to_me` acepta `{"$eq": true}`.
+
+### Combinar condiciones
+
+- Las claves de un mismo objeto se combinan con AND.
+- `$or` recibe una lista de objetos de condición y devuelve los registros que cumplen cualquiera de ellos.
+- `$and` también recibe una lista. Úselo cuando un objeto necesitaría dos claves `$or`.
+- `$not` recibe un objeto de condición. Devuelve todos los registros que ese objeto no devuelve, incluidos los registros donde el campo está vacío.
+- Una lista `$and` o `$or` vacía, un objeto `$not` vacío y un nodo de relación vacío son errores. Un filtro vacío significa que no hay filtro.
+
+### Filtrar mediante una relación
+
+Un nodo de relación contiene la misma gramática de filtro, aplicada a los registros relacionados. Los nombres dentro de él pertenecen a la entidad relacionada.
+
+- Las relaciones de registro aceptan `$in`, `$not_in` (IDs de registro) y `$is_empty`, o condiciones sobre el registro relacionado.
+- Las relaciones de miembro aceptan `$in`, `$not_in` (IDs de miembro) y `$is_empty`. Los nombres y correos de los miembros no se pueden filtrar. Quien dejó el espacio de trabajo ya no cuenta como miembro, así que un registro que creó coincide con `{"creator": {"$is_empty": true}}`.
+- Una relación de varios registros coincide cuando al menos un registro relacionado coincide. Todas las condiciones de un mismo nodo de relación se aplican al mismo registro relacionado. Para encontrar registros sin ninguno, envuelva el nodo en `$not`.
+- Las relaciones se anidan como máximo 2 niveles, como `company` y luego `people`.
+
+### Operadores por tipo de campo
+
+Los campos nativos aceptan los operadores del tipo de campo con el que coinciden. `$is_empty` acepta `true` o `false`.
+
+| Tipo de campo | Operadores |
+|---|---|
+| Selección única (selección, opciones excluyentes, botones de alternancia), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Selección múltiple (selección múltiple, lista de casillas), etiquetas, registro | `$has_any`, `$has_none`, `$is_empty` |
+| Correo electrónico, teléfono, enlace, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Texto | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Número, moneda, fecha, fecha y hora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
+| Casilla, interruptor | `$eq`, `$is_empty` |
+
+Los campos de correo y de enlace también aceptan un subcampo `domain` con `$in` y `$not_in`. Coincide con el dominio de cada valor, así que `{"domain": {"$in": ["canva.com"]}}` encuentra todas las direcciones de `canva.com`. Un dominio es un host simple. Una ruta, un usuario o un puerto es un error.
+
+Los campos de área de texto, texto enriquecido y color no aceptan filtro. Tampoco un campo cifrado o inactivo.
+
+### Cómo coinciden los valores
+
+- Los valores de selección aceptan la etiqueta de la opción o su ID. Una etiqueta desconocida devuelve un error con las etiquetas válidas. Una etiqueta ambigua pide el ID de la opción.
+- Los valores de correo y de enlace coinciden sin distinguir mayúsculas de minúsculas. Un enlace también coincide con o sin su esquema, así que `acme.com/team` encuentra `https://acme.com/team`.
+- Los valores de dominio coinciden como host simple o como URL completa, con o sin `www.`, así que `https://www.acme.com/about` encuentra `acme.com`.
+- Los valores de teléfono coinciden en cualquier formato. Un operando de teléfono necesita un código de país, como `+1 415 555 0100`. Un operando sin él devuelve el error `phone_number needs a country code, for example +1 415 555 0100.`
+- Las etiquetas coinciden con el valor almacenado exacto.
+- Un campo de registro acepta los IDs de los registros a los que se vincula.
+- `$contains`, `$starts_with` y `$ends_with` ignoran las mayúsculas y minúsculas. En un campo con varios valores, coinciden cuando cualquier valor coincide. Comparan el operando tal como se escribió con el valor tal como está almacenado. Un teléfono se almacena como `+14155550100`, con una extensión como `;ext=12` y sin espacios, así que `+1415` coincide y `+1 415` no. Un enlace conserva un esquema solo cuando se escribió uno, así que `https://acme` coincide con `https://acme.com/team` y `acme` no. Un dominio se almacena como host simple, sin esquema ni `www.`.
+- `$not_in` y `$has_none` también coinciden con los registros donde el campo está vacío.
+- El vínculo de un campo de registro con un registro eliminado equivale a no tener vínculo.
+
+### Límites del filtro
+
+Un filtro contiene como máximo 20 condiciones, contadas como cada operador a cualquier profundidad. Anida `$and`, `$or` y `$not` como máximo 3 niveles y las relaciones como máximo 2 niveles. Una lista contiene como máximo 100 valores.
+
+### Ejemplos
+
+Oportunidades de al menos 10,000 que están en Proposal/Price Quote o Negotiation/Review. La condición fuera de `$or` se combina con él mediante AND.
+
+```json
+{
+  "custom_fields": {"amount": {"$gte": 10000}},
+  "$or": [
+    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+  ]
+}
+```
+
+Oportunidades de empresas con el interruptor `icp` activado. `company` es una relación, así que su nodo contiene condiciones sobre la empresa, incluidos sus atributos personalizados.
+
+```json
+{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+```
+
+Personas con una dirección de correo en un dominio. Funciona igual con un campo de enlace.
+
+```json
+{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+```
+
+Las etiquetas de etapa y los códigos de campo pertenecen a su espacio de trabajo. Llame a `get-crm-schema-tool` para leer los suyos.
+
+### Leer el vocabulario de filtros
+
+`get-crm-schema-tool` devuelve `filterable_fields` para un tipo de entidad. Tiene tres partes:
+
+- Cada campo nativo y relación por nombre, con su `type`, sus `operators` y un `example`. Las relaciones agregan la `entity` relacionada. `creation_source` agrega sus `values`. Las relaciones, las relaciones de miembro, `stale_days` y `assigned_to_me` agregan un `operand` que indica lo que aceptan.
+- `types` asigna cada tipo de atributo personalizado presente en su espacio de trabajo a sus `operators`, a su regla `matching`, a su regla `partial_matching` cuando la tiene y a cualquier `sub_fields`. Un tipo cuyos valores se escriben libremente también lleva un `example`, y un tipo de selección lo lleva en el campo.
+- `custom_fields` enumera cada atributo personalizado filtrable por código, con su `name` y su `type`. Un campo de selección también lleva sus `options` y un `example` construido con ellas.
+
+### Errores de filtro
+
+Un filtro no válido devuelve un error que nombra la parte que hay que corregir. Por ejemplo, un código de atributo personalizado desconocido devuelve `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Un operador sin `$` devuelve `Operators start with $. Use $eq.`
+
+Los nombres planos del filtro anterior ya no existen. Dentro de `filter`, claves como `search`, `created_after`, `company_id` y `assignee_ids` devuelven un error que nombra el reemplazo, por ejemplo `company_id was replaced. Use company (or companies) with $in.` Los mismos nombres enviados junto a `filter` devuelven ese error también.
+
+{#schema-resources}
+## Recursos de esquema
+
+El servidor expone cinco recursos de esquema que describen los campos de cada entidad, incluidos los atributos personalizados que haya configurado su espacio de trabajo, además de un recurso de resumen:
+
+| URI del recurso | Descripción |
+|---|---|
+| `relaticle://schema/company` | Campos y atributos personalizados de la empresa |
+| `relaticle://schema/people` | Campos y atributos personalizados de la persona |
+| `relaticle://schema/opportunity` | Campos y atributos personalizados de la oportunidad |
+| `relaticle://schema/task` | Campos y atributos personalizados de la tarea |
+| `relaticle://schema/note` | Campos y atributos personalizados de la nota |
+| `relaticle://summary/crm` | Conteos de registros, el pipeline por etapa y el estado de las tareas |
+
+La compatibilidad con recursos varía según el cliente MCP. Use `get-crm-schema-tool` antes de escribir un atributo personalizado (custom field) cuando su cliente no exponga los recursos automáticamente.
+
+## Prompt CRM Overview
+
+El servidor incluye un prompt integrado, `crm-overview-prompt`. Le da al agente una instantánea del espacio de trabajo: los conteos de registros de cada entidad y las empresas y personas creadas más recientemente.
+
+## Prompts de ejemplo
+
+Una vez conectado, pruebe estos en su asistente de IA:
+
+- "Liste todas mis empresas"
+- "Cree una empresa nueva llamada Acme Corp"
+- "Muéstreme las personas de la empresa X"
+- "Cree una tarea para dar seguimiento a John la próxima semana"
+- "Deme una visión general de mi CRM"
+- "Cambie el nombre de la empresa X a Y"
+- "Elimine la tarea con el ID abc-123"
+
+## Solución de problemas
+
+### Error Unauthorized o 401
+
+El token es incorrecto, venció o se eliminó, y el servidor responde `{"message":"Unauthenticated."}`. Cree uno nuevo en **Tokens de acceso**, desde el menú de su avatar, y actualice el cliente.
+
+### Invalid ability provided
+
+Al token le falta el permiso que necesita la herramienta, como **Eliminar** para una herramienta de eliminación. Abra **Tokens de acceso** desde el menú de su avatar, haga clic en **Editar permisos** (el icono del candado) en la fila del token y márquelo.
+
+### No se devuelven datos
+
+El MCP server limita todos los datos al espacio de trabajo asociado a su token. Asegúrese de que el token se creó para el espacio de trabajo correcto y de que el espacio de trabajo tiene datos.
+
+### Conexión rechazada
+
+Verifique la URL de MCP: `https://mcp.relaticle.com` en Relaticle Cloud, o `/mcp` en su propio dominio en una instalación autoalojada.
+
+### Los atributos personalizados no aparecen
+
+Los atributos personalizados son específicos de cada espacio de trabajo. Si no los ve, confirme que están configurados para su espacio de trabajo en **Configuración > Atributos personalizados**. Luego llame a `get-crm-schema-tool` para el tipo de entidad.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Solicitudes de herramientas | 120 por minuto por usuario autenticado. En Relaticle Cloud, los planes con límites de API más altos lo elevan en el mismo factor |
+| Endpoints de inicio de sesión de OAuth | 20 por minuto por dirección IP |
+| Registros por página | 25, y 15 cuando se omite `per_page` |
+| Tamaño del filtro | 20 condiciones, 3 niveles de lógica, 2 niveles de relaciones y 100 valores en una lista |
+| Destinatarios de correo | {{ fact:mcp.email_max_recipients }} en total entre Para, CC y CCO |
+| Correos del asistente programados | {{ fact:mcp.email_max_due }} por usuario en las próximas 24 horas |
+| Cargas pendientes | Se eliminan a las 24 horas si ningún registro las reclama |
+| Reuniones | No disponibles |

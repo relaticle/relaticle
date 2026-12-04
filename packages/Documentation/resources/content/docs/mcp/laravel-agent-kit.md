@@ -1,17 +1,16 @@
 ---
-title: CRM AI Agent with Laravel MCP and Agent Kit
-description: Build a sales agent for Slack or Telegram with Laravel Agent Kit. It reads and updates Relaticle through the MCP server and asks before each write.
-order: 5
-updated: "2026-12-03"
+title: Build a CRM agent with Laravel Agent Kit
+description: Build a Slack or Telegram sales agent with Laravel Agent Kit that reads Relaticle through the MCP server and asks before each change it makes.
+order: 6
+updated: "2026-12-04"
+related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
 ---
 
-[Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) is Laravel's starter kit for AI agents that work in Slack, Telegram and GitHub. This guide gives one of those agents your CRM. The agent answers questions from Relaticle in a chat thread. It asks for approval before it changes a record.
+The agent you build here with [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) answers your questions from your Relaticle records in Slack, Telegram or your terminal, through the MCP server. Before it changes a record, it asks you to approve the change.
 
 You add three things to a new Agent Kit application: a Relaticle client, an agent class and a bot.
 
----
-
-## What You Need
+## What you need
 
 - PHP 8.4 or higher and Composer, which Agent Kit requires
 - An API key for an AI provider. Agent Kit uses OpenAI by default
@@ -19,7 +18,7 @@ You add three things to a new Agent Kit application: a Relaticle client, an agen
 
 ---
 
-## Create the Application
+## Create the application
 
 Create the application with Composer:
 
@@ -35,18 +34,20 @@ OPENAI_API_KEY=sk-your-key
 
 ---
 
-## Create an Access Token
+## Create an access token
 
 The agent signs in to Relaticle with a personal access token. One token reaches one workspace, so create it for the workspace the agent should work in.
 
-1. In Relaticle, open **Settings → Access Tokens** from your avatar menu.
-2. Name the token and choose the workspace.
+::::steps
+1. In Relaticle, open **Access Tokens** from your avatar menu.
+2. Under **Create Access Token**, enter a **Token Name** and choose the **Workspace**.
 3. Under **Permissions**, tick **Read**, **Create** and **Update**. Leave **Delete** and the email permissions off.
-4. Click **Create** and copy the token. Relaticle shows it once.
+4. Click **Create** and copy the token from the **Access Token** window. Relaticle shows it once.
+::::
 
 A new token has only **Read** ticked. An agent with a read-only token can still answer questions. Every write it tries returns `Invalid ability provided.`
 
-The agent works as the member who created the token, with that member's role. The token expires on the date you choose, 180 days from now by default.
+The agent works as the member who created the token, with that member's role. The token expires after the **Expiration** you pick, **180 Days** by default.
 
 Add the token to `.env`:
 
@@ -56,7 +57,7 @@ MCP_RELATICLE_TOKEN=your-token
 
 ---
 
-## Add the Relaticle Client
+## Add the Relaticle client
 
 `config/mcp.php` lists the MCP servers your application can call. Add Relaticle to its `clients` array:
 
@@ -86,7 +87,7 @@ MCP_RELATICLE_URL=https://crm.example.com/mcp
 
 ---
 
-## Write the Agent
+## Write the agent
 
 Create `app/Ai/Agents/SalesAssistant.php`:
 
@@ -154,7 +155,7 @@ Relaticle marks every tool that only reads with `readOnlyHint`. The `tools` meth
 
 ---
 
-## Register the Bot
+## Register the bot
 
 A bot connects an agent to chat platforms. Register one in `routes/bot.php`:
 
@@ -172,7 +173,7 @@ Every bot also answers in your terminal, so you can test it before you connect a
 
 ---
 
-## Talk to the Agent
+## Talk to the agent
 
 Start a chat in your terminal:
 
@@ -220,22 +221,26 @@ The [Agent Kit guide](https://laravel.com/php/docs/agent-kit) covers the Slack A
 
 ---
 
-## Limits
+## Limits and what it can't do
 
-- The agent reaches the one workspace its token was made for.
-- Relaticle allows 120 MCP tool requests a minute for each user.
-- Relaticle's OAuth sign-in is for the assistants in the [MCP Server guide](/developers/mcp). A Laravel application on its own domain connects with a token.
+| Limit | Detail |
+|---|---|
+| Workspaces | The one workspace the token was made for |
+| Review before writing | Happens in your application. Relaticle applies a write from an MCP client as soon as it arrives |
+| Deletes | Blocked by the `except` list, whatever the token allows |
+| Requests | 120 MCP tool requests per minute for each user |
+| Sign-in | A token only. Relaticle's OAuth sign-in accepts a fixed list of return addresses, so an application on its own domain connects with a token |
 
-The [MCP Server guide](/developers/mcp) lists every tool the agent can call and the filter language of the list tools.
+The [reference](/developers/mcp/reference) lists every tool the agent can call and the filter language of the list tools.
 
 ---
 
 ## Troubleshooting
 
-### Invalid Ability Provided
+### Invalid ability provided
 
-The token lacks the permission the tool needs. Open **Settings → Access Tokens**, edit the token's permissions, and tick **Create** and **Update**.
+The token lacks the permission the tool needs. Open **Access Tokens** from your avatar menu, click **Edit Permissions** (the lock icon) on the token's row, and tick **Create** and **Update**.
 
-### Unauthorized or 401 Error
+### Unauthorized or 401 error
 
 The token is wrong or expired. Create a new one and set `MCP_RELATICLE_TOKEN` again.

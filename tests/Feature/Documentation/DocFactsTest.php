@@ -32,6 +32,7 @@ use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Facts\McpToolCatalog;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 mutates(DocFacts::class, DocsRepository::class, CoreFacts::class, McpToolCatalog::class, Plan::class);
@@ -255,6 +256,14 @@ it('states the email tools and the tool count a connection can reach on this ins
         ->and($facts->expand('{{ fact:mcp.tool_count }}'))->toBe((string) ($emailOn ? count($registered) : $withoutEmail))
         ->and($facts->expand('{{ fact:mcp.tool_count_without_email }}'))->toBe((string) $withoutEmail);
 })->with(['email on' => true, 'email off' => false]);
+
+it('reads the agent email limits from the code that enforces them', function (): void {
+    Config::set('email-integration.outbox.agent_max_held_per_user', 7);
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:mcp.email_max_recipients }}'))->toBe((string) PrepareAgentEmail::MAX_RECIPIENTS)
+        ->and($facts->expand('{{ fact:mcp.email_max_due }}'))->toBe('7');
+});
 
 it('names every tool of a group in its table', function (string $group): void {
     $table = app(DocFacts::class)->expand("{{ fact:mcp.tools.{$group} }}");

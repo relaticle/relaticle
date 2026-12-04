@@ -1,12 +1,13 @@
 ---
-title: Agent IA pour CRM avec Laravel MCP et Agent Kit
-description: Créez un agent commercial pour Slack ou Telegram avec Laravel Agent Kit. Il lit et met à jour Relaticle via le MCP server et demande avant chaque écriture.
-order: 5
-updated: "2026-12-03"
-source: 425a04376e48
+title: Créer un agent CRM avec Laravel Agent Kit
+description: Créez avec Laravel Agent Kit un agent commercial pour Slack ou Telegram qui lit Relaticle via le MCP server et demande votre accord avant chaque changement.
+order: 6
+updated: "2026-12-04"
+related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
+source: 896e2178290d
 ---
 
-[Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) est le kit de démarrage de Laravel pour les agents IA qui travaillent dans Slack, Telegram et GitHub. Ce guide donne votre CRM à l'un de ces agents. L'agent répond aux questions à partir de Relaticle dans un fil de discussion. Il demande une approbation avant de modifier un enregistrement.
+L'agent que vous créez ici avec [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) répond à vos questions à partir de vos enregistrements Relaticle dans Slack, Telegram ou votre terminal, via le MCP server. Avant de modifier un enregistrement, il vous demande d'approuver le changement.
 
 Vous ajoutez trois éléments à une nouvelle application Agent Kit : un client Relaticle, une classe d'agent et un bot.
 
@@ -40,14 +41,16 @@ OPENAI_API_KEY=sk-your-key
 
 L'agent se connecte à Relaticle avec un jeton d'accès personnel. Un jeton donne accès à un seul espace de travail. Créez-le donc pour l'espace où l'agent doit travailler.
 
-1. Dans Relaticle, ouvrez **Paramètres → Jetons d'accès** depuis le menu de votre avatar.
-2. Nommez le jeton et choisissez l'espace de travail.
+::::steps
+1. Dans Relaticle, ouvrez **Jetons d'accès** depuis le menu de votre avatar.
+2. Sous **Créer un jeton d'accès**, saisissez un **Nom du jeton** et choisissez l'**Espace de travail**.
 3. Sous **Autorisations**, cochez **Lire**, **Créer** et **Mettre à jour**. Laissez **Supprimer** et les autorisations d'e-mail décochées.
-4. Cliquez sur **Créer** et copiez le jeton. Relaticle ne l'affiche qu'une fois.
+4. Cliquez sur **Créer** et copiez le jeton depuis la fenêtre **Jeton d'accès**. Relaticle ne l'affiche qu'une fois.
+::::
 
 Sur un nouveau jeton, seule l'option **Lire** est cochée. Un agent doté d'un jeton en lecture seule peut toujours répondre aux questions. Chaque écriture qu'il tente renvoie `Invalid ability provided.`
 
-L'agent agit en tant que membre ayant créé le jeton, avec le rôle de ce membre. Le jeton expire à la date que vous choisissez, 180 jours plus tard par défaut.
+L'agent agit en tant que membre ayant créé le jeton, avec le rôle de ce membre. Le jeton expire selon l'**Expiration** choisie, **180 jours** par défaut.
 
 Ajoutez le jeton dans `.env` :
 
@@ -221,13 +224,17 @@ Le [guide d'Agent Kit](https://laravel.com/php/docs/agent-kit) couvre la Slack A
 
 ---
 
-## Limites
+## Limites et ce qui n'est pas possible
 
-- L'agent n'accède qu'à l'espace de travail pour lequel son jeton a été créé.
-- Relaticle autorise 120 requêtes d'outils MCP par minute et par utilisateur.
-- La connexion OAuth de Relaticle est destinée aux assistants du [guide du MCP server](/fr/developers/mcp). Une application Laravel sur son propre domaine se connecte avec un jeton.
+| Limite | Détail |
+|---|---|
+| Espaces de travail | Le seul espace de travail pour lequel le jeton a été créé |
+| Vérification avant écriture | Se fait dans votre application. Relaticle applique une écriture d'un client MCP dès qu'elle arrive |
+| Suppressions | Bloquées par la liste `except`, quelles que soient les autorisations du jeton |
+| Requêtes | 120 requêtes d'outils MCP par minute et par utilisateur |
+| Connexion | Par jeton uniquement. La connexion OAuth de Relaticle accepte une liste fixe d'adresses de retour, donc une application sur son propre domaine se connecte avec un jeton |
 
-Le [guide du MCP server](/fr/developers/mcp) liste chaque outil que l'agent peut appeler et le langage de filtres des outils de liste.
+La [référence](/fr/developers/mcp/reference) liste chaque outil que l'agent peut appeler et le langage de filtre des outils de liste.
 
 ---
 
@@ -235,8 +242,8 @@ Le [guide du MCP server](/fr/developers/mcp) liste chaque outil que l'agent peut
 
 ### Invalid ability provided
 
-Il manque au jeton l'autorisation dont l'outil a besoin. Ouvrez **Paramètres → Jetons d'accès**, modifiez les autorisations du jeton et cochez **Créer** et **Mettre à jour**.
+Il manque au jeton l'autorisation dont l'outil a besoin. Ouvrez **Jetons d'accès** depuis le menu de votre avatar, cliquez sur **Modifier les autorisations** (l'icône de cadenas) sur la ligne du jeton et cochez **Créer** et **Mettre à jour**.
 
-### Erreur « Unauthorized » ou 401
+### Unauthorized ou erreur 401
 
 Le jeton est incorrect ou expiré. Créez-en un nouveau et définissez de nouveau `MCP_RELATICLE_TOKEN`.

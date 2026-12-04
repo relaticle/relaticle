@@ -257,7 +257,10 @@ it('keeps the previous and next links of a developer page inside its category', 
         iterator_to_array($pagination?->querySelectorAll('a') ?? []),
     );
 
-    expect($targets)->toBe([route('documentation.show', ['category' => 'mcp'])]);
+    expect($targets)->toBe([
+        route('documentation.page', ['category' => 'mcp', 'slug' => 'any-mcp-client']),
+        route('documentation.page', ['category' => 'mcp', 'slug' => 'reference']),
+    ]);
 });
 
 it('serves the .md variant the article copy-page action fetches', function (): void {

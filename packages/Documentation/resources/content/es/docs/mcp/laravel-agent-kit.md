@@ -1,12 +1,13 @@
 ---
-title: Agente IA para CRM con Laravel MCP y Agent Kit
-description: Cree un agente de ventas para Slack o Telegram con Laravel Agent Kit. Lee y actualiza Relaticle a través del MCP server y pide aprobación antes de escribir.
-order: 5
-updated: "2026-12-03"
-source: 425a04376e48
+title: Crear un agente de CRM con Laravel Agent Kit
+description: Cree con Laravel Agent Kit un agente de ventas para Slack o Telegram que lee Relaticle a través del MCP server y pide aprobación antes de cada cambio.
+order: 6
+updated: "2026-12-04"
+related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
+source: 896e2178290d
 ---
 
-[Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) es el kit de inicio de Laravel para agentes de IA que trabajan en Slack, Telegram y GitHub. Esta guía le da su CRM a uno de esos agentes. El agente responde preguntas desde Relaticle en un hilo de chat. Pide aprobación antes de cambiar un registro.
+El agente que usted crea aquí con [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) responde sus preguntas a partir de sus registros de Relaticle en Slack, Telegram o su terminal, a través del MCP server. Antes de cambiar un registro, le pide que apruebe el cambio.
 
 Usted agrega tres cosas a una aplicación nueva de Agent Kit: un cliente de Relaticle, una clase de agente y un bot.
 
@@ -40,14 +41,16 @@ OPENAI_API_KEY=sk-your-key
 
 El agente inicia sesión en Relaticle con un token de acceso personal. Un token llega a un espacio de trabajo, así que créelo para el espacio donde debe trabajar el agente.
 
-1. En Relaticle, abra **Configuración → Tokens de acceso** desde el menú de su avatar.
-2. Póngale un nombre al token y elija el espacio de trabajo.
+::::steps
+1. En Relaticle, abra **Tokens de acceso** desde el menú de su avatar.
+2. En **Crear token de acceso**, escriba un **Nombre del token** y elija el **Espacio de trabajo**.
 3. En **Permisos**, marque **Leer**, **Crear** y **Actualizar**. Deje sin marcar **Eliminar** y los permisos de correo.
-4. Haga clic en **Crear** y copie el token. Relaticle lo muestra una sola vez.
+4. Haga clic en **Crear** y copie el token de la ventana **Token de acceso**. Relaticle lo muestra una sola vez.
+::::
 
 Un token nuevo solo tiene marcado **Leer**. Un agente con un token de solo lectura todavía puede responder preguntas. Cada escritura que intenta devuelve `Invalid ability provided.`
 
-El agente trabaja como el miembro que creó el token, con el rol de ese miembro. El token vence en la fecha que usted elija, a los 180 días de forma predeterminada.
+El agente trabaja como el miembro que creó el token, con el rol de ese miembro. El token vence según el **Vencimiento** que elija, **180 días** de forma predeterminada.
 
 Agregue el token a `.env`:
 
@@ -221,13 +224,17 @@ La [guía de Agent Kit](https://laravel.com/php/docs/agent-kit) cubre la Slack A
 
 ---
 
-## Límites
+## Límites y lo que no puede hacer
 
-- El agente llega al único espacio de trabajo para el que se creó su token.
-- Relaticle permite 120 solicitudes de herramientas MCP por minuto por usuario.
-- El inicio de sesión con OAuth de Relaticle es para los asistentes de la [guía del MCP server](/es/developers/mcp). Una aplicación Laravel en su propio dominio se conecta con un token.
+| Límite | Detalle |
+|---|---|
+| Espacios de trabajo | El único espacio de trabajo para el que se creó el token |
+| Revisión antes de escribir | Ocurre en su aplicación. Relaticle aplica una escritura de un cliente MCP en cuanto llega |
+| Eliminaciones | Bloqueadas por la lista `except`, permita lo que permita el token |
+| Solicitudes | 120 solicitudes de herramientas MCP por minuto por usuario |
+| Inicio de sesión | Solo con token. El inicio de sesión con OAuth de Relaticle acepta una lista fija de direcciones de retorno, así que una aplicación en su propio dominio se conecta con un token |
 
-La [guía del MCP server](/es/developers/mcp) enumera cada herramienta que el agente puede llamar y el lenguaje de filtros de las herramientas de lista.
+La [referencia](/es/developers/mcp/reference) enumera cada herramienta que el agente puede llamar y el lenguaje de filtros de las herramientas de lista.
 
 ---
 
@@ -235,8 +242,8 @@ La [guía del MCP server](/es/developers/mcp) enumera cada herramienta que el ag
 
 ### Invalid ability provided
 
-Al token le falta el permiso que la herramienta necesita. Abra **Configuración → Tokens de acceso**, edite los permisos del token y marque **Crear** y **Actualizar**.
+Al token le falta el permiso que la herramienta necesita. Abra **Tokens de acceso** desde el menú de su avatar, haga clic en **Editar permisos** (el icono del candado) en la fila del token y marque **Crear** y **Actualizar**.
 
-### Error "Unauthorized" o 401
+### Error Unauthorized o 401
 
 El token es incorrecto o venció. Cree uno nuevo y vuelva a definir `MCP_RELATICLE_TOKEN`.

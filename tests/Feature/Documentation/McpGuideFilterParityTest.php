@@ -14,7 +14,7 @@ mutates(CustomFieldFilterSchema::class, EntityFilters::class, FilterTree::class)
 
 function mcpGuideBody(): string
 {
-    return resolve(DocsRepository::class)->find('docs/mcp/overview')->body ?? '';
+    return resolve(DocsRepository::class)->find('docs/mcp/reference')->body ?? '';
 }
 
 /**
@@ -22,7 +22,7 @@ function mcpGuideBody(): string
  */
 function mcpGuideTable(string $heading): array
 {
-    $section = str(mcpGuideBody())->after("#### {$heading}\n")->before("\n#### ");
+    $section = str(mcpGuideBody())->after("### {$heading}\n")->before("\n### ");
     $rows = [];
 
     foreach ($section->explode("\n") as $line) {

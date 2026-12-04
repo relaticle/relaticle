@@ -62,7 +62,7 @@ it('redirects the markdown form of the old agent kit url to the markdown form of
 it('serves a category url with its overview page and 404s the overview slug', function (): void {
     $this->get('/developers/mcp')
         ->assertOk()
-        ->assertSee('<title>MCP Server - '.config('app.name').'</title>', false);
+        ->assertSee('<title>Connect an AI agent to the MCP server - '.config('app.name').'</title>', false);
 
     $this->get('/developers/mcp/overview')->assertNotFound();
     $this->get('/developers/guides')->assertNotFound();

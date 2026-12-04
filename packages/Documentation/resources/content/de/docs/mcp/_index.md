@@ -1,6 +1,6 @@
 ---
 title: Leitfäden zum MCP-Server
-description: Verbinden Sie Claude, ChatGPT und andere KI-Agenten über den MCP-Server von Relaticle mit Ihrem CRM, oder bauen Sie Ihren eigenen Agenten darauf.
+description: Verbinden Sie Claude Code, Cursor, VS Code oder Ihren eigenen Agenten mit dem MCP-Server von Relaticle und schlagen Sie jedes Tool und die Filtersprache nach.
 order: 3
 source: e3b0c44298fc
 ---

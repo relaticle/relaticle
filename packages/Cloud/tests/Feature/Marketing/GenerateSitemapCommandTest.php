@@ -115,7 +115,7 @@ it('adds developer guide urls with lastmod from front matter', function (): void
         ->and($xml)->toContain('<loc>'.route('assistants.chatgpt').'</loc>')
         ->and($xml)->toContain('<loc>'.route('security').'</loc>')
         ->and($xml)->toMatch('#developers/self-hosting</loc>(?:(?!</url>).)*?<lastmod>2026-11-23#s')
-        ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>2026-11-09#s');
+        ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s');
 });
 
 it('lists a developer page under its category with its language alternates and no retired url', function (): void {
@@ -130,7 +130,7 @@ it('lists a developer page under its category with its language alternates and n
         expect($entry[0])->toContain('hreflang="'.$hreflang.'" href="'.url($prefix.'/'.$page).'"');
     }
 
-    expect($xml)->toMatch('#developers/mcp/laravel-agent-kit</loc>(?:(?!</url>).)*?<lastmod>2026-12-03#s')
+    expect($xml)->toMatch('#developers/mcp/laravel-agent-kit</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s')
         ->and($xml)->not->toContain('/developers/laravel-agent-kit<')
         ->and($xml)->not->toContain('/overview<')
         ->and($xml)->not->toContain('/developers/guides');

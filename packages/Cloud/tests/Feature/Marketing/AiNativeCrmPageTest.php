@@ -92,6 +92,6 @@ it('links every check to the page that proves it', function (): void {
     $html = $this->get('/ai-native-crm')->assertOk()->getContent();
 
     expect(substr_count($html, 'data-ai-native-check>'))->toBe(5)
-        ->and($html)->toContain(route('documentation.show', ['category' => 'mcp']).'#schema-resources')
+        ->and($html)->toContain(route('documentation.page', ['category' => 'mcp', 'slug' => 'reference']).'#schema-resources')
         ->and($html)->toContain(route('help.show', ['category' => 'ai-assistant', 'slug' => 'approve-what-the-assistant-changes']));
 });

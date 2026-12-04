@@ -138,7 +138,7 @@ it('suggests the closest pages in the markdown 404', function (string $path, arr
 it('links the closest pages at their english url from a localized path', function (): void {
     $body = $this->get('/de/developers/mcpp.md', ['Accept' => '*/*'])->assertNotFound()->getContent();
 
-    expect(closestPageLines($body))->toContain('- MCP Server: '.DocUrl::root().'/developers/mcp')
+    expect(closestPageLines($body))->toContain('- Connect an AI agent to the MCP server: '.DocUrl::root().'/developers/mcp')
         ->and(implode("\n", closestPageLines($body)))->not->toContain('/de/');
 });
 

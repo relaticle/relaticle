@@ -31,7 +31,7 @@ it('renders documentation headings without a literal permalink symbol or mangled
 
     preg_match('/<h1[^>]*>(.*?)<\/h1>/s', $html, $h1);
 
-    expect(trim(strip_tags($h1[1])))->toBe('MCP Server')
+    expect(trim(strip_tags($h1[1])))->toBe('Connect an AI agent to the MCP server')
         ->and($html)->not->toMatch('/<h1[^>]*id="a-id/')
         ->and($html)->not->toContain('>#</a>');
 });
@@ -93,35 +93,34 @@ it('keeps an alias beside a renamed heading and accepts only documentation IDs',
 
 it('keeps guide aliases out of the preceding section in search results', function (): void {
     $records = app(BuildSearchIndex::class)('fr')['records'];
-    $sections = collect($records)->where('path', 'docs/mcp/overview');
+    $sections = collect($records)->where('path', 'docs/mcp/reference');
 
     expect($sections->pluck('anchor'))->toContain('ressources-de-schéma')
         ->and($sections->pluck('content')->implode(' '))->not->toContain('schema-resources');
 });
 
-it('states the actual MCP rate limits in the rendered guide as :format', function (array $headers, string $contentType): void {
-    $response = $this->get('/developers/mcp', $headers)->assertOk();
+it('states the actual MCP rate limits in the rendered reference as :format', function (array $headers, string $contentType): void {
+    $response = $this->get('/developers/mcp/reference', $headers)->assertOk();
 
     expect($response->headers->get('Content-Type'))->toStartWith($contentType);
 
     $response
-        ->assertSee('MCP tool requests are limited to 120 per minute per authenticated user.')
-        ->assertSee('OAuth authorization endpoints are limited to 20 per minute per IP address.')
+        ->assertSee('120 per minute per authenticated user')
+        ->assertSee('20 per minute per IP address')
         ->assertDontSee('The MCP server uses the same rate limits as the REST API.');
 })->with([
     'HTML' => [[], 'text/html'],
     'Markdown' => [['Accept' => 'text/markdown'], 'text/markdown'],
 ]);
 
-it('explains OAuth setup for ChatGPT and Claude in the rendered guide as :format', function (array $headers, string $contentType): void {
+it('sends ChatGPT and Claude to the help article for OAuth setup as :format', function (array $headers, string $contentType): void {
     $response = $this->get('/developers/mcp', $headers)->assertOk();
 
     expect($response->headers->get('Content-Type'))->toStartWith($contentType);
 
     $response
-        ->assertSee('Clients with OAuth support need only the MCP endpoint.')
-        ->assertSee('ChatGPT')
-        ->assertSee('Claude')
+        ->assertSee('Clients that support OAuth 2.1 need only the server URL.')
+        ->assertSee('/help/ai-assistant/connect-claude-or-chatgpt')
         ->assertDontSee('Before connecting an AI assistant, you need an access token:');
 })->with([
     'HTML' => [[], 'text/html'],

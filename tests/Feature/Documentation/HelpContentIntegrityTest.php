@@ -211,9 +211,10 @@ it('gives every page exactly one h1-equivalent, which is its front-matter title'
 it('opens every rewritten page with a lead of at most two sentences', function (string $category, string $locale): void {
     $repo = app(DocsRepository::class);
     $bodies = $repo->pages($locale)
-        ->filter(fn (DocPage $page): bool => str_starts_with($page->path, "help/{$category}/"))
+        ->filter(fn (DocPage $page): bool => str_starts_with($page->path, "{$category}/"))
         ->map(fn (DocPage $page): string => $page->body)
-        ->put("help/{$category}", $repo->findCategory("help/{$category}", $locale)?->body ?? '');
+        ->when(str_starts_with($category, DocUrl::HELP.'/'), fn (Collection $bodies): Collection => $bodies
+            ->put($category, $repo->findCategory($category, $locale)?->body ?? ''));
 
     $offenders = $bodies
         ->map(function (string $body): ?string {
@@ -235,4 +236,4 @@ it('opens every rewritten page with a lead of at most two sentences', function (
 
     expect($bodies->count())->toBeGreaterThan(1)
         ->and($offenders)->toBeEmpty(offendersMessage('Leads that break the template', $offenders));
-})->with(['ai-assistant'])->with('content locales');
+})->with(['help/ai-assistant', 'docs/mcp'])->with('content locales');

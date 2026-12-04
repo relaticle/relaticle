@@ -47,7 +47,7 @@ it('answers the connector question that used to be a dead end', function (): voi
     $content = implode("\n", array_column($results, 'content'));
 
     expect($content)->toContain('https://mcp.relaticle.com')
-        ->and(array_column($results, 'title'))->toContain('Connect Claude or ChatGPT to Relaticle');
+        ->and(array_column($results, 'title'))->toContain('Connect an AI agent to the MCP server');
 });
 
 it('keeps inline code the flattened search index drops', function (): void {
@@ -200,8 +200,8 @@ it('finds the VS Code setup steps in the MCP guide', function (string $query): v
     $vsCode = collect($results)->first(fn (array $result): bool => str_contains($result['section'], 'VS Code'));
 
     expect($vsCode)->not->toBeNull()
-        ->and($vsCode['title'])->toBe('MCP Server')
-        ->and($vsCode['content'])->toContain('.vscode/mcp.json')
+        ->and($vsCode['title'])->toBe('Add Relaticle to VS Code')
+        ->and($vsCode['content'])->toContain('**MCP: Add Server**')
         ->and($vsCode['content'])->not->toEndWith('...');
 })->with([
     'connect MCP client in VS Code setup',
@@ -217,15 +217,15 @@ it('returns the account deletion section first for a deletion question', functio
 });
 
 it('still returns a page when the query matches only a parent heading that has sub-headings', function (): void {
-    $titles = array_column(searchDocs('Setup by Client')['results'], 'title');
+    $titles = array_column(searchDocs('Troubleshooting')['results'], 'title');
 
-    expect($titles)->toContain('MCP Server');
+    expect($titles)->toContain('Build a CRM agent with Laravel Agent Kit');
 });
 
 it('returns at most two sections from one page even when many sub-headings match', function (): void {
     $results = searchDocs('tool', 5)['results'];
 
-    $mcp = array_filter($results, fn (array $result): bool => $result['title'] === 'MCP Server');
+    $mcp = array_filter($results, fn (array $result): bool => $result['title'] === 'Call MCP tools and filter records');
 
     expect($mcp)->not->toBeEmpty()
         ->and(count($mcp))->toBeLessThanOrEqual(2);
