@@ -10,7 +10,6 @@ use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Support\DocsHub;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
-use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 
 mutates(DocumentationController::class, ClearLetterlessFenceLanguage::class);
@@ -111,27 +110,26 @@ it('returns 404 for non-existent documentation page', function (): void {
     $this->get('/developers/mcp/non-existent-page')->assertNotFound();
 });
 
-it('trails a developer page through its category in the breadcrumbs and eyebrow', function (string $path, array $trail, ?array $eyebrowRoute): void {
+it('trails a developer page through its category in the breadcrumbs', function (string $path, array $trail): void {
     $html = $this->get($path)->assertOk()->getContent();
 
     preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $scripts);
     $breadcrumbs = collect($scripts[1])
         ->flatMap(fn (string $json): array => json_decode($json, true)['@graph'] ?? [])
         ->firstWhere('@type', 'BreadcrumbList');
-    $eyebrow = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('h1')?->previousElementSibling;
-    $category = app(DocsRepository::class)->findCategory('docs/'.$trail['documentation.show']['category']);
+    $links = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('nav[aria-label="Breadcrumb"] a');
+    $urls = array_map(route(...), array_keys($trail), $trail);
 
-    expect(array_column($breadcrumbs['itemListElement'], 'item'))->toBe(array_map(route(...), array_keys($trail), $trail))
-        ->and(trim((string) $eyebrow?->textContent))->toBe($category?->title)
-        ->and($eyebrow?->querySelector('a')?->getAttribute('href'))->toBe($eyebrowRoute === null ? null : route(...$eyebrowRoute));
+    expect(array_column($breadcrumbs['itemListElement'], 'item'))->toBe($urls)
+        ->and(array_map(fn (Element $link): string => (string) $link->getAttribute('href'), iterator_to_array($links)))->toBe(array_slice($urls, 0, -1));
 })->with([
     'a page' => ['/developers/mcp/laravel-agent-kit', [
         'documentation.index' => [],
         'documentation.show' => ['category' => 'mcp'],
         'documentation.page' => ['category' => 'mcp', 'slug' => 'laravel-agent-kit'],
-    ], ['documentation.show', ['category' => 'mcp']]],
+    ]],
     'an overview' => ['/developers/rest-api', [
         'documentation.index' => [],
         'documentation.show' => ['category' => 'rest-api'],
-    ], null],
+    ]],
 ]);

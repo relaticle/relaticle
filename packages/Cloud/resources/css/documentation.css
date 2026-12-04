@@ -33,6 +33,13 @@ html {
     scroll-padding-top: calc(var(--spacing) * 14 + 1px);
 }
 
+/* Below xl the article's sticky contents bar sits under the header row, so anchors clear both. */
+@media (width < 80rem) {
+    html:has([data-docs-toc-bar]) {
+        scroll-padding-top: calc(var(--spacing) * 25 + 2px);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -89,6 +96,12 @@ html {
     margin-bottom: 0;
 }
 
+/* Inter's 0 glyph is wider than its average letter, so 55ch holds 60 to 80 characters a line.
+   Tables, code and images keep the whole column. */
+.prose-docs > :not(.doc-table, .code-block-wrapper, pre, .doc-code-group, p:has(> img:only-child)) {
+    max-width: 55ch;
+}
+
 .prose-docs p {
     margin: 1rem 0;
 }
@@ -98,15 +111,15 @@ html {
 }
 
 .prose-docs h2 {
-    @apply mt-11 mb-3 text-[1.375rem];
+    @apply mt-11 mb-3 text-[1.375rem]/[1.3];
 }
 
 .prose-docs h3 {
-    @apply mt-8 mb-2.5 text-[1.0625rem];
+    @apply mt-8 mb-2.5 text-[1.0625rem]/[1.4];
 }
 
 .prose-docs h4 {
-    @apply mt-6 mb-2 text-[0.9375rem];
+    @apply mt-6 mb-2 text-[0.9375rem]/[1.4];
 }
 
 .prose-docs a:not(.heading-permalink) {
@@ -159,8 +172,22 @@ html {
     @apply my-5 rounded-lg border border-gray-200 dark:border-white/10 dark:brightness-90;
 }
 
+.prose-docs .doc-table {
+    @apply my-5 overflow-x-auto rounded-sm;
+    scrollbar-width: thin;
+}
+
+.prose-docs .doc-table:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-600 dark:outline-primary-400;
+}
+
 .prose-docs table {
-    @apply my-5 w-full border-collapse text-[13px];
+    @apply w-full border-collapse text-[13px];
+}
+
+/* A floor per column, so a narrow screen scrolls the table instead of breaking every word. */
+.prose-docs :is(th, td) {
+    min-width: 7.5rem;
 }
 
 .prose-docs th {

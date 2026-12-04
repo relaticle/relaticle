@@ -64,7 +64,7 @@ final readonly class HelpController
             $request,
             fn (): View => view('cloud::help.category', [
                 'category' => $docCategory,
-                'categoryBody' => trim($docCategory->body) !== '' ? ($this->renderMarkdown)($docCategory->body) : null,
+                'categoryBody' => trim($docCategory->body) !== '' ? ($this->renderMarkdown)($docCategory->body, $docCategory->staleTranslation) : null,
                 'pages' => $pages,
                 'nav' => $this->navigation->forArea(self::AREA),
                 'currentPath' => $docCategory->path,
@@ -88,7 +88,7 @@ final readonly class HelpController
             fn (): View => view('cloud::help.article', [
                 'page' => $page,
                 'category' => $this->repository->findCategory(self::AREA."/{$category}"),
-                'body' => ($this->renderMarkdown)($page->body),
+                'body' => ($this->renderMarkdown)($page->body, $page->staleTranslation),
                 'headings' => $this->headingAnchors->headings($page->body),
                 'related' => $this->resolveRelated($page),
                 'nav' => $this->navigation->forArea(self::AREA),

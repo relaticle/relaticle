@@ -508,6 +508,9 @@ function trackTableOfContents() {
         return;
     }
 
+    const bar = document.querySelector('[data-docs-toc-bar]');
+    const barLinks = new Map([...(bar?.querySelectorAll('a[href^="#"]') ?? [])].map((link) => [link.getAttribute('href'), link]));
+    const barCurrent = bar?.querySelector('[data-docs-toc-current]');
     let active = null;
 
     const sync = () => {
@@ -526,8 +529,18 @@ function trackTableOfContents() {
             return;
         }
 
-        active?.link.removeAttribute('data-active');
-        current.link.setAttribute('data-active', '');
+        const linksOf = (target) => [target.link, barLinks.get(target.link.getAttribute('href'))].filter(Boolean);
+
+        if (active) {
+            linksOf(active).forEach((link) => link.removeAttribute('data-active'));
+        }
+
+        linksOf(current).forEach((link) => link.setAttribute('data-active', ''));
+
+        if (barCurrent) {
+            barCurrent.textContent = current.link.textContent.trim();
+        }
+
         active = current;
     };
 

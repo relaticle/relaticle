@@ -402,6 +402,18 @@ it('rates the body the reader sees in its own locale', function (string $english
     'stale translation' => ['Rewritten English text.', 'en'],
 ]);
 
+it('labels a callout on a stale translation in the language of its text', function (): void {
+    $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
+    $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
+    writeTranslatedHelp($root);
+    File::put("{$root}/help/open/outside.md", "---\ntitle: Outside\ndescription: An English page.\norder: 1\n---\n\n:::who\nOwners and admins can do this.\n:::\n");
+    app()->forgetInstance(DocsRepository::class);
+
+    $this->get('/de/help/open/outside')->assertOk()
+        ->assertSee('<p class="doc-callout-label">'.__('doc-callouts.who', [], 'en').'</p>', false)
+        ->assertDontSee(__('doc-callouts.who', [], 'de'), false);
+});
+
 it('serves an english category with noindex when the english category body changed after translation', function (): void {
     $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
     $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));

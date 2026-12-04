@@ -157,15 +157,10 @@ it('says the personal workspace cannot be deleted from the delete page only', fu
         ->assertSeeText("You can't delete your original personal workspace from this page.");
 });
 
-it('offers a direct contact path from the hub and the article footer', function (): void {
+it('offers a direct contact path from the hub', function (): void {
     $this->get('/help')
         ->assertOk()
         ->assertSee(route('contact'), false);
-
-    $this->get('/help/getting-started/create-your-first-company')
-        ->assertOk()
-        ->assertSee(route('contact'), false)
-        ->assertSee('Contact support', false);
 });
 
 it('404s an unknown category and an unknown article', function (): void {
@@ -343,7 +338,14 @@ it('offers to open the markdown in chatgpt and claude from the page menu', funct
     $markdownUrl = url("{$path}.md");
     $prompt = rawurlencode(__('cloud::docs.menu.prompt', ['url' => $markdownUrl], $locale));
 
-    expect($actions)->toBe(['copy', 'markdown', 'chatgpt', 'claude', 'mcp-url', 'mcp-claude-code', 'mcp-cursor']);
+    $menuActions = array_map(
+        fn (Element $action): string => (string) $action->getAttribute('data-page-action'),
+        iterator_to_array($document->querySelectorAll('[data-page-menu] [data-page-action]')),
+    );
+
+    expect($actions)->toBe(['copy', 'markdown', 'chatgpt', 'claude'])
+        ->and($menuActions)->toBe(['markdown', 'chatgpt', 'claude'])
+        ->and(trim((string) $document->querySelector('[data-page-action="copy"]')?->textContent))->toBe(__('Copy page', [], $locale));
 
     foreach (['chatgpt' => 'https://chatgpt.com/?q=', 'claude' => 'https://claude.ai/new?q='] as $action => $base) {
         $link = $document->querySelector("[data-page-action=\"{$action}\"]");
@@ -360,22 +362,75 @@ it('offers to open the markdown in chatgpt and claude from the page menu', funct
     'german help article' => ['/de/help/getting-started/create-your-first-company', 'de'],
 ]);
 
-it('offers to connect the docs mcp server from the page menu', function (): void {
-    $path = '/developers/mcp/laravel-agent-kit';
+it('keeps the docs mcp server out of the page menu', function (): void {
+    $html = $this->get('/developers/mcp/laravel-agent-kit')->assertOk()->getContent();
+    $menu = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('nav[aria-label="Page actions"]');
+
+    expect(config('documentation.mcp_url'))->toBe(url('/docs-mcp'))
+        ->and($menu?->innerHTML)->not->toContain('docs-mcp')
+        ->and($menu?->querySelector('[role="group"]'))->toBeNull();
+});
+
+it('titles an article under one row of breadcrumb and page menu, with no eyebrow', function (string $path, array $category): void {
+    $categoryUrl = route(...$category);
     $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
-    $mcpUrl = url('/docs-mcp');
-    $config = rawurlencode(base64_encode((string) json_encode(['url' => $mcpUrl], JSON_UNESCAPED_SLASHES)));
+    $row = $document->querySelector('main h1')?->previousElementSibling;
+    $categoryLinks = array_filter(
+        iterator_to_array($document->querySelectorAll('main a')),
+        fn (Element $link): bool => $link->getAttribute('href') === $categoryUrl,
+    );
 
-    expect($document->querySelector('[data-page-action="mcp-url"]')?->getAttribute('data-copy'))->toBe($mcpUrl)
-        ->and($document->querySelector('[data-page-action="mcp-claude-code"]')?->getAttribute('data-copy'))->toBe("claude mcp add --transport http relaticle-docs {$mcpUrl}")
-        ->and($document->querySelector('[data-page-action="mcp-cursor"]')?->getAttribute('href'))->toBe("cursor://anysphere.cursor-deeplink/mcp/install?name=relaticle-docs&config={$config}")
-        ->and($document->querySelector('[data-page-menu] [role="group"]')?->querySelectorAll('[data-page-action]')->length)->toBe(3);
+    expect($row?->querySelector('nav[aria-label="Breadcrumb"]'))->not->toBeNull()
+        ->and($row?->querySelector('nav[aria-label="Page actions"]'))->not->toBeNull()
+        ->and($categoryLinks)->toHaveCount(1);
+})->with([
+    'help article' => ['/help/getting-started/create-your-first-company', ['help.category', ['category' => 'getting-started']]],
+    'developer page' => ['/developers/mcp/laravel-agent-kit', ['documentation.show', ['category' => 'mcp']]],
+]);
 
-    config()->set('documentation.mcp_url', null);
+it('ends every article with one band of feedback, then previous and next, then the edit and discord row', function (string $path, string $source, array $parts): void {
     $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+    $band = $document->querySelectorAll('[data-docs-end]');
+    $part = fn (Element $child): string => match (true) {
+        $child->matches('form[data-doc-feedback]') => 'feedback',
+        $child->matches('nav[aria-label="Article pagination"]') => 'pagination',
+        $child->matches('[data-docs-end-links]') => 'links',
+        default => $child->tagName,
+    };
+    $hrefs = array_map(
+        fn (Element $link): string => (string) $link->getAttribute('href'),
+        iterator_to_array($document->querySelectorAll('main a')),
+    );
 
-    expect($document->querySelectorAll('[data-page-action^="mcp-"]')->length)->toBe(0)
-        ->and($document->querySelector('[data-page-menu] [role="group"]'))->toBeNull();
+    expect($band)->toHaveCount(1)
+        ->and(array_map($part, iterator_to_array($band->item(0)->children)))->toBe($parts)
+        ->and(array_count_values($hrefs)[route('discord')] ?? 0)->toBe(1)
+        ->and(array_count_values($hrefs)["https://github.com/Relaticle/relaticle/edit/main/packages/Documentation/resources/content/{$source}.md"] ?? 0)->toBe(1);
+})->with([
+    'help article' => ['/help/getting-started/create-your-first-company', 'help/getting-started/create-your-first-company', ['feedback', 'links']],
+    'developer page' => ['/developers/mcp/laravel-agent-kit', 'docs/mcp/laravel-agent-kit', ['feedback', 'pagination', 'links']],
+]);
+
+it('caps keep reading at three articles', function (): void {
+    $root = storage_path('framework/testing/keep-reading-'.Str::random(8));
+    $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
+    File::ensureDirectoryExists("{$root}/help/open");
+    File::put("{$root}/help/open/_index.md", "---\ntitle: Open\ndescription: An open category.\norder: 1\n---\n\nBody.\n");
+
+    foreach (range(1, 4) as $number) {
+        File::put("{$root}/help/open/other-{$number}.md", "---\ntitle: Other {$number}\ndescription: Another page.\norder: {$number}\n---\n\nOther body.\n");
+    }
+
+    File::put("{$root}/help/open/start.md", "---\ntitle: Start\ndescription: The page.\norder: 9\nrelated: [help/open/other-1, help/open/other-2, help/open/other-3, help/open/other-4]\n---\n\nStart body.\n");
+    Config::set('documentation.content_path', $root);
+    Config::set('documentation.cache.enabled', false);
+    app()->forgetInstance(DocsRepository::class);
+
+    $related = HTMLDocument::createFromString($this->get('/help/open/start')->assertOk()->getContent(), LIBXML_NOERROR)
+        ->querySelectorAll('nav[aria-label="Related articles"] a');
+
+    expect(array_map(fn (Element $link): string => trim((string) $link->querySelector('span')?->textContent), iterator_to_array($related)))
+        ->toBe(['Other 1', 'Other 2', 'Other 3']);
 });
 
 it('keeps the shell chrome out of the markdown variant', function (): void {

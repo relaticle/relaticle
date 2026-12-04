@@ -92,7 +92,7 @@ final readonly class DocumentationController
         return view('cloud::docs.article', [
             'page' => $page,
             'category' => $this->repository->findCategory("{$page->area}/{$page->category}"),
-            'body' => ($this->renderMarkdown)($page->body),
+            'body' => ($this->renderMarkdown)($page->body, $page->staleTranslation),
             'headings' => $this->headingAnchors->headings($page->body),
             'previous' => $currentIndex !== false && $currentIndex > 0 ? $pages->get($currentIndex - 1) : null,
             'next' => $currentIndex !== false && $currentIndex < $pages->count() - 1 ? $pages->get($currentIndex + 1) : null,

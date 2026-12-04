@@ -12,8 +12,6 @@
     }
 
     $breadcrumbTrail[] = ['name' => $page->title, 'url' => $pageUrl];
-
-    $eyebrowUrl = $category && ! $isOverview ? DocUrl::category($category) : null;
 @endphp
 <x-cloud::docs.shell
     :area="DocUrl::DOCS"
@@ -28,24 +26,10 @@
     <x-cloud::docs.article
         :page="$page"
         :body="$body"
+        :breadcrumbs="$breadcrumbTrail"
         :headings="$headings"
         :previous="$previous"
-        :next="$next"
-        :eyebrow="$category?->title"
-        :eyebrow-url="$eyebrowUrl">
-        <x-slot:breadcrumbs>
-            <ol class="flex flex-wrap items-center gap-2">
-                @foreach($breadcrumbTrail as $crumb)
-                    @if($loop->last)
-                        <li aria-current="page" class="text-gray-900 dark:text-white">{{ $crumb['name'] }}</li>
-                    @else
-                        <li><a href="{{ $crumb['url'] }}" class="transition-colors hover:text-gray-900 dark:hover:text-white">{{ $crumb['name'] }}</a></li>
-                        <li aria-hidden="true" class="text-gray-300 dark:text-gray-600">/</li>
-                    @endif
-                @endforeach
-            </ol>
-        </x-slot:breadcrumbs>
-    </x-cloud::docs.article>
+        :next="$next" />
 
     {!! (new \Relaticle\Cloud\Docs\Support\DocsJsonLd)->article($page, $pageUrl, $breadcrumbTrail)->toScript() !!}
 </x-cloud::docs.shell>
