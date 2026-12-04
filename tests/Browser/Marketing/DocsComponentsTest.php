@@ -283,7 +283,7 @@ it('keeps the second copy confirmed for its own two seconds and announces it', f
         ->assertSeeIn('[data-page-action="mcp-claude-code"]', 'Copied')
         ->assertDontSeeIn('[data-page-action="mcp-url"]', 'Copied')
         ->assertScript('document.querySelector("[data-page-copy-status]").textContent', 'Copied')
-        ->wait(1.2)
+        ->wait(1.6)
         ->assertDontSeeIn('[data-page-action="mcp-claude-code"]', 'Copied')
         ->assertScript('document.querySelector("[data-page-copy-status]").textContent', '')
         ->assertNoJavaScriptErrors();

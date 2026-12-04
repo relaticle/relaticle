@@ -65,12 +65,19 @@
                      copied: false,
                      copiedAction: null,
                      copiedTimer: null,
+                     confirm(action) {
+                         clearTimeout(this.copiedTimer);
+                         this.copied = false;
+                         this.copiedAction = null;
+                         {{-- Clearing first gives the status region a chance to announce on a repeat copy. --}}
+                         this.$nextTick(() => {
+                             this.copied = action === 'copy';
+                             this.copiedAction = action === 'copy' ? null : action;
+                             this.copiedTimer = setTimeout(() => { this.copied = false; this.copiedAction = null; }, 2000);
+                         });
+                     },
                      copyText(row) {
-                         navigator.clipboard.writeText(row.dataset.copy).then(() => {
-                             clearTimeout(this.copiedTimer);
-                             this.copiedAction = row.dataset.pageAction;
-                             this.copiedTimer = setTimeout(() => this.copiedAction = null, 2000);
-                         }, () => {});
+                         navigator.clipboard.writeText(row.dataset.copy).then(() => this.confirm(row.dataset.pageAction), () => {});
                      },
                      copyMarkdown() {
                          this.open = false;
@@ -88,10 +95,7 @@
                              ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': markdown })])
                              : markdown.then((blob) => blob.text()).then((text) => navigator.clipboard.writeText(text));
 
-                         written.then(() => {
-                             this.copied = true;
-                             setTimeout(() => this.copied = false, 2000);
-                         }, () => {});
+                         written.then(() => this.confirm('copy'), () => {});
                      },
                  }"
                  x-on:click.outside="open = false"
