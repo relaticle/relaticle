@@ -33,11 +33,15 @@ final readonly class DocsRepository
     /** @var Collection<string, array{pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}> */
     private Collection $manifests;
 
+    /** @var Collection<string, string> */
+    private Collection $signatures;
+
     private DocFacts $facts;
 
     public function __construct()
     {
         $this->manifests = collect();
+        $this->signatures = collect();
         $this->facts = resolve(DocFacts::class);
         $this->manifest(null);
     }
@@ -119,8 +123,8 @@ final readonly class DocsRepository
 
         // A translation's freshness depends on the English files, so an English edit must rebuild it.
         $signature = $locale === self::DEFAULT_LOCALE
-            ? $this->signature($root, $locale)
-            : hash('sha256', $this->signature($root, $locale).'|'.$this->signature($this->root(self::DEFAULT_LOCALE), self::DEFAULT_LOCALE));
+            ? $this->signature($locale)
+            : hash('sha256', $this->signature($locale).'|'.$this->signature(self::DEFAULT_LOCALE));
         $cacheKey = self::CACHE_KEY.".{$locale}";
 
         /** @var array{signature: string, pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}|null $cached */
@@ -303,15 +307,23 @@ final readonly class DocsRepository
      * the hash, so a stale cached manifest is detected by comparing signatures
      * rather than by a separate bust signal.
      */
-    private function signature(string $root, string $locale): string
+    private function signature(string $locale): string
     {
+        if ($this->signatures->has($locale)) {
+            return $this->signatures->get($locale);
+        }
+
+        $root = $this->root($locale);
         $fileList = collect($this->files($root))
             ->map(fn (SplFileInfo $file): string => $file->getPathname().':'.$file->getMTime())
             ->implode('|');
 
         $facts = Locales::within($locale, fn (): string => $this->facts->signature());
 
-        return hash('sha256', self::MANIFEST_VERSION.'|'.$root.'|'.$fileList.'|'.$facts);
+        $signature = hash('sha256', self::MANIFEST_VERSION.'|'.$root.'|'.$fileList.'|'.$facts);
+        $this->signatures->put($locale, $signature);
+
+        return $signature;
     }
 
     // Taken before fact expansion, so a changed fact value never stales a translation.

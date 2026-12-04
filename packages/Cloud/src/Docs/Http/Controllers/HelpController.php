@@ -69,6 +69,7 @@ final readonly class HelpController
                 'alternates' => DocAlternates::for($docCategory->path),
             ]),
             fn (): string => $this->markdown->category($docCategory, $pages),
+            $docCategory->staleTranslation,
         );
     }
 
@@ -93,6 +94,7 @@ final readonly class HelpController
                 'alternates' => DocAlternates::for($page->path),
             ]),
             fn (): string => $this->markdown->page($page),
+            $page->staleTranslation,
         );
     }
 

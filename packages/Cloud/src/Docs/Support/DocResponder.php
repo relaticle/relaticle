@@ -18,7 +18,7 @@ final readonly class DocResponder
      * @param  Closure(): View  $html
      * @param  Closure(): string  $markdown
      */
-    public function respond(Request $request, Closure $html, Closure $markdown): View|Response
+    public function respond(Request $request, Closure $html, Closure $markdown, bool $noindex = false): View|Response
     {
         if (! config('markdown-response.enabled', true)
             || ! Config::getAction('detection.detector', DetectsMarkdownRequest::class)($request) instanceof DetectionMethod) {
@@ -29,6 +29,7 @@ final readonly class DocResponder
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Link' => '<'.$request->url().'>; rel="canonical"',
             'Content-Signal' => $this->contentSignal(),
+            'X-Robots-Tag' => $noindex ? 'noindex, nofollow' : null,
         ]));
     }
 

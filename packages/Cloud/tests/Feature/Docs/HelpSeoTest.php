@@ -407,20 +407,57 @@ it('serves english with noindex when the english body changed after translation'
     app()->forgetInstance(DocsRepository::class);
     $notice = __('cloud::docs.stale_translation', [], 'de');
 
-    $this->get('/de/help/open/outside')->assertOk()
+    $html = $this->get('/de/help/open/outside')->assertOk()
         ->assertSee('Rewritten English text.', false)
         ->assertDontSee('Deutscher Text.', false)
         ->assertSee('<meta name="robots" content="noindex, follow">', false)
-        ->assertSee($notice, false);
+        ->assertSee($notice, false)
+        ->getContent();
 
-    $this->get('/de/help/open')->assertOk()
+    expect($html)->toContain('<html lang="de">')
+        ->toMatch('#<article id="documentation-content"\s+lang="en"#')
+        ->toMatch('#<h1\s+lang="en"[^>]*>\s*Outside\s*</h1>#')
+        ->and(Str::before($html, $notice))->not->toMatch('#\slang="en"#');
+
+    $category = $this->get('/de/help/open')->assertOk()
         ->assertSee('Inhalt.', false)
         ->assertDontSee('<meta name="robots"', false)
-        ->assertDontSee($notice, false);
+        ->assertDontSee($notice, false)
+        ->getContent();
 
-    expect($this->get('/de/help/open/outside.md')->assertOk()->getContent())
+    expect($category)->not->toMatch('#lang="en"\s+class="(min-w-0|prose-docs mt-8)"#');
+
+    $markdown = $this->get('/de/help/open/outside.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    expect($markdown->getContent())
         ->toContain('Rewritten English text.')
         ->not->toContain('Deutscher Text.');
+
+    $this->get('/de/help/open.md')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+});
+
+it('serves an english category with noindex when the english category body changed after translation', function (): void {
+    $root = storage_path('framework/testing/stale-translation-'.Str::random(8));
+    $this->beforeApplicationDestroyed(fn (): bool => File::deleteDirectory($root));
+    writeTranslatedHelp($root);
+    File::put("{$root}/help/open/_index.md", "---\ntitle: Open\ndescription: An open category.\norder: 1\n---\n\nRewritten English category.\n");
+    app()->forgetInstance(DocsRepository::class);
+    $notice = __('cloud::docs.stale_translation', [], 'de');
+
+    $html = $this->get('/de/help/open')->assertOk()
+        ->assertSee('Rewritten English category.', false)
+        ->assertDontSee('Inhalt.', false)
+        ->assertSee('<meta name="robots" content="noindex, follow">', false)
+        ->assertSee($notice, false)
+        ->assertSee('Draussen', false)
+        ->getContent();
+
+    expect($html)->toContain('<html lang="de">')
+        ->toMatch('#<div\s+lang="en"\s+class="prose-docs mt-8"><p>Rewritten English category.</p>#')
+        ->toMatch('#<div\s+lang="en"\s+class="min-w-0">\s*<h1[^>]*>\s*Open\s*</h1>#')
+        ->and(Str::before($html, $notice))->not->toMatch('#\slang="en"#');
+
+    $this->get('/de/help/open.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
 it('drops a stale translation from hreflang and the sitemap', function (): void {

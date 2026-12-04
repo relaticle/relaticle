@@ -25,7 +25,7 @@
             <span class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 sm:inline-flex dark:bg-primary-500/10 dark:text-primary-400">
                 <x-cloud::docs.doc-icon :topic="$category->path" class="h-5 w-5" />
             </span>
-            <div class="min-w-0">
+            <div @if($category->staleTranslation) lang="en" @endif class="min-w-0">
                 <h1 class="font-display text-[2rem] font-bold tracking-[-0.02em] text-balance text-gray-950 sm:text-[2.25rem] dark:text-white">
                     {{ $category->title }}
                 </h1>
@@ -34,7 +34,7 @@
         </div>
 
         @if($categoryBody)
-            <div class="prose-docs mt-8">{!! $categoryBody !!}</div>
+            <div @if($category->staleTranslation) lang="en" @endif class="prose-docs mt-8">{!! $categoryBody !!}</div>
         @endif
 
         <h2 class="sr-only">{{ __('Articles in :category', ['category' => $category->title]) }}</h2>

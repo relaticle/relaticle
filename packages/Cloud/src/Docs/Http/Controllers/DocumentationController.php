@@ -60,6 +60,7 @@ final readonly class DocumentationController
             $request,
             fn (): View => $this->article($page),
             fn (): string => $this->markdown->page($page),
+            $page->staleTranslation,
         );
     }
 

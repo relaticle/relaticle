@@ -40,7 +40,7 @@
                         @endif
                     </p>
                 @endif
-                <h1 class="font-display mt-2.5 text-[2rem] font-bold tracking-[-0.02em] text-balance text-gray-950 sm:text-[2.25rem] dark:text-white">
+                <h1 @if($page->staleTranslation) lang="en" @endif class="font-display mt-2.5 text-[2rem] font-bold tracking-[-0.02em] text-balance text-gray-950 sm:text-[2.25rem] dark:text-white">
                     {{ $page->title }}
                 </h1>
             </div>
@@ -103,7 +103,7 @@
         </div>
 
         @if(filled($page->description))
-            <p class="mt-3.5 text-[17px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $page->description }}</p>
+            <p @if($page->staleTranslation) lang="en" @endif class="mt-3.5 text-[17px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $page->description }}</p>
         @endif
 
         @if($page->updated)
@@ -118,7 +118,7 @@
                     <summary class="cursor-pointer rounded-xl px-4 py-3 text-[13px] font-medium text-gray-700 select-none dark:text-gray-300">
                         {{ __('On this page') }}
                     </summary>
-                    <ul class="space-y-1 border-t border-gray-100 px-4 py-3 text-[13px] dark:border-white/5">
+                    <ul @if($page->staleTranslation) lang="en" @endif class="space-y-1 border-t border-gray-100 px-4 py-3 text-[13px] dark:border-white/5">
                         @foreach($headings as $heading)
                             <li>
                                 <a href="#{{ $heading['anchor'] }}" class="block py-1 text-gray-600 transition-colors hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-400">
@@ -131,8 +131,8 @@
             </nav>
         @endif
 
-        <article id="documentation-content" data-copy-label="{{ __('cloud::docs.copy_code') }}" class="prose-docs mt-9">
-            <x-cloud::docs.agent-index :area="$page->area" />
+        <article id="documentation-content" @if($page->staleTranslation) lang="en" @endif data-copy-label="{{ __('cloud::docs.copy_code') }}" class="prose-docs mt-9">
+            <x-cloud::docs.agent-index :area="$page->area" :lang="$page->staleTranslation ? app()->getLocale() : null" />
             <x-cloud::markdown-body :html="$body" />
         </article>
 
@@ -211,7 +211,7 @@
         @if($hasToc)
             <nav aria-label="{{ __('On this page') }}" class="sticky top-[4.5rem] text-[13px]">
                 <h2 class="text-pico font-semibold tracking-[0.08em] text-gray-400 uppercase dark:text-gray-500">{{ __('On this page') }}</h2>
-                <ul id="docs-toc" class="mt-3 space-y-0.5 border-l border-gray-200 dark:border-white/10">
+                <ul id="docs-toc" @if($page->staleTranslation) lang="en" @endif class="mt-3 space-y-0.5 border-l border-gray-200 dark:border-white/10">
                     @foreach($headings as $heading)
                         <li>
                             <a href="#{{ $heading['anchor'] }}" class="docs-toc-link -ml-px block border-l border-transparent py-1 pl-3.5 transition-colors">

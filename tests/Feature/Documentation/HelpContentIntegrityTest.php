@@ -55,7 +55,9 @@ it('resolves every internal link -- including anchored and query-qualified ones 
     $prefix = $locale === 'en' ? '' : "/{$locale}";
     $prefixes = implode('|', array_diff(config('app.available_locales'), ['en']));
 
-    $broken = $repo->pages($locale)->flatMap(function (DocPage $page) use ($repo, $headingAnchors, $locale, $prefix, $prefixes): array {
+    $translated = $repo->pages($locale)->reject(fn (DocPage $page): bool => $page->staleTranslation);
+
+    $broken = $translated->flatMap(function (DocPage $page) use ($repo, $headingAnchors, $locale, $prefix, $prefixes): array {
         // Prefix first, then the path, an optional `?query` and an optional
         // `#fragment`, all consumed before the closing `)`, or a link like
         // `/help/a/b#section` never matches at all.
@@ -85,7 +87,7 @@ it('resolves every internal link -- including anchored and query-qualified ones 
                 return ["{$page->path} -> {$url}"];
             }
 
-            if ($fragment !== '' && ! in_array($fragment, $headingAnchors($target->body), true)) {
+            if ($fragment !== '' && ! $target->staleTranslation && ! in_array($fragment, $headingAnchors($target->body), true)) {
                 return ["{$page->path} -> {$url}#{$fragment}"];
             }
 
