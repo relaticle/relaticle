@@ -57,14 +57,21 @@
                  x-data="{
                      open: false,
                      copied: false,
-                     async copyMarkdown() {
+                     copyMarkdown() {
                          this.open = false;
-                         try {
-                             const markdown = await (await fetch('{{ $markdownUrl }}')).text();
-                             await navigator.clipboard.writeText(markdown);
+                         {{-- Safari drops a clipboard write made after the click's activation, so the write starts now and waits on the fetch. --}}
+                         const markdown = fetch('{{ $markdownUrl }}').then(async (response) => {
+                             if (! response.ok) {
+                                 throw new Error(response.statusText);
+                             }
+
+                             return new Blob([await response.text()], { type: 'text/plain' });
+                         });
+
+                         navigator.clipboard.write([new ClipboardItem({ 'text/plain': markdown })]).then(() => {
                              this.copied = true;
                              setTimeout(() => this.copied = false, 2000);
-                         } catch {}
+                         }, () => {});
                      },
                  }"
                  x-on:click.outside="open = false"
@@ -81,7 +88,8 @@
                     </button>
                     <button type="button"
                             x-ref="trigger"
-                            x-on:click="open = !open"
+                            x-on:mousedown.prevent
+                            x-on:click="open = !open; $el.focus()"
                             x-bind:aria-expanded="open"
                             class="cursor-pointer rounded-r-lg border-l border-gray-200 px-1.5 py-1.5 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-white/10 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white"
                             aria-label="{{ __('More page actions') }}">

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Pest\Browser\Enums\BrowserType;
+use Pest\Browser\Playwright\Playwright;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Documentation\Support\DocsRepository;
 
@@ -226,9 +228,31 @@ it('returns focus to the menu trigger when the page menu closes from the keyboar
         ->assertVisible('[data-page-menu]')
         ->drag('[data-page-action="copy"]', '[data-page-action="copy"]')
         ->assertMissing('[data-page-menu]')
-        ->assertScript('document.activeElement.matches(\'button[aria-label="More page actions"]\')')
+        ->assertScript('document.activeElement.matches(\'button[aria-label="More page actions"]\')');
+
+    $page->keys($trigger, 'Enter')
+        ->assertVisible('[data-page-menu]')
+        ->click($trigger)
+        ->wait(0.2)
+        ->assertMissing('[data-page-menu]')
         ->assertNoJavaScriptErrors();
 });
+
+it('copies the page markdown to the clipboard and says so', function (array $clicks): void {
+    $permissions = Playwright::defaultBrowserType() === BrowserType::SAFARI ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'];
+    $page = $this->visit('/help/components/directives', ['permissions' => $permissions])->resize(1280, 900);
+
+    foreach ($clicks as $selector) {
+        $page->click($selector);
+    }
+
+    $page->assertSeeIn('nav[aria-label="Page actions"]', 'Copied')
+        ->assertScript('(async () => (await navigator.clipboard.readText()) === (await (await fetch(location.pathname + ".md")).text()))()')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'copy page button' => [['nav[aria-label="Page actions"] button >> nth=0']],
+    'copy as markdown item' => [['button[aria-label="More page actions"]', '[data-page-action="copy"]']],
+]);
 
 it('takes a no answer with a comment and thanks the reader without a reload', function (): void {
     config(['honeypot.enabled' => true]);
