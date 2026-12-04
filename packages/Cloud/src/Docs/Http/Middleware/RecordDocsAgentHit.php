@@ -20,7 +20,7 @@ final readonly class RecordDocsAgentHit
 
         $agent = $this->agent($request);
 
-        if ($agent === null || ! $response instanceof Response || ! $response->isSuccessful()) {
+        if ($agent === null || ! $request->isMethod('GET') || ! $response instanceof Response || ! $response->isSuccessful()) {
             return $response;
         }
 

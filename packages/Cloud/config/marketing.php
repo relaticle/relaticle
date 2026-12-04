@@ -20,7 +20,6 @@ return [
             'PerplexityBot',
             'Perplexity-User',
             'Bytespider',
-            'Google-Extended',
             'Anthropic',
         ],
     ],

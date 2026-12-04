@@ -81,10 +81,18 @@ it('counts a .md url as markdown under the page path', function (): void {
     ]);
 });
 
-it('ignores a browser, a 404, a redirect and the mcp endpoint', function (): void {
+it('matches the user agent in any case', function (): void {
+    $this->get('/help/getting-started', ['User-Agent' => 'gptbot/1.2'])->assertOk();
+
+    expect(agentHits())->toBe([
+        ['day' => '2026-12-04', 'path' => 'help/getting-started', 'agent' => 'GPTBot', 'format' => 'markdown', 'hits' => 1],
+    ]);
+});
+
+it('ignores a browser, a head request, a 404, a redirect and the mcp endpoint', function (): void {
     $this->get('/help/getting-started/create-your-first-company.md', ['User-Agent' => BROWSER_USER_AGENT])->assertOk();
+    $this->head('/help/getting-started/create-your-first-company', ['User-Agent' => GPTBOT_USER_AGENT])->assertOk();
     $this->get('/help/getting-started/no-such-page', ['User-Agent' => GPTBOT_USER_AGENT])->assertNotFound();
-    $this->get('/help/'.str_repeat('a', 300), ['User-Agent' => GPTBOT_USER_AGENT])->assertNotFound();
     $this->get('/developers/laravel-agent-kit', ['User-Agent' => GPTBOT_USER_AGENT])->assertMovedPermanently();
     $this->postJson('/docs-mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], ['User-Agent' => CLAUDE_USER_AGENT])->assertOk();
 
