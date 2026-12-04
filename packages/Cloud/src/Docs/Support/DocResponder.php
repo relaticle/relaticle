@@ -20,8 +20,7 @@ final readonly class DocResponder
      */
     public function respond(Request $request, Closure $html, Closure $markdown, bool $noindex = false): View|Response
     {
-        if (! config('markdown-response.enabled', true)
-            || ! Config::getAction('detection.detector', DetectsMarkdownRequest::class)($request) instanceof DetectionMethod) {
+        if (! config('markdown-response.enabled', true) || ! $this->asksForMarkdown($request)) {
             return $html();
         }
 
@@ -31,6 +30,19 @@ final readonly class DocResponder
             'Content-Signal' => $this->contentSignal(),
             'X-Robots-Tag' => $noindex ? 'noindex, follow' : null,
         ]));
+    }
+
+    // The configured detector declines HEAD to protect the package's response cache, which docs never use.
+    private function asksForMarkdown(Request $request): bool
+    {
+        $probe = $request;
+
+        if ($request->isMethod('HEAD')) {
+            $probe = $request->duplicate();
+            $probe->setMethod('GET');
+        }
+
+        return Config::getAction('detection.detector', DetectsMarkdownRequest::class)($probe) instanceof DetectionMethod;
     }
 
     private function contentSignal(): string
