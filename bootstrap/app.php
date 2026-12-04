@@ -8,6 +8,7 @@ use App\Http\Middleware\ConfigureTrustedProxies;
 use App\Http\Middleware\DenyIndexingOnSecondaryHosts;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\EnsureAuthenticationComplete;
+use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\NoReferrer;
 use App\Http\Middleware\ReadAcrossWorkspaces;
 use App\Http\Middleware\RedirectToPrimaryHost;
@@ -177,6 +178,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: ThrottleBeforeAuthentication::class,
+        );
+
+        // Sorted ahead of auth, so a JSON-only web route answers a guest with 401 instead of a login redirect.
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: ForceJsonResponse::class,
         );
 
         $middleware->prependToPriorityList(

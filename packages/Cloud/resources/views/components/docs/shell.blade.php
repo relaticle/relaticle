@@ -24,6 +24,17 @@
         'api' => ['label' => __('cloud::docs.tabs.api'), 'url' => app(DocsNavigation::class)->apiReference()['url']],
     ];
     $tabCurrent = trim((string) parse_url($tabs[$area]['url'] ?? '', PHP_URL_PATH), '/') === trim(request()->path(), '/') ? 'page' : 'true';
+    $assistantName = config()->string('chat.assistant_name');
+    $answerConfig = auth()->check() ? [
+        'store' => route('docs.answer', absolute: false),
+        'text' => [
+            'needs_review' => __('cloud::docs.answer.needs_review', ['name' => $assistantName]),
+            'failed' => __('cloud::docs.answer.failed', ['name' => $assistantName]),
+            'timeout' => __('cloud::docs.answer.timeout', ['name' => $assistantName]),
+            'error' => __('cloud::docs.answer.error'),
+            'reload' => __('cloud::docs.answer.reload'),
+        ],
+    ] : null;
 @endphp
 
 <!DOCTYPE html>
@@ -57,6 +68,9 @@
 
 <div
     x-data="{
+        @if($answerConfig !== null)
+            ...window.RelaticleDocs.answerPanel(@js($answerConfig)),
+        @endif
         sidebarOpen: false,
         searchOpen: false,
         query: '',

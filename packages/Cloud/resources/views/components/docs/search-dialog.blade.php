@@ -60,6 +60,8 @@
             @endforeach
         </div>
 
+        <x-cloud::docs.search-answer />
+
         <span class="sr-only" aria-live="polite"
               x-text="query.trim() === '' || searchStatus !== 'ready' || searching ? '' : results.length + ' {{ __('results') }}'"></span>
 

@@ -43,7 +43,172 @@ function excerptSegments(excerpt) {
     return [...template.content.childNodes].map((node) => ({ text: node.textContent, mark: node.nodeName === 'MARK' }));
 }
 
+const ANSWER_POLL_MS = 1500;
+// The chat watchdog's window: past it the turn is reported as still working, never waited on forever.
+const ANSWER_WAIT_MS = 125000;
+const ANSWER_TAGS = ['p', 'br', 'hr', 'blockquote', 'pre', 'code', 'em', 'strong', 'del', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td'];
+const DOCS_PATH = /^\/([a-z]{2}\/)?(help|developers)(\/|$)/;
+
+let answerRenderer = null;
+
+function loadAnswerRenderer() {
+    answerRenderer ??= Promise.all([import('marked'), import('dompurify')])
+        .then(([{ marked }, { default: DOMPurify }]) => ({ marked, DOMPurify }));
+
+    return answerRenderer;
+}
+
+// A relative docs path stays on this host; any other relative path is an app page, such as a record.
+function settleLink(link, appOrigin) {
+    const href = link.getAttribute('href') ?? '';
+    let url = null;
+
+    try {
+        url = new URL(href, href.startsWith('/') && !DOCS_PATH.test(href) ? appOrigin : window.location.origin);
+    } catch {}
+
+    if (url === null || !['http:', 'https:'].includes(url.protocol)) {
+        link.removeAttribute('href');
+
+        return;
+    }
+
+    link.href = url.href;
+
+    if (url.origin !== window.location.origin) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+    }
+}
+
+async function renderAnswer(text, appOrigin) {
+    const { marked, DOMPurify } = await loadAnswerRenderer();
+    const markdown = text
+        .replace(/^[ \t]*\{\{block:\d+\}\}[ \t]*$/gm, '')
+        .replace(/\[([^\]]+)\]\(null\)/g, '$1');
+    const fragment = DOMPurify.sanitize(marked.parse(markdown), {
+        ALLOWED_TAGS: ANSWER_TAGS,
+        ALLOWED_ATTR: ['href', 'title', 'align'],
+        RETURN_DOM_FRAGMENT: true,
+    });
+
+    fragment.querySelectorAll('a').forEach((link) => settleLink(link, appOrigin));
+
+    const container = document.createElement('div');
+    container.append(fragment);
+
+    return container.innerHTML;
+}
+
+async function answerRequest(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers: {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '',
+            ...(options.headers ?? {}),
+        },
+    });
+
+    return { status: response.status, body: await response.json().catch(() => ({})) };
+}
+
+function refusal({ status, body }, text) {
+    if (status === 401 || status === 419) {
+        return { message: text.reload, actionUrl: null };
+    }
+
+    return {
+        message: typeof body.message === 'string' && body.error ? body.message : text.error,
+        actionUrl: body.top_up_url ?? body.upgrade_url ?? null,
+    };
+}
+
+function answerPanel(config) {
+    return {
+        answer: { status: 'idle', question: '', html: '', message: '', continueUrl: null, actionUrl: null },
+        answerCalls: 0,
+
+        init() {
+            this.$watch('query', (query) => {
+                if (!['sending', 'running'].includes(this.answer.status) && query.trim() === '') {
+                    this.answer = { status: 'idle', question: '', html: '', message: '', continueUrl: null, actionUrl: null };
+                }
+            });
+        },
+
+        canAsk() {
+            const question = this.query.trim();
+
+            return question.length >= 3 && !['sending', 'running'].includes(this.answer.status) && question !== this.answer.question;
+        },
+
+        async ask() {
+            const call = ++this.answerCalls;
+            const question = this.query.trim();
+            const current = () => call === this.answerCalls;
+
+            this.answer = { status: 'sending', question, html: '', message: '', continueUrl: null, actionUrl: null };
+
+            const started = await answerRequest(config.store, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: question }),
+            }).catch(() => ({ status: 0, body: {} }));
+
+            if (!current()) {
+                return;
+            }
+
+            if (started.status !== 200) {
+                this.answer = { ...this.answer, status: 'error', ...refusal(started, config.text) };
+
+                return;
+            }
+
+            this.answer = { ...this.answer, status: 'running', continueUrl: started.body.continue_url };
+            await this.followAnswer(`${config.store}/${started.body.conversation_id}`, current);
+        },
+
+        async followAnswer(url, current) {
+            const deadline = Date.now() + ANSWER_WAIT_MS;
+
+            while (current()) {
+                await new Promise((resolve) => setTimeout(resolve, ANSWER_POLL_MS));
+
+                const reply = await answerRequest(url).catch(() => ({ status: 0, body: {} }));
+
+                if (!current()) {
+                    return;
+                }
+
+                if (reply.status === 200 && reply.body.status !== 'running') {
+                    await this.settleAnswer(reply.body);
+
+                    return;
+                }
+
+                if (Date.now() >= deadline) {
+                    this.answer = { ...this.answer, status: 'timeout', message: config.text.timeout };
+
+                    return;
+                }
+            }
+        },
+
+        async settleAnswer({ status, answer, continue_url: continueUrl }) {
+            const appOrigin = new URL(continueUrl, window.location.origin).origin;
+            const html = status === 'done' && answer ? await renderAnswer(answer, appOrigin) : '';
+
+            this.answer = { ...this.answer, status, html, continueUrl, message: config.text[status] ?? '' };
+        },
+    };
+}
+
 window.RelaticleDocs = {
+    answerPanel,
+
     async loadSearch() {
         const module = await import(/* @vite-ignore */ PAGEFIND_URL);
         await module.options({ ranking: RANKING });

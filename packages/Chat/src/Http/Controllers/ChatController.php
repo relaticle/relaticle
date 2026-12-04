@@ -28,10 +28,9 @@ use Relaticle\Chat\Actions\DeleteConversation;
 use Relaticle\Chat\Actions\RenameConversation;
 use Relaticle\Chat\Actions\StartChatTurn;
 use Relaticle\Chat\Actions\StoreImportHandoff;
+use Relaticle\Chat\Http\Responses\CreditsExhaustedResponse;
 use Relaticle\Chat\Models\AgentConversationMessage;
-use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Queries\ConversationsQuery;
-use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Services\ModelAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Services\TipTapDocumentParser;
@@ -52,7 +51,6 @@ final readonly class ChatController
     private const int SEARCH_MATCH_LIMIT = 20;
 
     public function __construct(
-        private CreditService $creditService,
         private ModelRegistry $registry,
         private TipTapDocumentParser $documentParser,
         private StoreImportHandoff $importHandoffs,
@@ -61,6 +59,7 @@ final readonly class ChatController
         private ModelAccess $modelAccess,
         private Entitlements $entitlements,
         private Billing $billing,
+        private CreditsExhaustedResponse $creditsExhausted,
     ) {}
 
     /** @return list<string> */
@@ -167,7 +166,7 @@ final readonly class ChatController
         );
 
         if ($turnId === null) {
-            return $this->creditsExhaustedResponse($workspace);
+            return $this->creditsExhausted->for($workspace);
         }
 
         return response()->json([
@@ -209,34 +208,6 @@ final readonly class ChatController
             'upgrade_available' => $isFree,
             'upgrade_url' => $isFree ? $this->billing->url($workspace) : null,
         ], 403);
-    }
-
-    private function creditsExhaustedResponse(Workspace $workspace): JsonResponse
-    {
-        $balance = AiCreditBalance::query()
-            ->where('workspace_id', $workspace->getKey())
-            ->first();
-
-        $isFree = $workspace->plan === Plan::Free;
-        $canTopUp = ! $isFree && $this->billing->sellsCredits($workspace);
-        $billingUrl = $this->billing->url($workspace);
-        // Not $workspace->plan->credits(): a past-due workspace refills at the
-        // Free allowance, so the plan's figure would name credits it never got.
-        $allowance = $this->creditService->allowanceFor($workspace);
-
-        return response()->json([
-            'error' => 'credits_exhausted',
-            'message' => __('You have used all :allowance credits for this :plan plan period.', ['allowance' => $allowance, 'plan' => $workspace->plan->getLabel()]),
-            'plan' => $workspace->plan->value,
-            'allowance' => $allowance,
-            'reset_on' => $balance?->period_ends_at?->isoFormat('ll'),
-            'upgrade_available' => $isFree,
-            'upgrade_url' => $isFree ? $billingUrl : null,
-            // A top-up is only offered when a pack can actually be bought;
-            // otherwise the CTA lands on a billing page with nothing to buy.
-            'top_up_available' => $canTopUp,
-            'top_up_url' => $canTopUp ? $billingUrl : null,
-        ], 402);
     }
 
     // An upload is bound to the conversation it was made in; a message in

@@ -539,3 +539,19 @@ html.dark #api-reference,
 #api-reference .darklight-reference > :has(a[href*="utm_source=powered-by"]) {
     display: none;
 }
+
+.docs-answer.prose-docs {
+    @apply text-[13px]/[1.65];
+}
+
+.docs-answer.prose-docs p {
+    margin: 0.5rem 0;
+}
+
+.docs-answer.prose-docs :is(h2, h3, h4) {
+    @apply mt-3 mb-1 text-[13px];
+}
+
+.docs-answer.prose-docs :is(ul, ol) {
+    @apply my-2 space-y-1 pl-5;
+}

@@ -3,13 +3,17 @@
 declare(strict_types=1);
 
 use App\Features\Documentation;
+use App\Http\Middleware\EnsureHostedWorkspaceAccess;
+use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Docs\Http\Controllers\ApiReferenceController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocFeedbackController;
+use Relaticle\Cloud\Docs\Http\Controllers\DocsAnswerController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocsSearchGapController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Http\Controllers\LlmsTxtController;
@@ -54,6 +58,12 @@ if (Feature::for(null)->active(Documentation::class)) {
 
     // A beacon from the search box, not a form, so it carries no honeypot fields to check.
     Route::post('/docs-search-gaps', DocsSearchGapController::class)->middleware('throttle:docs-search-gaps')->name('docs.search-gaps');
+
+    // ForceJsonResponse makes a guest's refusal a 401 body; a redirect to the login page would land inside the search panel's fetch.
+    Route::middleware([ForceJsonResponse::class, 'auth:web', AuthenticateSession::class, 'verified', EnsureHostedWorkspaceAccess::class])->group(function (): void {
+        Route::post('/docs-answer', [DocsAnswerController::class, 'store'])->middleware('throttle:chat-send')->name('docs.answer');
+        Route::get('/docs-answer/{conversation}', [DocsAnswerController::class, 'show'])->middleware('throttle:60,1,docs-answer-poll')->whereUuid('conversation')->name('docs.answer.show');
+    });
 
     // Indexed /documentation/* and /docs/* URLs map straight to the final URL, so no chain exceeds one hop.
     $legacyDocsRedirect = function (DocsRepository $repository, string $slug = ''): RedirectResponse {
