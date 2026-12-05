@@ -460,7 +460,7 @@ final class WorkspaceMembers extends BaseLivewireComponent implements Tables\Con
             });
     }
 
-    private function leaveWorkspaceAction(): Action
+    private function leaveWorkspaceAction(): LeaveWorkspaceAction
     {
         // Hidden on the owner row: RemoveWorkspaceMember always rejects the owner,
         // so showing it could only ever produce an error.
