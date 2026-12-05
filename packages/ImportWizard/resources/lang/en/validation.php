@@ -14,4 +14,5 @@ return [
     'invalid_choice_list' => 'Invalid choice. Must be one of: :options',
     'invalid_boolean' => 'The value must be true or false (accepted: true, false, 1, 0, yes, no).',
     'invalid_date_format' => 'Invalid date format',
+    'too_many_values' => '{1} This attribute holds 1 value.|[2,*] This attribute holds at most :max values.',
 ];
