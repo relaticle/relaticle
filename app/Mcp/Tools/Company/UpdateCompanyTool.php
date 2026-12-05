@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Update Company')]
-#[Description('Update an existing company in the CRM. Use the crm-schema resource to discover available custom attributes (custom fields).')]
+#[Description('Change fields on one company. Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for companies before setting a custom attribute (custom field).')]
 final class UpdateCompanyTool extends BaseUpdateTool
 {
     use OperatesOnCrmEntity;
