@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Create Note')]
-#[Description('Create a new note in the CRM. Use the crm-schema resource to discover available custom attributes (custom fields).')]
+#[Description('Record a note, such as a call summary or meeting notes, linked to companies, people or opportunities. Field codes and option labels differ per workspace, so call get-crm-schema-tool for notes before setting a custom attribute (custom field).')]
 final class CreateNoteTool extends BaseCreateTool
 {
     use OperatesOnCrmEntity;

@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('search')]
 #[Title('Search CRM')]
-#[Description('Search across companies, people, opportunities, tasks, and notes. Returns canonical URLs suitable for ChatGPT Company Knowledge citation.')]
+#[Description('Find companies, people, opportunities, tasks and notes by name, email, phone, domain or text in a note or task. Use it first when the user names a record, such as "the Acme deal" or "Maria at Acme", to get its id, or asks what the CRM knows about someone. Returns canonical URLs that fetch opens and ChatGPT Company Knowledge can cite.')]
 final class SearchTool extends Tool
 {
     use ChecksTokenAbility;
