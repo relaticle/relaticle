@@ -14,14 +14,6 @@ final class FieldTypeConfigurator
 {
     private bool $autoDiscover = true;
 
-    private bool $cacheEnabled = true;
-
-    private int $cacheTtl = 3600;
-
-    private string $cacheStore = 'default';
-
-    private array $cacheTags = ['field-types', 'configuration'];
-
     private array $enabledFieldTypes = [];
 
     private array $disabledFieldTypes = [];
@@ -45,25 +37,6 @@ final class FieldTypeConfigurator
     public function discover(bool $enabled = true): self
     {
         $this->autoDiscover = $enabled;
-
-        return $this;
-    }
-
-    /**
-     * Configure caching settings
-     */
-    public function cache(bool $enabled = true, int $ttl = 3600, ?string $store = null, array $tags = []): self
-    {
-        $this->cacheEnabled = $enabled;
-        $this->cacheTtl = $ttl;
-
-        if ($store !== null) {
-            $this->cacheStore = $store;
-        }
-
-        if ($tags !== []) {
-            $this->cacheTags = $tags;
-        }
 
         return $this;
     }

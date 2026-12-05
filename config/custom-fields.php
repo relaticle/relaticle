@@ -69,8 +69,7 @@ return [
     'field_type_configuration' => FieldTypeConfigurator::configure()
         // Control which field types are available globally
         ->enabled([]) // Empty = all enabled, or specify: ['text', 'email', 'select']
-        ->discover(true)
-        ->cache(enabled: true, ttl: 3600),
+        ->discover(true),
 
     /*
     |--------------------------------------------------------------------------
@@ -94,22 +93,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Resource Configuration
-    |--------------------------------------------------------------------------
-    |
-    | Customize the behavior of entity resources in Filament.
-    |
-    */
-    'resource' => [
-        'table' => [
-            'columns' => true,
-            'columns_toggleable' => true,
-            'filters' => true,
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Management Interface
     |--------------------------------------------------------------------------
     |
@@ -117,33 +100,20 @@ return [
     |
     */
     'management' => [
-        'enabled' => true,
         'slug' => 'custom-fields',
         'navigation_sort' => 100,
-        'navigation_group' => true,
         'cluster' => null,
     ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Multi-Tenancy
-    |--------------------------------------------------------------------------
-    |
-    | Enable multi-tenancy support with automatic tenant isolation.
-    |
-    */
-    'tenant_aware' => true,
 
     /*
     |--------------------------------------------------------------------------
     | Database Configuration
     |--------------------------------------------------------------------------
     |
-    | Configure database table names and migration paths.
+    | Configure database table names.
     |
     */
     'database' => [
-        'migrations_path' => database_path('custom-fields'),
         'table_names' => [
             'custom_field_sections' => 'custom_field_sections',
             'custom_fields' => 'custom_fields',
