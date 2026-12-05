@@ -112,8 +112,8 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $record->update($data);
                 $this->resetFieldsCache();
             })
-            ->modalWidth(Width::ScreenLarge)
-            ->slideOver();
+            ->modalWidth(Width::ThreeExtraLarge)
+            ->stickyModalFooter();
     }
 
     public function activateFieldAction(): Action
@@ -195,8 +195,8 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->storeField($data);
                 $this->resetFieldsCache();
             })
-            ->modalWidth(Width::ScreenLarge)
-            ->slideOver();
+            ->modalWidth(Width::ThreeExtraLarge)
+            ->stickyModalFooter();
     }
 
     public function render(): View
