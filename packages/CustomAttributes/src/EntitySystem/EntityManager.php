@@ -21,7 +21,8 @@ final class EntityManager implements EntityManagerInterface
 {
     use Macroable;
 
-    private const string CACHE_KEY = 'custom_fields_entities';
+    // Entries cached under the old key hold classes from the retired Relaticle\CustomFields namespace.
+    private const string CACHE_KEY = 'custom_attributes_entities';
 
     private const string NO_PANEL = 'no-panel';
 
