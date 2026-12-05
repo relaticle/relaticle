@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Support\Locales;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Documentation\Support\BuildSearchIndex;
+use Relaticle\Documentation\Support\DocCategory;
+use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
+use Relaticle\Documentation\Support\DocUrl;
 
 mutates(ExportSearchRecordsCommand::class, BuildSearchIndex::class);
 
@@ -114,6 +119,34 @@ it('writes prose without table syntax, list markers or directive fences', functi
         'Entries: Up to 500 a day. Undo: None. Check the totals first. Archived ledgers stay as they are. Closed ledgers too.',
     ])
         ->and($forRela->all())->toBe(array_column($page['sections'], 'content'));
+});
+
+it('rebuilds records cached by an older revision of the text cleaning', function (): void {
+    Config::set('documentation.cache.enabled', true);
+    $repository = app(DocsRepository::class);
+
+    $contentOnlySignature = Locales::within('en', fn (): string => hash('sha256', $repository->pages('en')
+        ->map(fn (DocPage $page): string => "{$page->path}:{$page->title}:{$page->body}")
+        ->implode('|').'||'.$repository->categories('en')
+        ->map(fn (DocCategory $category): string => "{$category->path}:{$category->title}")
+        ->implode('|').'||'.DocUrl::root().'||'.DocUrl::localePrefix()));
+
+    Cache::forever('documentation.search-index.en.code', ['signature' => $contentOnlySignature, 'records' => [[
+        'path' => 'help/import/update-existing-records',
+        'title' => 'Update existing records with an import',
+        'section' => 'Limits',
+        'anchor' => 'limits',
+        'content' => '| Limit | Detail | |---|---| | Undo | None |',
+        'url' => '/help/import/update-existing-records#limits',
+        'crumb' => 'Importing data',
+    ]]]);
+
+    $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
+
+    $contents = collect(exportedSearchRecords($this->outputPath, 'en'))->pluck('sections')->flatten(1)->pluck('content');
+
+    expect($contents)->toHaveCount(count(app(BuildSearchIndex::class)('en', withCode: true)['records']))
+        ->and($contents->filter(fn (string $content): bool => str_contains($content, '|---|')))->toBeEmpty();
 });
 
 it('keeps code in search records', function (): void {

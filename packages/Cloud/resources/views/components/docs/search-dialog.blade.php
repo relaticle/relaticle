@@ -68,7 +68,7 @@
         @endif
 
         <span class="sr-only" aria-live="polite"
-              x-text="query.trim() === '' || searchStatus !== 'ready' || searching ? '' : results.length + ' {{ __('results') }}'"></span>
+              x-text="query.trim() === '' || searchStatus !== 'ready' || searching ? '' : results.filter((result) => result.kind === 'page').length + ' {{ __('results') }}'"></span>
 
         <ul id="docs-search-results"
             x-show="results.length > 0"
@@ -90,7 +90,11 @@
                         <span x-show="result.crumb !== ''"
                               x-text="result.crumb"
                               class="mb-0.5 block text-pico font-semibold tracking-[0.06em] text-gray-600 uppercase dark:text-gray-400"></span>
+                        <template x-if="result.kind === 'section'">
+                            <span class="sr-only" data-search-page x-text="result.page + ': '"></span>
+                        </template>
                         <span x-text="result.title"
+                              data-search-title
                               :class="result.kind === 'page' ? 'font-semibold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-200'"
                               class="block text-[13px]"></span>
                         <span x-show="result.snippet.length > 0" class="mt-0.5 block truncate text-xs text-gray-600 dark:text-gray-300">

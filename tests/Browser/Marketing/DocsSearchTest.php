@@ -138,7 +138,8 @@ it('shows each page once with its matching sections under it and no table syntax
     $this->withVite();
     config()->set('documentation.public_url', '');
     $page = $this->visit('/help')->resize(393, 851);
-    $rows = 'JSON.stringify([...document.querySelectorAll(\'[role="option"]\')].map((option) => ({ kind: option.dataset.searchRow, path: new URL(option.href).pathname, text: option.textContent.replace(/\\s+/g, " ").trim() })))';
+    $rows = 'JSON.stringify([...document.querySelectorAll(\'[role="option"]\')].map((option) => ({ kind: option.dataset.searchRow, path: new URL(option.href).pathname, title: option.querySelector("[data-search-title]").textContent, page: option.querySelector("[data-search-page]")?.textContent ?? null, text: option.textContent.replace(/\\s+/g, " ").trim() })))';
+    $count = 'document.querySelector("[x-ref=searchDialog] span[aria-live]").textContent';
 
     $page->click('button[aria-label="Search the docs"]')
         ->fill('[role="combobox"]', 'import csv')
@@ -150,7 +151,9 @@ it('shows each page once with its matching sections under it and no table syntax
     expect($results->first()['kind'])->toBe('page')
         ->and($pages->pluck('path')->duplicates())->toBeEmpty()
         ->and($results->every(fn (array $row, int $index): bool => $row['kind'] === 'page' || $results->take($index)->last(fn (array $earlier): bool => $earlier['kind'] === 'page')['path'] === $row['path']))->toBeTrue()
-        ->and($results->pluck('text')->filter(fn (string $text): bool => str_contains($text, '|') || str_contains($text, ':::') || str_contains($text, '---')))->toBeEmpty();
+        ->and($results->pluck('text')->filter(fn (string $text): bool => str_contains($text, '|') || str_contains($text, ':::') || str_contains($text, '---')))->toBeEmpty()
+        ->and($results->every(fn (array $row, int $index): bool => $row['kind'] === 'page' || $row['page'] === $results->take($index)->last(fn (array $earlier): bool => $earlier['kind'] === 'page')['title'].': '))->toBeTrue()
+        ->and($page->script($count))->toBe($pages->count().' '.__('results'));
 
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues();
 });

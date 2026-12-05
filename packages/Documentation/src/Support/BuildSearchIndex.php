@@ -22,6 +22,9 @@ final readonly class BuildSearchIndex
 {
     private const int VERSION = 2;
 
+    // Bump when the text cleaning changes: the cache lives forever, so unchanged content would keep older text.
+    private const int TEXT_REVISION = 1;
+
     private const string CACHE_KEY = 'documentation.search-index';
 
     public function __construct(private DocsRepository $repository) {}
@@ -80,7 +83,7 @@ final readonly class BuildSearchIndex
             ->map(fn (DocCategory $category): string => "{$category->path}:{$category->title}")
             ->implode('|');
 
-        return hash('sha256', $pages
+        return hash('sha256', self::TEXT_REVISION.'||'.$pages
             ->map(fn (DocPage $page): string => "{$page->path}:{$page->title}:{$page->body}")
             ->implode('|').'||'.$categories.'||'.DocUrl::root().'||'.DocUrl::localePrefix());
     }

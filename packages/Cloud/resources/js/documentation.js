@@ -80,6 +80,7 @@ function pageRows(page) {
             id: section.url,
             url: section.url,
             kind: 'section',
+            page: page.meta.title,
             title: section.title,
             crumb: '',
             snippet: excerptSegments(section.excerpt),
