@@ -57,13 +57,17 @@ final class ManagementFormRules
     private static function validate(User $user, ?CustomField $record, mixed $state): void
     {
         $name = data_get($state, 'name');
+        $entityType = (string) ($record->entity_type ?? data_get($state, 'entity_type'));
+        $options = data_get($state, 'options');
 
         if ($name !== $record?->name) {
-            CustomFieldDefinitionValidator::assertNameAvailable($user, (string) ($record->entity_type ?? data_get($state, 'entity_type')), $name, $record);
+            CustomFieldDefinitionValidator::assertNameAvailable($user, $entityType, $name, $record);
         }
 
+        CustomFieldDefinitionValidator::assertWithinCaps($user, $entityType, $record, is_array($options) ? count($options) : 0);
+
         if ($record instanceof CustomField) {
-            CustomFieldOptionPlan::assertKeepsDone($record, self::optionNamesById(data_get($state, 'options')));
+            CustomFieldOptionPlan::assertKeepsDone($record, self::optionNamesById($options));
         }
     }
 

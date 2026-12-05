@@ -179,6 +179,21 @@ final readonly class CustomFieldDefinitionValidator
     }
 
     /**
+     * @throws ValidationException
+     */
+    public static function assertWithinCaps(User $user, string $entityType, ?CustomField $field, int $optionCount): void
+    {
+        $maxOptions = self::maxOptions();
+
+        Validator::make(['name' => $entityType, 'options' => array_fill(0, $optionCount, null)], [
+            'name' => $field instanceof CustomField ? [] : [self::withinFieldCap($user->currentWorkspace->getKey(), $entityType, 0)],
+            'options' => ['array', "max:{$maxOptions}"],
+        ], [
+            'options.max' => "Too many options. At most {$maxOptions} per field.",
+        ])->validate();
+    }
+
+    /**
      * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      *

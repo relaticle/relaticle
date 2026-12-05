@@ -266,6 +266,28 @@ test('the custom fields form refuses a name that differs from another only in ca
         ->toBe([$field->getKey()]);
 });
 
+test('the custom fields form holds the attribute and option caps', function (): void {
+    config([
+        'chat.max_custom_fields_per_entity' => CustomField::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->getKey())->where('entity_type', 'company')->count(),
+        'chat.max_field_options' => 3,
+    ]);
+    $priority = CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->sole();
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('createField', ['name' => 'One too many', 'code' => 'one_too_many', 'type' => 'text', 'entity_type' => 'company'])
+        ->assertHasActionErrors(['name']);
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('editField', ['fieldId' => $priority->getKey()]);
+
+    $table->set('mountedActions.0.data.options', [...$table->get('mountedActions.0.data.options'), 'fourth' => ['name' => 'Urgent']])
+        ->callMountedAction()
+        ->assertHasActionErrors(['options']);
+
+    expect(CustomField::query()->where('code', 'one_too_many')->exists())->toBeFalse()
+        ->and($priority->options()->count())->toBe(3);
+});
+
 test('the custom fields create form offers no searchable toggle', function (): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')
