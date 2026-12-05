@@ -7,7 +7,7 @@ namespace App\Enums;
 use App\Support\IconPath;
 
 /**
- * ABOUTME: Maps to the field types available in the relaticle/custom-fields package
+ * ABOUTME: Maps to the field types available in packages/CustomAttributes (Relaticle\CustomAttributes)
  * ABOUTME: Provides type-safe references to custom field types for maintainability
  */
 enum CustomFieldType: string

@@ -1,311 +1,173 @@
 ---
 name: custom-fields-development
-description: Adds dynamic custom fields to Eloquent models without migrations using Filament integration. Use when adding the UsesCustomFields trait to models, integrating custom fields in Filament forms/tables/infolists, configuring field types, working with field validation, or managing feature flags for conditional visibility, encryption, and multi-tenancy.
+description: Works with Relaticle's custom attributes engine in packages/CustomAttributes (Relaticle\CustomAttributes). Use when adding the UsesCustomFields trait to a model, rendering custom fields in Filament forms, tables, infolists, importers or exporters, adding or registering a field type, reading or saving values, or changing the custom-fields feature flags and tenant context.
 ---
 
-# Custom Fields Development
+# Custom Attributes Development
+
+The engine lives in this repository as `packages/CustomAttributes`, namespace
+`Relaticle\CustomAttributes`. It has no composer.json, no publishable config, no
+migrations to publish and no `make:*` stubs. Config is `config/custom-fields.php`,
+the view and lang namespace is `custom-fields::`, and the tables keep their
+`custom_field*` names. Users see the word "custom attribute". Code keeps "custom field".
+
+Read `.ai/relaticle/custom-fields.md` (compiled into AGENTS.md) first. It holds the
+rules this skill does not repeat: tenant context, clearing values, retiring a type.
 
 ## When to Use This Skill
 
-Use when:
-- Adding custom fields capability to an Eloquent model
-- Integrating custom fields into Filament resources (forms, tables, infolists)
-- Configuring field types, validation, or visibility
-- Working with feature flags (encryption, multi-tenancy, sections)
-- Creating CSV importers/exporters with custom field support
+- Adding custom attributes to an Eloquent model
+- Rendering custom fields in a Filament form, table, infolist, importer or exporter
+- Adding or registering a field type
+- Reading or saving values in code
+- Changing a feature flag in `config/custom-fields.php`
 
-## Quick Start
+## What the engine no longer does
 
-### 1. Add Trait to Model
+Sections, field width, conditional visibility, validation rules (including
+"required"), the per-attribute visibility settings (`visible_in_list`,
+`visible_in_view`, `list_toggleable_hidden`) and the encryption toggle are deleted.
+Do not add them back to a form, a chat tool, an MCP tool or the API.
+
+- Every active attribute shows in lists, record pages, exports and Rela. Which columns a
+  list shows is the user's choice in that list's View settings (`TablePreference`).
+- `ValidationService` returns `nullable` plus the type's own value rules. Nothing reads a
+  stored rule, and no attribute can be required.
+- `App\Support\CustomFieldSettingsSchema::RETIRED` lists the retired settings. The settings
+  form and `UpdateCustomFieldTool` refuse them. `SettingsMerger` keeps a stored value, so an
+  attribute already stored as encrypted stays encrypted. New attributes are never encrypted.
+- The `width`, `custom_field_section_id` and `validation_rules` columns and the
+  `custom_field_sections` table still exist, unread.
+
+## Models
+
+Never use the package models directly. Use `App\Models\CustomField`,
+`App\Models\CustomFieldOption` and `App\Models\CustomFieldValue`.
+`AppServiceProvider` swaps them in with `CustomFields::useCustomFieldModel()`,
+`useOptionModel()` and `useValueModel()`.
 
 ```php
-use Relaticle\CustomFields\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 
-class Contact extends Model implements HasCustomFields
+final class Company extends Model implements HasCustomFields
 {
     use UsesCustomFields;
 }
 ```
 
-### 2. Register Plugin in Panel
-
-```php
-use Relaticle\CustomFields\CustomFieldsPlugin;
-
-public function panel(Panel $panel): Panel
-{
-    return $panel
-        ->plugins([
-            CustomFieldsPlugin::make()
-                ->authorize(fn () => auth()->user()->isAdmin()),
-        ]);
-}
-```
-
-### 3. Publish and Run Migrations
-
-```bash
-php artisan vendor:publish --tag=custom-fields-migrations
-php artisan migrate
-```
+The trait merges `custom_fields` into `$fillable` and saves the values after the model
+saves. Pass `custom_fields` through the data array to `create()` or `update()`. Never call
+`saveCustomFields()` or strip the key in an action.
 
 ## Filament Integration
 
-Use the `CustomFields` facade to generate form/table/infolist components.
+The `Relaticle\CustomAttributes\Facades\CustomFields` facade returns a builder per surface:
+`form()`, `table()`, `infolist()`, `importer()` and `exporter()`. Each builder returns one
+flat field list.
 
-### Form Schema
-
-```php
-use Relaticle\CustomFields\Facades\CustomFields;
-
-public static function form(Form $form): Form
-{
-    return $form->schema([
-        TextInput::make('name')->required(),
-        // Add custom fields after regular fields
-        CustomFields::form()->forSchema($form)->build(),
-    ]);
-}
-```
-
-**Builder methods:**
-- `forSchema(Schema $schema)` - Auto-detect model from form/infolist
-- `forModel(Model|string $model)` - Explicit model binding
-- `only(['code1', 'code2'])` - Include only specific fields
-- `except(['code1'])` - Exclude specific fields
-- `withoutSections()` - Flatten fields without section grouping
-
-### Table Columns and Filters
+Builder methods (`BaseBuilder`):
+- `forSchema(Schema $schema)`: take the model from the form or infolist
+- `forModel(Model|string $model)`: bind the model explicitly
+- `only(['code1', 'code2'])`: include only these fields
+- `except(['code1'])`: leave these fields out
 
 ```php
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
-public static function table(Table $table): Table
-{
-    $customFields = CustomFields::table()->forModel(Contact::class);
+CustomFields::form()->forSchema($schema)->build();
+CustomFields::infolist()->forSchema($schema)->build();
 
-    return $table
-        ->columns([
-            TextColumn::make('name'),
-            ...$customFields->columns(),
-        ])
-        ->filters([
-            ...$customFields->filters(),
-        ]);
-}
+$table = CustomFields::table()->forModel(Company::class);
+$table->columns();
+$table->filters();
+
+CustomFields::importer()->forModel(Company::class)->columns();
+CustomFields::exporter()->forModel(Company::class)->columns();
 ```
 
-### Infolist Entries
+`CustomFieldsPlugin` is registered on the app panel in `AppPanelProvider`.
 
-```php
-use Relaticle\CustomFields\Facades\CustomFields;
+## Field Types
 
-public static function infolist(Infolist $infolist): Infolist
-{
-    return $infolist->schema([
-        TextEntry::make('name'),
-        CustomFields::infolist()->forSchema($infolist)->build(),
-    ]);
-}
-```
+| Type | Key |
+|------|-----|
+| Text | `text` |
+| Textarea | `textarea` |
+| Rich Editor | `rich-editor` |
+| Number | `number` |
+| Currency | `currency` |
+| Email | `email` |
+| Phone | `phone` |
+| Link | `link` |
+| Domain (system only) | `domain` |
+| Date | `date` |
+| Date and Time | `date-time` |
+| Select | `select` |
+| Multi Select | `multi-select` |
+| Radio | `radio` |
+| Checkbox | `checkbox` |
+| Checkbox List | `checkbox-list` |
+| Toggle | `toggle` |
+| Toggle Buttons | `toggle-buttons` |
+| Tags Input | `tags-input` |
+| Color Picker | `color-picker` |
+| Record | `record` |
 
-### CSV Import/Export
+`App\Enums\CustomFieldType` holds the keys the app references. The definitions live in
+`packages/CustomAttributes/src/FieldTypeSystem/Definitions`. The app overrides `date`,
+`date-time` and `rich-editor` and adds `domain` with `CustomFieldsType::register()` in
+`AppServiceProvider`. A new type extends
+`Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType` and is registered the same way.
+Retire a type through `field_type_configuration` with `->disabled()` and keep its
+`CustomFieldType` case.
 
-```php
-use Relaticle\CustomFields\Facades\CustomFields;
-
-// In Importer class
-public function getColumns(): array
-{
-    return [
-        ImportColumn::make('name'),
-        ...CustomFields::importer()->forModel(Contact::class)->columns()->toArray(),
-    ];
-}
-
-// In Exporter class
-public function getColumns(): array
-{
-    return [
-        ExportColumn::make('name'),
-        ...CustomFields::exporter()->forModel(Contact::class)->columns()->toArray(),
-    ];
-}
-```
-
-## Available Field Types
-
-| Type | Key | Data Storage |
-|------|-----|--------------|
-| Text | `text` | text_value |
-| Email | `email` | json_value |
-| Phone | `phone` | json_value |
-| Textarea | `textarea` | text_value |
-| Rich Editor | `rich-editor` | text_value |
-| Markdown | `markdown-editor` | text_value |
-| Link | `link` | json_value |
-| Number | `number` | integer_value |
-| Currency | `currency` | float_value |
-| Date | `date` | date_value |
-| DateTime | `date-time` | datetime_value |
-| Select | `select` | string_value |
-| Multi-Select | `multi-select` | json_value |
-| Checkbox | `checkbox` | boolean_value |
-| Checkbox List | `checkbox-list` | json_value |
-| Radio | `radio` | string_value |
-| Toggle | `toggle` | boolean_value |
-| Toggle Buttons | `toggle-buttons` | string_value |
-| Tags Input | `tags-input` | json_value |
-| Color Picker | `color-picker` | text_value |
-| File Upload | `file-upload` | string_value |
-| Record Select | `record` | json_value |
-
-### Field Type Key Naming
-
-**Convention:** Use `kebab-case` for all field type keys.
-
-**For custom field types**, use a project prefix to avoid conflicts:
-
-| Scenario | Pattern | Example |
-|----------|---------|---------|
-| New custom type | `{project}-{name}` | `acme-star-rating` |
-| Extended built-in | `{project}-{original}` | `acme-rich-editor` |
-| Replace built-in | Same key | `rich-editor` |
-
-**Why prefix?**
-- Avoids accidental override of built-in types
-- Future-proof against new package versions
-- Clear identification in database/UI
-- Safe for multi-vendor environments
+The settings a type offers follow from its `FieldSchema`: `supportsMultiValue()` gives
+"Allow multiple values" and "Maximum values", `supportsUniqueConstraint()` gives "Unique
+per record type", and select, multi-select and tags input offer "Color the options".
 
 ## Feature Flags
 
-Configure in `config/custom-fields.php` using `FeatureConfigurator`:
-
-```php
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\FeatureSystem\FeatureConfigurator;
-
-'features' => FeatureConfigurator::configure()
-    ->enable(
-        CustomFieldsFeature::FIELD_CONDITIONAL_VISIBILITY,
-        CustomFieldsFeature::FIELD_ENCRYPTION,
-        CustomFieldsFeature::FIELD_OPTION_COLORS,
-        CustomFieldsFeature::UI_TABLE_COLUMNS,
-        CustomFieldsFeature::UI_TABLE_FILTERS,
-        CustomFieldsFeature::SYSTEM_SECTIONS,
-    )
-    ->disable(
-        CustomFieldsFeature::SYSTEM_MULTI_TENANCY,
-    ),
-```
-
-**Feature Categories:**
+`config/custom-fields.php` enables features with `FeatureConfigurator` and
+`Relaticle\CustomAttributes\Enums\CustomFieldsFeature`. Check one with
+`FeatureManager::isEnabled()`.
 
 | Feature | Purpose |
 |---------|---------|
-| `FIELD_CONDITIONAL_VISIBILITY` | Show/hide fields based on other field values |
-| `FIELD_ENCRYPTION` | Encrypt sensitive field values |
-| `FIELD_OPTION_COLORS` | Color badges for select/checkbox options |
-| `FIELD_VALIDATION_RULES` | Enable validation rule configuration |
-| `UI_TABLE_COLUMNS` | Show custom fields as table columns |
-| `UI_TABLE_FILTERS` | Enable filtering by custom fields |
-| `UI_TOGGLEABLE_COLUMNS` | Allow users to toggle column visibility |
-| `UI_FIELD_WIDTH_CONTROL` | Control field width in forms |
-| `SYSTEM_MANAGEMENT_INTERFACE` | Admin page for managing fields |
-| `SYSTEM_SECTIONS` | Organize fields into sections |
-| `SYSTEM_MULTI_TENANCY` | Tenant isolation for fields |
+| `FIELD_OPTION_COLORS` | Colored badges for options |
+| `FIELD_MULTI_VALUE` | Several values per record for types that support it |
+| `FIELD_UNIQUE_VALUE` | Unique per record type |
+| `FIELD_CODE_AUTO_GENERATE` | Generate the code from the name |
+| `FIELD_ENCRYPTION` | Still enabled, but no code reads it. A value's encryption follows the stored `settings.encrypted` |
+| `UI_TABLE_COLUMNS` | Custom fields as table columns |
+| `UI_TABLE_FILTERS` | Filtering by custom fields |
+| `UI_TOGGLEABLE_COLUMNS` | Columns a user can hide and show |
+| `SYSTEM_MULTI_TENANCY` | Tenant isolation |
 
-## Configuration
+## Tenant Context
 
-### Entity Discovery
+`Relaticle\CustomAttributes\Services\TenantContextService` holds the custom-fields tenant.
+`SetApiWorkspaceContext` sets it for API and MCP requests, and the package middleware sets
+it in Filament. Every other write path (chat approval, jobs, webhooks, commands) runs inside
+`resolve(App\Support\CurrentWorkspace::class)->within($workspace, fn () => ...)`, which binds
+the workspace and the tenant together. Never hand-roll `setTenantId()` with a try/finally.
 
-```php
-use Relaticle\CustomFields\EntitySystem\EntityConfigurator;
-
-'entity_configuration' => EntityConfigurator::configure()
-    ->discover(app_path('Models'))
-    ->exclude(['User', 'Team'])
-    ->cache(enabled: true, ttl: 3600),
-```
-
-### Field Type Control
+## Programmatic Access
 
 ```php
-use Relaticle\CustomFields\FieldTypeSystem\FieldTypeConfigurator;
+$fields = $company->customFields()->get();
 
-'field_type_configuration' => FieldTypeConfigurator::configure()
-    ->enabled(['text', 'email', 'select', 'number'])
-    ->disabled(['file-upload'])
-    ->discover(true)
-    ->cache(enabled: true),
+$value = $company->getCustomFieldValue($customField);
+
+$company->saveCustomFieldValue($customField, 'new value');
 ```
 
-### Custom Tenant Resolver
+Writing `null` clears a value. Never skip an empty value on save.
 
-For multi-tenancy outside Filament panels:
+## Database
 
-```php
-use Relaticle\CustomFields\CustomFields;
-
-// In AppServiceProvider::boot()
-CustomFields::resolveTenantUsing(fn () => auth()->user()?->team_id);
-```
-
-## Programmatic Field Access
-
-```php
-// Get all custom fields for a model
-$fields = $contact->customFields()->get();
-
-// Get a specific field value
-$value = $contact->getCustomFieldValue($customField);
-
-// Save a field value
-$contact->saveCustomFieldValue($customField, 'new value');
-
-// Save multiple field values
-$contact->saveCustomFields([
-    'industry' => 'Technology',
-    'company_size' => 'Enterprise',
-]);
-```
-
-## Database Schema
-
-Four tables are created:
-
-- `custom_field_sections` - Optional grouping of fields
-- `custom_fields` - Field definitions (name, code, type, validation)
-- `custom_field_options` - Choice options for select/checkbox fields
-- `custom_field_values` - Polymorphic storage of field values
-
-Values are stored in type-specific columns: `string_value`, `text_value`, `integer_value`, `float_value`, `boolean_value`, `date_value`, `datetime_value`, `json_value`.
-
-## Custom Models
-
-Override default models for custom behavior:
-
-```php
-use Relaticle\CustomFields\CustomFields;
-
-// In AppServiceProvider::boot()
-CustomFields::useCustomFieldModel(MyCustomField::class);
-CustomFields::useValueModel(MyCustomFieldValue::class);
-CustomFields::useOptionModel(MyCustomFieldOption::class);
-CustomFields::useSectionModel(MyCustomFieldSection::class);
-```
-
-## Register Custom Field Types
-
-```php
-use Relaticle\CustomFields\CustomFieldsPlugin;
-
-CustomFieldsPlugin::make()
-    ->registerFieldTypes([
-        MyCustomFieldType::class,
-    ])
-```
-
-Custom field types must extend `Relaticle\CustomFields\FieldTypeSystem\BaseFieldType`.
+- `custom_fields`: definitions (name, code, type, settings, active)
+- `custom_field_options`: options for choice types
+- `custom_field_values`: polymorphic values in type-specific columns (`string_value`,
+  `text_value`, `integer_value`, `float_value`, `boolean_value`, `date_value`,
+  `datetime_value`, `json_value`)
