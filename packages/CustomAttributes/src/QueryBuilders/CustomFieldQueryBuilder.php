@@ -39,23 +39,6 @@ final class CustomFieldQueryBuilder extends Builder
     }
 
     /** @return CustomFieldQueryBuilder<TModelClass> */
-    public function encrypted(): self
-    {
-        return $this->whereJsonContains('settings->encrypted', true);
-    }
-
-    /**
-     * Scope to filter non-encrypted fields including NULL settings
-     */
-    /** @return CustomFieldQueryBuilder<TModelClass> */
-    public function nonEncrypted(): self
-    {
-        return $this->where(function (Builder $query): void {
-            $query->whereNull('settings')->orWhereJsonDoesntContain('settings->encrypted', true);
-        });
-    }
-
-    /** @return CustomFieldQueryBuilder<TModelClass> */
     public function searchable(): self
     {
         return $this->whereJsonContains('settings->searchable', true);

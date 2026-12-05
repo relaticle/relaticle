@@ -21,7 +21,6 @@ final class SelectFieldType extends BaseFieldType
             ->formComponent(SelectComponent::class)
             ->tableColumn(SingleChoiceColumn::class)
             ->infolistEntry(SingleChoiceEntry::class)
-            ->encryptable()
             ->priority(50);
     }
 }

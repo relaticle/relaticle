@@ -42,8 +42,6 @@ final class FieldSchema
 
     private bool $sortable = true;
 
-    private bool $encryptable = false;
-
     private bool $acceptsArbitraryValues = false;
 
     private bool $supportsMultiValue = false;
@@ -282,16 +280,6 @@ final class FieldSchema
     }
 
     /**
-     * Configure encryption capability
-     */
-    public function encryptable(bool $encryptable = true): self
-    {
-        $this->encryptable = $encryptable;
-
-        return $this;
-    }
-
-    /**
      * Configure whether field accepts arbitrary values (like tags input)
      */
     public function withArbitraryValues(bool $accepts = true): self
@@ -332,16 +320,6 @@ final class FieldSchema
     }
 
     // ========== Data Type Specific Methods (from DataTypeConfigurators) ==========
-
-    /**
-     * Enable encryption for this field (text fields)
-     */
-    public function encrypted(): self
-    {
-        $this->encryptable();
-
-        return $this;
-    }
 
     /**
      * Configure as a long text field (textarea)
@@ -498,7 +476,6 @@ final class FieldSchema
             infolistEntry: $this->infolistEntry,
             searchable: $this->searchable,
             sortable: $this->sortable,
-            encryptable: $this->encryptable,
             withoutUserOptions: $this->withoutUserOptions,
             requiresLookupType: $this->requiresLookupType,
             acceptsArbitraryValues: $this->acceptsArbitraryValues,

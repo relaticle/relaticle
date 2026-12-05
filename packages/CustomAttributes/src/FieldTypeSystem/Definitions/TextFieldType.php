@@ -25,7 +25,6 @@ final class TextFieldType extends BaseFieldType
             ->formComponent(TextInputComponent::class)
             ->tableColumn(TextColumn::class)
             ->infolistEntry(TextEntry::class)
-            ->encryptable()
             ->supportsUniqueConstraint()
             ->priority(10);
     }

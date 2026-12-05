@@ -40,7 +40,6 @@ use Relaticle\CustomAttributes\QueryBuilders\CustomFieldQueryBuilder;
  * @method static CustomFieldQueryBuilder<CustomField> where($column, $operator = null, $value = null, $boolean = 'and')
  * @method static CustomFieldQueryBuilder<CustomField> whereIn($column, $values, $boolean = 'and', $not = false)
  * @method static CustomFieldQueryBuilder<CustomField> active()
- * @method static CustomFieldQueryBuilder<CustomField> nonEncrypted()
  * @method static CustomFieldQueryBuilder<CustomField> forEntity(string $model)
  * @method static CustomFieldQueryBuilder<CustomField> forMorphEntity(string $entity)
  * @method static CustomFieldQueryBuilder<CustomField> forType(string $type)

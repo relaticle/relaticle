@@ -83,7 +83,6 @@ return [
     */
     'features' => FeatureConfigurator::configure()
         ->enable(
-            CustomFieldsFeature::FIELD_ENCRYPTION,
             CustomFieldsFeature::FIELD_OPTION_COLORS,
             CustomFieldsFeature::FIELD_MULTI_VALUE,
             CustomFieldsFeature::FIELD_UNIQUE_VALUE,

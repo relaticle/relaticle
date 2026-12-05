@@ -28,7 +28,6 @@ final class PhoneFieldType extends BaseFieldType
             ->tableColumn(PhoneColumn::class)
             ->infolistEntry(PhoneEntry::class)
             ->priority(16)
-            ->encryptable()
             ->searchable()
             ->sortable()
             ->supportsMultiValue()

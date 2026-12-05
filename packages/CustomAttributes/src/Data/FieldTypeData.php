@@ -22,7 +22,6 @@ final class FieldTypeData extends Data implements Stringable
         public string|Closure|null $infolistEntry,
         public bool $searchable = false,
         public bool $sortable = false,
-        public bool $encryptable = false,
         public bool $withoutUserOptions = false,
         public bool $requiresLookupType = false,
         public bool $acceptsArbitraryValues = false,

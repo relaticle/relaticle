@@ -11,7 +11,6 @@ namespace Relaticle\CustomAttributes\Enums;
 enum CustomFieldsFeature: string
 {
     // Field behavior features
-    case FIELD_ENCRYPTION = 'field_encryption';
     case FIELD_OPTION_COLORS = 'field_option_colors';
     case FIELD_CODE_AUTO_GENERATE = 'field_code_auto_generate';
     case FIELD_MULTI_VALUE = 'field_multi_value';
