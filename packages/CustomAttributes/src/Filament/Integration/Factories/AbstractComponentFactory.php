@@ -91,12 +91,4 @@ abstract class AbstractComponentFactory
     {
         $this->instanceCache = [];
     }
-
-    /**
-     * Get cached instance count (useful for debugging).
-     */
-    public function getCacheSize(): int
-    {
-        return count($this->instanceCache);
-    }
 }

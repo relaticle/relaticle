@@ -13,7 +13,7 @@ final class FormBuilder extends BaseBuilder
     public function build(): FormContainer
     {
         return FormContainer::make()
-            ->forModel($this->explicitModel ?? null)
+            ->forModel($this->model ?? null)
             ->only($this->only)
             ->except($this->except);
     }

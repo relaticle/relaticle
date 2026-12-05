@@ -352,16 +352,6 @@ final class FieldSchema
     }
 
     /**
-     * Allow users to create new options on the fly (choice fields)
-     */
-    public function allowArbitraryValues(): self
-    {
-        $this->withArbitraryValues();
-
-        return $this;
-    }
-
-    /**
      * Field doesn't need user-configured options (choice fields)
      * This disables database options UI and enables dynamic extraction from components
      */
@@ -407,14 +397,6 @@ final class FieldSchema
     public function getIcon(): string
     {
         return $this->icon;
-    }
-
-    /**
-     * Get the data type for this configuration
-     */
-    public function getDataType(): FieldDataType
-    {
-        return $this->dataType;
     }
 
     /**
@@ -465,14 +447,6 @@ final class FieldSchema
     public function isSortable(): bool
     {
         return $this->sortable;
-    }
-
-    /**
-     * Check if field is encryptable
-     */
-    public function isEncryptable(): bool
-    {
-        return $this->encryptable;
     }
 
     /**

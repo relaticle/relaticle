@@ -47,19 +47,6 @@ final class ImportDataStorage
     }
 
     /**
-     * Get all custom field data for a record.
-     *
-     * @param  Model  $record  The record being imported
-     * @return array<string, mixed> The custom field data
-     */
-    public static function get(Model $record): array
-    {
-        self::init();
-
-        return self::$storage[$record] ?? [];
-    }
-
-    /**
      * Get and clear custom field data for a record.
      *
      * @param  Model  $record  The record being imported
@@ -73,26 +60,5 @@ final class ImportDataStorage
         unset(self::$storage[$record]);
 
         return $data;
-    }
-
-    /**
-     * Check if a record has stored data.
-     *
-     * @param  Model  $record  The record to check
-     */
-    public static function has(Model $record): bool
-    {
-        self::init();
-
-        return isset(self::$storage[$record]);
-    }
-
-    /**
-     * Clear all stored data.
-     * Use with caution - mainly for testing.
-     */
-    public static function clearAll(): void
-    {
-        self::$storage = new WeakMap;
     }
 }

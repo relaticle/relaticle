@@ -51,18 +51,6 @@ class CustomFieldsManagementPage extends Page
     }
 
     #[Computed]
-    public function currentEntityIcon(): string
-    {
-        if (in_array($this->currentEntityType, [null, '', '0'], true)) {
-            return 'heroicon-o-document';
-        }
-
-        $entity = Entities::getEntity($this->currentEntityType);
-
-        return $entity?->getIcon() ?? 'heroicon-o-document';
-    }
-
-    #[Computed]
     public function entityTypes(): Collection
     {
         return Entities::globallyManaged()

@@ -30,29 +30,6 @@ final class Utils
     }
 
     /**
-     * Determine the text color (black or white) based on background color for optimal contrast.
-     *
-     * @param  string  $backgroundColor  The background color in hex format (e.g., '#FF5500')
-     * @return string The text color in hex format ('#000000' for black or '#FFFFFF' for white)
-     */
-    public static function getTextColor(string $backgroundColor): string
-    {
-        // Strip the leading # if present
-        $backgroundColor = ltrim($backgroundColor, '#');
-
-        // Convert hex to RGB
-        $r = hexdec(substr($backgroundColor, 0, 2));
-        $g = hexdec(substr($backgroundColor, 2, 2));
-        $b = hexdec(substr($backgroundColor, 4, 2));
-
-        // Calculate luminance (perceived brightness)
-        $luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
-
-        // Return black for light colors, white for dark colors
-        return $luminance > 0.5 ? '#000000' : '#ffffff';
-    }
-
-    /**
      * Invoke a protected or private method on an object using reflection.
      *
      * @param  object  $object  The object instance

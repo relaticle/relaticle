@@ -11,7 +11,6 @@ use Filament\Panel;
 use Filament\Support\Concerns\EvaluatesClosures;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Filament\Management\Pages\CustomFieldsManagementPage;
 use Relaticle\CustomAttributes\Http\Middleware\SetTenantContextMiddleware;
@@ -22,10 +21,6 @@ final class CustomFieldsPlugin implements Plugin
     use EvaluatesClosures;
 
     private bool|Closure $authorizeUsing = true;
-
-    private ?string $dateDisplayFormat = null;
-
-    private ?string $dateTimeDisplayFormat = null;
 
     /** @var class-string<CustomFieldsManagementPage>|null */
     private ?string $managementPage = null;
@@ -46,14 +41,6 @@ final class CustomFieldsPlugin implements Plugin
 
     public function boot(Panel $panel): void
     {
-        if ($this->dateDisplayFormat !== null) {
-            CustomFields::useDateDisplayFormat($this->dateDisplayFormat);
-        }
-
-        if ($this->dateTimeDisplayFormat !== null) {
-            CustomFields::useDateTimeDisplayFormat($this->dateTimeDisplayFormat);
-        }
-
         if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
             Action::configureUsing(
                 fn (Action $action): Action => $action->before(
@@ -80,13 +67,6 @@ final class CustomFieldsPlugin implements Plugin
         return $plugin;
     }
 
-    public function registerFieldTypes(array|Closure $fieldTypes): static
-    {
-        CustomFieldsType::register($fieldTypes);
-
-        return $this;
-    }
-
     public function authorize(bool|Closure $callback = true): static
     {
         $this->authorizeUsing = $callback;
@@ -97,20 +77,6 @@ final class CustomFieldsPlugin implements Plugin
     public function isAuthorized(): bool
     {
         return $this->evaluate($this->authorizeUsing) === true;
-    }
-
-    public function dateDisplayFormat(?string $format): static
-    {
-        $this->dateDisplayFormat = $format;
-
-        return $this;
-    }
-
-    public function dateTimeDisplayFormat(?string $format): static
-    {
-        $this->dateTimeDisplayFormat = $format;
-
-        return $this;
     }
 
     /**

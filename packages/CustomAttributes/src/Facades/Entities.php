@@ -55,30 +55,6 @@ final class Entities extends Facade
     }
 
     /**
-     * Register a single entity configuration
-     */
-    public static function registerEntity(EntityConfigurationData $entity): void
-    {
-        self::register([$entity]);
-    }
-
-    /**
-     * Register an entity from array configuration
-     */
-    public static function registerFromArray(array $config): void
-    {
-        self::register([$config]);
-    }
-
-    /**
-     * Register an entity from a Filament Resource
-     */
-    public static function registerFromResource(string $resourceClass): void
-    {
-        self::register([$resourceClass]);
-    }
-
-    /**
      * Get entities that support custom fields
      */
     public static function withCustomFields(): EntityCollection

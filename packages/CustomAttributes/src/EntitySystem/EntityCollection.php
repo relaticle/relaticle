@@ -23,26 +23,6 @@ final class EntityCollection extends Collection
     }
 
     /**
-     * Find entity by model class
-     */
-    public function findByModelClass(string $modelClass): ?EntityConfigurationData
-    {
-        return $this->first(
-            fn (EntityConfigurationData $entity): bool => $entity->getModelClass() === $modelClass
-        );
-    }
-
-    /**
-     * Find entity by alias
-     */
-    public function findByAlias(string $alias): ?EntityConfigurationData
-    {
-        return $this->first(
-            fn (EntityConfigurationData $entity): bool => $entity->getAlias() === $alias
-        );
-    }
-
-    /**
      * Get entities that support custom fields
      */
     public function withCustomFields(): static
@@ -91,42 +71,6 @@ final class EntityCollection extends Collection
     }
 
     /**
-     * Get entities with any of the specified features
-     */
-    public function withAnyFeature(array $features): static
-    {
-        return $this->filter(fn (EntityConfigurationData $entity): bool => array_any($features, fn (string $feature): bool => $entity->hasFeature($feature)));
-    }
-
-    /**
-     * Get entities with all of the specified features
-     */
-    public function withAllFeatures(array $features): static
-    {
-        return $this->filter(fn (EntityConfigurationData $entity): bool => array_all($features, fn (string $feature): bool => $entity->hasFeature($feature)));
-    }
-
-    /**
-     * Get entities that have a Filament Resource
-     */
-    public function withResource(): static
-    {
-        return $this->filter(
-            fn (EntityConfigurationData $entity): bool => $entity->getResourceClass() !== null
-        );
-    }
-
-    /**
-     * Get entities without a Filament Resource
-     */
-    public function withoutResource(): static
-    {
-        return $this->filter(
-            fn (EntityConfigurationData $entity): bool => $entity->getResourceClass() === null
-        );
-    }
-
-    /**
      * Sort by priority (ascending)
      */
     public function sortedByPriority(): static
@@ -156,59 +100,5 @@ final class EntityCollection extends Collection
                 ? $entity->getLabelPlural()
                 : $entity->getLabelSingular(),
         ])->toArray();
-    }
-
-    /**
-     * Get as detailed options array with icons
-     */
-    public function toDetailedOptions(): array
-    {
-        return $this->mapWithKeys(fn (EntityConfigurationData $entity): array => [
-            $entity->getAlias() => [
-                'label' => $entity->getLabelPlural(),
-                'icon' => $entity->getIcon(),
-                'modelClass' => $entity->getModelClass(),
-            ],
-        ])->toArray();
-    }
-
-    /**
-     * Group by feature
-     */
-    public function groupByFeature(string $feature): static
-    {
-        return $this->groupBy(
-            fn (EntityConfigurationData $entity): string => $entity->hasFeature($feature) ? 'with_'.$feature : 'without_'.$feature
-        );
-    }
-
-    /**
-     * Filter by metadata value
-     */
-    public function whereMetadata(string $key, mixed $value): static
-    {
-        return $this->filter(
-            fn (EntityConfigurationData $entity): bool => $entity->getMetadataValue($key) === $value
-        );
-    }
-
-    /**
-     * Get model classes
-     */
-    public function getModelClasses(): array
-    {
-        return $this->map(
-            fn (EntityConfigurationData $entity): string => $entity->getModelClass()
-        )->unique()->values()->toArray();
-    }
-
-    /**
-     * Get aliases
-     */
-    public function getAliases(): array
-    {
-        return $this->map(
-            fn (EntityConfigurationData $entity): string => $entity->getAlias()
-        )->unique()->values()->toArray();
     }
 }

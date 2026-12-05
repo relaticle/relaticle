@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns;
 
-use Closure;
 use Filament\Tables\Columns\Column as BaseColumn;
 use Filament\Tables\Columns\TextColumn as BaseTextColumn;
 use Relaticle\CustomAttributes\CustomFields;
@@ -20,8 +19,6 @@ class DateTimeColumn extends AbstractTableColumn
     use ConfiguresSearchable;
     use ConfiguresSortable;
 
-    protected ?Closure $locale = null;
-
     public function make(CustomField $customField): BaseColumn
     {
         $column = BaseTextColumn::make($customField->getFieldName());
@@ -32,10 +29,6 @@ class DateTimeColumn extends AbstractTableColumn
 
         $column->getStateUsing(function (mixed $record) use ($customField) {
             $value = $record->getCustomFieldValue($customField);
-
-            if ($this->locale instanceof Closure) {
-                $value = $this->locale->call($this, $value);
-            }
 
             if ($value && $customField->isDateTimeField()) {
                 $format = CustomFields::dateTimeDisplayFormat() ?? 'M j, Y H:i';
@@ -53,12 +46,5 @@ class DateTimeColumn extends AbstractTableColumn
         });
 
         return $column;
-    }
-
-    public function localize(Closure $locale): static
-    {
-        $this->locale = $locale;
-
-        return $this;
     }
 }

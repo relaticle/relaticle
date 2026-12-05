@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Builders;
 
-use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Traits\Conditionable;
@@ -21,8 +20,6 @@ abstract class BaseBuilder
     use Tappable;
 
     protected Model&HasCustomFields $model;
-
-    protected Model|string|null $explicitModel = null;
 
     protected array $except = [];
 
@@ -42,14 +39,6 @@ abstract class BaseBuilder
         return isset($this->model) && $this->model->exists ? $this->model : null;
     }
 
-    public function forSchema(Schema $schema): static
-    {
-        /** @var Model & HasCustomFields $model */
-        $model = $schema->getRecord() ?? $schema->getModel();
-
-        return $this->forModel($model);
-    }
-
     public function forModel(Model|string $model): static
     {
         if (is_string($model)) {
@@ -65,7 +54,6 @@ abstract class BaseBuilder
         }
 
         $this->model = $model;
-        $this->explicitModel = $model;
 
         $this->loadedFields = null;
 

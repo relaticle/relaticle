@@ -80,31 +80,6 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
     }
 
     /**
-     * Apply settings dynamically to any Filament component
-     */
-    protected function applySettingsToComponent(Field $component, array $settings): Field
-    {
-        foreach ($settings as $method => $value) {
-            if ($value === null) {
-                continue;
-            }
-
-            if (! method_exists($component, $method)) {
-                continue;
-            }
-
-            // For boolean methods, only call if true
-            if (is_bool($value) && ! $value) {
-                continue;
-            }
-
-            $component->$method($value);
-        }
-
-        return $component;
-    }
-
-    /**
      * Get options from custom field's configured options.
      *
      * @return array<int|string, string>

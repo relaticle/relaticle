@@ -43,14 +43,6 @@ final class TenantContextService
     }
 
     /**
-     * Clear the custom tenant resolver.
-     */
-    public static function clearTenantResolver(): void
-    {
-        self::$tenantResolver = null;
-    }
-
-    /**
      * Get the current tenant ID from custom resolver, context, or Filament.
      * This works in both web requests and queue jobs.
      *

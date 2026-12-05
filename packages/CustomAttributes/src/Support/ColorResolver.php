@@ -70,29 +70,6 @@ final class ColorResolver
     }
 
     /**
-     * Get badge-style colors (background and text) for a hex color.
-     * Returns the same colors that Filament badges use for visual consistency.
-     * Returns gray colors if hex color is null or invalid.
-     *
-     * @return array{background: string, text: string}
-     */
-    public static function getBadgeColors(?string $hexColor): array
-    {
-        $palette = self::hexToPalette($hexColor);
-
-        if ($palette === null) {
-            return self::getGrayBadgeColors();
-        }
-
-        $textShade = self::getTextShade($palette);
-
-        return [
-            'background' => self::oklchToRgb($palette[50]),
-            'text' => self::oklchToRgb($palette[$textShade]),
-        ];
-    }
-
-    /**
      * Get gray badge colors for arbitrary/uncolored values.
      *
      * @return array{background: string, text: string}
