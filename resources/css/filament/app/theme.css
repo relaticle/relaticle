@@ -31,7 +31,7 @@
 @source '../../../../packages/EmailIntegration/src';
 
 /* Custom Fields */
-@source '../../../../vendor/relaticle/custom-fields/resources';
+@source '../../../../packages/CustomAttributes/resources';
 
 /* Activity Log */
 @source '../../../../vendor/relaticle/activity-log/resources/views/**/*';

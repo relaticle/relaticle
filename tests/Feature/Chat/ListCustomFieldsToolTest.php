@@ -8,8 +8,8 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\CustomField\ListCustomFieldsTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(ListCustomFieldsTool::class);
 
@@ -120,7 +120,7 @@ it('returns the current settings and the settable ones so a change starts from t
         'display_type' => 'code',
         'decimal_places' => 0,
     ])
-        ->and($amount['settings'])->toHaveKey('visible_in_list');
+        ->and($amount['settings'])->not->toHaveKeys(['visible_in_list', 'visible_in_view', 'list_toggleable_hidden']);
 });
 
 it('lists no searchable setting for a field', function (): void {

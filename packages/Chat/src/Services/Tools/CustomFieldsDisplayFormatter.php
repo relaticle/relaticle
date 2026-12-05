@@ -17,10 +17,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
 
 final readonly class CustomFieldsDisplayFormatter
 {

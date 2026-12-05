@@ -13,7 +13,6 @@ use App\Mcp\Tools\People\ListPeopleTool;
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -28,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Spatie\QueryBuilder\QueryBuilder;
 use Tests\Helpers\WorkspaceCustomField;
 
@@ -50,26 +49,14 @@ beforeEach(function (): void {
 
 function filterTestField(Workspace $workspace, string $entityType, string $code, string $type, ?CustomFieldSettingsData $settings = null): CustomField
 {
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $workspace->getKey(),
-        'entity_type' => $entityType,
-        'name' => "{$code} section",
-        'code' => "{$code}_section",
-        'type' => 'section',
-        'sort_order' => 99,
-        'active' => true,
-    ]);
-
     return CustomField::query()->create([
         'tenant_id' => $workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => $entityType,
         'code' => $code,
         'name' => ucfirst(str_replace('_', ' ', $code)),
         'type' => $type,
         'sort_order' => 99,
         'active' => true,
-        'validation_rules' => [],
         'settings' => $settings ?? new CustomFieldSettingsData,
     ]);
 }

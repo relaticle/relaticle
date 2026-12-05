@@ -7,7 +7,7 @@ namespace App\Filament\Exports;
 use App\Models\Opportunity;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class OpportunityExporter extends BaseExporter
 {

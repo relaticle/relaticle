@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
@@ -361,7 +361,6 @@ function ensureCustomFieldExists(object $context, string $code, string $type, st
         'sort_order' => 1,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData,
     ]);
 }

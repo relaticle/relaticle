@@ -665,7 +665,6 @@ it('keeps the checklist and the document canvas out of a custom rich-text field 
         'code' => 'agenda',
         'name' => 'Agenda',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

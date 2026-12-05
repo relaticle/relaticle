@@ -8,7 +8,7 @@ use App\Models\CustomField;
 use App\Models\Note;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 

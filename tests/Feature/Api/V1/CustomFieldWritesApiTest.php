@@ -8,7 +8,6 @@ use App\Http\Requests\Api\V1\BaseCrmEntityRequest;
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\CustomFieldValue;
 use App\Models\Task;
 use App\Models\User;
@@ -244,7 +243,6 @@ it('returns a record field as id and name pairs for an own-workspace company', f
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -259,25 +257,13 @@ it('returns a record field as id and name pairs for an own-workspace company', f
 });
 
 it('accepts an option label on create and update for every CRM endpoint', function (string $entityType, string $endpoint, string $titleKey): void {
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => $entityType,
-        'name' => 'Agent writes',
-        'code' => 'agent_writes',
-        'type' => 'section',
-        'sort_order' => 97,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => $entityType,
         'code' => 'tier',
         'name' => 'Tier',
         'type' => 'select',
         'sort_order' => 97,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -325,7 +311,6 @@ it('resolves record names with a constant number of lookups, not one per row', f
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 92,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

@@ -486,7 +486,7 @@ abstract class BaseReadListTool implements Tool
         $promotedCodes = array_map(static fn (CustomField $field): string => $field->code, $promoted);
 
         $derived = array_values(array_filter(
-            resolve(DisplayFieldSelector::class)->listFields($workspace, $entityType),
+            resolve(DisplayFieldSelector::class)->fields($workspace, $entityType),
             static fn (CustomField $field): bool => $field->code !== $coreKey
                 && ! in_array($field->code, $promotedCodes, true),
         ));

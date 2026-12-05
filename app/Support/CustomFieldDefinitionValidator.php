@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Data\FieldTypeData;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Facades\Entities;
+use Relaticle\CustomAttributes\Data\FieldTypeData;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\Entities;
 
 /**
  * The single rule set for custom-field definitions written outside a Filament form.
@@ -196,13 +196,14 @@ final readonly class CustomFieldDefinitionValidator
         $unsupported = array_diff(array_keys($settings), array_keys($settingRules));
 
         if ($unsupported !== []) {
+            $accepted = match (true) {
+                $settingRules === [] => 'It takes no settings.',
+                isset($settingRules['allow_multiple']) => sprintf('It accepts: %s. max_values only applies alongside allow_multiple set to true in the same call.', implode(', ', array_keys($settingRules))),
+                default => sprintf('It accepts: %s.', implode(', ', array_keys($settingRules))),
+            };
+
             throw ValidationException::withMessages([
-                'settings' => sprintf(
-                    'A %s field does not accept: %s. It accepts: %s. Some settings only apply alongside another in the same call: max_values needs allow_multiple set to true, and list_toggleable_hidden needs visible_in_list set to true.',
-                    $field->type,
-                    implode(', ', $unsupported),
-                    implode(', ', array_keys($settingRules)),
-                ),
+                'settings' => sprintf('A %s field does not accept: %s. %s', $field->type, implode(', ', $unsupported), $accepted),
             ]);
         }
 

@@ -18,6 +18,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -34,8 +35,12 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
-- Never use the custom-fields package models directly. Use the `App\Models\CustomField*`
+- `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
+  extends it: subclass models, register field types, configure it in `config/custom-fields.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
+- `packages/CustomAttributes` is excluded from PHPStan until its 382 findings are worked off. Its
+  translations live in its own `resources/lang`, under the `custom-fields::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -310,7 +315,7 @@ source. It fails `contacts` and `a contact` in published copy: `lang/`, `resourc
 words, so a reviewer does.
 
 `custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
-and the relaticle/custom-fields package. Everywhere a person reads it, the word is `custom
+and `packages/CustomAttributes` code. Everywhere a person reads it, the word is `custom
 attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
 the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
 fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each
@@ -653,8 +658,8 @@ is the exception that admits the code could not.
 - `CustomFieldValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
 - Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `saveCustomFields` iterates every tenant (gateway timeouts + cross-tenant writes). Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
 - Writing null/empty for a custom field is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
-- Retire a field type through `config('custom-fields.field_type_configuration')->disabled()` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
-- Sections, validation rules, conditional visibility and field width are package features Relaticle does not use. `config/custom-fields.php` disables all four, so the settings form never shows them. They are never a parity gap: do not add them to a chat tool, an MCP tool or the API
+- Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
+- Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_field_section_id` and `validation_rules` columns and the `custom_field_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
 - Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomFieldDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomField` re-checks it inside the approving transaction
 
 === .ai/relaticle/testing rules ===

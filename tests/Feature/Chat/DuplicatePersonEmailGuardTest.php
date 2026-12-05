@@ -14,7 +14,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\BaseWriteCreateTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(BaseWriteCreateTool::class);
 

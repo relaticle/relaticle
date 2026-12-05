@@ -13,7 +13,7 @@ use App\Support\RichTextSearch;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\SearchCrmTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(SearchCrmTool::class, PhoneSearch::class, RichTextSearch::class);
 

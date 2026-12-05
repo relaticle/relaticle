@@ -7,7 +7,7 @@ namespace App\Support\CustomFields;
 use App\Support\Media\MediaLookup;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 
 final readonly class IncludedCustomFields
 {

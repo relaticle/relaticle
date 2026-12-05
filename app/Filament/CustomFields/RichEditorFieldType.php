@@ -15,10 +15,10 @@ use Filament\Forms\Components\RichEditor\Plugins\Contracts\RichContentPlugin;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Relaticle\CustomFields\FieldTypeSystem\BaseFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\Definitions\RichEditorFieldType as PackageRichEditorFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\RichEditorFieldType as PackageRichEditorFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
+use Relaticle\CustomAttributes\Models\CustomField;
 
 final class RichEditorFieldType extends BaseFieldType
 {

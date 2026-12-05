@@ -26,8 +26,8 @@ use Filament\Support\Enums\TextSize;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\Facades\CustomFields;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\Flowforge\Components\CardFlex;
 
 trait HasBoardCards
@@ -354,7 +354,6 @@ trait HasBoardCards
             ->only($codes)
             ->hiddenLabels()
             ->visibleWhenFilled()
-            ->withoutSections()
             ->values()
             ->keyBy(fn (mixed $entry): string => $entry->getName());
     }

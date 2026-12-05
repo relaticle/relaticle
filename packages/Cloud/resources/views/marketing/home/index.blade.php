@@ -22,7 +22,7 @@
             ]),
         ],
         [__('How do I deploy Relaticle?'), __('The quickest way is the hosted version at app.relaticle.com: sign up and start. To run it yourself, deploy with Docker Compose on your own server. Your CRM database stays there, and AI requests go only to the provider you configure.')],
-        [__('Can I customize the data model?'), __('Yes. Add custom attributes to any record: text, email, phone, currency, date, select, multi-select, and links to other records. You can encrypt sensitive attributes. No code changes needed.')],
+        [__('Can I customize the data model?'), __('Yes. Add custom attributes to any record: text, email, phone, currency, date, select, multi-select, and links to other records. No code changes needed.')],
         [__('Is Relaticle production-ready?'), __('Yes. Relaticle Cloud runs in production today. Every change passes an automated test suite before it ships. Each workspace\'s data stays separate behind role-based permissions.')],
         $emailIntegrationActive
             ? [__('Does Relaticle sync my email and calendar?'), __('Yes. Connect a Google or Microsoft account and your email and meetings appear on the people, companies, and opportunities they involve. You can reply and send from the record, and you choose how much of each email your workspace can see.')]
@@ -77,7 +77,7 @@
                     __('MCP server for external AI agents'),
                     __('REST API with full CRUD operations'),
                     $emailIntegrationActive ? __('Gmail and Outlook email and calendar sync with per-email sharing controls') : null,
-                    __('Custom attributes with per-attribute encryption'),
+                    __('Custom attributes on any record'),
                     __('Self-hosted with full data ownership'),
                     __('Multi-workspace isolation with role-based permissions'),
                     __('CSV import and export'),

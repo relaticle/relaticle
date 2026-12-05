@@ -44,7 +44,7 @@ use Relaticle\Chat\Support\ProposalProgress;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Throwable;
@@ -288,7 +288,6 @@ final class ProposalCard extends BaseLivewireComponent
 
         return CustomFields::form()
             ->forModel($this->modelClass())
-            ->withoutSections()
             ->only([$code])
             ->values()
             // The package spans each field across its own 12-column grid; this schema has one column.

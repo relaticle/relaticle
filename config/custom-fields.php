@@ -10,12 +10,12 @@ use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
-use Relaticle\CustomFields\EntitySystem\EntityConfigurator;
-use Relaticle\CustomFields\EntitySystem\EntityModel;
-use Relaticle\CustomFields\Enums\AvatarShape;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\FeatureSystem\FeatureConfigurator;
-use Relaticle\CustomFields\FieldTypeSystem\FieldTypeConfigurator;
+use Relaticle\CustomAttributes\EntitySystem\EntityConfigurator;
+use Relaticle\CustomAttributes\EntitySystem\EntityModel;
+use Relaticle\CustomAttributes\Enums\AvatarShape;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureConfigurator;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldTypeConfigurator;
 
 return [
     /*
@@ -69,8 +69,6 @@ return [
     'field_type_configuration' => FieldTypeConfigurator::configure()
         // Control which field types are available globally
         ->enabled([]) // Empty = all enabled, or specify: ['text', 'email', 'select']
-        // A disabled type no longer resolves, so migrate its existing fields to another type first.
-        ->disabled(['file-upload', 'markdown-editor'])
         ->discover(true)
         ->cache(enabled: true, ttl: 3600),
 
@@ -94,14 +92,6 @@ return [
             CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS,
             CustomFieldsFeature::UI_TABLE_FILTERS,
             CustomFieldsFeature::SYSTEM_MULTI_TENANCY,
-        )->disable(
-            // Hide the package's management page from the sidebar; reachable via the
-            // tenant dropdown's "Custom Fields" entry. The page route is still registered.
-            CustomFieldsFeature::SYSTEM_MANAGEMENT_INTERFACE,
-            CustomFieldsFeature::FIELD_CONDITIONAL_VISIBILITY,
-            CustomFieldsFeature::FIELD_VALIDATION_RULES,
-            CustomFieldsFeature::UI_FIELD_WIDTH_CONTROL,
-            CustomFieldsFeature::SYSTEM_SECTIONS,
         ),
 
     /*

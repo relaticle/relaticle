@@ -7,7 +7,7 @@ namespace App\Support;
 use App\Models\Workspace;
 use Closure;
 use Illuminate\Support\Facades\Context;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class CurrentWorkspace
 {

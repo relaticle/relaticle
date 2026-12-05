@@ -10,7 +10,7 @@ use App\Models\CustomField;
 use App\Models\Workspace;
 use App\Support\CustomFields\WorkspaceCustomFields;
 use Relaticle\Chat\Support\PromptText;
-use Relaticle\CustomFields\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
 
 final readonly class CustomFieldsSchemaDescriber
 {

@@ -100,9 +100,9 @@ use Laravel\Jetstream\Features;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\ActivityLogPlugin;
-use Relaticle\CustomFields\CustomFields as CustomFieldsConfig;
-use Relaticle\CustomFields\CustomFieldsPlugin;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\CustomFields as CustomFieldsConfig;
+use Relaticle\CustomAttributes\CustomFieldsPlugin;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Throwable;
 

@@ -12,8 +12,8 @@ use App\Models\Task;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 #[Description('Backfill colors for existing custom field options (Task status/priority and Opportunity stages)')]
 #[Signature('custom-fields:backfill-colors
@@ -66,13 +66,9 @@ final class BackfillCustomFieldColorsCommand extends Command
                 if (! $dryRun) {
                     $field->update([
                         'settings' => new CustomFieldSettingsData(
-                            visible_in_list: $field->settings->visible_in_list ?? true,
-                            list_toggleable_hidden: $field->settings->list_toggleable_hidden,
-                            visible_in_view: $field->settings->visible_in_view ?? true,
                             searchable: $field->settings->searchable ?? false,
                             encrypted: $field->settings->encrypted ?? false,
                             enable_option_colors: true,
-                            visibility: $field->settings->visibility ?? null,
                             additional: $field->settings->additional ?? [],
                         ),
                     ]);

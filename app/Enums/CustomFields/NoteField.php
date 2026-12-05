@@ -28,11 +28,4 @@ enum NoteField: string
             self::BODY => __('enums/custom-fields.note.body.name'),
         };
     }
-
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::BODY => true,
-        };
-    }
 }

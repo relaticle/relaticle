@@ -29,8 +29,8 @@ use Laravel\Pennant\Feature;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\Cloud\Billing\StripeBilling;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Livewire\ManageFieldsTable;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
@@ -234,15 +234,15 @@ test('the custom fields form refuses the domain type and still creates a text fi
     expect($created->all())->toBe(['Plain probe' => 'text']);
 });
 
-test('the custom fields create form offers no searchable toggle', function (): void {
+test('the custom fields create form offers no retired setting toggles', function (string $setting): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')
         ->fillForm(['type' => 'text'])
-        ->assertSchemaComponentExists('settings.visible_in_list', 'mountedActionSchema0')
-        ->assertSchemaComponentHidden('settings.searchable', 'mountedActionSchema0');
-});
+        ->assertSchemaComponentExists('settings.unique_per_entity_type', 'mountedActionSchema0')
+        ->assertSchemaComponentDoesNotExist($setting, 'mountedActionSchema0');
+})->with('retired custom field settings');
 
-test('the custom fields edit form offers no searchable toggle and keeps a stored value', function (): void {
+test('the custom fields edit form offers no retired setting toggles and keeps a stored value', function (string $setting): void {
     $field = CustomField::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'company',
@@ -254,17 +254,56 @@ test('the custom fields edit form offers no searchable toggle and keeps a stored
 
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('editField', ['fieldId' => $field->getKey()])
-        ->assertSchemaComponentExists('settings.visible_in_list', 'mountedActionSchema0')
-        ->assertSchemaComponentHidden('settings.searchable', 'mountedActionSchema0')
-        ->fillForm(['settings.visible_in_list' => false])
+        ->assertSchemaComponentDoesNotExist($setting, 'mountedActionSchema0')
+        ->fillForm(['settings.unique_per_entity_type' => true])
         ->callMountedAction()
         ->assertHasNoActionErrors();
 
     $settings = $field->fresh()->settings;
 
-    expect($settings->visible_in_list)->toBeFalse()
+    expect($settings->unique_per_entity_type)->toBeTrue()
         ->and($settings->searchable)->toBeTrue();
+})->with('retired custom field settings');
+
+test('the custom fields edit form keeps an existing encrypted attribute encrypted', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'vat_probe',
+        'name' => 'VAT probe',
+        'settings' => new CustomFieldSettingsData(encrypted: true),
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()])
+        ->assertSchemaComponentDoesNotExist('settings.encrypted', 'mountedActionSchema0')
+        ->fillForm(['name' => 'VAT number'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($field->fresh())
+        ->name->toBe('VAT number')
+        ->settings->encrypted->toBeTrue();
 });
+
+test('the custom fields create form never encrypts a new attribute', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm(['type' => 'text', 'name' => 'Tax number', 'settings.encrypted' => true])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tax number')->sole()->settings->encrypted)->toBeFalse();
+});
+
+dataset('retired custom field settings', [
+    'searchable' => 'settings.searchable',
+    'visible in list' => 'settings.visible_in_list',
+    'visible in view' => 'settings.visible_in_view',
+    'list toggleable hidden' => 'settings.list_toggleable_hidden',
+    'encrypted' => 'settings.encrypted',
+]);
 
 test('the custom fields edit form keeps a stage celebration while it saves colors and names', function (bool $colorsOn): void {
     $field = CustomField::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();

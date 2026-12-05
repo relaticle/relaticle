@@ -8,18 +8,18 @@ use App\Models\CustomField;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Data\FieldTypeData;
-use Relaticle\CustomFields\Data\Settings\CurrencyFieldSettingsData;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\Enums\DescriptionPosition;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\FeatureSystem\FeatureManager;
-use Relaticle\CustomFields\Support\CurrencyProvider;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\FieldTypeData;
+use Relaticle\CustomAttributes\Data\Settings\CurrencyFieldSettingsData;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\DescriptionPosition;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
+use Relaticle\CustomAttributes\Support\CurrencyProvider;
 
 final readonly class CustomFieldSettingsSchema
 {
-    public const array RETIRED = ['searchable'];
+    public const array RETIRED = ['searchable', 'visible_in_list', 'visible_in_view', 'list_toggleable_hidden', 'encrypted'];
 
     private const array OPTION_COLOR_TYPES = ['select', 'multi_select', 'tags-input'];
 
@@ -32,10 +32,10 @@ final readonly class CustomFieldSettingsSchema
     private const int MAX_MAX_VALUES = 20;
 
     private const array LABEL_KEYS = [
+        // Retired settings, kept so old activity log entries still label them.
         'visible_in_list' => 'custom-fields::custom-fields.field.form.visible_in_list',
         'visible_in_view' => 'custom-fields::custom-fields.field.form.visible_in_view',
         'list_toggleable_hidden' => 'custom-fields::custom-fields.field.form.list_toggleable_hidden',
-        // Retired setting, kept so old activity log entries still label it.
         'searchable' => 'custom-fields::custom-fields.field.form.searchable',
         'enable_option_colors' => 'custom-fields::custom-fields.field.form.enable_option_colors',
         'allow_multiple' => 'custom-fields::custom-fields.field.form.allow_multiple',
@@ -57,14 +57,7 @@ final readonly class CustomFieldSettingsSchema
         $type = CustomFieldsType::getFieldType($field->type);
         $resulting = array_merge(self::values($field), $incoming);
 
-        $rules = [
-            'visible_in_list' => ['boolean'],
-            'visible_in_view' => ['boolean'],
-        ];
-
-        if (FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS) && (bool) $resulting['visible_in_list']) {
-            $rules['list_toggleable_hidden'] = ['boolean'];
-        }
+        $rules = [];
 
         if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && in_array($field->type, self::OPTION_COLOR_TYPES, true)) {
             $rules['enable_option_colors'] = ['boolean'];
@@ -210,7 +203,7 @@ final readonly class CustomFieldSettingsSchema
     public static function values(CustomField $field): array
     {
         return [
-            ...Arr::except($field->settings->toArray(), ['encrypted', 'visibility', 'additional']),
+            ...Arr::except($field->settings->toArray(), ['encrypted', 'additional']),
             ...self::typeValues($field),
         ];
     }

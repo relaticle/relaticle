@@ -6,7 +6,7 @@ namespace Relaticle\ImportWizard\Support;
 
 use App\Models\CustomField;
 use Illuminate\Support\Facades\Validator;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\MatchableField;

@@ -94,6 +94,16 @@ it('moves a column before another and keeps the order on a new visit', function 
     expect(columnOrder(openList($page)))->toBe($order);
 })->with('column menu pages');
 
+it('shows every attribute column on a first visit to a new workspace\'s list', function (string $page, CrmEntity $entity): void {
+    $attributeColumns = array_filter(
+        openList($page)->get('tableColumns'),
+        fn (array $column): bool => str_starts_with($column['name'], 'custom_fields.'),
+    );
+
+    expect($attributeColumns)->not->toBeEmpty()
+        ->and(array_column($attributeColumns, 'isToggled', 'name'))->each->toBeTrue();
+})->with('column menu pages');
+
 it('never writes a custom field\'s sort order or its options\' order when a column moves', function (string $page, CrmEntity $entity): void {
     $snapshot = fn (): array => [
         CustomField::query()->withoutGlobalScopes()->orderBy('id')->pluck('sort_order', 'id')->all(),
@@ -754,8 +764,7 @@ it('adds a text attribute as a shown column at the end of the view, on the same 
     expect($added)->toHaveCount(1)
         ->and(last(columnOrder($component)))->toBe($added[0])
         ->and(columnIsShown($component, $added[0]))->toBeTrue()
-        ->and($component->instance()->getTable()->getColumn($added[0]))->not->toBeNull()
-        ->and(CustomField::query()->where('entity_type', $entity->value)->where('name', 'Lead score')->sole()->settings->visible_in_list)->toBeTrue();
+        ->and($component->instance()->getTable()->getColumn($added[0]))->not->toBeNull();
 
     $fresh = openList($page);
 

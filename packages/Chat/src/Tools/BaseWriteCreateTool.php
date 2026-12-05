@@ -168,7 +168,7 @@ abstract class BaseWriteCreateTool implements Tool
                 continue;
             }
 
-            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, isUpdate: false, viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions);
+            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions);
 
             if ($validation->error !== null) {
                 $skipped[] = $this->skippedRecord($record, $index, $validation->error);
