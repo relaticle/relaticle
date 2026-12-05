@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Actions\CustomFields\ClearOptionValues;
 use App\Data\StageOptionSettings;
 use App\Models\ActivityLog\Activity;
 use App\Support\ActivityLog\ActivityValue;
@@ -49,6 +50,13 @@ final class CustomFieldOption extends BaseCustomFieldOption
 
             if (! $settings instanceof StageOptionSettings || $settings->celebrate !== $celebrate) {
                 $option->settings = StageOptionSettings::from([...$settings->toArray(), 'celebrate' => $celebrate]);
+            }
+        });
+
+        // The settings page deletes options through the package's repeater, which never reaches SetCustomFieldOptions.
+        self::deleting(function (self $option): void {
+            if ($option->customField instanceof CustomField) {
+                resolve(ClearOptionValues::class)->execute($option->customField, $option);
             }
         });
     }

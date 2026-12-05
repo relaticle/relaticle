@@ -161,6 +161,39 @@ final readonly class CustomFieldDefinitionValidator
     }
 
     /**
+     * The settings page names fields through its own form, so it asks here for the rule the
+     * actions apply.
+     *
+     * @throws ValidationException
+     */
+    public static function assertNameAvailable(User $user, string $entityType, mixed $name, ?CustomField $field = null): void
+    {
+        Validator::make(['name' => is_string($name) ? trim($name) : $name], [
+            'name' => [self::uniqueNameIgnoringCase(
+                $user->currentWorkspace->getKey(),
+                $entityType,
+                fn (): string => "A field named \":input\" already exists on {$entityType}. Field names must be unique per entity. Pick a different name.",
+                $field?->getKey(),
+            )],
+        ])->validate();
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public static function assertWithinCaps(User $user, string $entityType, ?CustomField $field, int $optionCount): void
+    {
+        $maxOptions = self::maxOptions();
+
+        Validator::make(['name' => $entityType, 'options' => array_fill(0, $optionCount, null)], [
+            'name' => $field instanceof CustomField ? [] : [self::withinFieldCap($user->currentWorkspace->getKey(), $entityType, 0)],
+            'options' => ['array', "max:{$maxOptions}"],
+        ], [
+            'options.max' => "Too many options. At most {$maxOptions} per field.",
+        ])->validate();
+    }
+
+    /**
      * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      *

@@ -444,6 +444,17 @@ it('words the due-date badge in the language of the user', function (): void {
         ->assertDontSee('Overdue');
 });
 
+it('labels the add card buttons with the board\'s own add action wording', function (string $locale, string $label): void {
+    $this->user->forceFill(['locale' => $locale])->save();
+    Locales::apply($locale);
+
+    livewire(TasksBoard::class)->assertSeeHtml('aria-label="'.$label.'"');
+})->with([
+    'English' => ['en', 'Add Task'],
+    'Spanish' => ['es', 'Agregar tarea'],
+    'French' => ['fr', 'Ajouter une tâche'],
+]);
+
 it('keeps a card\'s assignees and status when only its title is edited', function (): void {
     $assignee = User::factory()->create();
     $this->workspace->users()->attach($assignee, ['role' => 'member']);

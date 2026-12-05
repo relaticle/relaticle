@@ -8,6 +8,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\People;
 use App\Models\User;
+use App\Support\Locales;
 use Filament\Events\TenantSet;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
@@ -260,6 +261,21 @@ it('fails a row that leaves a required field empty rather than creating a namele
         ->and(People::where('workspace_id', $this->workspace->id)->where('name', '')->exists())->toBeFalse();
 
     expect($import->failedRows()->value('validation_error'))->toContain('required');
+});
+
+it('words the empty required field error in the user language', function (): void {
+    Locales::apply('de');
+
+    ImportExecutionFixture::readyStore($this, ['Name', 'Email'], [
+        ImportExecutionFixture::row(2, ['Name' => '', 'Email' => 'blank@example.test'], ['match_action' => RowMatchAction::Create->value]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Email', target: 'emails'),
+    ]);
+
+    ImportExecutionFixture::run($this);
+
+    expect($this->import->fresh()->failedRows()->value('validation_error'))->toBe('Name ist erforderlich, war aber leer.');
 });
 
 it('fails a create row whose required name cell was withheld', function (array $withheld): void {

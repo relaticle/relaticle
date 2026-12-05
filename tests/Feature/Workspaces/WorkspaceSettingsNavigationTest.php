@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Contracts\Billing as BillingContract;
 use App\Data\StageOptionSettings;
 use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomFields\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing as BillingFeature;
 use App\Features\EmailIntegration;
@@ -16,6 +17,7 @@ use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\Opportunity;
+use App\Models\Task;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
@@ -234,6 +236,58 @@ test('the custom fields form refuses the domain type and still creates a text fi
     expect($created->all())->toBe(['Plain probe' => 'text']);
 });
 
+test('the custom fields form refuses a name that differs from another only in case', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'renewal_notes',
+        'name' => 'Renewal notes',
+    ]);
+    $other = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'other_notes',
+        'name' => 'Other notes',
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('createField', ['name' => 'RENEWAL NOTES', 'code' => 'renewal_notes_2', 'type' => 'text', 'entity_type' => 'company'])
+        ->assertHasActionErrors(['name']);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $other->getKey()])
+        ->fillForm(['name' => 'renewal Notes'])
+        ->callMountedAction()
+        ->assertHasActionErrors(['name']);
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->whereRaw('lower(name) = ?', ['renewal notes'])->pluck('id')->all())
+        ->toBe([$field->getKey()]);
+});
+
+test('the custom fields form holds the attribute and option caps', function (): void {
+    config([
+        'chat.max_custom_fields_per_entity' => CustomField::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->getKey())->where('entity_type', 'company')->count(),
+        'chat.max_field_options' => 3,
+    ]);
+    $priority = CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->sole();
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('createField', ['name' => 'One too many', 'code' => 'one_too_many', 'type' => 'text', 'entity_type' => 'company'])
+        ->assertHasActionErrors(['name']);
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('editField', ['fieldId' => $priority->getKey()]);
+
+    $table->set('mountedActions.0.data.options', [...$table->get('mountedActions.0.data.options'), 'fourth' => ['name' => 'Urgent']])
+        ->callMountedAction()
+        ->assertHasActionErrors(['options']);
+
+    expect(CustomField::query()->where('code', 'one_too_many')->exists())->toBeFalse()
+        ->and($priority->options()->count())->toBe(3);
+});
+
 test('the custom fields create form offers no searchable toggle', function (): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')
@@ -295,6 +349,43 @@ test('the custom fields edit form keeps a stage celebration while it saves color
             ->and($stored()->celebrate)->toBeTrue();
     }
 })->with(['option colors off' => [false], 'option colors on' => [true]]);
+
+test('removing an option on the custom fields edit form clears the value records held', function (): void {
+    $field = CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->sole();
+    $removed = $field->options->first();
+    $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $task->saveCustomFieldValue($field, $removed->getKey());
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()])
+        ->set('mountedActions.0.data.options', $field->options
+            ->reject(fn ($option): bool => $option->is($removed))
+            ->mapWithKeys(fn ($option): array => ["record-{$option->getKey()}" => ['name' => $option->name]])
+            ->all())
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($removed->fresh())->toBeNull()
+        ->and(CustomFieldValue::query()->holdingOption($field, (string) $removed->getKey())->exists())->toBeFalse()
+        ->and($task->fresh()->getCustomFieldValue($field))->toBeNull();
+});
+
+test('the custom fields edit form refuses to rename or remove the task Done status', function (string $change): void {
+    $field = CustomField::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
+    $done = TaskField::doneOption($field->options);
+    $path = "mountedActions.0.data.options.record-{$done->getKey()}";
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()]);
+
+    $change === 'rename'
+        ? $table->set("{$path}.name", 'Finished')
+        : $table->set('mountedActions.0.data.options', collect($table->get('mountedActions.0.data.options'))->except("record-{$done->getKey()}")->all());
+
+    $table->callMountedAction()->assertHasActionErrors(['options']);
+
+    expect($done->fresh()?->name)->toBe($done->name);
+})->with(['rename', 'remove']);
 
 function mountFieldsTableThenDemoteAdmin(object $test): array
 {
@@ -470,18 +561,18 @@ test('the tenant menu opens workspace settings on the first tab each role can op
         ->and($settings->getUrl())->toBe($page::getUrl(tenant: $this->workspace));
 })->with([
     'owner' => [null, EditWorkspace::class],
-    'admin' => [WorkspaceRole::Admin, Members::class],
-    'member' => [WorkspaceRole::Member, EmailAccountsPage::class],
-    'viewer' => [WorkspaceRole::Viewer, EmailAccountsPage::class],
+    'admin' => [WorkspaceRole::Admin, EditWorkspace::class],
+    'member' => [WorkspaceRole::Member, EditWorkspace::class],
+    'viewer' => [WorkspaceRole::Viewer, EditWorkspace::class],
 ]);
 
-test('the tenant menu hides workspace settings from a role that can open no settings tab', function (): void {
+test('a viewer without email still reaches workspace settings on the general tab', function (): void {
     withHostedBilling();
     Feature::define(EmailIntegration::class, false);
 
     actAsWorkspaceRole($this, WorkspaceRole::Viewer);
 
-    expect(visibleWorkspaceSettingsMenuItem())->toBeNull();
+    expect(visibleWorkspaceSettingsMenuItem()?->getUrl())->toBe(EditWorkspace::getUrl(tenant: $this->workspace));
 });
 
 test('only a role that manages billing sees billing in the tenant menu and the tab strip', function (?WorkspaceRole $role, bool $seesBilling): void {

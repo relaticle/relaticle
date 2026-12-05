@@ -63,6 +63,16 @@ final readonly class ValidCustomFields implements ValidationRule
                     $rules["custom_fields.{$customField->code}.*"] = $itemRules;
                 }
 
+                $maxValues = $customField instanceof CustomField ? $customField->maxValues() : null;
+
+                if ($maxValues !== null) {
+                    $rules["custom_fields.{$customField->code}"][] = function (string $attribute, mixed $value, Closure $fail) use ($maxValues): void {
+                        if (is_array($value) && count($value) > $maxValues) {
+                            $fail(__('validation.max.array', ['max' => $maxValues]));
+                        }
+                    };
+                }
+
                 $this->addChoiceFieldOptionRules($customField, $rules);
 
                 if ($customField->type === CustomFieldType::RECORD->value) {

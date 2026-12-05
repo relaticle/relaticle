@@ -13,6 +13,7 @@ use App\Enums\Plan;
 use App\Filament\CustomFields\DateFieldType;
 use App\Filament\CustomFields\DateTimeFieldType;
 use App\Filament\CustomFields\DomainFieldType;
+use App\Filament\CustomFields\ManagementFormRules;
 use App\Filament\CustomFields\RichEditorFieldType;
 use App\Filament\Tables\ResizableColumns;
 use App\Http\Controllers\Mcp\OAuthRegisterController;
@@ -721,6 +722,7 @@ final class AppServiceProvider extends ServiceProvider
 
         $this->configureCustomFieldSchemaInvalidation();
         $this->hideRetiredCustomFieldSettings();
+        ManagementFormRules::register();
     }
 
     private function hideRetiredCustomFieldSettings(): void

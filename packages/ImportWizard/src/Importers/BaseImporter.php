@@ -200,7 +200,8 @@ abstract class BaseImporter implements ImporterContract
                 ->icon(CustomFieldType::tryFrom($customField->type)?->icon())
                 ->sortOrder($customField->sort_order)
                 ->acceptsArbitraryValues($customField->typeData->acceptsArbitraryValues)
-                ->options($options);
+                ->options($options)
+                ->maxValues($customField->maxValues());
         });
 
         return new ImportFieldCollection($fields->all());

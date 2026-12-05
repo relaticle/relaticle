@@ -463,7 +463,7 @@ final class ExecuteImportJob implements ShouldQueue
                 $batchableData = array_intersect_key($storedCustomFieldData, $customFieldDefs->all());
                 $remainingData = array_diff_key($storedCustomFieldData, $batchableData);
 
-                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $customFieldFormatMap, $isCreate);
+                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $this->formatMapForRow($customFieldFormatMap, $row), $isCreate);
 
                 if ($remainingData !== []) {
                     ImportDataStorage::setMultiple($record, $remainingData);
@@ -1049,6 +1049,19 @@ final class ExecuteImportJob implements ShouldQueue
                 Str::after($m->target, self::CUSTOM_FIELD_PREFIX) => $m,
             ])
             ->all();
+    }
+
+    /**
+     * Review's date picker writes corrections in ISO, whatever format the column's own cells use.
+     *
+     * @param  array<string, ColumnData>  $formatMap
+     * @return array<string, ColumnData>
+     */
+    private function formatMapForRow(array $formatMap, ImportRow $row): array
+    {
+        return array_map(fn (ColumnData $column): ColumnData => $column->dateFormat instanceof DateFormat && $row->corrections?->has($column->source)
+            ? new ColumnData($column->source, $column->target, $column->entityLink, DateFormat::ISO, $column->numberFormat)
+            : $column, $formatMap);
     }
 
     /**

@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Nom de l\'espace de travail',
             'description' => 'Le nom de l\'espace de travail et les informations sur son propriétaire.',
+            'read_only' => 'Seul le propriétaire de l\'espace de travail peut modifier le nom et l\'URL.',
         ],
         'update_workspace_logo' => [
             'title' => 'Logo de l\'espace de travail',
             'description' => 'Votre logo apparaît dans le sélecteur d\'espace de travail, sur les invitations et sur la page d\'invitation.',
+            'read_only' => 'Seul le propriétaire de l\'espace de travail peut modifier le logo.',
         ],
         'assistant' => [
             'description' => 'Choisissez ce que :assistant, l\'assistant IA intégré, peut faire pour les membres de cet espace de travail.',
@@ -58,8 +60,12 @@ return [
         'delete_workspace' => [
             'title' => 'Supprimer l\'espace de travail',
             'description' => 'Programmer la suppression de cet espace de travail.',
-            'notice' => 'La suppression de cet espace de travail sera programmée pour une suppression définitive après un délai de grâce de 30 jours. Vous pouvez l\'annuler à tout moment avant ce terme. Passé ce délai, toutes les ressources et données seront supprimées définitivement.',
+            'notice' => 'La suppression de cet espace de travail sera programmée pour une suppression définitive après un délai de grâce de :days jours. Vous pouvez l\'annuler à tout moment avant ce terme. Passé ce délai, toutes les ressources et données seront supprimées définitivement.',
             'scheduled_notice' => 'La suppression de cet espace de travail est programmée le :date.',
+        ],
+        'leave_workspace' => [
+            'title' => 'Quitter l\'espace de travail',
+            'description' => 'Vous perdez l\'accès à cet espace de travail jusqu\'à ce que quelqu\'un vous invite à nouveau.',
         ],
     ],
 
@@ -73,6 +79,7 @@ return [
         'compare_roles_help_link' => 'Lire le détail complet',
         'remove_workspace_member' => 'Retirer',
         'leave_workspace' => 'Quitter',
+        'leave_this_workspace' => 'Quitter l\'espace de travail',
         'resend_workspace_invitation' => 'Renvoyer',
         'revoke_workspace_invitation' => 'Révoquer',
         'delete_workspace' => 'Supprimer l\'espace de travail',
@@ -146,7 +153,7 @@ return [
             'mailbox_notice' => ':name perd l\'accès à cet espace de travail. Toute boîte mail connectée ici est déconnectée, et ses e-mails sont masqués à tous.',
         ],
         'delete_workspace' => [
-            'notice' => 'La suppression de l\'espace de travail sera programmée. Vous aurez 30 jours pour l\'annuler avant que toutes les données soient supprimées définitivement.',
+            'notice' => 'La suppression de l\'espace de travail sera programmée. Vous aurez :days jours pour l\'annuler avant que toutes les données soient supprimées définitivement.',
         ],
         'cancel_deletion' => [
             'heading' => 'Annuler la suppression de l\'espace de travail ?',

@@ -868,7 +868,9 @@ it('opens the edit action when a card is clicked', function (): void {
 
     $component
         ->call('mountAction', 'edit', [], ['recordKey' => (string) $opportunity->id])
-        ->assertSet('mountedActions.0.data.name', $opportunity->name);
+        ->assertSet('mountedActions.0.data.name', $opportunity->name)
+        ->assertMountedActionModalSee('Save changes')
+        ->assertMountedActionModalDontSee('Submit');
 });
 
 it('opens the record preview from the button beside a card menu', function (): void {

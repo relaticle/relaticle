@@ -165,3 +165,10 @@ test('exports and downloads through a filament disk with no local paths', functi
     $this->get(route('filament.exports.download', ['export' => $export, 'format' => 'csv']))
         ->assertOk();
 });
+
+test('labels its built-in columns in the reader\'s locale', function () {
+    app()->setLocale('fr');
+
+    expect(collect(PeopleExporter::getColumns())->map->getLabel()->all())
+        ->toContain(__('filament/exports.columns.workspace'), __('filament/exports.columns.creator'), __('filament/exports.columns.person_name'));
+});

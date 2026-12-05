@@ -9,6 +9,7 @@ use App\Features\EmailIntegration;
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Models\User;
 use App\Models\Workspace;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Toggle;
@@ -173,6 +174,13 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
                     ->schema([
                         TagsInput::make('visibility_domains')
                             ->hiddenLabel()
+                            ->nestedRecursiveRules([
+                                fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                    if (resolve(EmailVisibilityService::class)->normalizeDomainInput((string) $value) === null) {
+                                        $fail(__('filament/pages/email-privacy-settings.visibility.invalid_domain', ['domain' => (string) $value]));
+                                    }
+                                },
+                            ])
                             ->placeholder(__('filament/pages/email-privacy-settings.visibility.domains_placeholder'))
                             ->helperText(__('filament/pages/email-privacy-settings.visibility.domains_after_label')),
                         Toggle::make('visibility_include_subdomains')

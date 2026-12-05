@@ -117,6 +117,14 @@ it('rejects empty CSV with no headers', function (): void {
     $component->assertHasErrors(['uploadedFile' => 'CSV file is empty']);
 });
 
+it('words the empty file error in the user language', function (): void {
+    Locales::apply('de');
+
+    mountUploadStep($this)
+        ->set('uploadedFile', makeCsvFile(''))
+        ->assertHasErrors(['uploadedFile' => 'Die CSV-Datei ist leer']);
+});
+
 it('rejects CSV with headers but no data rows', function (): void {
     $csv = makeCsvFile("Name,Email,Phone\n");
 
