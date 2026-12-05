@@ -111,11 +111,11 @@ cd relaticle && composer app-install
 # Development
 
 ```bash
-# Start everything (server, queue, vite)
+# Start everything (server, queue, logs, vite, reverb)
 composer dev
 
-# Run tests
-composer test
+# Run the tests your change reaches; CI runs the full suite on every pull request
+composer test:affected
 
 # Format code
 composer lint
