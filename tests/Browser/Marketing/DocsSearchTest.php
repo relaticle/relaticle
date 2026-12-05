@@ -158,16 +158,22 @@ it('shows each page once with its matching sections under it and no table syntax
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues();
 });
 
-it('finds the page that answers a typed question', function (): void {
+it('finds the page that answers a typed question', function (string $locale, string $question): void {
     $this->withVite();
     config()->set('documentation.public_url', '');
-    $page = $this->visit('/help/import/update-existing-records')->resize(393, 851);
+    $path = ($locale === 'en' ? '' : "/{$locale}").'/help/import/update-existing-records';
+    $page = $this->visit($path)->resize(393, 851);
 
-    $page->click('button[aria-label="Search the docs"]')
-        ->fill('[role="combobox"]', 'how do I update records with a csv')
-        ->assertPresent('[role="option"][data-search-row="page"][href$="/help/import/update-existing-records"]')
+    $page->click('button[aria-label="'.__('Search the docs', [], $locale).'"]')
+        ->fill('[role="combobox"]', $question)
+        ->assertPresent('[role="option"][data-search-row="page"][href$="'.$path.'"]')
         ->assertNoJavaScriptErrors();
-});
+})->with([
+    'English' => ['en', 'how do I update records with a csv'],
+    'German' => ['de', 'Wie könnte ich Einträge mit einer CSV aktualisieren?'],
+    'Spanish' => ['es', '¿Podría usted actualizar registros con un CSV por favor?'],
+    'French' => ['fr', "Comment puis-je mettre à jour des enregistrements avec un CSV s'il vous plaît ?"],
+]);
 
 it('names the search once and asks to search the docs from every area', function (string $path): void {
     $this->withVite();
