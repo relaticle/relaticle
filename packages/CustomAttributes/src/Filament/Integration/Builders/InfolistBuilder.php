@@ -17,17 +17,6 @@ final class InfolistBuilder extends BaseBuilder
 
     private bool $visibleWhenFilled = false;
 
-    public function build(): InfolistContainer
-    {
-        return InfolistContainer::make()
-            ->builder($this)
-            ->forModel($this->explicitModel ?? null)
-            ->hiddenLabels($this->hiddenLabels)
-            ->visibleWhenFilled($this->visibleWhenFilled)
-            ->only($this->only)
-            ->except($this->except);
-    }
-
     /**
      * @return Collection<int, mixed>
      */
