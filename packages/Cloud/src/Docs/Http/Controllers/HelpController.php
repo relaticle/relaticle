@@ -44,7 +44,6 @@ final readonly class HelpController
                 'nav' => $this->navigation->forArea(self::AREA),
                 'questions' => $this->hub->questions(self::AREA),
                 'startHere' => $this->hub->startHere(),
-                'agentLinks' => $this->hub->agentLinks(),
                 'apiReference' => $this->navigation->apiReference(),
             ]),
             $this->llmsTxt->help(...),

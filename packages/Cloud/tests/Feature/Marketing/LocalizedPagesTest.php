@@ -322,7 +322,7 @@ it('renders the language switcher with every language and a check on the current
 });
 
 it('renders the language switcher in the docs shell footer and drawer, each with its own menu', function (): void {
-    $crawler = new Crawler((string) $this->get('/help')->assertOk()->getContent());
+    $crawler = new Crawler((string) $this->get('/help/getting-started/invite-your-team')->assertOk()->getContent());
     $menus = $crawler->filter('[data-language-switcher] button')->each(fn (Crawler $button): string => (string) $button->attr('aria-controls'));
 
     expect($crawler->filter('footer [data-language-switcher]'))->toHaveCount(1)

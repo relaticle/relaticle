@@ -14,7 +14,7 @@
     </button>
 
     @if($questions !== [])
-        <h2 class="mt-6 text-pico font-semibold tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400">
+        <h2 class="mt-6 text-micro font-semibold tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400">
             {{ __('cloud::docs.hub.questions_heading') }}
         </h2>
         <ul class="mt-2 grid gap-x-8 sm:grid-cols-2">

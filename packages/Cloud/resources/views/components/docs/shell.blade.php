@@ -14,6 +14,7 @@
     'robots' => null,
     'alternates' => null,
     'sidebar' => true,
+    'headerSearch' => true,
     'landmark' => true,
 ])
 
@@ -137,7 +138,10 @@
         openDrawer() {
             this.sidebarOpen = true;
             this.$refs.drawer.showModal();
-            this.$nextTick(() => this.$refs.drawerClose.focus());
+            this.$nextTick(() => {
+                window.RelaticleDocs.revealCurrent(this.$refs.drawerScroll);
+                this.$refs.drawerClose.focus();
+            });
         },
         closeSearch() {
             this.searchOpen = false;
@@ -184,7 +188,7 @@
             </a>
             <a href="{{ LocalizedUrl::route('help.index') }}"
                @class([
-                   'font-display block h-8 min-w-0 truncate text-[15px] leading-8 font-semibold tracking-tight text-gray-500 transition-colors hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:text-white',
+                   'font-display block h-8 shrink-0 text-[15px] leading-8 font-semibold tracking-tight whitespace-nowrap text-gray-500 transition-colors hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:text-white',
                    'max-sm:hidden' => $sidebar,
                ])>
                 {{ __('Docs') }}
@@ -206,15 +210,18 @@
             </nav>
 
             <div class="ml-auto flex shrink-0 items-center justify-end gap-2 sm:gap-3 md:min-w-0 md:flex-1">
-                <button type="button"
-                        x-on:click="openSearch()"
-                        x-on:mouseenter="warm()"
-                        x-on:focus="warm()"
-                        class="hidden h-8 w-full max-w-60 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--surface-input-border)] bg-[var(--surface-input-bg)] px-3 text-left text-[13px] text-gray-500 transition-colors hover:border-gray-300 hover:text-gray-700 md:flex dark:text-gray-400 dark:hover:border-white/15 dark:hover:text-gray-200">
-                    <x-lucide-search class="size-4 shrink-0" />
-                    <span class="min-w-0 flex-1 truncate">{{ __('Search the docs') }}</span>
-                    <kbd class="rounded border border-gray-200 bg-white px-1.5 font-sans text-micro font-medium text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">⌘K</kbd>
-                </button>
+                @if($headerSearch)
+                    <button type="button"
+                            data-docs-search-field
+                            x-on:click="openSearch()"
+                            x-on:mouseenter="warm()"
+                            x-on:focus="warm()"
+                            class="hidden h-8 w-full max-w-60 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--surface-input-border)] bg-[var(--surface-input-bg)] px-3 text-left text-[13px] text-gray-500 transition-colors hover:border-gray-300 hover:text-gray-700 md:flex dark:text-gray-400 dark:hover:border-white/15 dark:hover:text-gray-200">
+                        <x-lucide-search class="size-4 shrink-0" />
+                        <span class="min-w-0 flex-1 truncate">{{ __('Search the docs') }}</span>
+                        <kbd class="rounded border border-gray-200 bg-white px-1.5 font-sans text-micro font-medium text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">⌘K</kbd>
+                    </button>
+                @endif
                 <button type="button"
                         x-on:click="openSearch()"
                         class="{{ $iconButton }} md:hidden"
@@ -228,7 +235,8 @@
 
                 @if($user)
                     <x-cloud::marketing.button size="sm" class="shrink-0 whitespace-nowrap max-sm:px-3 max-sm:text-[13px]" :href="app(\App\Support\Auth\LoginDestination::class)->resolve($user, null)">
-                        {{ __('Go to your workspace') }}
+                        <span class="max-sm:hidden">{{ __('Go to your workspace') }}</span>
+                        <span class="sm:hidden">{{ __('Open app') }}</span>
                     </x-cloud::marketing.button>
                 @else
                     <a href="{{ route('login') }}" referrerpolicy="no-referrer-when-downgrade" data-analytics-intent="login" data-analytics-placement="docs"
@@ -254,7 +262,7 @@
 
         @if($sidebar)
             <aside class="sticky top-[calc(var(--spacing)*14+1px)] hidden h-[calc(100vh-var(--spacing)*14-1px)] border-r border-gray-200/70 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:border-white/[0.06]">
-                <nav aria-label="{{ __('Documentation navigation') }}" class="docs-scroll h-full overflow-y-auto px-6 py-9">
+                <nav aria-label="{{ __('Documentation navigation') }}" x-init="window.RelaticleDocs.revealCurrent($el)" class="docs-scroll h-full overflow-y-auto px-6 py-9">
                     <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
                 </nav>
             </aside>
@@ -275,7 +283,9 @@
                         {{ __('GitHub') }}
                     </a>
                     <x-cloud::language-switcher />
-                    <x-theme-switcher />
+                    <div class="sm:hidden">
+                        <x-theme-switcher />
+                    </div>
                 </div>
             </div>
         </footer>
@@ -293,8 +303,8 @@
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="-translate-x-full"
                  x-transition:enter-end="translate-x-0"
-                 class="docs-scroll fixed inset-y-0 left-0 flex w-[17.5rem] flex-col overflow-y-auto border-r border-gray-200 bg-white px-6 py-5 dark:border-white/[0.06] dark:bg-gray-950">
-                <div class="mb-5 flex items-center justify-between">
+                 class="fixed inset-y-0 left-0 flex w-[17.5rem] flex-col border-r border-gray-200 bg-white dark:border-white/[0.06] dark:bg-gray-950">
+                <div class="flex shrink-0 items-center justify-between px-6 py-4">
                     <span class="font-display text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{{ __('Browse the docs') }}</span>
                     <button type="button"
                             x-ref="drawerClose"
@@ -304,25 +314,27 @@
                         <x-lucide-x class="size-5" />
                     </button>
                 </div>
-                <nav aria-label="{{ __('Documentation sections') }}" class="mb-7 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
-                    @foreach($tabs as $tabArea => $tab)
-                        <a href="{{ $tab['url'] }}"
-                           data-docs-tab="{{ $tabArea }}"
-                           @class([
-                               'flex-1 rounded-md px-2 py-1.5 text-center text-[13px] font-medium transition-colors',
-                               'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white' => $tabArea === $area,
-                               'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => $tabArea !== $area,
-                           ])
-                           @if($tabArea === $area) aria-current="{{ $tabCurrent }}" @endif>
-                            {{ $tab['label'] }}
-                        </a>
-                    @endforeach
-                </nav>
-                <nav aria-label="{{ __('Documentation navigation') }}" class="flex-1">
-                    <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
-                </nav>
-                <div class="mt-7 border-t border-gray-200/70 pt-4 dark:border-white/[0.06]">
-                    <x-cloud::language-switcher menu="docs-drawer-language-list" class="-mx-2.5 flex" />
+                <div x-ref="drawerScroll" data-drawer-scroll class="docs-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-1 pb-5">
+                    <nav aria-label="{{ __('Documentation sections') }}" class="mb-7 flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
+                        @foreach($tabs as $tabArea => $tab)
+                            <a href="{{ $tab['url'] }}"
+                               data-docs-tab="{{ $tabArea }}"
+                               @class([
+                                   'flex-1 rounded-md px-2 py-1.5 text-center text-[13px] font-medium transition-colors',
+                                   'bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white' => $tabArea === $area,
+                                   'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white' => $tabArea !== $area,
+                               ])
+                               @if($tabArea === $area) aria-current="{{ $tabCurrent }}" @endif>
+                                {{ $tab['label'] }}
+                            </a>
+                        @endforeach
+                    </nav>
+                    <nav aria-label="{{ __('Documentation navigation') }}" class="flex-1">
+                        <x-cloud::docs.sidebar-nav :nav="$nav" :current-path="$currentPath" />
+                    </nav>
+                    <div class="mt-7 border-t border-gray-200/70 pt-4 dark:border-white/[0.06]">
+                        <x-cloud::language-switcher menu="docs-drawer-language-list" class="-mx-2.5 flex" />
+                    </div>
                 </div>
             </div>
         </dialog>

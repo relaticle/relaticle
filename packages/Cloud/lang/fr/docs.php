@@ -68,6 +68,13 @@ return [
         'connect_agent_intro' => 'Consultez et mettez à jour votre CRM depuis l\'assistant que vous utilisez déjà.',
         'browse' => 'Parcourir par thème',
         'building' => 'Vous développez sur Relaticle ?',
+        'agent_prompt' => 'Configurez Relaticle avec votre agent',
+        'agent_prompt_intro' => 'Collez ce texte dans votre agent de code. Il lit l\'index de la documentation développeur et vous demande ce que vous construisez.',
+        'copy_prompt' => 'Copier le prompt',
+        'agent_prompt_text' => 'Lis :url, puis aide-moi à construire sur Relaticle. Demande-moi si je veux connecter un agent IA via MCP, appeler la REST API ou l\'héberger moi-même, et suis le guide correspondant étape par étape.',
+        'paths' => 'Choisissez votre parcours',
+        'more' => 'Aussi dans la documentation développeur :',
+        'docs_mcp_intro' => 'Un serveur MCP public en lecture seule pour cette documentation. Votre agent recherche et lit chaque page sans connexion. Il ne contient aucune donnée de votre espace de travail.',
     ],
     'tabs' => [
         'help' => 'Aide',

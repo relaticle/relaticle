@@ -432,7 +432,7 @@ it('serves an english category with noindex when the english category body chang
 
     expect($html)->toContain('<html lang="de">')
         ->toMatch('#<div\s+lang="en"\s+class="prose-docs mt-8"><p>Rewritten English category.</p>#')
-        ->toMatch('#<div\s+lang="en"\s+class="min-w-0">\s*<h1[^>]*>\s*Open\s*</h1>#')
+        ->toMatch('#<div\s+lang="en"\s*>\s*<h1[^>]*>\s*Open\s*</h1>#')
         ->and(Str::before($html, $notice))->not->toMatch('#\slang="en"#');
 
     $this->get('/de/help/open.md')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, follow');

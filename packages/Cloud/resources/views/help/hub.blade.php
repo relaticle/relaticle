@@ -10,11 +10,12 @@
     :area="DocUrl::HELP"
     :title="$pageTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
-    :nav="$nav"
+    :sidebar="false"
+    :header-search="false"
     :markdown-url="DocUrl::area(DocUrl::HELP).'.md'">
     <div class="mx-auto max-w-5xl">
         <x-cloud::docs.agent-index :area="DocUrl::HELP" />
-        <p class="text-pico font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
+        <p class="text-micro font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
             {{ __('Relaticle docs') }}
         </p>
         <h1 class="font-display mt-3 text-4xl font-bold tracking-[-0.02em] text-gray-950 sm:text-[2.75rem] dark:text-white">
@@ -56,8 +57,6 @@
             </section>
         @endif
 
-        <x-cloud::docs.hub-agents :links="$agentLinks" />
-
         <section data-hub-section="categories" aria-labelledby="hub-categories">
             <h2 id="hub-categories" class="font-display text-lg font-semibold tracking-tight text-gray-950 dark:text-white">
                 {{ __('cloud::docs.hub.browse') }}
@@ -95,14 +94,14 @@
             </p>
         </section>
 
-        <section class="rounded-xl border border-gray-200/80 bg-[var(--surface-card-bg)] p-6 sm:flex sm:items-center sm:justify-between sm:gap-6 dark:border-white/[0.06]">
+        <section class="rounded-xl border border-gray-200/80 bg-[var(--surface-card-bg)] p-6 lg:flex lg:items-center lg:justify-between lg:gap-6 dark:border-white/[0.06]">
             <div>
                 <h2 class="font-display text-base font-semibold tracking-tight text-gray-950 dark:text-white">{{ __('Still stuck?') }}</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     {{ __('Message the team directly, ask other Relaticle users in Discord, or open an issue on GitHub.') }}
                 </p>
             </div>
-            <div class="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0">
+            <div class="mt-4 flex shrink-0 flex-wrap gap-2 lg:mt-0">
                 <x-cloud::marketing.button variant="secondary" size="sm" href="{{ LocalizedUrl::route('contact') }}" icon="lucide-mail">
                     {{ __('Contact us') }}
                 </x-cloud::marketing.button>

@@ -68,6 +68,13 @@ return [
         'connect_agent_intro' => 'Read and update your CRM from the assistant you already use.',
         'browse' => 'Browse by topic',
         'building' => 'Building on Relaticle?',
+        'agent_prompt' => 'Set up Relaticle with your agent',
+        'agent_prompt_intro' => 'Paste this into your coding agent. It reads the developer docs index and asks what you are building.',
+        'copy_prompt' => 'Copy prompt',
+        'agent_prompt_text' => 'Read :url, then help me build on Relaticle. Ask whether I want to connect an AI agent over MCP, call the REST API, or self-host it, and follow the matching guide step by step.',
+        'paths' => 'Choose a path',
+        'more' => 'Also in the developer docs:',
+        'docs_mcp_intro' => 'A public, read-only MCP server for these docs. Your agent can search and read every page without signing in. It holds no workspace data.',
     ],
     'tabs' => [
         'help' => 'Help',

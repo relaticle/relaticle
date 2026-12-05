@@ -43,8 +43,9 @@ final readonly class DocumentationController
             $request,
             fn (): View => view('cloud::docs.hub', [
                 'nav' => $this->navigation->forArea(DocUrl::DOCS),
+                'paths' => $this->hub->paths(),
                 'questions' => $this->hub->questions(DocUrl::DOCS),
-                'agentLinks' => $this->hub->agentLinks(),
+                'assistantGuide' => $this->hub->assistantGuide(),
                 'apiReference' => $this->navigation->apiReference(),
             ]),
             $this->llmsTxt->developers(...),

@@ -8,6 +8,7 @@ use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Http;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Support\DocsHub;
+use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
 use Relaticle\Cloud\Docs\Support\DocsNavigation;
 use Relaticle\Cloud\Docs\Support\RenderDocMarkdown;
 use Relaticle\Documentation\Support\DocUrl;
@@ -26,7 +27,7 @@ it('displays the developers index', function (): void {
         ->assertSee('Documentation');
 });
 
-it('opens the developers hub with search, the agent block, the categories, then the api reference', function (): void {
+it('opens the developers hub with search, the agent prompt, three paths, one agent block, then the api reference', function (): void {
     $document = HTMLDocument::createFromString($this->get('/developers')->assertOk()->getContent(), LIBXML_NOERROR);
     $hub = app(DocsHub::class);
     $hrefs = fn (string $selector): array => array_map(
@@ -37,16 +38,28 @@ it('opens the developers hub with search, the agent block, the categories, then 
         fn (Element $section): string => (string) $section->getAttribute('data-hub-section'),
         iterator_to_array($document->querySelectorAll('[data-hub-section]')),
     );
+    $mcpUrl = url('/docs-mcp');
+    $prompt = (string) $document->querySelector('[data-hub-section="agent-prompt"] [data-agent-prompt]')?->textContent;
 
-    expect($sections)->toBe(['search', 'agents', 'categories', 'api-reference'])
+    expect($sections)->toBe(['search', 'agent-prompt', 'paths', 'agents', 'api-reference'])
         ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::DOCS), 'url'))
+        ->and($prompt)->toContain(DocUrl::llmsTxt(DocUrl::DOCS))
+        ->and($document->querySelector('[data-hub-section="agent-prompt"] button[data-copy-prompt]'))->not->toBeNull()
+        ->and($hrefs('[data-hub-section="paths"] [data-hub-category]'))->toBe([url('/developers/mcp'), url('/developers/rest-api'), url('/developers/self-hosting')])
+        ->and($hrefs('[data-hub-section="paths"] [data-hub-more] a'))->toBe([url('/developers/contributing')])
         ->and($hrefs('[data-hub-section="agents"] a'))->toBe([
             url('/help/ai-assistant/connect-claude-or-chatgpt'),
-            url('/help/ai-assistant/connect-claude-or-chatgpt'),
-            url('/developers/mcp'),
+            DocsMcpLinks::cursor($mcpUrl),
         ])
-        ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::DOCS), 'url'))
+        ->and($document->querySelector('[data-hub-section="agents"] [data-hub-action="mcp-url"]')?->getAttribute('data-copy'))->toBe($mcpUrl)
+        ->and($document->querySelector('[data-hub-section="agents"] [data-hub-action="mcp-claude-code"]')?->getAttribute('data-copy'))->toBe(DocsMcpLinks::claudeCode($mcpUrl))
         ->and($hrefs('[data-hub-section="api-reference"] a'))->toBe([app(DocsNavigation::class)->apiReference()['url']]);
+
+    config()->set('documentation.mcp_url', null);
+    $withoutMcp = HTMLDocument::createFromString($this->get('/developers')->assertOk()->getContent(), LIBXML_NOERROR);
+
+    expect($withoutMcp->querySelectorAll('[data-hub-section="agents"] a')->length)->toBe(1)
+        ->and($withoutMcp->querySelector('[data-hub-action]'))->toBeNull();
 });
 
 it('names the API reference in the page language', function (string $path, string $title, string $description): void {

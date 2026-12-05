@@ -10,14 +10,11 @@ use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
 
 /**
- * @phpstan-type NavLink array{title: string, description: string, url: string, path: ?string}
+ * @phpstan-type NavLink array{title: string, description: string, url: string, path: string}
  * @phpstan-type NavSection array{title: string, description: string, url: string, path: string, area: string, links: list<NavLink>}
  */
 final readonly class DocsNavigation
 {
-    // The API reference has no content file, so it joins the REST API section as an extra link.
-    private const string API_REFERENCE_CATEGORY = 'docs/rest-api';
-
     public function __construct(private DocsRepository $repository) {}
 
     /** @return list<NavSection> */
@@ -31,17 +28,9 @@ final readonly class DocsNavigation
                 'url' => DocUrl::category($category),
                 'path' => $category->path,
                 'area' => $category->area,
-                'links' => $category->path === self::API_REFERENCE_CATEGORY
-                    ? [...$this->links($category->path), $this->apiReferenceLink()]
-                    : $this->links($category->path),
+                'links' => $this->links($category->path),
             ])
             ->all());
-    }
-
-    /** @return NavLink */
-    private function apiReferenceLink(): array
-    {
-        return [...$this->apiReference(), 'path' => null];
     }
 
     /** @return array{title: string, url: string, description: string} */

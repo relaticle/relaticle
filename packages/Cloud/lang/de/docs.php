@@ -68,6 +68,13 @@ return [
         'connect_agent_intro' => 'Lesen und ändern Sie Ihr CRM mit dem Assistenten, den Sie bereits nutzen.',
         'browse' => 'Alle Themen',
         'building' => 'Entwickeln Sie auf Relaticle?',
+        'agent_prompt' => 'Relaticle mit Ihrem Agenten einrichten',
+        'agent_prompt_intro' => 'Fügen Sie diesen Text in Ihren Coding-Agenten ein. Er liest den Index der Entwickler-Doku und fragt, was Sie bauen.',
+        'copy_prompt' => 'Prompt kopieren',
+        'agent_prompt_text' => 'Lies :url und hilf mir dann, auf Relaticle aufzubauen. Frag mich, ob ich einen KI-Agenten über MCP verbinden, die REST API aufrufen oder Relaticle selbst hosten will, und folge der passenden Anleitung Schritt für Schritt.',
+        'paths' => 'Wählen Sie Ihren Weg',
+        'more' => 'Außerdem in der Entwickler-Doku:',
+        'docs_mcp_intro' => 'Ein öffentlicher MCP-Server mit Lesezugriff auf diese Doku. Ihr Agent durchsucht und liest jede Seite ohne Anmeldung. Er enthält keine Daten aus Ihrem Arbeitsbereich.',
     ],
     'tabs' => [
         'help' => 'Hilfe',

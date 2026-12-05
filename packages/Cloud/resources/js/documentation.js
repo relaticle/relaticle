@@ -266,6 +266,26 @@ function answerPanel(config) {
 window.RelaticleDocs = {
     answerPanel,
 
+    // Moves only the container, never the window, so a linked heading keeps its place.
+    revealCurrent(container) {
+        const current = container?.querySelector('a[aria-current="page"]');
+
+        if (!current) {
+            return;
+        }
+
+        const centre = () => {
+            const offset = current.getBoundingClientRect().top - container.getBoundingClientRect().top;
+            container.scrollTop += offset - (container.clientHeight - current.offsetHeight) / 2;
+
+            return container.scrollTop;
+        };
+        const placed = centre();
+
+        // A web font that swaps in after load rewraps the links; re-centre unless the reader has scrolled.
+        document.fonts?.ready.then(() => container.scrollTop === placed && centre());
+    },
+
     async loadSearch() {
         const module = await import(/* @vite-ignore */ PAGEFIND_URL);
         stopWords = new Set(JSON.parse(document.querySelector('[data-search-stop-words]')?.dataset.searchStopWords ?? '[]'));

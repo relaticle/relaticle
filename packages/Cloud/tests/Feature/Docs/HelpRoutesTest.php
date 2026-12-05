@@ -19,6 +19,7 @@ use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
+use Relaticle\Documentation\Support\HeadingAnchors;
 use Relaticle\Ink\Models\Post;
 
 dataset('documentation shell pages', [
@@ -58,12 +59,19 @@ it('links every hub question and start step to a real page in every locale', fun
 
     foreach ($questions as $question) {
         $page = $repository->find($question['path'], $locale);
+        $section = parse_url($question['url'], PHP_URL_FRAGMENT);
 
         expect($page)->toBeInstanceOf(DocPage::class)
-            ->and($question['url'])->toBe(Locales::within($locale, fn (): string => DocUrl::page($page)))
+            ->and(Str::before($question['url'], '#'))->toBe(Locales::within($locale, fn (): string => DocUrl::page($page)))
             ->and($question['question'])->toEndWith('?')
             ->and($question['question'])->not->toStartWith('cloud::');
+
+        if ($section !== null) {
+            expect(app(HeadingAnchors::class)($page->body))->toContain($section);
+        }
     }
+
+    expect(array_column($questions, 'url'))->toBe(array_values(array_unique(array_column($questions, 'url'))));
 })->with(['en', 'de', 'es', 'fr']);
 
 it('finds the page of every hub question with its search words in every locale', function (string $locale): void {
@@ -89,7 +97,7 @@ it('finds the page of every hub question with its search words in every locale',
     }
 })->with(['en', 'de', 'es', 'fr']);
 
-it('opens the help hub with search, start here, the agent block, then categories', function (): void {
+it('opens the help hub with search, start here, then categories', function (): void {
     $document = HTMLDocument::createFromString($this->get('/help')->assertOk()->getContent(), LIBXML_NOERROR);
     $hub = app(DocsHub::class);
     $hrefs = fn (string $selector): array => array_map(
@@ -101,14 +109,9 @@ it('opens the help hub with search, start here, the agent block, then categories
         iterator_to_array($document->querySelectorAll('[data-hub-section]')),
     );
 
-    expect($sections)->toBe(['search', 'start-here', 'agents', 'categories'])
+    expect($sections)->toBe(['search', 'start-here', 'categories'])
         ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::HELP), 'url'))
         ->and($hrefs('[data-hub-section="start-here"] ol a'))->toBe(array_map(DocUrl::page(...), $hub->startHere()))
-        ->and($hrefs('[data-hub-section="agents"] a'))->toBe([
-            url('/help/ai-assistant/connect-claude-or-chatgpt'),
-            url('/help/ai-assistant/connect-claude-or-chatgpt'),
-            url('/developers/mcp'),
-        ])
         ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::HELP), 'url'));
 });
 
@@ -225,13 +228,74 @@ it('marks the current tab and shows only that area in the sidebar', function (st
         iterator_to_array($document->querySelectorAll($selector)),
     );
     $sidebarLinks = $read('aside nav[aria-label="Documentation navigation"] a', 'href');
+    $sectionTitles = array_map(
+        fn (Element $summary): string => trim((string) $summary->textContent),
+        iterator_to_array($document->querySelectorAll('aside nav[aria-label="Documentation navigation"] details > summary')),
+    );
 
     expect($read('nav[aria-label="Documentation sections"] a', 'data-docs-tab'))->toBe(['help', 'docs', 'api', 'help', 'docs', 'api'])
         ->and($read('nav[aria-label="Documentation sections"] a[aria-current]', 'data-docs-tab'))->toBe([$area, $area])
-        ->and($read('nav[aria-label="Documentation sections"] a[aria-current]', 'aria-current'))->toBe(array_fill(0, 2, in_array($path, ['/help', '/developers'], true) ? 'page' : 'true'))
-        ->and($sidebarLinks)->toContain(...array_column(app(DocsNavigation::class)->forArea($area), 'url'))
+        ->and($read('nav[aria-label="Documentation sections"] a[aria-current]', 'aria-current'))->toBe(['true', 'true'])
+        ->and($sectionTitles)->toBe(array_column(app(DocsNavigation::class)->forArea($area), 'title'))
+        ->and($sidebarLinks)->not->toBeEmpty()
         ->and($sidebarLinks)->each->not->toStartWith(DocUrl::area($otherArea).'/');
-})->with('documentation shell pages');
+})->with([
+    '/help/getting-started',
+    '/help/getting-started/create-your-first-company',
+    '/developers/mcp',
+    '/developers/mcp/laravel-agent-kit',
+]);
+
+it('renders each hub without the sidebar or the header search field, and links each target once in the page', function (string $locale, string $path): void {
+    $prefix = $locale === 'en' ? '' : "/{$locale}";
+    $document = HTMLDocument::createFromString($this->get($prefix.$path)->assertOk()->getContent(), LIBXML_NOERROR);
+    $header = $document->querySelector('header');
+    $targets = array_map(
+        fn (Element $link): string => (string) $link->getAttribute('href'),
+        iterator_to_array($document->querySelectorAll('main a[href]')),
+    );
+
+    expect($document->querySelector('aside'))->toBeNull()
+        ->and($document->querySelector('dialog#docs-drawer'))->toBeNull()
+        ->and($document->querySelector('button[aria-label="'.Locales::within($locale, fn (): string => __('Open navigation')).'"]'))->toBeNull()
+        ->and($header->querySelector('[data-docs-search-field]'))->toBeNull()
+        ->and($header->querySelector('nav[aria-label="'.Locales::within($locale, fn (): string => __('Documentation sections')).'"] a[aria-current="page"]'))->not->toBeNull()
+        ->and($document->querySelectorAll('main [data-hub-section="search"]')->length)->toBe(1)
+        ->and($targets)->not->toBeEmpty()
+        ->and($targets)->toBe(array_values(array_unique($targets)));
+})->with(['en', 'de', 'es', 'fr'])->with(['/help', '/developers']);
+
+it('keeps the header search field on every page that is not a hub', function (string $path): void {
+    $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+
+    expect($document->querySelector('header [data-docs-search-field]'))->not->toBeNull();
+})->with(['/help/getting-started', '/help/getting-started/create-your-first-company', '/developers/mcp', '/developers/api']);
+
+it('collapses every sidebar section but the one that holds the current page', function (string $path, string $current, int $currentLinks): void {
+    $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
+    $sections = iterator_to_array($document->querySelectorAll('aside nav[aria-label="Documentation navigation"] details'));
+    $open = array_values(array_filter($sections, fn (Element $section): bool => $section->hasAttribute('open')));
+
+    expect($sections)->toHaveCount(count(app(DocsNavigation::class)->forArea(str_starts_with($path, '/help') ? DocUrl::HELP : DocUrl::DOCS)))
+        ->and($open)->toHaveCount(1)
+        ->and($open[0]->getAttribute('data-nav-section'))->toBe($current)
+        ->and($open[0]->querySelectorAll('a[aria-current="page"]')->length)->toBe($currentLinks)
+        ->and($document->querySelectorAll('aside nav a[aria-current="page"]')->length)->toBe($currentLinks);
+})->with([
+    'a help article in a lower section' => ['/help/workspace/manage-your-profile', 'help/workspace', 1],
+    'a help category' => ['/help/getting-started', 'help/getting-started', 0],
+    'a developer overview' => ['/developers/rest-api', 'docs/rest-api', 1],
+    'a developer page' => ['/developers/mcp/laravel-agent-kit', 'docs/mcp', 1],
+]);
+
+it('keeps the api reference out of the rest api sidebar section and in the header tab', function (): void {
+    $apiReference = app(DocsNavigation::class)->apiReference()['url'];
+    $document = HTMLDocument::createFromString($this->get('/developers/rest-api/authentication')->assertOk()->getContent(), LIBXML_NOERROR);
+
+    expect(array_merge(...array_map(fn (array $section): array => array_column($section['links'], 'url'), app(DocsNavigation::class)->forArea(DocUrl::DOCS))))->not->toContain($apiReference)
+        ->and($document->querySelector('aside nav a[href="'.$apiReference.'"]'))->toBeNull()
+        ->and($document->querySelector('header [data-docs-tab="api"]')?->getAttribute('href'))->toBe($apiReference);
+});
 
 it('puts the tabs, search, theme control and the sign in links of a guest in one header row', function (): void {
     $document = HTMLDocument::createFromString($this->get('/help')->assertOk()->getContent(), LIBXML_NOERROR);
@@ -257,7 +321,7 @@ it('swaps the sign in links for one link to the workspace once signed in', funct
     $header = $document->querySelector('header');
     $workspaceLinks = array_values(array_filter(
         iterator_to_array($header->querySelectorAll('a')),
-        fn (Element $link): bool => trim($link->textContent) === __('Go to your workspace'),
+        fn (Element $link): bool => str_contains($link->textContent, __('Go to your workspace')),
     ));
 
     expect($workspaceLinks)->toHaveCount(1)

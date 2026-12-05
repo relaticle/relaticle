@@ -122,7 +122,7 @@ it('flips the reference background with the site theme without remounting it', f
     $page = $this->visit('/developers/api')->resize(1280, 900);
 
     $page->assertSee('Fixture Ledger API')
-        ->click('button[aria-label="Light theme"]');
+        ->click('header button[aria-label="Light theme"]');
 
     $page->script('document.querySelector("#api-reference .scalar-app").dataset.mountMark = "first"');
 
@@ -135,7 +135,7 @@ it('flips the reference background with the site theme without remounting it', f
 
     [$lightMark, $light] = $page->script($read);
 
-    $page->click('button[aria-label="Dark theme"]');
+    $page->click('header button[aria-label="Dark theme"]');
 
     [$darkMark, $dark] = $page->script($read);
 
@@ -151,13 +151,13 @@ it('keeps the reference on the docs theme when scalar writes back its mounted mo
     $modes = '[...document.body.classList].filter((name) => name.endsWith("-mode"))';
 
     $page->assertSee('Fixture Ledger API')
-        ->click('button[aria-label="Dark theme"]');
+        ->click('header button[aria-label="Dark theme"]');
 
     $page->script('(document.body.classList.toggle("dark-mode", false), document.body.classList.toggle("light-mode", true))');
 
     expect($page->script($modes))->toBe(['dark-mode']);
 
-    $page->click('button[aria-label="System theme"]');
+    $page->click('header button[aria-label="System theme"]');
 
     expect($page->script($modes))->toBe(['light-mode']);
 });
