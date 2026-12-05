@@ -17,7 +17,7 @@ Una importación actualiza un registro en lugar de agregar una copia cuando una 
 1. Ponga una columna de coincidencia en el archivo: una columna `ID` de una exportación, o los correos de las personas o los dominios de las empresas.
 2. Cargue el archivo. En **Asignar**, compruebe que la columna esté asignada a **ID del registro**, **Correos electrónicos**, **Número de teléfono** o **Dominios**.
 3. En **Revisar**, corrija u omita los valores que la importación marca y haga clic en **Continuar**.
-4. Lea el resumen. «1 se actualizarán» significa que una fila encontró su registro. Haga clic en **Iniciar importación** y luego en **Iniciar importación** para confirmar.
+4. Lea el resumen. Si muestra una actualización, significa que una fila encontró su registro. Haga clic en **Iniciar importación** y luego en **Iniciar importación** para confirmar.
 ::::
 
 Si hay varias columnas de coincidencia asignadas, la importación usa solo la primera de ID del registro, correo, dominio y teléfono para todas las filas. Un archivo sin columna de coincidencia para su tipo de registro abre **Evite crear registros duplicados** al hacer clic en **Continuar** en **Asignar**. Haga clic en **Volver** para asignar una, o en **Continuar sin asignar** para agregar cada fila como nueva.

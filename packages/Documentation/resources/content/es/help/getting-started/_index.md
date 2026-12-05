@@ -1,11 +1,11 @@
 ---
 title: Primeros pasos
-description: Configure un espacio de trabajo en cinco pasos. Cree una empresa, agregue sus personas, siga una oportunidad, importe sus datos e invite a su equipo.
+description: En cinco pasos, cree una empresa, agregue a quienes trabajan en ella, siga una oportunidad, importe sus datos e invite a su equipo.
 order: 1
 source: 89456a6a6ebc
 ---
 
-Configure un espacio de trabajo en cinco pasos: cree una empresa, agregue a sus personas, siga una oportunidad, importe los registros que ya tiene e invite a su equipo. Cada registro nuevo solo necesita un nombre, o un título si es una tarea o una nota, y lo demás puede esperar.
+Configure un espacio de trabajo en cinco pasos: cree una empresa, agregue a quienes trabajan en ella, siga una oportunidad, importe los registros que ya tiene e invite a su equipo. Cada registro nuevo solo necesita un nombre, o un título si es una tarea o una nota, y lo demás puede esperar.
 
 Relaticle maneja cinco tipos de registro, vinculados entre sí:
 

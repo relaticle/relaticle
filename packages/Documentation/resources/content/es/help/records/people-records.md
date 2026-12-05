@@ -7,7 +7,7 @@ related: [help/records/company-records, help/getting-started/add-your-first-pers
 source: 14c046db46ac
 ---
 
-Un registro de persona contiene a alguien con quien trabaja: hasta {{ fact:records.max_emails }} correos de forma predeterminada, un teléfono, el cargo, LinkedIn y su empresa. Haga clic en **Personas** en la barra lateral y en un nombre para abrir su página, donde **Editar** cambia sus detalles y las pestañas contienen sus tareas, notas e historial.
+Un registro de persona contiene información sobre alguien con quien trabaja: hasta {{ fact:records.max_emails }} correos de forma predeterminada, un teléfono, el cargo, LinkedIn y su empresa. Haga clic en **Personas** en la barra lateral y en un nombre para abrir su página, donde **Editar** cambia sus detalles y las pestañas contienen sus tareas, notas e historial.
 
 :::who
 {{ fact:roles.can.records.update }}

@@ -160,7 +160,7 @@ Los buzones de Google necesitan su propio cliente OAuth, distinto del de inicio 
 - `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`: ese cliente.
 - `GMAIL_REDIRECT_URI`: registre `/email-accounts/callback/gmail` en su host en Google Cloud.
 
-Los buzones de Outlook y Microsoft 365 necesitan un registro de aplicación en Microsoft Entra ID con los permisos delegados de Graph `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `User.Read` y `offline_access`. El botón **Connect Microsoft account** aparece solo cuando `AZURE_CLIENT_ID` está definido.
+Los buzones de Outlook y Microsoft 365 necesitan un registro de aplicación en Microsoft Entra ID con los permisos delegados de Graph `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `User.Read` y `offline_access`. El botón **Conectar cuenta de Microsoft** aparece solo cuando `AZURE_CLIENT_ID` está definido.
 
 - `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`: ese registro de aplicación.
 - `AZURE_REDIRECT_URI`: registre `/email-accounts/callback/azure` en su host como URI de redirección web.

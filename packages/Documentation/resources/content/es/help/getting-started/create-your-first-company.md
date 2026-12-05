@@ -1,13 +1,13 @@
 ---
 title: Cree su primera empresa
-description: Un registro de empresa sigue a una empresa a la que vende o con la que trabaja. En Empresas, pulse Crear empresa, escriba el nombre y pulse Crear. Nada más.
+description: Guarde los datos de una empresa a la que vende o con la que trabaja. En Empresas, pulse Crear empresa, escriba el nombre y pulse Crear.
 order: 1
 updated: "2026-12-04"
 related: [help/getting-started/add-your-first-person, help/records/company-records, help/getting-started/import-your-existing-data]
 source: a12753e17a6f
 ---
 
-Un registro de empresa sigue a una empresa a la que vende o con la que trabaja, y solo su nombre es obligatorio. Haga clic en **Empresas** en la barra lateral, luego en **Crear empresa**, escriba el nombre y haga clic en **Crear**.
+Un registro de empresa contiene información sobre una empresa a la que vende o con la que trabaja, y solo su nombre es obligatorio. Haga clic en **Empresas** en la barra lateral, luego en **Crear empresa**, escriba el nombre y haga clic en **Crear**.
 
 :::who
 {{ fact:roles.can.records.create }}

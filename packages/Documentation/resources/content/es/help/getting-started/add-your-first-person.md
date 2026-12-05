@@ -1,13 +1,13 @@
 ---
 title: Agregue su primera persona
-description: Un registro de persona sigue a alguien con quien trabaja. En Personas, haga clic en Crear persona, escriba el nombre, elija su empresa si la tiene y cree.
+description: Guarde los datos de alguien con quien trabaja. En Personas, pulse Crear persona, escriba el nombre, elija su empresa si la tiene y pulse Crear.
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
 source: 922b05cde1ef
 ---
 
-Un registro de persona sigue a alguien con quien trabaja, por lo general en una empresa, y solo el nombre es obligatorio. Haga clic en **Personas** en la barra lateral, luego en **Crear persona**, escriba el nombre, elija su **Empresa** si la tiene y haga clic en **Crear**.
+Un registro de persona contiene información sobre alguien con quien trabaja, por lo general en una empresa, y solo el nombre es obligatorio. Haga clic en **Personas** en la barra lateral, luego en **Crear persona**, escriba el nombre, elija su **Empresa** si la tiene y haga clic en **Crear**.
 
 :::who
 {{ fact:roles.can.records.create }}

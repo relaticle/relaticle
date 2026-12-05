@@ -17,7 +17,7 @@ Puede agregar atributos de texto, número, moneda, correo electrónico, teléfon
 | Área de texto | Unas líneas de texto sin formato |
 | Editor de texto enriquecido | Texto con formato, títulos y listas |
 | Número | Un número simple, como la cantidad de empleados o una puntuación |
-| Moneda | Un monto en una moneda. **Ajustes de moneda** fija la **Moneda**, la **Presentación** como símbolo o código y los **Decimales** |
+| Moneda | Un monto en una moneda. **Ajustes de moneda** fijan la **Moneda**, la **Presentación** como símbolo o código y los **Decimales** |
 
 ## Correo, teléfono y web
 
