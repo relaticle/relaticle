@@ -5,17 +5,10 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Models\Concerns;
 
 use Exception;
-use Illuminate\Database\Eloquent\Builder;
 use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 
 /**
  * Activable trait for models that can be activated/deactivated.
- *
- * This trait adds the following query methods via ActivableScope:
- *
- * @method static Builder<static> active() Scope to only active records
- * @method static Builder<static> withDeactivated(bool $withDeactivated = true) Include deactivated records
- * @method static Builder<static> withoutDeactivated() Exclude deactivated records
  */
 trait Activable
 {
