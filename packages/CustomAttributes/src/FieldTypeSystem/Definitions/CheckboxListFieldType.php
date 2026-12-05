@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\CheckboxListComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\SelectFilter;
 
 /**
  * ABOUTME: Field type definition for Checkbox List fields
@@ -25,9 +24,7 @@ final class CheckboxListFieldType extends BaseFieldType
             ->icon('mdi-checkbox-multiple-marked')
             ->formComponent(CheckboxListComponent::class)
             ->tableColumn(MultiChoiceColumn::class)
-            ->tableFilter(SelectFilter::class)
             ->infolistEntry(MultiChoiceEntry::class)
-            ->priority(55)
-            ->filterable();
+            ->priority(55);
     }
 }

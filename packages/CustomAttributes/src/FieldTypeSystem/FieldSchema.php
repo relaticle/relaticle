@@ -28,8 +28,6 @@ final class FieldSchema
 
     private string|Closure|null $tableColumn = null;
 
-    private string|Closure|null $tableFilter = null;
-
     private string|Closure|null $infolistEntry = null;
 
     // Field properties
@@ -43,8 +41,6 @@ final class FieldSchema
     private bool $searchable = true;
 
     private bool $sortable = true;
-
-    private bool $filterable = false;
 
     private bool $encryptable = false;
 
@@ -215,16 +211,6 @@ final class FieldSchema
     }
 
     /**
-     * Set the table filter for this field type
-     */
-    public function tableFilter(string|Closure $filter): self
-    {
-        $this->tableFilter = $filter;
-
-        return $this;
-    }
-
-    /**
      * Set the infolist entry for this field type
      */
     public function infolistEntry(string|Closure $entry): self
@@ -291,16 +277,6 @@ final class FieldSchema
     public function sortable(bool $sortable = true): self
     {
         $this->sortable = $sortable;
-
-        return $this;
-    }
-
-    /**
-     * Configure filterability in tables
-     */
-    public function filterable(bool $filterable = true): self
-    {
-        $this->filterable = $filterable;
 
         return $this;
     }
@@ -492,14 +468,6 @@ final class FieldSchema
     }
 
     /**
-     * Check if field is filterable
-     */
-    public function isFilterable(): bool
-    {
-        return $this->filterable;
-    }
-
-    /**
      * Check if field is encryptable
      */
     public function isEncryptable(): bool
@@ -552,12 +520,10 @@ final class FieldSchema
             priority: $this->priority,
             dataType: $this->dataType,
             tableColumn: $this->tableColumn,
-            tableFilter: $this->tableFilter,
             formComponent: $this->formComponent,
             infolistEntry: $this->infolistEntry,
             searchable: $this->searchable,
             sortable: $this->sortable,
-            filterable: $this->filterable,
             encryptable: $this->encryptable,
             withoutUserOptions: $this->withoutUserOptions,
             requiresLookupType: $this->requiresLookupType,

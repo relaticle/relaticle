@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\SelectComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\SingleChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\SingleChoiceColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\SelectFilter;
 
 final class SelectFieldType extends BaseFieldType
 {
@@ -21,10 +20,8 @@ final class SelectFieldType extends BaseFieldType
             ->icon('mdi-form-select')
             ->formComponent(SelectComponent::class)
             ->tableColumn(SingleChoiceColumn::class)
-            ->tableFilter(SelectFilter::class)
             ->infolistEntry(SingleChoiceEntry::class)
             ->encryptable()
-            ->priority(50)
-            ->filterable();
+            ->priority(50);
     }
 }

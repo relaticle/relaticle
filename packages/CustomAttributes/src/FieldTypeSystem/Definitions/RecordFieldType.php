@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\RecordEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RecordColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\RecordFilter;
 
 final class RecordFieldType extends BaseFieldType
 {
@@ -21,14 +20,12 @@ final class RecordFieldType extends BaseFieldType
             ->icon('heroicon-o-link')
             ->formComponent(RecordSelectComponent::class)
             ->tableColumn(RecordColumn::class)
-            ->tableFilter(RecordFilter::class)
             ->infolistEntry(RecordEntry::class)
             ->withoutUserOptions()
             ->requiresLookupType()
             ->supportsMultiValue()
             ->sortable(false)
             ->searchable(false)
-            ->filterable()
             ->priority(45);
     }
 }

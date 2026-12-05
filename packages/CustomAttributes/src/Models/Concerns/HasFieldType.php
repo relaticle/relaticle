@@ -27,9 +27,4 @@ trait HasFieldType
     {
         return $this->typeData?->dataType === FieldDataType::DATE_TIME;
     }
-
-    public function isFilterable(): bool
-    {
-        return $this->typeData?->filterable === true;
-    }
 }

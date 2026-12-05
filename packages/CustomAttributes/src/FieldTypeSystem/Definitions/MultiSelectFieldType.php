@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\MultiSelectComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\SelectFilter;
 
 /**
  * ABOUTME: Field type definition for Multi Select fields
@@ -25,9 +24,7 @@ final class MultiSelectFieldType extends BaseFieldType
             ->icon('mdi-form-dropdown')
             ->formComponent(MultiSelectComponent::class)
             ->tableColumn(MultiChoiceColumn::class)
-            ->tableFilter(SelectFilter::class)
             ->infolistEntry(MultiChoiceEntry::class)
-            ->priority(42)
-            ->filterable();
+            ->priority(42);
     }
 }

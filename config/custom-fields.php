@@ -90,7 +90,6 @@ return [
             CustomFieldsFeature::FIELD_CODE_AUTO_GENERATE,
             CustomFieldsFeature::UI_TABLE_COLUMNS,
             CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS,
-            CustomFieldsFeature::UI_TABLE_FILTERS,
             CustomFieldsFeature::SYSTEM_MULTI_TENANCY,
         ),
 

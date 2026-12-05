@@ -21,7 +21,6 @@ enum CustomFieldsFeature: string
 
     // Table/UI integration features
     case UI_TABLE_COLUMNS = 'ui_table_columns';
-    case UI_TABLE_FILTERS = 'ui_table_filters';
     case UI_TOGGLEABLE_COLUMNS = 'ui_toggleable_columns';
 
     // System-level features

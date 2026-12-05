@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\ToggleButtonsComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\SingleChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\SingleChoiceColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\SelectFilter;
 
 /**
  * ABOUTME: Field type definition for Toggle Buttons fields
@@ -25,9 +24,7 @@ final class ToggleButtonsFieldType extends BaseFieldType
             ->icon('mdi-toggle-switch-off-outline')
             ->formComponent(ToggleButtonsComponent::class)
             ->tableColumn(SingleChoiceColumn::class)
-            ->tableFilter(SelectFilter::class)
             ->infolistEntry(SingleChoiceEntry::class)
-            ->priority(53)
-            ->filterable();
+            ->priority(53);
     }
 }

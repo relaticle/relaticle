@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TagsInputComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\TagsFilter;
 
 /**
  * ABOUTME: Field type definition for Tags Input fields
@@ -25,8 +24,6 @@ final class TagsInputFieldType extends BaseFieldType
             ->icon('mdi-tag-multiple')
             ->formComponent(TagsInputComponent::class)
             ->tableColumn(MultiChoiceColumn::class)
-            ->tableFilter(TagsFilter::class)
-            ->filterable()
             ->searchable(false)
             ->infolistEntry(MultiChoiceEntry::class)
             ->priority(70)

@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RadioComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\SingleChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\SingleChoiceColumn;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\SelectFilter;
 
 /**
  * ABOUTME: Field type definition for Radio fields
@@ -25,9 +24,7 @@ final class RadioFieldType extends BaseFieldType
             ->icon('mdi-radiobox-marked')
             ->formComponent(RadioComponent::class)
             ->tableColumn(SingleChoiceColumn::class)
-            ->tableFilter(SelectFilter::class)
             ->infolistEntry(SingleChoiceEntry::class)
-            ->priority(45)
-            ->filterable();
+            ->priority(45);
     }
 }
