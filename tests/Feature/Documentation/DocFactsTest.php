@@ -14,6 +14,7 @@ use App\Mcp\Tools\UploadFileTool;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Notifications\DigestService;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\Locales;
@@ -602,4 +603,68 @@ it('states the invitation rate cap the invite form enforces', function (): void 
     expect($workspace->fresh()->workspaceInvitations)->toHaveCount($cap)
         ->and(RateLimiter::tooManyAttempts("invite-workspace-members:{$owner->id}", $cap))->toBeTrue()
         ->and(RateLimiter::availableIn("invite-workspace-members:{$owner->id}"))->toBe($window);
+});
+
+it('states the owned workspace cap the create workspace page enforces', function (): void {
+    Config::set('relaticle.workspaces.max_owned_per_user', 2);
+    $owner = User::factory()->withWorkspace()->create();
+    $limit = (int) app(DocFacts::class)->expand('{{ fact:workspaces.max_owned }}');
+
+    expect($limit)->toBe(2)
+        ->and($owner->can('create', Workspace::class))->toBeTrue();
+
+    Workspace::factory()->create(['user_id' => $owner->id, 'personal_workspace' => false]);
+
+    expect($owner->fresh()->ownedWorkspaces()->count())->toBe($limit)
+        ->and($owner->fresh()->can('create', Workspace::class))->toBeFalse();
+});
+
+it('states the hourly and daily invitation ceilings the invite form enforces', function (): void {
+    Mail::fake();
+    $this->travelTo('2026-11-13 10:00:00');
+    $owner = User::factory()->withWorkspace()->create();
+    $first = $owner->currentWorkspace;
+    $second = Workspace::factory()->create(['user_id' => $owner->id, 'personal_workspace' => false]);
+    $this->actingAs($owner);
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+
+    $facts = app(DocFacts::class);
+    $batch = (int) $facts->expand('{{ fact:members.max_invites }}');
+    $workspaceHour = (int) $facts->expand('{{ fact:members.workspace_invites_per_hour }}');
+    $workspaceDay = (int) $facts->expand('{{ fact:members.workspace_invites_per_day }}');
+    $senderHour = (int) $facts->expand('{{ fact:members.sender_invites_per_hour }}');
+    $sent = 0;
+    $invite = function (Workspace $workspace, int $count) use (&$sent, $batch): void {
+        Filament::setTenant($workspace);
+
+        while ($count > 0) {
+            $size = min($batch, $count);
+            $emails = collect(range($sent + 1, $sent + $size))->map(fn (int $i): string => "ceiling{$i}@example.test")->implode("\n");
+            $sent += $size;
+            $count -= $size;
+
+            livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
+                ->callAction('invitePeople', ['emails' => $emails, 'role' => WorkspaceRole::Member->value]);
+
+            $this->travel(2)->minutes();
+        }
+    };
+
+    $invite($first, $workspaceHour + 1);
+
+    expect($first->workspaceInvitations()->count())->toBe($workspaceHour);
+
+    $invite($second, $senderHour - $workspaceHour + 1);
+
+    expect($second->workspaceInvitations()->count())->toBe($senderHour - $workspaceHour);
+
+    while ($first->workspaceInvitations()->count() < $workspaceDay) {
+        $this->travel(61)->minutes();
+        $invite($first, min($workspaceHour, $workspaceDay - $first->workspaceInvitations()->count()));
+    }
+
+    $this->travel(61)->minutes();
+    $invite($first, 1);
+
+    expect($first->workspaceInvitations()->count())->toBe($workspaceDay);
 });

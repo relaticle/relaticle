@@ -1,71 +1,56 @@
 ---
 title: Gérer les membres et les rôles
-description: Ce que peuvent faire les rôles Propriétaire, Administrateur, Membre et Lecteur, plus les invitations par e-mail et le retrait de membres.
+description: Propriétaire et administrateurs gèrent invitations, rôles et retraits dans l'onglet Membres. Hors propriétaire, chacun est Administrateur, Membre ou Lecteur.
 order: 1
-updated: "2026-11-19"
+updated: "2026-12-05"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: 190f0e61091f
+source: b0c0d0b8c80d
 ---
 
-Les membres se gèrent dans **Paramètres de l'espace de travail**. Cliquez sur le nom
-de votre espace de travail en haut de la barre latérale pour y accéder, puis sur
-l'onglet **Membres**. Les invitations, les rôles et les retraits s'y trouvent tous.
-**Inviter des membres** envoie les invitations. **Membres**, en dessous, liste toutes
-les personnes ayant accès, qu'elles aient rejoint l'espace de travail ou non.
+Le propriétaire et les administrateurs invitent des membres, changent les rôles et retirent des membres dans l'onglet **Membres** des **Paramètres de l'espace de travail**, avec jusqu'à {{ fact:members.max_invites }} adresses e-mail à la fois. Seul le propriétaire peut nommer quelqu'un administrateur, changer le rôle d'un administrateur ou retirer un autre administrateur.
 
-## Un changement récent des rôles
+:::who
+{{ fact:roles.can.members.manage }}
+:::
 
-Le rôle Éditeur s'appelle désormais Membre. Les administrateurs peuvent désormais
-gérer les attributs personnalisés, ce que seul le propriétaire pouvait faire
-auparavant. Vérifiez votre liste **Membres** si vous avez accordé le rôle
-Administrateur plus tôt. Les lecteurs ne peuvent plus exporter de données : donnez le
-rôle Membre à toute personne qui a encore besoin d'exports. Un Lecteur peut toujours
-lire les enregistrements avec un jeton d'accès pour l'API ou le MCP.
+::::steps
+1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et sur l'onglet **Membres**.
+2. Cliquez sur **Inviter des membres de l'espace de travail**.
+3. Collez les adresses dans **Adresses e-mail**, séparées par une virgule, une espace ou un saut de ligne.
+4. Choisissez dans **Inviter en tant que** le rôle que recevront tous les invités. **Comparer les rôles**, à côté, ouvre le tableau ci-dessous.
+5. Cliquez sur **Envoyer les invitations**.
+::::
 
 ## Les quatre rôles
 
 {{ fact:roles.matrix }}
 
-Les administrateurs gèrent les membres, les attributs personnalisés et les paramètres
-e-mail de l'espace de travail, en plus de travailler sur les enregistrements. Quelques
-actions restent réservées au seul **propriétaire de l'espace de travail**, quel que
-soit le rôle de chacun : promouvoir quelqu'un *au rôle* d'administrateur, renommer ou
-supprimer l'espace de travail, et la facturation.
-
-Propriétaire n'est pas un rôle que vous attribuez. La personne qui possède l'espace de
-travail apparaît toujours avec un badge **Propriétaire**, n'a aucun rôle à changer, et
-ne peut ni partir ni être retirée.
-
-Partout où vous choisissez un rôle, dans **Inviter des membres de l'espace de
-travail** ou **Changer le rôle**, **Comparer les rôles** se trouve à côté du choix. Il ouvre ce tableau dans l'application, et il correspond
-toujours à ce que chaque rôle peut réellement faire.
+Hors propriétaire, chacun a un seul rôle : Administrateur, Membre ou Lecteur. Le propriétaire n'est pas un rôle que vous attribuez. Il porte le badge **Propriétaire** dans la liste, n'a pas de rôle à changer, et ne peut ni quitter l'espace de travail ni en être retiré. La facturation, le renommage et la suppression de l'espace de travail, et la nomination des administrateurs sont réservés au propriétaire.
 
 ## Invitations
 
-Cliquez sur **Inviter des membres de l'espace de travail** pour envoyer jusqu'à 10
-invitations à la fois. Collez les adresses e-mail séparées par une virgule, un espace
-ou un retour à la ligne, choisissez le rôle avec lequel tous rejoindront l'espace de
-travail, puis envoyez.
+Une invitation apparaît aussitôt en haut de la liste **Membres**, marquée **Invitation en attente**, avec le rôle qu'elle donne et le temps qui lui reste. Elle est valable {{ fact:members.invitation_expiry_days }} jours, puis affiche **Invitation expirée**. Le menu de la ligne propose **Renvoyer**, qui envoie un nouvel e-mail et fait repartir son délai de validité, et **Révoquer**, qui l'annule.
 
-Une personne invitée rejoint tout de suite la liste **Membres**, au-dessus de celles
-qui ont accepté, marquée **Invitation en attente** avec le rôle qu'elle recevra et le
-temps qu'il reste à l'invitation. Son menu d'actions propose :
+![La liste Membres avec une adresse invitée marquée comme invitation en attente au-dessus des personnes déjà inscrites](/help-assets/workspace/manage-members-and-roles-1.png)
 
-- **Renvoyer** l'e-mail.
-- **Révoquer** l'invitation.
+## Changer un rôle ou retirer quelqu'un
 
-Une invitation dure 48 heures. Ensuite la ligne indique **Invitation expirée**, et
-**Renvoyer** en émet une nouvelle.
+Le menu au bout de la ligne d'un membre propose **Changer le rôle**, qui le fait passer entre Administrateur, Membre et Lecteur, et **Retirer**, qui lui retire l'accès. Les enregistrements qu'il a créés restent dans l'espace de travail. Recherchez dans la liste par nom ou adresse e-mail pour trouver quelqu'un rapidement.
 
-![La liste des membres avec un e-mail invité marqué Invitation en attente au-dessus des personnes qui ont rejoint l'espace de travail](/help-assets/workspace/manage-members-and-roles-1.png)
+Un administrateur peut faire passer les membres et les lecteurs d'un de ces deux rôles à l'autre et les retirer. Seul le propriétaire nomme quelqu'un administrateur, change le rôle d'un administrateur ou retire un autre administrateur.
 
-## Changer et retirer des membres
+## Quitter un espace de travail
 
-Le rôle de chaque personne figure à côté de son nom, et le menu d'actions à la fin de
-la ligne le modifie. **Changer le rôle** la fait passer entre Administrateur, Membre
-et Lecteur. **Retirer** sort un membre de l'espace de travail : ses enregistrements
-restent, il perd l'accès. Tout membre sauf le propriétaire peut **Quitter** lui-même
-l'espace de travail. Le propriétaire n'a pas l'action **Quitter**.
+Un administrateur qui n'est pas le propriétaire quitte l'espace avec **Quitter** dans le menu de sa propre ligne. Les membres et les lecteurs ne peuvent pas ouvrir l'onglet **Membres**, ils demandent donc à un propriétaire ou à un administrateur de les retirer.
 
-Vous pouvez rechercher dans la liste par nom ou par adresse e-mail, ce qui garde une longue liste
-facile à parcourir.
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Adresses par invitation | Jusqu'à {{ fact:members.max_invites }}. Au-delà, le message « Vous pouvez inviter jusqu'à {{ fact:members.max_invites }} membres à la fois. » apparaît |
+| Invitations par personne | {{ fact:members.invites_per_window }} toutes les {{ fact:members.invite_window_seconds }} secondes, et {{ fact:members.sender_invites_per_hour }} par heure tous espaces de travail confondus. Au-delà, « Trop d'invitations envoyées » apparaît avec le délai d'attente |
+| Invitations par espace de travail | {{ fact:members.workspace_invites_per_hour }} par heure et {{ fact:members.workspace_invites_per_day }} par jour, tous expéditeurs confondus |
+| Validité d'une invitation | {{ fact:members.invitation_expiry_days }} jours |
+| Invitations répétées | Une adresse qui a une invitation non expirée, ou qui est déjà dans l'espace de travail, est refusée |
+| Espace de travail dont la suppression est programmée | Aucune invitation tant que la suppression n'est pas annulée |
+| Propriétaire | Ne peut pas être retiré, ne peut pas quitter l'espace et n'a pas de rôle à changer |

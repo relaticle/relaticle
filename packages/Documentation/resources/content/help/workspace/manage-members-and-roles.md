@@ -1,68 +1,55 @@
 ---
 title: Manage members and roles
-description: What the Owner, Admin, Member, and Viewer roles can each do, plus email invitations and removing members.
+description: Owners and admins invite people, change roles and remove members on the Members tab. Everyone but the owner is an Admin, Member or Viewer.
 order: 1
-updated: "2026-11-19"
+updated: "2026-12-05"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
 ---
 
-Membership is managed on **Workspace Settings**. Click your workspace name
-at the top of the sidebar to reach it, then click the **Members** tab.
-Invitations, roles, and removals all live there. **Invite people** sends the
-invites. **Members** below it lists everyone with access, whether they have
-joined or not.
+Owners and admins invite people, change roles and remove members on the **Members** tab of **Workspace Settings**, inviting up to {{ fact:members.max_invites }} email addresses at a time. Only the owner can make someone an admin, change an admin's role or remove another admin.
 
-## A recent change to roles
+:::who
+{{ fact:roles.can.members.manage }}
+:::
 
-The Administrator role is now called Admin, and Editor is now called Member.
-Admins can now manage custom attributes, which only the owner could do before.
-Check your **Members** list if you granted the Admin role earlier. Viewers
-can no longer export data, so give anyone who still needs exports the
-Member role. A Viewer can still read records through an access token for the
-API or MCP.
+::::steps
+1. Click your workspace name at the top of the sidebar, then **Workspace Settings**, then the **Members** tab.
+2. Click **Invite workspace members**.
+3. Paste the addresses into **Email addresses**, separated by a comma, a space or a new line.
+4. Pick the role they all join with in **Invite as**. **Compare roles** beside it opens the table below.
+5. Click **Send invitations**.
+::::
 
 ## The four roles
 
 {{ fact:roles.matrix }}
 
-Admins manage members, custom attributes, and workspace email settings alongside working with records. A
-few things stay with the **workspace owner** alone, whatever anyone's role:
-promoting someone *to* Admin, renaming or deleting the workspace, and
-billing.
-
-The owner isn't a role you assign. Whoever owns the workspace always
-appears with an **Owner** badge, has no role to change, and can't leave or
-be removed.
-
-Wherever you pick a role, in **Invite workspace members** or **Change role**,
-**Compare roles** sits beside the choice. It opens this
-table in the app, and it always matches what each role can actually do.
+Everyone except the owner holds one role: Admin, Member or Viewer. The owner is not a role you assign. Whoever owns the workspace carries an **Owner** badge in the list, has no role to change, and can't leave or be removed. Billing, renaming and deleting the workspace, and promoting someone to Admin stay with the owner.
 
 ## Invitations
 
-Click **Invite workspace members** to send up to 10 invites at once. Paste the
-email addresses separated by a comma, a space, or a new line, pick the role
-they all join with, then send.
-
-An invited person joins the **Members** list straight away, above everyone
-who has accepted, marked **Invite pending** with the role they will get and
-how long the invite has left. Its actions menu offers:
-
-- **Resend** the email.
-- **Revoke** the invitation.
-
-An invite lasts 48 hours. After that the row reads **Invite expired**, and
-**Resend** issues a fresh one.
+An invitation appears at the top of the **Members** list at once, marked **Invite pending**, with the role it grants and the time it has left. It lasts {{ fact:members.invitation_expiry_days }} days, then reads **Invite expired**. The row's menu offers **Resend**, which sends a fresh email and restarts the time, and **Revoke**, which cancels it.
 
 ![The Members list showing an invited email marked Invite pending above the people who have joined](/help-assets/workspace/manage-members-and-roles-1.png)
 
-## Changing and removing members
+## Change a role or remove someone
 
-Each person's role sits next to their name, and the actions menu at the end
-of the row changes it. **Change role** switches them between Admin,
-Member, and Viewer. **Remove** takes a member out of the workspace: their
-records stay, they lose access. Any member but the owner can **Leave** the
-workspace themselves; the owner has no **Leave** action.
+The menu at the end of a member's row offers **Change role**, which switches them between Admin, Member and Viewer, and **Remove**, which takes away their access. The records they created stay in the workspace. Search the list by name or email address to find someone in a long roster.
 
-The list is searchable by name or email address, so a long roster stays
-workable.
+An admin can switch members and viewers between those two roles and remove them. Only the owner makes someone an Admin, changes an admin's role or removes another admin.
+
+## Leave a workspace
+
+An admin who is not the owner can leave with **Leave** in the menu on their own row. Members and viewers can't open the **Members** tab, so they ask an owner or admin to remove them.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Addresses per invitation | Up to {{ fact:members.max_invites }}. More is refused with "You can invite up to {{ fact:members.max_invites }} people at a time." |
+| Invitations per person | {{ fact:members.invites_per_window }} every {{ fact:members.invite_window_seconds }} seconds, and {{ fact:members.sender_invites_per_hour }} an hour across workspaces. More shows "Too many invitations sent" with the time to wait |
+| Invitations per workspace | {{ fact:members.workspace_invites_per_hour }} an hour and {{ fact:members.workspace_invites_per_day }} a day, from all senders together |
+| Invitation lifetime | {{ fact:members.invitation_expiry_days }} days |
+| Repeat invitations | An address with an unexpired invitation, or already in the workspace, is refused |
+| Workspace scheduled for deletion | No invitations until the deletion is cancelled |
+| Owner | Can't be removed, can't leave and has no role to change |

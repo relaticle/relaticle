@@ -1,82 +1,60 @@
 ---
 title: Abrechnung und Tarife
-description: Relaticle Cloud wird pro Arbeitsbereich abgerechnet, nie pro Platz. Testphase, Abonnement, Credits und Pausieren erklärt.
+description: Relaticle Cloud berechnet pro Arbeitsbereich einen Tarifpreis, egal wie viele Mitglieder. Der Inhaber abonniert unter Abrechnung, in oder nach der Testphase.
 order: 3
-updated: "2026-11-08"
+updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 4ead3eac976a
+source: 3ba5ad655991
 ---
 
-Relaticle Cloud wird **pro Arbeitsbereich abgerechnet, nie pro Platz**. Sie können also
-Ihr ganzes Team einladen, ohne dass sich der Preis ändert. Die Seite **Abrechnung**
-finden Sie unter dem Namen Ihres Arbeitsbereichs in der Seitenleiste. Aktionen zum
-Abonnement liegen dort beim Inhaber des Arbeitsbereichs, andere Mitglieder sehen, wen
-sie fragen können.
+Relaticle Cloud berechnet jedem Arbeitsbereich einen Tarifpreis, egal wie viele Mitglieder er hat. Ihr erster Arbeitsbereich startet mit einer {{ fact:trial.days }}-tägigen Testphase von Cloud Pro, für die Sie keine Karte brauchen.
+
+::::steps
+1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs und dann auf **Abrechnung**.
+2. Wählen Sie unter **Wählen Sie Ihren Tarif** die Option **Jährlich** oder **Monatlich**.
+3. Klicken Sie bei Cloud Pro oder Cloud Scale auf **Jetzt abonnieren** und schließen Sie den Checkout bei Stripe ab.
+::::
+
+Andere Mitglieder können **Abrechnung** öffnen, um Tarif und Credits zu sehen, und die Seite nennt den Inhaber, der sie verwaltet.
 
 ## Was jeder Tarif kostet
 
 {{ fact:plans.table }}
 
-Cloud Pro ist der Einstiegstarif: unbegrenzt viele Mitglieder und Einträge,
-Premium-KI-Modelle, die REST-API und der MCP-Server sowie Support per E-Mail.
-Cloud Scale ist für Teams, die den ganzen Tag mit Relaticle arbeiten. Es
-enthält alles aus Cloud Pro, dazu mehr KI-Credits und verbundene Postfächer,
-mehr Durchsatz für REST-API und MCP-Server und vorrangigen Support. Enterprise
-ist für größere Einführungen gedacht. Zwischen Pro und Scale wechseln Sie auf
-der Seite Abrechnung. Stripe rechnet die Änderung anteilig ab. Die
-[Preisseite](/de/pricing) nennt die Details.
+Jeder Tarif hat unbegrenzt viele Mitglieder und Einträge. Enterprise vereinbaren Sie mit uns: Klicken Sie auf der Seite Abrechnung auf **Sprechen Sie mit uns**.
 
 ## Die Testphase
 
-Ihr erster Cloud-Arbeitsbereich startet **automatisch eine {{ fact:trial.days }}-tägige Testphase für
-Pro, ohne Karte**. Ein später hinzugefügter Arbeitsbereich startet nur dann eine
-eigene Testphase, wenn Sie in einem anderen Arbeitsbereich ein Abonnement haben. Andernfalls
-öffnet er sich auf der Tarifauswahl. Die Testphase umfasst alles aus Cloud Pro, mit
-{{ fact:trial.credits }} KI-Credits. Verbundene Postfächer sind während der Testphase auf
-{{ fact:trial.mailboxes }} begrenzt. Premium-KI-Modelle werden frei, sobald
-der Arbeitsbereich einen eigenen Eintrag enthält. Schließen Sie während der Testphase
-ein Abonnement ab, gilt das volle Kontingent des Tarifs sofort.
-Wenn die Testphase endet, schließen Sie auf der Seite Abrechnung ein Abonnement ab, um den
-Cloud-Zugriff zu behalten. Ohne Abonnement wird der Arbeitsbereich pausiert. Brauchen
-Sie mehr Zeit, kann der Inhaber die Testphase einmalig um {{ fact:trial.extension_days }} Tage verlängern, auf der
-Seite Abrechnung. KI-Credits werden während der Verlängerung nicht aufgefüllt.
-Relaticle Cloud hat keinen kostenlosen Tarif.
+Die Testphase läuft mit Cloud Pro, {{ fact:trial.credits }} KI-Credits und bis zu {{ fact:trial.mailboxes }} verbundenem Postfach. Premium-KI-Modelle werden freigeschaltet, sobald der Arbeitsbereich einen eigenen Eintrag enthält. Wenn Sie während der Testphase abonnieren, wird Ihre Karte erst belastet, wenn die Testphase endet.
 
-Einen pausierten Arbeitsbereich aus der Testphase bewahren wir {{ fact:trial.keep_days }} Tage nach der
-letzten Anmeldung auf. Meldet sich in dieser Zeit niemand an und wählt niemand einen
-Tarif, löschen wir ihn samt seinen Einträgen. Zuvor schreiben wir dem Inhaber zweimal
-per E-Mail.
+Jeder Inhaber bekommt eine Testphase. Ein Arbeitsbereich, den Sie danach erstellen, startet nur dann eine eigene Testphase, wenn Sie für einen anderen Arbeitsbereich bezahlen. Sonst zeigt er zuerst die Tarifauswahl, denn Relaticle Cloud hat keinen kostenlosen Tarif.
 
-## Das Abonnement verwalten
+Endet eine Testphase ohne Abonnement, wird der Arbeitsbereich pausiert. Der Inhaber kann auf der Seite des pausierten Arbeitsbereichs einmal auf **Verlängerung der Testphase anfragen** klicken und bekommt {{ fact:trial.extension_days }} weitere Tage. KI-Credits werden während der Verlängerung nicht aufgefüllt.
 
-**Abonnement verwalten** öffnet das Abrechnungsportal. Dort aktualisieren Sie die
-Zahlungsmethode, laden Rechnungen herunter und wechseln zwischen monatlicher und
-jährlicher Abrechnung. Bei einer Kündigung behalten Sie Ihren Tarif bis zum Ende des
-bezahlten Zeitraums. Bei Enterprise bezahlen Sie im Portal Rechnungen und
-aktualisieren die Zahlungsmethode. Tarifänderungen laufen über uns.
+Einen pausierten Arbeitsbereich aus der Testphase behalten wir {{ fact:trial.keep_days }} Tage nach der letzten Anmeldung. Meldet sich in dieser Zeit niemand an und wählt niemand einen Tarif, löschen wir ihn mit seinen Einträgen. Vorher schreiben wir dem Inhaber zweimal per E-Mail. Die Tage zählen ab dem Ende der Testphase, wenn sich seitdem niemand angemeldet hat, und ein Arbeitsbereich, der KI-Credits gekauft hat, wird nie auf diese Weise gelöscht.
 
-## Wenn das Abonnement ausläuft
+## Tarif ändern oder kündigen
 
-Der Arbeitsbereich wird **pausiert**. Die App, die API, der MCP-Server und Rela sind
-nicht mehr verfügbar, aber **Ihre Einträge sind sicher** und bleiben gespeichert. Wenn Sie erneut
-abonnieren, ist alles genau wie zuvor wiederhergestellt. Ein pausierter Arbeitsbereich
-kann vom Inhaber weiterhin gelöscht werden, und die Löschfrist von {{ fact:deletion.grace_days }} Tagen gilt wie
-gewohnt.
+**Abonnement verwalten** auf der Seite Abrechnung öffnet das Abrechnungsportal. Dort aktualisieren Sie die Zahlungsmethode, laden Rechnungen herunter, ändern den Tarif oder kündigen. Ein gekündigter Tarif bleibt bis zum Ende des bezahlten Zeitraums aktiv, und die Seite Abrechnung bietet bis dahin eine Schaltfläche mit dem Namen des Tarifs, etwa **Cloud Pro behalten**.
+
+Bei einem Tarif, den Relaticle abrechnet, etwa Enterprise, laufen Tarifänderungen über uns. Unter **Abonnement verwalten** bezahlen Sie seine Rechnungen.
+
+## Wenn ein Abonnement ausläuft
+
+Der Arbeitsbereich wird pausiert: Die App, die REST API, der MCP-Server und Rela, der integrierte KI-Assistent, lassen sich nicht nutzen, und auch die E-Mail- und Kalendersynchronisierung pausiert. Ihre Einträge bleiben gespeichert. Der Inhaber öffnet den Arbeitsbereich mit allen Einträgen wieder, indem er auf der Seite des pausierten Arbeitsbereichs auf **Tarif wählen** klickt und abonniert.
 
 ## KI-Credits
 
-Das monatliche Credit-Kontingent des Tarifs wird mit jedem Abrechnungszeitraum
-zurückgesetzt. Bezahlte Arbeitsbereiche können auf der Seite Abrechnung einmalige
-**Credit-Pakete** kaufen. Gekaufte Credits werden erst nach dem monatlichen Kontingent
-verbraucht und verfallen nie. Dieselbe Seite zeigt, wie viele Credits der
-Arbeitsbereich in diesem Zeitraum verbraucht hat. Was Credits sind und was Nachrichten
-kosten, erklärt
-[KI-Credits und Ratenlimits](/de/help/ai-assistant/ai-credits-and-limits).
+Die Credits des Tarifs werden jeden Monat an dem Tag aufgefüllt, an dem das Abonnement begann, auch bei jährlichen Tarifen. **Weitere Credits kaufen** auf der Seite Abrechnung fügt ein einmaliges Credit-Paket hinzu. Gekaufte Credits werden nach den monatlichen verbraucht und bleiben bei jedem Auffüllen erhalten. Was eine Nachricht kostet, steht unter [KI-Credits und Limits prüfen](/de/help/ai-assistant/ai-credits-and-limits).
 
-## Stattdessen selbst hosten
+## Grenzen und was nicht geht
 
-Relaticle ist Open Source (AGPL-3.0). Selbst gehostete Installationen sind für immer
-kostenlos, ohne Abonnement und ohne Pausieren des Arbeitsbereichs, und die KI läuft
-mit Ihren eigenen Anbieter-Schlüsseln. Der Assistent misst dort keine Credits. Es gilt
-nur ein Sendelimit pro Minute, das der Betreiber ändern kann. Lesen Sie den [Self-Hosting-Leitfaden](/de/developers/self-hosting).
+| Grenze | Details |
+|---|---|
+| Wer bezahlt | Nur der Inhaber des Arbeitsbereichs abonniert, verlängert eine Testphase, kauft Credits oder öffnet das Abrechnungsportal |
+| Testphase | {{ fact:trial.days }} Tage, eine pro Inhaber, oder für einen weiteren Arbeitsbereich, solange Sie für einen anderen bezahlen, dazu eine Verlängerung um {{ fact:trial.extension_days }} Tage nach ihrem Ende |
+| Kostenloser Tarif | Keiner. Selbst gehostete Installationen sind stattdessen kostenlos, wie [Self-Hosting](/de/developers/self-hosting) erklärt |
+| Pausierter Arbeitsbereich aus der Testphase | Wird nach {{ fact:trial.keep_days }} Tagen ohne Anmeldung gelöscht, außer er hat KI-Credits gekauft |
+| Einen Arbeitsbereich löschen | Kündigt sein Abonnement zum Ende des bezahlten Zeitraums. Das Abbrechen der Löschung startet es nicht neu: Wählen Sie die Schaltfläche zum Behalten, solange der bezahlte Zeitraum läuft, oder abonnieren Sie danach erneut |
+| Von Relaticle abgerechneter Tarif | Der Arbeitsbereich lässt sich erst löschen, wenn wir den Tarif beenden |

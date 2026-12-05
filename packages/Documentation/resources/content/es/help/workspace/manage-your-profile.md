@@ -1,100 +1,75 @@
 ---
 title: Administre su perfil
-description: Administre su perfil, contraseña, llaves de acceso, autenticación de dos factores y sesiones del navegador. Cómo solicitar la eliminación de su cuenta.
+description: Abra Configuración en el menú de su avatar para cambiar nombre, correo, foto, idioma, contraseña e inicio de sesión, en todos sus espacios de trabajo.
 order: 4
-updated: "2026-09-09"
+updated: "2026-12-05"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: a320e0cb5ee3
+source: 8ee92e845476
 ---
 
-Su configuración personal está bajo su avatar, en la esquina superior derecha.
-Elija **Configuración**. Es solo suya y lo acompaña en cada espacio de trabajo
-al que pertenece.
+Abra **Configuración** en el menú de su avatar para cambiar su nombre, correo electrónico, foto, zona horaria, idioma, contraseña y métodos de inicio de sesión. Esta configuración es suya y no de un espacio de trabajo, así que se aplica en cada espacio de trabajo al que usted se une.
+
+::::steps
+1. Haga clic en su avatar en la esquina superior derecha y luego en **Configuración**. Se abre la pestaña **Perfil**.
+2. Cambie **Foto**, **Nombre**, **Correo electrónico**, **Zona horaria** o **Idioma**.
+3. Haga clic en **Guardar**.
+::::
 
 ## Información del perfil
 
-Suba una foto de perfil (recórtela en el editor, o use **Quitar foto** para
-volver a las iniciales) y cambie su nombre o su correo. Al cambiar el correo se
-envía un enlace de verificación a la nueva dirección. El cambio se aplica cuando
-lo confirma.
+Recorte una foto nueva en el editor, o haga clic en **Quitar foto** para volver a sus iniciales. Para un correo electrónico nuevo, usted confirma su identidad y luego se envía un enlace de verificación a la nueva dirección. El cambio se aplica cuando abre ese enlace.
 
-**Zona horaria** decide cómo se leen para usted todas las fechas y horas de la
-aplicación. Los demás miembros conservan su propia configuración, así que cada
-uno ve el mismo registro en su hora local.
+**Zona horaria** decide cómo ve usted cada fecha y hora en la aplicación, y cada miembro conserva la suya. **Idioma** define el idioma de la aplicación, de sus correos y de sus notificaciones.
+
+En la pestaña **Apariencia**, junto a **Perfil**, usted elige un **Tema** claro, oscuro o del sistema y un **Color de acento** para el navegador que está usando.
 
 ## Contraseña
 
-Abra la pestaña **Seguridad** para su contraseña, llaves de acceso, autenticación de dos factores y sesiones del navegador.
-
-Ingrese y confirme su nueva contraseña, y luego elija **Guardar**.
-Confirme su identidad con una llave de acceso, una contraseña o un proveedor vinculado.
-Las cuentas sin contraseña muestran **Establecer contraseña** en la misma sección.
+En la pestaña **Seguridad**, escriba una **Contraseña nueva**, confírmela, haga clic en **Guardar** y confirme su identidad. Una cuenta que inicia sesión solo con Google o Microsoft muestra **Establecer contraseña** en el mismo lugar. Cambiar o restablecer la contraseña cierra la sesión en sus otros dispositivos.
 
 ## Llaves de acceso
 
-Una llave de acceso le permite iniciar sesión con Face ID, Touch ID o el bloqueo de
-pantalla de su dispositivo, en lugar de una contraseña. **Llaves de acceso**
-enumera las que tiene en su cuenta, cuándo se agregó cada una y cuándo se usó por
-última vez.
+Una llave de acceso le permite iniciar sesión con Face ID, Touch ID o el bloqueo de pantalla de su dispositivo en lugar de una contraseña. **Llaves de acceso** muestra las suyas, cuándo se agregó cada una y cuándo se usó por última vez.
 
-**Agregar llave de acceso** confirma que es usted y luego pasa el control a su
-navegador o administrador de contraseñas para crear la llave. Relaticle le pone
-el nombre del autenticador que reconoce. Use **Renombrar** si prefiere
-etiquetarla por dispositivo.
-**Quitar** elimina una llave de acceso de su cuenta. Ese dispositivo ya no puede iniciar su sesión.
-Relaticle conserva su último método para iniciar sesión. Agregue otra llave de acceso o defina una contraseña antes de quitarlo.
+**Agregar llave de acceso** confirma su identidad y luego pasa a su navegador o gestor de contraseñas, que crea la llave. Relaticle le pone el nombre del autenticador que reconoce, y **Renombrar** le permite ponerle en cambio el nombre del dispositivo. **Quitar** elimina una llave de acceso de su cuenta, pero no su último método de inicio de sesión. Antes agregue otra llave de acceso, establezca una contraseña o vincule Google o Microsoft.
 
-La próxima vez que inicie sesión, escriba su correo y aparecerá solo el aviso de
-la llave de acceso. En un dispositivo que ya tenga una, el campo de correo la
-ofrece al hacer clic en él.
+La próxima vez que inicie sesión, escriba su correo electrónico y continúe, y el aviso de la llave de acceso aparece automáticamente.
 
 ## Confirme que es usted
 
-Los cambios sensibles piden confirmar su identidad con una llave de acceso o una contraseña.
-Una llave de acceso confirma su identidad con su huella, su rostro o el PIN del dispositivo.
-Si usa una contraseña y tiene activada la autenticación de dos factores, ingrese también un código del autenticador.
-
-Si solo inicia sesión con Google o Microsoft, confirme a través de ese proveedor.
-También ingresa un código del autenticador si tiene activada la autenticación de dos factores.
+Los cambios sensibles le piden confirmar su identidad con una llave de acceso, su contraseña, o con Google o Microsoft si así inicia sesión. Con una contraseña o un proveedor, también escribe un código del autenticador cuando la autenticación de dos factores está activa.
 
 ## Autenticación de dos factores
 
-En **Seguridad**, elija **Activar** en **Autenticación de dos factores**.
-Confirme su identidad, escanee el código con su aplicación de autenticación e ingrese su código de seis dígitos.
-Guarde sus códigos de recuperación antes de cerrar la ventana de configuración.
+En **Autenticación de dos factores**, haga clic en **Activar**, confirme su identidad, escanee el código con su aplicación de autenticación y escriba su código de seis dígitos. Guarde sus códigos de recuperación antes de cerrar el diálogo.
 
-Iniciar sesión con una llave de acceso satisface la autenticación de dos factores sin un código adicional del autenticador.
-Iniciar sesión con una contraseña, Google o Microsoft sigue requiriendo un código del autenticador.
-Use un código de recuperación si no puede acceder a su aplicación de autenticación.
+Iniciar sesión con una llave de acceso cuenta como autenticación de dos factores. Mientras esté activa, iniciar sesión con una contraseña, Google o Microsoft también pide un código del autenticador, y un código de recuperación lo reemplaza si no puede usar la aplicación.
 
 ## Sesiones del navegador
 
-**Sesiones del navegador** enumera todos los lugares donde ha iniciado sesión:
-dispositivo, navegador y última actividad. **Cerrar las demás sesiones del navegador** cierra la sesión en todos los dispositivos excepto el que está usando. Hágalo siempre que haya usado un dispositivo compartido.
+**Sesiones del navegador** muestra los dispositivos y navegadores donde tiene la sesión iniciada, con su última actividad. **Cerrar las demás sesiones del navegador** cierra todas salvo la del dispositivo que está usando. Si olvidó cerrar sesión en un equipo compartido, ejecútelo desde otro dispositivo.
 
-Cambiar o restablecer su contraseña también cierra la sesión en sus otros
-dispositivos.
-
-En una instalación autoalojada que guarda las sesiones en Redis, **Cerrar las demás sesiones del navegador** funciona de otra manera. Cierra la sesión de un
-dispositivo solo después de que este permanece inactivo durante dos horas, la
-duración predeterminada de la sesión. Un dispositivo con Relaticle abierto
-mantiene la sesión iniciada. Cambie su contraseña para cerrarla de inmediato.
+En una instalación autoalojada que guarda las sesiones en Redis, no puede cerrar las demás sesiones. Cada una termina tras dos horas sin actividad, la duración predeterminada de la sesión, así que cambie su contraseña para cerrar la sesión de un dispositivo de inmediato.
 
 ## Notificaciones
 
-La página **Notificaciones**, junto a la configuración de su perfil, controla las
-alertas de asignación de tareas y el resumen diario, descritos en
-[Trabaje con tareas](/es/help/tasks-and-notes/work-with-tasks).
+En la pestaña **Notificaciones**, usted activa o desactiva el resumen diario de las tareas vencidas y las que vencen hoy, y elige avisos en la aplicación o por correo para las asignaciones de tareas, las solicitudes de acceso a correos y los correos compartidos. [Cree y asigne una tarea](/es/help/tasks-and-notes/work-with-tasks) explica los avisos de tareas.
 
 ## Elimine su cuenta
 
-Para solicitar la eliminación de su cuenta, escriba a [privacy@relaticle.com](mailto:privacy@relaticle.com) o [contáctenos](/es/contact).
-En una instalación autoalojada, comuníquese con la persona que la administra.
+Para solicitar la eliminación de su cuenta, escriba a [privacy@relaticle.com](mailto:privacy@relaticle.com) o [contáctenos](/es/contact). En una instalación autoalojada, contacte a la persona que la administra.
 
-Si **Eliminar cuenta** está disponible al final de **Perfil**, puede programar la eliminación allí.
-Escriba el correo de su cuenta y confirme su identidad. La eliminación se programa para dentro de **30 días**.
-Inicie sesión durante esos 30 días y elija **Conservar mi cuenta** para cancelarla.
-Pasado el período de gracia, su cuenta y sus datos personales se eliminan de forma permanente.
-Los registros de los espacios de trabajo compartidos permanecen.
+Cuando **Eliminar cuenta** aparece al final de **Perfil**, puede programar la eliminación usted mismo. Escriba el correo electrónico de su cuenta, confirme su identidad, y la eliminación se programa {{ fact:deletion.grace_days }} días después. Inicie sesión durante ese tiempo y elija **Conservar mi cuenta** para cancelarla.
 
-Antes de programar la eliminación, quite a los demás miembros de los espacios de trabajo que usted posee, o elimine esos espacios de trabajo.
+Pasado el plazo, su cuenta se elimina para siempre, junto con cada espacio de trabajo del que es propietario y sus registros. Los registros que agregó en espacios de trabajo de otros se conservan.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Correo electrónico nuevo | Se aplica solo cuando abre el enlace de verificación enviado a esa dirección |
+| Último método de inicio de sesión | No se puede quitar. Antes agregue una llave de acceso, establezca una contraseña o vincule Google o Microsoft |
+| **Eliminar cuenta** | Aparece solo donde la instalación lo activa. Si no, escríbanos o contáctenos |
+| Espacios de trabajo con otros miembros de los que es propietario | Bloquean la eliminación de la cuenta hasta que quite a los miembros o elimine esos espacios de trabajo |
+| Espacio de trabajo con un plan que factura Relaticle | Bloquea la eliminación de la cuenta hasta que terminemos el plan |
+| Plazo de eliminación | {{ fact:deletion.grace_days }} días |

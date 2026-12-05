@@ -1,112 +1,75 @@
 ---
 title: Ihr Profil verwalten
-description: Verwalten Sie Profil, Passwort, Passkeys, Zwei-Faktor-Authentifizierung und Browsersitzungen und erfahren Sie, wie Sie die Löschung Ihres Kontos beantragen.
+description: Unter Einstellungen hinter Ihrem Avatar ändern Sie Name, E-Mail, Foto, Sprache, Passwort und Anmeldemethoden, und das für jeden Arbeitsbereich.
 order: 4
-updated: "2026-09-09"
+updated: "2026-12-05"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: a320e0cb5ee3
+source: 8ee92e845476
 ---
 
-Ihre persönlichen Einstellungen finden Sie unter Ihrem Avatar oben rechts. Wählen Sie
-**Einstellungen**. Sie gehören nur Ihnen und begleiten Sie in jeden Arbeitsbereich, in
-dem Sie Mitglied sind.
+Öffnen Sie **Einstellungen** im Menü hinter Ihrem Avatar, um Name, E-Mail-Adresse, Foto, Zeitzone, Sprache, Passwort und Anmeldemethoden zu ändern. Diese Einstellungen gehören Ihnen und nicht einem Arbeitsbereich, deshalb gelten sie in jedem Arbeitsbereich, dem Sie beitreten.
+
+::::steps
+1. Klicken Sie oben rechts auf Ihren Avatar und dann auf **Einstellungen**. Der Tab **Profil** öffnet sich.
+2. Ändern Sie **Foto**, **Name**, **E-Mail**, **Zeitzone** oder **Sprache**.
+3. Klicken Sie auf **Speichern**.
+::::
 
 ## Profilinformationen
 
-Laden Sie ein Profilfoto hoch (beschneiden Sie es im Editor, oder mit **Foto
-entfernen** kehren Sie zu den Initialen zurück) und ändern Sie Ihren Namen oder Ihre
-E-Mail-Adresse. Bei einer Änderung der E-Mail-Adresse geht ein Bestätigungslink an die
-neue Adresse. Die Änderung gilt, sobald Sie sie bestätigen.
+Schneiden Sie ein neues Foto im Editor zu, oder klicken Sie auf **Foto entfernen**, um wieder Ihre Initialen zu zeigen. Für eine neue E-Mail-Adresse bestätigen Sie Ihre Identität, dann geht ein Bestätigungslink an die neue Adresse. Die Änderung gilt, sobald Sie diesen Link öffnen.
 
-Die **Zeitzone** bestimmt, wie jedes Datum und jede Uhrzeit in der App für Sie
-erscheint. Andere Mitglieder behalten ihre eigene Einstellung, sodass jeder von Ihnen
-denselben Eintrag in der eigenen Ortszeit sieht.
+**Zeitzone** legt fest, wie jedes Datum und jede Uhrzeit in der App für Sie angezeigt wird, und jedes Mitglied behält seine eigene. **Sprache** legt die Sprache der App, Ihrer E-Mails und Ihrer Benachrichtigungen fest.
+
+Im Tab **Erscheinungsbild** neben **Profil** wählen Sie ein helles, dunkles oder System-**Design** und eine **Akzentfarbe** für den Browser, den Sie gerade nutzen.
 
 ## Passwort
 
-Öffnen Sie den Tab **Sicherheit** für Ihr Passwort, Ihre Passkeys, die
-Zwei-Faktor-Authentifizierung und Ihre Browsersitzungen.
-
-Geben Sie Ihr neues Passwort ein, bestätigen Sie es und wählen Sie dann
-**Speichern**. Bestätigen Sie Ihre Identität mit einem Passkey, einem Passwort oder
-einem verknüpften Anbieter. Konten ohne Passwort zeigen im selben Bereich
-**Passwort festlegen**.
+Geben Sie im Tab **Sicherheit** ein **Neues Passwort** ein, bestätigen Sie es, klicken Sie auf **Speichern** und bestätigen Sie Ihre Identität. Ein Konto, das sich nur mit Google oder Microsoft anmeldet, zeigt an derselben Stelle **Passwort festlegen**. Wenn Sie Ihr Passwort ändern oder zurücksetzen, werden Ihre anderen Geräte abgemeldet.
 
 ## Passkeys
 
-Ein Passkey meldet Sie mit Face ID, Touch ID oder der Bildschirmsperre Ihres Geräts
-an, statt mit einem Passwort. **Passkeys** listet die Passkeys Ihres Kontos auf, wann
-jeder hinzugefügt wurde und wann er zuletzt verwendet wurde.
+Mit einem Passkey melden Sie sich per Face ID, Touch ID oder Bildschirmsperre Ihres Geräts an, statt mit einem Passwort. **Passkeys** listet Ihre Passkeys auf, mit dem Datum, an dem jeder hinzugefügt und zuletzt genutzt wurde.
 
-**Passkey hinzufügen** bestätigt zunächst, dass Sie es sind, und übergibt dann an Ihren
-Browser oder Passwortmanager, der den Schlüssel erstellt. Relaticle benennt ihn nach
-dem Authenticator, den es erkennt. Möchten Sie ihn lieber nach dem Gerät benennen, nutzen Sie
-**Umbenennen**. **Entfernen** nimmt einen Passkey aus Ihrem Konto. Dieses Gerät kann Sie
-dann nicht mehr anmelden. Relaticle behält Ihre letzte Anmeldemethode. Fügen Sie einen
-weiteren Passkey hinzu oder legen Sie ein Passwort fest, bevor Sie ihn entfernen.
+**Passkey hinzufügen** bestätigt Ihre Identität und übergibt dann an Ihren Browser oder Passwort-Manager, der den Schlüssel erstellt. Relaticle benennt ihn nach dem erkannten Authenticator, und mit **Umbenennen** geben Sie ihm stattdessen den Namen des Geräts. **Entfernen** nimmt einen Passkey von Ihrem Konto, aber nicht Ihre letzte Anmeldemethode. Fügen Sie vorher einen weiteren Passkey hinzu, legen Sie ein Passwort fest oder verknüpfen Sie Google oder Microsoft.
 
-Bei der nächsten Anmeldung geben Sie Ihre E-Mail-Adresse ein, und die Passkey-Abfrage
-erscheint von selbst. Auf einem Gerät, das bereits einen enthält, bietet das Feld für
-die E-Mail-Adresse ihn an, sobald Sie hineinklicken.
+Bei der nächsten Anmeldung geben Sie Ihre E-Mail-Adresse ein und fahren fort, dann erscheint die Passkey-Abfrage von selbst.
 
 ## Ihre Identität bestätigen
 
-Sensible Änderungen verlangen, dass Sie Ihre Identität mit einem Passkey oder
-Passwort bestätigen. Ein Passkey bestätigt Ihre Identität mit Fingerabdruck, Gesicht
-oder Geräte-PIN. Verwenden Sie ein Passwort und haben die Zwei-Faktor-Authentifizierung
-aktiviert, geben Sie zusätzlich einen Authenticator-Code ein.
-
-Melden Sie sich nur mit Google oder Microsoft an, bestätigen Sie über diesen
-Anbieter. Zusätzlich geben Sie einen Authenticator-Code ein, wenn die
-Zwei-Faktor-Authentifizierung aktiviert ist.
+Bei sensiblen Änderungen bestätigen Sie Ihre Identität mit einem Passkey, Ihrem Passwort oder mit Google oder Microsoft, wenn Sie sich so anmelden. Mit Passwort oder Anbieter geben Sie zusätzlich einen Authenticator-Code ein, wenn die Zwei-Faktor-Authentifizierung aktiv ist.
 
 ## Zwei-Faktor-Authentifizierung
 
-Wählen Sie unter **Sicherheit** bei **Zwei-Faktor-Authentifizierung** die Option
-**Aktivieren**. Bestätigen Sie Ihre Identität, scannen Sie den Code mit Ihrer
-Authenticator-App und geben Sie deren sechsstelligen Code ein. Speichern Sie Ihre
-Wiederherstellungscodes, bevor Sie den Einrichtungsdialog schließen.
+Klicken Sie unter **Zwei-Faktor-Authentifizierung** auf **Aktivieren**, bestätigen Sie Ihre Identität, scannen Sie den Code mit Ihrer Authenticator-App und geben Sie deren sechsstelligen Code ein. Speichern Sie Ihre Wiederherstellungscodes, bevor Sie den Dialog schließen.
 
-Eine Anmeldung mit einem Passkey erfüllt die Zwei-Faktor-Authentifizierung ohne
-zusätzlichen Authenticator-Code. Bei einer Anmeldung mit Passwort, Google oder
-Microsoft ist weiterhin ein Authenticator-Code erforderlich. Verwenden Sie einen
-Wiederherstellungscode, wenn Sie nicht auf Ihre Authenticator-App zugreifen können.
+Eine Anmeldung mit Passkey zählt als Zwei-Faktor-Authentifizierung. Solange sie aktiv ist, verlangt eine Anmeldung mit Passwort, Google oder Microsoft zusätzlich einen Authenticator-Code, und ein Wiederherstellungscode ersetzt ihn, wenn Sie die App nicht erreichen.
 
 ## Browsersitzungen
 
-**Browsersitzungen** listet auf, wo Sie überall angemeldet sind: Gerät, Browser und
-letzte Aktivität. **Andere Browsersitzungen abmelden** meldet jedes Gerät ab, außer dem,
-das Sie gerade verwenden. Tun Sie das immer, wenn Sie einen gemeinsam genutzten
-Rechner verwendet haben.
+**Browsersitzungen** listet die Geräte und Browser, auf denen Sie angemeldet sind, mit ihrer letzten Aktivität. **Andere Browsersitzungen abmelden** meldet alle ab, außer dem Gerät, das Sie gerade nutzen. Wenn Sie vergessen haben, sich an einem fremden Rechner abzumelden, starten Sie die Abmeldung von einem anderen Gerät aus.
 
-Auch wenn Sie Ihr Passwort ändern oder zurücksetzen, werden Ihre anderen Geräte
-abgemeldet.
-
-Bei einer selbst gehosteten Installation, die Sitzungen in Redis speichert, funktioniert
-**Andere Browsersitzungen abmelden** anders. Ein Gerät wird erst abgemeldet, nachdem es
-zwei Stunden lang inaktiv war (die standardmäßige Sitzungsdauer). Ein Gerät mit
-geöffnetem Relaticle bleibt angemeldet. Ändern Sie Ihr Passwort, um es sofort
-abzumelden.
+Auf einer selbst gehosteten Installation, die Sitzungen in Redis speichert, kann diese Abmeldung andere Sitzungen nicht beenden. Jede endet nach zwei Stunden ohne Aktivität, der Standard-Sitzungsdauer. Ändern Sie Ihr Passwort, um ein Gerät sofort abzumelden.
 
 ## Benachrichtigungen
 
-Die Seite **Benachrichtigungen** neben Ihren Profileinstellungen steuert die
-Benachrichtigungen zu Aufgabenzuweisungen und die tägliche Zusammenfassung, beschrieben
-unter [Mit Aufgaben arbeiten](/de/help/tasks-and-notes/work-with-tasks).
+Der Tab **Benachrichtigungen** schaltet die tägliche Zusammenfassung überfälliger und heute fälliger Aufgaben ein oder aus und wählt App- oder E-Mail-Benachrichtigungen für Aufgabenzuweisungen, Anfragen zum E-Mail-Zugriff und geteilte E-Mails. [Eine Aufgabe erstellen und zuweisen](/de/help/tasks-and-notes/work-with-tasks) erklärt die Benachrichtigungen zu Aufgaben.
 
 ## Ihr Konto löschen
 
-Um die Löschung Ihres Kontos zu beantragen, schreiben Sie an
-[privacy@relaticle.com](mailto:privacy@relaticle.com) oder [kontaktieren Sie uns](/de/contact).
-Bei einer selbst gehosteten Installation wenden Sie sich an die Person, die sie
-verwaltet.
+Um die Löschung Ihres Kontos zu beantragen, schreiben Sie an [privacy@relaticle.com](mailto:privacy@relaticle.com) oder [kontaktieren Sie uns](/de/contact). Bei einer selbst gehosteten Installation wenden Sie sich an die Person, die sie verwaltet.
 
-Wenn **Konto löschen** unten im **Profil** verfügbar ist, können Sie die Löschung dort
-planen. Geben Sie die E-Mail-Adresse Ihres Kontos ein und bestätigen Sie Ihre
-Identität. Die Löschung wird **30 Tage später** angesetzt. Melden Sie sich in diesen 30
-Tagen an und wählen Sie **Mein Konto behalten**, um sie abzubrechen. Nach der Frist
-werden Ihr Konto und Ihre personenbezogenen Daten endgültig entfernt. Einträge in
-gemeinsamen Arbeitsbereichen bleiben bestehen.
+Wenn unten im **Profil** **Konto löschen** erscheint, können Sie die Löschung selbst planen. Geben Sie die E-Mail-Adresse Ihres Kontos ein und bestätigen Sie Ihre Identität, dann wird die Löschung {{ fact:deletion.grace_days }} Tage später angesetzt. Melden Sie sich in dieser Zeit an und wählen Sie **Mein Konto behalten**, um sie abzubrechen.
 
-Bevor Sie die Löschung planen, entfernen Sie andere Mitglieder aus Arbeitsbereichen,
-die Ihnen gehören, oder löschen Sie diese Arbeitsbereiche.
+Nach der Frist wird Ihr Konto endgültig entfernt, mit jedem Arbeitsbereich, dessen Inhaber Sie sind, und seinen Einträgen. Einträge, die Sie in Arbeitsbereichen anderer angelegt haben, bleiben bestehen.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Neue E-Mail-Adresse | Gilt erst, wenn Sie den Bestätigungslink an diese Adresse öffnen |
+| Letzte Anmeldemethode | Lässt sich nicht entfernen. Fügen Sie vorher einen Passkey hinzu, legen Sie ein Passwort fest oder verknüpfen Sie Google oder Microsoft |
+| **Konto löschen** | Erscheint nur, wenn die Installation die Funktion aktiviert hat. Sonst schreiben Sie uns oder nehmen Kontakt auf |
+| Arbeitsbereiche mit weiteren Mitgliedern, deren Inhaber Sie sind | Blockieren die Kontolöschung, bis Sie die Mitglieder entfernen oder diese Arbeitsbereiche löschen |
+| Arbeitsbereich mit einem von Relaticle abgerechneten Tarif | Blockiert die Kontolöschung, bis wir den Tarif beenden |
+| Frist bis zur Löschung | {{ fact:deletion.grace_days }} Tage |

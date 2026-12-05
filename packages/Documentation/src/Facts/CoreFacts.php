@@ -17,6 +17,7 @@ use App\Models\WorkspaceInvitation;
 use App\Services\Notifications\DigestService;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\Media\UploadAllowlist;
+use App\Support\Workspaces\InvitationCeiling;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Arr;
@@ -69,6 +70,10 @@ final readonly class CoreFacts
         $facts->define('members.invites_per_window', fn (): string => (string) Number::format(WorkspaceInvitation::MAX_INVITES_PER_WINDOW));
         $facts->define('members.invite_window_seconds', fn (): string => (string) Number::format(WorkspaceInvitation::INVITE_WINDOW_SECONDS));
         $facts->define('members.invitation_expiry_days', fn (): string => (string) Number::format(WorkspaceInvitation::expiryDays()));
+        $facts->define('members.workspace_invites_per_hour', fn (): string => (string) Number::format(InvitationCeiling::WORKSPACE_PER_HOUR));
+        $facts->define('members.workspace_invites_per_day', fn (): string => (string) Number::format(InvitationCeiling::WORKSPACE_PER_DAY));
+        $facts->define('members.sender_invites_per_hour', fn (): string => (string) Number::format(InvitationCeiling::INVITER_PER_HOUR));
+        $facts->define('workspaces.max_owned', fn (): string => (string) Number::format(config()->integer('relaticle.workspaces.max_owned_per_user')));
         $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::NAME_MAX_LENGTH));
         $facts->define('attributes.max_per_record_type', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::maxFields()));
         $facts->define('attributes.max_options', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::maxOptions()));

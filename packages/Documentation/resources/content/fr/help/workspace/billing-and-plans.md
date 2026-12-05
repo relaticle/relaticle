@@ -1,82 +1,60 @@
 ---
 title: Facturation et offres
-description: Relaticle Cloud est facturé par espace de travail, jamais par siège. Essais, abonnements, crédits et mise en pause expliqués.
+description: Relaticle Cloud facture l'offre de chaque espace de travail, pas le nombre de membres. Le propriétaire s'abonne dans Facturation, pendant ou après l'essai.
 order: 3
-updated: "2026-11-08"
+updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 4ead3eac976a
+source: 3ba5ad655991
 ---
 
-Relaticle Cloud est facturé **par espace de travail, jamais par siège** : vous pouvez
-donc inviter toute votre équipe sans que le prix bouge. La page **Facturation** se
-trouve sous le nom de votre espace de travail dans la barre latérale. Les actions
-d'abonnement y appartiennent au propriétaire de l'espace de travail, et les autres
-membres voient à qui s'adresser.
+Relaticle Cloud facture chaque espace de travail au prix de son offre, quel que soit le nombre de ses membres. Votre premier espace de travail commence par un essai de Cloud Pro de {{ fact:trial.days }} jours, sans carte bancaire.
+
+::::steps
+1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Facturation**.
+2. Sous **Choisissez votre offre**, sélectionnez **Annuel** ou **Mensuel**.
+3. Cliquez sur **S'abonner maintenant** dans Cloud Pro ou Cloud Scale, puis terminez le paiement sur la page de Stripe.
+::::
+
+Les autres membres peuvent ouvrir **Facturation** pour voir l'offre et les crédits, et la page indique le propriétaire qui la gère.
 
 ## Ce que coûte chaque offre
 
 {{ fact:plans.table }}
 
-Cloud Pro est l'offre d'entrée de gamme : membres et enregistrements illimités,
-des modèles IA premium, l'API REST et le MCP server, et un support par e-mail.
-Cloud Scale s'adresse aux équipes qui travaillent sur Relaticle toute la
-journée. Elle inclut tout Cloud Pro, avec plus de crédits d'IA et de boîtes mail
-connectées, un débit plus élevé pour l'API REST et le MCP server, et un support
-prioritaire. Enterprise s'adresse aux déploiements plus importants. Passez de
-Pro à Scale depuis la page Facturation. Stripe calcule le changement au
-prorata. La [page des tarifs](/fr/pricing) donne les détails.
+Chaque offre inclut des membres et des enregistrements en nombre illimité. Pour Enterprise, nous fixons les conditions ensemble : cliquez sur **Contactez-nous** sur la page Facturation.
 
 ## L'essai
 
-Votre premier espace de travail Cloud démarre **automatiquement un essai Pro de {{ fact:trial.days }}
-jours, sans carte bancaire**. Un espace de travail que vous ajoutez plus tard ne
-démarre son propre essai que tant que vous êtes abonné sur un autre. Sinon, il s'ouvre
-sur le choix de l'offre. L'essai inclut tout Cloud Pro, avec {{ fact:trial.credits }} crédits d'IA. Les boîtes mail connectées sont
-limitées à {{ fact:trial.mailboxes }} pendant l'essai. Les modèles IA premium se débloquent dès que l'espace de
-travail contient un enregistrement à lui. Abonnez-vous pendant l'essai et l'allocation
-complète de l'offre démarre tout de suite.
-À la fin de l'essai, abonnez-vous depuis la page Facturation pour garder l'accès à
-Cloud. Sans abonnement, l'espace de travail est mis en pause. Si vous avez besoin de
-plus de temps, le propriétaire peut prolonger l'essai de {{ fact:trial.extension_days }} jours, une seule fois,
-depuis la page Facturation. Les crédits d'IA ne se renouvellent pas pendant la
-prolongation. Relaticle Cloud n'a pas d'offre gratuite.
+L'essai fonctionne avec Cloud Pro, {{ fact:trial.credits }} crédits d'IA et jusqu'à {{ fact:trial.mailboxes }} boîte mail connectée. Les modèles d'IA premium se débloquent dès que l'espace de travail contient un enregistrement qui lui est propre. Si vous vous abonnez pendant l'essai, votre carte n'est débitée qu'à la fin de l'essai.
 
-Nous conservons un espace de travail d'essai en pause pendant {{ fact:trial.keep_days }} jours après la
-dernière connexion. Si personne ne se connecte ni ne choisit une offre pendant ce
-délai, nous le supprimons avec ses enregistrements. Nous écrivons d'abord deux fois au
-propriétaire.
+Chaque propriétaire a droit à un essai. Un espace de travail que vous créez ensuite n'a son propre essai que si vous payez pour un autre espace de travail. Sinon, il affiche d'abord le choix de l'offre, car Relaticle Cloud n'a pas d'offre gratuite.
 
-## Gérer l'abonnement
+Quand un essai se termine sans abonnement, l'espace de travail est mis en pause. Le propriétaire peut cliquer une fois sur **Demander une prolongation de l'essai**, sur la page de l'espace en pause, pour obtenir {{ fact:trial.extension_days }} jours de plus. Les crédits d'IA ne sont pas rechargés pendant la prolongation.
 
-**Gérer l'abonnement** ouvre le portail de facturation, où vous mettez à jour le
-moyen de paiement, téléchargez les factures et passez de la facturation mensuelle à
-annuelle. Une résiliation conserve votre offre jusqu'à la fin de la période payée.
-Avec Enterprise, le portail sert à payer les factures et à mettre à jour le moyen de
-paiement. Les changements d'offre passent par nous.
+Nous conservons un espace de travail en pause après l'essai pendant {{ fact:trial.keep_days }} jours après la dernière connexion. Si personne ne se connecte ni ne choisit d'offre pendant ce temps, nous le supprimons avec ses enregistrements. Nous écrivons d'abord deux fois au propriétaire par e-mail. Si personne ne s'est connecté depuis la fin de l'essai, le délai part de cette date. Un espace de travail qui a acheté des crédits d'IA n'est jamais supprimé de cette façon.
 
-## Si l'abonnement prend fin
+## Changer ou résilier l'offre
 
-L'espace de travail est **mis en pause**. L'application, l'API, le MCP server et Rela
-ne sont plus accessibles, mais **vos enregistrements sont en sécurité** et restent stockés.
-Se réabonner rétablit tout exactement comme avant. Le propriétaire peut toujours
-supprimer un espace de travail en pause, et son délai de grâce de suppression de {{ fact:deletion.grace_days }}
-jours s'applique comme d'habitude.
+**Gérer l'abonnement** sur la page Facturation ouvre le portail de facturation. Vous y mettez à jour le moyen de paiement, téléchargez les factures, changez d'offre ou résiliez. Une offre résiliée reste active jusqu'à la fin de la période payée, et la page Facturation propose jusque-là un bouton au nom de l'offre, par exemple **Conserver Cloud Pro**.
+
+Pour une offre facturée par Relaticle, comme Enterprise, les changements d'offre passent par nous. **Gérer l'abonnement** sert à en payer les factures.
+
+## Quand un abonnement prend fin
+
+L'espace de travail est mis en pause : l'application, la REST API, le MCP server et Rela, l'assistant IA intégré, s'arrêtent, et la synchronisation des e-mails et de l'agenda se met aussi en pause. Vos enregistrements restent stockés. Le propriétaire rouvre l'espace de travail avec tous ses enregistrements en cliquant sur **Choisir une offre** sur la page de l'espace en pause, puis en s'abonnant.
 
 ## Crédits d'IA
 
-L'allocation mensuelle de crédits de l'offre se renouvelle à chaque période de
-facturation. Les espaces de travail payants peuvent acheter des **packs de crédits**
-ponctuels depuis la page Facturation. Les crédits achetés ne sont dépensés qu'après
-l'allocation mensuelle et n'expirent jamais. La même page indique combien de crédits
-l'espace de travail a utilisés sur la période. Ce que sont les crédits et ce que
-coûtent les messages est expliqué dans
-[Crédits d'IA et limites de débit](/fr/help/ai-assistant/ai-credits-and-limits).
+Les crédits de l'offre sont rechargés chaque mois, au jour où l'abonnement a commencé, y compris sur les offres annuelles. **Acheter plus de crédits** sur la page Facturation ajoute un pack de crédits ponctuel. Les crédits achetés sont utilisés après les crédits mensuels et sont conservés à chaque recharge. Le coût d'un message est expliqué dans [Consulter vos crédits et limites IA](/fr/help/ai-assistant/ai-credits-and-limits).
 
-## Plutôt l'auto-hébergement
+## Limites et ce qui n'est pas possible
 
-Relaticle est open source (AGPL-3.0). Les installations auto-hébergées sont gratuites
-pour toujours, sans abonnement et sans mise en pause des espaces de travail, et l'IA
-fonctionne avec vos propres clés de fournisseur. L'assistant n'y comptabilise pas les
-crédits. Seule s'applique une limite d'envoi par minute, que
-l'opérateur peut modifier. Consultez le [Guide d'auto-hébergement](/fr/developers/self-hosting).
+| Limite | Détail |
+|---|---|
+| Qui paie | Seul le propriétaire de l'espace de travail s'abonne, prolonge un essai, achète des crédits ou ouvre le portail de facturation |
+| Essai | {{ fact:trial.days }} jours, un par propriétaire, ou sur un autre espace de travail tant que vous payez pour un espace différent, plus une prolongation de {{ fact:trial.extension_days }} jours à sa fin |
+| Offre gratuite | Aucune. Les installations auto-hébergées sont gratuites, comme l'explique [Auto-hébergement](/fr/developers/self-hosting) |
+| Espace de travail en pause après l'essai | Supprimé après {{ fact:trial.keep_days }} jours sans connexion, sauf s'il a acheté des crédits d'IA |
+| Supprimer un espace de travail | Résilie son abonnement à la fin de la période payée. Annuler la suppression ne le réactive pas : choisissez le bouton pour conserver l'offre tant que la période payée n'est pas terminée, ou abonnez-vous de nouveau ensuite |
+| Offre facturée par Relaticle | L'espace de travail ne peut pas être supprimé tant que nous n'avons pas mis fin à l'offre |
