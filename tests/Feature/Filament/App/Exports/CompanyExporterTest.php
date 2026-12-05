@@ -106,6 +106,32 @@ test('export columns include user-created custom fields', function () {
     expect($columnLabels)->toContain('Company Size');
 });
 
+test('lists and exports a company whose multi-select attribute was cleared', function () {
+    TenantContextService::setTenantId($this->workspace->id);
+
+    $field = CustomField::forceCreate([
+        'name' => 'Segments',
+        'code' => 'segments',
+        'type' => 'multi-select',
+        'entity_type' => 'company',
+        'tenant_id' => $this->workspace->id,
+        'sort_order' => 99,
+        'active' => true,
+        'system_defined' => false,
+        'settings' => new CustomFieldSettingsData,
+    ]);
+    $company = Company::factory()->create(['workspace_id' => $this->workspace->id]);
+    $company->saveCustomFieldValue($field, []);
+
+    Livewire::test(ListCompanies::class)
+        ->callAction('export')
+        ->assertHasNoFormErrors();
+
+    $exporter = new CompanyExporter(Export::latest()->first(), [$field->getFieldName() => 'Segments'], []);
+
+    expect($exporter($company->fresh())[0])->toBeEmpty();
+});
+
 test('export generates CSV with correct data', function () {
     Storage::fake('local');
 

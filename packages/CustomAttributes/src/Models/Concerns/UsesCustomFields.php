@@ -199,17 +199,15 @@ trait UsesCustomFields
             ->firstWhere('custom_field_id', $customField->getKey())
             ?->getValue();
 
-        if (blank($fieldValue)) {
+        if ($fieldValue instanceof Collection) {
+            $fieldValue = $fieldValue->toArray();
+        }
+
+        if (blank($fieldValue) || ! $customField->settings?->encrypted) {
             return $fieldValue;
         }
 
-        if ($customField->settings?->encrypted) {
-            $fieldValue = Crypt::decryptString($fieldValue);
-        }
-
-        return $fieldValue instanceof Collection
-            ? $fieldValue->toArray()
-            : $fieldValue;
+        return Crypt::decryptString($fieldValue);
     }
 
     public function saveCustomFieldValue(CustomField $customField, mixed $value, ?Model $tenant = null): void
