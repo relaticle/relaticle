@@ -154,6 +154,7 @@ release() {
 
     generate_api_docs
     build_assets
+    build_docs_search
     $PHP artisan app:generate-sitemap
 
     prune_previous_release
@@ -161,6 +162,7 @@ release() {
     deployed_state "$commit" > "$DEPLOYED_COMMIT_FILE"
 
     echo "✓ Deployed ${commit:0:9}"
+    [[ -z "${search_failed:-}" ]] || { echo "✗ deployed, but the docs search index is stale: rerun with bash bin/deploy.sh force" >&2; exit 1; }
 }
 
 # Keeps the previous release's compiled views for workers still finishing a job under the old config.
@@ -207,6 +209,29 @@ build_assets() {
     if "$prune"; then
         rsync -a --delete-after "$staged/assets/" "$published/assets/" public/build/assets/
     fi
+    rm -rf "$published"
+    mv "$staged" "$published"
+}
+
+# The release is already live here, so a failed index keeps the previous one and the deploy finishes, then exits 1.
+build_docs_search() {
+    local staged=storage/framework/cache/pagefind-next published=storage/framework/cache/pagefind-published
+
+    rm -rf "$staged"
+
+    if ! { $PHP artisan docs:search-records \
+        && $PNPM exec node packages/Cloud/bin/build-docs-search.mjs "$staged" \
+        && test -s "$staged/pagefind.js"; }; then
+        echo "✗ the docs search index did not build: public/pagefind keeps the previous one" >&2
+        search_failed=1
+        rm -rf "$staged"
+        return 0
+    fi
+
+    # Keep the last build's chunks for open tabs, as build_assets does, then let the new files win.
+    mkdir -p public/pagefind "$published"
+    rsync -a --delete-after "$staged/" "$published/" public/pagefind/
+    rsync -a "$staged/" public/pagefind/
     rm -rf "$published"
     mv "$staged" "$published"
 }

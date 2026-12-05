@@ -1,60 +1,59 @@
 ---
 title: Use el tablero de tareas
-description: Una vista kanban de sus tareas. Una columna por estado, arrastre para actualizar, con insignias de prioridad y fecha de vencimiento.
+description: El tablero muestra una tarjeta por tarea y, al principio, una columna por Estado. Arrastre una tarjeta a otra columna o use Mover a para cambiar su estado.
 order: 2
-updated: "2026-11-13"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/getting-started/track-a-deal-through-the-pipeline]
+updated: "2026-12-04"
+related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: 42456e148c21
 ---
 
-El tablero de tareas muestra las mismas tareas que la lista, dispuestas como
-kanban: una columna por estado y una tarjeta por tarea. Para abrirlo, use el
-menú de vistas en la parte superior izquierda de la página de Tareas, que
-muestra **Lista completa de tareas**, y elija **Tablero**.
+El tablero de tareas empieza con una columna por **Estado**, y al arrastrar una tarjeta a otra columna cambia el estado de la tarea. Para abrirlo, haga clic en **Tareas** en la barra lateral y elija **Tablero** en el selector de vista.
 
-## Lea el tablero
+:::who
+{{ fact:roles.can.records.update }}
+:::
 
-De forma predeterminada, cada tarjeta muestra el título de la tarea, un
-fragmento de su descripción, una insignia de bandera para **Prioridad**, una
-insignia de **Fecha de vencimiento** y los avatares de los asignados. La
-insignia de fecha cambia a "Vence hoy", "Vence mañana" o "(vencida)" a medida que
-se acerca la fecha. Elija qué muestra una tarjeta en **Atributos visibles**, dentro de **Configuración de la vista**.
+::::steps
+1. Haga clic en **Tareas** en la barra lateral, abra el selector de vista, que muestra **Lista completa de tareas**, y elija **Tablero**.
+2. Arrastre una tarjeta a otra columna. O haga clic en el botón **Acciones** de la tarjeta (tres puntos), luego en **Mover a** y en un estado. El cambio se guarda al momento.
+3. Para agregar una tarea en un estado, haga clic en el botón con el signo más, **Agregar tarea**, en esa columna. **Crear tarea** en la cabecera empieza en la primera columna visible.
+4. Para ver quién se encarga de qué, haga clic en **Configuración de la vista**, luego en **Carriles**, y elija **Asignado**.
+::::
 
-Haga clic en **Filtrar** para acotar todo el tablero según la mayoría de los atributos. Filtre por **Asignados** para ver la carga de una persona. Haga clic en **Ordenar** para ordenar las tarjetas de cada columna. Abra **Configuración de la vista** y elija **Asignado** en **Carriles** para dividir el tablero en un carril por asignado. Un orden definido con **Ordenar** también se aplica a las tarjetas dentro de cada carril.
+![El tablero de tareas con las columnas To do, In progress y Done, tarjetas con banderas de prioridad, etiquetas de vencimiento y avatares de los asignados](/help-assets/tasks-and-notes/use-the-task-board-1.png)
 
-Sin un orden, las tarjetas conservan el orden en que usted las arrastró. Con un orden definido, aún puede arrastrar una tarjeta a otra columna, pero no reordenarla a mano. Los botones al final de la fila de filtros contraen o expanden todas las columnas, y alternan las tarjetas entre compactas y completas. Para contraer una sola columna, haga doble clic en una parte vacía de ella, o haga clic en su encabezado y elija **Contraer columna (estado)**. Haga clic en su riel contraído para expandirla de nuevo.
+## Lea una tarjeta
 
-![El tablero de tareas con las columnas Por hacer, En curso y Hecha, y tarjetas con banderas de prioridad, insignias de fecha de vencimiento y avatares de asignados](/help-assets/tasks-and-notes/use-the-task-board-1.png)
+Una tarjeta muestra el título de la tarea, el comienzo de su descripción, el avance de su lista de verificación, una bandera para **Prioridad**, una etiqueta para **Fecha de vencimiento** y los avatares de los asignados. La etiqueta de fecha dice "Vence hoy" o "Vence mañana", muestra una fecha posterior tal cual y agrega "(vencida)" a una pasada. Elija lo que muestran las tarjetas en **Atributos visibles**, dentro de **Configuración de la vista**.
 
-## Trabaje con el tablero
+El menú **Acciones** de una tarjeta tiene **Copiar URL de la tarea**, **Copiar ID de la tarea**, **Editar**, **Mover a** y **Eliminar**. Haga clic en la tarjeta para editarla.
 
-- **Arrastre una tarjeta** a otra columna para cambiar su estado. El cambio se
-  guarda al soltarla.
-- **Agregue una tarea en el lugar** con el botón **+** en la parte superior de
-  cualquier columna. El estado queda predefinido con el de esa columna. **Nueva
-  tarea** en el encabezado empieza en la primera columna visible.
-- **Edite o elimine** una tarjeta desde el menú de la propia tarjeta.
+## Carriles por asignado
 
-## Reordene las columnas para usted
+Con **Carriles** en **Asignado**, cada miembro que tiene una tarea en el tablero recibe una fila de columnas, y las tareas sin nadie asignado quedan en **Sin asignar**. Arrastre una tarjeta al carril de otro miembro para pasársela. Ese miembro reemplaza al del carril que dejó la tarjeta, y el resto de asignados de la tarea se mantiene.
 
-Arrastre el encabezado de una columna a la izquierda o a la derecha para mover
-ese estado. También puede hacer clic en **Configuración de la vista** en la parte
-superior del tablero y arrastrar los estados en **Columnas visibles**. El menú de
-un estado allí también tiene **Subir** y **Bajar**. Desactive un estado allí
-para ocultar su columna. Active **Sin Estado** para agregar una primera columna
-para las tareas sin estado. El orden se guarda solo para usted, así que los demás
-miembros conservan el suyo. El tablero también recuerda sus filtros, orden y
-carriles. Elija **Crear vista nueva** en el selector de vistas para guardarlo
-como una vista que solo usted ve. No modifica el orden propio del campo
-**Estado**, y un estado agregado después se une al final de su orden.
+## Organice el tablero para usted
 
-Los propietarios y administradores pueden activar **Confeti** en el menú del encabezado de un estado, por ejemplo en **Hecha**. Cualquiera que luego mueva una tarea a ese estado ve confeti en su propia pantalla. Los miembros y lectores no ven el interruptor, y el ajuste se aplica a todo el espacio de trabajo.
+Haga clic en **Filtrar** para acotar el tablero, por ejemplo seleccionando un miembro en **Asignados**. Haga clic en **Ordenar** para ordenar las tarjetas de cada columna. Sin un criterio de ordenación, las tarjetas conservan el orden en que las arrastró.
 
-## Las columnas son suyas
+Arrastre la cabecera de una columna a la izquierda o a la derecha para mover ese estado. También puede reordenar los estados en **Columnas visibles**, dentro de **Configuración de la vista**, donde **Subir** y **Bajar** también funcionan. Desactive allí un estado para ocultar su columna, o active **Sin Estado** para las tareas que no tienen uno. Los botones al final de la fila de filtros son **Columnas contraídas**, **Columnas expandidas**, **Tarjetas compactas** y **Tarjetas completas**.
 
-Las columnas reflejan las opciones del campo **Estado** de la tarea, a menos que
-usted agrupe el tablero por otro atributo en **Agrupado por**. Las opciones son
-Por hacer, En curso y Hecha desde el inicio. El propietario del espacio de
-trabajo o un administrador puede renombrarlas, agregar más o reordenarlas en la
-página de Atributos personalizados. Ese orden es el punto de partida del tablero
-de cada miembro:
-[edite las opciones de un atributo de selección](/es/help/custom-fields/edit-the-options-in-a-select-field).
+Este diseño, sus filtros, su orden y sus carriles se guardan solo para usted. Elija **Crear vista nueva** en el selector de vista para conservarlo como una vista que solo usted ve.
+
+**Agrupado por**, en **Configuración de la vista**, puede formar las columnas con otro atributo de opciones, como **Prioridad**. Arrastrar una tarjeta cambia entonces ese atributo. El resto de esta página supone que el tablero está agrupado por **Estado**.
+
+## Cambie los estados
+
+Las columnas son las opciones del atributo **Estado** de las tareas: al principio Por hacer, En curso y Hecha. Haga clic en **Agregar columna (estado)** al final del tablero para agregar uno. Haga clic en la cabecera de una columna para renombrarla, cambiar su color, ocultarla o contraerla, o haga clic en **Eliminar columna (estado)**. **Confeti** en ese menú lanza confeti en la pantalla de quien mueva una tarjeta a ese estado, para todo el espacio de trabajo. También puede [editar las opciones en Atributos personalizados](/es/help/custom-fields/edit-the-options-in-a-select-field).
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Editar estados | {{ fact:roles.can.fields.manage }} Cuentan agregar, renombrar, eliminar, cambiar colores y **Confeti** |
+| **Hecha** | Su nombre no se puede cambiar y su menú no tiene **Eliminar columna (estado)**, porque marca una tarea como completada |
+| Reordenar a mano | No mientras haya un orden. Arrastrar dentro de una columna muestra "Las tarjetas están ordenadas por" y el campo. Quite el orden primero |
+| Carriles | **Sin carriles** o **Asignado**. Una tarea con dos asignados aparece en los dos carriles |
+| Columnas largas | Las tarjetas se cargan por páginas. Desplácese hacia abajo en una columna para cargar las siguientes. Con carriles, una columna de un carril que tiene más tarjetas termina con **Mostrar** y el número de tarjetas restantes, como "Mostrar 3 más" |
+| Su diseño | El orden de columnas, las columnas ocultas, los filtros, el orden y los carriles son solo suyos. El orden propio del atributo **Estado** es el punto de partida de todos los miembros |
+| Eliminar una tarjeta | Mueve la tarea a **Registros eliminados**. Vea [Restaure un registro eliminado](/es/help/records/restore-deleted-records) |

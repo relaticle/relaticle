@@ -83,7 +83,7 @@ final class ProcessChatMessage implements ShouldQueue
 
     private const int MAX_RATE_LIMIT_RETRIES = 5;
 
-    private const int TIMEOUT_SECONDS = 120;
+    public const int TIMEOUT_SECONDS = 120;
 
     private const int CONTEXT_LEDGER_CAP = 10;
 

@@ -1,71 +1,45 @@
 ---
-title: KI-Credits und Ratenlimits
-description: Wie Assistentennachrichten in Relaticle Cloud Credits verbrauchen, was jeder Tarif enthält und was bei null passiert. Selbst gehostet gibt es kein Credit-Limit.
+title: KI-Credits und Limits prüfen
+description: Jede Nachricht an Rela kostet in Relaticle Cloud mindestens 1 Credit aus dem Monatskontingent. Was jeder Tarif enthält und wie Sie nachkaufen.
 order: 4
-updated: "2026-11-04"
+updated: "2026-12-04"
+feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
+source: bfb0df27f65c
 ---
 
-In Relaticle Cloud kostet jede Nachricht, die Sie an den Assistenten senden,
-Credits aus dem Monatskontingent Ihres Arbeitsbereichs. Eine einfache Antwort
-kostet einen Credit, und jedes Tool, das der Assistent für die Antwort nutzt,
-erhöht den Preis. Die Credits teilt sich der ganze Arbeitsbereich, sie gelten
-nicht pro Person.
+In Relaticle Cloud kostet jede Nachricht an Rela, den integrierten KI-Assistenten, mindestens 1 Credit aus dem Monatskontingent Ihres Arbeitsbereichs, und mehr bei einem teureren Modell oder wenn Rela für die Antwort Tools nutzt. Ihr Guthaben steht in den Einstellungen des Arbeitsbereichs unter **Abrechnung**, **KI-Credits**, und das Kontingent erneuert sich jeden Monat an dem Tag, an dem Ihr Abonnement begann.
 
-## Selbst gehostete Installationen
+:::who
+Jedes Mitglied sieht das Guthaben. Nur der Inhaber des Arbeitsbereichs kann Credits kaufen.
+:::
 
-Eine selbst gehostete Installation hat kein Credit-Limit. Der Assistent läuft
-mit Ihrem eigenen Anbieterschlüssel oder einem lokalen Modell, und Sie bezahlen
-diesen Anbieter direkt. Es gilt nur das Sendelimit pro Minute, wie unter
-Ratenlimits weiter unten beschrieben.
-
-## Was eine Nachricht kostet
-
-In Relaticle Cloud richten sich die Kosten nach dem Multiplikator des Modells
-(siehe [KI-Modell auswählen](/de/help/ai-assistant/choose-an-ai-model)) und
-nach einem kleinen Aufschlag für jedes Tool, das der Assistent beim Antworten
-nutzt. Das Suchen von Einträgen, das Lesen eines Unternehmens und das
-Entwerfen eines Vorschlags zählen jeweils mit. Eine einfache Frage mit dem
-Standardmodell kostet 1 Credit. Eine mehrstufige Anfrage mit einem 3x-Modell
-kostet mehr. Jede Websuche kostet 2 Credits zusätzlich (siehe
-[Mit Rela ein Unternehmen recherchieren](/de/help/ai-assistant/research-a-company-with-rela)).
-Die endgültigen Kosten stehen fest, sobald die Antwort vollständig ist.
+::::steps
+1. Klicken Sie in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, um seine Einstellungen zu öffnen, und öffnen Sie dann **Abrechnung**.
+2. Lesen Sie **KI-Credits**: die verfügbaren Credits, wie viel vom Monatskontingent verbraucht ist, und das Datum der Erneuerung.
+3. Um nachzukaufen, klicken Sie auf **Weitere Credits kaufen**.
+::::
 
 ## Was jeder Tarif enthält
 
-| Tarif | Credits pro Monat | Nachrichten pro Minute |
-|-------|-------------------|------------------------|
-| Cloud Pro | 2.000 | 30 |
-| Cloud Pro Testphase | 300 | 30 |
-| Cloud Scale | 5.000 | 60 |
-| Enterprise | Mit Ihrem Team vereinbart | Mit Ihrem Team vereinbart |
-| Self-Hosted | Unbegrenzt | 60, festgelegt über `CHAT_RATE_LIMIT_PER_MINUTE` (0 für kein Limit) |
+{{ fact:credits.table }}
 
-Relaticle Cloud hat keinen kostenlosen Tarif. Was jeder Tarif kostet, steht
-unter [Abrechnung und Tarife](/de/help/workspace/billing-and-plans).
+Credits gehören dem ganzen Arbeitsbereich, nicht jeder Person einzeln. Bezahlte Arbeitsbereiche können Credit-Pakete kaufen. Gekaufte Credits werden erst nach dem Monatskontingent verbraucht und verfallen nie. Was jeder Tarif kostet, steht in [Abrechnung und Tarife](/de/help/workspace/billing-and-plans).
 
-Die Cloud-Kontingente werden mit Ihrem Abrechnungszeitraum zurückgesetzt.
-Bezahlte Arbeitsbereiche können außerdem Credit-Pakete kaufen. Gekaufte Credits
-werden erst nach dem Monatskontingent verbraucht und **verfallen nie**. Ihr
-verbleibendes Guthaben für den Zeitraum sehen Sie auf der Seite
-**Abrechnung**, unter dem Namen Ihres Arbeitsbereichs.
+## Was eine Nachricht kostet
+
+Eine Antwort kostet den Credit-Multiplikator des Modells plus einen halben Credit für jedes Tool, das Rela nutzt, etwa die Suche nach Einträgen oder einen Vorschlag, aufgerundet. Die Multiplikatoren stehen in [Das KI-Modell für Rela auswählen](/de/help/ai-assistant/choose-an-ai-model). Jede Websuche kostet zusätzlich {{ fact:chat.web_search_credits }} Credits, wie [Mit Rela ein Unternehmen recherchieren](/de/help/ai-assistant/research-a-company-with-rela) erklärt. Die endgültigen Kosten stehen fest, wenn die Antwort fertig ist.
 
 ## Wenn die Credits aufgebraucht sind
 
-In Relaticle Cloud zeigt der Chat **Sie haben alle Ihre KI-Credits
-verbraucht** mit Ihrem Rücksetzdatum, und neue Nachrichten warten bis dahin.
-Alles andere in Relaticle bleibt unberührt. Bezahlte Arbeitsbereiche erhalten
-in diesem Hinweis eine Schaltfläche **Credits hinzufügen**. Das übrige CRM
-verbraucht nie Credits, nur Assistentennachrichten tun das.
+Der Chat zeigt **Sie haben alle Ihre KI-Credits verbraucht** mit dem Datum der Erneuerung, und neue Nachrichten warten bis dahin. Bezahlte Arbeitsbereiche sehen im selben Hinweis die Schaltfläche **Credits hinzufügen**. Nur Nachrichten an Rela verbrauchen Credits: Der Rest des CRM funktioniert weiter.
 
-## Ratenlimits
+## Grenzen und was nicht geht
 
-Das Nachrichtenlimit pro Minute teilt sich der ganze Arbeitsbereich. Sendet
-Ihr Team schneller, zeigt der Chat **Zu schnelles Senden** mit einem
-Countdown und sendet Ihre Nachricht automatisch, sobald das Fenster wieder
-offen ist. So geht nichts verloren. Eine einzelne Nachricht darf bis zu 5.000
-Zeichen lang sein.
-
-In einer selbst gehosteten Installation liegt das Limit standardmäßig bei 60
-Nachrichten pro Minute. Der Betreiber legt es mit
-`CHAT_RATE_LIMIT_PER_MINUTE` fest, und 0 hebt es auf.
+| Grenze | Details |
+|---|---|
+| Günstigste Antwort | 1 Credit |
+| Erneuerung | Monatlich an dem Tag, an dem Ihr Abonnement begann, auch bei Jahrestarifen. Das Kontingent einer Testphase gilt für die ganze Testphase |
+| Nachrichten pro Minute | Vom Arbeitsbereich geteilt, je nach Tarif, wie die Tabelle oben zeigt. Darüber zeigt der Chat **Zu schnelles Senden** und sendet Ihre Nachricht dann selbst |
+| Verbundene Assistenten | Claude, ChatGPT und andere Clients des MCP-Servers verbrauchen nie Credits |
+| Selbst gehostete Installationen | Kein Credit-Limit. Rela läuft mit Ihrem eigenen Anbieterschlüssel oder einem lokalen Modell, und es gilt nur ein Limit pro Minute, das wie im [Self-Hosting-Leitfaden](/de/developers/self-hosting) beschrieben festgelegt wird |

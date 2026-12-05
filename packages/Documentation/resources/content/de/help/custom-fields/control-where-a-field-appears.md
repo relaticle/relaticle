@@ -1,51 +1,51 @@
 ---
 title: Steuern, wo ein Attribut erscheint
-description: Die Einstellungen eines Attributs bestimmen seinen Platz in Listen und auf Seiten von Einträgen sowie wie es filtert und sortiert.
+description: In der Liste sichtbar bietet ein Attribut als Spalte an, und In der Detailansicht sichtbar zeigt es im Eintrag. Ausblendbare Spalten sind zunächst verborgen.
 order: 3
-updated: "2026-11-10"
-related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
+updated: "2026-12-05"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
+source: 8f871c7894b0
 ---
 
-Jedes Attribut hat einen Abschnitt **Einstellungen**, der steuert, wo es
-erscheint und wie es sich verhält. Öffnen Sie das Attribut auf der Seite
-**Benutzerdefinierte Attribute**, um sie zu ändern. Änderungen gelten sofort
-für den ganzen Arbeitsbereich.
+**In der Liste sichtbar** macht ein Attribut als Spalte in der Liste seines Eintragstyps verfügbar, und **In der Detailansicht sichtbar** zeigt es auf der Seite des Eintrags. Beide sind anfangs an, und **Bearbeiten** im Zeilenmenü des Attributs unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** ändert sie für den ganzen Arbeitsbereich.
 
-![Der Abschnitt Einstellungen im Formular Attribut bearbeiten mit Schaltern für In der Liste sichtbar, In der Detailansicht sichtbar, Ein- und ausblendbar, Verschlüsselt und Farboptionen aktivieren](/help-assets/custom-fields/control-where-a-field-appears-1.png)
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-## Sichtbarkeit
+::::steps
+1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs** und den Tab **Benutzerdefinierte Attribute**.
+2. Wählen Sie links den Eintragstyp.
+3. Wählen Sie **Bearbeiten** im Zeilenmenü des Attributs.
+4. Stellen Sie die Schalter unter **Einstellungen** um und klicken Sie auf **Absenden**.
+::::
 
-| Einstellung | Was sie bewirkt |
-|-------------|-----------------|
-| In der Liste sichtbar | Fügt das Attribut als Spalte auf der Listenseite des Eintragstyps hinzu |
-| In der Detailansicht sichtbar | Zeigt das Attribut auf der Detailseite des Eintrags |
-| Ein- und ausblendbar, standardmäßig ausgeblendet | Hält die Listenspalte verfügbar, aber ausgeblendet, bis jemand sie über **Ansichtseinstellungen** unter **Attribut zur Ansicht hinzufügen** hinzufügt |
+![Die Schalter unter Settings eines Text-Attributs im Formular Edit attribute: Visible in List, Visible in View, Toggleable Hidden, Encrypted und Unique Per Entity Type](/help-assets/custom-fields/control-where-a-field-appears-1.png)
 
-Ein Attribut, das an beiden Stellen aus ist, gibt es weiterhin im Formular zum
-Erstellen und Bearbeiten. Nutzen Sie das für Daten, die Sie erfassen, aber im
-Alltag nicht sehen müssen.
+Ein Attribut, bei dem beide Sichtbarkeitsschalter aus sind, erscheint trotzdem in den Formularen zum Anlegen und Bearbeiten. Nutzen Sie das für Werte, die Sie erfassen, aber selten lesen.
 
-## Filter und Sortierung
+## Was jede Einstellung bewirkt
 
-- **Filter** brauchen keine Einstellung. Sie können eine Liste in der
-  Filterzeile darüber nach den meisten Attributen filtern. Attribute vom Typ
-  Mehrzeiliger Text, Rich-Text-Editor und Farbwähler haben keinen Filter, ein
-  verschlüsseltes Attribut ebenso wenig. Siehe
-  [Alles finden mit Suche und Filtern](/de/help/getting-started/find-anything-with-search-and-filters).
-- **Suche** braucht keine Einstellung. Rela und der MCP-Server gleichen die
-  Werte von Attributen der Typen Text, Mehrzeiliger Text, E-Mail,
-  Telefonnummer, Link, Domain und Farbwähler ab. Sie überspringen Attribute
-  der Typen Auswahl, Eintrag, Rich-Text-Editor, Zahl, Datum und Währung. Die
-  Suche in der Seitenleiste gleicht Namen und Titel ab.
-- **Sortieren** funktioniert bei Text-, Zahlen-, Währungs- und Datumsspalten.
-  Spalten mit mehreren Werten und Kontakttyp-Spalten (E-Mail-Adressen,
-  Telefonnummern, Links) lassen sich nicht sortieren.
+| Einstellung | Angeboten für | Wirkung |
+|---|---|---|
+| In der Liste sichtbar | Jeden Typ | Macht das Attribut als Listenspalte verfügbar. Sie erscheint, außer **Ein- und ausblendbar, standardmäßig ausgeblendet** ist an oder eine Ansicht blendet sie aus |
+| In der Detailansicht sichtbar | Jeden Typ | Zeigt das Attribut auf der Seite des Eintrags und in den Details zu einem Eintrag, die Rela, der integrierte KI-Assistent, anzeigt |
+| Ein- und ausblendbar, standardmäßig ausgeblendet | Attribute mit eingeschaltetem **In der Liste sichtbar** | Blendet die Spalte aus, bis jemand sie über **Ansichtseinstellungen**, **Attribut zur Ansicht hinzufügen** ergänzt |
+| Eindeutig pro Eintragstyp | Text, Mehrzeiliger Text, Zahl, E-Mail, Telefonnummer, Link | Lehnt einen Wert ab, den ein anderer Eintrag dieses Typs schon hat, mit einer Meldung wie `Der Wert "DE811569869" ist bereits einem anderen Eintrag zugewiesen.` |
+| Verschlüsselt | Text, Telefonnummer, Auswahl | Speichert die Werte verschlüsselt. Setzen Sie es beim Anlegen, denn nach dem Speichern ist der Schalter gesperrt |
+| Mehrere Werte zulassen | E-Mail, Telefonnummer, Link, Eintrag | Erlaubt mehrere Werte pro Eintrag. Bei E-Mail, Telefonnummer und Link legt **Maximale Anzahl an Werten** fest, wie viele |
+| Farboptionen aktivieren | Auswahl, Tag-Eingabe | Gibt jeder Option eine Farbe, die auf ihren Abzeichen erscheint, bei einer Auswahl auch auf den Board-Spalten |
 
-## Datenform
+Die Spalte **Angeboten für** nennt die Typen, die Sie hinzufügen können. Das eingebaute Attribut **Domains** bei Unternehmen hat außerdem **Mehrere Werte zulassen**, und **Eindeutig pro Eintragstyp** ist dort an und gesperrt, sodass sich keine zwei Unternehmen eine Domain teilen.
 
-| Einstellung | Was sie bewirkt |
-|-------------|-----------------|
-| Mehrere Werte zulassen | Lässt einen Eintrag mehrere Werte halten (mit einer Obergrenze, die Sie festlegen, bis zu 20) |
-| Eindeutig pro Eintragstyp | Keine zwei Einträge dieses Typs können einen Wert teilen. So verhindern Domains und E-Mail-Adressen Duplikate |
-| Verschlüsselt | Speichert Werte verschlüsselt. Verschlüsselte Attribute lassen sich nicht sortieren |
-| Farboptionen aktivieren | Für Attribute vom Typ Auswahl und Tag-Eingabe. Gibt jeder Option eine Farbe, die als Abzeichen in Listen und auf dem Board erscheint |
+## Filtern und Sortieren
+
+Filtern und Sortieren brauchen keine Einstellung. Eine Liste lässt sich nach jedem Attribut filtern, außer Mehrzeiliger Text, Rich-Text-Editor und Farbwähler sowie verschlüsselten und archivierten Attributen. Sortieren lässt sie sich nach denselben Attributen, außer E-Mail, Telefonnummer, Link, Mehrfachauswahl, Checkbox-Liste, Tag-Eingabe, Eintrag und **Domains**. [Mit Suche und Filtern alles finden](/de/help/getting-started/find-anything-with-search-and-filters) zeigt, wie.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Geltungsbereich | Die Einstellungen gelten für alle im Arbeitsbereich. Die **Ansichtseinstellungen** einer Ansicht können eine Listenspalte trotzdem ergänzen oder ausblenden |
+| **Verschlüsselt** | Lässt sich nach dem Speichern nicht ein- oder ausschalten. Verschlüsselte Attribute lassen sich weder filtern noch sortieren |
+| Aus Formularen ausblenden | Nicht möglich. Jedes aktive Attribut erscheint in den Formularen zum Anlegen und Bearbeiten. Deaktivieren Sie es, um es herauszunehmen |

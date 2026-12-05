@@ -1,42 +1,45 @@
 ---
 title: Editar las opciones de un atributo de selección
-description: Renombre, reordene, agregue o coloree las opciones de cualquier selección, incluidas las etapas del pipeline y los estados de las tareas.
+description: Renombre, reordene, coloree, agregue o quite opciones de una selección, como las etapas del pipeline o los estados de tareas, en sus ajustes o en el tablero.
 order: 4
-updated: "2026-08-13"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
+source: e339a53daf88
 ---
 
-Usted puede editar las opciones de cualquier atributo de tipo selección, incluidas las dos selecciones que Relaticle trae ya definidas con criterio propio: el atributo **Etapa** de la oportunidad (su pipeline) y el atributo
-**Estado** de la tarea (las columnas de su tablero).
+Elija **Editar** en el menú de la fila del atributo, en **Configuración del espacio de trabajo**, **Atributos personalizados**, cambie sus opciones y haga clic en **Enviar**, y los formularios, filtros y tableros usarán las opciones nuevas. Los registros conservan una opción renombrada, mientras que los que usaban una opción quitada no muestran ningún valor.
 
-1. Haga clic en el nombre de su espacio de trabajo en la parte superior de la
-   barra lateral y luego en **Atributos personalizados** (solo propietarios y
-   administradores del espacio de trabajo).
-2. Elija la pestaña del tipo de registro: **Oportunidades** para las etapas,
-   **Tareas** para los estados.
-3. Abra el atributo y edite sus **Opciones**: renombre cualquier opción en su
-   lugar, use **Agregar opción** para crear nuevas, arrastre para reordenar o
-   quite las que no use.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-![El editor de opciones del atributo Stage, con cada etapa del pipeline con su muestra de color, su cuadro de nombre, su control de arrastre y su botón de quitar](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
+::::steps
+1. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo** y en la pestaña **Atributos personalizados**.
+2. Elija el tipo de registro: **oportunidades** para **Etapa**, **tareas** para **Estado** y **Prioridad**.
+3. Elija **Editar** en el menú de la fila del atributo.
+4. Escriba sobre el nombre de una opción para renombrarla, o haga clic en **Agregar opción** para agregar una.
+5. Arrastre las flechas al inicio de una fila para reordenar, o haga clic en la papelera al final para quitar la opción.
+6. Con **Activar colores en las opciones** activado, elija el color de cada opción en el cuadro junto a su nombre.
+7. Haga clic en **Enviar**.
+::::
 
-El cambio llega a todas partes a la vez: formularios, filtros de lista y
-tableros, cuyas columnas parten de las opciones y de su orden. El orden y las
-columnas ocultas de cada miembro se aplican encima. Si renombra "Prospección" a
-"Cliente potencial nuevo", la columna del tablero cambia de nombre. Si agrega
-una opción "Contrato enviado", se agrega una columna.
+![Las opciones de Stage en el formulario Edit attribute, cada etapa con su asa para reordenar, cuadro de color, nombre y papelera, y Add Option debajo](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
 
-## Qué pasa con los registros existentes
+Los tableros arman sus columnas a partir de las opciones. Si fija un orden de columnas en un tablero u oculta columnas allí, el tablero respeta eso por encima del orden de las opciones. Si renombra Prospección a Nuevo lead, la columna cambia de nombre, y una opción nueva agrega una columna.
 
-- **Renombrar** una opción mantiene todos los registros apuntando a ella. Los
-  registros muestran el nombre nuevo de inmediato.
-- **Quitar** una opción la borra de los registros que la usaban. Mostrarán un
-  valor vacío hasta que alguien elija uno nuevo. Verifique que la columna del
-  tablero esté vacía antes de quitar una etapa.
+## Editar etapas en el tablero
 
-## Colores
+En el tablero de oportunidades, haga clic en el encabezado de una columna. Renombre la etapa en **Nombre de la columna (etapa)**, elija un color o elija **Eliminar columna (etapa)**. **Agregar columna (etapa)** después de la última columna agrega una. **Contraer columna (etapa)** y **Ocultar columna (etapa)** cambian la disposición del tablero y no tocan las opciones. El tablero de tareas ofrece lo mismo con estado en lugar de etapa.
 
-Si el atributo tiene activada la opción **Activar colores en las opciones** (Etapa
-la tiene por defecto), cada opción recibe una muestra de color, que se usa en las
-insignias de las listas y en las tarjetas del tablero. Defina los colores en el
-mismo editor de Opciones.
+Antes de eliminar, el tablero indica cuántos registros perderán su etapa, por ejemplo "3 oportunidades quedarán sin etapa." Esos registros aparecen en la columna **Sin Etapa** cuando está activada en la **Configuración de la vista**.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Nombres de opciones | Deben ser distintos dentro de un atributo, sin importar mayúsculas y minúsculas |
+| Al menos una opción | Selección, Selección múltiple, Opciones excluyentes, Botones de alternancia y Lista de casillas conservan una. El tablero no deja eliminar la última etapa ni la última que sigue visible |
+| El estado de completada | El tablero y Rela, el asistente de IA integrado, no dejan renombrar ni quitar el estado que marca una tarea como completada. **Editar** en **Atributos personalizados** sí lo permite, así que conserve allí el nombre Hecha |
+| Opciones por atributo | **Crear atributo nuevo**, el tablero y Rela se detienen en {{ fact:attributes.max_options }}. **Editar** en **Atributos personalizados** no tiene límite |
+| Quitar una opción en los ajustes | Los registros que la usaban no muestran ningún valor, y su formulario de edición pide otra opción antes de guardar |
+| Colores | Solo atributos de Selección y Campo de etiquetas con **Activar colores en las opciones** activado |

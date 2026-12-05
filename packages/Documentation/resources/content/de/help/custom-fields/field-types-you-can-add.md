@@ -1,64 +1,68 @@
 ---
 title: Attributtypen, die Sie hinzufügen können
-description: Jeder Attributtyp, der für Ihre Einträge verfügbar ist, von einfachem Text über Währung und Rich-Text-Editoren bis zu Verknüpfungen mit Einträgen.
+description: Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise anlegen. Der Typ bleibt fest.
 order: 1
-updated: "2026-09-12"
-related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
+updated: "2026-12-04"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
+source: 960acd0e3d87
 ---
 
-Wenn Sie ein Attribut hinzufügen, wählen Sie seinen Typ. Der Typ bestimmt, wie
-das Attribut eingegeben, angezeigt, gefiltert und geprüft wird. Wählen Sie mit
-Bedacht, denn der Typ eines Attributs ist nach dem Erstellen gesperrt.
+Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise auf Einträge anlegen. Der **Typ**, den Sie wählen, bestimmt, wie Werte eingegeben, angezeigt, gefiltert und sortiert werden, und lässt sich nach dem Speichern nicht mehr ändern.
 
 ## Text und Zahlen
 
-| Typ | Geeignet für |
-|-----|--------------|
-| Text | Kurze einzeilige Werte: eine Position, eine Region |
-| Mehrzeiliger Text | Ein paar Sätze ohne Formatierung |
-| Rich-Text-Editor | Formatierte Inhalte: Überschriften, Listen, Tabellen, Bilder. Tippen Sie /, um einen Block einzufügen |
-| Zahl | Reine Zahlenwerte: Mitarbeiterzahl, ein Score |
-| Währung | Geld: Beträge von Verkaufschancen, Vertragswerte |
+| Typ | Wofür |
+|---|---|
+| Text | Einen kurzen einzeiligen Wert, etwa eine Region oder eine USt-IdNr. |
+| Mehrzeiliger Text | Einige Zeilen unformatierten Textes |
+| Rich-Text-Editor | Formatierten Text mit Überschriften und Listen |
+| Zahl | Eine einfache Zahl, etwa die Mitarbeiterzahl oder eine Bewertung |
+| Währung | Einen Betrag in einer Währung. **Währungseinstellungen** legen **Währung**, die **Anzeige** als Symbol oder Code und die **Dezimalstellen** fest |
 
-## Kontakt und Web
+## E-Mail, Telefon und Web
 
-| Typ | Geeignet für |
-|-----|--------------|
-| E-Mail | Geprüfte E-Mail-Adressen |
+| Typ | Wofür |
+|---|---|
+| E-Mail | E-Mail-Adressen, auf ein gültiges Format geprüft |
 | Telefonnummer | Telefonnummern |
-| Link | URLs: Websites, LinkedIn-Profile |
+| Link | Webadressen, etwa eine Website oder ein LinkedIn-Profil |
 
-## Datumsangaben
+## Datum
 
-| Typ | Geeignet für |
-|-----|--------------|
-| Datum | Ein Tag: Abschlussdatum, Verlängerungsdatum |
-| Datum und Uhrzeit | Ein Zeitpunkt: ein Demo-Gespräch, eine Frist |
+| Typ | Wofür |
+|---|---|
+| Datum | Einen Tag, etwa ein Verlängerungsdatum |
+| Datum und Uhrzeit | Einen Tag mit Uhrzeit, etwa einen Demo-Termin |
 
 ## Auswahl
 
-| Typ | Geeignet für |
-|-----|--------------|
-| Auswahl | Ein Wert aus einer Liste: Phase, Stufe, Branche |
-| Mehrfachauswahl | Mehrere Werte aus einer Liste |
-| Optionsfeld | Ein Wert, alle Optionen auf einmal sichtbar |
-| Checkbox | Ein einzelnes Ja/Nein-Häkchen |
+Jeder dieser Typen außer Tag-Eingabe braucht mindestens eine Option, bevor **Absenden** ihn speichert. [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field) erklärt, wie Sie sie später ändern.
+
+| Typ | Wofür |
+|---|---|
+| Auswahl | Eine Option aus einer Liste, etwa eine Stufe oder eine Branche |
+| Mehrfachauswahl | Mehrere Optionen aus einer Liste |
+| Optionsfeld | Eine Option, wobei alle Optionen gleichzeitig sichtbar sind |
+| Umschaltflächen | Eine Option, als Reihe von Schaltflächen angezeigt |
 | Checkbox-Liste | Mehrere Häkchen aus einer festen Liste |
-| Schalter | Ein Ein/Aus-Schalter, z. B. „Ist das ein ICP-Unternehmen?“ |
-| Umschaltflächen | Ein Wert, als Schaltflächen dargestellt |
-| Tag-Eingabe | Freie Tags, eingetippt und wiederverwendbar |
+| Tag-Eingabe | Frei eingegebene Tags, wobei Ihre Optionen als Vorschläge erscheinen |
 
-Auswahl-Attribute bringen ihre eigenen Optionslisten mit. Siehe
-[Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field).
+## Ja oder Nein, Farbe und Verweise auf Einträge
 
-## Sonstige Typen
+| Typ | Wofür |
+|---|---|
+| Checkbox | Ein einzelnes Häkchen |
+| Schalter | Ein An-Aus-Schalter, etwa eine ICP-Markierung bei Unternehmen |
+| Farbwähler | Einen Farbwert |
+| Eintrag | Einen Verweis auf einen anderen Eintrag. **Verweistyp** legt fest, auf welchen Eintragstyp er zeigt |
 
-| Typ | Geeignet für |
-|-----|--------------|
-| Farbwähler | Ein Farbwert |
-| Eintrag | Eine Verknüpfung mit einem anderen Eintrag: ein Unternehmen mit einem Unternehmen, eine Person mit einer Verkaufschance verbinden |
+## Grenzen und was nicht geht
 
-E-Mail, Link und einige andere Typen können pro Eintrag auch **mehrere Werte**
-halten, wenn Sie das in den Einstellungen des Attributs aktivieren. So
-speichert das eingebaute Attribut „E-Mail-Adressen“ mehrere Adressen für eine
-Person.
+| Grenze | Details |
+|---|---|
+| Typ ändern | Nach dem Speichern nicht möglich. Legen Sie stattdessen ein neues Attribut mit dem richtigen Typ an |
+| Domain | Nur das eingebaute Attribut **Domains** bei Unternehmen hat diesen Typ. Sie können keines hinzufügen |
+| Mehrere Werte pro Eintrag | Nur E-Mail, Telefonnummer, Link und Eintrag bieten **Mehrere Werte zulassen** |
+| Filtern | Attribute vom Typ Mehrzeiliger Text, Rich-Text-Editor und Farbwähler lassen sich nicht filtern, verschlüsselte Attribute ebenso wenig |
+| Sortieren | Attribute vom Typ E-Mail, Telefonnummer, Link, Mehrfachauswahl, Checkbox-Liste, Tag-Eingabe und Eintrag lassen sich nicht sortieren, ebenso wenig **Domains** und alles, was sich nicht filtern lässt |
+| Datei-Uploads | Kein Typ speichert Dateien |

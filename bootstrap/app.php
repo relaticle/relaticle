@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Documentation;
 use App\Features\EmailIntegration;
 use App\Http\Middleware\ConfigureTrustedProxies;
 use App\Http\Middleware\DenyIndexingOnSecondaryHosts;
@@ -22,6 +23,7 @@ use App\Http\Middleware\ThrottleBeforeAuthentication;
 use App\Http\Middleware\ValidateSignature;
 use App\Models\ActivityLog\Activity;
 use App\Models\Notification;
+use App\Support\Http\JsonErrors;
 use App\Support\Locales;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\SetUpPanel;
@@ -52,6 +54,7 @@ use Livewire\Features\SupportComputed\CannotCallComputedDirectlyException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
+use Relaticle\Documentation\Support\ClosestPages;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\SystemAdmin\Http\Middleware\EnsureAuthenticationContext;
 use Relaticle\SystemAdmin\Http\Middleware\IsolateAuthenticationSession;
@@ -228,7 +231,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
-        $rendersJson = fn (Request $request): bool => $request->is('api/*') || $request->getHost() === config('app.api_domain') || $request->expectsJson();
+        $rendersJson = JsonErrors::for(...);
 
         $exceptions->shouldRenderJsonWhen($rendersJson);
 
@@ -258,6 +261,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $lines[] = '- Home: '.config('app.url');
             $lines[] = '';
+
+            $closest = Feature::for(null)->active(Documentation::class) ? resolve(ClosestPages::class)($request->path()) : collect();
+
+            if ($closest->isNotEmpty()) {
+                $lines[] = '## Closest pages';
+                $lines[] = '';
+
+                foreach ($closest as $page) {
+                    $lines[] = "- {$page->title}: ".Locales::within('en', fn (): string => DocUrl::page($page));
+                }
+
+                $lines[] = '';
+            }
 
             return response(implode("\n", $lines), 404, ['Content-Type' => 'text/markdown; charset=UTF-8']);
         });

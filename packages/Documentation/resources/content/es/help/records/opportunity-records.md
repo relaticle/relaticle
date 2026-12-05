@@ -1,79 +1,58 @@
 ---
-title: Registros de oportunidad
-description: Oportunidades con monto, fecha de cierre y etapa, vinculadas con una empresa y una persona, en una lista o en el tablero.
+title: Trabaje con registros de oportunidades
+description: Una oportunidad contiene una venta en curso con su monto, fecha de cierre y etapa, vinculada a una empresa y una persona, en el tablero o en una lista.
 order: 3
-updated: "2026-11-13"
+updated: "2026-12-04"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+source: dea71e62e0c7
 ---
 
-Una oportunidad es una venta en curso: cuánto vale, cuándo debería cerrarse, en
-qué etapa está y con quién se está tratando. Las oportunidades son los registros
-detrás de su tablero de pipeline.
+Un registro de oportunidad contiene una venta en curso: su monto, fecha de cierre y etapa, la empresa con la que se negocia y su persona de contacto allí. **Oportunidades** en la barra lateral abre el tablero **Pipeline**, donde cada oportunidad es una tarjeta en la columna de su etapa y **Abrir vista previa** muestra el registro completo.
+
+:::who
+{{ fact:roles.can.records.update }}
+:::
+
+::::steps
+1. Haga clic en **Oportunidades** en la barra lateral. La página se abre en **Pipeline**, el tablero.
+2. Pase el cursor sobre una tarjeta y haga clic en **Abrir vista previa** para leer la oportunidad en un panel lateral. **Abrir registro** allí abre su página completa.
+3. Para cambiarla, haga clic en la tarjeta, cambie **Nombre**, **Empresa**, **Persona de contacto** o cualquier otro campo y haga clic en **Enviar**. En la página de la oportunidad, **Editar** abre los mismos campos con **Guardar cambios**.
+4. Para pasarla a otra etapa desde el tablero, arrastre la tarjeta a esa columna, o haga clic en el botón **Acciones** de la tarjeta y elija **Mover a**.
+::::
 
 ## Los campos
 
-- **Nombre**: obligatorio.
-- **Empresa** y **Persona de contacto**: la empresa y la persona con la que está
-  trabajando, ambas vinculadas en la página del registro.
-- **Monto**: el valor de la oportunidad, que se muestra de forma predeterminada
-  como una insignia en las tarjetas del tablero.
-- **Fecha de cierre**: determina las insignias "Cierra hoy" y "Vencida" del
-  tablero.
-- **Etapa**: una selección cuyas opciones *son* su pipeline.
-  [Cambie el nombre o el orden de las etapas](/es/help/custom-fields/edit-the-options-in-a-select-field)
-  para que coincidan con su proceso de ventas.
-- Además, sus atributos personalizados para oportunidades.
+| Campo | Qué contiene |
+|---|---|
+| **Nombre** | De qué se trata la venta. El único campo obligatorio |
+| **Empresa** | La empresa con la que se negocia la venta |
+| **Persona de contacto** | La persona con quien trabaja en la empresa |
+| **Monto** | Lo que vale la venta. Las tarjetas lo muestran de forma predeterminada |
+| **Fecha de cierre** | Cuándo debería cerrarse. Las tarjetas muestran "Cierra hoy", "Cierra mañana" o la fecha con "(vencida)" |
+| **Etapa** | En qué punto de su pipeline está. Sus opciones son sus etapas |
 
-## Lista y tablero
+Cada atributo personalizado que su espacio de trabajo agrega para oportunidades aparece aquí también.
 
-La página **Oportunidades** tiene un selector de vistas junto al encabezado.
-**Lista completa de oportunidades** es la tabla completa y ordenable. **Pipeline**
-es el tablero. De forma predeterminada agrupa las oportunidades en una columna por
-etapa. La página se abre en él hasta que usted mueva otra vista a la parte
-superior del selector. Arrastrar una tarjeta es la forma de
-[avanzar una oportunidad](/es/help/getting-started/track-a-deal-through-the-pipeline).
-Haga clic en **Filtrar** sobre el tablero para acotarlo por la mayoría de los
-atributos. Haga clic en **Ordenar** para ordenar las tarjetas de todas las
-columnas. Sin un orden, las tarjetas quedan en el orden en que las arrastró.
+## El tablero y la lista
 
-Abra **Configuración de la vista** para dar forma al tablero. En **Agrupado por**,
-elija otro atributo de selección única para crear las columnas. En **Columnas
-visibles**, desactive una columna para ocultarla. Arrastre el encabezado de una
-columna, o arrastre la lista en **Columnas visibles**, para poner las columnas en
-su propio orden. Active **Sin Etapa** para agregar una primera columna con las
-oportunidades que no tienen etapa. En **Carriles**, elija **Empresa** para dividir
-el tablero en un carril por empresa. Un orden definido con **Ordenar** también se aplica a las tarjetas dentro de cada carril.
+Abra el selector de vistas (**Pipeline**) y elija **Lista completa de oportunidades** para ver una tabla ordenable. En el tablero, **Filtrar** acota cada columna y **Ordenar** ordena las tarjetas dentro de cada columna. Sin un orden, las tarjetas mantienen el orden en que usted las arrastró.
 
-En **Atributos visibles**, elija qué muestra cada tarjeta, cambie su orden y agregue
-más con **Agregar atributo a la vista**. **Mostrar etiquetas de atributos** y
-**Ocultar atributos vacíos** ajustan cómo se lee la tarjeta. Los botones al final
-de la fila de filtros contraen o expanden todas las columnas, y alternan las
-tarjetas entre compactas y completas. Para contraer una etapa, haga doble clic en
-una parte vacía de su columna, o haga clic en su encabezado y elija **Contraer
-columna (etapa)**. Haga clic en su riel contraído para expandirla de nuevo. El
-tablero recuerda estos ajustes, sus filtros y su orden solo para usted, y los
-ajustes del campo de etapa se quedan como están. Elija
-**Crear vista nueva** en el selector de vistas para guardar el tablero como una
-vista que solo usted ve.
+**Configuración de la vista** da forma al tablero. **Agrupado por** arma las columnas a partir de otro atributo de opción única. **Columnas visibles** oculta una columna, y **Mostrar Sin Etapa** agrega una para las oportunidades sin etapa. **Carriles** divide el tablero en un carril por empresa. **Atributos visibles** elige qué muestra cada tarjeta, y **Agregar atributo a la vista** suma más. **Mostrar etiquetas de atributos** y **Ocultar atributos vacíos** cambian cómo se lee una tarjeta.
 
-Los propietarios y los administradores pueden activar **Confeti** en el menú del
-encabezado de una etapa. Quien después mueva una oportunidad a esa etapa ve
-confeti en su propia pantalla. Los miembros y los lectores no ven el interruptor,
-y el ajuste se aplica a todo el espacio de trabajo.
+Los botones al final de la fila de filtros alternan entre **Columnas contraídas** y **Columnas expandidas**, y entre **Tarjetas compactas** y **Tarjetas completas**. Cada columna tiene **Añadir oportunidad**, que crea una en esa etapa. El tablero guarda su configuración, filtros y orden solo para usted. Elija **Crear vista nueva** en el selector de vistas para guardar el tablero como una vista.
 
-El botón **Crear oportunidad** del encabezado crea una oportunidad en la primera
-columna visible. Cada columna también tiene su propio botón de agregar, para crear
-una oportunidad directamente en esa etapa. Pase el cursor sobre una tarjeta y haga
-clic en su botón de vista previa para abrir la oportunidad en un panel lateral sin
-salir del tablero. En la lista, el mismo botón está junto al nombre.
+El menú del encabezado de una etapa puede cambiarle el nombre o el color, ocultarla, contraerla o eliminarla, y activar **Confeti** para las tarjetas que se muevan a ella. Cambiar las etapas requiere el permiso de administrar atributos personalizados. {{ fact:roles.can.fields.manage }}
 
 ## La página del registro
 
-La página de una oportunidad vincula su empresa y su persona de contacto, y
-muestra todos los campos visibles. Se abre en **Resumen**: la etapa, el monto y la
-fecha de cierre arriba, y luego la actividad, las notas y las tareas abiertas más
-recientes. Siguen las pestañas **Actividad**, **Tareas** y **Notas**. Las tareas y
-las notas se pueden crear aquí ya vinculadas, o vincular si ya existen.
+La página se abre en **Resumen**, que muestra la etapa en una barra con todas las etapas. Debajo vienen **Monto**, **Fecha de cierre**, **Empresa**, **Persona de contacto** y la próxima tarea por vencer, y la actividad, las notas, las tareas y los correos más recientes. Siguen las pestañas **Actividad**, **Tareas** y **Notas**, más **Correos electrónicos** y **Reuniones** cuando la sincronización de correo y calendario está activa. El encabezado tiene **Editar** y el botón **Acciones** (tres puntos) con **Copiar URL de la página**, **Copiar ID del registro** y **Eliminar registro**.
 
-Con la sincronización de correo y calendario activada, aquí también aparecen las
-pestañas **Correos electrónicos** y **Reuniones**.
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Nombre | Obligatorio |
+| Etapa | Una etapa por oportunidad |
+| Empresa y persona de contacto | Una de cada una |
+| Eliminar los atributos integrados | **Monto**, **Fecha de cierre** y **Etapa** son atributos marcados como **Sistema**. Puede editarlos en **Atributos personalizados**, pero no eliminarlos |
+| Monto | Una sola moneda para todas las oportunidades, configurada en el atributo **Monto** |

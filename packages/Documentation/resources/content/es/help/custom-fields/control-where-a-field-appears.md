@@ -1,50 +1,51 @@
 ---
 title: Controlar dónde aparece un atributo
-description: Los ajustes de un atributo deciden su lugar en las listas y las páginas de registro, y cómo se filtra y se ordena.
+description: Visible en la lista ofrece un atributo como columna y Visible en el detalle lo muestra en el registro. Oculto con opción de mostrar lo esconde hasta agregarlo.
 order: 3
-updated: "2026-11-10"
-related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
+updated: "2026-12-05"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
+source: 8f871c7894b0
 ---
 
-Cada atributo tiene una sección de **Ajustes** que controla dónde aparece y cómo
-se comporta. Abra el atributo desde la página **Atributos personalizados** para
-cambiarlos. Los cambios se aplican de inmediato a todo el espacio de trabajo.
+**Visible en la lista** ofrece un atributo como columna en la lista de su tipo de registro, y **Visible en el detalle** lo muestra en la página del registro. Ambos empiezan activados, y **Editar** en el menú de la fila del atributo, en **Configuración del espacio de trabajo**, **Atributos personalizados**, los cambia para todo el espacio de trabajo.
 
-![La sección Ajustes del formulario Edit attribute con interruptores para Visible in List, Visible in View, Toggleable Hidden, Encrypted y Enable Color Options](/help-assets/custom-fields/control-where-a-field-appears-1.png)
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-## Visibilidad
+::::steps
+1. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo** y en la pestaña **Atributos personalizados**.
+2. Elija el tipo de registro a la izquierda.
+3. Elija **Editar** en el menú de la fila del atributo.
+4. Cambie los interruptores de **Ajustes** y haga clic en **Enviar**.
+::::
 
-| Ajuste | Qué hace |
-|---------|--------------|
-| Visible en la lista | Agrega el atributo como columna en la página de lista del tipo de registro |
-| Visible en el detalle | Muestra el atributo en la página de detalle del registro |
-| Oculto con opción de mostrar | Mantiene disponible la columna de la lista pero oculta, hasta que alguien la agregue desde **Configuración de la vista**, en **Agregar atributo a la vista** |
+![Los interruptores de Settings de un atributo de texto en el formulario Edit attribute: Visible in List, Visible in View, Toggleable Hidden, Encrypted y Unique Per Entity Type](/help-assets/custom-fields/control-where-a-field-appears-1.png)
 
-Un atributo desactivado en ambos lugares sigue existiendo en el formulario de
-creación y edición. Úselo para datos que captura pero que no necesita ver a
-diario.
+Un atributo con los dos ajustes de visibilidad desactivados sigue apareciendo en los formularios de creación y edición. Úselo para valores que registra pero rara vez consulta.
 
-## Filtros y orden
+## Qué hace cada ajuste
 
-- Los **filtros** no necesitan ningún ajuste. Puede filtrar una lista por la
-  mayoría de los atributos desde la fila de filtros que hay sobre ella. Los
-  atributos de Área de texto, Editor de texto enriquecido y Selector de color no
-  tienen filtro, ni tampoco un atributo cifrado. Consulte
-  [Encuentre todo con búsqueda y filtros](/es/help/getting-started/find-anything-with-search-and-filters).
-- La **búsqueda** no necesita ningún ajuste. Rela y el MCP server comparan los
-  valores de los atributos de Texto, Área de texto, Correo electrónico, Número de
-  teléfono, Enlace, Dominio y Selector de color. Omiten los atributos de
-  selección, de registro, de Editor de texto enriquecido, de número, de fecha y
-  de moneda. La búsqueda de la barra lateral compara nombres y títulos.
-- El **orden** funciona en las columnas de texto, número, moneda y fecha. Las
-  columnas de varios valores y de tipo contacto (correos, teléfonos, enlaces) no
-  se ordenan.
+| Ajuste | Se ofrece para | Qué hace |
+|---|---|---|
+| Visible en la lista | Todos los tipos | Ofrece el atributo como columna de la lista. Se ve salvo que **Oculto con opción de mostrar** esté activado o una vista lo oculte |
+| Visible en el detalle | Todos los tipos | Muestra el atributo en la página del registro y en los detalles de un registro que muestra Rela, el asistente de IA integrado |
+| Oculto con opción de mostrar | Atributos con **Visible en la lista** activado | Deja la columna fuera de la lista hasta que alguien la agrega desde **Configuración de la vista**, **Agregar atributo a la vista** |
+| Único por tipo de registro | Texto, Área de texto, Número, Correo electrónico, Número de teléfono, Enlace | Rechaza un valor que otro registro del tipo ya tiene, con un mensaje como `El valor "DE811569869" ya está asignado a otro registro.` |
+| Cifrado | Texto, Número de teléfono, Selección | Guarda los valores cifrados. Actívelo al agregar el atributo, porque el interruptor queda bloqueado después de guardar |
+| Permitir varios valores | Correo electrónico, Número de teléfono, Enlace, Registro | Permite varios valores por registro. En Correo electrónico, Número de teléfono y Enlace, **Máximo de valores** fija cuántos |
+| Activar colores en las opciones | Selección, Campo de etiquetas | Da a cada opción un color, que se ve en sus insignias y, en una Selección, en las columnas del tablero |
 
-## Estructura de los datos
+La columna **Se ofrece para** lista los tipos que puede agregar. El atributo integrado **Dominios** de las empresas también tiene **Permitir varios valores**, y **Único por tipo de registro** activado y bloqueado, así que dos empresas no comparten un dominio.
 
-| Ajuste | Qué hace |
-|---------|--------------|
-| Permitir varios valores | Permite que un registro tenga varios valores (con un tope que usted define, de hasta 20) |
-| Único por tipo de registro | Dos registros de este tipo no pueden compartir un valor. Así evitan duplicados los atributos Dominios y Correos electrónicos |
-| Cifrado | Almacena los valores cifrados en reposo. Los atributos cifrados no se pueden ordenar |
-| Activar colores en las opciones | Para atributos de Selección y de Etiquetas. Da un color a cada opción, que se muestra como insignias en las listas y en el tablero |
+## Filtrar y ordenar
+
+Filtrar y ordenar no necesitan ningún ajuste. Una lista se puede filtrar por cualquier atributo salvo los de Área de texto, Editor de texto enriquecido y Selector de color, los cifrados y los archivados. Se puede ordenar por los mismos, salvo los de Correo electrónico, Número de teléfono, Enlace, Selección múltiple, Lista de casillas, Campo de etiquetas, Registro y **Dominios**. [Encuentre todo con búsqueda y filtros](/es/help/getting-started/find-anything-with-search-and-filters) explica cómo.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Alcance | Los ajustes valen para todos en el espacio de trabajo. La **Configuración de la vista** de una vista aún puede agregar u ocultar una columna |
+| **Cifrado** | No se puede activar ni desactivar después de guardar el atributo. Los atributos cifrados no se pueden filtrar ni ordenar |
+| Ocultar de los formularios | No es posible. Cada atributo activo aparece en los formularios de creación y edición. Desactívelo para quitarlo |

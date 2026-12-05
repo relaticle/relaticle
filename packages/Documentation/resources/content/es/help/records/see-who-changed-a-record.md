@@ -1,38 +1,41 @@
 ---
 title: Vea quién cambió un registro
-description: La pestaña Actividad muestra cada cambio de campo y quién lo hizo. Los administradores ven el mismo historial de todos los registros.
+description: Quién cambió qué y cuándo en empresas, personas y oportunidades. Propietarios y administradores ven todo en Configuración del espacio de trabajo, Actividad.
 order: 6
-updated: "2026-11-08"
-related: [help/records/company-records, help/records/restore-deleted-records]
+updated: "2026-12-04"
+related: [help/records/company-records, help/records/restore-deleted-records, help/records/export-your-data]
+source: 54d3cccee705
 ---
 
-Las empresas, las personas y las oportunidades tienen cada una una pestaña
-**Actividad**, un historial de cambios de solo lectura, agrupado por fecha y con
-lo más reciente primero. La pestaña **Resumen** del registro muestra las últimas
-tres entradas, y **Ver todo** abre el historial completo. Cuando un valor parece
-incorrecto o una etapa se movió de forma inesperada, aquí se averigua quién lo
-cambió y cuándo.
+Abra la empresa, la persona o la oportunidad y haga clic en su pestaña **Actividad**, que muestra quién la creó, la cambió y cuándo en los últimos {{ fact:activity.retention_days }} días, con el valor anterior y nuevo de cada atributo. Propietarios y administradores buscan en todos los registros, tareas y notas incluidas, en **Configuración del espacio de trabajo**, **Actividad**.
 
-Cada entrada nombra a la persona y el campo, como en "Alex cambió Etapa", y al
-desplazarse se carga el historial más antiguo, hasta el comienzo del registro. Se
-registran las ediciones de campos, incluidos los atributos personalizados. Aparecen
-los cambios de todos los compañeros, no solo los suyos.
+::::steps
+1. Abra el registro desde **Empresas**, **Personas** u **Oportunidades**.
+2. Haga clic en la pestaña **Actividad**, o en **Ver todo** junto a **Actividad** en **Resumen**.
+3. Busque la entrada, como "Pedro Pro cambió 2 atributos", y haga clic en ella para ver el valor anterior y el nuevo de cada atributo.
+::::
 
-Las tareas y las notas no tienen pestaña de actividad. En esos casos, las columnas
-de la lista muestran quién creó cada registro y cuándo cambió por última vez. Si
-necesita saber cómo llegó un registro al espacio de trabajo en primer lugar, el
-filtro **Origen de creación** de cada lista distingue los registros creados a mano,
-por importación, por la API y por Rela.
+La pestaña también muestra las notas y tareas agregadas al registro. Aparecen los cambios de cada miembro, hechos en la aplicación, con una importación, a través de la API, a través del MCP server o por Rela, el asistente de IA integrado.
 
 ## Todo el espacio de trabajo a la vez
 
-Los administradores del espacio de trabajo tienen **Configuración del espacio de
-trabajo → Actividad**: el mismo historial de todos los tipos de registro en una
-sola tabla, con las tareas y las notas incluidas. Cada fila muestra cuándo, quién,
-qué acción (creado, actualizado, eliminado, restaurado), qué registro y qué
-cambió. Filtre por cualquiera de esos datos o por rango de fechas.
+:::who
+{{ fact:roles.can.activity.view }}
+:::
 
-Aquí también quedan las eliminaciones. La pestaña Actividad de un registro
-desaparece con el registro, pero el historial del espacio de trabajo conserva la
-entrada y el nombre que tenía el registro cuando se eliminó, así que todavía puede
-ver quién eliminó qué.
+Haga clic en el nombre de su espacio de trabajo en la parte superior de la barra lateral, luego en **Configuración del espacio de trabajo** y en **Actividad**. Cada fila muestra **Cuándo**, **Quién**, **Origen**, **Acción**, **Tipo**, **Registro** y **Cambios**, y **Ver todos los cambios** abre la lista completa de un guardado.
+
+- **Buscar por nombre del registro** encuentra las filas de un registro por su nombre.
+- **Filtrar** acota el historial por **Acción** (Creado, Actualizado, Eliminado, Restaurado, Importado, Falló la importación), **Tipo**, **Quién**, **Origen** y un rango de fechas con **Desde** y **Hasta**.
+
+Después de forzar la eliminación, la página del registro desaparece, pero sus filas quedan aquí con el nombre que tenía, así que aún puede ver quién lo eliminó. Cada importación aparece como una fila, con cuántos registros creó, actualizó o no pudo procesar.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Cuánto tiempo se conserva el historial | {{ fact:activity.retention_days }} días. Las entradas más antiguas se quitan cada día |
+| Tareas y notas | No tienen pestaña **Actividad** propia. Sus cambios aparecen en **Configuración del espacio de trabajo**, **Actividad** |
+| Miembros y lectores | Ven la pestaña **Actividad** de un registro, pero no el historial del espacio de trabajo |
+| Deshacer | El historial muestra un cambio, pero no puede revertirlo. Vuelva a editar el registro, o [restáurelo](/es/help/records/restore-deleted-records) si fue eliminado |
+| Exportación | El historial no forma parte de una [exportación](/es/help/records/export-your-data) |

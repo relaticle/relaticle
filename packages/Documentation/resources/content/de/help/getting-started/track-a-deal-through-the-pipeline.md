@@ -1,70 +1,45 @@
 ---
 title: Eine Verkaufschance durch die Pipeline führen
-description: Bewegen Sie eine Verkaufschance durch Ihre Vertriebsphasen, von Akquise bis Gewonnen oder Verloren.
+description: Eine Verkaufschance ist ein laufender Verkauf. Legen Sie sie über Erstellen an und ziehen Sie ihre Karte über das Pipeline-Board, wenn der Verkauf vorankommt.
 order: 3
-updated: "2026-11-13"
-related: [help/getting-started/add-your-first-person, help/getting-started/use-custom-fields]
+updated: "2026-12-04"
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
+source: c0af0fd98688
 ---
 
-Eine Verkaufschance ist ein laufendes Verkaufsprojekt. Sie wandert als Karte auf dem
-Board der Verkaufschancen durch Ihre Pipeline. Legen Sie sie an und ziehen Sie
-ihre Karte in die nächste Spalte, sobald sie voranschreitet, bis hin
-zu Gewonnen oder Verloren.
+Eine Verkaufschance ist ein laufender Verkauf und erscheint als Karte in der Spalte ihrer Phase auf dem Board **Pipeline** unter **Verkaufschancen**. Kommt der Verkauf voran, ziehen Sie die Karte in die nächste Spalte, und die neue Phase wird beim Ablegen gespeichert.
 
-1. Klicken Sie in der Seitenleiste auf **Verkaufschancen**.
+:::who
+{{ fact:roles.can.records.create }}
+:::
+
+::::steps
+1. Klicken Sie in der Seitenleiste auf **Verkaufschancen**. Die Seite öffnet mit **Pipeline**, dem Board.
 2. Klicken Sie auf **Erstellen**.
-3. Geben Sie den Namen der Verkaufschance in **Name** ein. Das ist das einzige
-   Pflichtfeld.
-4. Wählen Sie ein **Unternehmen** und einen **Ansprechpartner** aus, wenn die
-   Verkaufschance mit einem verbunden ist.
-5. Füllen Sie **Betrag**, **Abschlussdatum** oder **Phase** aus, wenn Sie sie
-   kennen. Sie können sie auch später festlegen.
-6. Klicken Sie auf **Erstellen**.
+3. Geben Sie einen Namen in **Name** ein. Wählen Sie ein **Unternehmen** und einen **Ansprechpartner**, und füllen Sie **Betrag** und **Abschlussdatum** aus, wenn Sie sie kennen. **Phase** beginnt mit der ersten Phase.
+4. Klicken Sie auf **Erstellen**. Die Karte erscheint in der Spalte ihrer Phase.
+5. Wenn der Verkauf vorankommt, ziehen Sie die Karte in die nächste Spalte. Jede Spalte zeigt, wie viele Karten sie enthält.
+::::
 
-## Ihre Pipeline ansehen
+![Das Board Pipeline mit Verkaufschancen für Airbnb, Stripe, Notion, Linear, Apple und Vercel in den Spalten Prospecting, Qualification und Needs Analysis](/help-assets/getting-started/track-a-deal-through-the-pipeline-1.png)
 
-Öffnen Sie **Verkaufschancen**. Die Seite öffnet sich mit **Pipeline**, dem Board.
-Falls sie mit einer anderen Ansicht startet, öffnen Sie oben links das
-Ansichtsmenü und wählen **Pipeline**. Standardmäßig erscheint jede Phase
-(Akquise, Qualifizierung, Bedarfsanalyse, Nutzenversprechen, Entscheider
-identifizieren, Wahrnehmungsanalyse, Angebot/Preisangebot, Verhandlung/Prüfung,
-Gewonnen und Verloren) als Spalte, und darunter steht jede Verkaufschance als
-Karte. Öffnen Sie **Ansichtseinstellungen** und erstellen Sie mit **Gruppiert
-nach** die Spalten aus einem anderen Attribut mit Einfachauswahl.
+## Die Phase im Eintrag ändern
 
-![Das Board der Verkaufschancen mit Abschlüssen, gruppiert in die Spalten Prospecting, Qualification, Needs Analysis und Value Proposition](/help-assets/getting-started/track-a-deal-through-the-pipeline-1.png)
+Öffnen Sie die Verkaufschance, klicken Sie auf **Bearbeiten**, wählen Sie eine neue **Phase** und klicken Sie auf **Speichern**. Die **Aktivität** des Eintrags zeigt, wer die Phase wann geändert hat, egal wo die Änderung stattfand.
 
-## Die Phasen in eigene Reihenfolge bringen
+## Das Board anordnen
 
-Ziehen Sie eine Spaltenüberschrift nach links oder rechts, um diese Phase zu
-verschieben. Sie können auch oben am Board auf **Ansichtseinstellungen** klicken
-und die Phasen unter **Sichtbare Spalten** ziehen. Das Menü einer Phase bietet
-dort ebenfalls **Nach oben** und **Nach unten**. Schalten Sie dort eine Phase
-aus, um ihre Spalte auszublenden. Schalten Sie **Ohne Phase** ein, um eine erste
-Spalte für Verkaufschancen ohne Phase hinzuzufügen. Ziehen Sie eine
-Verkaufschance dorthin, wird ihre Phase geleert. Die Reihenfolge wird nur für Sie
-gespeichert, andere Mitglieder behalten ihre eigene. Sie ändert nie die
-Reihenfolge in den Einstellungen des Attributs **Phase**, die für alle die
-Ausgangsreihenfolge bleibt. Eine später hinzugefügte Phase reiht sich am Ende
-Ihrer Reihenfolge ein.
+Klicken Sie oben auf dem Board auf **Ansichtseinstellungen**. Schalten Sie unter **Sichtbare Spalten** eine Phase aus, um ihre Spalte auszublenden, oder schalten Sie **Ohne Phase anzeigen** ein, um eine Spalte für Verkaufschancen ohne Phase hinzuzufügen. **Gruppiert nach** bildet die Spalten statt aus **Phase** aus einem anderen Einfachauswahl-Attribut.
 
-## Eine Verkaufschance voranbringen
+## Phasen umbenennen oder hinzufügen
 
-Ziehen Sie die Karte einer Verkaufschance aus ihrer aktuellen Spalte in die
-Spalte der nächsten Phase. Die Änderung wird gespeichert, sobald Sie die Karte
-loslassen, ohne dass Sie den Eintrag öffnen müssen. Ist eine **Sortierung**
-gesetzt, können Sie eine Karte weiterhin in eine andere Spalte ziehen, ihre
-Reihenfolge aber nicht von Hand ändern.
+**Phase** ist ein Auswahl-Attribut, seine Optionen sind also die Phasen. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** und **Verkaufschancen**, und wählen Sie im Menü der Zeile **Phase** den Eintrag **Bearbeiten**. Dort können Sie die Phasen umbenennen, umfärben, neu ordnen oder ergänzen, wie [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field) erklärt.
 
-Die Phase lässt sich auch im Eintrag selbst ändern: Öffnen Sie ihn, klicken Sie
-auf **Bearbeiten**, wählen Sie eine neue **Phase** und klicken Sie auf
-**Änderungen speichern**.
+## Grenzen und was nicht geht
 
-## Wenn die Phasennamen nicht zu Ihrem Vertriebsprozess passen, bearbeiten Sie sie
-
-Phase ist ein Attribut wie jedes andere. Klicken Sie oben in der Seitenleiste auf
-den Namen Ihres Arbeitsbereichs, klicken Sie auf **Benutzerdefinierte
-Attribute**, wählen Sie den Tab **Verkaufschancen** und öffnen Sie **Phase** über
-das Menü **Aktionen**. Sie können Phasen umbenennen, neu einfärben, umsortieren
-oder neue hinzufügen. Wie Attributeinstellungen funktionieren, steht unter
-[Benutzerdefinierte Attribute verwenden](/de/help/getting-started/use-custom-fields).
+| Grenze | Details |
+|---|---|
+| Pflichtfeld | Nur **Name** |
+| Anfangsphasen | Akquise, Qualifizierung, Bedarfsanalyse, Nutzenversprechen, Entscheider identifizieren, Wahrnehmungsanalyse, Angebot/Preisangebot, Verhandlung/Prüfung, Gewonnen und Verloren. Ein Arbeitsbereich, der für Kundenbetreuung, Recruiting, Fundraising oder Investitionen eingerichtet wurde, beginnt stattdessen mit Phasen für diese Arbeit |
+| Phase | Eine Phase pro Verkaufschance |
+| **Phase** löschen | **Phase** ist ein **System**-Attribut. Sie können es bearbeiten, aber nicht löschen |

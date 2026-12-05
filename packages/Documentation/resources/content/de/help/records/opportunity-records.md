@@ -1,86 +1,58 @@
 ---
-title: Verkaufschancen-Einträge
-description: Verkaufschancen mit Betrag, Abschlussdatum und Phase, verknüpft mit einem Unternehmen und einer Person, in der Liste oder auf dem Board.
+title: Mit Verkaufschancen arbeiten
+description: Eine Verkaufschance erfasst einen laufenden Verkauf mit Betrag, Abschlussdatum und Phase, verknüpft mit Unternehmen und Person, im Board oder als Liste.
 order: 3
-updated: "2026-11-13"
+updated: "2026-12-04"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+source: dea71e62e0c7
 ---
 
-Eine Verkaufschance ist ein laufendes Verkaufsprojekt: was es wert ist, wann es
-abgeschlossen sein soll, in welcher Phase es steckt und mit wem es läuft.
-Verkaufschancen sind die Einträge hinter Ihrem Pipeline-Board.
+Eine Verkaufschance erfasst einen laufenden Verkauf: seinen Betrag, sein Abschlussdatum, seine Phase, das Unternehmen, mit dem er läuft, und Ihren Ansprechpartner dort. **Verkaufschancen** in der Seitenleiste öffnet das Board **Pipeline**, auf dem jede Verkaufschance eine Karte in der Spalte ihrer Phase ist, und **Vorschau öffnen** auf der Karte zeigt den ganzen Eintrag.
+
+:::who
+{{ fact:roles.can.records.update }}
+:::
+
+::::steps
+1. Klicken Sie in der Seitenleiste auf **Verkaufschancen**. Die Seite öffnet sich auf **Pipeline**, dem Board.
+2. Fahren Sie mit der Maus über eine Karte und klicken Sie auf **Vorschau öffnen**, um die Verkaufschance in einem Seitenbereich zu lesen. **Eintrag öffnen** dort öffnet ihre ganze Seite.
+3. Um sie zu ändern, klicken Sie auf die Karte, ändern Sie **Name**, **Unternehmen**, **Ansprechpartner** oder ein anderes Feld und klicken Sie auf **Absenden**. Auf der Seite der Verkaufschance öffnet **Bearbeiten** dieselben Felder mit **Speichern**.
+4. Um sie im Board in eine andere Phase zu verschieben, ziehen Sie die Karte in diese Spalte, oder klicken Sie auf die Schaltfläche **Aktionen** der Karte und wählen Sie **Verschieben nach**.
+::::
 
 ## Die Felder
 
-- **Name**: erforderlich.
-- **Unternehmen** und **Ansprechpartner**: das Unternehmen und die Person, mit
-  denen Sie arbeiten, beide auf der Eintragsseite verknüpft.
-- **Betrag**: der Wert der Verkaufschance, standardmäßig als Badge auf den
-  Board-Karten angezeigt.
-- **Abschlussdatum**: steuert die Badges „Schließt heute“ und „überfällig“ des
-  Boards.
-- **Phase**: eine Auswahl, deren Optionen Ihre Pipeline *sind*.
-  [Benennen Sie die Phasen um oder ordnen Sie sie neu](/de/help/custom-fields/edit-the-options-in-a-select-field),
-  damit sie zu Ihrem Vertriebsprozess passen.
-- Dazu Ihre benutzerdefinierten Attribute für Verkaufschancen.
+| Feld | Was es enthält |
+|---|---|
+| **Name** | Worum es beim Verkauf geht. Das einzige Pflichtfeld |
+| **Unternehmen** | Das Unternehmen, mit dem der Verkauf läuft |
+| **Ansprechpartner** | Die Person, mit der Sie beim Unternehmen arbeiten |
+| **Betrag** | Was der Verkauf wert ist. Karten zeigen ihn standardmäßig |
+| **Abschlussdatum** | Wann er abgeschlossen sein soll. Karten zeigen „Schließt heute“, „Schließt morgen“ oder das Datum mit „(überfällig)“ |
+| **Phase** | Wo er in Ihrer Pipeline steht. Seine Optionen sind Ihre Phasen |
 
-## Liste und Board
+Jedes benutzerdefinierte Attribut, das Ihr Arbeitsbereich für Verkaufschancen anlegt, erscheint hier ebenfalls.
 
-Die Seite **Verkaufschancen** hat neben der Überschrift eine Ansichtsauswahl.
-**Alle Verkaufschancen** ist die vollständige, sortierbare Tabelle. **Pipeline**
-ist das Board. Es gruppiert Verkaufschancen standardmäßig in eine Spalte pro Phase.
-Die Seite öffnet sich damit, bis Sie eine andere Ansicht an die Spitze der
-Auswahl verschieben. Das Ziehen einer Karte ist der Weg, eine Verkaufschance
-[voranzubringen](/de/help/getting-started/track-a-deal-through-the-pipeline).
-Klicken Sie über dem Board auf **Filter**, um es nach den meisten Attributen
-einzugrenzen. Klicken Sie auf **Sortieren**, um die Karten in jeder Spalte zu
-ordnen. Ohne Sortierung bleiben die Karten in der Reihenfolge, in die Sie sie
-gezogen haben.
+## Board und Liste
 
-Öffnen Sie **Ansichtseinstellungen**, um das Board zu gestalten. Wählen Sie unter
-**Gruppiert nach** ein anderes Attribut mit Einfachauswahl, um daraus die Spalten
-zu bilden. Schalten Sie unter **Sichtbare Spalten** eine Spalte aus, um sie
-auszublenden. Ziehen Sie eine Spaltenüberschrift oder die Liste unter **Sichtbare
-Spalten**, um die Spalten in Ihre eigene Reihenfolge zu bringen. Schalten Sie
-**Ohne Phase** ein, um eine erste Spalte für Verkaufschancen ohne Phase hinzuzufügen.
-Wählen Sie unter **Swimlanes** die Option **Unternehmen**, um das Board in eine
-Lane pro Unternehmen zu teilen. Eine **Sortierung** ordnet auch die Karten
-innerhalb jeder Lane.
+Öffnen Sie den Ansichtswechsler (**Pipeline**) und wählen Sie **Alle Verkaufschancen**, um stattdessen eine sortierbare Tabelle zu erhalten. Im Board grenzt **Filter** jede Spalte ein, und **Sortieren** ordnet die Karten innerhalb jeder Spalte. Ohne Sortierung behalten die Karten die Reihenfolge, in die Sie sie gezogen haben.
 
-Wählen Sie unter **Sichtbare Attribute**, was jede Karte zeigt, ändern Sie die
-Reihenfolge und fügen Sie mit **Attribut zur Ansicht hinzufügen** weitere hinzu.
-**Attributbezeichnungen anzeigen** und **Leere Attribute ausblenden** passen an,
-wie die Karte sich liest. Die Schaltflächen am Ende der Filterzeile klappen
-jede Spalte ein oder aus und schalten die Karten zwischen kompakt und
-vollständig um. Um eine Phase einzuklappen, doppelklicken Sie auf eine leere
-Stelle ihrer Spalte oder klicken Sie auf ihre Überschrift und wählen **Phase
-einklappen**. Klicken Sie auf ihre eingeklappte Leiste, um sie wieder
-auszuklappen. Das Board merkt sich diese Einstellungen, Ihre Filter und Ihre
-Sortierung nur für Sie, und die Einstellungen des Attributs Phase bleiben, wie sie
-sind. Wählen Sie in der Ansichtsauswahl
-**Neue Ansicht erstellen**, um das Board als Ansicht zu speichern, die nur Sie
-sehen.
+Mit **Ansichtseinstellungen** gestalten Sie das Board. **Gruppiert nach** baut die Spalten aus einem anderen Einfachauswahl-Attribut. **Sichtbare Spalten** blendet eine Spalte aus, und **Ohne Phase anzeigen** fügt eine Spalte für Verkaufschancen ohne Phase hinzu. **Swimlanes** teilt das Board in eine Bahn pro Unternehmen. **Sichtbare Attribute** legt fest, was jede Karte zeigt, und **Attribut zur Ansicht hinzufügen** ergänzt weitere. **Attributbezeichnungen anzeigen** und **Leere Attribute ausblenden** ändern, wie sich eine Karte liest.
 
-Inhaber und Administratoren können im Kopfmenü einer Phase **Konfetti**
-einschalten. Wer danach eine Verkaufschance in diese Phase verschiebt, sieht auf dem
-eigenen Bildschirm Konfetti. Mitglieder und Betrachter sehen den Schalter nicht,
-und die Einstellung gilt für den ganzen Arbeitsbereich.
+Die Schaltflächen am Ende der Filterzeile wechseln zwischen **Eingeklappte Spalten** und **Ausgeklappte Spalten** sowie zwischen **Kompakte Karten** und **Volle Karten**. Jede Spalte hat **Verkaufschance hinzufügen**, das eine Verkaufschance in dieser Phase anlegt. Das Board speichert Ihre Einstellungen, Filter und Sortierung nur für Sie. Wählen Sie **Neue Ansicht erstellen** im Ansichtswechsler, um das Board als Ansicht zu speichern.
 
-Die Schaltfläche **Erstellen** in der Kopfzeile legt eine Verkaufschance in der
-ersten sichtbaren Spalte an. Jede Spalte hat außerdem eine eigene
-Hinzufügen-Schaltfläche, um eine Verkaufschance direkt in dieser Phase anzulegen.
-Fahren Sie mit der Maus über eine Karte und klicken Sie auf ihre
-Vorschau-Schaltfläche, um die Verkaufschance in einem Seitenbereich zu öffnen, ohne
-das Board zu verlassen. In der Liste steht dieselbe Schaltfläche neben dem Namen.
+Das Kopfmenü einer Phase kann die Phase umbenennen, umfärben, ausblenden, einklappen oder löschen und **Konfetti** für Karten einschalten, die in sie gezogen werden. Phasen zu ändern erfordert das Recht, benutzerdefinierte Attribute zu verwalten. {{ fact:roles.can.fields.manage }}
 
 ## Die Eintragsseite
 
-Die Seite einer Verkaufschance verknüpft ihr Unternehmen und ihren
-Ansprechpartner und listet jedes sichtbare Feld. Sie öffnet sich mit der
-**Übersicht**: oben Phase, Betrag und Abschlussdatum, darunter die letzte
-Aktivität, Notizen und offene Aufgaben. Die Tabs **Aktivität**, **Aufgaben** und
-**Notizen** folgen. Aufgaben und Notizen lassen sich hier vorverknüpft erstellen
-oder verknüpfen, wenn sie bereits existieren.
+Die Seite öffnet sich auf **Übersicht**. Dort steht die Phase auf einer Leiste mit allen Phasen, dann **Betrag**, **Abschlussdatum**, **Unternehmen**, **Ansprechpartner** und die nächste fällige Aufgabe sowie die neuesten Aktivitäten, Notizen, Aufgaben und E-Mails. Es folgen die Tabs **Aktivität**, **Aufgaben** und **Notizen**, dazu **E-Mails** und **Meetings** bei aktiver E-Mail- und Kalendersynchronisierung. Der Kopf hat **Bearbeiten** und die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen**.
 
-Ist die Synchronisierung von E-Mail und Kalender eingeschaltet, erscheinen hier
-auch die Tabs **E-Mails** und **Meetings**.
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Name | Pflichtfeld |
+| Phase | Eine Phase pro Verkaufschance |
+| Unternehmen und Ansprechpartner | Je eines |
+| Integrierte Attribute löschen | **Betrag**, **Abschlussdatum** und **Phase** sind Attribute mit der Markierung **System**. Sie können sie unter **Benutzerdefinierte Attribute** bearbeiten, aber nicht löschen |
+| Betrag | Eine gemeinsame Währung für alle Verkaufschancen, eingestellt am Attribut **Betrag** |

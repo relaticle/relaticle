@@ -1,87 +1,56 @@
 ---
 title: Administre miembros y roles
-description: Qué puede hacer cada rol (Propietario, Administrador, Miembro y Lector), además de invitaciones por correo y cómo quitar miembros.
+description: Propietarios y administradores invitan, cambian roles y quitan miembros en la pestaña Miembros. Todos salvo el propietario son Administrador, Miembro o Lector.
 order: 1
-updated: "2026-11-19"
+updated: "2026-12-05"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
+source: b0c0d0b8c80d
 ---
 
-Los miembros se administran en **Configuración del espacio de trabajo**. Haga
-clic en el nombre de su espacio de trabajo en la parte superior de la barra
-lateral para llegar, y luego en la pestaña **Miembros**. Las invitaciones, los
-roles y las bajas están allí. **Invitar personas** envía las invitaciones.
-**Miembros**, debajo, enumera a todos los que tienen acceso, hayan aceptado o no.
+Los propietarios y administradores invitan a miembros, cambian roles y quitan miembros en la pestaña **Miembros** de **Configuración del espacio de trabajo**, con hasta {{ fact:members.max_invites }} direcciones de correo electrónico a la vez. Solo el propietario puede nombrar administrador a alguien, cambiar el rol de un administrador o quitar a otro administrador.
 
-## Un cambio reciente en los roles
+:::who
+{{ fact:roles.can.members.manage }}
+:::
 
-El rol Editor ahora se llama Miembro. Los administradores ahora pueden
-administrar los atributos personalizados, algo que antes solo podía hacer el
-propietario. Revise su lista
-de **Miembros** si otorgó el rol de administrador antes. Los lectores ya no
-pueden exportar datos, así que dé el rol de Miembro a quien todavía necesite
-exportar. Un Lector aún puede leer registros mediante un token de acceso para la
-API o el MCP server.
+::::steps
+1. Haga clic en el nombre de su espacio de trabajo en la parte superior de la barra lateral, luego en **Configuración del espacio de trabajo** y en la pestaña **Miembros**.
+2. Haga clic en **Invitar miembros del espacio de trabajo**.
+3. Pegue las direcciones en **Direcciones de correo electrónico**, separadas por una coma, un espacio o un salto de línea.
+4. Elija en **Invitar como** el rol con el que todos se unen. **Comparar roles**, a su lado, abre la tabla de abajo.
+5. Haga clic en **Enviar invitaciones**.
+::::
 
 ## Los cuatro roles
 
-| | Propietario | Administrador | Miembro | Lector |
-|---|---|---|---|---|
-| Ver registros | Sí | Sí | Sí | Sí |
-| Crear registros | Sí | Sí | Sí | No |
-| Actualizar registros | Sí | Sí | Sí | No |
-| Eliminar y restaurar registros | Sí | Sí | Sí | No |
-| Eliminar registros de forma permanente | Sí | Sí | No | No |
-| Importar datos | Sí | Sí | Sí | No |
-| Exportar datos | Sí | Sí | Sí | No |
-| Invitar, quitar y cambiar el rol de los miembros | Sí | Sí | No | No |
-| Promover a alguien a administrador | Sí | No | No | No |
-| Administrar atributos personalizados | Sí | Sí | No | No |
-| Administrar la configuración de correo del espacio de trabajo | Sí | Sí | No | No |
-| Enviar correo mediante un asistente de IA | Sí | Sí | Sí | No |
-| Administrar la facturación | Sí | No | No | No |
-| Renombrar o eliminar el espacio de trabajo | Sí | No | No | No |
-| Ver el registro de actividad | Sí | Sí | No | No |
+{{ fact:roles.matrix }}
 
-Los administradores administran miembros, atributos personalizados y la
-configuración de correo del espacio de trabajo, además de trabajar con registros.
-Algunas cosas quedan solo con el **propietario del espacio de trabajo**, sea cual
-sea el rol de cada quien: promover a alguien *a* administrador, renombrar o
-eliminar el espacio de trabajo, y la facturación.
-
-El propietario no es un rol que usted asigne. Quien posee el espacio de trabajo
-siempre aparece con una insignia de **Propietario**, no tiene un rol que cambiar
-y no puede salir ni ser quitado.
-
-Dondequiera que elija un rol, en **Invitar miembros del espacio de trabajo** o
-**Cambiar rol**, **Comparar roles** aparece junto a la opción. Abre esta tabla en la aplicación, y siempre coincide con lo que cada rol
-puede hacer realmente.
+Todos salvo el propietario tienen un solo rol: Administrador, Miembro o Lector. El propietario no es un rol que usted asigna. El propietario del espacio de trabajo lleva la insignia **Propietario** en la lista y no tiene un rol que cambiar. No puede salir del espacio de trabajo, y nadie puede quitarlo. La facturación, renombrar y eliminar el espacio de trabajo y nombrar administradores quedan en manos del propietario.
 
 ## Invitaciones
 
-Haga clic en **Invitar miembros del espacio de trabajo** para enviar hasta 10
-invitaciones a la vez. Pegue las direcciones de correo separadas por una coma,
-un espacio o un salto de línea, elija el rol con el que todos se unirán y envíe.
+Una invitación aparece de inmediato al principio de la lista **Miembros**, marcada como **Invitación pendiente**, con el rol que otorga y el tiempo que le queda. Dura {{ fact:members.invitation_expiry_days }} días y después muestra **Invitación vencida**. El menú de la fila ofrece **Reenviar**, que envía un correo nuevo y reinicia el tiempo, y **Revocar**, que la anula.
 
-Una persona invitada se suma de inmediato a la lista de **Miembros**, por encima
-de quienes ya aceptaron, marcada como **Invitación pendiente** con el rol que
-recibirá y cuánto tiempo le queda a la invitación. Su menú de acciones ofrece:
+![La lista Miembros con un correo invitado marcado como invitación pendiente encima de las personas que ya se unieron](/help-assets/workspace/manage-members-and-roles-1.png)
 
-- **Reenviar** el correo.
-- **Revocar** la invitación.
+## Cambie un rol o quite a alguien
 
-Una invitación dura 48 horas. Después, la fila indica **Invitación vencida**, y
-**Reenviar** emite una nueva.
+El menú al final de la fila de un miembro ofrece **Cambiar rol**, que lo cambia entre Administrador, Miembro y Lector, y **Quitar**, que le retira el acceso. Los registros que creó siguen en el espacio de trabajo. Busque en la lista por nombre o correo electrónico para encontrar a alguien en una lista larga.
 
-![La lista de Miembros con un correo invitado marcado como Invitación pendiente encima de las personas que ya se unieron](/help-assets/workspace/manage-members-and-roles-1.png)
+Un administrador puede cambiar a miembros y lectores entre esos dos roles y quitarlos. Solo el propietario nombra administrador a alguien, cambia el rol de un administrador o quita a otro administrador.
 
-## Cambie y quite miembros
+## Salga de un espacio de trabajo
 
-El rol de cada persona está junto a su nombre, y el menú de acciones al final de
-la fila lo cambia. **Cambiar rol** la cambia entre Administrador, Miembro y
-Lector. **Quitar** saca a un miembro del espacio de trabajo: sus registros
-permanecen, pero pierde el acceso. Cualquier miembro, excepto el propietario,
-puede **Salir** del espacio de trabajo por su cuenta. El propietario no tiene la
-acción **Salir**.
+Un administrador que no es el propietario sale con **Salir** en el menú de su propia fila. Los miembros y lectores no pueden abrir la pestaña **Miembros**, así que piden a un propietario o administrador que los quite.
 
-La lista se puede buscar por nombre o dirección de correo, así que una lista
-larga sigue siendo manejable.
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Direcciones por invitación | Hasta {{ fact:members.max_invites }}. Si se supera, aparece "Puede invitar hasta {{ fact:members.max_invites }} personas a la vez." |
+| Invitaciones por persona | {{ fact:members.invites_per_window }} cada {{ fact:members.invite_window_seconds }} segundos y {{ fact:members.sender_invites_per_hour }} por hora entre todos los espacios de trabajo. Si se supera, aparece "Se enviaron demasiadas invitaciones" con el tiempo de espera |
+| Invitaciones por espacio de trabajo | {{ fact:members.workspace_invites_per_hour }} por hora y {{ fact:members.workspace_invites_per_day }} por día, de todos los remitentes juntos |
+| Duración de una invitación | {{ fact:members.invitation_expiry_days }} días |
+| Invitaciones repetidas | Se rechaza una dirección con una invitación sin vencer o que ya está en el espacio de trabajo |
+| Espacio de trabajo con eliminación programada | No hay invitaciones hasta que se cancele la eliminación |
+| Propietario | No se puede quitar, no puede salir y no tiene un rol que cambiar |

@@ -1,46 +1,45 @@
 ---
 title: Optionen eines Auswahl-Attributs bearbeiten
-description: Benennen Sie die Auswahlmöglichkeiten jedes Auswahl-Attributs um, ordnen Sie sie neu, ergänzen oder färben Sie sie, auch Pipeline-Phasen und Aufgabenstatus.
+description: Benennen Sie Optionen einer Auswahl um, ordnen, färben, ergänzen oder entfernen Sie sie, auch Phasen und Aufgabenstatus, in den Einstellungen oder im Board.
 order: 4
-updated: "2026-08-13"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
+source: e339a53daf88
 ---
 
-Die Auswahlmöglichkeiten in jedem Auswahl-Attribut können Sie selbst
-bearbeiten. Das gilt auch für die beiden Auswahl-Attribute, bei denen
-Relaticle klare Vorgaben mitbringt: das Attribut **Phase** der Verkaufschance
-(Ihre Pipeline) und das Attribut **Status** der Aufgabe (die Spalten Ihres
-Boards).
+Wählen Sie **Bearbeiten** im Zeilenmenü des Attributs unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute**, ändern Sie seine Optionen und klicken Sie auf **Absenden**, dann verwenden Formulare, Filter und Boards die neuen Optionen. Einträge behalten eine umbenannte Option, während Einträge mit einer entfernten Option keinen Wert mehr zeigen.
 
-1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs
-   und dann auf **Benutzerdefinierte Attribute** (nur Inhaber und
-   Administratoren des Arbeitsbereichs).
-2. Wählen Sie den Tab des Eintragstyps: **Verkaufschancen** für Phasen,
-   **Aufgaben** für Status.
-3. Öffnen Sie das Attribut und bearbeiten Sie seine **Optionen**: Benennen Sie
-   jede Option direkt um, nutzen Sie **Option hinzufügen** für neue, ziehen
-   Sie zum Neuordnen oder entfernen Sie Optionen, die Sie nicht brauchen.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-![Der Optionen-Editor des Attributs Phase, jede Pipeline-Phase mit eigener Farbfläche, Namensfeld, Ziehgriff und Entfernen-Schaltfläche](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
+::::steps
+1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs** und den Tab **Benutzerdefinierte Attribute**.
+2. Wählen Sie den Eintragstyp: **Verkaufschancen** für **Phase**, **Aufgaben** für **Status** und **Priorität**.
+3. Wählen Sie **Bearbeiten** im Zeilenmenü des Attributs.
+4. Überschreiben Sie den Namen einer Option, um sie umzubenennen, oder klicken Sie auf **Option hinzufügen**, um eine zu ergänzen.
+5. Ziehen Sie die Pfeile am Anfang einer Zeile, um neu zu ordnen, oder klicken Sie auf den Papierkorb am Ende, um die Option zu entfernen.
+6. Ist **Farboptionen aktivieren** an, wählen Sie die Farbe jeder Option im Feld neben ihrem Namen.
+7. Klicken Sie auf **Absenden**.
+::::
 
-Die Änderung wirkt überall gleichzeitig: in Formularen, Listenfiltern und den
-Boards, deren Spalten von den Optionen und ihrer Reihenfolge ausgehen. Die
-eigene Reihenfolge und die ausgeblendeten Spalten jedes Mitglieds gelten
-darüber. Benennen Sie „Akquise“ in „Neuer Lead“ um, bekommt die
-Board-Spalte die neue Bezeichnung. Fügen Sie die Option „Vertrag gesendet“
-hinzu, entsteht eine Spalte.
+![Die Optionen von Stage im Formular Edit attribute, jede Phase mit Griff zum Ordnen, Farbfeld, Name und Papierkorb, darunter Add Option](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
 
-## Was mit vorhandenen Einträgen passiert
+Die Boards bilden ihre Spalten aus den Optionen. Eine Spaltenreihenfolge, die Sie auf einem Board festlegen, und dort ausgeblendete Spalten gelten zusätzlich. Wird Akquise in Neuer Lead umbenannt, heißt die Spalte so, und eine neue Option ergibt eine neue Spalte.
 
-- Beim **Umbenennen** einer Option bleiben alle Einträge mit ihr verknüpft. Die
-  Einträge zeigen den neuen Namen sofort.
-- **Entfernen** einer Option leert sie bei den Einträgen, die sie genutzt
-  haben. Sie zeigen einen leeren Wert, bis jemand eine neue Option wählt.
-  Prüfen Sie vor dem Entfernen einer Phase, dass ihre Board-Spalte leer ist.
+## Phasen auf dem Board bearbeiten
 
-## Farben
+Klicken Sie auf dem Verkaufschancen-Board auf den Kopf einer Spalte. Benennen Sie die Phase unter **Name (Phase)** um, wählen Sie eine Farbe oder wählen Sie **Phase löschen**. **Phase hinzufügen** nach der letzten Spalte ergänzt eine. **Phase einklappen** und **Phase ausblenden** ändern nur die Anordnung des Boards und lassen die Optionen unverändert. Das Aufgaben-Board bietet dasselbe mit Status statt Phase.
 
-Ist bei dem Attribut **Farboptionen aktivieren** eingeschaltet (bei Phase
-standardmäßig der Fall), bekommt jede Option eine Farbfläche, die für die
-Abzeichen in Listen und auf Board-Karten genutzt wird. Legen Sie die Farben im
-selben Optionen-Editor fest.
+Vor dem Löschen nennt das Board, wie viele Einträge ihre Phase verlieren, etwa „3 Verkaufschancen haben keinen Wert für Phase.“ Diese Einträge erscheinen in der Spalte **Ohne Phase**, wenn sie in den **Ansichtseinstellungen** aktiviert ist.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Namen der Optionen | Müssen sich innerhalb eines Attributs unterscheiden, ohne Rücksicht auf Groß- und Kleinschreibung |
+| Mindestens eine Option | Auswahl, Mehrfachauswahl, Optionsfeld, Umschaltflächen und Checkbox-Liste behalten eine. Das Board lehnt das Löschen der letzten Phase ab, ebenso der letzten noch sichtbaren |
+| Der Erledigt-Status | Das Board und Rela, der integrierte KI-Assistent, lehnen es ab, den Aufgabenstatus umzubenennen oder zu entfernen, der eine Aufgabe als erledigt markiert. **Bearbeiten** unter **Benutzerdefinierte Attribute** tut das nicht, behalten Sie dort also den Namen Erledigt |
+| Optionen pro Attribut | **Neues Attribut erstellen**, das Board und Rela stoppen bei {{ fact:attributes.max_options }}. **Bearbeiten** unter **Benutzerdefinierte Attribute** hat keine Obergrenze |
+| Option in den Einstellungen entfernen | Einträge, die sie hatten, zeigen keinen Wert, und ihr Bearbeitungsformular verlangt vor dem Speichern eine andere Option |
+| Farben | Nur bei Attributen vom Typ Auswahl und Tag-Eingabe mit **Farboptionen aktivieren** |

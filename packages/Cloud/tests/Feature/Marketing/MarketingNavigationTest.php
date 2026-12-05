@@ -174,15 +174,14 @@ it('shows the GitHub star count and links Discord without a member count in the 
         ->and($header[0])->not->toContain('members');
 });
 
-it('shows the GitHub star count and links Discord without a member count in the help center header', function (): void {
+it('keeps GitHub and Discord out of the help center header', function (): void {
     Cache::put('github_stars_Relaticle_relaticle', 1517, 60);
 
     $html = $this->get(route('help.index'))->assertOk()->getContent();
     preg_match('/<header\b.*?<\/header>/s', $html, $header);
 
-    expect($header[0])->toContain('aria-label="GitHub, 1.5K stars"')
-        ->and($header[0])->toContain('aria-label="Discord"')
-        ->and($header[0])->not->toContain('members');
+    expect($header[0])->not->toContain('aria-label="GitHub')
+        ->and($header[0])->not->toContain('aria-label="Discord"');
 });
 
 it('links GitHub and Discord without a count when the counts are unavailable', function (): void {
@@ -282,7 +281,7 @@ it('suggests the page a missing url most likely meant on the 404 page', function
 })->with([
     'a typo' => ['/pricng', 'Pricing'],
     'a typo of a legal page' => ['/privacy-polcy', 'Privacy Policy'],
-    'a removed help article' => ['/help/an-old-article', 'Help center'],
+    'a removed page under a section' => ['/pricing/an-old-plan', 'Pricing'],
     'a sibling that is not a near spelling' => ['/compare/relaticle-vs-hubspot', null],
     'nothing alike' => ['/zz-qq-xx', null],
 ]);

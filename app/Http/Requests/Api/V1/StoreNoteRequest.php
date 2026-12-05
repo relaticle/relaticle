@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\V1;
 
 use App\Enums\CrmEntity;
+use App\Models\Note;
 use App\Models\User;
 use App\Rules\ArrayExistsForWorkspace;
 
@@ -23,7 +24,7 @@ final class StoreNoteRequest extends BaseCrmEntityRequest
         $workspaceId = $user->currentWorkspace->getKey();
 
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:'.Note::TITLE_MAX_LENGTH],
             'company_ids' => ['nullable', 'array'],
             'company_ids.*' => ['string', new ArrayExistsForWorkspace('companies', 'company_ids', $workspaceId)],
             'people_ids' => ['nullable', 'array'],

@@ -1,82 +1,77 @@
 ---
 title: Importfehler beheben
-description: Was Sie tun, wenn ein Upload, eine Zuordnung oder eine Prüfung fehlschlägt, und wie mehrdeutige Datumsangaben behandelt werden.
+description: Was jeder abgelehnte Upload und jeder markierte Wert bedeutet, wie Sie ihn unter Prüfen korrigieren oder überspringen und fehlgeschlagene Zeilen laden.
 order: 4
-updated: "2026-08-13"
-related: [help/import/prepare-your-csv, help/import/update-existing-records]
+updated: "2026-12-04"
+related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
+source: 1f6ec5c004c2
 ---
 
-Die meisten Importprobleme gehören zu einer von vier Arten: Die Datei lässt sich
-nicht hochladen, eine Spalte lässt sich nicht zuordnen, Werte bestehen die
-Prüfung nicht, oder der Import selbst verhält sich unerwartet. Suchen Sie unten
-das Symptom heraus. Jede Lösung können Sie selbst umsetzen.
+Korrigieren oder überspringen Sie jeden Wert, den der Import unter **Prüfen** markiert, bevor Sie auf **Import starten** klicken, denn ein noch markierter Wert wird nicht importiert. Zeilen, die beim Import fehlschlagen, erhalten Sie als CSV unter **Fehlgeschlagene Zeilen herunterladen** zurück, damit Sie sie korrigieren und nur diese Zeilen importieren.
 
-## Upload-Probleme
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-| Problem | Lösung |
-|---------|----------|
-| Datei zu groß | In Dateien mit jeweils weniger als 10.000 Zeilen aufteilen |
-| Ungültiges Format | In Excel erneut als „CSV UTF-8“ speichern |
-| Upload schlägt fehl | Verbindung prüfen, dann eine kleinere Datei versuchen |
+## Der Upload wird abgelehnt
 
-## Zuordnungsprobleme
+Die Meldung erscheint unter der Upload-Fläche.
 
-| Problem | Lösung |
-|---------|----------|
-| Eine Spalte wurde nicht automatisch zugeordnet | Das Feld selbst im Dropdown **Zuordnen zu** auswählen |
-| Ein benutzerdefiniertes Attribut fehlt im Dropdown | Den Code des Attributs unter **Einstellungen → Benutzerdefinierte Attribute** prüfen |
-| Ein Pflichtfeld erscheint rot | Eine Ihrer CSV-Spalten diesem Feld zuordnen |
+| Meldung | Lösung |
+|---|---|
+| Maximal {{ fact:import.max_rows }} Zeilen sind erlaubt. | Teilen Sie die Datei in Teile mit bis zu {{ fact:import.max_rows }} Zeilen und importieren Sie jeden |
+| Zeile 2 ist kein UTF-8-Text. Wählen Sie in Excel Datei > Speichern unter > CSV UTF-8 und laden Sie die Datei erneut hoch. | Speichern Sie die Datei wie beschrieben als CSV UTF-8 und laden Sie sie erneut hoch |
+| Die CSV-Datei enthält keine Datenzeilen | Fügen Sie Zeilen unter den Spaltennamen ein |
+| CSV file is empty | Die Datei hat keine Spaltennamen. Exportieren Sie sie erneut aus ihrer Quelle. Diese Meldung erscheint auf Englisch |
+| Doppelte Spaltennamen gefunden. | Benennen Sie eine der Spalten mit gleichem Namen um |
 
-## Prüfungsprobleme
+Eine Datei über {{ fact:import.max_file_size }} wird beim Hochladen abgelehnt. Teilen Sie sie genauso.
 
-| Problem | Lösung |
-|---------|----------|
-| Ungültige E-Mail-Adresse | Das Format korrigieren: `user@domain.com` |
-| Ungültiges Datum | ISO-, europäisches oder amerikanisches Format durchgehend einheitlich verwenden |
-| Ungültige Eintrags-ID | Neu exportieren, um aktuelle IDs zu erhalten |
-| Unbekannte Auswahloption | Exakt die Optionsbezeichnung aus den Einstellungen des Attributs verwenden |
+## Zuordnen geht nicht weiter
 
-Im Prüfschritt können Sie einen Wert auch einmal korrigieren (**Diesen Wert korrigieren**), sodass
-die Korrektur in jeder Zeile gilt, die ihn enthält, oder einen Wert mit **Diesen Wert überspringen**
-auslassen. Die Zeilen werden trotzdem importiert, nur dieses eine Feld bleibt
-leer.
+| Was Sie sehen | Lösung |
+|---|---|
+| **Erforderlich: Name** (oder **Titel**) und ein deaktiviertes **Weiter** | Ordnen Sie eine Spalte Name zu, oder Titel bei Aufgaben und Notizen |
+| **Doppelte Einträge vermeiden** | Klicken Sie auf **Zurück** und ordnen Sie eine Abgleichspalte zu, oder auf **Ohne Zuordnung fortfahren**, um jede Zeile neu anzulegen. Siehe [Bestehende Einträge per Import aktualisieren](/de/help/import/update-existing-records) |
+| Eine Spalte wurde nicht zugeordnet | Öffnen Sie ihre Liste **Zuordnen zu** und wählen Sie das Attribut |
 
-## Mehrdeutige Datumsangaben
+## Unter Prüfen markierte Werte
 
-Der Import-Assistent liest drei Datumsformate und erkennt, welches eine Spalte
-verwendet:
+Ein markierter Wert trägt ein Warnzeichen, und seine Spalte hat in der Liste links einen Punkt. Öffnen Sie die Spalte und ihren Reiter **Prüfung erforderlich** und zeigen Sie auf das Warnzeichen, um die Meldung zu lesen.
 
-| Format | Muster | Beispiel |
-|--------|---------|---------|
-| ISO | JJJJ-MM-TT | `2024-05-15` |
-| Europäisch | TT/MM/JJJJ | `15/05/2024` |
-| Amerikanisch | MM/TT/JJJJ | `05/15/2024` |
+::::steps
+1. Überschreiben Sie den Wert oder wählen Sie bei einem Auswahlattribut eine Option. Die Korrektur gilt für jede Zeile mit diesem Wert und verschiebt ihn nach **Geändert**.
+2. Oder klicken Sie auf **Diesen Wert überspringen**, um diese Zeilen ohne ihn zu importieren. Er wandert nach **Übersprungen**.
+3. Klicken Sie auf **Weiter**, wenn **Prüfung erforderlich** in jeder Spalte 0 zeigt.
+::::
 
-Ist ein Tageswert größer als 12, ist das Format eindeutig, sodass `31/01/2024`
-nur europäisch sein kann. Sind beide Positionen 12 oder kleiner (`01/02/2024`,
-2. Januar oder 1. Februar?), zeigt der Assistent an dieser Spalte eine Warnung
-und ein Dropdown für das Format: Wählen Sie **Europäisch** oder **Amerikanisch**,
-um anzugeben, welche Lesart stimmt. ISO-Datumsangaben sind nie mehrdeutig,
-weshalb sie das sicherste Format für den Export aus anderen Werkzeugen sind.
+| Meldung | Lösung |
+|---|---|
+| Eine E-Mail-Adresse wird als ungültig gemeldet | Korrigieren Sie die Adresse oder überspringen Sie sie |
+| Ungültiges Zahlenformat. Erwartet: Punkt | Entfernen Sie Buchstaben und Währungszeichen. Schreibt die Datei `24,50`, stellen Sie **Dezimaltrennzeichen** auf **Komma** |
+| Ungültige Auswahl. Erlaubt sind: ... | Wählen Sie eine der genannten Optionen, oder legen Sie die Option zuerst im Attribut an und laden Sie erneut hoch |
+| Ungültiges Datumsformat. Erwartet: ISO-Standard | Stellen Sie **Datumsformat** auf **Europäisch** (Tag zuerst) oder **Amerikanisch** (Monat zuerst). Korrigieren Sie Daten, die dann noch markiert sind, in der Datei |
+| Kein Treffer für Unternehmen mit 'ramp.com' im Feld Eintrags-ID | Die Spalte enthält Domains, keine IDs. Gehen Sie mit **Zurück** zu **Zuordnen** und wählen Sie unter **Abgleichen nach** die **Domain** |
+| Der Wert muss true oder false sein (zulässig: true, false, 1, 0, yes, no). | Schreiben Sie `true`, `false`, `yes`, `no`, `1` oder `0` |
 
-## Importprobleme
+Ein Datum wie `03/04/2027` steht unter **Europäisch** für den 3. April und unter **Amerikanisch** für den 4. März. Stellen Sie also das Format ein, bevor Sie etwas korrigieren. Daten im Format `JJJJ-MM-TT` lassen sich nur auf eine Weise lesen.
 
-| Problem | Lösung |
-|---------|----------|
-| Hängt bei „Wird verarbeitet…“ | Große Importe laufen im Hintergrund. Schauen Sie in einigen Minuten noch einmal nach |
-| Einige Zeilen sind fehlgeschlagen | Die fehlgeschlagenen Zeilen herunterladen, korrigieren und nur diese erneut importieren |
-| Unerwartete Duplikate | Eine eindeutige Spalte zuordnen (E-Mail, Domain oder ID). Siehe [Bestehende Einträge per Import aktualisieren](/de/help/import/update-existing-records) |
+## Zeilen, die beim Import fehlschlagen
 
-## Gut zu wissen
+**Import abgeschlossen** zählt die fehlgeschlagenen Zeilen, und **Fehlgeschlagene Zeilen herunterladen** gibt sie als CSV mit Ihren Spalten und einer Spalte **Importfehler** zurück. Dieselbe Datei bleibt unter **Einstellungen des Arbeitsbereichs**, **Importverlauf**, **Fehlgeschlagene Zeilen** abrufbar. Korrigieren Sie diese Zeilen und importieren Sie nur sie. Die erfolgreichen Zeilen sind schon gespeichert.
 
-- **Ein Import lässt sich nicht rückgängig machen.** Testen Sie mit einer Stichprobe von 5 bis 10
-  Zeilen, bevor Sie die ganze Datei importieren.
-- **Ein fehlgeschlagener Import behält seine erfolgreichen Zeilen.** Korrigieren
-  Sie nur die heruntergeladenen fehlgeschlagenen Zeilen und importieren Sie diese
-  erneut.
-- **Ein Eintragstyp pro Datei.** Beim Import von Personen können deren
-  Unternehmen trotzdem automatisch angelegt werden, wenn Sie die Beziehung
-  Unternehmen über den Namen abgleichen.
-- **Jeder Lauf wird protokolliert.** Die Seite **Importverlauf** unter dem Namen
-  Ihres Arbeitsbereichs zeigt für jeden Import die Anzahl der erstellten,
-  aktualisierten, übersprungenen und fehlgeschlagenen Zeilen.
+| Importfehler | Lösung |
+|---|---|
+| Name is required and was empty. | Tragen Sie den Namen ein. Eine leere Pflichtzelle wird unter **Prüfen** nicht markiert |
+| Ein Datum, das für das gewählte Format ungültig ist | Schreiben Sie das Datum als `JJJJ-MM-TT`, stellen Sie **Datumsformat** für diese Spalte auf **ISO-Standard** und importieren Sie die Zeile erneut |
+| Ein Wert, den schon ein anderer Eintrag hat | Jede E-Mail-Adresse und jede Domain gehört zu einem Eintrag. Entfernen Sie den Wert oder gleichen Sie stattdessen mit diesem Eintrag ab |
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Rückgängig machen | Nicht möglich. Importieren Sie zuerst ein paar Zeilen und prüfen Sie sie |
+| Markierte Werte, die so bleiben | Werden nicht importiert, und es erscheint keine Fehlermeldung. Ein neuer Eintrag lässt das Attribut leer, eine Aktualisierung behält den gespeicherten Wert, und ein markierter Name oder Titel lässt eine neue Zeile fehlschlagen |
+| Korrigierte Datumswerte | In einer Spalte mit **Europäisch** oder **Amerikanisch** schlägt ein unter **Prüfen** korrigiertes Datum beim Import fehl. Korrigieren Sie solche Daten stattdessen in der Datei |
+| Datei | Bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Siehe [CSV-Datei vorbereiten](/de/help/import/prepare-your-csv) |
+| Verlauf | Der **Importverlauf** listet jeden Lauf mit Gesamtzahl, erstellten, aktualisierten, übersprungenen und fehlgeschlagenen Zeilen |

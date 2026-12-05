@@ -1,55 +1,44 @@
 ---
 title: Eine E-Mail an viele Personen senden
-description: Wählen Sie Personen oder Unternehmen aus, schreiben Sie eine Nachricht mit Platzhaltern, und Relaticle sendet jedem eine eigene E-Mail in Ihren Limits.
+description: Wählen Sie Personen oder Unternehmen, klicken Sie auf E-Mail senden und schreiben Sie eine Nachricht. Jede Person erhält eine eigene Kopie mit ihren Daten.
 order: 4
-updated: "2026-11-12"
+updated: "2026-12-05"
 related: [help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/connect-your-google-account, help/records/people-records]
+source: e89bb8ee22bf
 ---
 
-Beim Massenversand schreiben Sie eine Nachricht, und sie wird als separate E-Mail an
-jeden Empfänger gesendet. Niemand sieht die anderen Empfänger, und Platzhalter
-füllen die Angaben der jeweiligen Person ein.
+Markieren Sie Personen oder Unternehmen in ihrer Liste und klicken Sie auf **E-Mail senden**, um eine Nachricht zu schreiben, die an jede Person einzeln geht. Bis zu {{ fact:email.max_queued }} Ihrer E-Mails können gleichzeitig warten und gehen mit höchstens {{ fact:email.default_hourly_limit }} pro Stunde und {{ fact:email.default_daily_limit }} pro Tag hinaus, sofern Sie die Limits nicht geändert haben.
 
-## An eine Auswahl senden
-
-1. Öffnen Sie die Liste **Personen** oder **Unternehmen**.
+::::steps
+1. Öffnen Sie **Personen** oder **Unternehmen**.
 2. Markieren Sie die Einträge, die Sie erreichen möchten.
-3. Klicken Sie in der Leiste, die unten in der Liste erscheint, auf **E-Mail senden**.
-4. Der Editor öffnet sich als **Neue Massen-E-Mail** mit den aufgelisteten
-   Empfängern. Mit **Empfänger hinzufügen** fügen Sie weitere hinzu.
-5. Schreiben Sie den Betreff und die Nachricht. **Variable einfügen** fügt einen
-   Platzhalter wie den vollständigen Namen oder das Unternehmen ein.
-6. Klicken Sie auf **E-Mails senden**. Die Schaltfläche zeigt, wie viele E-Mails
-   rausgehen.
+3. Klicken Sie in der erscheinenden Leiste auf **E-Mail senden**. Wählen Sie Unternehmen, geht die E-Mail an die Personen dieser Unternehmen.
+4. Der Editor öffnet sich als **Neue Massen-E-Mail** mit den aufgelisteten Empfängern. **Empfänger hinzufügen** fügt weitere hinzu.
+5. Schreiben Sie den **Betreff** und die Nachricht. **Variable einfügen** fügt einen Platzhalter wie **Full name** oder **Company** ein, der für jede Person ausgefüllt wird.
+6. Klicken Sie auf **E-Mails senden**. Die Schaltfläche zeigt, wie viele hinausgehen, und „Massen-E-Mail eingeplant“ bestätigt es.
+::::
 
-Ausgewählte Einträge ohne E-Mail-Adresse werden übersprungen, und Relaticle teilt
-Ihnen mit, wie viele es waren.
+Niemand sieht die anderen Empfänger. **E-Mail senden** erscheint in der Leiste, sobald Sie ein verbundenes Postfach haben, das senden darf.
 
-Sie können auch mit jeder neuen E-Mail beginnen. Aktivieren Sie im Editor
-**Massenversand** und fügen Sie dort Empfänger hinzu.
+Sie können auch mit einer neuen E-Mail beginnen: Schalten Sie im Editor **Massenversand** ein und fügen Sie dort Empfänger hinzu.
 
-## Eine Nachricht mit einer Vorlage wiederverwenden
+## Eine Nachricht als Vorlage wiederverwenden
 
-Schreiben Sie die Nachricht einmal, und klicken Sie dann im Editor auf **Vorlage
-verwenden** und **Als Vorlage speichern**. Aktivieren Sie **Mit Arbeitsbereich teilen**,
-damit alle sie nutzen können.
+Schreiben Sie die Nachricht und klicken Sie im Editor auf **Vorlage verwenden** und **Als Vorlage speichern**. Füllen Sie **Vorlagenname** aus und schalten Sie **Mit Arbeitsbereich teilen** ein, damit alle sie nutzen können. **Vorlagen** unter **E-Mails** listet sie auf, und **Neue Vorlage** schreibt eine von Grund auf.
 
-Vorlagen stehen unter **E-Mails** auf dem Tab **Vorlagen**. Mit **Neue Vorlage**
-schreiben Sie eine von Grund auf.
+## Den Versand verfolgen
 
-## Wie schnell eine Massen-E-Mail rausgeht
+Eine Massen-E-Mail wartet in Ihrem Postausgang und geht hinaus, wie die Sendelimits es erlauben. Ein großer Massenversand kann deshalb Stunden dauern. Öffnen Sie **E-Mails**, dann **Postausgang**, um sie zu verfolgen. Markieren Sie E-Mails und klicken Sie auf **Ausgewählte abbrechen**, um zu stoppen, was noch nicht hinausging. Um die Limits zu ändern, klicken Sie unter **Einstellungen des Arbeitsbereichs**, **E-Mail und Kalender** auf das Postfach und setzen Sie sie unter **Allgemein**. Ein leeres Limit nutzt den Standardwert.
 
-Jedes verbundene Postfach hat ein **Sendelimit pro Stunde** und ein **Sendelimit pro
-Tag**. Eine Massen-E-Mail kommt in Ihren Postausgang und geht so schnell raus, wie
-diese Limits es zulassen. Ein großer Versand kann daher Stunden dauern.
+## Grenzen und was nicht geht
 
-- Den Fortschritt sehen Sie auf der Seite **E-Mails** unter **Postausgang**.
-- Was noch nicht gesendet wurde, brechen Sie mit **Ausgewählte abbrechen** ab.
-- Die Limits ändern Sie in den Einstellungen des Postfachs unter **Allgemein**.
-  Klicken Sie dazu unter **Einstellungen des Arbeitsbereichs** und **E-Mail und
-  Kalender** auf das Postfach. Lassen Sie ein Limit leer, gilt der Standardwert.
-
-## Wenn die Meldung „Keine gültigen Empfänger“ erscheint
-
-Keine der ausgewählten Personen hat eine E-Mail-Adresse. Tragen Sie bei ihnen im Feld
-**E-Mail-Adressen** eine Adresse ein und wählen Sie sie erneut aus.
+| Grenze | Details |
+|---|---|
+| Wer sie erhält | Die erste E-Mail-Adresse jeder Person, einmal pro Adresse. Personen ohne Adresse werden übersprungen, und „Einige Empfänger übersprungen“ nennt die Anzahl |
+| Niemand zum Senden | „Keine gültigen Empfänger“ erscheint, wenn keine der ausgewählten Personen eine E-Mail-Adresse hat |
+| Senderate | {{ fact:email.default_hourly_limit }} pro Stunde und {{ fact:email.default_daily_limit }} pro Tag je Postfach, sofern Sie keine eigenen setzen |
+| Größe eines Versands | Bis zu {{ fact:email.max_queued }} Ihrer E-Mails können gleichzeitig im Postausgang warten. Eine Massen-E-Mail, die darüber hinausginge, wird gar nicht eingeplant |
+| Anhänge | Für jede Kopie gleich. Jede Datei bis zu {{ fact:email.max_attachment_size }}, alle zusammen bis zu {{ fact:email.max_attachments_total }}. Ein Microsoft-Postfach erlaubt weniger, siehe [Ihr Microsoft-Postfach verbinden](/de/help/email-and-calendar/connect-your-microsoft-account#grenzen-und-was-nicht-geht) |
+| Betreff | Pflichtfeld, bis zu {{ fact:email.subject_max_length }} Zeichen |
+| **Vorlagenname** | Bis zu {{ fact:email.template_name_max_length }} Zeichen |
+| Rückgängig | Eine Massen-E-Mail lässt sich nicht rückgängig machen. Brechen Sie im **Postausgang** ab, was noch eingeplant ist |
