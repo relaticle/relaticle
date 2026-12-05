@@ -29,7 +29,6 @@ final class RecordFieldType extends BaseFieldType
             ->sortable(false)
             ->searchable(false)
             ->filterable()
-            ->priority(45)
-            ->importExample('01JJXYZ123ABC456DEF789GHI');
+            ->priority(45);
     }
 }

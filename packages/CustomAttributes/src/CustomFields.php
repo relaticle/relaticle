@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes;
 
 use Closure;
-use Relaticle\CustomAttributes\Enums\ImportDateFormat;
-use Relaticle\CustomAttributes\Enums\ImportNumberFormat;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
@@ -190,26 +188,6 @@ final class CustomFields
     public static function dateTimeDisplayFormat(): ?string
     {
         return self::$dateTimeDisplayFormat;
-    }
-
-    /**
-     * Date convention used when reading CSV cells during import.
-     */
-    public static function importDateFormat(): ImportDateFormat
-    {
-        return ImportDateFormat::tryFrom(
-            (string) config('custom-fields.imports.date_format', 'iso')
-        ) ?? ImportDateFormat::ISO;
-    }
-
-    /**
-     * Decimal separator convention used when reading CSV cells during import.
-     */
-    public static function importNumberFormat(): ImportNumberFormat
-    {
-        return ImportNumberFormat::tryFrom(
-            (string) config('custom-fields.imports.number_format', 'point')
-        ) ?? ImportNumberFormat::POINT;
     }
 
     /**

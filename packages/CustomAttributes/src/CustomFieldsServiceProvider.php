@@ -18,7 +18,6 @@ use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Providers\EntityServiceProvider;
 use Relaticle\CustomAttributes\Providers\FieldTypeServiceProvider;
-use Relaticle\CustomAttributes\Providers\ImportsServiceProvider;
 use Relaticle\CustomAttributes\Providers\ValidationServiceProvider;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupCache;
@@ -29,7 +28,6 @@ final class CustomFieldsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(FieldTypeServiceProvider::class);
-        $this->app->register(ImportsServiceProvider::class);
         $this->app->register(ValidationServiceProvider::class);
         $this->app->register(EntityServiceProvider::class);
 

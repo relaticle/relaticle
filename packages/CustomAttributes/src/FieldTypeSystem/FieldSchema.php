@@ -64,10 +64,6 @@ final class FieldSchema
 
     private string|Closure|null $settingsSchema = null;
 
-    private ?string $importExample = null;
-
-    private ?Closure $importTransformer = null;
-
     private ?Closure $exportTransformer = null;
 
     public function __construct(private readonly FieldDataType $dataType) {}
@@ -530,26 +526,6 @@ final class FieldSchema
     }
 
     /**
-     * Set import example value for templates
-     */
-    public function importExample(string $example): self
-    {
-        $this->importExample = $example;
-
-        return $this;
-    }
-
-    /**
-     * Set custom import column transformer
-     */
-    public function importTransformer(Closure $transformer): self
-    {
-        $this->importTransformer = $transformer;
-
-        return $this;
-    }
-
-    /**
      * Set custom export value transformer
      */
     public function exportTransformer(Closure $transformer): self
@@ -557,22 +533,6 @@ final class FieldSchema
         $this->exportTransformer = $transformer;
 
         return $this;
-    }
-
-    /**
-     * Get import example
-     */
-    public function getImportExample(): ?string
-    {
-        return $this->importExample;
-    }
-
-    /**
-     * Get import transformer
-     */
-    public function getImportTransformer(): ?Closure
-    {
-        return $this->importTransformer;
     }
 
     /**

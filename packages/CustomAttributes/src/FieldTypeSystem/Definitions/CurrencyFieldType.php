@@ -9,14 +9,12 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Utilities\Get;
 use NumberFormatter;
-use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Data\Settings\CurrencyFieldSettingsData;
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\CurrencyComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\CurrencyEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\CurrencyColumn;
-use Relaticle\CustomAttributes\Imports\UnresolvedValue;
 use Relaticle\CustomAttributes\Support\CurrencyProvider;
 
 final class CurrencyFieldType extends BaseFieldType
@@ -35,25 +33,6 @@ final class CurrencyFieldType extends BaseFieldType
                 CurrencyFieldSettingsData::class,
                 fn (): array => $this->settingsSchema(),
             )
-            ->importExample('99.99')
-            ->importTransformer(function (mixed $state): float|UnresolvedValue|null {
-                if (blank($state)) {
-                    return null;
-                }
-
-                $format = CustomFields::importNumberFormat();
-                $parsed = $format->parse((string) $state, stripCurrencySymbol: true);
-
-                if ($parsed === null) {
-                    return UnresolvedValue::make($state, sprintf(
-                        "'%s' is not a valid amount. Expected format: %s.",
-                        $state,
-                        $format->getExample(),
-                    ));
-                }
-
-                return $parsed;
-            })
             ->exportTransformer(function (mixed $value): ?string {
                 if ($value === null) {
                     return null;

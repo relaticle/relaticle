@@ -33,22 +33,6 @@ final class ImportDataStorage
     }
 
     /**
-     * Store custom field data for a record.
-     *
-     * @param  Model  $record  The record being imported
-     * @param  string  $fieldCode  The custom field code
-     * @param  mixed  $value  The value to store
-     */
-    public static function set(Model $record, string $fieldCode, mixed $value): void
-    {
-        self::init();
-
-        $data = self::$storage[$record] ?? [];
-        $data[$fieldCode] = $value;
-        self::$storage[$record] = $data;
-    }
-
-    /**
      * Store multiple custom field values at once.
      *
      * @param  Model  $record  The record being imported

@@ -30,7 +30,6 @@ final class TagsInputFieldType extends BaseFieldType
             ->searchable(false)
             ->infolistEntry(MultiChoiceEntry::class)
             ->priority(70)
-            ->withArbitraryValues()
-            ->importExample('tag1, tag2, tag3');
+            ->withArbitraryValues();
     }
 }
