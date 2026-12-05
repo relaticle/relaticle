@@ -21,7 +21,7 @@ Relaticle links a meeting on its own to a person whose email address is an atten
 
 ## See your day
 
-The **Meetings** panel on **Home** lists your meetings for today from your own connected accounts. **Previous day**, **Next day** and the date button move to another day, and **Jump to today** comes back. On a day with none, **Next day with meetings** skips ahead.
+The **Meetings** panel on **Home** lists today's meetings from your own connected accounts and the meetings you are invited to. **Previous day**, **Next day** and the date button move to another day, and **Jump to today** comes back. On a day with none, **Next day with meetings** skips ahead.
 
 ## Answer an invitation
 
@@ -34,7 +34,7 @@ Open the meeting. The button beside its title shows your current answer. Click i
 | Linking and unlinking | Needs permission to edit records. {{ fact:roles.can.records.update }} |
 | **Unlink from this record** | Takes the meeting off the record you are on. It stays on your calendar |
 | "Could not update your RSVP." with "Reconnect the mailbox and try again." | Your answer didn't reach Google Calendar or Outlook. Reconnect the account under **Email and Calendar** and answer again |
-| Answering | Only on a meeting from your own connected calendar |
+| Answering | Only when you have a connected calendar and the meeting came from it, or one of your connected addresses is a guest |
 | "This meeting has not appeared on your calendar yet." | The event is still syncing. Try again in a moment |
 | "Nothing to show here" on a record | Its address is protected or blocked in the workspace's **Email visibility**, so its emails and meetings stay hidden there |
 | Editing a meeting | Not in Relaticle. Change the time, title or guests in Google Calendar or Outlook |

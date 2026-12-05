@@ -4,7 +4,7 @@ description: Synchronisierte Meetings erscheinen auf Start und im Tab Meetings j
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: cad395d03b60
+source: 3bd34caceaea
 ---
 
 Ihr synchronisierter Kalender erscheint als Bereich **Meetings** auf **Start** und als Tab **Meetings** an jedem Unternehmen, jeder Person und jeder Verkaufschance, die er betrifft. Um ein Meeting mit einem weiteren Eintrag zu verknüpfen, öffnen Sie es, klicken auf **Einträge verknüpfen** und wählen **Typ** und **Eintrag**.
@@ -22,7 +22,7 @@ Relaticle verknüpft ein Meeting von selbst mit einer Person, deren E-Mail-Adres
 
 ## Ihren Tag sehen
 
-Der Bereich **Meetings** auf **Start** listet Ihre heutigen Meetings aus Ihren eigenen verbundenen Postfächern. **Vorheriger Tag**, **Nächster Tag** und die Datumsschaltfläche wechseln zu einem anderen Tag, und **Zu heute springen** kehrt zurück. An einem Tag ohne Meetings springt **Nächster Tag mit Meetings** weiter.
+Der Bereich **Meetings** auf **Start** listet Ihre heutigen Meetings aus Ihren eigenen verbundenen Postfächern und die Meetings, zu denen Sie eingeladen sind. **Vorheriger Tag**, **Nächster Tag** und die Datumsschaltfläche wechseln zu einem anderen Tag, und **Zu heute springen** kehrt zurück. An einem Tag ohne Meetings springt **Nächster Tag mit Meetings** weiter.
 
 ## Eine Einladung beantworten
 
@@ -35,7 +35,7 @@ Der Bereich **Meetings** auf **Start** listet Ihre heutigen Meetings aus Ihren e
 | Verknüpfen und lösen | Erfordert die Berechtigung, Einträge zu bearbeiten. {{ fact:roles.can.records.update }} |
 | **Von diesem Eintrag lösen** | Entfernt die Verknüpfung mit dem geöffneten Eintrag. In Ihrem Kalender bleibt das Meeting |
 | „Ihre Antwort konnte nicht aktualisiert werden.“ mit „Verbinden Sie das Postfach erneut und versuchen Sie es noch einmal.“ | Ihre Antwort hat Google Kalender oder Outlook nicht erreicht. Verbinden Sie das Postfach unter **E-Mail und Kalender** neu und antworten Sie erneut |
-| Antworten | Nur bei einem Meeting aus Ihrem eigenen verbundenen Kalender |
+| Antworten | Nur wenn Sie einen verbundenen Kalender haben und das Meeting daraus stammt, oder wenn eine Ihrer verbundenen Adressen Gast ist |
 | „Dieses Meeting erscheint noch nicht in Ihrem Kalender.“ | Das Meeting wird noch synchronisiert. Versuchen Sie es gleich noch einmal |
 | „Hier gibt es nichts anzuzeigen“ an einem Eintrag | Seine Adresse ist in der **E-Mail-Sichtbarkeit** des Arbeitsbereichs geschützt oder gesperrt, daher bleiben seine E-Mails und Meetings dort verborgen |
 | Ein Meeting bearbeiten | Nicht in Relaticle. Ändern Sie Zeit, Titel oder Gäste in Google Kalender oder Outlook |

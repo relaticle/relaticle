@@ -4,7 +4,7 @@ description: Rela, l'assistant IA intégré, et Claude ou ChatGPT lisent vos e-m
 order: 9
 updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: 540fa9fc026a
+source: 5b6a4f475bfb
 ---
 
 Rela, l'assistant IA intégré, lit, rédige et envoie des e-mails depuis votre boîte mail connectée, et rien ne part avant que vous cliquiez sur **Envoyer l'e-mail** sur sa carte. Claude ou ChatGPT obtiennent la même chose une fois connectés avec l'accès aux e-mails, et un e-mail qu'ils envoient attend au moins {{ fact:email.assistant_hold_minutes }} minutes pour que vous puissiez l'annuler.
@@ -56,6 +56,6 @@ Vos propres brouillons et vos e-mails en file d'attente apparaissent aussi. Les 
 | Délai | Au moins {{ fact:email.assistant_hold_minutes }} minutes pour Claude, ChatGPT ou un autre assistant connecté. Rela n'en a pas, car vous approuvez chaque e-mail sur sa carte |
 | E-mails en file d'attente | Les assistants que vous connectez partagent un quota de {{ fact:mcp.email_max_due }} de vos e-mails prévus dans les {{ fact:mcp.email_due_window_hours }} prochaines heures. Au-delà, l'assistant est invité à patienter |
 | Changement de rôle | Si vous devenez Lecteur avant l'heure d'un e-mail en file d'attente, il n'est pas envoyé |
-| Désactiver | Cliquez sur **Révoquer** pour un connecteur, ou décochez les cases e-mail d'un jeton. Un e-mail encore en file d'attente n'est pas envoyé : il reste dans la **Boîte d'envoi** sous **Échoués**, et **Réessayer** l'envoie en votre nom |
+| Désactiver | Cliquez sur **Révoquer** pour un connecteur, ou supprimez le jeton. Un e-mail encore en file d'attente n'est pas envoyé : il reste dans la **Boîte d'envoi** sous **Échoués**, et **Réessayer** l'envoie en votre nom. Décocher les cases e-mail d'un jeton arrête seulement les nouvelles demandes, donc annulez dans la **Boîte d'envoi** ce qu'il a déjà mis en file d'attente |
 
 Le texte des e-mails vient d'expéditeurs externes, et un assistant agit selon ce qu'il lit. Ne donnez l'envoi qu'à un assistant de confiance, et annulez tout ce que vous n'avez pas demandé.

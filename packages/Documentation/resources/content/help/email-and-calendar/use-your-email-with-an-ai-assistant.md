@@ -55,6 +55,6 @@ Your own drafts and the email you have waiting to send appear too. A teammate's 
 | Hold | At least {{ fact:email.assistant_hold_minutes }} minutes for Claude, ChatGPT or another connected assistant. Rela has none, because you approve each email on its card |
 | Waiting emails | The assistants you connect share an allowance of {{ fact:mcp.email_max_due }} of your emails due in the next {{ fact:mcp.email_due_window_hours }} hours. Past that, the assistant is told to wait |
 | Role changes | If you become a Viewer before a held email is due, it isn't sent |
-| Turning it off | **Revoke** a connector, or untick the email boxes on a token. Email it still held isn't sent: it waits in **Outbox** under **Failed**, and **Retry** sends it as you |
+| Turning it off | **Revoke** a connector, or delete the token. Email it still held isn't sent: it waits in **Outbox** under **Failed**, and **Retry** sends it as you. Unticking a token's email boxes only stops new requests, so cancel anything it already queued in **Outbox** |
 
 Email text comes from outside senders, and an assistant acts on what it reads. Give sending only to an assistant you trust, and cancel anything you didn't ask for.

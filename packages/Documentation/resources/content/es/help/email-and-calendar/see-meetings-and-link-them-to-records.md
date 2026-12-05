@@ -4,7 +4,7 @@ description: Las reuniones sincronizadas aparecen en Inicio y en la pestaña Reu
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: cad395d03b60
+source: 3bd34caceaea
 ---
 
 Su calendario sincronizado aparece como el panel **Reuniones** en **Inicio** y como la pestaña **Reuniones** de cada empresa, persona y oportunidad que involucra. Para poner una reunión en otro registro, ábrala, haga clic en **Vincular registros** y elija el **Tipo** y el **Registro**.
@@ -22,7 +22,7 @@ Relaticle vincula una reunión por su cuenta a una persona cuya dirección de co
 
 ## Vea su día
 
-El panel **Reuniones** de **Inicio** muestra sus reuniones de hoy desde sus propios buzones conectados. **Día anterior**, **Día siguiente** y el botón de fecha pasan a otro día, e **Ir a hoy** vuelve. En un día sin reuniones, **Siguiente día con reuniones** avanza.
+El panel **Reuniones** de **Inicio** muestra sus reuniones de hoy desde sus propios buzones conectados y las reuniones a las que está invitado. **Día anterior**, **Día siguiente** y el botón de fecha pasan a otro día, e **Ir a hoy** vuelve. En un día sin reuniones, **Siguiente día con reuniones** avanza.
 
 ## Conteste una invitación
 
@@ -35,7 +35,7 @@ Abra la reunión. El botón junto a su título muestra su respuesta actual. Haga
 | Vincular y desvincular | Requiere permiso para editar registros. {{ fact:roles.can.records.update }} |
 | **Desvincular de este registro** | Quita la reunión del registro en el que está. Sigue en su calendario |
 | "No se pudo actualizar su respuesta." con "Vuelva a conectar el buzón e inténtelo de nuevo." | Su respuesta no llegó a Google Calendar ni a Outlook. Reconecte el buzón en **Correo electrónico y calendario** y vuelva a contestar |
-| Contestar | Solo en una reunión de su propio calendario conectado |
+| Contestar | Solo si tiene un calendario conectado y la reunión viene de él, o si una de sus direcciones conectadas es invitada |
 | "Esta reunión aún no aparece en su calendario." | La reunión todavía se está sincronizando. Inténtelo de nuevo en un momento |
 | "No hay nada que mostrar aquí" en un registro | Su dirección está protegida o bloqueada en la **Visibilidad del correo** del espacio de trabajo, así que sus correos y reuniones quedan ocultos allí |
 | Editar una reunión | No en Relaticle. Cambie la hora, el título o los invitados en Google Calendar u Outlook |

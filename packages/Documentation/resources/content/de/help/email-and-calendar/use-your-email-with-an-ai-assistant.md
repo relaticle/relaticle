@@ -1,10 +1,10 @@
 ---
 title: E-Mails mit einem KI-Assistenten nutzen
-description: Rela, der integrierte KI-Assistent, sowie Claude oder ChatGPT lesen Ihre sichtbaren E-Mails, speichern Entwürfe und senden. Jedes Senden können Sie stoppen.
+description: Rela, der integrierte KI-Assistent, und Claude oder ChatGPT lesen sichtbare E-Mails, speichern Entwürfe und senden. Sie genehmigen oder stoppen jeden Versand.
 order: 9
 updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: 540fa9fc026a
+source: 5b6a4f475bfb
 ---
 
 Rela, der integrierte KI-Assistent, liest, entwirft und sendet E-Mails aus Ihrem verbundenen Postfach, und nichts geht hinaus, bevor Sie auf seiner Karte auf **E-Mail senden** klicken. Claude oder ChatGPT erhalten dasselbe, sobald Sie sie mit E-Mail-Zugriff verbinden, und eine E-Mail, die sie senden, wartet mindestens {{ fact:email.assistant_hold_minutes }} Minuten, damit Sie sie abbrechen können.
@@ -21,7 +21,7 @@ Senden: {{ fact:roles.can.email.agent_send }} Jede Rolle kann lesen und Entwürf
 5. „E-Mail eingeplant“ erscheint mit **Rückgängig** für {{ fact:email.undo_seconds }} Sekunden. Dann wird sie von Ihrem eigenen Postfach gesendet, sobald Ihre Sendelimits es erlauben.
 ::::
 
-Jede E-Mail erhält ihre eigene Karte und ihren eigenen Klick. Schlägt Rela eine E-Mail zusammen mit anderen Änderungen vor, speichert die Genehmigung des Plans die anderen Änderungen, und die E-Mail wartet auf ihrer Karte auf Sie. Das Tastenkürzel sendet nie eine E-Mail. Dasselbe gilt, wenn Sie einen gespeicherten Entwurf senden, eine E-Mail abbrechen, neu terminieren oder eine fehlgeschlagene erneut senden.
+Jede E-Mail erhält eine eigene Karte und erfordert einen eigenen Klick. Schlägt Rela eine E-Mail zusammen mit anderen Änderungen vor, speichert die Genehmigung des Plans die anderen Änderungen, und die E-Mail wartet auf ihrer Karte auf Sie. Das Tastenkürzel sendet nie eine E-Mail. Dasselbe gilt, wenn Sie einen gespeicherten Entwurf senden, eine E-Mail abbrechen, neu terminieren oder eine fehlgeschlagene erneut senden.
 
 ## Claude oder ChatGPT mit E-Mail-Zugriff verbinden
 
@@ -56,6 +56,6 @@ Ihre eigenen Entwürfe und die E-Mails, die bei Ihnen auf den Versand warten, er
 | Wartezeit | Mindestens {{ fact:email.assistant_hold_minutes }} Minuten für Claude, ChatGPT oder einen anderen verbundenen Assistenten. Rela hat keine, weil Sie jede E-Mail auf ihrer Karte genehmigen |
 | Wartende E-Mails | Die Assistenten, die Sie verbinden, teilen sich ein Kontingent von {{ fact:mcp.email_max_due }} Ihrer E-Mails, die in den nächsten {{ fact:mcp.email_due_window_hours }} Stunden fällig sind. Darüber hinaus wird der Assistent gebeten zu warten |
 | Rollenwechsel | Werden Sie vor dem Fälligkeitszeitpunkt einer wartenden E-Mail zum Betrachter, wird sie nicht gesendet |
-| Abschalten | **Widerrufen** Sie einen Konnektor oder entfernen Sie die E-Mail-Häkchen eines Tokens. Eine noch wartende E-Mail wird nicht gesendet: Sie liegt im **Postausgang** unter **Fehlgeschlagen**, und **Wiederholen** sendet sie in Ihrem Namen |
+| Abschalten | **Widerrufen** Sie einen Konnektor oder löschen Sie das Token. Eine noch wartende E-Mail wird nicht gesendet: Sie liegt im **Postausgang** unter **Fehlgeschlagen**, und **Wiederholen** sendet sie in Ihrem Namen. Entfernen Sie nur die E-Mail-Häkchen eines Tokens, stoppt das allein neue Anfragen. Brechen Sie bereits eingeplante E-Mails also im **Postausgang** ab |
 
 E-Mail-Text stammt von externen Absendern, und ein Assistent handelt nach dem, was er liest. Geben Sie das Senden nur einem Assistenten, dem Sie vertrauen, und brechen Sie alles ab, worum Sie nicht gebeten haben.

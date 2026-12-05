@@ -4,7 +4,7 @@ description: Les réunions synchronisées apparaissent sur l'Accueil et dans l'o
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: cad395d03b60
+source: 3bd34caceaea
 ---
 
 Votre agenda synchronisé apparaît dans le panneau **Réunions** de l'**Accueil** et dans l'onglet **Réunions** de chaque entreprise, personne et opportunité qu'il concerne. Pour placer une réunion sur un autre enregistrement, ouvrez-la, cliquez sur **Lier des enregistrements**, puis choisissez le **Type** et l'**Enregistrement**.
@@ -22,7 +22,7 @@ Relaticle lie de lui-même une réunion à une personne dont l'adresse e-mail fi
 
 ## Voir votre journée
 
-Le panneau **Réunions** de l'**Accueil** liste vos réunions du jour depuis vos propres boîtes mail connectées. **Jour précédent**, **Jour suivant** et le bouton de date passent à un autre jour, et **Aller à aujourd'hui** revient. Un jour sans réunion, **Prochain jour avec des réunions** passe au prochain jour concerné.
+Le panneau **Réunions** de l'**Accueil** liste vos réunions du jour depuis vos propres boîtes mail connectées et les réunions auxquelles vous êtes invité. **Jour précédent**, **Jour suivant** et le bouton de date passent à un autre jour, et **Aller à aujourd'hui** revient. Un jour sans réunion, **Prochain jour avec des réunions** passe au prochain jour concerné.
 
 ## Répondre à une invitation
 
@@ -35,7 +35,7 @@ Ouvrez la réunion. Le bouton à côté de son titre indique votre réponse actu
 | Lier et dissocier | Nécessite le droit de modifier les enregistrements. {{ fact:roles.can.records.update }} |
 | **Dissocier de cet enregistrement** | Retire la réunion de l'enregistrement où vous êtes. Elle reste dans votre agenda |
 | « Impossible de mettre à jour votre réponse. » avec « Reconnectez la boîte mail et réessayez. » | Votre réponse n'a pas atteint Google Agenda ou Outlook. Reconnectez la boîte mail dans **E-mail et agenda** et répondez à nouveau |
-| Répondre | Seulement à une réunion de votre propre agenda connecté |
+| Répondre | Seulement si vous avez un agenda connecté dont provient la réunion, ou si l'une de vos adresses connectées figure parmi les invités |
 | « Cette réunion n'apparaît pas encore dans votre agenda. » | La réunion est encore en cours de synchronisation. Réessayez dans un instant |
 | « Rien à afficher ici » sur un enregistrement | Son adresse est protégée ou bloquée dans la **Visibilité des e-mails** de l'espace de travail, donc ses e-mails et réunions y restent masqués |
 | Modifier une réunion | Pas dans Relaticle. Changez l'heure, le titre ou les invités dans Google Agenda ou Outlook |
