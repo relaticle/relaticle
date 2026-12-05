@@ -318,6 +318,23 @@ test('removing an option on the custom fields edit form clears the value records
         ->and($task->fresh()->getCustomFieldValue($field))->toBeNull();
 });
 
+test('the custom fields edit form refuses to rename or remove the task Done status', function (string $change): void {
+    $field = CustomField::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
+    $done = TaskField::doneOption($field->options);
+    $path = "mountedActions.0.data.options.record-{$done->getKey()}";
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()]);
+
+    $change === 'rename'
+        ? $table->set("{$path}.name", 'Finished')
+        : $table->set('mountedActions.0.data.options', collect($table->get('mountedActions.0.data.options'))->except("record-{$done->getKey()}")->all());
+
+    $table->callMountedAction()->assertHasActionErrors(['options']);
+
+    expect($done->fresh()?->name)->toBe($done->name);
+})->with(['rename', 'remove']);
+
 function mountFieldsTableThenDemoteAdmin(object $test): array
 {
     $admin = User::factory()->create(['current_workspace_id' => $test->workspace->getKey()]);

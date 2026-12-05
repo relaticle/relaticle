@@ -222,7 +222,7 @@ final readonly class CustomFieldOptionPlan
         $errors = [...$errors, ...array_filter([self::moveCapError($moves, $cleared)])];
 
         if (self::isTaskStatus($field) && ! self::keepsDone($current, $targets)) {
-            $errors[] = __('The task Status option ":name" marks a task complete, so it cannot be renamed or removed.', ['name' => TaskField::doneOption($current)?->name]);
+            $errors[] = self::doneLockedMessage($current);
         }
 
         if ($removals === [] && self::sameList($field, $current, $targets)) {
@@ -546,6 +546,30 @@ final readonly class CustomFieldOptionPlan
         }
 
         return null;
+    }
+
+    /**
+     * @param  array<string, string>  $namesById  the name each kept option will carry, keyed by option id
+     *
+     * @throws ValidationException
+     */
+    public static function assertKeepsDone(CustomField $field, array $namesById): void
+    {
+        $done = self::isTaskStatus($field) ? TaskField::doneOption($field->options) : null;
+
+        if (! $done instanceof CustomFieldOption || TaskField::isDone($namesById[(string) $done->getKey()] ?? '')) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['options' => self::doneLockedMessage($field->options)]);
+    }
+
+    /**
+     * @param  Collection<array-key, CustomFieldOption>  $current
+     */
+    private static function doneLockedMessage(Collection $current): string
+    {
+        return __('The task Status option ":name" marks a task complete, so it cannot be renamed or removed.', ['name' => TaskField::doneOption($current)?->name]);
     }
 
     public static function locksOption(CustomField $field, string $optionId): bool
