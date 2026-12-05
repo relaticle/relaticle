@@ -2,7 +2,7 @@
 title: Benutzerdefinierte Attribute verwenden
 description: Fügen Sie Attribute hinzu, bearbeiten oder verwenden Sie sie wieder, um die Daten zu erfassen, die Ihr Team verfolgt.
 order: 5
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
 ---
 
@@ -23,7 +23,7 @@ Eintragstyps, ohne weitere Einrichtung.
 5. Geben Sie in **Name** einen Namen ein.
 6. Klicken Sie bei Attributen vom Typ Auswahl für jede Option auf **Option
    hinzufügen**.
-7. Klicken Sie auf **Absenden**.
+7. Klicken Sie auf **Erstellen**.
 
 ![Die Seite „Benutzerdefinierte Attribute“ für Verkaufschancen mit Amount, Close Date und Stage als Systemattribute neben einem Attribut Deal Source](/help-assets/getting-started/use-custom-fields-1.png)
 
@@ -34,11 +34,19 @@ bearbeitet wird.
 
 ## Attributeinstellungen
 
-Jedes Attribut hat Schalter für **In der Liste sichtbar**, **In der
-Detailansicht sichtbar**, **Ein- und ausblendbar, standardmäßig ausgeblendet** und
-**Verschlüsselt**, bei Attributen mit Einfachauswahl außerdem **Farboptionen
-aktivieren** oder **Eindeutig pro Eintragstyp**. Die meisten Attribute lassen sich
-auch in der Filterzeile über der Liste des Eintragstyps filtern. Siehe
+Ein Attribut bietet nur die Einstellungen an, die sein Typ unterstützt.
+Attribute vom Typ Auswahl, Mehrfachauswahl und Tag-Eingabe haben **Farboptionen
+aktivieren**. Attribute vom Typ E-Mail, Telefonnummer, Link und Eintrag haben
+**Mehrere Werte zulassen**. Die meisten Text-, Zahlen- und Kontakttypen können
+**Eindeutig pro Eintragstyp** sein.
+
+Jedes aktive Attribut erscheint in Formularen, auf Seiten von Einträgen, in
+Listen und in Exporten. Die **Ansichtseinstellungen** einer Liste wählen, welche
+Spalten sie zeigt. Siehe
+[Steuern, wo ein Attribut erscheint](/de/help/custom-fields/control-where-a-field-appears).
+
+Die meisten Attribute lassen sich auch in der Filterzeile über der Liste des
+Eintragstyps filtern. Siehe
 [Mit Suche und Filtern alles finden](/de/help/getting-started/find-anything-with-search-and-filters).
 
 ## Ist ein Attribut als System markiert, können Sie es bearbeiten, aber nicht löschen

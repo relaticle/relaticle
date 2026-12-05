@@ -2,7 +2,7 @@
 title: Registros de empresa
 description: Qué contiene una empresa, desde el responsable y los dominios hasta el logotipo automático y las pestañas de personas, tareas y notas.
 order: 1
-updated: "2026-11-12"
+updated: "2026-12-05"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
 ---
 
@@ -33,7 +33,7 @@ conserva.
 ## La página del registro
 
 Abra una empresa para ver sus detalles a la izquierda (logotipo, nombre,
-responsable, creador y todos los campos visibles) y estas pestañas:
+responsable, creador y todos los atributos personalizados) y estas pestañas:
 
 | Pestaña | Qué puede hacer |
 |-----|-----------------|
@@ -58,7 +58,8 @@ El encabezado tiene **Editar** y un menú con **Copiar URL de la página**,
 
 **Empresas** en la barra lateral muestra todas las empresas, con columnas
 ordenables para responsable, creador y fechas, más una columna por cada atributo
-personalizado marcado como visible en las listas. Filtre por **Origen de
+personalizado. La **Configuración de la vista** elige cuáles de esas columnas
+muestra la lista. Filtre por **Origen de
 creación** (la aplicación, una importación, la API o Rela, lo que haya creado el
 registro) o muestre los **Registros eliminados** para
 [restaurar uno](/es/help/records/restore-deleted-records). Los botones del

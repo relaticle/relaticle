@@ -2,7 +2,7 @@
 title: Mit Suche und Filtern alles finden
 description: So durchsuchen Sie Relaticle-Einträge und filtern Listen mit Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen.
 order: 7
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
 ---
 
@@ -102,10 +102,9 @@ verweist.
 ## Wenn Sie ein Feld in der Filterliste nicht finden
 
 Jedes benutzerdefinierte Attribut lässt sich filtern, außer Attribute vom Typ
-Mehrzeiliger Text, Rich-Text-Editor und Farbwähler. Verschlüsselte Attribute
-lassen sich ebenfalls nicht filtern, ebenso wenig ein ausgeschaltetes Attribut.
-Ein Attribut braucht **In der Liste sichtbar** nicht, um gefiltert zu werden.
-Alle Attributeinstellungen finden Sie unter
+Mehrzeiliger Text, Rich-Text-Editor und Farbwähler. Ein ausgeschaltetes
+Attribut lässt sich ebenfalls nicht filtern, ebenso wenig ein älteres
+verschlüsseltes Attribut. Alle Attributeinstellungen finden Sie unter
 [Benutzerdefinierte Attribute verwenden](/de/help/getting-started/use-custom-fields).
 
 ## Über die API, den MCP-Server oder Rela filtern

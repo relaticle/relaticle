@@ -1,46 +1,59 @@
 ---
 title: Control where an attribute appears
-description: An attribute's settings decide its place in lists and record pages, and how it filters and sorts.
+description: Every active attribute shows on forms, record pages, lists, exports and Rela. Each list's View settings choose the columns it shows.
 order: 3
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
 ---
 
-Every attribute has a **Settings** section that controls where it shows up and
-how it behaves. Open the attribute from the **Custom attributes** page to change
-them; changes apply to the whole workspace immediately.
+An active attribute appears everywhere its record type does. That means the
+create and edit forms, the record page, the list, exports, and Rela. No setting
+on the attribute hides it from one of those places. To take an attribute out of
+all of them, deactivate it on the **Custom attributes** page. Its values are
+kept.
 
-![The Edit attribute form's Settings section with toggles for Visible in List, Visible in View, Toggleable Hidden, Encrypted, and Enable Color Options](/help-assets/custom-fields/control-where-a-field-appears-1.png)
+## Choose the columns a list shows
 
-## Visibility
+Each list chooses its own columns. Until you change it, a list shows a column
+for every active attribute.
 
-| Setting | What it does |
-|---------|--------------|
-| Visible in List | Adds the attribute as a column on the record type's list page |
-| Visible in View | Shows the attribute on the record's detail page |
-| Toggleable Hidden | Keeps the list column available but hidden until someone adds it from **View settings**, under **Add attribute to view** |
+1. Open the list, such as **Companies**.
+2. Click **View settings** in the toolbar.
+3. Drag a column to move it, or open its menu and pick **Hide from view**.
+4. Pick **Add attribute to view** to bring a hidden attribute back as a column.
 
-An attribute that's off in both places still exists on the create/edit form. Use
-this for data you capture but don't need to see day-to-day.
+Your column choices are yours alone, and an open saved view keeps them. Hiding a
+column changes only the list. The form and the record page still show the
+attribute. See
+[Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters)
+for saved views.
 
 ## Filters and sorting
 
 - **Filters** need no setting. You can filter a list by most attributes from the
-  filter row above it. Textarea, Rich Editor, and Color Picker attributes have no
-  filter, and neither does an encrypted attribute. See
+  filter row above it. Textarea, Rich editor, and Color picker attributes have no
+  filter, and neither does an older encrypted attribute. See
   [Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters).
 - **Search** needs no setting. Rela and the MCP server match the values of
-  Text, Textarea, Email, Phone, Link, Domain, and Color Picker attributes. They
-  skip choice, record, Rich Editor, number, date, and currency attributes. The
+  Text, Textarea, Email, Phone number, Link, Domain, and Color picker attributes. They
+  skip choice, record, Rich editor, number, date, and currency attributes. The
   sidebar search matches names and titles.
 - **Sorting** works on text, number, currency, and date columns. Multi-value
   and contact-type columns (emails, phones, links) don't sort.
 
-## Data shape
+## Settings by type
 
-| Setting | What it does |
-|---------|--------------|
-| Allow Multiple Values | Lets one record hold several values (with a cap you set, up to 20) |
-| Unique Per Entity Type | No two records of this type can share a value; this is how Domains and Emails prevent duplicates |
-| Encrypted | Stores values encrypted at rest; encrypted attributes can't be sorted |
-| Enable Color Options | For Select and Tags attributes; gives each option a colour, shown as badges in lists and on the board |
+The attribute form shows only the settings its type supports.
+
+| Setting | Types | What it does |
+|---------|-------|--------------|
+| Color the options | Select, Multi-select, Tags input | Gives each option a colour, shown as badges in lists and on the board |
+| Allow multiple values | Email, Phone number, Link, Domain, Record | Lets one record hold several values |
+| Maximum values | Email, Phone number, Link, Domain | Caps the values one record can hold, up to 20. It appears once **Allow multiple values** is on |
+| Unique per record type | Text, Textarea, Number, Email, Phone number, Link | No two records of this type can share a value. This is how Domains and Emails prevent duplicates |
+
+System attributes don't offer **Unique per record type**. No attribute can be
+made required, so a record always saves with its attributes left empty.
+
+New attributes are never encrypted. An attribute that was encrypted before
+stays encrypted, and it can't be filtered or sorted.

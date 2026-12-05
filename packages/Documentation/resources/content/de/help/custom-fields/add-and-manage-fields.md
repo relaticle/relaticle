@@ -2,7 +2,7 @@
 title: Attribute hinzufügen, bearbeiten, archivieren
 description: Erstellen Sie Attribute auf der Seite Benutzerdefinierte Attribute, ordnen Sie sie neu, legen Sie sie sicher still und verstehen Sie Systemattribute.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
@@ -28,13 +28,15 @@ durchsuchen können.
 4. Geben Sie dem Attribut einen Namen (Namen müssen pro Eintragstyp eindeutig
    sein).
 5. Fügen Sie bei Auswahltypen die **Optionen** hinzu.
-6. Passen Sie die Schalter unter **Einstellungen** an (wo das Attribut
-   erscheint, ob es verschlüsselt ist) und speichern Sie.
+6. Schalten Sie die Einstellungen ein, die der Typ anbietet, zum Beispiel
+   **Farboptionen aktivieren** oder **Eindeutig pro Eintragstyp**. Klicken Sie
+   dann auf **Erstellen**.
 
 Das Attribut erscheint sofort für alle im Arbeitsbereich im Formular des
-Eintrags, auf der Seite des Eintrags und, falls Sie es aktiviert haben, in der
-Listenansicht. Rela und der CSV-Import können es ebenfalls sofort nutzen, ohne
-weitere Einrichtung.
+Eintrags und auf der Seite des Eintrags. Jede Liste kann es als Spalte zeigen,
+gewählt in den **Ansichtseinstellungen** dieser Liste. Rela, Exporte und der
+CSV-Import können es ebenfalls sofort nutzen, ohne weitere Einrichtung. Siehe
+[Steuern, wo ein Attribut erscheint](/de/help/custom-fields/control-where-a-field-appears).
 
 ## Bearbeiten und neu ordnen
 

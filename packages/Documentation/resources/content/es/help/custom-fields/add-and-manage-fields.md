@@ -2,7 +2,7 @@
 title: Agregar, editar y archivar atributos
 description: Cree atributos en la página Atributos personalizados, reordénelos, retírelos sin riesgo y conozca los atributos del sistema.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
@@ -26,13 +26,15 @@ tipo seleccionado en una tabla en la que puede buscar con **Buscar atributos...*
    [Tipos de atributo que puede agregar](/es/help/custom-fields/field-types-you-can-add).
 4. Póngale un nombre (los nombres deben ser únicos por tipo de registro).
 5. En los tipos de selección, agregue las **Opciones**.
-6. Ajuste los interruptores de **Ajustes** (dónde aparece el atributo y si está
-   cifrado) y guarde.
+6. Active los ajustes que ofrezca el tipo, como **Activar colores en las
+   opciones** o **Único por tipo de registro**, y haga clic en **Crear**.
 
-El atributo aparece de inmediato en el formulario del registro, en la página del
-registro y (si lo activó) en la vista de lista, para todos en el espacio de
-trabajo. También lo pueden usar al instante Rela y la importación de CSV, sin
-ninguna configuración adicional.
+El atributo aparece de inmediato en el formulario y en la página del registro,
+para todos en el espacio de trabajo. Cada lista puede mostrarlo como columna,
+elegida en la **Configuración de la vista** de esa lista. También lo pueden usar
+al instante Rela, las exportaciones y la importación de CSV, sin ninguna
+configuración adicional. Consulte
+[Controlar dónde aparece un atributo](/es/help/custom-fields/control-where-a-field-appears).
 
 ## Editar y reordenar
 

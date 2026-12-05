@@ -2,7 +2,7 @@
 title: Use custom attributes
 description: Add, edit, or reuse the attributes that capture the data your team tracks.
 order: 5
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
 ---
 
@@ -17,11 +17,11 @@ setup.
 2. Select the entity tab: **Companies**, **People**, **Opportunities**,
    **Notes**, or **Tasks**.
 3. Click **Add attribute**.
-4. Choose a **Type**: Text, Number, Currency, Date, Select, Multi Select,
-   Checkbox, Link, Tags Input, and more.
+4. Choose a **Type**: Text, Number, Currency, Date, Select, Multi-select,
+   Checkbox, Link, Tags input, and more.
 5. Type a name into **Name**.
-6. For Select-type attributes, click **Add Option** for each choice.
-7. Click **Submit**.
+6. For Select-type attributes, click **Add option** for each choice.
+7. Click **Create**.
 
 ![The Custom attributes page for Opportunities, listing Amount, Close Date, and Stage as System attributes alongside a Deal Source attribute](/help-assets/getting-started/use-custom-fields-1.png)
 
@@ -31,9 +31,15 @@ The attribute shows up immediately wherever that entity is created or edited.
 
 ## Attribute settings
 
-Each attribute has toggles for **Visible in List**, **Visible in View**,
-**Toggleable Hidden**, and **Encrypted**, plus, for
-single-choice attributes, **Enable Color Options** or **Unique Per Entity Type**.
+An attribute offers only the settings its type supports. Select, Multi-select,
+and Tags input attributes can **Color the options**. Email, Phone number, Link,
+and Record attributes can **Allow multiple values**. Most text, number, and
+contact types can be **Unique per record type**.
+
+Every active attribute shows on forms, record pages, lists, and exports. Each
+list's **View settings** choose which columns it shows. See
+[Control where an attribute appears](/help/custom-fields/control-where-a-field-appears).
+
 Most attributes can also be filtered from the filter row above the entity's
 list. See
 [Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters).

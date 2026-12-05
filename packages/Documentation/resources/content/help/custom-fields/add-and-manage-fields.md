@@ -2,7 +2,7 @@
 title: Add, edit, and archive attributes
 description: Create attributes on the Custom attributes page, reorder them, retire them safely, and understand system attributes.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
@@ -26,12 +26,14 @@ table you can search with **Search attributes...**.
    first.
 4. Name it (names must be unique per record type).
 5. For choice types, add the **Options**.
-6. Adjust the **Settings** toggles (where the attribute shows up, whether it's
-   encrypted) and save.
+6. Turn on any setting the type offers, such as **Color the options** or
+   **Unique per record type**, then click **Create**.
 
-The attribute appears on the record form, the record page, and (if you enabled
-it) the list view immediately, for everyone in the workspace. It's also
-instantly usable by Rela and the CSV import, with no extra setup.
+The attribute appears on the record form and the record page immediately, for
+everyone in the workspace. Every list can show it as a column, chosen in that
+list's **View settings**. It's also instantly usable by Rela, exports and the
+CSV import, with no extra setup. See
+[Control where an attribute appears](/help/custom-fields/control-where-a-field-appears).
 
 ## Edit and reorder
 

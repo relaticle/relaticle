@@ -2,7 +2,7 @@
 title: Enregistrements d'opportunités
 description: Des opportunités avec un montant, une date de clôture et une étape, liées à une entreprise et à une personne, en liste ou sur le board.
 order: 3
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
 ---
 
@@ -72,7 +72,7 @@ le board. Dans la liste, le même bouton se trouve à côté du nom.
 ## La page de l'enregistrement
 
 La page d'une opportunité lie son entreprise et son interlocuteur et liste tous
-les champs visibles. Elle s'ouvre sur **Aperçu** : l'étape, le montant et la
+les attributs personnalisés. Elle s'ouvre sur **Aperçu** : l'étape, le montant et la
 date de clôture en haut, puis l'activité récente, les notes et les tâches
 ouvertes. Les onglets **Activité**, **Tâches** et **Notes** suivent. Les tâches
 et les notes peuvent être créées ici déjà liées, ou attachées si elles existent

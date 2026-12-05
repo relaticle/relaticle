@@ -2,7 +2,7 @@
 title: Opportunity records
 description: Deals with an amount, close date, and stage, linked to a company and a person, in a list or on the board.
 order: 3
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
 ---
 
@@ -61,7 +61,7 @@ leaving the board. In the list, the same button sits beside the name.
 ## The record page
 
 An opportunity's page links its company and point of contact and lists every
-visible field. It opens on **Overview**: the stage, amount, and close date up
+custom attribute. It opens on **Overview**: the stage, amount, and close date up
 top, then the latest activity, notes, and open tasks. **Activity**, **Tasks**,
 and **Notes** tabs follow. Tasks and notes can be created here pre-linked, or
 attached if they already exist.
