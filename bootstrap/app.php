@@ -235,7 +235,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Detected like every markdown page: wire:navigate fetches send Accept */*,
         // so reading the header alone would swap the panel for this body.
         $exceptions->render(function (NotFoundHttpException $e, Request $request) use ($rendersJson): ?Response {
-            if ($rendersJson($request)) {
+            if ($rendersJson($request) || ! config('markdown-response.enabled')) {
                 return null;
             }
 
