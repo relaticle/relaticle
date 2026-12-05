@@ -166,7 +166,7 @@ final class InstallCommand extends Command
         ];
 
         $extensions = [
-            'pdo_sqlite', 'gd', 'bcmath', 'ctype', 'fileinfo',
+            'pdo_pgsql', 'redis', 'gd', 'bcmath', 'ctype', 'fileinfo',
             'json', 'mbstring', 'openssl', 'tokenizer', 'xml',
         ];
 
