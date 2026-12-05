@@ -10,8 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelec
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\RecordEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RecordColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\RecordFilter;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxSelectionsCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinSelectionsCapability;
 
 final class RecordFieldType extends BaseFieldType
 {
@@ -32,10 +30,6 @@ final class RecordFieldType extends BaseFieldType
             ->searchable(false)
             ->filterable()
             ->priority(45)
-            ->withValidationCapabilities(
-                MinSelectionsCapability::class,
-                MaxSelectionsCapability::class,
-            )
             ->importExample('01JJXYZ123ABC456DEF789GHI');
     }
 }

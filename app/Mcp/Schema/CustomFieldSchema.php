@@ -17,7 +17,6 @@ use App\Support\CustomFields\CustomFieldOptionMap;
 use App\Support\CustomFields\CustomFieldSchemaCache;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Relaticle\CustomAttributes\Services\ValidationService;
 use stdClass;
 
 /**
@@ -62,7 +61,7 @@ final readonly class CustomFieldSchema
                 ->where('tenant_id', $workspaceId)
                 ->where('entity_type', $entity->value)
                 ->active()
-                ->select('id', 'entity_type', 'code', 'name', 'type', 'validation_rules')
+                ->select('id', 'entity_type', 'code', 'name', 'type')
                 ->with(['options:id,custom_field_id,name'])
                 ->get();
 
@@ -96,14 +95,10 @@ final readonly class CustomFieldSchema
                 continue;
             }
 
-            // validation_rules casts to ['required' => true], so a ['name' => 'required']
-            // scan matches nothing and tells every agent no field was ever required.
-            $required = resolve(ValidationService::class)->isRequired($field);
-
             $entry = [
                 'name' => $field->name,
                 'type' => $field->type,
-                'required' => $required,
+                'required' => false,
                 'input_format' => $this->inputFormat($field, $type),
                 'example' => $type->example(),
             ];

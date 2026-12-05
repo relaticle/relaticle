@@ -9,7 +9,6 @@ use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\Support\Concerns\EvaluatesClosures;
-use Filament\Support\Enums\Width;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
@@ -27,8 +26,6 @@ final class CustomFieldsPlugin implements Plugin
     private ?string $dateDisplayFormat = null;
 
     private ?string $dateTimeDisplayFormat = null;
-
-    private Width|Closure|null $sectionModalWidth = null;
 
     /** @var class-string<CustomFieldsManagementPage>|null */
     private ?string $managementPage = null;
@@ -116,13 +113,6 @@ final class CustomFieldsPlugin implements Plugin
         return $this;
     }
 
-    public function sectionModalWidth(Width|Closure|null $width): static
-    {
-        $this->sectionModalWidth = $width;
-
-        return $this;
-    }
-
     /**
      * Register your own management page in place of the packaged one, so the host
      * application controls the things Filament reads off the page class itself:
@@ -154,27 +144,5 @@ final class CustomFieldsPlugin implements Plugin
     public function getManagementPage(): string
     {
         return $this->managementPage ?? CustomFieldsManagementPage::class;
-    }
-
-    public function getSectionModalWidth(): Width
-    {
-        $width = $this->evaluate($this->sectionModalWidth);
-
-        if (! $width instanceof Width) {
-            $configured = config('custom-fields.management.section_modal_width');
-
-            $width = match (true) {
-                $configured instanceof Width => $configured,
-                is_string($configured) => Width::tryFrom($configured),
-                default => null,
-            };
-        }
-
-        // The conditional-visibility editor adds a four-column conditions row that is unreadable
-        // at the narrower default width, so it gets the wider modal unless overridden.
-        return $width
-            ?? (FeatureManager::isEnabled(CustomFieldsFeature::SECTION_CONDITIONAL_VISIBILITY)
-                ? Width::ScreenLarge
-                : Width::TwoExtraLarge);
     }
 }

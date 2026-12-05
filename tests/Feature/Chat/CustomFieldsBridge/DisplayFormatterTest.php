@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Features\OnboardSeed;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ChecklistHtml;
@@ -196,19 +195,8 @@ it('renders a record custom field on the proposal card as the record name, not i
     $user = User::factory()->withPersonalWorkspace()->create();
     $company = Company::factory()->create(['workspace_id' => $user->currentWorkspace->getKey(), 'name' => 'Globex']);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $user->currentWorkspace->getKey(),
-        'entity_type' => 'task',
-        'name' => 'Links',
-        'code' => 'links',
-        'type' => 'section',
-        'sort_order' => 98,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $user->currentWorkspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
@@ -216,7 +204,6 @@ it('renders a record custom field on the proposal card as the record name, not i
         'lookup_type' => 'company',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     TenantContextService::setTenantId($user->currentWorkspace->getKey());
@@ -237,19 +224,8 @@ it('names the record on a stored record card, not its id', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $company = Company::factory()->create(['workspace_id' => $user->currentWorkspace->getKey(), 'name' => 'Initech']);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $user->currentWorkspace->getKey(),
-        'entity_type' => 'task',
-        'name' => 'Links',
-        'code' => 'links',
-        'type' => 'section',
-        'sort_order' => 97,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $user->currentWorkspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
@@ -257,7 +233,6 @@ it('names the record on a stored record card, not its id', function (): void {
         'lookup_type' => 'company',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $task = Task::factory()->create(['workspace_id' => $user->currentWorkspace->getKey()]);
@@ -288,10 +263,8 @@ it('leaves a deleted record out of a record custom field instead of printing its
     $gone = Company::factory()->create(['workspace_id' => $workspaceId, 'name' => 'Gone']);
     $gone->delete();
 
-    $section = CustomFieldSection::query()->create(['tenant_id' => $workspaceId, 'entity_type' => 'task', 'name' => 'Links', 'code' => 'links', 'type' => 'section', 'sort_order' => 96, 'active' => true]);
     $field = CustomField::query()->create([
         'tenant_id' => $workspaceId,
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
@@ -299,7 +272,6 @@ it('leaves a deleted record out of a record custom field instead of printing its
         'lookup_type' => 'company',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     TenantContextService::setTenantId($workspaceId);

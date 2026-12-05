@@ -288,7 +288,6 @@ final class ProposalCard extends BaseLivewireComponent
 
         return CustomFields::form()
             ->forModel($this->modelClass())
-            ->withoutSections()
             ->only([$code])
             ->values()
             // The package spans each field across its own 12-column grid; this schema has one column.

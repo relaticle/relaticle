@@ -25,7 +25,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Facades\Entities;
-use Relaticle\CustomAttributes\Services\Visibility\BackendVisibilityService;
 
 final readonly class CreateWorkspaceCustomFields
 {
@@ -51,11 +50,9 @@ final readonly class CreateWorkspaceCustomFields
         $now = now();
         $fields = [];
         $options = [];
-        $entityTypes = [];
 
         foreach (self::MODEL_ENUM_MAP as $modelClass => $enumClass) {
             $entityType = Entities::getEntity($modelClass)?->getAlias() ?? $modelClass;
-            $entityTypes[] = $entityType;
 
             foreach ($enumClass::cases() as $enum) {
                 $field = $this->fieldRow($workspace, $entityType, $enum, $now);
@@ -78,10 +75,6 @@ final readonly class CreateWorkspaceCustomFields
             CustomField::query()->insert($fields);
             CustomFieldOption::query()->insert($options);
         });
-
-        foreach ($entityTypes as $entityType) {
-            BackendVisibilityService::clearCache($entityType);
-        }
     }
 
     /**
@@ -103,7 +96,6 @@ final readonly class CreateWorkspaceCustomFields
             'name' => $enum->getDisplayName(),
             'type' => $enum->getFieldType(),
             'lookup_type' => null,
-            'width' => $enum->getWidth(),
             'active' => true,
             'system_defined' => $enum->isSystemDefined(),
             'settings' => new CustomFieldSettingsData(

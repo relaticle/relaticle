@@ -9,8 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\DateComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\DateTimeEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\DateTimeColumn;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxDateCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinDateCapability;
 
 /**
  * ABOUTME: Field type definition for Date fields
@@ -27,10 +25,6 @@ class DateFieldType extends BaseFieldType
             ->formComponent(DateComponent::class)
             ->tableColumn(DateTimeColumn::class)
             ->infolistEntry(DateTimeEntry::class)
-            ->priority(30)
-            ->withValidationCapabilities(
-                MinDateCapability::class,
-                MaxDateCapability::class,
-            );
+            ->priority(30);
     }
 }

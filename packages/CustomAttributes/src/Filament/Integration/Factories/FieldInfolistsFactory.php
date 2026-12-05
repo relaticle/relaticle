@@ -28,8 +28,6 @@ final class FieldInfolistsFactory
             $entry = $component->make($customField);
         }
 
-        return $entry
-            ->columnSpan($customField->width->getSpanValue())
-            ->inlineLabel(false);
+        return $entry->inlineLabel(false);
     }
 }

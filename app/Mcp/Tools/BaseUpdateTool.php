@@ -97,7 +97,6 @@ abstract class BaseUpdateTool extends Tool
             new ValidCustomFields(
                 $user->currentWorkspace->getKey(),
                 $this->entityType(),
-                isUpdate: true,
                 ignoreEntityId: is_string($entityId) || is_int($entityId) ? $entityId : null,
             )->toRules($customFields),
         );

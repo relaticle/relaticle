@@ -69,7 +69,6 @@ final class BackfillCustomFieldColorsCommand extends Command
                             searchable: $field->settings->searchable ?? false,
                             encrypted: $field->settings->encrypted ?? false,
                             enable_option_colors: true,
-                            visibility: $field->settings->visibility ?? null,
                             additional: $field->settings->additional ?? [],
                         ),
                     ]);

@@ -9,8 +9,6 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\CustomAttributes\Models\CustomField;
 
@@ -21,11 +19,6 @@ final class FormContainer extends Grid
     private array $except = [];
 
     private array $only = [];
-
-    /** @var array<int, int> */
-    private array $onlySections = [];
-
-    private ?bool $withoutSections = null;
 
     /** @var array<string, CustomField> */
     private array $renderedFields = [];
@@ -63,23 +56,6 @@ final class FormContainer extends Grid
     public function only(array $fieldCodes): static
     {
         $this->only = $fieldCodes;
-
-        return $this;
-    }
-
-    /**
-     * @param  array<int, int>  $sectionIds
-     */
-    public function onlySections(array $sectionIds): static
-    {
-        $this->onlySections = $sectionIds;
-
-        return $this;
-    }
-
-    public function withoutSections(bool $withoutSections = true): static
-    {
-        $this->withoutSections = $withoutSections;
 
         return $this;
     }
@@ -134,22 +110,16 @@ final class FormContainer extends Grid
             return []; // Graceful fallback
         }
 
-        // Use explicit setting if provided, otherwise check feature flag
-        $withoutSections = $this->withoutSections
-            ?? ! FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_SECTIONS);
-
         $builder = resolve(FormBuilder::class)
             ->forModel($model)
-            ->withoutSections($withoutSections)
             ->only($this->only)
-            ->except($this->except)
-            ->onlySections($this->onlySections);
+            ->except($this->except);
 
         $components = $builder->values()->toArray();
 
         $this->renderedRecord = $model instanceof Model && $model->exists ? $model : null;
 
-        $this->renderedFields = $builder->fields()
+        $this->renderedFields = $builder->getFields()
             ->keyBy(fn (CustomField $customField): string => $customField->getFieldName())
             ->all();
 

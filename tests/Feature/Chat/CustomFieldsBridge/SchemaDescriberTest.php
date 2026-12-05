@@ -130,7 +130,6 @@ it('describes a record field as record ids and a multi-select field as option la
             'type' => $type,
             'lookup_type' => $lookup,
             'sort_order' => 60,
-            'validation_rules' => [],
             'active' => true,
             'system_defined' => false,
         ]);
@@ -181,7 +180,6 @@ it('describes a custom field created after the schema was first read', function 
         'name' => 'Effort',
         'type' => 'number',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -206,7 +204,6 @@ it('shows a field and an option added mid-request on the list tool and on a rela
         'name' => 'Segment',
         'type' => 'select',
         'sort_order' => 0,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -232,7 +229,6 @@ it('keeps a custom field name and option label on one line of the filter descrip
         'name' => "Outcome{$forgery}",
         'type' => 'select',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -256,7 +252,6 @@ it('keeps markup and an over-long option label out of the filter examples', func
         'name' => 'Tier',
         'type' => 'select',
         'sort_order' => -1,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

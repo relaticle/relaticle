@@ -43,7 +43,6 @@ final class ValidateSchemaStep implements UpgradeStep
     public function execute(bool $dryRun, Command $command): UpgradeStepResult
     {
         $errors = [];
-        $warnings = [];
         $validated = 0;
 
         foreach (self::REQUIRED_COLUMNS as $tableKey => $requiredColumns) {
@@ -76,30 +75,18 @@ final class ValidateSchemaStep implements UpgradeStep
             }
         }
 
-        // Check optional sections table
-        $sectionsTable = config('custom-fields.database.table_names.custom_field_sections', 'custom_field_sections');
-        if (Schema::hasTable($sectionsTable)) {
-            $command->line(sprintf('  <info>✓</info> Table %s: OK (optional)', $sectionsTable));
-            $validated++;
-        } else {
-            $warnings[] = sprintf("Optional table '%s' not found (sections feature may be disabled)", $sectionsTable);
-            $command->line(sprintf('  <comment>○</comment> Table %s: not found (optional)', $sectionsTable));
-        }
-
         if ($errors !== []) {
             return new UpgradeStepResult(
                 success: false,
                 itemsProcessed: $validated,
                 itemsFailed: count($errors),
                 errors: $errors,
-                warnings: $warnings,
             );
         }
 
         return new UpgradeStepResult(
             success: true,
             itemsProcessed: $validated,
-            warnings: $warnings,
         );
     }
 }

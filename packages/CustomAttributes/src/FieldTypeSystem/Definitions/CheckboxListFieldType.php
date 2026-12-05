@@ -10,8 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\CheckboxLis
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\SelectFilter;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxSelectionsCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinSelectionsCapability;
 
 /**
  * ABOUTME: Field type definition for Checkbox List fields
@@ -30,10 +28,6 @@ final class CheckboxListFieldType extends BaseFieldType
             ->tableFilter(SelectFilter::class)
             ->infolistEntry(MultiChoiceEntry::class)
             ->priority(55)
-            ->withValidationCapabilities(
-                MinSelectionsCapability::class,
-                MaxSelectionsCapability::class,
-            )
             ->filterable();
     }
 }

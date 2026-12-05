@@ -9,8 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RichEditorComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\HtmlEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RichTextColumn;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxLengthCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinLengthCapability;
 
 /**
  * ABOUTME: Field type definition for Rich Editor fields
@@ -28,10 +26,6 @@ final class RichEditorFieldType extends BaseFieldType
             ->tableColumn(RichTextColumn::class)
             ->infolistEntry(HtmlEntry::class)
             ->priority(80)
-            ->withValidationCapabilities(
-                MinLengthCapability::class,
-                MaxLengthCapability::class,
-            )
             ->importExample('Sample rich text content')
             ->importTransformer(function (mixed $state): ?string {
                 if (blank($state)) {

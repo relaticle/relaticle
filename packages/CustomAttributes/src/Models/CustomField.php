@@ -6,10 +6,8 @@ namespace Relaticle\CustomAttributes\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
-use Illuminate\Database\Eloquent\Casts\AsCollection;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -18,13 +16,9 @@ use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Data\Settings\CurrencyFieldSettingsData;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
-use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Concerns\Activable;
 use Relaticle\CustomAttributes\Models\Concerns\HasFieldType;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
 use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Observers\CustomFieldObserver;
@@ -36,19 +30,16 @@ use Relaticle\CustomAttributes\QueryBuilders\CustomFieldQueryBuilder;
  * @property string $type
  * @property string $entity_type
  * @property ?string $lookup_type
- * @property Collection $validation_rules
  * @property CustomFieldSettingsData $settings
  * @property int $sort_order
  * @property bool $active
  * @property bool $system_defined
  * @property FieldTypeData $typeData
- * @property CustomFieldWidth $width
  *
  * @method static CustomFieldQueryBuilder<CustomField> query()
  * @method static CustomFieldQueryBuilder<CustomField> where($column, $operator = null, $value = null, $boolean = 'and')
  * @method static CustomFieldQueryBuilder<CustomField> whereIn($column, $values, $boolean = 'and', $not = false)
  * @method static CustomFieldQueryBuilder<CustomField> active()
- * @method static CustomFieldQueryBuilder<CustomField> visibleInList()
  * @method static CustomFieldQueryBuilder<CustomField> nonEncrypted()
  * @method static CustomFieldQueryBuilder<CustomField> forEntity(string $model)
  * @method static CustomFieldQueryBuilder<CustomField> forMorphEntity(string $entity)
@@ -63,10 +54,6 @@ class CustomField extends Model
     use Activable;
     use HasFieldType;
 
-    protected $attributes = [
-        'width' => CustomFieldWidth::_100,
-    ];
-
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -77,11 +64,6 @@ class CustomField extends Model
         }
 
         parent::__construct($attributes);
-    }
-
-    public static function bootActivable(): void
-    {
-        static::addGlobalScope(new CustomFieldsActivableScope);
     }
 
     /**
@@ -102,25 +84,10 @@ class CustomField extends Model
     {
         return [
             'type' => 'string',
-            'width' => CustomFieldWidth::class,
-            'validation_rules' => AsCollection::class,
             'active' => 'boolean',
             'system_defined' => 'boolean',
             'settings' => CustomFieldSettingsData::class.':default',
         ];
-    }
-
-    /**
-     * @return ?BelongsTo<CustomFieldSection, self>
-     */
-    public function section(): ?BelongsTo
-    {
-        if (! FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_SECTIONS)) {
-            return null;
-        }
-
-        /** @var BelongsTo<CustomFieldSection, self> */
-        return $this->belongsTo(CustomFields::sectionModel(), 'custom_field_section_id');
     }
 
     /**
@@ -204,11 +171,6 @@ class CustomField extends Model
     public function getCurrencySettings(): CurrencyFieldSettingsData
     {
         $additional = $this->settings->additional ?? [];
-
-        // Legacy fallback: decimal_places may live in validation_rules
-        if (! isset($additional['decimal_places']) && $this->validation_rules?->has('decimal_places')) { // @phpstan-ignore nullsafe.neverNull
-            $additional['decimal_places'] = $this->validation_rules->get('decimal_places');
-        }
 
         // Apply config default for currency_code
         $additional['currency_code'] ??= config('custom-fields.currency.default_code', 'USD');

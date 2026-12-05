@@ -6,10 +6,8 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem;
 
 use Closure;
 use InvalidArgumentException;
-use Relaticle\CustomAttributes\Contracts\ValidationCapability;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
-use Relaticle\CustomAttributes\Enums\VisibilityOperator;
 use Spatie\LaravelData\Data;
 
 /**
@@ -41,10 +39,6 @@ final class FieldSchema
 
     private array $defaultItemValidationRules = [];
 
-    // Validation capabilities
-    /** @var array<int, class-string<ValidationCapability>> */
-    private array $validationCapabilities = [];
-
     // Capabilities
     private bool $searchable = true;
 
@@ -65,9 +59,6 @@ final class FieldSchema
     private bool $withoutUserOptions = false;
 
     private bool $requiresLookupType = false;
-
-    /** @var array<int, VisibilityOperator>|null */
-    private ?array $visibilityOperators = null;
 
     private ?string $settingsDataClass = null;
 
@@ -410,18 +401,6 @@ final class FieldSchema
     }
 
     /**
-     * Override the default visibility operators derived from the data type.
-     *
-     * @param  array<int, VisibilityOperator>  $operators
-     */
-    public function visibilityOperators(array $operators): self
-    {
-        $this->visibilityOperators = $operators;
-
-        return $this;
-    }
-
-    /**
      * Field requires lookup_type selection (entity type selector)
      * This shows the entity selector directly without the options toggle
      */
@@ -430,25 +409,6 @@ final class FieldSchema
         $this->requiresLookupType = $requires;
 
         return $this;
-    }
-
-    // ========== Validation Capability Methods ==========
-
-    /** @param class-string<ValidationCapability> ...$capabilityClasses */
-    public function withValidationCapabilities(string ...$capabilityClasses): self
-    {
-        $this->validationCapabilities = [
-            ...$this->validationCapabilities,
-            ...$capabilityClasses,
-        ];
-
-        return $this;
-    }
-
-    /** @return array<int, class-string<ValidationCapability>> */
-    public function getValidationCapabilities(): array
-    {
-        return $this->validationCapabilities;
     }
 
     // ========== Export Configuration ==========
@@ -644,10 +604,8 @@ final class FieldSchema
             acceptsArbitraryValues: $this->acceptsArbitraryValues,
             supportsMultiValue: $this->supportsMultiValue,
             supportsUniqueConstraint: $this->supportsUniqueConstraint,
-            validationCapabilities: $this->validationCapabilities,
             settingsDataClass: $this->settingsDataClass,
             settingsSchema: $this->settingsSchema,
-            visibilityOperators: $this->visibilityOperators,
             systemOnly: $this->systemOnly
         );
     }

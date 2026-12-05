@@ -31,11 +31,7 @@ final class FieldColumnFactory
         }
 
         return $column
-            ->toggleable(
-                condition: FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS),
-                isToggledHiddenByDefault: $customField->settings->list_toggleable_hidden
-            )
-            ->columnSpan($customField->width->getSpanValue())
+            ->toggleable(FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS))
             ->placeholder('');
     }
 }

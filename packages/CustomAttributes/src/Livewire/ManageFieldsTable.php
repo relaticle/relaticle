@@ -28,7 +28,6 @@ use Relaticle\CustomAttributes\Support\SettingsMerger;
  * Livewire component for managing custom fields in a flat table layout.
  *
  * Shows ALL fields for the entity type with search, reordering, and inline editing.
- * Used when sections are disabled (SYSTEM_SECTIONS = false).
  */
 final class ManageFieldsTable extends Component implements HasActions, HasForms
 {
@@ -159,14 +158,6 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
                 $this->resetFieldsCache();
             });
-    }
-
-    #[On('field-width-updated')]
-    public function fieldWidthUpdated(int|string $fieldId, int $width): void
-    {
-        $model = CustomFields::newCustomFieldModel();
-        $model->where($model->getKeyName(), $fieldId)->update(['width' => $width]);
-        $this->resetFieldsCache();
     }
 
     #[On(['field-created', 'field-deleted', 'fields-reordered'])]

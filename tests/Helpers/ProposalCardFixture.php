@@ -18,13 +18,6 @@ use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Note\CreateNoteTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
-use Relaticle\CustomAttributes\Data\VisibilityConditionData;
-use Relaticle\CustomAttributes\Data\VisibilityData;
-use Relaticle\CustomAttributes\Enums\ConditionSource;
-use Relaticle\CustomAttributes\Enums\VisibilityMode;
-use Relaticle\CustomAttributes\Enums\VisibilityOperator;
-use Spatie\LaravelData\DataCollection;
 
 final class ProposalCardFixture
 {
@@ -134,36 +127,6 @@ final class ProposalCardFixture
         expect($optionIds)->not->toBeEmpty();
 
         return [$status, $optionIds];
-    }
-
-    public static function taskFieldWithVisibilityCondition(Workspace $workspace): CustomField
-    {
-        [$status] = self::seededTaskChoice($workspace);
-
-        return CustomField::query()->create([
-            'tenant_id' => $workspace->getKey(),
-            'entity_type' => 'task',
-            'code' => 'completion_note',
-            'name' => 'Completion note',
-            'type' => 'text',
-            'sort_order' => 99,
-            'validation_rules' => [],
-            'active' => true,
-            'system_defined' => false,
-            'settings' => new CustomFieldSettingsData(
-                visibility: new VisibilityData(
-                    mode: VisibilityMode::SHOW_WHEN,
-                    conditions: new DataCollection(VisibilityConditionData::class, [
-                        new VisibilityConditionData(
-                            field_code: $status->code,
-                            operator: VisibilityOperator::EQUALS,
-                            value: 'Done',
-                            source: ConditionSource::CustomField,
-                        ),
-                    ]),
-                ),
-            ),
-        ]);
     }
 
     public static function customField(User $user, string $entityType, string $name, string $type): PendingAction

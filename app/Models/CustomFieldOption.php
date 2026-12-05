@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
 use Relaticle\CustomAttributes\Models\CustomFieldOption as BaseCustomFieldOption;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -60,7 +60,7 @@ final class CustomFieldOption extends BaseCustomFieldOption
 
     public function customField(): BelongsTo
     {
-        return parent::customField()->withoutGlobalScope(CustomFieldsActivableScope::class);
+        return parent::customField()->withoutGlobalScope(ActivableScope::class);
     }
 
     public function beforeActivityLogged(Activity $activity, string $eventName): void

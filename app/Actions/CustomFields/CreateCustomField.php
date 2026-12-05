@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\CodeGenerator;
 
@@ -92,7 +92,6 @@ final readonly class CreateCustomField
             'sort_order' => $this->nextSortOrder($workspaceId, $entityType),
             'active' => true,
             'system_defined' => false,
-            'validation_rules' => [],
             'settings' => CustomFieldSettingsSchema::apply(
                 new CustomField(['type' => $type]),
                 CustomFieldSettingsSchema::withTypeDefaults($type, $settings),
@@ -103,7 +102,7 @@ final readonly class CreateCustomField
     private function nextSortOrder(int|string $workspaceId, string $entityType): int
     {
         return (int) CustomField::query()
-            ->withoutGlobalScope(CustomFieldsActivableScope::class)
+            ->withoutGlobalScope(ActivableScope::class)
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', $entityType)
             ->max('sort_order') + 1;

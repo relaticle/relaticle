@@ -203,7 +203,7 @@ final readonly class CustomFieldSettingsSchema
     public static function values(CustomField $field): array
     {
         return [
-            ...Arr::except($field->settings->toArray(), ['encrypted', 'visibility', 'additional']),
+            ...Arr::except($field->settings->toArray(), ['encrypted', 'additional']),
             ...self::typeValues($field),
         ];
     }

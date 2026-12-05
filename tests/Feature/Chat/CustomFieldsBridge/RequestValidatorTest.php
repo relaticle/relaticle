@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Features\OnboardSeed;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\User;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\Tools\CustomFieldsRequestValidator;
@@ -114,24 +113,6 @@ it('returns an empty clean payload when input is null or empty array', function 
         ->and($validator->validate($user, 'task', [])->cleanFields)->toBe([]);
 });
 
-it('enforces required custom fields on create but not on update', function (): void {
-    $user = User::factory()->withPersonalWorkspace()->create();
-
-    CustomField::query()
-        ->where('tenant_id', $user->currentWorkspace->getKey())
-        ->where('entity_type', 'task')
-        ->where('code', 'status')
-        ->update(['validation_rules' => json_encode(['required' => true])]);
-
-    $validator = resolve(CustomFieldsRequestValidator::class);
-
-    expect($validator->validate($user, 'task', null, isUpdate: false)->error)->toContain('status')
-        ->and($validator->validate($user, 'task', ['description' => 'x'], isUpdate: false)->error)->toContain('status')
-        ->and($validator->validate($user, 'task', ['status' => 'Done'], isUpdate: false)->error)->toBeNull()
-        ->and($validator->validate($user, 'task', null, isUpdate: true)->error)->toBeNull()
-        ->and($validator->validate($user, 'task', ['description' => 'x'], isUpdate: true)->error)->toBeNull();
-});
-
 it('passes null through for a single-choice field so the value can be cleared', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
@@ -174,39 +155,12 @@ it('passes null through for a multi-choice field so the value can be cleared', f
         ->and($result->cleanFields)->toBe([$multi->code => null]);
 });
 
-it('rejects clearing a required choice field with a truthful validation error', function (): void {
-    $user = User::factory()->withPersonalWorkspace()->create();
-
-    CustomField::query()
-        ->where('tenant_id', $user->currentWorkspace->getKey())
-        ->where('entity_type', 'task')
-        ->where('code', 'priority')
-        ->firstOrFail()
-        ->update(['validation_rules' => ['required' => true]]);
-
-    $result = resolve(CustomFieldsRequestValidator::class)
-        ->validate($user, 'task', ['priority' => null]);
-
-    expect($result->error)->toContain('custom_fields validation failed');
-});
-
 it('names the field code in a rule validation error, not only the field label', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $foreign = Company::factory()->for(User::factory()->withPersonalWorkspace()->create()->currentWorkspace)->create();
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $user->currentWorkspace->getKey(),
-        'entity_type' => 'task',
-        'name' => 'Links',
-        'code' => 'links',
-        'type' => 'section',
-        'sort_order' => 99,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $user->currentWorkspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
@@ -214,7 +168,6 @@ it('names the field code in a rule validation error, not only the field label', 
         'lookup_type' => 'company',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $result = resolve(CustomFieldsRequestValidator::class)

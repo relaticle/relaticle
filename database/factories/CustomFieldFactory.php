@@ -23,7 +23,6 @@ final class CustomFieldFactory extends Factory
             'type' => fake()->randomElement(['text', 'number', 'link', 'textarea', 'date', 'select']),
             'entity_type' => fake()->randomElement(['company', 'people', 'opportunity', 'task', 'note']),
             'sort_order' => 1,
-            'validation_rules' => [],
             'active' => true,
             'system_defined' => false,
             'settings' => new CustomFieldSettingsData(encrypted: false),

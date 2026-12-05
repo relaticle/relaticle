@@ -23,7 +23,7 @@ parameters:
         # Runtime model swapping is configured in AppServiceProvider but PHPStan doesn't know about it
         -
             identifier: argument.type
-            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value|Section)?#'
+            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value)?#'
 
         # Base ValidateSignature has untyped variadic ...$args that PHPStan infers as array|null
         -

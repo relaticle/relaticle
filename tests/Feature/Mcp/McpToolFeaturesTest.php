@@ -25,7 +25,6 @@ use App\Mcp\Tools\Task\ListTasksTool;
 use App\Mcp\Tools\Task\UpdateTaskTool;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -272,26 +271,14 @@ describe('custom field create via MCP', function () {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
-            $section = CustomFieldSection::factory()->create([
-                'tenant_id' => $this->workspace->id,
-                'entity_type' => $entityType,
-                'name' => "MCP Test Section for {$entityType}",
-                'code' => "mcp_test_{$entityType}",
-                'type' => 'section',
-                'sort_order' => 1,
-                'active' => true,
-            ]);
-
             CustomField::factory()->create([
                 'tenant_id' => $this->workspace->id,
-                'custom_field_section_id' => $section->id,
                 'entity_type' => $entityType,
                 'code' => 'cf_website',
                 'name' => 'Website',
                 'type' => 'text',
                 'sort_order' => 1,
                 'active' => true,
-                'validation_rules' => [],
             ]);
         }
     });
@@ -367,26 +354,14 @@ describe('custom field update via MCP', function () {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
-            $section = CustomFieldSection::factory()->create([
-                'tenant_id' => $this->workspace->id,
-                'entity_type' => $entityType,
-                'name' => "MCP Update Section for {$entityType}",
-                'code' => "mcp_update_{$entityType}",
-                'type' => 'section',
-                'sort_order' => 1,
-                'active' => true,
-            ]);
-
             CustomField::factory()->create([
                 'tenant_id' => $this->workspace->id,
-                'custom_field_section_id' => $section->id,
                 'entity_type' => $entityType,
                 'code' => 'cf_notes',
                 'name' => 'Notes',
                 'type' => 'text',
                 'sort_order' => 1,
                 'active' => true,
-                'validation_rules' => [],
             ]);
         }
     });
@@ -452,62 +427,44 @@ describe('custom field update via MCP', function () {
 // ---------------------------------------------------------------------------
 describe('partial custom_fields update preserves omitted fields', function () {
     beforeEach(function () {
-        $section = CustomFieldSection::factory()->create([
-            'tenant_id' => $this->workspace->id,
-            'entity_type' => 'company',
-            'name' => 'Partial Update Section',
-            'code' => 'partial_update',
-            'type' => 'section',
-            'sort_order' => 1,
-            'active' => true,
-        ]);
-
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'company',
             'code' => 'cf_alpha',
             'name' => 'Alpha',
             'type' => 'text',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'company',
             'code' => 'cf_beta',
             'name' => 'Beta',
             'type' => 'text',
             'sort_order' => 2,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'company',
             'code' => 'cf_links',
             'name' => 'Links',
             'type' => 'link',
             'sort_order' => 3,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'company',
             'code' => 'cf_flag',
             'name' => 'Flag',
             'type' => 'toggle',
             'sort_order' => 4,
             'active' => true,
-            'validation_rules' => [],
         ]);
     });
 
@@ -620,26 +577,14 @@ describe('partial custom_fields update preserves omitted fields', function () {
 // ---------------------------------------------------------------------------
 describe('unknown custom field key rejection', function () {
     beforeEach(function () {
-        $section = CustomFieldSection::factory()->create([
-            'tenant_id' => $this->workspace->id,
-            'entity_type' => 'company',
-            'name' => 'Unknown Key Test Section',
-            'code' => 'unknown_key_test',
-            'type' => 'section',
-            'sort_order' => 1,
-            'active' => true,
-        ]);
-
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'company',
             'code' => 'valid_field',
             'name' => 'Valid Field',
             'type' => 'text',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
     });
 
@@ -684,26 +629,14 @@ describe('custom field validation rejection', function () {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
-            $section = CustomFieldSection::factory()->create([
-                'tenant_id' => $this->workspace->id,
-                'entity_type' => $entityType,
-                'name' => "Number Section for {$entityType}",
-                'code' => "number_{$entityType}",
-                'type' => 'section',
-                'sort_order' => 1,
-                'active' => true,
-            ]);
-
             CustomField::factory()->create([
                 'tenant_id' => $this->workspace->id,
-                'custom_field_section_id' => $section->id,
                 'entity_type' => $entityType,
                 'code' => 'cf_amount',
                 'name' => 'Amount',
                 'type' => 'number',
                 'sort_order' => 1,
                 'active' => true,
-                'validation_rules' => [],
             ]);
         }
     });

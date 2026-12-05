@@ -108,7 +108,7 @@ final readonly class RecordDetails
      */
     public static function entries(Model $record, array $nativeEntries): Collection
     {
-        $customFields = CustomFields::infolist()->withoutSections()->forModel($record);
+        $customFields = CustomFields::infolist()->forModel($record);
 
         $customFieldIcons = $customFields->getFields()
             ->mapWithKeys(fn (CustomField $field): array => [$field->getFieldName() => CustomFieldType::tryFrom($field->type)?->icon()]);

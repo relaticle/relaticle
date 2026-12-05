@@ -557,7 +557,6 @@ it('names record custom fields in a list table with one lookup per page, not per
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

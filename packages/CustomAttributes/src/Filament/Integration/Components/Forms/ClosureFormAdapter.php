@@ -11,12 +11,10 @@ use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\ConfiguresColorOptions;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Services\ValidationService;
-use Relaticle\CustomAttributes\Services\Visibility\CoreVisibilityLogicService;
-use Relaticle\CustomAttributes\Services\Visibility\FrontendVisibilityService;
 
 /**
  * Simple adapter that allows Closures to benefit from AbstractFormComponent's
- * full feature set (validation, visibility, state management, etc.) while
+ * full feature set (validation, state management, etc.) while
  * maintaining user configuration priority.
  *
  * This adapter extends AbstractFormComponent and simply implements the create()
@@ -30,10 +28,8 @@ final readonly class ClosureFormAdapter extends AbstractFormComponent
     public function __construct(
         private Closure $closure,
         ValidationService $validationService,
-        CoreVisibilityLogicService $coreVisibilityLogic,
-        FrontendVisibilityService $frontendVisibilityService
     ) {
-        parent::__construct($validationService, $coreVisibilityLogic, $frontendVisibilityService);
+        parent::__construct($validationService);
     }
 
     /**

@@ -23,8 +23,6 @@ use App\Support\Locales;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
-use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Fieldset;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
@@ -241,7 +239,7 @@ test('the custom fields create form offers no retired setting toggles', function
         ->mountAction('createField')
         ->fillForm(['type' => 'text'])
         ->assertSchemaComponentExists('settings.unique_per_entity_type', 'mountedActionSchema0')
-        ->assertSchemaComponentHidden($setting, 'mountedActionSchema0');
+        ->assertSchemaComponentDoesNotExist($setting, 'mountedActionSchema0');
 })->with('retired custom field settings');
 
 test('the custom fields edit form offers no retired setting toggles and keeps a stored value', function (string $setting): void {
@@ -256,7 +254,7 @@ test('the custom fields edit form offers no retired setting toggles and keeps a 
 
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('editField', ['fieldId' => $field->getKey()])
-        ->assertSchemaComponentHidden($setting, 'mountedActionSchema0')
+        ->assertSchemaComponentDoesNotExist($setting, 'mountedActionSchema0')
         ->fillForm(['settings.unique_per_entity_type' => true])
         ->callMountedAction()
         ->assertHasNoActionErrors();
@@ -279,7 +277,7 @@ test('the custom fields edit form keeps an existing encrypted attribute encrypte
 
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('editField', ['fieldId' => $field->getKey()])
-        ->assertSchemaComponentHidden('settings.encrypted', 'mountedActionSchema0')
+        ->assertSchemaComponentDoesNotExist('settings.encrypted', 'mountedActionSchema0')
         ->fillForm(['name' => 'VAT number'])
         ->callMountedAction()
         ->assertHasNoActionErrors();
@@ -298,27 +296,6 @@ test('the custom fields create form never encrypts a new attribute', function ()
 
     expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tax number')->sole()->settings->encrypted)->toBeFalse();
 });
-
-test('the custom fields edit form shows the settings box only when a setting is left', function (string $type, bool $hidden): void {
-    $field = CustomField::factory()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'company',
-        'type' => $type,
-        'code' => "{$type}_probe",
-        'name' => 'Settings probe',
-    ]);
-
-    $component = livewire(ManageFieldsTable::class, ['entityType' => 'company'])
-        ->mountAction('editField', ['fieldId' => $field->getKey()]);
-
-    $settings = collect($component->instance()->getSchema('mountedActionSchema0')->getFlatComponents(withHidden: true))
-        ->first(fn (Component $schemaComponent): bool => $schemaComponent instanceof Fieldset);
-
-    expect($settings->isHidden())->toBe($hidden);
-})->with([
-    'a date attribute has none' => ['date', true],
-    'a text attribute keeps uniqueness' => ['text', false],
-]);
 
 dataset('retired custom field settings', [
     'searchable' => 'settings.searchable',

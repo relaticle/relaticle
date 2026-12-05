@@ -25,7 +25,6 @@ use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\CustomFieldValue;
 use App\Models\Export;
 use App\Models\Passport\AuthCode as McpAuthCode;
@@ -50,7 +49,6 @@ use App\Support\CustomFields\CustomFieldSchemaCache;
 use App\Support\CustomFields\RecordNameResolver;
 use App\Support\CustomFields\RestoreConflictMessage;
 use App\Support\CustomFields\WorkspaceCustomFields;
-use App\Support\CustomFieldSettingsSchema;
 use App\Support\Http\RequestAbility;
 use App\Support\Impersonation\ImpersonationSessionHandler;
 use App\Support\Impersonation\Impersonator;
@@ -73,10 +71,8 @@ use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Toggle;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
@@ -701,7 +697,6 @@ final class AppServiceProvider extends ServiceProvider
 
         // Use custom models for custom-fields package
         CustomFields::useCustomFieldModel(CustomField::class);
-        CustomFields::useSectionModel(CustomFieldSection::class);
         CustomFields::useOptionModel(CustomFieldOption::class);
         CustomFields::useValueModel(CustomFieldValue::class);
 
@@ -721,18 +716,6 @@ final class AppServiceProvider extends ServiceProvider
         ]);
 
         $this->configureCustomFieldSchemaInvalidation();
-        $this->hideRetiredCustomFieldSettings();
-    }
-
-    private function hideRetiredCustomFieldSettings(): void
-    {
-        $retired = array_map(fn (string $key): string => 'settings.'.$key, CustomFieldSettingsSchema::RETIRED);
-
-        Toggle::configureUsing(fn (Toggle $toggle): Toggle => in_array($toggle->getName(), $retired, true) ? $toggle->hidden() : $toggle);
-
-        Fieldset::configureUsing(fn (Fieldset $fieldset): Fieldset => $fieldset->getLabel() === __('custom-fields::custom-fields.field.form.settings')
-            ? $fieldset->hiddenWhenAllChildComponentsHidden()
-            : $fieldset);
     }
 
     /**

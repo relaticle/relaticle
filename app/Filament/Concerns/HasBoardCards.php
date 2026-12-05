@@ -354,7 +354,6 @@ trait HasBoardCards
             ->only($codes)
             ->hiddenLabels()
             ->visibleWhenFilled()
-            ->withoutSections()
             ->values()
             ->keyBy(fn (mixed $entry): string => $entry->getName());
     }

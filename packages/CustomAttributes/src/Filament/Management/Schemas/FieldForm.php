@@ -14,17 +14,12 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
-use Relaticle\CustomAttributes\Contracts\ValidationCapability;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
 use Relaticle\CustomAttributes\Enums\DescriptionPosition;
@@ -32,83 +27,11 @@ use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Filament\Management\Forms\Components\TypeField;
-use Relaticle\CustomAttributes\Filament\Management\Forms\Components\VisibilityComponent;
 use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldSection;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class FieldForm implements FormInterface
 {
-    /** @var ?Closure(?CustomFieldSection): ?Closure */
-    private static ?Closure $uniqueNameRuleModifierResolver = null;
-
-    /** @var ?Closure(?CustomFieldSection): ?Closure */
-    private static ?Closure $uniqueCodeRuleModifierResolver = null;
-
-    /** @var array<int, Closure(array<int, Component>, ?CustomFieldSection): array<int, Component>> */
-    private static array $schemaExtensions = [];
-
-    /**
-     * Register a resolver that scopes the field-name uniqueness rule beyond the default
-     * entity-type (+ tenant) scope. The resolver receives the section the field belongs to
-     * (the create target, or the edited field's section) and returns a rule modifier, or
-     * null for no extra scope. Lets a consumer allow the same field name across separate
-     * parent forms while still preventing duplicates within one form. Register once.
-     *
-     * @param  ?Closure(?CustomFieldSection $section): ?Closure  $resolver
-     */
-    public static function resolveUniqueRuleModifierUsing(?Closure $resolver): void
-    {
-        self::$uniqueNameRuleModifierResolver = $resolver;
-    }
-
-    /**
-     * Register a resolver that scopes the field-code uniqueness rule beyond the default
-     * entity-type (+ tenant) scope. Same contract as resolveUniqueRuleModifierUsing(), kept
-     * as a separate hook because code and name typically need different scoping: name is a
-     * cosmetic label a consumer may want unique per parent form only, while code is a
-     * stable identity other systems (e.g. reporting) key off of, so its scope is usually
-     * "everything except a defined set of related forms" rather than "this one form".
-     * Register once.
-     *
-     * @param  ?Closure(?CustomFieldSection $section): ?Closure  $resolver
-     */
-    public static function resolveUniqueCodeRuleModifierUsing(?Closure $resolver): void
-    {
-        self::$uniqueCodeRuleModifierResolver = $resolver;
-    }
-
-    /**
-     * @param  Closure(array<int, Component>, ?CustomFieldSection): array<int, Component>  $callback
-     */
-    public static function extendSchemaUsing(Closure $callback): void
-    {
-        self::$schemaExtensions[] = $callback;
-    }
-
-    public static function flushSchemaExtensions(): void
-    {
-        self::$schemaExtensions = [];
-    }
-
-    private static function resolveUniqueNameRuleModifier(?CustomFieldSection $section): ?Closure
-    {
-        if (self::$uniqueNameRuleModifierResolver instanceof Closure) {
-            return (self::$uniqueNameRuleModifierResolver)($section);
-        }
-
-        return null;
-    }
-
-    private static function resolveUniqueCodeRuleModifier(?CustomFieldSection $section): ?Closure
-    {
-        if (self::$uniqueCodeRuleModifierResolver instanceof Closure) {
-            return (self::$uniqueCodeRuleModifierResolver)($section);
-        }
-
-        return null;
-    }
-
     /**
      * Disable field when editing a system-defined custom field.
      */
@@ -146,43 +69,10 @@ final class FieldForm implements FormInterface
     }
 
     /**
-     * Get validation schema components from registered capabilities.
-     *
      * @return array<int, Component>
      */
-    private static function getValidationSchema(): array
+    public static function schema(bool $withOptionsRelationship = true): array
     {
-        $components = [];
-
-        foreach (CustomFieldsType::toCollection() as $fieldTypeData) {
-            if ($fieldTypeData->validationCapabilities === []) {
-                continue;
-            }
-
-            foreach ($fieldTypeData->validationCapabilities as $capabilityClass) {
-                /** @var ValidationCapability $capability */
-                $capability = resolve($capabilityClass);
-                $capabilityComponents = $capability->formSchema('validation_rules');
-
-                foreach ($capabilityComponents as $component) {
-                    $components[] = $component->visible(
-                        fn (Get $get): bool => $get('type') === $fieldTypeData->key
-                    );
-                }
-            }
-        }
-
-        return $components;
-    }
-
-    /**
-     * @return array<int, Component>
-     */
-    public static function schema(bool $withOptionsRelationship = true, ?CustomFieldSection $section = null): array
-    {
-        $uniqueNameRuleModifier = self::resolveUniqueNameRuleModifier($section);
-        $uniqueCodeRuleModifier = self::resolveUniqueCodeRuleModifier($section);
-
         $optionsRepeater = Repeater::make('options')
             ->table([
                 TableColumn::make('Color')->width('150px')->hiddenHeaderLabel(),
@@ -259,7 +149,6 @@ final class FieldForm implements FormInterface
 
         $optionsRepeater->reorderable()->orderColumn('sort_order');
 
-        // Build general schema
         $generalSchema = [
             Hidden::make('entity_type')
                 ->default(
@@ -298,30 +187,19 @@ final class FieldForm implements FormInterface
                             table: CustomFields::customFieldModel(),
                             column: 'name',
                             ignoreRecord: true,
-                            modifyRuleUsing: function (Unique $rule, Get $get) use ($uniqueNameRuleModifier): Unique {
-                                $rule = $rule
-                                    ->where('entity_type', $get('entity_type'))
-                                    ->when(
-                                        FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
-                                        fn (Unique $rule) => $rule->where(
-                                            config('custom-fields.database.column_names.tenant_foreign_key'),
-                                            TenantContextService::getCurrentTenantId()
-                                        )
-                                    );
-
-                                if ($uniqueNameRuleModifier instanceof Closure) {
-                                    return $uniqueNameRuleModifier($rule, $get);
-                                }
-
-                                return $rule;
-                            }
+                            modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
+                                ->where('entity_type', $get('entity_type'))
+                                ->when(
+                                    FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
+                                    fn (Unique $rule) => $rule->where(
+                                        config('custom-fields.database.column_names.tenant_foreign_key'),
+                                        TenantContextService::getCurrentTenantId()
+                                    )
+                                )
                         )
                         ->afterStateUpdated(function (Get $get, Set $set, ?CustomField $record, ?string $old, ?string $state): void {
-                            // On a persisted field the code is an identity, not a label:
-                            // stored values, report columns and visibility conditions all
-                            // key on it, and a field cloned onto a new form version shares
-                            // it with the original. Renaming must therefore never rewrite
-                            // it. Only derive the code while the field is being created.
+                            // On a persisted field the code is an identity that stored values,
+                            // filters and the API key on, so only derive it while creating.
                             if ($record instanceof CustomField) {
                                 return;
                             }
@@ -347,23 +225,15 @@ final class FieldForm implements FormInterface
                             table: CustomFields::customFieldModel(),
                             column: 'code',
                             ignoreRecord: true,
-                            modifyRuleUsing: function (Unique $rule, Get $get) use ($uniqueCodeRuleModifier): Unique {
-                                $rule = $rule
-                                    ->where('entity_type', $get('entity_type'))
-                                    ->when(
-                                        FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
-                                        fn (Unique $rule) => $rule->where(
-                                            config('custom-fields.database.column_names.tenant_foreign_key'),
-                                            TenantContextService::getCurrentTenantId()
-                                        )
-                                    );
-
-                                if ($uniqueCodeRuleModifier instanceof Closure) {
-                                    return $uniqueCodeRuleModifier($rule, $get);
-                                }
-
-                                return $rule;
-                            }
+                            modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
+                                ->where('entity_type', $get('entity_type'))
+                                ->when(
+                                    FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
+                                    fn (Unique $rule) => $rule->where(
+                                        config('custom-fields.database.column_names.tenant_foreign_key'),
+                                        TenantContextService::getCurrentTenantId()
+                                    )
+                                )
                         )
                         ->afterStateUpdated(function (Set $set, ?string $state): void {
                             $set('code', Str::of($state)->slug('_')->toString());
@@ -384,118 +254,9 @@ final class FieldForm implements FormInterface
                     FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION_POSITION) &&
                     filled($get('settings.description'))
                 ),
-            Fieldset::make(
-                __(
-                    'custom-fields::custom-fields.field.form.settings'
-                )
-            )
+            Grid::make(2)
                 ->columnSpanFull()
-                ->columns(3)
                 ->schema([
-                    // Visibility settings
-                    Toggle::make('settings.visible_in_list')
-                        ->inline()
-                        ->live()
-                        ->label(
-                            __(
-                                'custom-fields::custom-fields.field.form.visible_in_list'
-                            )
-                        )
-                        ->afterStateHydrated(function (
-                            Toggle $component,
-                            ?Model $record
-                        ): void {
-                            if (is_null($record)) {
-                                $component->state(true);
-                            }
-                        }),
-                    Toggle::make('settings.visible_in_view')
-                        ->inline()
-                        ->label(
-                            __(
-                                'custom-fields::custom-fields.field.form.visible_in_view'
-                            )
-                        )
-                        ->afterStateHydrated(function (
-                            Toggle $component,
-                            ?Model $record
-                        ): void {
-                            if (is_null($record)) {
-                                $component->state(true);
-                            }
-                        }),
-                    Toggle::make('settings.list_toggleable_hidden')
-                        ->inline()
-                        ->label(
-                            __(
-                                'custom-fields::custom-fields.field.form.list_toggleable_hidden'
-                            )
-                        )
-                        ->hintIcon(Heroicon::OutlinedQuestionMarkCircle, tooltip: __('custom-fields::custom-fields.field.form.list_toggleable_hidden_hint'))
-                        ->visible(
-                            fn (Get $get): bool => $get(
-                                'settings.visible_in_list'
-                            ) &&
-                                FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS)
-                        )
-                        ->afterStateHydrated(function (
-                            Toggle $component,
-                            ?Model $record
-                        ): void {
-                            if (is_null($record)) {
-                                $component->state(
-                                    FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS_HIDDEN_DEFAULT)
-                                );
-                            }
-                        }),
-                    // Data settings
-                    Toggle::make('settings.searchable')
-                        ->inline()
-                        ->visible(
-                            fn (
-                                Get $get
-                            ): bool => CustomFieldsType::getFieldType($get('type'))->searchable ?? false
-                        )
-                        ->disabled(
-                            fn (Get $get): bool => $get(
-                                'settings.encrypted'
-                            ) === true
-                        )
-                        ->label(
-                            __(
-                                'custom-fields::custom-fields.field.form.searchable'
-                            )
-                        )
-                        ->afterStateHydrated(function (
-                            Toggle $component,
-                            mixed $state
-                        ): void {
-                            if (is_null($state)) {
-                                $component->state(false);
-                            }
-                        }),
-                    Toggle::make('settings.encrypted')
-                        ->inline()
-                        ->live()
-                        ->disabled(
-                            fn (
-                                ?CustomField $record
-                            ): bool => (bool) $record?->exists
-                        )
-                        ->dehydrated()
-                        ->label(
-                            __(
-                                'custom-fields::custom-fields.field.form.encrypted'
-                            )
-                        )
-                        ->visible(
-                            fn (
-                                Get $get
-                            ): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_ENCRYPTION) &&
-                                CustomFieldsType::getFieldType($get('type'))->encryptable
-                        )
-                        ->default(false),
-                    // Appearance settings
                     Toggle::make('settings.enable_option_colors')
                         ->inline()
                         ->live()
@@ -515,7 +276,6 @@ final class FieldForm implements FormInterface
                                     'tags-input',
                                 ], true)
                         ),
-                    // Multi-value settings
                     Toggle::make('settings.allow_multiple')
                         ->inline()
                         ->live()
@@ -550,7 +310,6 @@ final class FieldForm implements FormInterface
                                 $fieldType->requiresLookupType !== true &&
                                 $get('settings.allow_multiple') === true;
                         }),
-                    // Uniqueness constraint
                     Toggle::make('settings.unique_per_entity_type')
                         ->inline()
                         ->label(
@@ -585,49 +344,6 @@ final class FieldForm implements FormInterface
 
         $generalSchema[] = $optionsRepeater;
 
-        foreach (self::$schemaExtensions as $extension) {
-            $generalSchema = $extension($generalSchema, $section);
-        }
-
-        // Build additional tabs based on feature flags
-        $additionalTabs = [];
-
-        if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_VALIDATION_RULES)) {
-            $additionalTabs[] = Tab::make(
-                __('custom-fields::custom-fields.field.form.validation.label')
-            )->schema([
-                Toggle::make('validation_rules.required')
-                    ->inline()
-                    ->label(__('custom-fields::custom-fields.field.form.validation.required'))
-                    ->default(false)
-                    ->columnSpanFull(),
-                ...self::getValidationSchema(),
-            ])->columns(2);
-        }
-
-        if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_CONDITIONAL_VISIBILITY)) {
-            $additionalTabs[] = Tab::make(
-                __('custom-fields::custom-fields.field.form.visibility_settings')
-            )->schema([VisibilityComponent::make($section)]);
-        }
-
-        // If no additional tabs, return schema directly without tabs wrapper
-        if ($additionalTabs === []) {
-            return $generalSchema;
-        }
-
-        // Otherwise, wrap in tabs component
-        return [
-            Tabs::make()
-                ->tabs([
-                    Tab::make(
-                        __('custom-fields::custom-fields.field.form.general')
-                    )->schema($generalSchema),
-                    ...$additionalTabs,
-                ])
-                ->columns(2)
-                ->columnSpanFull()
-                ->contained(false),
-        ];
+        return $generalSchema;
     }
 }

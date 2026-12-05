@@ -18,7 +18,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomField\UpdateCustomFieldTool;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(UpdateCustomFieldTool::class, UpdateCustomField::class, CustomFieldSettingsSchema::class, CustomFieldDefinitionValidator::class);
@@ -273,7 +273,7 @@ it('proposes toggling active status and applies it on approval', function (): vo
 
     TenantContextService::setTenantId($this->workspace->getKey());
     $refreshed = CustomField::query()
-        ->withoutGlobalScope(CustomFieldsActivableScope::class)
+        ->withoutGlobalScope(ActivableScope::class)
         ->find($this->field->getKey());
 
     expect($refreshed->active)->toBeFalse();

@@ -7,12 +7,10 @@ namespace Relaticle\CustomAttributes\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Relaticle\CustomAttributes\Console\Upgrade\Steps\CleanMultiValueValidationRulesStep;
 use Relaticle\CustomAttributes\Console\Upgrade\Steps\ClearCachesStep;
 use Relaticle\CustomAttributes\Console\Upgrade\Steps\MigrateEmailFormatStep;
 use Relaticle\CustomAttributes\Console\Upgrade\Steps\MigrateLookupFieldsStep;
 use Relaticle\CustomAttributes\Console\Upgrade\Steps\MigratePhoneFormatStep;
-use Relaticle\CustomAttributes\Console\Upgrade\Steps\MigrateValidationRulesFormatStep;
 use Relaticle\CustomAttributes\Console\Upgrade\Steps\ValidateSchemaStep;
 use Relaticle\CustomAttributes\Console\Upgrade\UpgradeStep;
 use Relaticle\CustomAttributes\Console\Upgrade\UpgradeStepResult;
@@ -32,8 +30,6 @@ final class UpgradeCommand extends Command
         'lookup-fields' => MigrateLookupFieldsStep::class,
         'email-format' => MigrateEmailFormatStep::class,
         'phone-format' => MigratePhoneFormatStep::class,
-        'migrate-validation-format' => MigrateValidationRulesFormatStep::class,
-        'clean-multivalue-rules' => CleanMultiValueValidationRulesStep::class,
         'validate-schema' => ValidateSchemaStep::class,
         'clear-caches' => ClearCachesStep::class,
     ];

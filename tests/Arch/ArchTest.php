@@ -515,13 +515,11 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
         ->toUse([
             'Relaticle\CustomAttributes\Models\CustomField',
             'Relaticle\CustomAttributes\Models\CustomFieldOption',
-            'Relaticle\CustomAttributes\Models\CustomFieldSection',
             'Relaticle\CustomAttributes\Models\CustomFieldValue',
         ])
         ->ignoring([
             'App\Models\CustomField',
             'App\Models\CustomFieldOption',
-            'App\Models\CustomFieldSection',
             'App\Models\CustomFieldValue',
             'App\Filament\CustomFields\DomainFieldType',
             // Slipped past while one check spanned all four layers and could not fail

@@ -9,7 +9,6 @@ use Relaticle\CustomAttributes\Enums\ImportDateFormat;
 use Relaticle\CustomAttributes\Enums\ImportNumberFormat;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
-use Relaticle\CustomAttributes\Models\CustomFieldSection;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -29,11 +28,6 @@ final class CustomFields
      * The custom field option model that should be used by Custom Fields.
      */
     public static string $optionModel = CustomFieldOption::class;
-
-    /**
-     * The custom field section model that should be used by Custom Fields.
-     */
-    public static string $sectionModel = CustomFieldSection::class;
 
     /**
      * The display format for date fields (e.g., 'm/d/Y', 'Y-m-d', 'd.m.Y').
@@ -142,36 +136,6 @@ final class CustomFields
     public static function useOptionModel(string $model): static
     {
         self::$optionModel = $model;
-
-        return new self;
-    }
-
-    /**
-     * Get the name of the custom field section model used by the application.
-     *
-     * @return class-string<CustomFieldSection>
-     */
-    public static function sectionModel(): string
-    {
-        return self::$sectionModel;
-    }
-
-    /**
-     * Get a new instance of the custom field section model.
-     */
-    public static function newSectionModel(): mixed
-    {
-        $model = self::sectionModel();
-
-        return new $model;
-    }
-
-    /**
-     * Specify the custom field section model that should be used by Custom Fields.
-     */
-    public static function useSectionModel(string $model): static
-    {
-        self::$sectionModel = $model;
 
         return new self;
     }

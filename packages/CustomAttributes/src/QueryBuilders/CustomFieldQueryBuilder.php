@@ -7,7 +7,7 @@ namespace Relaticle\CustomAttributes\QueryBuilders;
 use Illuminate\Database\Eloquent\Builder;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 
 /**
  * @template TModelClass of CustomField
@@ -56,22 +56,6 @@ final class CustomFieldQueryBuilder extends Builder
     }
 
     /** @return CustomFieldQueryBuilder<TModelClass> */
-    public function visibleInList(): self
-    {
-        return $this->where(function (Builder $query): void {
-            $query->whereNull('settings')->orWhereJsonDoesntContain('settings->visible_in_list', false);
-        });
-    }
-
-    /** @return CustomFieldQueryBuilder<TModelClass> */
-    public function visibleInView(): self
-    {
-        return $this->where(function (Builder $query): void {
-            $query->whereNull('settings')->orWhereJsonDoesntContain('settings->visible_in_view', false);
-        });
-    }
-
-    /** @return CustomFieldQueryBuilder<TModelClass> */
     public function searchable(): self
     {
         return $this->whereJsonContains('settings->searchable', true);
@@ -90,6 +74,6 @@ final class CustomFieldQueryBuilder extends Builder
             return $this;
         }
 
-        return $this->withoutGlobalScope(CustomFieldsActivableScope::class);
+        return $this->withoutGlobalScope(ActivableScope::class);
     }
 }

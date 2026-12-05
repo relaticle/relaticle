@@ -7,8 +7,6 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Builders;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Grid;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 
 final class InfolistContainer extends Grid
 {
@@ -20,14 +18,9 @@ final class InfolistContainer extends Grid
 
     private array $only = [];
 
-    /** @var array<int, int> */
-    private array $onlySections = [];
-
     private bool $hiddenLabels = false;
 
     private bool $visibleWhenFilled = false;
-
-    private ?bool $withoutSections = null;
 
     public static function make(array|int|null $columns = 12): static
     {
@@ -71,16 +64,6 @@ final class InfolistContainer extends Grid
         return $this;
     }
 
-    /**
-     * @param  array<int, int>  $sectionIds
-     */
-    public function onlySections(array $sectionIds): static
-    {
-        $this->onlySections = $sectionIds;
-
-        return $this;
-    }
-
     public function hiddenLabels(bool $hiddenLabels = true): static
     {
         $this->hiddenLabels = $hiddenLabels;
@@ -91,13 +74,6 @@ final class InfolistContainer extends Grid
     public function visibleWhenFilled(bool $visibleWhenFilled = true): static
     {
         $this->visibleWhenFilled = $visibleWhenFilled;
-
-        return $this;
-    }
-
-    public function withoutSections(bool $withoutSections = true): static
-    {
-        $this->withoutSections = $withoutSections;
 
         return $this;
     }
@@ -114,19 +90,13 @@ final class InfolistContainer extends Grid
             return []; // Graceful fallback
         }
 
-        // Use explicit setting if provided, otherwise check feature flag
-        $withoutSections = $this->withoutSections
-            ?? ! FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_SECTIONS);
-
         $builder = $this->builder instanceof InfolistBuilder ? clone $this->builder : resolve(InfolistBuilder::class);
 
         return $builder->forModel($model)
             ->only($this->only)
             ->except($this->except)
-            ->onlySections($this->onlySections)
             ->hiddenLabels($this->hiddenLabels)
             ->visibleWhenFilled($this->visibleWhenFilled)
-            ->withoutSections($withoutSections)
             ->values()->toArray();
     }
 }

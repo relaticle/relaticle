@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\ActivityLog\Activity;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use Filament\Facades\Filament;
@@ -19,26 +18,14 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'company',
-        'code' => 'general',
-        'name' => 'General',
-        'type' => 'section',
-        'sort_order' => 0,
-        'active' => true,
-    ]);
-
     $this->field = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'company',
         'code' => 'lead_source',
         'name' => 'Lead source',
         'type' => 'select',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     Activity::withoutGlobalScopes()->delete();

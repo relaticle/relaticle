@@ -361,7 +361,6 @@ function ensureCustomFieldExists(object $context, string $code, string $type, st
         'sort_order' => 1,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData,
     ]);
 }

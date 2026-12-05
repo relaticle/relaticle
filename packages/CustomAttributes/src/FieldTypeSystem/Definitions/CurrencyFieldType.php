@@ -18,8 +18,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\Currenc
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\CurrencyColumn;
 use Relaticle\CustomAttributes\Imports\UnresolvedValue;
 use Relaticle\CustomAttributes\Support\CurrencyProvider;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxValueCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinValueCapability;
 
 final class CurrencyFieldType extends BaseFieldType
 {
@@ -33,10 +31,6 @@ final class CurrencyFieldType extends BaseFieldType
             ->tableColumn(CurrencyColumn::class)
             ->infolistEntry(CurrencyEntry::class)
             ->priority(25)
-            ->withValidationCapabilities(
-                MinValueCapability::class,
-                MaxValueCapability::class,
-            )
             ->withSettings(
                 CurrencyFieldSettingsData::class,
                 fn (): array => $this->settingsSchema(),

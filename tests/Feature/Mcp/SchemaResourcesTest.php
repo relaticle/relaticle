@@ -14,7 +14,6 @@ use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Queries\CustomFieldFilterSchema;
@@ -185,26 +184,14 @@ it('publishes complete task and note output contracts', function (string $entity
 it('includes custom fields in schema when they exist', function (): void {
     $workspace = $this->user->personalWorkspace();
 
-    $section = CustomFieldSection::factory()->create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'company',
-        'name' => 'Test Section',
-        'code' => 'test_section',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
-
     CustomField::factory()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'test_field',
         'name' => 'Test Field',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     RelaticleServer::actingAs($this->user)
@@ -214,95 +201,36 @@ it('includes custom fields in schema when they exist', function (): void {
         ->assertSee('Test Field');
 });
 
-it('reports a required custom field as required in the schema', function (): void {
-    $workspace = $this->user->personalWorkspace();
-
-    $section = CustomFieldSection::factory()->create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'company',
-        'name' => 'Required Section',
-        'code' => 'required_section',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
-
-    CustomField::factory()->create([
-        'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
-        'entity_type' => 'company',
-        'code' => 'must_have',
-        'name' => 'Must Have',
-        'type' => 'text',
-        'sort_order' => 1,
-        'active' => true,
-        'validation_rules' => ['required' => true],
-    ]);
-
-    // The old predicate read the pre-migration array-of-objects shape, so every field
-    // reported required:false and an agent could not tell what it had to supply.
-    // Asserted on this field's own entry. A bare '"required": true' scan is vacuous:
-    // the CORE `name` field is always required, so it matches even when every custom
-    // field reports false, which is exactly the defect this pins.
-    $expected = implode("\n", [
-        '        "must_have": {',
-        '            "name": "Must Have",',
-        '            "type": "text",',
-        '            "required": true',
-    ]);
-
-    RelaticleServer::actingAs($this->user)
-        ->resource(CompanySchemaResource::class)
-        ->assertOk()
-        ->assertSee($expected);
-});
-
 it('describes hyphenated choice and datetime field types correctly', function (): void {
     $workspace = $this->user->personalWorkspace();
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'company',
-        'name' => 'Advanced Fields',
-        'code' => 'advanced_fields',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
-
     $multiSelect = CustomField::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'markets',
         'name' => 'Markets',
         'type' => 'multi-select',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $toggleButtons = CustomField::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'priority',
         'name' => 'Priority',
         'type' => 'toggle-buttons',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     CustomField::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'renewal_at',
         'name' => 'Renewal At',
         'type' => 'date-time',
         'sort_order' => 3,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     foreach ([$multiSelect, $toggleButtons] as $index => $field) {
@@ -326,26 +254,14 @@ it('describes hyphenated choice and datetime field types correctly', function ()
 
 it('describes tags-input values as arbitrary strings instead of option IDs', function (): void {
     $workspace = $this->user->personalWorkspace();
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'company',
-        'name' => 'Tag Fields',
-        'code' => 'tag_fields',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
-
     CustomField::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'labels',
         'name' => 'Labels',
         'type' => 'tags-input',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $expected = implode("\n", [
@@ -392,25 +308,14 @@ it('serializes empty custom-field maps as objects in resources and tools', funct
 
 it('invalidates the entity schema cache when an option changes', function (): void {
     $workspace = $this->user->personalWorkspace();
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'company',
-        'name' => 'Cached Fields',
-        'code' => 'cached_fields',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
     $field = CustomField::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'segment',
         'name' => 'Segment',
         'type' => 'select',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     RelaticleServer::actingAs($this->user)
@@ -433,18 +338,8 @@ it('invalidates the entity schema cache when an option changes', function (): vo
 
 it('publishes an input format for every custom field type', function (string $type, string $expectedFormat): void {
     $workspace = $this->user->personalWorkspace();
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'company',
-        'name' => 'Types',
-        'code' => 'types',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
     CustomField::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'company',
         'code' => 'probe',
         'name' => 'Probe',
@@ -452,7 +347,6 @@ it('publishes an input format for every custom field type', function (string $ty
         'lookup_type' => $type === 'record' ? 'company' : null,
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     RelaticleServer::actingAs($this->user)
@@ -523,7 +417,6 @@ it('serves the schema when a stored field carries a retired type with no enum ca
         'type' => 'markdown-editor',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     CustomField::query()->create([
@@ -534,7 +427,6 @@ it('serves the schema when a stored field carries a retired type with no enum ca
         'type' => 'text',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     RelaticleServer::actingAs($this->user)

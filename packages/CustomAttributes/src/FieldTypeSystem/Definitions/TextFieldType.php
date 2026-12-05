@@ -9,8 +9,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TextInputComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\TextEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\TextColumn;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxLengthCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinLengthCapability;
 
 /**
  * ABOUTME: Field type definition for standard text input fields
@@ -29,10 +27,6 @@ final class TextFieldType extends BaseFieldType
             ->infolistEntry(TextEntry::class)
             ->encryptable()
             ->supportsUniqueConstraint()
-            ->priority(10)
-            ->withValidationCapabilities(
-                MinLengthCapability::class,
-                MaxLengthCapability::class,
-            );
+            ->priority(10);
     }
 }

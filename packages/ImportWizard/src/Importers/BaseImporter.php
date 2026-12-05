@@ -193,7 +193,6 @@ abstract class BaseImporter implements ImporterContract
             return ImportField::make("custom_fields_{$customField->code}")
                 ->label($customField->name)
                 ->guess($this->buildCustomFieldGuesses($customField->code, $customField->name))
-                ->required($validationService->isRequired($customField))
                 ->rules($importRules)
                 ->asCustomField()
                 ->type($customField->typeData->dataType)

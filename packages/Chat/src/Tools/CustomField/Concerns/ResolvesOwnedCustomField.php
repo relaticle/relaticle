@@ -6,7 +6,7 @@ namespace Relaticle\Chat\Tools\CustomField\Concerns;
 
 use App\Models\CustomField;
 use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 trait ResolvesOwnedCustomField
@@ -23,7 +23,7 @@ trait ResolvesOwnedCustomField
 
         try {
             return CustomField::query()
-                ->withoutGlobalScope(CustomFieldsActivableScope::class)
+                ->withoutGlobalScope(ActivableScope::class)
                 ->where('tenant_id', $workspaceId)
                 ->where('entity_type', $entityType)
                 ->where('code', $code)

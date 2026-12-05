@@ -15,7 +15,7 @@ final class ImporterBuilder extends BaseBuilder
 {
     public function columns(): Collection
     {
-        return $this->getAllFields()
+        return $this->getFields()
             ->map(fn (CustomField $field): ImportColumn => $this->createColumn($field))
             ->values();
     }
@@ -121,7 +121,7 @@ final class ImporterBuilder extends BaseBuilder
             return;
         }
 
-        $this->getAllFields()
+        $this->getFields()
             ->filter(fn (CustomField $field): bool => array_key_exists($field->code, $customFieldsData))
             ->each(function (CustomField $field) use ($customFieldsData, $tenant): void {
                 $this->model->saveCustomFieldValue($field, $customFieldsData[$field->code], $tenant);

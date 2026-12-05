@@ -10,8 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TagsInputCo
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Filters\TagsFilter;
-use Relaticle\CustomAttributes\Validation\Capabilities\MaxSelectionsCapability;
-use Relaticle\CustomAttributes\Validation\Capabilities\MinSelectionsCapability;
 
 /**
  * ABOUTME: Field type definition for Tags Input fields
@@ -32,10 +30,6 @@ final class TagsInputFieldType extends BaseFieldType
             ->searchable(false)
             ->infolistEntry(MultiChoiceEntry::class)
             ->priority(70)
-            ->withValidationCapabilities(
-                MinSelectionsCapability::class,
-                MaxSelectionsCapability::class,
-            )
             ->withArbitraryValues()
             ->importExample('tag1, tag2, tag3');
     }
