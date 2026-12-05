@@ -582,3 +582,28 @@ test('custom attribute tabs name each record type the way the sidebar does', fun
         'task' => 'Tasks',
     ]);
 });
+
+test('the custom fields form offers option colors for every type with colored options', function (string $type): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm(['type' => $type])
+        ->assertSchemaComponentExists('settings.enable_option_colors', 'mountedActionSchema0');
+})->with(['select', 'multi-select', 'tags-input']);
+
+test('the custom fields form saves an option color on a multi-select attribute', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm([
+            'type' => 'multi-select',
+            'name' => 'Segments',
+            'settings.enable_option_colors' => true,
+            'options' => [['name' => 'Enterprise', 'settings' => ['color' => '#22c55e']]],
+        ])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $field = CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Segments')->sole();
+
+    expect($field->settings->enable_option_colors)->toBeTrue()
+        ->and($field->options->sole()->settings->color)->toBe('#22c55e');
+});

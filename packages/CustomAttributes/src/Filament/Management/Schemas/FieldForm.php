@@ -272,7 +272,7 @@ final class FieldForm implements FormInterface
                             ): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) &&
                                 in_array((string) $get('type'), [
                                     'select',
-                                    'multi_select',
+                                    'multi-select',
                                     'tags-input',
                                 ], true)
                         ),
