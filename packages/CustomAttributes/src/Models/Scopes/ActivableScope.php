@@ -15,7 +15,7 @@ final class ActivableScope implements Scope
      *
      * @var string[]
      */
-    protected array $extensions = ['active', 'WithDeactivated', 'WithoutDeactivated'];
+    private array $extensions = ['active', 'WithDeactivated', 'WithoutDeactivated'];
 
     /**
      * Apply the scope to a given Eloquent query builder.
@@ -47,7 +47,7 @@ final class ActivableScope implements Scope
     /**
      * @param  Builder<Model>  $builder
      */
-    protected function addActive(Builder $builder): void
+    private function addActive(Builder $builder): void
     {
         $builder->macro('active', function (Builder $builder): Builder {
             $model = $builder->getModel();
@@ -64,7 +64,7 @@ final class ActivableScope implements Scope
      *
      * @param Builder<*> $builder
      */
-    protected function addWithDeactivated(Builder $builder): void
+    private function addWithDeactivated(Builder $builder): void
     {
         $scope = $this;
         $builder->macro('withDeactivated', function (Builder $builder, bool $withDeactivated = true) use ($scope): Builder {
@@ -86,7 +86,7 @@ final class ActivableScope implements Scope
      *
      * @param Builder<*> $builder
      */
-    protected function addWithoutDeactivated(Builder $builder): void
+    private function addWithoutDeactivated(Builder $builder): void
     {
         $scope = $this;
         $builder->macro('withoutDeactivated', function (Builder $builder) use ($scope): Builder {
