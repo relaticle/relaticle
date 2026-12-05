@@ -88,7 +88,7 @@ it('opens the docker and upgrade questions at the heading their english section 
     );
 
     expect($english)->toContain('quick-start', 'upgrade')
-        ->and($translated)->toHaveCount(count($english))
+        ->and($translated)->toHaveSameSize($english)
         ->and($sections)->toBe([
             $translated[array_search('quick-start', $english, true)],
             $translated[array_search('upgrade', $english, true)],
@@ -297,7 +297,7 @@ it('collapses every sidebar section but the one that holds the current page', fu
     $sections = iterator_to_array($document->querySelectorAll('aside nav[aria-label="Documentation navigation"] details'));
     $open = array_values(array_filter($sections, fn (Element $section): bool => $section->hasAttribute('open')));
 
-    expect($sections)->toHaveCount(count(app(DocsNavigation::class)->forArea(str_starts_with($path, '/help') ? DocUrl::HELP : DocUrl::DOCS)))
+    expect($sections)->toHaveSameSize(app(DocsNavigation::class)->forArea(str_starts_with($path, '/help') ? DocUrl::HELP : DocUrl::DOCS))
         ->and($open)->toHaveCount(1)
         ->and($open[0]->getAttribute('data-nav-section'))->toBe($current)
         ->and($open[0]->querySelectorAll('a[aria-current="page"]')->length)->toBe($currentLinks)

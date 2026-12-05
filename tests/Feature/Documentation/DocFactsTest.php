@@ -193,7 +193,7 @@ it('lists every MCP tool the server registers in exactly one docs group', functi
     $grouped = array_merge(...array_values(McpToolCatalog::GROUPS));
     $registered = (new ReflectionClass(RelaticleServer::class))->getProperty('tools')->getDefaultValue();
 
-    expect($grouped)->toHaveCount(count(array_unique($grouped)))
+    expect($grouped)->toHaveSameSize(array_unique($grouped))
         ->and($grouped)->toEqualCanonicalizing($registered);
 });
 
@@ -272,7 +272,7 @@ it('states the query body size the API accepts', function (): void {
     $body = fn (int $size): string => '{"filter":{"name":{"$contains":"'.str_repeat('a', $size - 36).'"}}}';
     $query = fn (int $size): int => $this->call('POST', '/api/v1/companies/query', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: $body($size))->status();
 
-    expect(strlen($body($bytes)))->toBe($bytes)
+    expect($body($bytes))->toHaveLength($bytes)
         ->and($query($bytes))->not->toBe(413)
         ->and($query($bytes + 1))->toBe(413);
 });

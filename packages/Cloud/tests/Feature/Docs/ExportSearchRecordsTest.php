@@ -41,7 +41,7 @@ it('writes one record per page per locale with its sections in order and its are
         $records = exportedSearchRecords($this->outputPath, $locale);
         $sections = app(BuildSearchIndex::class)($locale, withCode: true)['records'];
 
-        expect($records)->toHaveCount(count(array_unique(array_column($sections, 'path'))))
+        expect($records)->toHaveSameSize(array_unique(array_column($sections, 'path')))
             ->and(collect($records)->pluck('sections')->flatten(1))->toHaveSameSize($sections)
             ->and(array_unique(array_column($records, 'language')))->toBe([$locale])
             ->and(collect($records)->pluck('url')->every(fn (string $url): bool => str_starts_with($url, $locale === 'en' ? '/' : "/{$locale}/") && ! str_contains($url, '#')))->toBeTrue()
@@ -145,7 +145,7 @@ it('rebuilds records cached by an older revision of the text cleaning', function
 
     $contents = collect(exportedSearchRecords($this->outputPath, 'en'))->pluck('sections')->flatten(1)->pluck('content');
 
-    expect($contents)->toHaveCount(count(app(BuildSearchIndex::class)('en', withCode: true)['records']))
+    expect($contents)->toHaveSameSize(app(BuildSearchIndex::class)('en', withCode: true)['records'])
         ->and($contents->filter(fn (string $content): bool => str_contains($content, '|---|')))->toBeEmpty();
 });
 
