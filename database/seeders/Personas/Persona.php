@@ -22,7 +22,8 @@ final readonly class Persona
      * @param  array<string, mixed>  $workspaceAttributes  Attributes force-filled onto the workspace.
      * @param  ?OnboardingUseCase  $useCase  Drives which fixture set onboarding seeds; null leaves the workspace empty.
      * @param  ?string  $stripe  A Stripe test payment method, when this persona bills for real.
-     * @param  array<int, array{email: string, role: string}>  $members
+     * @param  array<int, array{email: string, role: string, name?: string}>  $members
+     * @param  ?class-string<WorkspaceFixture>  $fixture  Writes the workspace's records itself, replacing the onboarding sample.
      */
     public function __construct(
         public string $slug,
@@ -36,6 +37,7 @@ final readonly class Persona
         public ?string $stripe = null,
         public bool $pastDue = false,
         public array $members = [],
+        public ?string $fixture = null,
     ) {}
 
     /**
