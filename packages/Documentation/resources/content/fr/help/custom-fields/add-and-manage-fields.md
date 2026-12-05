@@ -2,9 +2,9 @@
 title: Ajouter, modifier, archiver, supprimer
 description: Ajoutez un attribut sous Attributs personnalisés. Désactivez-le pour l'archiver avec ses valeurs, puis supprimez-le depuis le groupe Archivé.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: c7e131eee6c1
+source: 96bf6c84f697
 ---
 
 Ajoutez un attribut dans **Paramètres de l'espace de travail**, **Attributs personnalisés** avec **Ajouter un attribut** et un nom de {{ fact:attributes.max_name_length }} caractères au plus, puis changez-le avec **Modifier** dans le menu de sa ligne. Pour le retirer sur cette page, choisissez d'abord **Désactiver**, qui garde ses valeurs, puis **Supprimer** dans le groupe **Archivé**, qui efface chaque valeur pour de bon.
@@ -15,10 +15,10 @@ Ajoutez un attribut dans **Paramètres de l'espace de travail**, **Attributs per
 
 ::::steps
 1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et sur l'onglet **Attributs personnalisés**.
-2. Choisissez le type d'enregistrement à gauche : **Opportunités**, **Personnes**, **Entreprises**, **Notes** ou **Tâches**.
+2. Choisissez le type d'enregistrement à gauche : **opportunités**, **personnes**, **entreprises**, **notes** ou **tâches**.
 3. Cliquez sur **Ajouter un attribut**, choisissez un **Type** et saisissez un **Nom**.
 4. Pour un type à choix, cliquez sur **Ajouter une option** une fois par choix et nommez-le.
-5. Réglez les interrupteurs sous **Paramètres**, puis cliquez sur **Valider**.
+5. Réglez les interrupteurs sous **Paramètres**, puis cliquez sur **Soumettre**.
 ::::
 
 ![L'onglet Custom attributes des entreprises, avec Domains marqué System et Unique, puis LinkedIn, ICP, Customer Tier et VAT Number](/help-assets/custom-fields/add-and-manage-fields-1.png)
@@ -35,7 +35,7 @@ Choisissez **Modifier** dans le menu d'une ligne pour ouvrir **Modifier l'attrib
 
 **Supprimer** n'apparaît que dans le menu d'un attribut archivé. Une fois **Supprimer l'attribut** confirmé, l'attribut, ses options et chaque valeur que les enregistrements avaient pour lui disparaissent, et rien ne les ramène.
 
-Les propriétaires et les administrateurs peuvent aussi demander à Rela, l'assistant IA intégré, de supprimer un attribut, et chaque étape attend votre approbation. Rela refuse un attribut système, et un attribut actif pour lequel des enregistrements ont encore des valeurs. Pour celui-ci, Rela propose d'abord de le désactiver, puis de le supprimer. Un attribut actif sans aucune valeur, Rela peut le supprimer tout de suite.
+Vous pouvez aussi demander à Rela, l'assistant IA intégré, de supprimer un attribut, et chaque étape attend votre approbation. {{ fact:roles.can.fields.manage }} Rela refuse un attribut système, et un attribut actif pour lequel des enregistrements ont encore des valeurs. Pour celui-ci, Rela propose d'abord de le désactiver, puis de le supprimer. Un attribut actif sans aucune valeur, Rela peut le supprimer tout de suite.
 
 ## Attributs système
 
@@ -47,6 +47,6 @@ Un badge **Système** marque **E-mails** sur les personnes, **Domaines** sur les
 |---|---|
 | Noms | Jusqu'à {{ fact:attributes.max_name_length }} caractères. Un nom déjà utilisé sur ce type d'enregistrement est refusé avec « La valeur du champ nom est déjà utilisée. » |
 | Type et **Chiffré** | Fixés une fois l'attribut enregistré |
-| Attributs par type d'enregistrement | **Créer un attribut** et Rela s'arrêtent à {{ fact:attributes.max_per_record_type }}, attributs archivés et système compris |
+| Attributs par type d'enregistrement | **Créer un attribut** et Rela s'arrêtent à {{ fact:attributes.max_per_record_type }}, attributs archivés et système compris. **Ajouter un attribut** dans les paramètres n'a pas de plafond |
 | Suppression | Sur la page des paramètres, seulement depuis le groupe **Archivé**. Toujours définitive, sans annulation |
 | Attributs système | Ne peuvent être ni renommés, ni changés de type, ni désactivés, ni supprimés |

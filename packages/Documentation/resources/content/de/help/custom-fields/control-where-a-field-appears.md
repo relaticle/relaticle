@@ -1,10 +1,10 @@
 ---
 title: Steuern, wo ein Attribut erscheint
-description: In der Liste sichtbar bietet ein Attribut als Spalte an, und In der Detailansicht sichtbar zeigt es im Eintrag. Ausblendbare Spalten bleiben zunächst verborgen.
+description: In der Liste sichtbar bietet ein Attribut als Spalte an, und In der Detailansicht sichtbar zeigt es im Eintrag. Ausblendbare Spalten sind zunächst verborgen.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: dba41d833b16
+source: 8f871c7894b0
 ---
 
 **In der Liste sichtbar** macht ein Attribut als Spalte in der Liste seines Eintragstyps verfügbar, und **In der Detailansicht sichtbar** zeigt es auf der Seite des Eintrags. Beide sind anfangs an, und **Bearbeiten** im Zeilenmenü des Attributs unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** ändert sie für den ganzen Arbeitsbereich.
@@ -34,7 +34,7 @@ Ein Attribut, bei dem beide Sichtbarkeitsschalter aus sind, erscheint trotzdem i
 | Eindeutig pro Eintragstyp | Text, Mehrzeiliger Text, Zahl, E-Mail, Telefonnummer, Link | Lehnt einen Wert ab, den ein anderer Eintrag dieses Typs schon hat, mit einer Meldung wie `Der Wert "DE811569869" ist bereits einem anderen Eintrag zugewiesen.` |
 | Verschlüsselt | Text, Telefonnummer, Auswahl | Speichert die Werte verschlüsselt. Setzen Sie es beim Anlegen, denn nach dem Speichern ist der Schalter gesperrt |
 | Mehrere Werte zulassen | E-Mail, Telefonnummer, Link, Eintrag | Erlaubt mehrere Werte pro Eintrag. Bei E-Mail, Telefonnummer und Link legt **Maximale Anzahl an Werten** fest, wie viele |
-| Farboptionen aktivieren | Auswahl, Tag-Eingabe | Gibt jeder Option eine Farbe, die auf ihren Abzeichen und Board-Spalten erscheint |
+| Farboptionen aktivieren | Auswahl, Tag-Eingabe | Gibt jeder Option eine Farbe, die auf ihren Abzeichen erscheint, bei einer Auswahl auch auf den Board-Spalten |
 
 Die Spalte **Angeboten für** nennt die Typen, die Sie hinzufügen können. Das eingebaute Attribut **Domains** bei Unternehmen hat außerdem **Mehrere Werte zulassen**, und **Eindeutig pro Eintragstyp** ist dort an und gesperrt, sodass sich keine zwei Unternehmen eine Domain teilen.
 

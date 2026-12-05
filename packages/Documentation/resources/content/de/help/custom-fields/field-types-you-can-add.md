@@ -4,7 +4,7 @@ description: Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon,
 order: 1
 updated: "2026-12-04"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
-source: 1cf6e44a3ae8
+source: 960acd0e3d87
 ---
 
 Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise auf Einträge anlegen. Der **Typ**, den Sie wählen, bestimmt, wie Werte eingegeben, angezeigt, gefiltert und sortiert werden, und lässt sich nach dem Speichern nicht mehr ändern.

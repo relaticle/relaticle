@@ -2,7 +2,7 @@
 title: Add, edit, archive and delete attributes
 description: Add an attribute under Workspace Settings, Custom attributes. Deactivate it to archive it with its values, then delete it from the Archived group.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
@@ -34,7 +34,7 @@ Choose **Edit** in a row's menu to open **Edit attribute**. You can change the n
 
 **Delete** appears only in an archived attribute's menu. After you confirm **Delete attribute**, the attribute, its options and every value records held for it are gone, and nothing brings them back.
 
-Owners and admins can also ask Rela, the built-in AI assistant, to delete an attribute, and each step waits for approval. Rela refuses a system attribute, and an active attribute that records still hold values for. For that one it proposes deactivating first, then the delete. An active attribute no record holds a value for, Rela can delete straight away.
+You can also ask Rela, the built-in AI assistant, to delete an attribute, and each step waits for approval. {{ fact:roles.can.fields.manage }} Rela refuses a system attribute, and an active attribute that records still hold values for. For that one it proposes deactivating first, then the delete. An active attribute no record holds a value for, Rela can delete straight away.
 
 ## System attributes
 
@@ -46,6 +46,6 @@ A **System** badge marks **Emails** on people, **Domains** on companies, **Amoun
 |---|---|
 | Names | Up to {{ fact:attributes.max_name_length }} characters. A name already used on that record type is refused with "The name has already been taken." |
 | Type and **Encrypted** | Fixed once the attribute is saved |
-| Attributes per record type | **Create new attribute** and Rela stop at {{ fact:attributes.max_per_record_type }}, counting archived and system attributes |
+| Attributes per record type | **Create new attribute** and Rela stop at {{ fact:attributes.max_per_record_type }}, counting archived and system attributes. **Add attribute** in settings has no cap |
 | Delete | On the settings page, only from the **Archived** group. Always permanent, with no undo |
 | System attributes | Can't be renamed, retyped, deactivated or deleted |

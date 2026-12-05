@@ -2,7 +2,7 @@
 title: Control where an attribute appears
 description: Visible in List offers an attribute as a list column, and Visible in View shows it on the record page. Toggleable Hidden keeps the column out until added.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
 ---
 
@@ -33,7 +33,7 @@ An attribute with both visibility settings off still appears on the create and e
 | Unique Per Entity Type | Text, Textarea, Number, Email, Phone Number, Link | Refuses a value another record of the type already holds, with a message such as `The value "DE811569869" is already assigned to another record.` |
 | Encrypted | Text, Phone Number, Select | Stores the values encrypted. Set it when you add the attribute, because the switch is locked after saving |
 | Allow Multiple Values | Email, Phone Number, Link, Record | Lets one record hold several values. On Email, Phone Number and Link, **Maximum Values** sets how many |
-| Enable Color Options | Select, Tags Input | Gives each option a colour, shown on its badges and board columns |
+| Enable Color Options | Select, Tags Input | Gives each option a color, shown on its badges, and on board columns for a Select |
 
 The **Offered for** column lists the types you can add. The built-in **Domains** on companies also has **Allow Multiple Values**, and **Unique Per Entity Type** on and locked, so no two companies share a domain.
 

@@ -2,9 +2,9 @@
 title: Controlar dónde aparece un atributo
 description: Visible en la lista ofrece un atributo como columna y Visible en el detalle lo muestra en el registro. Oculto con opción de mostrar lo esconde hasta agregarlo.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: dba41d833b16
+source: 8f871c7894b0
 ---
 
 **Visible en la lista** ofrece un atributo como columna en la lista de su tipo de registro, y **Visible en el detalle** lo muestra en la página del registro. Ambos empiezan activados, y **Editar** en el menú de la fila del atributo, en **Configuración del espacio de trabajo**, **Atributos personalizados**, los cambia para todo el espacio de trabajo.
@@ -34,7 +34,7 @@ Un atributo con los dos ajustes de visibilidad desactivados sigue apareciendo en
 | Único por tipo de registro | Texto, Área de texto, Número, Correo electrónico, Número de teléfono, Enlace | Rechaza un valor que otro registro del tipo ya tiene, con un mensaje como `El valor "DE811569869" ya está asignado a otro registro.` |
 | Cifrado | Texto, Número de teléfono, Selección | Guarda los valores cifrados. Actívelo al agregar el atributo, porque el interruptor queda bloqueado después de guardar |
 | Permitir varios valores | Correo electrónico, Número de teléfono, Enlace, Registro | Permite varios valores por registro. En Correo electrónico, Número de teléfono y Enlace, **Máximo de valores** fija cuántos |
-| Activar colores en las opciones | Selección, Campo de etiquetas | Da a cada opción un color, que se ve en sus insignias y en las columnas del tablero |
+| Activar colores en las opciones | Selección, Campo de etiquetas | Da a cada opción un color, que se ve en sus insignias y, en una Selección, en las columnas del tablero |
 
 La columna **Se ofrece para** lista los tipos que puede agregar. El atributo integrado **Dominios** de las empresas también tiene **Permitir varios valores**, y **Único por tipo de registro** activado y bloqueado, así que dos empresas no comparten un dominio.
 

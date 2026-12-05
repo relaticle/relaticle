@@ -1,10 +1,10 @@
 ---
 title: Types d'attributs disponibles
-description: Ajoutez des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le type est ensuite fixe.
+description: Ajoutez des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le type reste fixe.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
-source: 1cf6e44a3ae8
+source: 960acd0e3d87
 ---
 
 Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le **Type** choisi décide comment les valeurs sont saisies, affichées, filtrées et triées, et il ne peut plus changer une fois l'attribut enregistré.
@@ -17,7 +17,7 @@ Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, li
 | Zone de texte | Quelques lignes de texte brut |
 | Éditeur de texte enrichi | Du texte mis en forme, avec titres et listes |
 | Nombre | Un nombre simple, comme un effectif ou un score |
-| Devise | Un montant dans une devise. **Paramètres de devise** fixe la **Devise**, l'**Affichage** en symbole ou en code et le **Nombre de décimales** |
+| Devise | Un montant dans une devise. **Paramètres de devise** fixent la **Devise**, l'**Affichage** en symbole ou en code et le **Nombre de décimales** |
 
 ## E-mail, téléphone et web
 
@@ -36,7 +36,7 @@ Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, li
 
 ## Choix
 
-Chacun de ces types, sauf Saisie de tags, demande au moins une option avant que **Valider** l'enregistre. [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field) explique comment les changer ensuite.
+Chacun de ces types, sauf Saisie de tags, demande au moins une option avant que **Soumettre** l'enregistre. [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field) explique comment les changer ensuite.
 
 | Type | À utiliser pour |
 |---|---|

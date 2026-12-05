@@ -2,9 +2,9 @@
 title: Agregar, editar, archivar y eliminar atributos
 description: Agregue un atributo en Atributos personalizados. Desactívelo para archivarlo con sus valores y elimínelo después desde el grupo Archivado.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: c7e131eee6c1
+source: 96bf6c84f697
 ---
 
 Agregue un atributo en **Configuración del espacio de trabajo**, **Atributos personalizados** con **Agregar atributo** y un nombre de hasta {{ fact:attributes.max_name_length }} caracteres, y cámbielo con **Editar** en el menú de su fila. Para quitarlo allí, elija primero **Desactivar**, lo que conserva sus valores, y luego **Eliminar** en el grupo **Archivado**, lo que borra cada valor para siempre.
@@ -15,7 +15,7 @@ Agregue un atributo en **Configuración del espacio de trabajo**, **Atributos pe
 
 ::::steps
 1. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo** y en la pestaña **Atributos personalizados**.
-2. Elija el tipo de registro a la izquierda: **Oportunidades**, **Personas**, **Empresas**, **Notas** o **Tareas**.
+2. Elija el tipo de registro a la izquierda: **oportunidades**, **personas**, **empresas**, **notas** o **tareas**.
 3. Haga clic en **Agregar atributo**, elija un **Tipo** y escriba un **Nombre**.
 4. Para un tipo de opciones, haga clic en **Agregar opción** una vez por cada opción y póngale nombre.
 5. Ajuste los interruptores de **Ajustes** y haga clic en **Enviar**.
@@ -35,7 +35,7 @@ Elija **Editar** en el menú de una fila para abrir **Editar atributo**. Puede c
 
 **Eliminar** aparece solo en el menú de un atributo archivado. Al confirmar **Eliminar atributo**, el atributo, sus opciones y cada valor que los registros tenían para él desaparecen, y nada los recupera.
 
-Los propietarios y administradores también pueden pedir a Rela, el asistente de IA integrado, que elimine un atributo, y cada paso espera su aprobación. Rela rechaza un atributo del sistema y un atributo activo para el que los registros aún tienen valores. Para ese propone primero desactivarlo y luego eliminarlo. Un atributo activo para el que ningún registro tiene valor, Rela lo puede eliminar de inmediato.
+También puede pedir a Rela, el asistente de IA integrado, que elimine un atributo, y cada paso espera su aprobación. {{ fact:roles.can.fields.manage }} Rela rechaza un atributo del sistema y un atributo activo para el que los registros aún tienen valores. Para ese propone primero desactivarlo y luego eliminarlo. Un atributo activo para el que ningún registro tiene valor, Rela lo puede eliminar de inmediato.
 
 ## Atributos del sistema
 
@@ -47,6 +47,6 @@ La insignia **Sistema** marca **Correos electrónicos** en las personas, **Domin
 |---|---|
 | Nombres | Hasta {{ fact:attributes.max_name_length }} caracteres. Un nombre que ese tipo de registro ya usa se rechaza con "El campo nombre ya ha sido registrado." |
 | Tipo y **Cifrado** | Fijos una vez guardado el atributo |
-| Atributos por tipo de registro | **Crear atributo nuevo** y Rela se detienen en {{ fact:attributes.max_per_record_type }}, contando los archivados y los del sistema |
+| Atributos por tipo de registro | **Crear atributo nuevo** y Rela se detienen en {{ fact:attributes.max_per_record_type }}, contando los archivados y los del sistema. **Agregar atributo** en la configuración no tiene límite |
 | Eliminar | En la página de configuración, solo desde el grupo **Archivado**. Siempre es permanente, sin deshacer |
 | Atributos del sistema | No se pueden renombrar, cambiar de tipo, desactivar ni eliminar |

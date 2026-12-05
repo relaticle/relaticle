@@ -2,9 +2,9 @@
 title: Editar las opciones de un atributo de selección
 description: Renombre, reordene, coloree, agregue o quite opciones de una selección, como las etapas del pipeline o los estados de tareas, en sus ajustes o en el tablero.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
-source: 38f9296ec8f2
+source: e339a53daf88
 ---
 
 Elija **Editar** en el menú de la fila del atributo, en **Configuración del espacio de trabajo**, **Atributos personalizados**, cambie sus opciones y haga clic en **Enviar**, y los formularios, filtros y tableros usarán las opciones nuevas. Los registros conservan una opción renombrada, mientras que los que usaban una opción quitada no muestran ningún valor.
@@ -15,7 +15,7 @@ Elija **Editar** en el menú de la fila del atributo, en **Configuración del es
 
 ::::steps
 1. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo** y en la pestaña **Atributos personalizados**.
-2. Elija el tipo de registro: **Oportunidades** para **Etapa**, **Tareas** para **Estado** y **Prioridad**.
+2. Elija el tipo de registro: **oportunidades** para **Etapa**, **tareas** para **Estado** y **Prioridad**.
 3. Elija **Editar** en el menú de la fila del atributo.
 4. Escriba sobre el nombre de una opción para renombrarla, o haga clic en **Agregar opción** para agregar una.
 5. Arrastre las flechas al inicio de una fila para reordenar, o haga clic en la papelera al final para quitar la opción.
@@ -39,7 +39,7 @@ Antes de eliminar, el tablero indica cuántos registros perderán su etapa, por 
 |---|---|
 | Nombres de opciones | Deben ser distintos dentro de un atributo, sin importar mayúsculas y minúsculas |
 | Al menos una opción | Selección, Selección múltiple, Opciones excluyentes, Botones de alternancia y Lista de casillas conservan una. El tablero no deja eliminar la última etapa ni la última que sigue visible |
-| El estado de completada | El estado que marca una tarea como completada no se puede eliminar desde el tablero |
-| Opciones por atributo | Rela, el asistente de IA integrado, y el tablero se detienen en {{ fact:attributes.max_options }} |
+| El estado de completada | El tablero y Rela, el asistente de IA integrado, no dejan renombrar ni quitar el estado que marca una tarea como completada. **Editar** en **Atributos personalizados** sí lo permite, así que conserve allí el nombre Hecha |
+| Opciones por atributo | **Crear atributo nuevo**, el tablero y Rela se detienen en {{ fact:attributes.max_options }}. **Editar** en **Atributos personalizados** no tiene límite |
 | Quitar una opción en los ajustes | Los registros que la usaban no muestran ningún valor, y su formulario de edición pide otra opción antes de guardar |
 | Colores | Solo atributos de Selección y Campo de etiquetas con **Activar colores en las opciones** activado |

@@ -2,9 +2,9 @@
 title: Attribute anlegen, ändern, archivieren, löschen
 description: Legen Sie Attribute unter Benutzerdefinierte Attribute an. Deaktivieren archiviert ein Attribut mit seinen Werten, danach löschen Sie es unter Archiviert.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: c7e131eee6c1
+source: 96bf6c84f697
 ---
 
 Legen Sie ein Attribut unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** mit **Attribut hinzufügen** und einem Namen von bis zu {{ fact:attributes.max_name_length }} Zeichen an, und ändern Sie es mit **Bearbeiten** im Menü seiner Zeile. Zum Entfernen wählen Sie dort zuerst **Deaktivieren**, was seine Werte behält, und dann **Löschen** in der Gruppe **Archiviert**, was jeden Wert endgültig entfernt.
@@ -35,7 +35,7 @@ Wählen Sie **Bearbeiten** im Menü einer Zeile, um **Attribut bearbeiten** zu �
 
 **Löschen** erscheint nur im Menü eines archivierten Attributs. Sobald Sie **Attribut löschen** bestätigen, sind das Attribut, seine Optionen und jeder Wert, den Einträge dafür hatten, weg, und nichts holt sie zurück.
 
-Inhaber und Administratoren können auch Rela, den integrierten KI-Assistenten, bitten, ein Attribut zu löschen, und jeder Schritt wartet auf Freigabe. Rela lehnt ein Systemattribut ab und ebenso ein aktives Attribut, für das Einträge noch Werte haben. Für ein solches schlägt Rela zuerst das Deaktivieren vor, dann das Löschen. Ein aktives Attribut, für das kein Eintrag einen Wert hat, kann Rela sofort löschen.
+Sie können auch Rela, den integrierten KI-Assistenten, bitten, ein Attribut zu löschen, und jeder Schritt wartet auf Freigabe. {{ fact:roles.can.fields.manage }} Rela lehnt ein Systemattribut ab und ebenso ein aktives Attribut, für das Einträge noch Werte haben. Für ein solches schlägt Rela zuerst das Deaktivieren vor, dann das Löschen. Ein aktives Attribut, für das kein Eintrag einen Wert hat, kann Rela sofort löschen.
 
 ## Systemattribute
 
@@ -47,6 +47,6 @@ Ein **System**-Abzeichen tragen **E-Mail-Adressen** bei Personen, **Domains** be
 |---|---|
 | Namen | Bis zu {{ fact:attributes.max_name_length }} Zeichen. Ein Name, den dieser Eintragstyp schon verwendet, wird mit „Name ist bereits vergeben.“ abgelehnt |
 | Typ und **Verschlüsselt** | Nach dem Speichern fest |
-| Attribute pro Eintragstyp | **Neues Attribut erstellen** und Rela stoppen bei {{ fact:attributes.max_per_record_type }}, archivierte und Systemattribute mitgezählt |
+| Attribute pro Eintragstyp | **Neues Attribut erstellen** und Rela stoppen bei {{ fact:attributes.max_per_record_type }}, archivierte und Systemattribute mitgezählt. **Attribut hinzufügen** in den Einstellungen hat keine Obergrenze |
 | Löschen | Auf der Einstellungsseite nur aus der Gruppe **Archiviert**. Immer endgültig, ohne Rückgängig |
 | Systemattribute | Lassen sich nicht umbenennen, im Typ ändern, deaktivieren oder löschen |

@@ -1,12 +1,12 @@
 ---
 title: Attribute types you can add
-description: Add text, number, currency, email, phone, link, date, choice, yes or no, colour and record link attributes. The type can't be changed after saving.
+description: Add text, number, currency, email, phone, link, date, choice, yes or no, color and record link attributes. The type can't be changed after saving.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
 ---
 
-You can add text, number, currency, email, phone, link, date, choice, yes or no, colour and record link attributes. The **Type** you pick decides how values are entered, shown, filtered and sorted, and it can't be changed after you save the attribute.
+You can add text, number, currency, email, phone, link, date, choice, yes or no, color and record link attributes. The **Type** you pick decides how values are entered, shown, filtered and sorted, and it can't be changed after you save the attribute.
 
 ## Text and numbers
 
@@ -46,13 +46,13 @@ Each of these except Tags Input needs at least one option before **Submit** save
 | Checkbox List | Several ticks from a fixed list |
 | Tags Input | Tags typed freely, with the options you add offered as suggestions |
 
-## Yes or no, colour and links to records
+## Yes or no, color and links to records
 
 | Type | Use it for |
 |---|---|
 | Checkbox | A single tick |
 | Toggle | An on and off switch, such as an ICP flag on companies |
-| Color Picker | A colour value |
+| Color Picker | A color value |
 | Record | A link to another record. **Lookup Type** sets which record type it points to |
 
 ## Limits and what it can't do
