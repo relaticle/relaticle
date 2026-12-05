@@ -40,6 +40,11 @@ final class FieldForm implements FormInterface
         return fn (?CustomField $record): bool => $record?->isSystemDefined() ?? false;
     }
 
+    private static function optionColorsEnabled(mixed $toggle): bool
+    {
+        return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && (bool) $toggle;
+    }
+
     /**
      * Get type-specific settings schema components.
      *
@@ -74,23 +79,16 @@ final class FieldForm implements FormInterface
     public static function schema(bool $withOptionsRelationship = true): array
     {
         $optionsRepeater = Repeater::make('options')
-            ->table([
-                TableColumn::make('Color')->width('150px')->hiddenHeaderLabel(),
-                TableColumn::make('Name')->hiddenHeaderLabel(),
-            ])
+            // The table matches cells to columns by position, so the optional color column comes last.
+            ->table(fn (Get $get): array => array_filter([
+                TableColumn::make(__('custom-fields::custom-fields.field.form.options.name'))->alignStart(),
+                self::optionColorsEnabled($get('settings.enable_option_colors'))
+                    ? TableColumn::make(__('custom-fields::custom-fields.field.form.options.color'))->alignStart()->width('160px')
+                    : null,
+            ]))
             ->schema([
-                ColorPicker::make('settings.color')
-                    ->columnSpan(3)
-                    ->hexColor()
-                    ->visible(
-                        fn (
-                            Get $get
-                        ): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) &&
-                            $get('../../settings.enable_option_colors')
-                    ),
                 TextInput::make('name')
                     ->required()
-                    ->columnSpan(9)
                     ->rules([
                         fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                             if (blank($value)) {
@@ -109,8 +107,10 @@ final class FieldForm implements FormInterface
                             }
                         },
                     ]),
+                ColorPicker::make('settings.color')
+                    ->hexColor()
+                    ->visible(fn (Get $get): bool => self::optionColorsEnabled($get('../../settings.enable_option_colors'))),
             ])
-            ->columns(12)
             ->columnSpanFull()
             ->requiredUnless('type', function (callable $get) {
                 $fieldType = $get('type');
@@ -120,7 +120,6 @@ final class FieldForm implements FormInterface
 
                 return CustomFieldsType::toCollection()->acceptsArbitraryValues()->pluck('key')->toArray();
             })
-            ->hiddenLabel()
             ->defaultItems(1)
             ->addActionLabel(
                 __('custom-fields::custom-fields.field.form.options.add')

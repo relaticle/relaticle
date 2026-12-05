@@ -42,6 +42,8 @@ return [
             'options' => [
                 'label' => 'Optionen',
                 'add' => 'Option hinzufügen',
+                'name' => 'Option',
+                'color' => 'Farbe',
             ],
             'add_field' => 'Attribut hinzufügen',
             'search_placeholder' => 'Attribute suchen ...',

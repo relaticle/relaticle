@@ -231,7 +231,7 @@ it('creates a currency field that pins the default currency settings', function 
     $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
 
     expect($pending->action_data['settings'])->toEqual(['currency_code' => 'USD', 'display_type' => 'symbol', 'decimal_places' => 2])
-        ->and(array_column($pending->display_data['fields'], 'value', 'label'))->toMatchArray(['Type' => 'Currency', 'Currency' => 'USD', 'Display' => 'Symbol', 'Decimal Places' => '2'])
+        ->and(array_column($pending->display_data['fields'], 'value', 'label'))->toMatchArray(['Type' => 'Currency', 'Currency' => 'USD', 'Display' => 'Symbol', 'Decimal places' => '2'])
         ->and($pending->display_data['summary'])->toBe('Create "Retainer" (Currency) on opportunity')
         ->and(collect($pending->display_data['fields'])->firstWhere('label', 'Type')['icon'])->toStartWith('M');
 
