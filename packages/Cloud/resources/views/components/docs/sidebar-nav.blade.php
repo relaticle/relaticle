@@ -6,6 +6,9 @@
     @foreach($nav as $section)
         @php
             $holdsCurrent = $currentPath !== null && ($currentPath === $section['path'] || in_array($currentPath, array_column($section['links'], 'path'), true));
+            $links = in_array($section['path'], array_column($section['links'], 'path'), true)
+                ? $section['links']
+                : [['title' => __('Overview'), 'url' => $section['url'], 'path' => $section['path']], ...$section['links']];
         @endphp
         <details data-nav-section="{{ $section['path'] }}" @if($holdsCurrent) open @endif class="group/section">
             <summary @class([
@@ -19,7 +22,7 @@
             </summary>
 
             <ul class="mt-1 mb-4 space-y-px border-l border-gray-200 dark:border-white/10">
-                @foreach($section['links'] as $link)
+                @foreach($links as $link)
                     <li>
                         <a href="{{ $link['url'] }}"
                            @class([

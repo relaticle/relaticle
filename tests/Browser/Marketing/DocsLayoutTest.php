@@ -204,7 +204,7 @@ it('centres the current page in the sidebar after load on a deep article', funct
         ->assertVisible('aside nav a[aria-current="page"]')
         ->assertScript(currentLinkCentredIn('aside nav[aria-label="Documentation navigation"]', 'aside nav a[aria-current="page"]'), true)
         ->assertNoJavaScriptErrors();
-})->with(['/help/workspace/manage-your-profile', '/help/ai-assistant/research-a-company-with-rela', '/developers/mcp/reference'])->with([900, 420]);
+})->with(['/help/workspace/manage-your-profile', '/help/ai-assistant/research-a-company-with-rela', '/developers/mcp/reference', '/help/workspace'])->with([900, 420]);
 
 it('centres the current page in the drawer when it opens on a phone', function (int $height): void {
     $this->withVite();

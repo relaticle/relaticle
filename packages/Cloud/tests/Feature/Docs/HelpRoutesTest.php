@@ -74,6 +74,27 @@ it('links every hub question and start step to a real page in every locale', fun
     expect(array_column($questions, 'url'))->toBe(array_values(array_unique(array_column($questions, 'url'))));
 })->with(['en', 'de', 'es', 'fr']);
 
+it('opens the docker and upgrade questions at the heading their english section translates to', function (string $locale): void {
+    $repository = app(DocsRepository::class);
+    $anchors = app(HeadingAnchors::class);
+    $english = $anchors($repository->find('docs/self-hosting/overview', 'en')->body);
+    $translated = $anchors($repository->find('docs/self-hosting/overview', $locale)->body);
+    $sections = array_map(
+        fn (array $question): ?string => parse_url($question['url'], PHP_URL_FRAGMENT),
+        array_values(array_filter(
+            Locales::within($locale, fn (): array => app(DocsHub::class)->questions(DocUrl::DOCS)),
+            fn (array $question): bool => $question['path'] === 'docs/self-hosting/overview',
+        )),
+    );
+
+    expect($english)->toContain('quick-start', 'upgrade')
+        ->and($translated)->toHaveCount(count($english))
+        ->and($sections)->toBe([
+            $translated[array_search('quick-start', $english, true)],
+            $translated[array_search('upgrade', $english, true)],
+        ]);
+})->with(['en', 'de', 'es', 'fr']);
+
 it('finds the page of every hub question with its search words in every locale', function (string $locale): void {
     $questions = Locales::within($locale, fn (): array => [
         ...app(DocsHub::class)->questions(DocUrl::HELP),
@@ -283,7 +304,8 @@ it('collapses every sidebar section but the one that holds the current page', fu
         ->and($document->querySelectorAll('aside nav a[aria-current="page"]')->length)->toBe($currentLinks);
 })->with([
     'a help article in a lower section' => ['/help/workspace/manage-your-profile', 'help/workspace', 1],
-    'a help category' => ['/help/getting-started', 'help/getting-started', 0],
+    'a help category' => ['/help/getting-started', 'help/getting-started', 1],
+    'a help category in a lower section' => ['/help/workspace', 'help/workspace', 1],
     'a developer overview' => ['/developers/rest-api', 'docs/rest-api', 1],
     'a developer page' => ['/developers/mcp/laravel-agent-kit', 'docs/mcp', 1],
 ]);
