@@ -73,6 +73,7 @@ return [
         'compare_roles_help_link' => 'Leer el detalle completo',
         'remove_workspace_member' => 'Quitar',
         'leave_workspace' => 'Salir',
+        'leave_this_workspace' => 'Salir del espacio de trabajo',
         'resend_workspace_invitation' => 'Reenviar',
         'revoke_workspace_invitation' => 'Revocar',
         'delete_workspace' => 'Eliminar espacio de trabajo',

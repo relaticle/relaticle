@@ -73,6 +73,7 @@ return [
         'compare_roles_help_link' => 'Read the full breakdown',
         'remove_workspace_member' => 'Remove',
         'leave_workspace' => 'Leave',
+        'leave_this_workspace' => 'Leave workspace',
         'resend_workspace_invitation' => 'Resend',
         'revoke_workspace_invitation' => 'Revoke',
         'delete_workspace' => 'Delete Workspace',

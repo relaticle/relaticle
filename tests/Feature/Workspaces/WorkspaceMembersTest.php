@@ -6,6 +6,7 @@ use App\Actions\Jetstream\UpdateWorkspaceMemberRole;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Features\EmailIntegration;
+use App\Livewire\App\AppSidebar;
 use App\Livewire\App\Workspaces\InviteWorkspaceMembers;
 use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Models\User;
@@ -53,6 +54,22 @@ test('a pending invitation shares the roster with the joined members', function 
 test('the owner row offers no leave action', function (): void {
     livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
         ->assertTableActionHidden('leaveWorkspace', $this->owner->id);
+});
+
+test('a member who cannot open the members tab leaves from the workspace menu', function (WorkspaceRole $role): void {
+    $member = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($member, ['role' => $role->value]);
+    $this->actingAs($member);
+
+    livewire(AppSidebar::class)
+        ->callAction('leaveWorkspace')
+        ->assertRedirect();
+
+    expect($member->fresh()->belongsToWorkspace($this->workspace))->toBeFalse();
+})->with([WorkspaceRole::Member, WorkspaceRole::Viewer]);
+
+test('the owner gets no leave item in the workspace menu', function (): void {
+    livewire(AppSidebar::class)->assertActionDoesNotExist('leaveWorkspace');
 });
 
 test('the owner row offers no remove action', function (): void {
