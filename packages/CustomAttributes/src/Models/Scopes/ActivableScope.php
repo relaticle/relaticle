@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 
-class ActivableScope implements Scope
+final class ActivableScope implements Scope
 {
     /**
      * All the extensions to be added to the builder.

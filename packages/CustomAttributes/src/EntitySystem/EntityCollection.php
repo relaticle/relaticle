@@ -95,7 +95,7 @@ final class EntityCollection extends Collection
      */
     public function withAnyFeature(array $features): static
     {
-        return $this->filter(fn (EntityConfigurationData $entity): bool => array_any($features, fn ($feature): bool => $entity->hasFeature($feature)));
+        return $this->filter(fn (EntityConfigurationData $entity): bool => array_any($features, fn (string $feature): bool => $entity->hasFeature($feature)));
     }
 
     /**
@@ -103,7 +103,7 @@ final class EntityCollection extends Collection
      */
     public function withAllFeatures(array $features): static
     {
-        return $this->filter(fn (EntityConfigurationData $entity): bool => array_all($features, fn ($feature): bool => $entity->hasFeature($feature)));
+        return $this->filter(fn (EntityConfigurationData $entity): bool => array_all($features, fn (string $feature): bool => $entity->hasFeature($feature)));
     }
 
     /**
