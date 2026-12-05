@@ -28,12 +28,8 @@ function cloudDocFactsContentFiles(string $root): array
         ->all();
 }
 
-/** @return list<string> */
-function cloudDocFactsPagesOutsideBilling(string $root): array
+function cloudDocFactsGatedOnBilling(SplFileInfo $file): bool
 {
-    $core = new DocFacts;
-    CoreFacts::register($core);
-
     $gatesOnBilling = function (string $path): bool {
         if (! File::exists($path)) {
             return false;
@@ -44,10 +40,33 @@ function cloudDocFactsPagesOutsideBilling(string $root): array
         return (Yaml::parse($yaml)['feature'] ?? null) === class_basename(Billing::class);
     };
 
+    return $gatesOnBilling($file->getPathname()) || $gatesOnBilling($file->getPath().'/_index.md');
+}
+
+/**
+ * @param  iterable<SplFileInfo>  $files
+ * @return array<string, list<string>>
+ */
+function cloudDocFactsUnknownTokens(iterable $files): array
+{
+    app()->forgetInstance(DocFacts::class);
+    $facts = app(DocFacts::class);
+
+    return collect($files)
+        ->mapWithKeys(fn (SplFileInfo $file): array => [$file->getRelativePathname() => $facts->unknownIn($file->getContents())])
+        ->filter()
+        ->all();
+}
+
+/** @return list<string> */
+function cloudDocFactsPagesOutsideBilling(string $root): array
+{
+    $core = new DocFacts;
+    CoreFacts::register($core);
+
     return collect(cloudDocFactsContentFiles($root))
         ->filter(fn (SplFileInfo $file): bool => $core->unknownIn($file->getContents()) !== [])
-        ->reject(fn (SplFileInfo $file): bool => $gatesOnBilling($file->getPathname())
-            || $gatesOnBilling($file->getPath().'/_index.md'))
+        ->reject(fn (SplFileInfo $file): bool => cloudDocFactsGatedOnBilling($file))
         ->map(fn (SplFileInfo $file): string => $file->getRelativePathname())
         ->values()
         ->all();
@@ -113,15 +132,16 @@ it('leaves the mailbox column out when email integration is off', function (): v
 });
 
 it('resolves every fact token in every content file', function (): void {
-    $files = cloudDocFactsContentFiles(config('documentation.content_path'));
-    $facts = app(DocFacts::class);
+    [$billingPages, $otherPages] = collect(cloudDocFactsContentFiles(config('documentation.content_path')))
+        ->partition(fn (SplFileInfo $file): bool => cloudDocFactsGatedOnBilling($file));
 
-    $unknown = collect($files)
-        ->mapWithKeys(fn (SplFileInfo $file): array => [$file->getRelativePathname() => $facts->unknownIn($file->getContents())])
-        ->filter();
+    $unknownWithoutBilling = cloudDocFactsUnknownTokens($otherPages);
+    withHostedBilling();
 
-    expect($files)->not->toBeEmpty()
-        ->and($unknown->all())->toBe([]);
+    expect($billingPages)->not->toBeEmpty()
+        ->and($otherPages)->not->toBeEmpty()
+        ->and($unknownWithoutBilling)->toBe([])
+        ->and(cloudDocFactsUnknownTokens($billingPages))->toBe([]);
 });
 
 it('gates every page that uses a fact core does not own on billing', function (): void {

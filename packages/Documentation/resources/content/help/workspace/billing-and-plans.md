@@ -9,13 +9,17 @@ related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-dele
 
 Relaticle Cloud charges each workspace one plan price, whatever its number of members. Your first workspace starts with a {{ fact:trial.days }}-day Cloud Pro trial that needs no card.
 
+:::who
+{{ fact:roles.can.billing.manage }}
+:::
+
 ::::steps
 1. Click your workspace name at the top of the sidebar, then **Billing**.
 2. Under **Choose your plan**, pick **Yearly** or **Monthly**.
 3. Click **Subscribe now** on Cloud Pro or Cloud Scale, then complete the Stripe checkout page.
 ::::
 
-Other members can open **Billing** to see the plan and the credits, and the page names the owner who manages it.
+Other members don't see **Billing** in the menu or in **Workspace Settings**. A link to it, such as the one shown when AI credits run out, shows them the plan and the credits and names the owner who manages billing.
 
 ## What each plan costs
 

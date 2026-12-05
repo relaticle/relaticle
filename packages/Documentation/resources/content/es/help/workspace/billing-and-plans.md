@@ -5,10 +5,14 @@ order: 3
 updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 3ba5ad655991
+source: 76e1be81625a
 ---
 
 Relaticle Cloud cobra a cada espacio de trabajo un solo precio de plan, sin importar cuántos miembros tenga. Su primer espacio de trabajo empieza con una prueba de Cloud Pro de {{ fact:trial.days }} días que no requiere tarjeta.
+
+:::who
+{{ fact:roles.can.billing.manage }}
+:::
 
 ::::steps
 1. Haga clic en el nombre de su espacio de trabajo en la parte superior de la barra lateral y luego en **Facturación**.
@@ -16,7 +20,7 @@ Relaticle Cloud cobra a cada espacio de trabajo un solo precio de plan, sin impo
 3. Haga clic en **Suscribirse ahora** en Cloud Pro o Cloud Scale y complete la página de pago de Stripe.
 ::::
 
-Los demás miembros pueden abrir **Facturación** para ver el plan y los créditos, y la página indica el propietario que administra la facturación.
+Los demás miembros no ven **Facturación** en el menú ni en **Configuración del espacio de trabajo**. Un enlace a esa página, como el que aparece cuando se agotan los créditos de IA, les muestra el plan y los créditos e indica el propietario que administra la facturación.
 
 ## Lo que cuesta cada plan
 

@@ -1,6 +1,6 @@
 ---
 title: Mitglieder und Rollen verwalten
-description: Inhaber und Administratoren verwalten Einladungen, Rollen und Mitglieder im Tab Mitglieder. Jeder außer dem Inhaber ist Administrator, Mitglied oder Betrachter.
+description: Inhaber und Administratoren verwalten Einladungen, Rollen und Mitglieder unter Mitglieder. Jeder außer dem Inhaber ist Administrator, Mitglied oder Betrachter.
 order: 1
 updated: "2026-12-05"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]

@@ -5,10 +5,14 @@ order: 3
 updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 3ba5ad655991
+source: 76e1be81625a
 ---
 
 Relaticle Cloud berechnet jedem Arbeitsbereich einen Tarifpreis, egal wie viele Mitglieder er hat. Ihr erster Arbeitsbereich startet mit einer {{ fact:trial.days }}-tägigen Testphase von Cloud Pro, für die Sie keine Karte brauchen.
+
+:::who
+{{ fact:roles.can.billing.manage }}
+:::
 
 ::::steps
 1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs und dann auf **Abrechnung**.
@@ -16,7 +20,7 @@ Relaticle Cloud berechnet jedem Arbeitsbereich einen Tarifpreis, egal wie viele 
 3. Klicken Sie bei Cloud Pro oder Cloud Scale auf **Jetzt abonnieren** und schließen Sie den Checkout bei Stripe ab.
 ::::
 
-Andere Mitglieder können **Abrechnung** öffnen, um Tarif und Credits zu sehen, und die Seite nennt den Inhaber, der sie verwaltet.
+Andere Mitglieder sehen **Abrechnung** weder im Menü noch in den **Einstellungen des Arbeitsbereichs**. Ein Link dorthin, etwa der, der erscheint, wenn die KI-Credits aufgebraucht sind, zeigt ihnen Tarif und Credits und nennt den Inhaber, der die Abrechnung verwaltet.
 
 ## Was jeder Tarif kostet
 
