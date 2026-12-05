@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copy code to clipboard',
+    'table_scrolls' => 'Table, scrolls sideways',
     'search' => [
         'filter' => 'Filter by section',
         'all' => 'All',

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Locales;
 use App\Support\Markdown\ClearLetterlessFenceLanguage;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -103,6 +104,20 @@ it('highlights code blocks in PHP without a node process', function (): void {
     expect($block[0] ?? '')->toMatch('/<span class="token" style="color: #[0-9a-f]+;--phiki-dark-color: #[0-9a-f]+;">/')
         ->and($html)->not->toContain('class="shiki');
 });
+
+it('wraps a table in a named scroll box in the language of its text', function (string $locale, bool $stale, string $labelLocale): void {
+    $html = Locales::within($locale, fn (): string => app(RenderDocMarkdown::class)("| Limit | Detail |\n|---|---|\n| Rows | 5,000 |\n", $stale));
+    $box = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('div.doc-table');
+
+    expect($box?->getAttribute('role'))->toBe('region')
+        ->and($box?->getAttribute('tabindex'))->toBe('0')
+        ->and($box?->getAttribute('aria-label'))->toBe(__('cloud::docs.table_scrolls', [], $labelLocale))
+        ->and($box?->firstElementChild?->tagName)->toBe('TABLE');
+})->with([
+    'english' => ['en', false, 'en'],
+    'german' => ['de', false, 'de'],
+    'stale german' => ['de', true, 'en'],
+]);
 
 it('renders a code fence whose language has no letter as plain code', function (): void {
     $html = app(RenderDocMarkdown::class)(<<<'MD'

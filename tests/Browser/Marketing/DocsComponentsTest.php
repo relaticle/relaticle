@@ -382,6 +382,7 @@ it('keeps prose to a readable measure and gives tables and code the whole column
                 code: width(':scope > .code-block-wrapper') === Math.round(article.getBoundingClientRect().width),
                 wider: width(':scope > .doc-table') > paragraph.getBoundingClientRect().width,
                 scrolls: getComputedStyle(article.querySelector(':scope > .doc-table')).overflowX,
+                region: [...article.querySelectorAll(':scope > .doc-table')].every((box) => box.role === 'region' && box.tabIndex === 0 && box.ariaLabel === 'Table, scrolls sideways'),
                 h1: leading('main h1'),
                 h2: leading('#documentation-content h2'),
             };
@@ -392,6 +393,7 @@ it('keeps prose to a readable measure and gives tables and code the whole column
         'code' => true,
         'wider' => true,
         'scrolls' => 'auto',
+        'region' => true,
         'h1' => 1.2,
         'h2' => 1.3,
     ]);
@@ -461,3 +463,25 @@ it('links each target once per landmark of the article frame, sets no text under
     'desktop' => [1440, 900],
     'phone' => [390, 844],
 ]);
+
+it('closes the phone contents when focus tabs out of it, so the next control is not covered', function (): void {
+    $page = $this->visit('/help/components/directives')->resize(390, 844);
+
+    $page->click('[data-docs-toc-bar] summary')
+        ->assertVisible('[data-docs-toc-bar] ul')
+        ->script('document.querySelector("[data-docs-toc-bar] ul li:last-child a").focus()');
+
+    $page->keys('[data-docs-toc-bar] ul li:last-child a', 'Tab')
+        ->wait(0.5)
+        ->assertScript('document.querySelector("[data-docs-toc-bar] details").open', false)
+        ->assertScript(<<<'JS'
+            (() => {
+                const focused = document.activeElement;
+                const box = focused.getBoundingClientRect();
+                const top = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height, 20) / 2);
+
+                return !focused.closest('[data-docs-toc-bar]') && focused !== document.body && focused.contains(top);
+            })()
+        JS, true)
+        ->assertNoJavaScriptErrors();
+});

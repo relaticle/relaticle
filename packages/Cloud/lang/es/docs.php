@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copiar código al portapapeles',
+    'table_scrolls' => 'Tabla, se desplaza en horizontal',
     'search' => [
         'filter' => 'Filtrar por sección',
         'all' => 'Todo',

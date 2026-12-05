@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'copy_code' => 'Copier le code dans le presse-papiers',
+    'table_scrolls' => 'Tableau, défile horizontalement',
     'search' => [
         'filter' => 'Filtrer par section',
         'all' => 'Tout',

@@ -154,6 +154,7 @@
                          x-on:click.outside="$el.open = false"
                          x-on:keydown.escape="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }"
                          x-on:click="$event.target.closest('a') && ($el.open = false)"
+                         x-on:focusout="$el.contains($event.relatedTarget) || ($el.open = false)"
                          class="group">
                     <summary class="flex h-11 cursor-pointer list-none items-center gap-2 px-5 text-[13px] select-none sm:px-8 lg:px-12 [&::-webkit-details-marker]:hidden">
                         <x-lucide-list class="size-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
@@ -161,7 +162,8 @@
                         <span data-docs-toc-current @if($page->staleTranslation) lang="en" @endif class="min-w-0 truncate text-gray-500 dark:text-gray-400"></span>
                         <x-lucide-chevron-down class="ml-auto size-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400" aria-hidden="true" />
                     </summary>
-                    <div class="docs-scroll absolute inset-x-0 top-full max-h-[60vh] overflow-y-auto border-b border-gray-200 bg-white px-5 py-3 shadow-lg sm:px-8 lg:px-12 dark:border-white/10 dark:bg-gray-950">
+                    {{-- Safari moves focus out on mousedown, so the focusout close would hide a link before its click. --}}
+                    <div x-on:mousedown.prevent class="docs-scroll absolute inset-x-0 top-full max-h-[60vh] overflow-y-auto border-b border-gray-200 bg-white px-5 py-3 shadow-lg sm:px-8 lg:px-12 dark:border-white/10 dark:bg-gray-950">
                         <ul @if($page->staleTranslation) lang="en" @endif class="space-y-0.5 border-l border-gray-200 text-[13px] dark:border-white/10">
                             @foreach($headings as $heading)
                                 <li>
