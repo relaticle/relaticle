@@ -127,10 +127,10 @@ final class FieldForm implements FormInterface
             ->columnSpanFull()
             ->label(__('custom-fields::custom-fields.field.form.options.label'))
             ->visible(
-                fn (Get $get): bool => $get('type') !== null
-                    && CustomFieldsType::getFieldType($get('type'))->dataType->isChoiceField()
-                    && ! CustomFieldsType::getFieldType($get('type'))->withoutUserOptions
-                    && ! CustomFieldsType::getFieldType($get('type'))->requiresLookupType
+                fn (Get $get): bool => ($fieldType = CustomFieldsType::getFieldType((string) $get('type'))) !== null
+                    && $fieldType->dataType->isChoiceField()
+                    && ! $fieldType->withoutUserOptions
+                    && ! $fieldType->requiresLookupType
             )
             ->mutateRelationshipDataBeforeCreateUsing(function (
                 array $data

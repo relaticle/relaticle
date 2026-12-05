@@ -412,6 +412,20 @@ test('the fields table edit form keeps a field on its record type', function ():
         ->entity_type->toBe('company');
 });
 
+test('the fields table opens the edit form for a field of a retired type', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'file-upload',
+        'code' => 'old_upload',
+        'name' => 'Old upload',
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()])
+        ->assertActionMounted('editField');
+});
+
 test('an admin demoted after mounting the fields table cannot edit a field definition', function (): void {
     [$table, $field] = mountFieldsTableThenDemoteAdmin($this);
 
