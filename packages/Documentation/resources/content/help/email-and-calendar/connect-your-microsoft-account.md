@@ -16,7 +16,7 @@ Open **Workspace Settings**, then **Email and Calendar**, and click **Connect Mi
 5. Microsoft sends you back to Relaticle. The account appears with **Syncing** and a percentage, then **In sync** once the import has caught up.
 ::::
 
-![The Accounts tab under Email and Calendar, with the Connect Microsoft account button beside Connect Google account below the connected accounts](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+![The Accounts tab under Email and Calendar, showing one connected Microsoft account marked Default and In sync above the Connect Google account and Connect Microsoft account buttons](/help-assets/email-and-calendar/connect-your-microsoft-account-1.png)
 
 On a self-hosted install, the button appears once the Microsoft client is configured. The [Self-Hosting Guide](/developers/self-hosting) lists the settings.
 

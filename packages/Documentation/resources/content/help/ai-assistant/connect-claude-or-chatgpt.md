@@ -42,7 +42,7 @@ The screen lists what the connector will be able to do, and the list follows you
 3. Click **Revoke**, then **Confirm**.
 ::::
 
-![The AI Connectors list with Claude and ChatGPT both bound to Paying Workspace, one active token each and a revoke button per row](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
+![The AI Connectors list with Claude and ChatGPT both bound to Northwind, one active token each and a revoke button per row](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
 
 Revoking cuts the assistant's access at once. Emails it queued that have not gone out move to the outbox under **Failed**, where you can send them yourself with **Retry**. You can connect again at any time.
 

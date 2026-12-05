@@ -4,7 +4,7 @@ description: Klicken Sie in den Einstellungen des Arbeitsbereichs unter E-Mail u
 order: 2
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: aba7e20a605a
+source: 634f46d9591b
 ---
 
 Öffnen Sie **Einstellungen des Arbeitsbereichs**, dann **E-Mail und Kalender**, und klicken Sie auf **Mit Microsoft verbinden**. Melden Sie sich bei Microsoft an und akzeptieren Sie den aufgelisteten Zugriff, und Relaticle importiert das Outlook- oder Microsoft-365-Postfach und seinen Kalender im Hintergrund.
@@ -17,7 +17,7 @@ source: aba7e20a605a
 5. Microsoft leitet Sie zurück zu Relaticle. Das Postfach erscheint mit **Synchronisierung läuft** und einem Prozentwert, dann mit **Synchron**, sobald der Import auf dem aktuellen Stand ist.
 ::::
 
-![Der Tab Postfächer unter E-Mail und Kalender mit der Schaltfläche zum Verbinden von Microsoft neben der für Google, unter den verbundenen Postfächern](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+![Der Tab Postfächer unter E-Mail und Kalender mit einem verbundenen Microsoft-Postfach, markiert als Standard und synchron, über den Schaltflächen zum Verbinden von Google und Microsoft](/help-assets/email-and-calendar/connect-your-microsoft-account-1.png)
 
 Bei einer selbst gehosteten Installation erscheint die Schaltfläche, sobald der Microsoft-Client konfiguriert ist. Der Bereich [Self-Hosting](/de/developers/self-hosting) listet die Einstellungen auf.
 

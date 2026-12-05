@@ -4,7 +4,7 @@ description: Les réunions synchronisées apparaissent sur l'Accueil et dans l'o
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: 3bd34caceaea
+source: dde32d04e0b2
 ---
 
 Votre agenda synchronisé apparaît dans le panneau **Réunions** de l'**Accueil** et dans l'onglet **Réunions** de chaque entreprise, personne et opportunité qu'il concerne. Pour placer une réunion sur un autre enregistrement, ouvrez-la, cliquez sur **Lier des enregistrements**, puis choisissez le **Type** et l'**Enregistrement**.
@@ -16,7 +16,7 @@ Votre agenda synchronisé apparaît dans le panneau **Réunions** de l'**Accueil
 4. Choisissez le **Type** : **Personne**, **Entreprise** ou **Opportunité**. Choisissez ensuite l'**Enregistrement** et confirmez. « Réunion liée avec succès. » s'affiche.
 ::::
 
-![L'onglet Réunions d'une personne avec une réunion confirmée, son heure, ses participants et une réponse acceptée](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
+![L'onglet Réunions d'une personne avec deux réunions confirmées, leurs heures, leurs participants et des réponses acceptées](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
 
 Relaticle lie de lui-même une réunion à une personne dont l'adresse e-mail figure parmi les participants, et à une entreprise par le domaine du participant. Il la lie aussi à chaque opportunité dont l'**Interlocuteur** est cette personne. Tout autre enregistrement, liez-le vous-même.
 

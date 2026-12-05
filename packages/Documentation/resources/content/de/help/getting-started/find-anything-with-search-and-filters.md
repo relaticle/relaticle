@@ -4,7 +4,7 @@ description: Drücken Sie ⌘K, um jeden Eintrag nach Name oder Titel zu suchen,
 order: 7
 updated: "2026-12-04"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 753ffb921685
+source: 2417025dced0
 ---
 
 Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suchen**, um einen Eintrag über seinen Namen oder Titel zu finden. Um stattdessen eine Liste einzugrenzen, klicken Sie darüber auf **Filter** und wählen ein Attribut und eine Bedingung.
@@ -15,7 +15,7 @@ Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in d
 3. Klicken Sie auf ein Ergebnis, um es zu öffnen.
 ::::
 
-![Die Suche in der Seitenleiste mit der Eingabe Lin und Ergebnissen unter Companies (Linear) und Opportunities (Linear Enterprise Rollout, Stripe Billing Migration)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![Die Suche in der Seitenleiste mit der Eingabe Lin und Ergebnissen unter Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) und People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Eine Liste filtern
 

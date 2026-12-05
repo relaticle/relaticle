@@ -4,7 +4,7 @@ description: Rela entwirft jede Änderung als Karte, und nichts wird gespeichert
 order: 2
 updated: "2026-12-04"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: bf6ac77ee556
+source: 2ce5a38517f1
 ---
 
 Rela, der integrierte KI-Assistent, schreibt nie von sich aus in Ihr CRM: Jedes Erstellen, Aktualisieren oder Löschen, das Rela entwirft, wartet auf einer Karte anstelle des Nachrichtenfelds. Nichts wird gespeichert, bevor Sie auf **Genehmigen** klicken, und vorher können Sie einen Wert ändern oder weglassen.
@@ -21,7 +21,7 @@ Rela, der integrierte KI-Assistent, schreibt nie von sich aus in Ihr CRM: Jedes 
 5. Klicken Sie auf **Genehmigen** oder drücken Sie `⌘↵`. Mit **Verwerfen** wird nichts geschrieben.
 ::::
 
-![Eine Vorschlagskarte zum Erstellen der Aufgabe Send updated proposal to Figma mit Titel, verknüpftem Unternehmen und verknüpfter Verkaufschance, Status, Fälligkeitsdatum und Priorität sowie den Schaltflächen Verwerfen und Genehmigen](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
+![Eine Vorschlagskarte zum Erstellen der Aufgabe Send updated proposal to Figma mit Titel, verknüpftem Unternehmen und verknüpfter Verkaufschance, zuständiger Person, Status, Fälligkeitsdatum und Priorität sowie den Schaltflächen Verwerfen und Genehmigen](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
 
 Die Schaltfläche zählt, was sie schreibt, etwa **3 Änderungen genehmigen**, und ein Löschen heißt in Rot etwa **2 Aufgaben löschen**. Rela kann jedes Feld setzen, das Sie im Formular des Eintrags setzen könnten, auch die benutzerdefinierten Attribute Ihres Arbeitsbereichs, und jedes davon erscheint auf der Karte.
 

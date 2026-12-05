@@ -4,7 +4,7 @@ description: Rela prepara cada creación, actualización o eliminación como una
 order: 2
 updated: "2026-12-04"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: bf6ac77ee556
+source: 2ce5a38517f1
 ---
 
 Rela, el asistente de IA integrado, nunca escribe en su CRM por su cuenta: cada creación, actualización o eliminación que prepara espera en una tarjeta en lugar del cuadro de mensaje. Nada se guarda hasta que usted hace clic en **Aprobar**, y antes puede editar un valor o excluirlo.
@@ -21,7 +21,7 @@ Rela, el asistente de IA integrado, nunca escribe en su CRM por su cuenta: cada 
 5. Haga clic en **Aprobar** o pulse `⌘↵`. Haga clic en **Descartar** para no escribir nada.
 ::::
 
-![Una tarjeta de propuesta para crear la tarea Send updated proposal to Figma, con su título, la empresa y la oportunidad vinculadas, el estado, la fecha de vencimiento y la prioridad, y los botones Descartar y Aprobar](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
+![Una tarjeta de propuesta para crear la tarea Send updated proposal to Figma, con su título, la empresa y la oportunidad vinculadas, el responsable, el estado, la fecha de vencimiento y la prioridad, y los botones Descartar y Aprobar](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
 
 El botón cuenta lo que escribe, por ejemplo **Aprobar 3 cambios**, y una eliminación dice **Eliminar 2 tareas** en rojo. Rela puede establecer cualquier campo que usted podría establecer en el formulario del registro, incluidos los atributos personalizados de su espacio de trabajo, y cada uno aparece en la tarjeta.
 

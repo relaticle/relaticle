@@ -4,19 +4,19 @@ description: Haga clic en Solicitar acceso en un correo restringido de otro miem
 order: 7
 updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 6de48579f239
+source: b2d82f2cac4d
 ---
 
 En la pestaña **Correos electrónicos** de un registro, haga clic en **Solicitar acceso a** y el nombre del miembro en un correo restringido, elija un nivel y haga clic en **Enviar**. Una aprobación abre ese único correo solo para usted, y una solicitud que nadie responde vence a los {{ fact:email.access_request_days }} días.
 
 ::::steps
 1. Abra la pestaña **Correos electrónicos** del registro.
-2. En el correo restringido, haga clic en **Solicitar acceso a** y el nombre del miembro. En un correo abierto, es el icono de llave, **Solicitar acceso**.
+2. En el correo restringido, haga clic en **Solicitar acceso a** y el nombre del miembro.
 3. Elija **Asunto y participantes** o **Acceso completo**.
 4. Haga clic en **Enviar**. Aparece "Solicitud de acceso enviada.", y la fila muestra **Solicitado** hasta que el miembro responda.
 ::::
 
-Al abrir un correo, verá qué contenido está restringido. **El cuerpo y el asunto del correo están restringidos** significa que solo ve los participantes y la fecha. **El cuerpo del correo está restringido** significa que también ve el asunto.
+La fila muestra qué está oculto para usted. **(asunto oculto)** significa que solo ve los participantes y la fecha. Una fila que muestra el asunto pero no la vista previa le oculta el mensaje en sí. Un correo restringido no se abre hasta que el miembro apruebe una solicitud.
 
 ## Responda una solicitud
 

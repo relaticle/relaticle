@@ -4,7 +4,7 @@ description: Appuyez sur ⌘K pour chercher un enregistrement par son nom ou son
 order: 7
 updated: "2026-12-04"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 753ffb921685
+source: 2417025dced0
 ---
 
 Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Rechercher** dans la barre latérale pour trouver un enregistrement par son nom ou son titre. Pour réduire une liste, cliquez plutôt sur **Filtrer** au-dessus et choisissez un attribut et une condition.
@@ -15,7 +15,7 @@ Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Recherc
 3. Cliquez sur un résultat pour l'ouvrir.
 ::::
 
-![La recherche de la barre latérale avec Lin saisi, et des résultats regroupés sous Companies (Linear) et Opportunities (Linear Enterprise Rollout, Stripe Billing Migration)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![La recherche de la barre latérale avec Lin saisi, et des résultats regroupés sous Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) et People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Filtrer une liste
 

@@ -20,7 +20,7 @@ Rela, the built-in AI assistant, never writes to your CRM on its own: every crea
 5. Click **Approve**, or press `⌘↵`. Click **Discard** to write nothing.
 ::::
 
-![A proposal card to create the task Send updated proposal to Figma, listing its title, linked company and opportunity, status, due date and priority, with Discard and Approve buttons](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
+![A proposal card to create the task Send updated proposal to Figma, listing its title, linked company and opportunity, assignee, status, due date and priority, with Discard and Approve buttons](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
 
 The button counts what it writes, such as **Approve 3 changes**, and a delete reads **Delete 2 tasks** in red. Rela can set any field you could set on the record's own form, your workspace's custom attributes included, and each one appears on the card.
 

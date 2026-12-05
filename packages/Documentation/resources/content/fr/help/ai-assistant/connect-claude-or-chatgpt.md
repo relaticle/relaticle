@@ -4,7 +4,7 @@ description: Ajoutez Relaticle à Claude ou ChatGPT, autorisez un espace de trav
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 183220d3fea7
+source: db2687ef5f16
 ---
 
 Ajoutez Relaticle à Claude comme connecteur personnalisé à l'adresse `{{ fact:mcp.url }}`, ou ajoutez-le à ChatGPT, puis autorisez un espace de travail sur l'écran de consentement de Relaticle. Le connecteur agit en votre nom dans cet espace de travail et modifie les enregistrements directement, sans carte d'approbation, et il ne consomme jamais de crédits IA.
@@ -43,7 +43,7 @@ L'écran liste ce que le connecteur pourra faire, et la liste suit votre rôle d
 3. Cliquez sur **Révoquer**, puis sur **Confirmer**.
 ::::
 
-![La liste des connecteurs IA avec Claude et ChatGPT liés à Paying Workspace, un jeton actif chacun et un bouton de révocation par ligne](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
+![La liste des connecteurs IA avec Claude et ChatGPT liés à Northwind, un jeton actif chacun et un bouton de révocation par ligne](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
 
 La révocation coupe l'accès de l'assistant immédiatement. Les e-mails qu'il a mis en file d'attente et qui ne sont pas encore partis passent dans la boîte d'envoi sous **Échoués**, où vous pouvez les envoyer vous-même avec **Réessayer**. Vous pouvez le reconnecter à tout moment.
 

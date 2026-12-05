@@ -4,7 +4,7 @@ description: Rela prépare chaque modification sous forme de carte, et rien n'es
 order: 2
 updated: "2026-12-04"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: bf6ac77ee556
+source: 2ce5a38517f1
 ---
 
 Rela, l'assistant IA intégré, n'écrit jamais seul dans votre CRM : chaque création, mise à jour ou suppression qu'il prépare attend sur une carte à la place de la zone de message. Rien n'est enregistré avant que vous cliquiez sur **Approuver**, et d'ici là vous pouvez modifier une valeur ou l'exclure.
@@ -21,7 +21,7 @@ Rela, l'assistant IA intégré, n'écrit jamais seul dans votre CRM : chaque cr�
 5. Cliquez sur **Approuver** ou appuyez sur `⌘↵`. Cliquez sur **Abandonner** pour ne rien écrire.
 ::::
 
-![Une carte de proposition pour créer la tâche Send updated proposal to Figma, listant son titre, l'entreprise et l'opportunité liées, le statut, l'échéance et la priorité, avec les boutons Abandonner et Approuver](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
+![Une carte de proposition pour créer la tâche Send updated proposal to Figma, listant son titre, l'entreprise et l'opportunité liées, la personne assignée, le statut, l'échéance et la priorité, avec les boutons Abandonner et Approuver](/help-assets/ai-assistant/approve-what-the-assistant-changes-1.png)
 
 Le bouton compte ce qu'il écrit, par exemple **Approuver 3 modifications**, et une suppression affiche **Supprimer 2 tâches** en rouge. Rela peut définir tout champ que vous pourriez définir dans le formulaire de l'enregistrement, y compris les attributs personnalisés de votre espace de travail, et chacun de ces changements apparaît sur la carte.
 

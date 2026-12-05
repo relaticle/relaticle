@@ -4,7 +4,7 @@ description: Las reuniones sincronizadas aparecen en Inicio y en la pestaña Reu
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: 3bd34caceaea
+source: dde32d04e0b2
 ---
 
 Su calendario sincronizado aparece como el panel **Reuniones** en **Inicio** y como la pestaña **Reuniones** de cada empresa, persona y oportunidad que involucra. Para poner una reunión en otro registro, ábrala, haga clic en **Vincular registros** y elija el **Tipo** y el **Registro**.
@@ -16,7 +16,7 @@ Su calendario sincronizado aparece como el panel **Reuniones** en **Inicio** y c
 4. Elija el **Tipo**: **Persona**, **Empresa** u **Oportunidad**. Luego elija el **Registro** y confirme. Aparece "Reunión vinculada correctamente.".
 ::::
 
-![La pestaña Reuniones de una persona con una reunión confirmada, su hora, los asistentes y una respuesta aceptada](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
+![La pestaña Reuniones de una persona con dos reuniones confirmadas, sus horas, los asistentes y respuestas aceptadas](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
 
 Relaticle vincula una reunión por su cuenta a una persona cuya dirección de correo figura entre los asistentes, y a una empresa por el dominio del asistente. También la vincula a cada oportunidad cuya **Persona de contacto** es esa persona. Cualquier otro registro lo vincula usted.
 

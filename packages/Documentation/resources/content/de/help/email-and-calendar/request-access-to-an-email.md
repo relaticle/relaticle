@@ -4,19 +4,19 @@ description: Klicken Sie bei einer eingeschränkten E-Mail eines Mitglieds auf Z
 order: 7
 updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 6de48579f239
+source: b2d82f2cac4d
 ---
 
 Klicken Sie im Tab **E-Mails** eines Eintrags bei einer eingeschränkten E-Mail auf **Zugriff bei [Name] anfragen**, wählen Sie eine Stufe und klicken Sie auf **Absenden**. Eine Genehmigung öffnet diese eine E-Mail nur für Sie, und eine unbeantwortete Anfrage läuft nach {{ fact:email.access_request_days }} Tagen ab.
 
 ::::steps
 1. Öffnen Sie den Tab **E-Mails** des Eintrags.
-2. Klicken Sie bei der eingeschränkten E-Mail auf **Zugriff bei [Name] anfragen**. In einer geöffneten E-Mail ist es das Schlüsselsymbol **Zugriff anfragen**.
+2. Klicken Sie bei der eingeschränkten E-Mail auf **Zugriff bei [Name] anfragen**.
 3. Wählen Sie **Betreffzeile und Teilnehmer** oder **Vollzugriff**.
 4. Klicken Sie auf **Absenden**. „Zugriffsanfrage gesendet.“ erscheint, und die Zeile zeigt **Angefragt**, bis das Mitglied antwortet.
 ::::
 
-Eine geöffnete E-Mail zeigt, was zurückgehalten wird. **Inhalt und Betreff der E-Mail sind eingeschränkt** bedeutet, dass Sie nur die Teilnehmer und das Datum sehen. **Der Inhalt der E-Mail ist eingeschränkt** bedeutet, dass Sie zusätzlich die Betreffzeile sehen.
+Die Zeile zeigt, was für Sie ausgeblendet ist. **(Betreff ausgeblendet)** bedeutet, dass Sie nur die Teilnehmer und das Datum sehen. Eine Zeile mit Betreff, aber ohne Vorschau blendet die Nachricht selbst aus. Eine eingeschränkte E-Mail lässt sich erst öffnen, wenn das Mitglied eine Anfrage genehmigt.
 
 ## Eine Anfrage beantworten
 

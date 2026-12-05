@@ -4,7 +4,7 @@ description: Synchronisierte Meetings erscheinen auf Start und im Tab Meetings j
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: 3bd34caceaea
+source: dde32d04e0b2
 ---
 
 Ihr synchronisierter Kalender erscheint als Bereich **Meetings** auf **Start** und als Tab **Meetings** an jedem Unternehmen, jeder Person und jeder Verkaufschance, die er betrifft. Um ein Meeting mit einem weiteren Eintrag zu verknüpfen, öffnen Sie es, klicken auf **Einträge verknüpfen** und wählen **Typ** und **Eintrag**.
@@ -16,7 +16,7 @@ Ihr synchronisierter Kalender erscheint als Bereich **Meetings** auf **Start** u
 4. Wählen Sie den **Typ**: **Person**, **Unternehmen** oder **Verkaufschance**. Wählen Sie dann den **Eintrag** und bestätigen Sie. „Meeting erfolgreich verknüpft.“ erscheint.
 ::::
 
-![Der Tab Meetings einer Person mit einem bestätigten Meeting, seiner Zeit, den Teilnehmern und einer Zusage](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
+![Der Tab Meetings einer Person mit zwei bestätigten Meetings, ihren Zeiten, den Teilnehmern und Zusagen](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
 
 Relaticle verknüpft ein Meeting von selbst mit einer Person, deren E-Mail-Adresse unter den Teilnehmern steht, und mit einem Unternehmen über die Domain des Teilnehmers. Es verknüpft es außerdem mit jeder Verkaufschance, deren **Ansprechpartner** diese Person ist. Jeden anderen Eintrag verknüpfen Sie selbst.
 

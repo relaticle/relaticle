@@ -4,19 +4,19 @@ description: Cliquez sur Demander l'accès sur l'e-mail restreint d'un membre po
 order: 7
 updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 6de48579f239
+source: b2d82f2cac4d
 ---
 
 Dans l'onglet **E-mails** d'un enregistrement, cliquez sur **Demander l'accès à** suivi du nom du membre sur un e-mail restreint, choisissez un niveau et cliquez sur **Soumettre**. Une approbation ouvre cet e-mail pour vous seul, et une demande sans réponse expire au bout de {{ fact:email.access_request_days }} jours.
 
 ::::steps
 1. Ouvrez l'onglet **E-mails** de l'enregistrement.
-2. Sur l'e-mail restreint, cliquez sur **Demander l'accès à** suivi du nom du membre. Dans un e-mail ouvert, c'est l'icône de clé, **Demander l'accès**.
+2. Sur l'e-mail restreint, cliquez sur **Demander l'accès à** suivi du nom du membre.
 3. Choisissez **Objet et participants** ou **Accès complet**.
 4. Cliquez sur **Soumettre**. « Demande d'accès envoyée. » s'affiche, et la ligne indique **Demandé** jusqu'à la réponse du membre.
 ::::
 
-Un e-mail ouvert indique les informations masquées. **Le corps et l'objet de l'e-mail sont restreints** signifie que vous ne voyez que les participants et la date. **Le corps de l'e-mail est restreint** signifie que vous voyez aussi l'objet.
+La ligne indique ce qui vous est masqué. **(objet masqué)** signifie que vous ne voyez que les participants et la date. Une ligne qui affiche l'objet sans aperçu vous masque le message lui-même. Un e-mail restreint ne s'ouvre qu'une fois la demande approuvée par le membre.
 
 ## Répondre à une demande
 

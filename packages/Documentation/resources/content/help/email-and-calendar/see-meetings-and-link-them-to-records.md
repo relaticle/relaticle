@@ -15,7 +15,7 @@ Your synced calendar shows as the **Meetings** panel on **Home** and as the **Me
 4. Choose the **Type**: **Person**, **Company** or **Opportunity**. Then choose the **Record** and confirm. "Meeting linked successfully." appears.
 ::::
 
-![A person's Meetings tab showing one confirmed meeting with its time, attendees, and an Accepted RSVP](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
+![A person's Meetings tab showing two confirmed meetings with their times, attendees, and Accepted RSVPs](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
 
 Relaticle links a meeting on its own to a person whose email address is an attendee, to a company by the attendee's domain, and to each opportunity whose **Point of Contact** is that person. Link any other record yourself.
 

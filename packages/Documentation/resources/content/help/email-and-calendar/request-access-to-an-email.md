@@ -10,12 +10,12 @@ On a record's **Emails** tab, click **Request access from** and the teammate's n
 
 ::::steps
 1. Open the record's **Emails** tab.
-2. On the restricted email, click **Request access from** and the teammate's name. In an open email, the same is the key icon, **Request access**.
+2. On the restricted email, click **Request access from** and the teammate's name.
 3. Pick **Subject line and participants** or **Full access**.
 4. Click **Submit**. "Access request sent." appears, and the row shows **Requested** until your teammate answers.
 ::::
 
-An open email tells you what is held back. **Email body and subject are restricted** means you see only the participants and the date. **Email body is restricted** means you also see the subject line.
+The row tells you what is held back. **(subject hidden)** means you see only the participants and the date. A row that shows its subject but no preview holds back the message itself. A restricted email does not open until your teammate approves a request.
 
 ## Answer a request
 

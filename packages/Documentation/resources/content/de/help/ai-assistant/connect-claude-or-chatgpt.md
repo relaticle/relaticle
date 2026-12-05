@@ -4,7 +4,7 @@ description: Fügen Sie Relaticle zu Claude oder ChatGPT hinzu, genehmigen Sie a
 order: 5
 updated: "2026-12-04"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: 183220d3fea7
+source: db2687ef5f16
 ---
 
 Fügen Sie Relaticle in Claude als benutzerdefinierten Konnektor unter `{{ fact:mcp.url }}` hinzu oder fügen Sie es in ChatGPT hinzu, und autorisieren Sie dann einen Arbeitsbereich auf dem Zustimmungsbildschirm von Relaticle. Der Konnektor handelt in diesem Arbeitsbereich in Ihrem Namen und ändert Einträge direkt, ohne Genehmigungskarte, und er verbraucht nie KI-Credits.
@@ -43,7 +43,7 @@ Der Bildschirm listet, was der Konnektor tun darf, und die Liste folgt Ihrer Rol
 3. Klicken Sie auf **Widerrufen** und dann auf **Bestätigen**.
 ::::
 
-![Die Liste der KI-Konnektoren mit Claude und ChatGPT, beide an Paying Workspace gebunden, je ein aktives Token und eine Schaltfläche zum Widerrufen pro Zeile](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
+![Die Liste der KI-Konnektoren mit Claude und ChatGPT, beide an Northwind gebunden, je ein aktives Token und eine Schaltfläche zum Widerrufen pro Zeile](/help-assets/ai-assistant/connect-claude-or-chatgpt-1.png)
 
 Das Widerrufen entzieht dem Assistenten sofort den Zugriff. E-Mails, die er eingeplant hat und die noch nicht verschickt wurden, landen im Postausgang unter **Fehlgeschlagen**, wo Sie sie mit **Wiederholen** selbst senden können. Sie können jederzeit erneut verbinden.
 

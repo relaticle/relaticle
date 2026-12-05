@@ -14,7 +14,7 @@ Press **⌘K** (**Ctrl K** on Windows and Linux) or click **Search** in the side
 3. Click a result to open it.
 ::::
 
-![The sidebar search with Lin typed in, and results grouped under Companies (Linear) and Opportunities (Linear Enterprise Rollout, Stripe Billing Migration)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![The sidebar search with Lin typed in, and results grouped under Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) and People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Filter a list
 

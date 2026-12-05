@@ -4,7 +4,7 @@ description: Cliquez sur Connecter une boîte mail Microsoft sous E-mail et agen
 order: 2
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: aba7e20a605a
+source: 634f46d9591b
 ---
 
 Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cliquez sur **Connecter une boîte mail Microsoft**. Connectez-vous chez Microsoft et acceptez l'accès qu'il liste, et Relaticle importe cette boîte mail Outlook ou Microsoft 365 et son agenda en arrière-plan.
@@ -17,7 +17,7 @@ Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cli
 5. Microsoft vous renvoie vers Relaticle. La boîte mail apparaît avec **Synchronisation** et un pourcentage, puis **Synchronisé** une fois l'import à jour.
 ::::
 
-![L'onglet Boîtes mail sous E-mail et agenda, avec le bouton pour connecter Microsoft à côté de celui de Google, sous les boîtes mail connectées](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+![L'onglet Boîtes mail sous E-mail et agenda, avec une boîte mail Microsoft connectée, marquée par défaut et synchronisée, au-dessus des boutons pour connecter Google et Microsoft](/help-assets/email-and-calendar/connect-your-microsoft-account-1.png)
 
 Sur une installation auto-hébergée, le bouton apparaît une fois le client Microsoft configuré. La section [Auto-hébergement](/fr/developers/self-hosting) liste les réglages.
 

@@ -4,7 +4,7 @@ description: Pulse ⌘K para buscar cualquier registro por su nombre o título, 
 order: 7
 updated: "2026-12-04"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 753ffb921685
+source: 2417025dced0
 ---
 
 Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para encontrar cualquier registro por su nombre o título. Para acotar una lista, haga clic en **Filtrar** sobre ella y elija un atributo y una condición.
@@ -15,7 +15,7 @@ Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la b
 3. Haga clic en un resultado para abrirlo.
 ::::
 
-![La búsqueda de la barra lateral con Lin escrito y resultados agrupados en Companies (Linear) y Opportunities (Linear Enterprise Rollout, Stripe Billing Migration)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![La búsqueda de la barra lateral con Lin escrito y resultados agrupados en Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) y People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Filtre una lista
 

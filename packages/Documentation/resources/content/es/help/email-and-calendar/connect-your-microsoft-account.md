@@ -4,7 +4,7 @@ description: Haga clic en Conectar cuenta de Microsoft en Correo electrónico y 
 order: 2
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: aba7e20a605a
+source: 634f46d9591b
 ---
 
 Abra **Configuración del espacio de trabajo**, luego **Correo electrónico y calendario**, y haga clic en **Conectar cuenta de Microsoft**. Inicie sesión en Microsoft y acepte el acceso que indica, y Relaticle importa ese buzón de Outlook o Microsoft 365 y su calendario en segundo plano.
@@ -17,7 +17,7 @@ Abra **Configuración del espacio de trabajo**, luego **Correo electrónico y ca
 5. Microsoft lo devuelve a Relaticle. El buzón aparece con **Sincronizando** y un porcentaje, y luego con **Sincronizado** cuando la importación se pone al día.
 ::::
 
-![La pestaña Buzones en Correo electrónico y calendario, con el botón para conectar Microsoft junto al de Google, debajo de los buzones conectados](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+![La pestaña Buzones en Correo electrónico y calendario, con un buzón de Microsoft conectado, marcado como predeterminado y sincronizado, sobre los botones para conectar Google y Microsoft](/help-assets/email-and-calendar/connect-your-microsoft-account-1.png)
 
 En una instalación autoalojada, el botón aparece cuando el cliente de Microsoft está configurado. La sección [Autoalojamiento](/es/developers/self-hosting) enumera los ajustes.
 
