@@ -58,7 +58,7 @@ Open **Settings** from your avatar menu, then **Notifications**.
 |---|---|
 | Title | Required |
 | **Status** and **Priority** | System attributes: you can rename and add their options under **Custom attributes**, but not delete them or change their type |
-| **Done** | Marks a task complete, so it can't be renamed or removed. Trying shows "The task Status option "Done" marks a task complete, so it cannot be renamed or removed." |
+| **Done** | Marks a task complete. On the board its name is read-only and **Delete status** is not offered, and Rela, the built-in AI assistant, refuses with "The task Status option "Done" marks a task complete, so it cannot be renamed or removed." **Edit** under **Custom attributes** does not stop you, so keep the name Done there. Under another name, **Home** and the daily digest treat finished tasks as open |
 | Images in **Description** | PNG, JPEG, GIF or WebP, up to {{ fact:editor.max_image_size }} each |
 | **Home** panel | Shows up to {{ fact:tasks.home_max_items }} tasks. **View all** lists the rest |
 | Assignment notice | Only members newly added to a task get one, and only if **Task Assignments** is on for them. Nobody is notified as a due date approaches, except through the digest |

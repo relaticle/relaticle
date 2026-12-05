@@ -4,7 +4,7 @@ description: Notes de réunion ou contexte en texte enrichi, liés aux entrepris
 order: 3
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
-source: 0847b3436bcc
+source: 71a13a4540b6
 ---
 
 Pour prendre une note sur une entreprise, une personne ou une opportunité, ouvrez son onglet **Notes** et cliquez sur **Créer**. Saisissez un **Titre** de {{ fact:notes.max_title_length }} caractères au plus, écrivez dans **Contenu** et cliquez sur **Créer** pour enregistrer la note sur cet enregistrement.
@@ -24,7 +24,7 @@ Pour prendre une note sur une entreprise, une personne ou une opportunité, ouvr
 
 Une note peut se trouver sur plusieurs enregistrements à la fois, par exemple une entreprise et les deux personnes présentes à la réunion. Ajoutez-les sous **Relations** en écrivant la note, ou cliquez plus tard sur **Modifier** pour en ajouter.
 
-Dans l'onglet **Notes** d'une entreprise ou d'une opportunité, **Attacher** lie une note qui existe déjà, et **Détacher** dans le menu **Actions** d'une ligne retire seulement le lien. L'onglet **Notes** d'une personne n'a ni **Attacher** ni **Détacher** : modifiez plutôt les **Relations** de la note. **Supprimer** est différent, car il retire la note de tous les enregistrements où elle se trouve.
+Dans l'onglet **Notes** d'une entreprise ou d'une opportunité, **Attacher** lie une note qui existe déjà, et **Détacher** dans le menu **Actions** d'une ligne retire seulement le lien. L'onglet **Notes** d'une personne n'a ni **Attacher** ni **Détacher** : modifiez plutôt les **Relations** de la note. **Supprimer l'enregistrement** est différent, car il retire la note de tous les enregistrements où elle se trouve.
 
 ## Retrouver une note
 

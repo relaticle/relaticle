@@ -15,7 +15,7 @@ The task board starts with one column per **Status**, and dragging a card to ano
 ::::steps
 1. Click **Tasks** in the sidebar, open the view switcher, which shows **All tasks**, and choose **Board**.
 2. Drag a card to another column. Or click the card's **Actions** button (three dots), then **Move to** and a status. The change saves at once.
-3. To add a task in a status, click **Add task** in that column. **New task** in the header starts in the first visible column.
+3. To add a task in a status, click the plus button, **Add task**, in that column. **New task** in the header starts in the first visible column.
 4. To see who owns what, click **View settings**, then **Lanes**, and choose **Assignee**.
 ::::
 

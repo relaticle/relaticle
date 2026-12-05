@@ -23,7 +23,7 @@ To take a note on a company, person or opportunity, open its **Notes** tab and c
 
 A note can sit on several records at once, such as a company and the two people who were in the meeting. Add them under **Relations** when you write the note, or click **Edit** later and add more.
 
-On a company's or an opportunity's **Notes** tab, **Attach** links a note that already exists, and **Detach** in a row's **Actions** menu removes only the link. A person's **Notes** tab has no **Attach** or **Detach**, so change **Relations** on the note instead. **Delete** is different: it removes the note from every record it sits on.
+On a company's or an opportunity's **Notes** tab, **Attach** links a note that already exists, and **Detach** in a row's **Actions** menu removes only the link. A person's **Notes** tab has no **Attach** or **Detach**, so change **Relations** on the note instead. **Delete record** is different: it removes the note from every record it sits on.
 
 ## Find a note again
 

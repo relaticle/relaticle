@@ -4,7 +4,7 @@ description: Una tarea guarda un seguimiento y admite estado, prioridad, vencimi
 order: 1
 updated: "2026-12-04"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 9fe6d772480a
+source: 0a130aac0226
 ---
 
 Haga clic en **Crear tarea** en **Tareas** o en la pestaña **Tareas** de un registro, escriba un **Título**, elija uno o más **Asignados** y haga clic en **Crear**. Cada miembro que agregue recibe un aviso en la aplicación, salvo que lo haya desactivado o se haya agregado a sí mismo.
@@ -59,7 +59,7 @@ Abra **Configuración** desde el menú de su avatar y luego **Notificaciones**.
 |---|---|
 | Título | Obligatorio |
 | **Estado** y **Prioridad** | Atributos del sistema: puede renombrar y agregar sus opciones en **Atributos personalizados**, pero no eliminarlos ni cambiar su tipo |
-| **Hecha** | Marca una tarea como completada, así que no se puede renombrar ni quitar. Al intentarlo aparece "La opción de estado de tarea "Hecha" marca una tarea como completada, por lo que no se puede renombrar ni quitar." |
+| **Hecha** | Marca una tarea como completada. En el tablero su nombre es de solo lectura y no se ofrece **Eliminar columna (estado)**, y Rela, el asistente de IA integrado, lo rechaza con "La opción de estado de tarea "Hecha" marca una tarea como completada, por lo que no se puede renombrar ni quitar." **Editar** en **Atributos personalizados** no se lo impide, así que conserve allí el nombre Hecha. Con otro nombre, **Inicio** y el resumen diario tratan las tareas terminadas como abiertas |
 | Imágenes en **Descripción** | PNG, JPEG, GIF o WebP, de hasta {{ fact:editor.max_image_size }} cada una |
 | Panel de **Inicio** | Muestra hasta {{ fact:tasks.home_max_items }} tareas. **Ver todas** lista el resto |
 | Aviso de asignación | Solo lo reciben los miembros recién agregados a una tarea, y solo si tienen activada **Asignaciones de tareas**. Nadie recibe aviso cuando se acerca una fecha de vencimiento, salvo por el resumen |

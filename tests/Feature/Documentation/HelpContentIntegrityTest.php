@@ -208,14 +208,15 @@ it('gives every page exactly one h1-equivalent, which is its front-matter title'
     expect($offenders)->toBeEmpty(offendersMessage('Pages with a stray "# " heading in the body', $offenders));
 })->with('content locales');
 
-it('opens every rewritten page with a lead of at most two sentences', function (string $category, string $locale): void {
+it('opens every page and help category with a lead of at most two sentences', function (string $locale): void {
     $repo = app(DocsRepository::class);
-    $pages = $repo->pages($locale)
-        ->filter(fn (DocPage $page): bool => str_starts_with($page->path, "{$category}/"));
-    $bodies = $pages
+    $categories = $repo->categories($locale);
+    $empty = $categories->keys()->filter(fn (string $category): bool => $repo->pagesIn($category, $locale)->isEmpty())->values();
+    $bodies = $repo->pages($locale)
         ->map(fn (DocPage $page): string => $page->body)
-        ->when(str_starts_with($category, DocUrl::HELP.'/'), fn (Collection $bodies): Collection => $bodies
-            ->put($category, $repo->findCategory($category, $locale)?->body ?? ''));
+        ->merge($categories
+            ->filter(fn (DocCategory $category): bool => $category->area === DocUrl::HELP)
+            ->map(fn (DocCategory $category): string => $category->body));
 
     $offenders = $bodies
         ->map(function (string $body): ?string {
@@ -235,6 +236,7 @@ it('opens every rewritten page with a lead of at most two sentences', function (
         ->map(fn (string $problem, string $path): string => "{$path} -> {$problem}")
         ->values();
 
-    expect($pages)->not->toBeEmpty()
+    expect($categories)->not->toBeEmpty()
+        ->and($empty)->toBeEmpty(offendersMessage('Categories without pages', $empty))
         ->and($offenders)->toBeEmpty(offendersMessage('Leads that break the template', $offenders));
-})->with('rewritten categories')->with('content locales');
+})->with('content locales');

@@ -4,7 +4,7 @@ description: Au départ, le board a une colonne par Statut. Glissez la carte d'u
 order: 2
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: f4af22a72c25
+source: 42456e148c21
 ---
 
 Le board des tâches commence avec une colonne par **Statut**, et faire glisser une carte vers une autre colonne change le statut de la tâche. Pour l'ouvrir, cliquez sur **Tâches** dans la barre latérale et choisissez **Board** dans le sélecteur de vue.
@@ -16,7 +16,7 @@ Le board des tâches commence avec une colonne par **Statut**, et faire glisser 
 ::::steps
 1. Cliquez sur **Tâches** dans la barre latérale, ouvrez le sélecteur de vue, qui affiche **Toutes les tâches**, et choisissez **Board**.
 2. Faites glisser une carte vers une autre colonne. Ou cliquez sur le bouton **Actions** de la carte (trois points), puis sur **Déplacer vers** et un statut. Le changement est enregistré aussitôt.
-3. Pour ajouter une tâche dans un statut, cliquez sur **Ajouter une tâche** dans cette colonne. **Créer** dans l'en-tête commence dans la première colonne visible.
+3. Pour ajouter une tâche dans un statut, cliquez sur le bouton plus, **Ajouter une tâche**, dans cette colonne. **Créer** dans l'en-tête commence dans la première colonne visible.
 4. Pour voir qui s'occupe de quoi, cliquez sur **Paramètres de la vue**, puis sur **Couloirs**, et choisissez **Assigné à**.
 ::::
 

@@ -4,7 +4,7 @@ description: Das Board zeigt anfangs je Aufgabe eine Karte und je Status eine Sp
 order: 2
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: f4af22a72c25
+source: 42456e148c21
 ---
 
 Das Aufgaben-Board beginnt mit einer Spalte pro **Status**, und wenn Sie eine Karte in eine andere Spalte ziehen, ändert sich der Status der Aufgabe. Zum Öffnen klicken Sie in der Seitenleiste auf **Aufgaben** und wählen im Ansichtswechsler **Board**.
@@ -16,7 +16,7 @@ Das Aufgaben-Board beginnt mit einer Spalte pro **Status**, und wenn Sie eine Ka
 ::::steps
 1. Klicken Sie in der Seitenleiste auf **Aufgaben**, öffnen Sie den Ansichtswechsler, der **Alle Aufgaben** zeigt, und wählen Sie **Board**.
 2. Ziehen Sie eine Karte in eine andere Spalte. Oder klicken Sie auf die Schaltfläche **Aktionen** der Karte (drei Punkte), dann auf **Verschieben nach** und einen Status. Die Änderung wird sofort gespeichert.
-3. Um eine Aufgabe in einem Status anzulegen, klicken Sie in dieser Spalte auf **Aufgabe hinzufügen**. **Erstellen** oben auf der Seite beginnt in der ersten sichtbaren Spalte.
+3. Um eine Aufgabe in einem Status anzulegen, klicken Sie in dieser Spalte auf das Plus, **Aufgabe hinzufügen**. **Erstellen** oben auf der Seite beginnt in der ersten sichtbaren Spalte.
 4. Um zu sehen, wer was übernimmt, klicken Sie auf **Ansichtseinstellungen**, dann auf **Swimlanes**, und wählen **Zuständig**.
 ::::
 
@@ -36,7 +36,7 @@ Steht **Swimlanes** auf **Zuständig**, bekommt jedes Mitglied mit einer Aufgabe
 
 Klicken Sie auf **Filter**, um das Board einzugrenzen, etwa indem Sie unter **Zuständige** ein Mitglied wählen. **Sortieren** ordnet die Karten in jeder Spalte. Ohne Sortierung behalten die Karten die Reihenfolge, in die Sie sie gezogen haben.
 
-Ziehen Sie einen Spaltenkopf nach links oder rechts, um diesen Status zu verschieben. Sie können die Status auch unter **Sichtbare Spalten** in den **Ansichtseinstellungen** umsortieren, Dort stehen auch **Nach oben** und **Nach unten** zur Verfügung. Schalten Sie dort einen Status aus, um seine Spalte auszublenden, oder schalten Sie **Ohne Status** für Aufgaben ohne Status ein. Die Schaltflächen am Ende der Filterzeile sind **Eingeklappte Spalten**, **Ausgeklappte Spalten**, **Kompakte Karten** und **Volle Karten**.
+Ziehen Sie einen Spaltenkopf nach links oder rechts, um diesen Status zu verschieben. Sie können die Status auch unter **Sichtbare Spalten** in den **Ansichtseinstellungen** umsortieren. Dort stehen auch **Nach oben** und **Nach unten** zur Verfügung. Schalten Sie dort einen Status aus, um seine Spalte auszublenden, oder schalten Sie **Ohne Status** für Aufgaben ohne Status ein. Die Schaltflächen am Ende der Filterzeile sind **Eingeklappte Spalten**, **Ausgeklappte Spalten**, **Kompakte Karten** und **Volle Karten**.
 
 Dieses Layout, Ihre Filter, Ihre Sortierung und Ihre Swimlanes werden nur für Sie gespeichert. Wählen Sie im Ansichtswechsler **Neue Ansicht erstellen**, um es als Ansicht zu behalten, die nur Sie sehen.
 

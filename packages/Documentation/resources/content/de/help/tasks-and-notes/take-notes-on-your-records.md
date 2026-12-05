@@ -4,7 +4,7 @@ description: Meeting-Notizen oder Hintergrund als formatierter Text, verknüpft 
 order: 3
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
-source: 0847b3436bcc
+source: 71a13a4540b6
 ---
 
 Um eine Notiz zu einem Unternehmen, einer Person oder einer Verkaufschance anzulegen, öffnen Sie den Tab **Notizen** des Eintrags und klicken auf **Erstellen**. Geben Sie einen **Titel** mit bis zu {{ fact:notes.max_title_length }} Zeichen ein, schreiben Sie in **Inhalt** und klicken Sie auf **Erstellen**, um die Notiz an diesem Eintrag zu speichern.
@@ -24,7 +24,7 @@ Um eine Notiz zu einem Unternehmen, einer Person oder einer Verkaufschance anzul
 
 Eine Notiz kann an mehreren Einträgen zugleich hängen, etwa an einem Unternehmen und den zwei Personen aus dem Meeting. Fügen Sie sie beim Schreiben unter **Verknüpfungen** hinzu, oder klicken Sie später auf **Bearbeiten** und ergänzen Sie weitere.
 
-Im Tab **Notizen** eines Unternehmens oder einer Verkaufschance verknüpft **Verknüpfen** eine bestehende Notiz, und **Trennen** im Menü **Aktionen** einer Zeile entfernt nur die Verknüpfung. Der Tab **Notizen** einer Person hat kein **Verknüpfen** und kein **Trennen**. Ändern Sie dort stattdessen **Verknüpfungen** an der Notiz. **Löschen** ist etwas anderes: Es entfernt die Notiz von allen Einträgen, an denen sie hängt.
+Im Tab **Notizen** eines Unternehmens oder einer Verkaufschance verknüpft **Verknüpfen** eine bestehende Notiz, und **Trennen** im Menü **Aktionen** einer Zeile entfernt nur die Verknüpfung. Der Tab **Notizen** einer Person hat kein **Verknüpfen** und kein **Trennen**. Ändern Sie dort stattdessen **Verknüpfungen** an der Notiz. **Eintrag löschen** ist etwas anderes: Es entfernt die Notiz von allen Einträgen, an denen sie hängt.
 
 ## Eine Notiz wiederfinden
 

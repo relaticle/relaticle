@@ -4,7 +4,7 @@ description: Una nota guarda actas o contexto en texto con formato, vinculado a 
 order: 3
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
-source: 0847b3436bcc
+source: 71a13a4540b6
 ---
 
 Para tomar una nota sobre una empresa, persona u oportunidad, abra su pestaña **Notas** y haga clic en **Crear nota**. Escriba un **Título** de hasta {{ fact:notes.max_title_length }} caracteres, escriba en **Contenido** y haga clic en **Crear** para guardar la nota en ese registro.
@@ -24,7 +24,7 @@ Para tomar una nota sobre una empresa, persona u oportunidad, abra su pestaña *
 
 Una nota puede estar en varios registros a la vez, como una empresa y las dos personas que estuvieron en la reunión. Agréguelos en **Relaciones** al escribir la nota, o haga clic en **Editar** más tarde y agregue más.
 
-En la pestaña **Notas** de una empresa o de una oportunidad, **Vincular** enlaza una nota que ya existe, y **Desvincular** en el menú **Acciones** de una fila quita solo el vínculo. La pestaña **Notas** de una persona no tiene **Vincular** ni **Desvincular**, así que cambie las **Relaciones** de la nota. **Borrar** es distinto: quita la nota de todos los registros en los que está.
+En la pestaña **Notas** de una empresa o de una oportunidad, **Vincular** enlaza una nota que ya existe, y **Desvincular** en el menú **Acciones** de una fila quita solo el vínculo. La pestaña **Notas** de una persona no tiene **Vincular** ni **Desvincular**, así que cambie las **Relaciones** de la nota. **Eliminar registro** es distinto: quita la nota de todos los registros en los que está.
 
 ## Encuentre una nota de nuevo
 

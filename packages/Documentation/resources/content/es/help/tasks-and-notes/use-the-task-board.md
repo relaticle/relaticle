@@ -4,7 +4,7 @@ description: El tablero muestra una tarjeta por tarea y, al principio, una colum
 order: 2
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: f4af22a72c25
+source: 42456e148c21
 ---
 
 El tablero de tareas empieza con una columna por **Estado**, y al arrastrar una tarjeta a otra columna cambia el estado de la tarea. Para abrirlo, haga clic en **Tareas** en la barra lateral y elija **Tablero** en el selector de vista.
@@ -16,7 +16,7 @@ El tablero de tareas empieza con una columna por **Estado**, y al arrastrar una 
 ::::steps
 1. Haga clic en **Tareas** en la barra lateral, abra el selector de vista, que muestra **Lista completa de tareas**, y elija **Tablero**.
 2. Arrastre una tarjeta a otra columna. O haga clic en el botón **Acciones** de la tarjeta (tres puntos), luego en **Mover a** y en un estado. El cambio se guarda al momento.
-3. Para agregar una tarea en un estado, haga clic en **Agregar tarea** en esa columna. **Crear tarea** en la cabecera empieza en la primera columna visible.
+3. Para agregar una tarea en un estado, haga clic en el botón con el signo más, **Agregar tarea**, en esa columna. **Crear tarea** en la cabecera empieza en la primera columna visible.
 4. Para ver quién se encarga de qué, haga clic en **Configuración de la vista**, luego en **Carriles**, y elija **Asignado**.
 ::::
 
