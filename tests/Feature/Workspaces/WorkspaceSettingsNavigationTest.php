@@ -381,6 +381,17 @@ test('an admin demoted after mounting the fields table cannot delete a field def
         ->and(CustomFieldValue::query()->whereKey($value->getKey())->exists())->toBeTrue();
 });
 
+test('the fields table refuses to delete an active field that records still hold values for', function (): void {
+    [, $field, $value] = mountFieldsTableThenDemoteAdmin($this);
+    $this->actingAs($this->user);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('deleteField', arguments: ['fieldId' => $field->getKey()]);
+
+    expect(CustomField::query()->whereKey($field->getKey())->exists())->toBeTrue()
+        ->and(CustomFieldValue::query()->whereKey($value->getKey())->exists())->toBeTrue();
+});
+
 test('an admin demoted after mounting the fields table cannot edit a field definition', function (): void {
     [$table, $field] = mountFieldsTableThenDemoteAdmin($this);
 

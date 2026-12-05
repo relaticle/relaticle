@@ -153,7 +153,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->color('danger')
             ->action(function (array $arguments): void {
                 $field = $this->findField($arguments['fieldId']);
-                if ($field?->isSystemDefined() === false) {
+                if ($field?->isSystemDefined() === false && ! $field->isActive()) {
                     $field->delete();
                 }
 
