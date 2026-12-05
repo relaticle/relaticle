@@ -14,7 +14,7 @@ Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum
 | Typ | Wofür |
 |---|---|
 | Text | Einen kurzen einzeiligen Wert, etwa eine Region oder eine USt-IdNr. |
-| Mehrzeiliger Text | Einige Zeilen unformatierten Text |
+| Mehrzeiliger Text | Einige Zeilen unformatierten Textes |
 | Rich-Text-Editor | Formatierten Text mit Überschriften und Listen |
 | Zahl | Eine einfache Zahl, etwa die Mitarbeiterzahl oder eine Bewertung |
 | Währung | Einen Betrag in einer Währung. **Währungseinstellungen** legen **Währung**, die **Anzeige** als Symbol oder Code und die **Dezimalstellen** fest |

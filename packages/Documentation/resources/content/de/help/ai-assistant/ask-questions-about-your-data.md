@@ -10,13 +10,13 @@ source: 0dbe6e38a16e
 Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen und verlinkt jeden Eintrag, den Rela nennt. Schreiben Sie auf der Startseite in **Fragen Sie, was Sie möchten…** oder klicken Sie oben auf **Rela fragen**, mit bis zu 5.000 Zeichen und einer Datei bis {{ fact:chat.max_attachment_size }} pro Nachricht.
 
 ::::steps
-1. Öffnen Sie die **Startseite** und schreiben Sie in **Fragen Sie, was Sie möchten…**, oder klicken Sie oben auf **Rela fragen**, um den Chat über der aktuellen Seite zu öffnen.
+1. Klicken Sie auf **Start** und schreiben Sie in **Fragen Sie, was Sie möchten…**, oder klicken Sie oben auf **Rela fragen**, um den Chat über der aktuellen Seite zu öffnen.
 2. Tippen Sie **@**, um einen Eintrag zu erwähnen. Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen erscheinen beim Tippen, und Rela liest den gewählten Eintrag.
 3. Um eine Datei zu teilen, klicken Sie auf **CSV-, TXT- oder MD-Datei anhängen**.
 4. Senden Sie die Nachricht. Rela antwortet im Chat und verlinkt jeden erwähnten Eintrag.
 ::::
 
-![Das Nachrichtenfeld auf der Startseite mit einer Frage zu den Verkaufschancen, die diesen Monat abschließen, bereit zum Senden, darüber die Schaltfläche zum Anhängen, die Modellauswahl auf Auto und die Senden-Schaltfläche](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+![Das Nachrichtenfeld auf der Startseite mit einer Frage zu den Verkaufschancen, die diesen Monat abschließen, bereit zum Senden, darunter die Schaltfläche zum Anhängen, die Modellauswahl auf Auto und die Senden-Schaltfläche](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
 
 ## Was Rela beantworten kann
 

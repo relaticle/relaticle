@@ -10,7 +10,7 @@ source: ce35c98c4dac
 Klicken Sie im Nachrichtenfeld auf **KI-Modell auswählen** und wählen Sie ein Modell, oder lassen Sie **Auto** stehen: Auto nutzt das erste Modell, das Ihr Arbeitsbereich nutzen darf, und wechselt zum nächsten, wenn ein Anbieter ausfällt. In Relaticle Cloud skaliert der Credit-Multiplikator jedes Modells, was eine Nachricht kostet, und mit **Pro** markierte Modelle brauchen den Pro-Tarif oder höher.
 
 ::::steps
-1. Öffnen Sie den Chat mit Rela, dem integrierten KI-Assistenten, auf der **Startseite** oder mit **Rela fragen**.
+1. Öffnen Sie den Chat mit Rela, dem integrierten KI-Assistenten, unter **Start** oder mit **Rela fragen**.
 2. Klicken Sie neben der Senden-Schaltfläche auf **KI-Modell auswählen**. Dort steht die aktuelle Wahl, standardmäßig **Auto**.
 3. Wählen Sie ein Modell aus der Liste. Ein Häkchen markiert das verwendete.
 ::::

@@ -19,7 +19,7 @@ source: 8ee92e845476
 
 Schneiden Sie ein neues Foto im Editor zu, oder klicken Sie auf **Foto entfernen**, um wieder Ihre Initialen zu zeigen. Für eine neue E-Mail-Adresse bestätigen Sie Ihre Identität, dann geht ein Bestätigungslink an die neue Adresse. Die Änderung gilt, sobald Sie diesen Link öffnen.
 
-**Zeitzone** legt fest, wie jedes Datum und jede Uhrzeit in der App für Sie angezeigt wird, und jedes Mitglied behält seine eigene. **Sprache** legt die Sprache der App, Ihrer E-Mails und Ihrer Benachrichtigungen fest.
+**Zeitzone** legt fest, wie jedes Datum und jede Uhrzeit in der App für Sie angezeigt werden, und jedes Mitglied behält seine eigene. **Sprache** legt die Sprache der App, Ihrer E-Mails und Ihrer Benachrichtigungen fest.
 
 Im Tab **Erscheinungsbild** neben **Profil** wählen Sie ein helles, dunkles oder System-**Design** und eine **Akzentfarbe** für den Browser, den Sie gerade nutzen.
 

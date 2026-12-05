@@ -55,4 +55,4 @@ Die Seite öffnet sich auf **Übersicht**. Dort steht die Phase auf einer Leiste
 | Phase | Eine Phase pro Verkaufschance |
 | Unternehmen und Ansprechpartner | Je eines |
 | Integrierte Attribute löschen | **Betrag**, **Abschlussdatum** und **Phase** sind Attribute mit der Markierung **System**. Sie können sie unter **Benutzerdefinierte Attribute** bearbeiten, aber nicht löschen |
-| Betrag | Eine Währung für jede Verkaufschance, eingestellt am Attribut **Betrag** |
+| Betrag | Eine gemeinsame Währung für alle Verkaufschancen, eingestellt am Attribut **Betrag** |

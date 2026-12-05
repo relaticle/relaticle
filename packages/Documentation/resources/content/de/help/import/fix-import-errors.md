@@ -47,7 +47,7 @@ Ein markierter Wert trägt ein Warnzeichen, und seine Spalte hat in der Liste li
 
 | Meldung | Lösung |
 |---|---|
-| E-Mail-Adressen muss eine gültige E-Mail-Adresse sein. | Korrigieren Sie die Adresse oder überspringen Sie sie |
+| Eine E-Mail-Adresse wird als ungültig gemeldet | Korrigieren Sie die Adresse oder überspringen Sie sie |
 | Ungültiges Zahlenformat. Erwartet: Punkt | Entfernen Sie Buchstaben und Währungszeichen. Schreibt die Datei `24,50`, stellen Sie **Dezimaltrennzeichen** auf **Komma** |
 | Ungültige Auswahl. Erlaubt sind: ... | Wählen Sie eine der genannten Optionen, oder legen Sie die Option zuerst im Attribut an und laden Sie erneut hoch |
 | Ungültiges Datumsformat. Erwartet: ISO-Standard | Stellen Sie **Datumsformat** auf **Europäisch** (Tag zuerst) oder **Amerikanisch** (Monat zuerst). Korrigieren Sie Daten, die dann noch markiert sind, in der Datei |

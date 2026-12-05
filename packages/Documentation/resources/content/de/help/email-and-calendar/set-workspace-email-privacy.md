@@ -51,7 +51,7 @@ Unter **Erstellung von Einträgen** legt die Auswahl unter **Automatische Erstel
 | Grenze | Details |
 |---|---|
 | Eingegebene Domains | Ein Wert, der keine Domain ist, wird verworfen, obwohl „E-Mail-Sichtbarkeit aktualisiert.“ erscheint. Prüfen Sie die Liste nach dem Absenden |
-| Eingegebene Adressen | Jede muss eine gültige E-Mail-Adresse sein, sonst verhindert „E-Mail-Adressen muss eine gültige E-Mail-Adresse sein.“ das Speichern |
+| Eingegebene Adressen | Jede muss eine gültige E-Mail-Adresse sein, sonst verhindert eine Fehlermeldung das Speichern |
 | Nie erstellte Einträge | Die eigenen E-Mail-Domains Ihrer Mitglieder, Freemail-Domains wie gmail.com bei Unternehmen und automatische Absender wie no-reply-Adressen |
 | Ein Moduswechsel | Wirkt nur auf E-Mails und Meetings, die danach synchronisiert werden. Bereits erstellte Einträge bleiben |
 | Nur ein Postfach | Ein Mitglied blendet Absender nur für sein Postfach mit dessen **Sperrliste nur für dieses Postfach** aus, siehe [Festlegen, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email) |

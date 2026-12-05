@@ -5,7 +5,7 @@ order: 1
 source: 89456a6a6ebc
 ---
 
-Richten Sie einen Arbeitsbereich in fünf Schritten ein: ein Unternehmen erstellen, seine Personen hinzufügen, eine Verkaufschance verfolgen, Ihre vorhandenen Einträge importieren und Ihr Team einladen. Jeder neue Eintrag braucht nur einen Namen, bei einer Aufgabe oder Notiz einen Titel, und alles andere kann warten.
+Richten Sie einen Arbeitsbereich in fünf Schritten ein: ein Unternehmen erstellen, die dort tätigen Personen hinzufügen, eine Verkaufschance verfolgen, Ihre vorhandenen Einträge importieren und Ihr Team einladen. Jeder neue Eintrag braucht nur einen Namen, bei einer Aufgabe oder Notiz einen Titel, und alles andere kann warten.
 
 Relaticle kennt fünf Eintragstypen, die miteinander verknüpft sind:
 

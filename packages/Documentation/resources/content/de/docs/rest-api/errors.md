@@ -73,7 +73,7 @@ Auch diese Anfragen liefern `422`:
 - Ein Schlüssel im Abfrage-Body, den der Endpunkt nicht annimmt. Die Meldung listet die akzeptierten Schlüssel.
 - Ein flacher Filter der früheren API, etwa `filter[company_id]` oder `filter[assignee_ids]`. Die Meldung nennt den Ersatz, etwa `company_id was replaced. Use company (or companies) with $in.`
 
-Eine `sort` nach einem benutzerdefinierten Attribut mit einer Liste von Werten, etwa E-Mail, Telefon, Link oder Tags, liefert `400`, wie jede andere Sortierung, die der Endpunkt nicht annimmt.
+Eine Sortierung mit `sort` nach einem benutzerdefinierten Attribut mit einer Liste von Werten, etwa E-Mail, Telefon, Link oder Tags, liefert `400`, wie jede andere Sortierung, die der Endpunkt nicht annimmt.
 
 ## Grenzen und was nicht geht
 

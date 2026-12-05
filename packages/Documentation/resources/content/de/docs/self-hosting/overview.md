@@ -160,7 +160,7 @@ Google-Postfächer brauchen einen eigenen OAuth-Client, getrennt von dem für di
 - `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`: dieser Client.
 - `GMAIL_REDIRECT_URI`: registrieren Sie `/email-accounts/callback/gmail` auf Ihrem Host in Google Cloud.
 
-Outlook- und Microsoft-365-Postfächer brauchen eine App-Registrierung in Microsoft Entra ID mit den delegierten Graph-Berechtigungen `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `User.Read` und `offline_access`. Die Schaltfläche **Connect Microsoft account** erscheint nur, wenn `AZURE_CLIENT_ID` gesetzt ist.
+Outlook- und Microsoft-365-Postfächer brauchen eine App-Registrierung in Microsoft Entra ID mit den delegierten Graph-Berechtigungen `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `User.Read` und `offline_access`. Die Schaltfläche **Mit Microsoft verbinden** erscheint nur, wenn `AZURE_CLIENT_ID` gesetzt ist.
 
 - `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`: diese App-Registrierung.
 - `AZURE_REDIRECT_URI`: registrieren Sie `/email-accounts/callback/azure` auf Ihrem Host als Web-Umleitungs-URI.

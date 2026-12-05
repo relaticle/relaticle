@@ -17,7 +17,7 @@ Ein Import aktualisiert einen Eintrag, statt eine Kopie anzulegen, wenn eine Zei
 1. Nehmen Sie eine Abgleichspalte in die Datei: eine Spalte `ID` aus einem Export oder die E-Mail-Adressen der Personen oder die Domains der Unternehmen.
 2. Laden Sie die Datei hoch. Prüfen Sie unter **Zuordnen**, dass die Spalte **Eintrags-ID**, **E-Mail-Adressen**, **Telefonnummer** oder **Domains** zugeordnet ist.
 3. Korrigieren oder überspringen Sie unter **Prüfen** die markierten Werte und klicken Sie auf **Weiter**.
-4. Lesen Sie die Zusammenfassung. „1 werden aktualisiert“ heißt, eine Zeile hat ihren Eintrag gefunden. Klicken Sie auf **Import starten** und bestätigen Sie mit **Import starten**.
+4. Lesen Sie die Zusammenfassung. Steht bei den Aktualisierungen eine 1, hat eine Zeile ihren Eintrag gefunden. Klicken Sie auf **Import starten** und bestätigen Sie mit **Import starten**.
 ::::
 
 Sind mehrere Abgleichspalten zugeordnet, nutzt der Import für jede Zeile nur die erste aus Eintrags-ID, E-Mail, Domain und Telefon. Eine Datei ohne Abgleichspalte für ihren Eintragstyp öffnet **Doppelte Einträge vermeiden**, wenn Sie unter **Zuordnen** auf **Weiter** klicken. Klicken Sie auf **Zurück**, um eine zuzuordnen, oder auf **Ohne Zuordnung fortfahren**, um jede Zeile neu anzulegen.

@@ -1,6 +1,6 @@
 ---
 title: Ihr Team einladen
-description: Laden Sie Ihr Team per E-Mail ein, unter Einstellungen des Arbeitsbereichs, Mitglieder. Ein Durchgang teilt eine Rolle, und jeder erhält einen Beitrittslink.
+description: Laden Sie Ihr Team unter Einstellungen des Arbeitsbereichs, Mitglieder per E-Mail ein. Alle erhalten dieselbe Rolle und einen eigenen Beitrittslink.
 order: 6
 updated: "2026-12-04"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]

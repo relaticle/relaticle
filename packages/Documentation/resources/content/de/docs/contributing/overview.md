@@ -75,7 +75,7 @@ Relaticle ist ein modularer Monolith. Das CRM liegt in `app/`, und jedes eigenst
 
 | Pfad | Enthält |
 |---|---|
-| `app/` | Das CRM: Models, Actions, Queries, das App-Panel, die REST API und den MCP-Server |
+| `app/` | Das CRM: Models, Actions, Queries, das App-Panel, die REST-API und der MCP-Server |
 | `packages/Chat` | Rela, den integrierten KI-Assistenten |
 | `packages/EmailIntegration` | E-Mail- und Kalender-Synchronisierung |
 | `packages/ImportWizard` | CSV-Importe |
