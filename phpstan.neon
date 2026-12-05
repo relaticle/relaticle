@@ -19,11 +19,11 @@ parameters:
         - packages/Cloud/database/migrations
 
     ignoreErrors:
-        # Custom field model type covariance - App\Models\CustomField* extends Relaticle\CustomFields\Models\CustomField*
+        # Custom field model type covariance - App\Models\CustomField* extends Relaticle\CustomAttributes\Models\CustomField*
         # Runtime model swapping is configured in AppServiceProvider but PHPStan doesn't know about it
         -
             identifier: argument.type
-            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomFields\\Models\\CustomField)(Option|Value|Section)?#'
+            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value|Section)?#'
 
         # Base ValidateSignature has untyped variadic ...$args that PHPStan infers as array|null
         -
@@ -88,11 +88,15 @@ parameters:
         - routes
 
     excludePaths:
-        # Deferred (measured 2026-06-12: 306 errors, of which 213 i18n, by design: the
-        # internal sysadmin panel is English-only; 92 type issues, 67 of them one
-        # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
-        - packages/SystemAdmin
-        - packages/Cloud/tests (?)
+        analyseAndScan:
+            # Deferred (measured 2026-06-12: 306 errors, of which 213 i18n, by design: the
+            # internal sysadmin panel is English-only; 92 type issues, 67 of them one
+            # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
+            - packages/SystemAdmin
+            - packages/Cloud/tests (?)
+        analyse:
+            # Moved in from relaticle/custom-fields with 382 findings; the app still reads its types.
+            - packages/CustomAttributes
 
     configDirectories:
         - config

@@ -15,6 +15,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -31,8 +32,12 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
-- Never use the custom-fields package models directly. Use the `App\Models\CustomField*`
+- `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
+  extends it: subclass models, register field types, configure it in `config/custom-fields.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
+- `packages/CustomAttributes` is excluded from PHPStan until its 382 findings are worked off. Its
+  translations live in its own `resources/lang`, under the `custom-fields::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -307,7 +312,7 @@ source. It fails `contacts` and `a contact` in published copy: `lang/`, `resourc
 words, so a reviewer does.
 
 `custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
-and the relaticle/custom-fields package. Everywhere a person reads it, the word is `custom
+and `packages/CustomAttributes` code. Everywhere a person reads it, the word is `custom
 attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
 the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
 fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each

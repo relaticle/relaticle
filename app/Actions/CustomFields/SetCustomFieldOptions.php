@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class SetCustomFieldOptions
 {

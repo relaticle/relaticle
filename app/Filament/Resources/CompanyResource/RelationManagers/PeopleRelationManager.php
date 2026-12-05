@@ -21,7 +21,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Tables\Table;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class PeopleRelationManager extends RelationManager
 {

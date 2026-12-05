@@ -9,7 +9,7 @@ use App\Models\CustomFieldOption;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\JsonApi\JsonApiResource;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Services\ValidationService;
 
 /**
  * @mixin CustomField

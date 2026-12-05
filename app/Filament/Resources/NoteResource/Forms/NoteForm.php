@@ -8,7 +8,7 @@ use App\Enums\CustomFields\NoteField;
 use App\Filament\Components\Forms\LinkedRecordsSelect;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class NoteForm
 {

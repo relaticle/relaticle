@@ -10,9 +10,9 @@ use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Services\TenantContextService;
-use Relaticle\CustomFields\Support\CodeGenerator;
+use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\CustomAttributes\Support\CodeGenerator;
 
 final readonly class CreateCustomField
 {

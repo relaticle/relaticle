@@ -18,12 +18,12 @@ use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Note\CreateNoteTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Data\VisibilityConditionData;
-use Relaticle\CustomFields\Data\VisibilityData;
-use Relaticle\CustomFields\Enums\ConditionSource;
-use Relaticle\CustomFields\Enums\VisibilityMode;
-use Relaticle\CustomFields\Enums\VisibilityOperator;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\VisibilityConditionData;
+use Relaticle\CustomAttributes\Data\VisibilityData;
+use Relaticle\CustomAttributes\Enums\ConditionSource;
+use Relaticle\CustomAttributes\Enums\VisibilityMode;
+use Relaticle\CustomAttributes\Enums\VisibilityOperator;
 use Spatie\LaravelData\DataCollection;
 
 final class ProposalCardFixture

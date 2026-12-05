@@ -348,9 +348,15 @@ foreach (['App\Http', 'App\Jobs', 'App\Policies', 'App\ActivityLog', 'App\Consol
         ->toUse('Relaticle\EmailIntegration');
 }
 
+arch('the custom attributes package stays below the CRM')
+    ->expect('Relaticle\CustomAttributes')
+    ->not
+    ->toUse('App');
+
 foreach ([
     'App',
     'Relaticle\Chat',
+    'Relaticle\CustomAttributes',
     'Relaticle\Documentation',
     'Relaticle\EmailIntegration',
     'Relaticle\ImportWizard',
@@ -507,10 +513,10 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
         ->expect($layer)
         ->not
         ->toUse([
-            'Relaticle\CustomFields\Models\CustomField',
-            'Relaticle\CustomFields\Models\CustomFieldOption',
-            'Relaticle\CustomFields\Models\CustomFieldSection',
-            'Relaticle\CustomFields\Models\CustomFieldValue',
+            'Relaticle\CustomAttributes\Models\CustomField',
+            'Relaticle\CustomAttributes\Models\CustomFieldOption',
+            'Relaticle\CustomAttributes\Models\CustomFieldSection',
+            'Relaticle\CustomAttributes\Models\CustomFieldValue',
         ])
         ->ignoring([
             'App\Models\CustomField',

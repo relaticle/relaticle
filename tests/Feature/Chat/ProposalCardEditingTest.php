@@ -263,7 +263,7 @@ it('omits deferred custom fields (file upload, record lookup) from the editable 
     // A record-lookup field resolves to a MULTI_CHOICE data type, so kindFor()
     // would otherwise admit it as a 'multiselect'. Only isDeferred()'s RECORD /
     // lookup_type branch keeps it out. This is the row that makes the deferral
-    // load-bearing (the file-upload type is disabled in config, so it is excluded
+    // load-bearing (the file-upload type no longer resolves, so it is excluded
     // by the kindFor() fallback regardless).
     $recordField = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),

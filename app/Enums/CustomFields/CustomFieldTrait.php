@@ -6,7 +6,7 @@ namespace App\Enums\CustomFields;
 
 use App\Onboarding\OptionLabels;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Enums\CustomFieldWidth;
+use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
 
 /**
  * Trait for custom field enums to provide configuration data

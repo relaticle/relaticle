@@ -23,8 +23,8 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\Facades\Lang;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\FeatureSystem\FeatureManager;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 
 final readonly class FilterFieldCatalog
 {

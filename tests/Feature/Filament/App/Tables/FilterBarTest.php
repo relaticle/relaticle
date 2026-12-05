@@ -39,8 +39,8 @@ use Filament\Support\Enums\IconSize;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Once;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Tests\Helpers\WorkspaceCustomField;
 
 use function Filament\Support\generate_icon_html;

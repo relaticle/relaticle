@@ -240,7 +240,7 @@ it('queues only commands that exist from migrations', function (): void {
     $offenders = [];
 
     foreach (migrationFiles() as $file) {
-        preg_match_all('/Artisan::queue\(\s*\'([^\']+)\'/', (string) file_get_contents($file), $matches);
+        preg_match_all('/Artisan::(?:queue|call)\(\s*\'([^\']+)\'/', (string) file_get_contents($file), $matches);
 
         foreach ($matches[1] as $name) {
             if (! in_array($name, $declared, true)) {
@@ -628,6 +628,7 @@ it('forces a conscious arch-coverage decision when a package is added', function
         [
             'Relaticle\Chat',
             'Relaticle\Cloud',
+            'Relaticle\CustomAttributes',
             'Relaticle\Documentation',
             'Relaticle\EmailIntegration',
             'Relaticle\ImportWizard',

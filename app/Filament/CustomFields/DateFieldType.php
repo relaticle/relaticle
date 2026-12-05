@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\CustomFields;
 
-use Relaticle\CustomFields\FieldTypeSystem\Definitions\DateFieldType as BaseDateFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\FieldSchema;
+use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\DateFieldType as BaseDateFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 
 /**
  * Date-only fields share the package's infolist entry with date-time fields, so they

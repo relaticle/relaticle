@@ -10,12 +10,12 @@ use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
-use Relaticle\CustomFields\EntitySystem\EntityConfigurator;
-use Relaticle\CustomFields\EntitySystem\EntityModel;
-use Relaticle\CustomFields\Enums\AvatarShape;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\FeatureSystem\FeatureConfigurator;
-use Relaticle\CustomFields\FieldTypeSystem\FieldTypeConfigurator;
+use Relaticle\CustomAttributes\EntitySystem\EntityConfigurator;
+use Relaticle\CustomAttributes\EntitySystem\EntityModel;
+use Relaticle\CustomAttributes\Enums\AvatarShape;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureConfigurator;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldTypeConfigurator;
 
 return [
     /*
@@ -69,8 +69,6 @@ return [
     'field_type_configuration' => FieldTypeConfigurator::configure()
         // Control which field types are available globally
         ->enabled([]) // Empty = all enabled, or specify: ['text', 'email', 'select']
-        // A disabled type no longer resolves, so migrate its existing fields to another type first.
-        ->disabled(['file-upload', 'markdown-editor'])
         ->discover(true)
         ->cache(enabled: true, ttl: 3600),
 

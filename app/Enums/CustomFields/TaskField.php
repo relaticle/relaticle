@@ -9,7 +9,7 @@ use App\Enums\OptionColor;
 use App\Models\CustomFieldOption;
 use App\Support\ChecklistHtml;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\Enums\CustomFieldWidth;
+use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
 
 enum TaskField: string
 {

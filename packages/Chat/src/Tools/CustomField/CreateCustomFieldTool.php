@@ -23,9 +23,9 @@ use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
 use Relaticle\Chat\Tools\Concerns\ReportsSkippedRecords;
 use Relaticle\Chat\Tools\Concerns\RequiresWorkspaceCapability;
 use Relaticle\Chat\Tools\Concerns\WithConversationContext;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Facades\Entities;
-use Relaticle\CustomFields\Support\CodeGenerator;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Support\CodeGenerator;
 
 final class CreateCustomFieldTool implements Tool
 {

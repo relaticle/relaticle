@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\CustomFields;
 
 use Filament\Infolists\Components\TextEntry;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Filament\Integration\Base\AbstractInfolistEntry;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
+use Relaticle\CustomAttributes\Models\CustomField;
 
 /**
  * The package entry falls back to a literal `Y-m-d H:i:s` when the package has no display

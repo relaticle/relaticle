@@ -29,8 +29,8 @@ use Relaticle\Chat\Tools\Opportunity\GetOpportunityTool;
 use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\Task\GetTaskTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\ChatDocument;
 
 mutates(CustomFieldsDisplayFormatter::class);

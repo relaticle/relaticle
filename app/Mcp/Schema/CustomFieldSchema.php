@@ -17,7 +17,7 @@ use App\Support\CustomFields\CustomFieldOptionMap;
 use App\Support\CustomFields\CustomFieldSchemaCache;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Services\ValidationService;
 use stdClass;
 
 /**

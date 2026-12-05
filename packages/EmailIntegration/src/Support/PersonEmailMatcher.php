@@ -8,7 +8,7 @@ use App\Models\CustomField;
 use App\Models\People;
 use App\Support\EmailAddress;
 use Illuminate\Contracts\Database\Query\Builder;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
 
 final readonly class PersonEmailMatcher
 {

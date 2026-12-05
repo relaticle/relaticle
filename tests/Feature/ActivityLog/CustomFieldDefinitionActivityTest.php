@@ -9,7 +9,7 @@ use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use Filament\Facades\Filament;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 mutates(CustomField::class, CustomFieldOption::class, Activity::class);
 

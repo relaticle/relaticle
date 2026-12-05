@@ -21,7 +21,7 @@ use App\Queries\CustomFieldFilterSchema;
 use App\Support\CustomFields\CustomFieldSchemaCache;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
 mutates(
     AppServiceProvider::class,
@@ -492,11 +492,11 @@ function customFieldHintRows(): array
 it('exercises the hint of every custom field type a tenant can create', function (): void {
     $exercised = array_column(customFieldHintRows(), 0);
 
-    $configurator = config('custom-fields.field_type_configuration');
+    $registered = CustomFieldsType::toCollection()->pluck('key')->all();
 
     $creatable = array_values(array_filter(
         array_map(fn (CustomFieldType $case): string => $case->value, CustomFieldType::cases()),
-        fn (string $type): bool => $configurator->isFieldTypeAllowed($type),
+        fn (string $type): bool => in_array($type, $registered, true),
     ));
 
     expect($exercised)->toEqualCanonicalizing($creatable);

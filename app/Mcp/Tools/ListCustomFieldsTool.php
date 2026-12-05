@@ -20,7 +20,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Services\ValidationService;
 
 #[Title('List Custom Attributes')]
 #[Description('List workspace custom attribute (custom field) definitions, including inactive ones and configured option labels. Use get-crm-schema-tool for the active write schema.')]

@@ -32,8 +32,8 @@ enum CustomFieldType: string
     case DATE_TIME = 'date-time';
     case SELECT = 'select';
     case MULTI_SELECT = 'multi-select';
-    // Retired through config('custom-fields.field_type_configuration')->disabled(), not
-    // deleted: stored rows still need a type name and a format when a schema lists them.
+    // Retired (packages/CustomAttributes registers no definition for it), not deleted:
+    // stored rows still need a type name and a format when a schema lists them.
     case FILE_UPLOAD = 'file-upload';
     case RECORD = 'record';
 

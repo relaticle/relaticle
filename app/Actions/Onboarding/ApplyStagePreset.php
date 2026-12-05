@@ -11,8 +11,8 @@ use App\Models\Opportunity;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Facades\Entities;
-use Relaticle\CustomFields\Services\Visibility\BackendVisibilityService;
+use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Services\Visibility\BackendVisibilityService;
 
 final readonly class ApplyStagePreset
 {

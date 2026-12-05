@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Relaticle\OnboardSeed\Contracts\ModelSeederInterface;
 use Spatie\EloquentSortable\SortableTrait;
