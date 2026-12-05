@@ -23,6 +23,7 @@ use App\Http\Middleware\ThrottleBeforeAuthentication;
 use App\Http\Middleware\ValidateSignature;
 use App\Models\ActivityLog\Activity;
 use App\Models\Notification;
+use App\Support\Http\JsonErrors;
 use App\Support\Locales;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\SetUpPanel;
@@ -230,7 +231,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
-        $rendersJson = fn (Request $request): bool => $request->is('api/*') || $request->getHost() === config('app.api_domain') || $request->expectsJson();
+        $rendersJson = JsonErrors::for(...);
 
         $exceptions->shouldRenderJsonWhen($rendersJson);
 

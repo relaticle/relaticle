@@ -17,6 +17,7 @@ use App\Models\Workspace;
 use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
+use App\Support\Http\JsonErrors;
 use App\Support\Locales;
 use App\Support\Mail\MailPreview;
 use Carbon\CarbonImmutable;
@@ -280,7 +281,7 @@ final class CloudServiceProvider extends ServiceProvider
             $handler->renderable(static function (NotFoundHttpException $exception, Request $request): ?Response {
                 $area = DocsNotFoundController::areaOf($request->path());
 
-                return $area === null || $request->expectsJson() ? null : resolve(DocsNotFoundController::class)($request, $area);
+                return $area === null || JsonErrors::for($request) ? null : resolve(DocsNotFoundController::class)($request, $area);
             });
         });
     }

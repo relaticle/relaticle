@@ -3,7 +3,8 @@
     :title="__('Page not found').' - '.config('app.name')"
     :description="__('The page may have moved, or the link may be wrong.')"
     robots="noindex"
-    :sidebar="false">
+    :sidebar="false"
+    :header-search="false">
     <div class="mx-auto max-w-3xl">
         <p class="text-micro font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
             {{ __('Error 404') }}

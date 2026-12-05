@@ -143,6 +143,10 @@
                 this.$refs.drawerClose.focus();
             });
         },
+        {{-- Esc in the drawer's language menu closes that menu, and the native cancel would close the drawer with it. --}}
+        languageMenuOpen(drawer) {
+            return (drawer.querySelector('[data-language-switcher] nav')?.getClientRects().length ?? 0) > 0;
+        },
         closeSearch() {
             this.searchOpen = false;
             this.$refs.searchDialog.close();
@@ -294,7 +298,10 @@
     @if($sidebar)
         <dialog id="docs-drawer"
                 x-ref="drawer"
-                x-on:close="sidebarOpen = false; $refs.drawerOpen.focus()"
+                x-on:close="sidebarOpen = false; $refs.drawerOpen.getClientRects().length > 0 ? $refs.drawerOpen.focus() : document.getElementById('docs-content').focus({ preventScroll: true })"
+                x-on:keydown.escape="$el.dataset.menuEscape = languageMenuOpen($el) ? '1' : ''"
+                x-on:keyup.escape="delete $el.dataset.menuEscape"
+                x-on:cancel="if ($el.dataset.menuEscape === '1' || languageMenuOpen($el)) $event.preventDefault()"
                 x-init="window.matchMedia('(min-width: 64rem)').addEventListener('change', (event) => event.matches && $el.close())"
                 aria-label="{{ __('Browse the docs') }}"
                 class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent text-inherit backdrop:bg-transparent lg:hidden">

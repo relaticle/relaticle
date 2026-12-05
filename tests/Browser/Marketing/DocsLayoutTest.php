@@ -51,6 +51,48 @@ it('opens the docs drawer on a phone as a modal that keeps focus and returns it 
         ->assertScript('document.activeElement.getAttribute("aria-label")', 'Open navigation');
 });
 
+it('moves focus to the content when a wider window closes the drawer', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+
+    $this->visit('/help/getting-started/create-your-first-company')->resize(390, 844)
+        ->click('button[aria-label="Open navigation"]')
+        ->assertVisible('dialog#docs-drawer[open]')
+        ->resize(1280, 900)
+        ->wait(0.3)
+        ->assertScript('document.querySelector("dialog#docs-drawer").open', false)
+        ->assertScript('document.activeElement.id', 'docs-content');
+});
+
+it('closes only the language menu when escape is pressed inside the drawer', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+
+    $switcher = 'dialog#docs-drawer [data-language-switcher]';
+
+    $this->visit('/help/getting-started/create-your-first-company')->resize(390, 844)
+        ->click('button[aria-label="Open navigation"]')
+        ->click("{$switcher} button")
+        ->assertVisible("{$switcher} nav")
+        ->keys("{$switcher} button", 'Escape')
+        ->wait(0.3)
+        ->assertMissing("{$switcher} nav")
+        ->assertScript('document.querySelector("dialog#docs-drawer").open', true)
+        ->assertVisible('dialog#docs-drawer nav[aria-label="Documentation navigation"]');
+});
+
+it('offers one search field on a missing docs page', function (): void {
+    $this->withVite();
+    config()->set('documentation.public_url', '');
+
+    $this->visit('/help/import/no-such-article')->resize(1440, 900)
+        ->assertVisible('main [data-hub-section="search"] button')
+        ->assertScript(<<<'JS'
+            [...document.querySelectorAll('button[x-on\\:click="openSearch()"]')].filter((button) => button.getClientRects().length > 0).length
+        JS, 1)
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps the docs header on one row with no label cut off, signed out and signed in, in every language', function (): void {
     $this->withVite();
     config()->set('documentation.public_url', '');

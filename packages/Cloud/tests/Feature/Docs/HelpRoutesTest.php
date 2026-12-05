@@ -352,6 +352,15 @@ it('renders a missing docs page inside the docs shell with search and the area c
     'a developer path no route matches' => [DocUrl::DOCS, '/developers/rest-api/no/such-page'],
 ]);
 
+it('answers a missing docs page on the api domain with json, not the docs shell', function (): void {
+    config()->set('app.api_domain', 'api.relaticle.test');
+
+    $this->get('http://api.relaticle.test/help/import/no/such/page', ['Accept' => 'text/html'])
+        ->assertNotFound()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertDontSee('data-hub-section', escape: false);
+});
+
 it('points a missing help article at the category its path names', function (): void {
     $html = $this->get('/help/import/no-such-article', ['Accept' => 'text/html'])->assertNotFound()->getContent();
     $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);

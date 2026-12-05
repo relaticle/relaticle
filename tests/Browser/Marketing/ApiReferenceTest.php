@@ -161,3 +161,11 @@ it('keeps the reference on the docs theme when scalar writes back its mounted mo
 
     expect($page->script($modes))->toBe(['light-mode']);
 });
+
+it('fills the window below the one row docs header with the reference', function (int $width): void {
+    $this->visit('/developers/api')->resize($width, 900)
+        ->assertScript(<<<'JS'
+            parseFloat(getComputedStyle(document.getElementById('api-reference')).minHeight)
+                === window.innerHeight - document.querySelector('header').getBoundingClientRect().height
+        JS, true);
+})->with([390, 1280]);
