@@ -33,6 +33,13 @@ use Relaticle\Chat\Services\MyTasksService;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
+use Relaticle\EmailIntegration\Actions\ReserveAgentHold;
+use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailAccessRequest;
+use Relaticle\EmailIntegration\Models\EmailSignature;
+use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
+use Relaticle\EmailIntegration\Support\EmailForAgent;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 final readonly class CoreFacts
@@ -88,6 +95,26 @@ final readonly class CoreFacts
 
         self::registerChat($facts);
         self::registerMcp($facts);
+        self::registerEmail($facts);
+    }
+
+    private static function registerEmail(DocFacts $facts): void
+    {
+        $facts->define('email.default_hourly_limit', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.defaults.hourly_send_limit')));
+        $facts->define('email.default_daily_limit', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.defaults.daily_send_limit')));
+        $facts->define('email.max_queued', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.max_queued_per_user')));
+        $facts->define('email.undo_seconds', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.undo_send_window_seconds')));
+        $facts->define('email.assistant_hold_minutes', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.agent_send_hold_seconds') / 60, maxPrecision: 1));
+        $facts->define('email.assistant_body_limit', fn (): string => (string) Number::format(EmailForAgent::BODY_LIMIT));
+        $facts->define('email.assistant_max_body', fn (): string => (string) Number::format(PrepareAgentEmail::MAX_BODY_LENGTH));
+        $facts->define('email.max_attachment_size', fn (): string => DocFacts::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES));
+        $facts->define('email.max_attachments_total', fn (): string => DocFacts::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES));
+        $facts->define('email.microsoft_max_attachment_size', fn (): string => DocFacts::fileSize(ForwardAttachmentCopyService::GRAPH_MAX_INLINE_FILE_BYTES));
+        $facts->define('email.subject_max_length', fn (): string => (string) Number::format(Email::SUBJECT_MAX_LENGTH));
+        $facts->define('email.signature_name_max_length', fn (): string => (string) Number::format(EmailSignature::NAME_MAX_LENGTH));
+        $facts->define('email.template_name_max_length', fn (): string => (string) Number::format(EmailTemplate::NAME_MAX_LENGTH));
+        $facts->define('email.access_request_days', fn (): string => (string) Number::format(EmailAccessRequest::EXPIRES_AFTER_DAYS));
+        $facts->define('mcp.email_due_window_hours', fn (): string => (string) Number::format(ReserveAgentHold::WINDOW_HOURS));
     }
 
     private static function registerChat(DocFacts $facts): void

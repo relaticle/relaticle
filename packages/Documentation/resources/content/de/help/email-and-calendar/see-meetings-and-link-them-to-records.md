@@ -1,70 +1,41 @@
 ---
 title: Meetings ansehen und mit Einträgen verknüpfen
-description: Sehen Sie synchronisierte Kalendertermine auf der Startseite und an Ihren Einträgen, beantworten Sie Einladungen und verknüpfen Sie Meetings mit Einträgen.
+description: Synchronisierte Meetings erscheinen auf Start und im Tab Meetings jedes Eintrags. Dort beantworten Sie Einladungen und verknüpfen weitere Einträge.
 order: 8
-updated: "2026-10-05"
+updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: e775831ced42
+source: cad395d03b60
 ---
 
-Sobald Ihr Google- oder Microsoft-Postfach verbunden ist, werden Ihre Kalendertermine
-als Meetings in Relaticle synchronisiert. Auf der Seite **Start** sehen Sie Ihren Tag,
-und jeder Eintrag zeigt die Meetings, an denen er beteiligt ist.
+Ihr synchronisierter Kalender erscheint als Bereich **Meetings** auf **Start** und als Tab **Meetings** an jedem Unternehmen, jeder Person und jeder Verkaufschance, die er betrifft. Um ein Meeting mit einem weiteren Eintrag zu verknüpfen, öffnen Sie es, klicken auf **Einträge verknüpfen** und wählen **Typ** und **Eintrag**.
 
-## Ihren Tag ansehen
+::::steps
+1. Öffnen Sie ein Unternehmen, eine Person oder eine Verkaufschance und klicken Sie auf den Tab **Meetings**. Jede Zeile zeigt **Titel**, **Zeit**, **Teilnehmer**, **Status** und **Meine Zusage**.
+2. Öffnen Sie ein Meeting mit **Anzeigen** im Zeilenmenü. Sie sehen **Teilnehmer**, **Verknüpfte Einträge**, **Beschreibung** und **Im Kalender öffnen**, das das Meeting in Google Kalender oder Outlook öffnet.
+3. Klicken Sie auf **Einträge verknüpfen** oder im Zeilenmenü auf **Mit Eintrag verknüpfen**.
+4. Wählen Sie den **Typ**: **Person**, **Unternehmen** oder **Verkaufschance**. Wählen Sie dann den **Eintrag** und bestätigen Sie. „Meeting erfolgreich verknüpft.“ erscheint.
+::::
 
-Das Panel **Meetings** auf der Seite **Start** listet Ihre Meetings von heute. Mit der
-Datumsauswahl sehen Sie einen anderen Tag. Es ist Ihr eigener Kalender: Er zeigt
-Meetings aus Ihren verbundenen Postfächern und Meetings, zu denen Sie eingeladen
-sind.
+![Der Tab Meetings einer Person mit einem bestätigten Meeting, seiner Zeit, den Teilnehmern und einer Zusage](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
 
-## Die Meetings eines Eintrags ansehen
+Relaticle verknüpft ein Meeting von selbst mit einer Person, deren E-Mail-Adresse unter den Teilnehmern steht, und mit einem Unternehmen über die Domain des Teilnehmers. Es verknüpft es außerdem mit jeder Verkaufschance, deren **Ansprechpartner** diese Person ist. Jeden anderen Eintrag verknüpfen Sie selbst.
 
-Öffnen Sie eine Person, ein Unternehmen oder eine Verkaufschance und klicken Sie auf
-den Tab **Meetings**. Jede Zeile zeigt den Titel, die Uhrzeit, die Teilnehmer, den
-Status und **Meine Zusage**.
+## Ihren Tag sehen
 
-Relaticle verknüpft ein Meeting mit einer Person, wenn die Adresse eines Teilnehmers
-zur E-Mail-Adresse dieser Person passt, und mit einem Unternehmen anhand der Domain
-des Teilnehmers.
-
-![Der Tab Meetings einer Person mit einem bestätigten Meeting samt Uhrzeit, Teilnehmern und einer zugesagten Antwort](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
-
-Öffnen Sie ein Meeting über das Zeilenmenü. Sie sehen die Abschnitte **Teilnehmer**,
-**Verknüpfte Einträge** und **Beschreibung** sowie **Im Kalender öffnen**, womit der
-Termin in Google Kalender oder Outlook geöffnet wird.
-
-## Ein Meeting mit einem weiteren Eintrag verknüpfen
-
-Zu einem Meeting über eine Verkaufschance gibt es oft keinen Teilnehmer, den
-Relaticle zuordnen kann. Verknüpfen Sie es selbst.
-
-1. Öffnen Sie das Meeting und klicken Sie auf **Einträge verknüpfen**, oder wählen Sie
-   im Zeilenmenü des Meetings **Mit Eintrag verknüpfen**.
-2. Wählen Sie den **Typ**: Person, Unternehmen oder Verkaufschance.
-3. Wählen Sie den **Eintrag** und bestätigen Sie.
-
-**Von diesem Eintrag lösen** entfernt das Meeting von dem Eintrag, auf dem Sie sich
-befinden. Der Termin bleibt in Ihrem Kalender.
+Der Bereich **Meetings** auf **Start** listet Ihre heutigen Meetings aus Ihren eigenen verbundenen Postfächern. **Vorheriger Tag**, **Nächster Tag** und die Datumsschaltfläche wechseln zu einem anderen Tag, und **Zu heute springen** kehrt zurück. An einem Tag ohne Meetings springt **Nächster Tag mit Meetings** weiter.
 
 ## Eine Einladung beantworten
 
-Öffnen Sie das Meeting. Die Schaltfläche neben dem Titel zeigt Ihre aktuelle Antwort.
-Klicken Sie darauf und wählen Sie **Zusagen**, **Vielleicht** oder **Absagen**.
-Relaticle sendet die Antwort an Ihren Google- oder Outlook-Kalender. Wenn Sie
-absagen, bleibt das Meeting für die anderen Gäste im Kalender.
+Öffnen Sie das Meeting. Die Schaltfläche neben dem Titel zeigt Ihre aktuelle Antwort. Klicken Sie darauf und wählen Sie **Zusagen**, **Vielleicht** oder **Absagen**, und Relaticle sendet Ihre Antwort an Google Kalender oder Outlook. Beim Absagen fragt Relaticle zuerst nach und lässt das Meeting für die anderen Gäste im Kalender.
 
-## Wenn Ihre Antwort nicht aktualisiert werden konnte
+## Grenzen und was nicht geht
 
-- **Verbinden Sie das Postfach erneut und versuchen Sie es noch einmal** bedeutet, dass Google
-  oder Microsoft den gespeicherten Zugriff nicht mehr akzeptiert. Verbinden Sie das
-  Postfach unter **Einstellungen des Arbeitsbereichs** und **E-Mail und Kalender**
-  neu.
-- **Dieses Meeting erscheint noch nicht in Ihrem Kalender** bedeutet, dass der
-  Termin noch synchronisiert wird. Versuchen Sie es gleich noch einmal.
-
-## Wenn ein Eintrag „Hier gibt es nichts anzuzeigen“ zeigt
-
-Die Adresse des Eintrags ist in den Einstellungen **E-Mail-Sichtbarkeit** Ihres
-Arbeitsbereichs geschützt oder gesperrt, deshalb bleiben seine E-Mails und Meetings
-ausgeblendet.
+| Grenze | Details |
+|---|---|
+| Verknüpfen und lösen | Erfordert die Berechtigung, Einträge zu bearbeiten. {{ fact:roles.can.records.update }} |
+| **Von diesem Eintrag lösen** | Entfernt die Verknüpfung mit dem geöffneten Eintrag. In Ihrem Kalender bleibt das Meeting |
+| „Ihre Antwort konnte nicht aktualisiert werden.“ mit „Verbinden Sie das Postfach erneut und versuchen Sie es noch einmal.“ | Ihre Antwort hat Google Kalender oder Outlook nicht erreicht. Verbinden Sie das Postfach unter **E-Mail und Kalender** neu und antworten Sie erneut |
+| Antworten | Nur bei einem Meeting aus Ihrem eigenen verbundenen Kalender |
+| „Dieses Meeting erscheint noch nicht in Ihrem Kalender.“ | Das Meeting wird noch synchronisiert. Versuchen Sie es gleich noch einmal |
+| „Hier gibt es nichts anzuzeigen“ an einem Eintrag | Seine Adresse ist in der **E-Mail-Sichtbarkeit** des Arbeitsbereichs geschützt oder gesperrt, daher bleiben seine E-Mails und Meetings dort verborgen |
+| Ein Meeting bearbeiten | Nicht in Relaticle. Ändern Sie Zeit, Titel oder Gäste in Google Kalender oder Outlook |

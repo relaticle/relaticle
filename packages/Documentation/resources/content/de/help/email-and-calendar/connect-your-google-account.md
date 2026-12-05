@@ -1,72 +1,52 @@
 ---
 title: Ihr Google-Postfach verbinden
-description: Verknüpfen Sie ein Google-Postfach, damit E-Mails und Kalender in Relaticle synchronisiert werden. Verwalten, erneuern oder trennen Sie es in den Einstellungen.
+description: Klicken Sie in den Einstellungen des Arbeitsbereichs unter E-Mail und Kalender auf Mit Google verbinden, und Gmail und Kalender erscheinen an Ihren Einträgen.
 order: 1
-updated: "2026-11-08"
-related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: dd0e5cda8cdd
+updated: "2026-12-05"
+related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: e522f6b2c32f
 ---
 
-Wenn Sie ein Google-Postfach verbinden, kommen Ihre E-Mails und Ihr Kalender in
-Relaticle an. E-Mails und Meetings landen an den Einträgen, um die es darin geht, und
-Sie können aus Relaticle mit dieser Adresse senden. Für ein Outlook- oder
-Microsoft-365-Postfach lesen Sie
-[Ihr Microsoft-Postfach verbinden](/de/help/email-and-calendar/connect-your-microsoft-account).
+Öffnen Sie **Einstellungen des Arbeitsbereichs**, dann **E-Mail und Kalender**, und klicken Sie auf **Mit Google verbinden**. Erlauben Sie den Zugriff, den Google auflistet, und Relaticle importiert das Postfach und seinen Kalender im Hintergrund, während Sie weiterarbeiten.
 
-## Postfach verbinden
-
-1. Öffnen Sie oben in der Seitenleiste das Menü des Arbeitsbereichs und wählen Sie
-   **Einstellungen des Arbeitsbereichs**.
+::::steps
+1. Klicken Sie oben in der Seitenleiste auf den Namen des Arbeitsbereichs und wählen Sie **Einstellungen des Arbeitsbereichs**.
 2. Öffnen Sie den Tab **E-Mail und Kalender**. Er öffnet sich auf **Postfächer**.
-3. Klicken Sie auf **Mit Google verbinden**.
-4. Wählen Sie bei Google das Postfach aus und bestätigen Sie die aufgelisteten
-   Zugriffsrechte.
-5. Google leitet Sie zurück zu Relaticle, und das Postfach erscheint unter
-   **Verbundene Postfächer**.
+3. Klicken Sie auf **Mit Google verbinden**. Die Seite **E-Mails**, der Tab **E-Mails** eines Eintrags und der Bereich **Meetings** auf **Start** zeigen dieselbe Schaltfläche, bis ein Postfach verbunden ist.
+4. Wählen Sie bei Google das Konto aus und erlauben Sie den aufgelisteten Zugriff.
+5. Google leitet Sie zurück zu Relaticle. Das Postfach erscheint mit **Synchronisierung läuft** und einem Prozentwert, dann mit **Synchron**, sobald der Import auf dem aktuellen Stand ist.
+::::
 
-Die Seite **E-Mails** und das Panel **Meetings** auf der Seite **Start** zeigen
-dieselbe Schaltfläche, bis Sie ein Postfach verbinden.
-
-![Der Tab Postfächer unter E-Mail und Kalender mit einem verbundenen Google-Postfach, markiert als Standard und Synchron, über den Schaltflächen Mit Google verbinden und Mit Microsoft verbinden](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+![Der Tab Postfächer unter E-Mail und Kalender mit einem verbundenen Google-Postfach, markiert als Standard und synchron, über den Schaltflächen zum Verbinden von Google und Microsoft](/help-assets/email-and-calendar/connect-your-google-account-1.png)
 
 ## Was Relaticle bei Google anfragt
 
-- **E-Mails lesen**, damit Nachrichten an Ihren Einträgen erscheinen können.
-- **E-Mails senden**, damit alles, was Sie in Relaticle schreiben, von Ihrer Adresse
-  aus verschickt wird.
-- **Kalendertermine ansehen und beantworten**, damit Meetings erscheinen und Ihre
-  Zu- oder Absage in Ihrem Kalender ankommt.
+- **Read your email**, damit Nachrichten an Ihren Einträgen erscheinen.
+- **Send email**, damit E-Mails, die Sie in Relaticle schreiben, von Ihrer Adresse gesendet werden.
+- **See and change your calendar events**, damit Meetings erscheinen und Ihre Antwort auf eine Einladung Ihren Kalender erreicht.
 
-Relaticle ändert, kennzeichnet oder löscht niemals Nachrichten in Ihrem Postfach und
-importiert nie Ihre Gmail-Entwürfe.
+Der erste Import umfasst das ganze Postfach. Er überspringt Ihre Entwürfe und die Gmail-Kategorien Promotions, Social, Forums und Updates. Danach kommen neue E-Mails und Meetings laufend hinzu.
 
-## Was nach dem Verbinden passiert
-
-Das Postfach gehört zu dem Arbeitsbereich, in dem Sie es verbunden haben. Relaticle
-importiert Ihr Postfach und Ihren Kalender im Hintergrund, und Sie können
-währenddessen weiterarbeiten. Während des Imports zeigt das Postfach
-**Synchronisierung läuft** mit einem Prozentwert, danach **Synchron**.
-
-Neue E-Mails und Termine kommen weiterhin an. Wie viel von jeder E-Mail Ihr
-Arbeitsbereich sieht, hängt von der Freigabestufe des Postfachs ab. Sie beginnt in
-einem neuen Arbeitsbereich bei **Nur Teilnehmer**. [Legen Sie fest, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email),
-bevor Sie ein Postfach verbinden, das Sie für sensibel halten.
+Was Ihr Arbeitsbereich von jeder E-Mail sieht, folgt der Freigabestufe des Postfachs. Ein neuer Arbeitsbereich beginnt mit **Nur Teilnehmer**. Um weniger zu teilen, ändern Sie die Stufe, sobald das Postfach verbunden ist, wie [Festlegen, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email) beschreibt. Die Änderung gilt auch für bereits synchronisierte E-Mails.
 
 ## Ein verbundenes Postfach verwalten
 
-Klicken Sie auf die Zeile des Postfachs, um seine Einstellungen zu öffnen.
-**Allgemein** enthält die Freigabestufe, **Posteingang synchronisieren**,
-**Gesendete synchronisieren** sowie die Sendelimits pro Stunde und pro Tag.
-**Sperrliste nur für dieses Postfach** und **Signaturen** haben je einen eigenen Tab.
+Klicken Sie auf die Zeile des Postfachs, um seine Einstellungen zu öffnen. Sie haben drei Tabs:
 
-Das Menü in der Zeile ist für Google- und Microsoft-Postfächer dasselbe.
+- **Allgemein** enthält **E-Mail-Freigabe**, **Posteingang synchronisieren**, **Gesendete synchronisieren**, **Sendelimit pro Stunde** und **Sendelimit pro Tag**.
+- **Sperrliste nur für dieses Postfach** blendet E-Mails von Adressen und Domains nur in diesem Postfach aus.
+- **Signaturen** enthält die Signaturen für E-Mails, die Sie von diesem Postfach senden.
 
-- **Als Standard festlegen** macht dieses Postfach zu dem, von dem der Editor sendet,
-  wenn Sie mehrere haben.
-- **Postfach trennen** beendet die Synchronisierung, löscht die Zugriffstoken, die
-  Relaticle speichert, und entfernt die Signaturen des Postfachs.
+Das Menü **Verwalten** am Ende der Zeile bietet **Als Standard festlegen**, **Neu verbinden** und **Postfach trennen**. **Als Standard festlegen** bestimmt, von welchem Postfach der Editor sendet, wenn Sie mehrere haben.
 
-## Wenn das Postfach „Neu verbinden erforderlich“ zeigt
+Zeigt die Zeile **Neu verbinden erforderlich**, akzeptiert Google den gespeicherten Zugriff nicht mehr. Klicken Sie im Menü **Verwalten** auf **Neu verbinden** und erlauben Sie den Zugriff erneut.
 
-Google akzeptiert den gespeicherten Zugriff nicht mehr. Öffnen Sie das Menü des
-Postfachs, klicken Sie auf **Neu verbinden** und bestätigen Sie den Zugriff erneut.
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Postfächer pro Arbeitsbereich | Ihr Tarif kann sie begrenzen. An der Grenze weichen die Schaltflächen dem Hinweis „Postfachlimit erreicht“ und der Schaltfläche **Upgraden** |
+| Senden | **Sendelimit pro Stunde** und **Sendelimit pro Tag** je Postfach. Leer gelassen gelten {{ fact:email.default_hourly_limit }} pro Stunde und {{ fact:email.default_daily_limit }} pro Tag |
+| Ihr Postfach | Relaticle ändert, beschriftet oder löscht nie Nachrichten bei Google. In Ihrem Kalender ändert es nur Ihre eigene Antwort auf eine Einladung |
+| Ein Arbeitsbereich | Das Postfach gehört zu dem Arbeitsbereich, in dem Sie es verbunden haben. Um es in einem anderen Arbeitsbereich zu nutzen, verbinden Sie es auch dort |
+| **Postfach trennen** | Beendet die Synchronisierung, löscht den gespeicherten Zugriff und entfernt die Signaturen und die Sperrliste des Postfachs. Relaticle bittet Google außerdem, die Freigabe zu widerrufen, außer das Google-Konto ist noch in einem anderen Arbeitsbereich verbunden |

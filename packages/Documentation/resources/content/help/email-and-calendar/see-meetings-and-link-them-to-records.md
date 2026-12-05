@@ -1,64 +1,40 @@
 ---
 title: See meetings and link them to records
-description: View synced calendar events on Home and on your records, answer an invitation, and link a meeting to the person, company, or opportunity.
+description: Synced calendar events show on Home and on each record's Meetings tab. Answer an invitation there, or link a meeting to another record.
 order: 8
-updated: "2026-10-05"
+updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
 ---
 
-Once your Google or Microsoft account is connected, your calendar events
-sync into Relaticle as meetings. You see your day on **Home**, and each record shows
-the meetings that involve it.
+Your synced calendar shows as the **Meetings** panel on **Home** and as the **Meetings** tab on each company, person and opportunity it involves. To put a meeting on another record, open it and click **Link records**, then choose the **Type** and the **Record**.
 
-## See your day
-
-The **Meetings** panel on **Home** lists your meetings for today. Use the
-date control to look at another day. It is your own calendar: it shows
-meetings from your connected accounts and meetings you are invited to.
-
-## See a record's meetings
-
-Open a person, company, or opportunity and click its **Meetings** tab. Each
-row shows the title, the time, the attendees, the status, and **My RSVP**.
-
-Relaticle links a meeting to a person when an attendee's address matches
-that person's email, and to a company by the attendee's domain.
+::::steps
+1. Open a company, person or opportunity and click its **Meetings** tab. Each row shows the **Title**, **Time**, **Attendees**, **Status** and **My RSVP**.
+2. Open a meeting with **View** in its row menu. You see the **Participants**, the **Linked records**, the **Description** and **Open in calendar**, which opens the event in Google Calendar or Outlook.
+3. Click **Link records**, or **Link to record** in the row menu.
+4. Choose the **Type**: **Person**, **Company** or **Opportunity**. Then choose the **Record** and confirm. "Meeting linked successfully." appears.
+::::
 
 ![A person's Meetings tab showing one confirmed meeting with its time, attendees, and an Accepted RSVP](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
 
-Open a meeting from its row menu. You see the **Participants**, the
-**Linked records**, the **Description**, and **Open in calendar**, which
-opens the event in Google Calendar or Outlook.
+Relaticle links a meeting on its own to a person whose email address is an attendee, to a company by the attendee's domain, and to each opportunity whose **Point of Contact** is that person. Link any other record yourself.
 
-## Link a meeting to another record
+## See your day
 
-A meeting about an opportunity often has no attendee Relaticle can match.
-Link it yourself.
-
-1. Open the meeting and click **Link records**, or choose
-   **Link to record** in the meeting's row menu.
-2. Choose the **Type**: person, company, or opportunity.
-3. Choose the **Record** and confirm.
-
-**Unlink from this record** removes the meeting from the record you are on.
-The event stays on your calendar.
+The **Meetings** panel on **Home** lists your meetings for today from your own connected accounts. **Previous day**, **Next day** and the date button move to another day, and **Jump to today** comes back. On a day with none, **Next day with meetings** skips ahead.
 
 ## Answer an invitation
 
-Open the meeting. The button beside its title shows your current answer.
-Click it and choose **Accept**, **Maybe**, or **Decline**. Relaticle sends
-the answer to your Google or Outlook calendar. Declining leaves the meeting
-on the calendar for the other guests.
+Open the meeting. The button beside its title shows your current answer. Click it and choose **Accept**, **Maybe** or **Decline**, and Relaticle sends your answer to Google Calendar or Outlook. Declining asks first and leaves the meeting on the calendar for the other guests.
 
-## If your RSVP could not be updated
+## Limits and what it can't do
 
-- **Reconnect the mailbox and try again** means Google or Microsoft stopped
-  accepting the saved access. Reconnect the account under **Workspace Settings**,
-  **Email and Calendar**.
-- **This meeting has not appeared on your calendar yet** means the event is
-  still syncing. Try again in a moment.
-
-## If a record shows Nothing to show here
-
-The record's address is protected or blocked in your workspace's
-**Email visibility** settings, so its emails and meetings stay hidden.
+| Limit | Detail |
+|---|---|
+| Linking and unlinking | Needs permission to edit records. {{ fact:roles.can.records.update }} |
+| **Unlink from this record** | Takes the meeting off the record you are on. It stays on your calendar |
+| "Could not update your RSVP." with "Reconnect the mailbox and try again." | Your answer didn't reach Google Calendar or Outlook. Reconnect the account under **Email and Calendar** and answer again |
+| Answering | Only on a meeting from your own connected calendar |
+| "This meeting has not appeared on your calendar yet." | The event is still syncing. Try again in a moment |
+| "Nothing to show here" on a record | Its address is protected or blocked in the workspace's **Email visibility**, so its emails and meetings stay hidden there |
+| Editing a meeting | Not in Relaticle. Change the time, title or guests in Google Calendar or Outlook |

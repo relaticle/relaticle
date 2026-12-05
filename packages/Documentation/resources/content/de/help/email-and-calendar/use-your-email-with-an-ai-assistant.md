@@ -1,143 +1,61 @@
 ---
 title: E-Mails mit einem KI-Assistenten nutzen
-description: Lassen Sie Rela, Claude oder ChatGPT E-Mails lesen, die Sie sehen können, Entwürfe speichern und für Sie senden. Sie genehmigen oder brechen jeden Versand ab.
+description: Rela, der integrierte KI-Assistent, sowie Claude oder ChatGPT lesen Ihre sichtbaren E-Mails, speichern Entwürfe und senden. Jedes Senden können Sie stoppen.
 order: 9
-updated: "2026-11-08"
+updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: d7d8e919b82a
+source: 540fa9fc026a
 ---
 
-Rela, der integrierte KI-Assistent, kann mit Ihren synchronisierten E-Mails arbeiten.
-Das gilt auch für einen verbundenen Assistenten wie Claude oder ChatGPT. Jeder erhält,
-was Ihre Rolle im Arbeitsbereich erlaubt, und keiner sieht in Relaticle mehr, als Sie
-selbst sehen.
+Rela, der integrierte KI-Assistent, liest, entwirft und sendet E-Mails aus Ihrem verbundenen Postfach, und nichts geht hinaus, bevor Sie auf seiner Karte auf **E-Mail senden** klicken. Claude oder ChatGPT erhalten dasselbe, sobald Sie sie mit E-Mail-Zugriff verbinden, und eine E-Mail, die sie senden, wartet mindestens {{ fact:email.assistant_hold_minutes }} Minuten, damit Sie sie abbrechen können.
 
-## Rela zu Ihren E-Mails fragen
+:::who
+Senden: {{ fact:roles.can.email.agent_send }} Jede Rolle kann lesen und Entwürfe speichern.
+:::
 
-Rela braucht außer einem verbundenen Postfach keine Einrichtung. Fragen Sie im Chat:
-„Was hat Lena zu den Q4-Preisen gesagt?“, „Entwerfen Sie eine Antwort, die den
-Donnerstag bestätigt“ oder „Schicken Sie Lena die neue Preisliste per E-Mail“.
+::::steps
+1. Verbinden Sie ein Postfach. Siehe [Ihr Google-Postfach verbinden](/de/help/email-and-calendar/connect-your-google-account).
+2. Fragen Sie Rela, zum Beispiel „Was hat Lena zu den Q4-Preisen gesagt?“, „Entwirf eine Antwort, die Donnerstag bestätigt“ oder „Schick Lena die neue Preisliste“.
+3. Prüfen Sie bei einem Entwurf die Karte und klicken Sie auf **Genehmigen**. Der Entwurf landet unter **E-Mails** in **Entwürfe**.
+4. Prüfen Sie beim Senden die Karte: das Postfach, jeden Empfänger, den Betreff, die Nachricht und Ihre Signatur. Klicken Sie auf **E-Mail senden** oder **Nicht senden**.
+5. „E-Mail eingeplant“ erscheint mit **Rückgängig** für {{ fact:email.undo_seconds }} Sekunden. Dann wird sie von Ihrem eigenen Postfach gesendet, sobald Ihre Sendelimits es erlauben.
+::::
 
-- **Lesen.** Rela liest E-Mails in der Freigabestufe, die für Sie gilt. Die Tabelle
-  unter [Was der Assistent lesen kann](#was-der-assistent-lesen-kann) gilt auch für
-  Rela.
-- **Entwürfe.** Rela schlägt einen Entwurf auf einer Karte vor. Klicken Sie auf
-  **Entwurf speichern**, und er landet in Ihren **Entwürfen**, wo Sie ihn vor dem
-  Senden prüfen.
-- **Senden.** Rela schlägt die E-Mail auf einer Karte vor, die das Postfach, jeden
-  Empfänger, den Betreff, die Nachricht und Ihre Signatur zeigt. Nichts geht raus,
-  bevor Sie auf **E-Mail senden** klicken.
+Jede E-Mail erhält ihre eigene Karte und ihren eigenen Klick. Schlägt Rela eine E-Mail zusammen mit anderen Änderungen vor, speichert die Genehmigung des Plans die anderen Änderungen, und die E-Mail wartet auf ihrer Karte auf Sie. Das Tastenkürzel sendet nie eine E-Mail. Dasselbe gilt, wenn Sie einen gespeicherten Entwurf senden, eine E-Mail abbrechen, neu terminieren oder eine fehlgeschlagene erneut senden.
 
-Nach einem Klick auf **E-Mail senden** bleibt fünf Sekunden lang eine Schaltfläche
-**Rückgängig** auf dem Bildschirm. Dann geht die E-Mail aus Ihrem eigenen Postfach
-raus.
+## Claude oder ChatGPT mit E-Mail-Zugriff verbinden
 
-Jede E-Mail bekommt eine eigene Karte und einen eigenen Klick auf **E-Mail senden**.
-Schlägt Rela eine E-Mail zusammen mit anderen Änderungen vor, speichert das
-Genehmigen des Plans die anderen Änderungen. Jede E-Mail bekommt danach ihre eigene
-Karte und wartet auf Sie.
+1. Ist der Assistent bereits ohne E-Mail-Zugriff verbunden, öffnen Sie **Zugriffstoken** über das Menü Ihres Avatars, suchen ihn unter **KI-Konnektoren** und klicken auf **Widerrufen**.
+2. Fügen Sie Relaticle dem Assistenten erneut hinzu, wie [Claude oder ChatGPT mit Relaticle verbinden](/de/help/ai-assistant/connect-claude-or-chatgpt) beschreibt.
+3. Wählen Sie auf der Zustimmungsseite den Arbeitsbereich und lesen Sie, was der Assistent tun darf. Ihre Rolle bestimmt die Liste: **E-Mails lesen, die Sie in diesem Arbeitsbereich sehen können**, **E-Mail-Entwürfe speichern, die Sie prüfen können** und **E-Mails in Ihrem Namen senden, nach einer Wartezeit, die Sie abbrechen können**.
+4. Klicken Sie auf **Autorisieren**.
 
-Die Rollen Inhaber, Administrator und Mitglied können über Rela senden. Ein Betrachter
-kann lesen und Entwürfe speichern.
+Ein Konnektor erhält alles auf dieser Liste. Um einem Assistenten weniger zu geben, nutzen Sie ein Zugriffstoken: Markieren Sie beim Erstellen **E-Mails lesen**, **E-Mails entwerfen** oder **E-Mails senden**, oder klicken Sie später auf das Symbol **Berechtigungen** eines Tokens, um sie zu ändern.
 
-## Claude oder ChatGPT verbinden
-
-Ein Konnektor, den Sie vor der Einführung des E-Mail-Zugriffs hinzugefügt haben, hat
-keinen, bis Sie ihn erneut verbinden.
-
-### Einem Konnektor E-Mail-Zugriff geben
-
-1. Ist der Assistent bereits verbunden, öffnen Sie **Zugriffstoken** im Menü Ihres
-   Avatars, suchen Sie ihn unter **KI-Konnektoren** und klicken Sie auf
-   **Widerrufen**.
-2. Fügen Sie Relaticle dem Assistenten erneut hinzu. Die Schritte stehen unter
-   [Claude oder ChatGPT mit Relaticle verbinden](/de/help/ai-assistant/connect-claude-or-chatgpt).
-3. Wählen Sie auf dem Zustimmungsbildschirm von Relaticle den Arbeitsbereich.
-4. Lesen Sie die Liste der Dinge, die der Assistent tun darf, und klicken Sie auf
-   **Autorisieren**.
-
-Die Liste richtet sich nach Ihrer Rolle im gewählten Arbeitsbereich.
-
-| Auf der Liste | Was der Assistent tun kann | Wer es erhält |
-|---|---|---|
-| **E-Mails lesen, die Sie in diesem Arbeitsbereich sehen können** | E-Mails lesen, die Sie in diesem Arbeitsbereich bereits sehen. | Jede Rolle |
-| **E-Mail-Entwürfe speichern, die Sie prüfen können** | Einen Entwurf in Ihre Entwürfe schreiben. Es wird nichts gesendet. | Jede Rolle |
-| **E-Mails in Ihrem Namen senden, nach einer Wartezeit, die Sie abbrechen können** | Von einem Postfach senden, das Sie verbunden haben, nach einer Wartezeit von fünf Minuten. | Inhaber, Administrator, Mitglied |
-
-Ein Konnektor erhält alles, was auf der Liste steht. Um einem Assistenten weniger zu
-geben, verwenden Sie ein Zugriffstoken.
-
-### Für ein Zugriffstoken aktivieren
-
-Öffnen Sie **Zugriffstoken** im Menü Ihres Avatars. Aktivieren Sie beim Erstellen
-eines Tokens **E-Mails lesen**, **E-Mails entwerfen** oder **E-Mails senden**. Bei
-einem vorhandenen Token klicken Sie auf das Symbol **Berechtigungen**, ändern die
-Kästchen und speichern.
+Sendet ein verbundener Assistent, erhalten Sie eine Benachrichtigung wie „Claude hat eine E-Mail eingeplant“ mit Betreff und Empfängern. Klicken Sie dort auf **Senden abbrechen** oder brechen Sie unter **E-Mails**, **Postausgang** ab. Sie wird frühestens {{ fact:email.assistant_hold_minutes }} Minuten später gesendet, von einem Postfach, das Sie selbst verbunden haben, nie von dem eines anderen Mitglieds.
 
 ## Was der Assistent lesen kann
 
-Der Assistent liest eine E-Mail in der Freigabestufe, die diese E-Mail für Sie hat.
-Die Namen der Stufen stehen unter
-[Festlegen, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email).
-
 | Freigabestufe | Was der Assistent erhält |
 |---|---|
-| Ihre eigenen E-Mails | Alles, einschließlich BCC-Empfängern. |
-| **Vollzugriff** | Den Absender, die Empfänger in An und CC, den Betreff, den Nachrichtentext und die Namen der Anhänge. |
-| **Betreffzeile und Teilnehmer** | Den Absender, die Empfänger in An, den Betreff und den Zeitpunkt. |
-| **Nur Teilnehmer** | Den Absender, die Empfänger in An und den Zeitpunkt. |
-| **Privat** | Nichts. Die E-Mail erscheint nicht. |
+| Ihre eigenen E-Mails | Alles, auch BCC-Empfänger, außer eine Sperrliste blendet sie aus |
+| **Vollzugriff** | Absender, An- und CC-Empfänger, Betreff, Nachrichtentext und die Namen der Anhänge |
+| **Betreffzeile und Teilnehmer** | Absender, An-Empfänger, Betreff und Uhrzeit |
+| **Nur Teilnehmer** | Absender, An-Empfänger und Uhrzeit |
+| **Privat** | Nichts, außer der Inhaber teilt die E-Mail namentlich mit Ihnen |
 
-Eine sehr lange Nachricht wird gekürzt, und der Assistent erfährt davon. Den Inhalt
-eines Anhangs erhält er nie.
+Ihre eigenen Entwürfe und die E-Mails, die bei Ihnen auf den Versand warten, erscheinen ebenfalls. Interne Unterhaltungen anderer Mitglieder bleiben verborgen, und eine Abfrage der E-Mails eines geschützten oder gesperrten Unternehmens oder einer solchen Person liefert für diesen Eintrag nichts. Zeigt eine E-Mail weniger, als Sie brauchen, lesen Sie [Zugriff auf eine E-Mail eines Mitglieds anfragen](/de/help/email-and-calendar/request-access-to-an-email).
 
-Es erscheinen nur zugestellte E-Mails. Entwürfe und E-Mails, die auf den Versand
-warten, erscheinen nicht. Interne Unterhaltungen anderer Mitglieder bleiben
-ausgeblendet. Fragt der Assistent nach E-Mails einer geschützten oder gesperrten
-Person oder eines solchen Unternehmens, bekommt er nichts zurück.
+## Grenzen und was nicht geht
 
-Zeigt eine E-Mail weniger, als der Assistent braucht, können Sie
-[das Mitglied um mehr Zugriff bitten](/de/help/email-and-calendar/request-access-to-an-email).
+| Grenze | Details |
+|---|---|
+| Empfänger | Bis zu {{ fact:mcp.email_max_recipients }} pro E-Mail über An, CC und BCC |
+| Nachricht, die er schreibt | Bis zu {{ fact:email.assistant_max_body }} Zeichen, als reiner Text oder Markdown. Keine Bilder und keine Anhänge. Ihre Standardsignatur wird angefügt, außer er lässt sie weg |
+| Nachricht, die er liest | Nach {{ fact:email.assistant_body_limit }} Zeichen abgeschnitten, und der Assistent erfährt das. Den Inhalt eines Anhangs liest er nie |
+| Wartezeit | Mindestens {{ fact:email.assistant_hold_minutes }} Minuten für Claude, ChatGPT oder einen anderen verbundenen Assistenten. Rela hat keine, weil Sie jede E-Mail auf ihrer Karte genehmigen |
+| Wartende E-Mails | Die Assistenten, die Sie verbinden, teilen sich ein Kontingent von {{ fact:mcp.email_max_due }} Ihrer E-Mails, die in den nächsten {{ fact:mcp.email_due_window_hours }} Stunden fällig sind. Darüber hinaus wird der Assistent gebeten zu warten |
+| Rollenwechsel | Werden Sie vor dem Fälligkeitszeitpunkt einer wartenden E-Mail zum Betrachter, wird sie nicht gesendet |
+| Abschalten | **Widerrufen** Sie einen Konnektor oder entfernen Sie die E-Mail-Häkchen eines Tokens. Eine noch wartende E-Mail wird nicht gesendet: Sie liegt im **Postausgang** unter **Fehlgeschlagen**, und **Wiederholen** sendet sie in Ihrem Namen |
 
-## Entwürfe und Senden
-
-Der Assistent schreibt Klartext oder Markdown, und Relaticle macht daraus die E-Mail.
-Die E-Mail enthält keine Bilder und keine Anhänge. Die Standardsignatur Ihres
-Postfachs wird hinzugefügt, es sei denn, der Assistent lässt sie weg. Ein Entwurf
-landet in Ihren **Entwürfen**, und Sie prüfen ihn vor dem Senden.
-
-Eine E-Mail, die ein verbundener Assistent sendet, wartet fünf Minuten, bevor sie
-rausgeht. Sie wird aus einem Postfach gesendet, das Sie selbst verbunden haben, nie
-aus dem eines anderen Mitglieds. Bei Rela gibt es keine Wartezeit von fünf Minuten,
-weil Sie jede E-Mail vorher auf ihrer Karte genehmigen.
-
-1. Sie erhalten eine Benachrichtigung wie „Claude hat eine E-Mail eingeplant“. Sie
-   nennt den Betreff und die Empfänger.
-2. Klicken Sie in dieser Benachrichtigung auf **Senden abbrechen**, um den Versand zu
-   stoppen.
-3. Sie können auch die Seite **E-Mails** und dort **Postausgang** öffnen und die
-   E-Mail dort abbrechen.
-
-Nach fünf Minuten geht die E-Mail raus und lässt sich nicht mehr abbrechen. Danach
-erscheint sie wie jede andere in Ihren synchronisierten E-Mails.
-
-Die Rollen Inhaber, Administrator und Mitglied können über einen Assistenten senden.
-Ein Betrachter nicht. Wechselt Ihre Rolle zu Betrachter, bevor eine eingeplante
-E-Mail rausgeht, wird sie nicht gesendet. Lesen Sie dazu
-[Mitglieder und Rollen verwalten](/de/help/workspace/manage-members-and-roles).
-
-## Ausschalten
-
-Bei einem Konnektor klicken Sie unter **KI-Konnektoren** auf **Widerrufen**. E-Mails,
-die er eingeplant hat und die noch nicht rausgegangen sind, werden nicht gesendet.
-Sie warten im **Postausgang** unter **Fehlgeschlagen**, wo Sie eine selbst mit
-**Erneut versuchen** senden können. Ein Konnektor hat keine eigene Einstellung nur für
-E-Mails. Ein Assistent, der Ihre Einträge behalten soll, aber nicht Ihre E-Mails,
-braucht deshalb ein Zugriffstoken mit leeren E-Mail-Kästchen. Bei einem Zugriffstoken
-klicken Sie auf das Symbol **Berechtigungen** und deaktivieren die E-Mail-Kästchen.
-
-## Bevor Sie das Senden erlauben
-
-Ein Assistent handelt nach dem, was er liest, und E-Mail-Texte stammen von externen
-Absendern. Erlauben Sie das Senden nur einem Assistenten, dem Sie vertrauen, und
-brechen Sie alles ab, worum Sie nicht gebeten haben.
+E-Mail-Text stammt von externen Absendern, und ein Assistent handelt nach dem, was er liest. Geben Sie das Senden nur einem Assistenten, dem Sie vertrauen, und brechen Sie alles ab, worum Sie nicht gebeten haben.

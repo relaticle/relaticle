@@ -49,6 +49,13 @@ use Relaticle\Documentation\Facts\McpToolCatalog;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
+use Relaticle\EmailIntegration\Actions\ReserveAgentHold;
+use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailAccessRequest;
+use Relaticle\EmailIntegration\Models\EmailSignature;
+use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
+use Relaticle\EmailIntegration\Support\EmailForAgent;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Tests\Helpers\WorkspaceCustomField;
 
@@ -323,6 +330,31 @@ it('reads the task and note limits from the code that enforces them', function (
         ->and($facts->expand('{{ fact:tasks.home_max_items }}'))->toBe((string) MyTasksService::MAX_ITEMS)
         ->and($facts->expand('{{ fact:tasks.digest_hour }}'))->toBe(sprintf('%02d:00', DigestService::SEND_HOUR))
         ->and($facts->expand('{{ fact:tasks.digest_active_days }}'))->toBe((string) DigestService::ACTIVE_WITHIN_DAYS);
+});
+
+it('reads the email limits from the config and code that enforce them', function (): void {
+    Config::set('email-integration.outbox.defaults.hourly_send_limit', 7);
+    Config::set('email-integration.outbox.defaults.daily_send_limit', 1500);
+    Config::set('email-integration.outbox.max_queued_per_user', 40);
+    Config::set('email-integration.outbox.undo_send_window_seconds', 9);
+    Config::set('email-integration.outbox.agent_send_hold_seconds', 90);
+    $facts = resolve(DocFacts::class);
+
+    expect($facts->expand('{{ fact:email.default_hourly_limit }}'))->toBe('7')
+        ->and($facts->expand('{{ fact:email.default_daily_limit }}'))->toBe('1,500')
+        ->and($facts->expand('{{ fact:email.max_queued }}'))->toBe('40')
+        ->and($facts->expand('{{ fact:email.undo_seconds }}'))->toBe('9')
+        ->and($facts->expand('{{ fact:email.assistant_hold_minutes }}'))->toBe('1.5')
+        ->and($facts->expand('{{ fact:email.assistant_body_limit }}'))->toBe(Number::format(EmailForAgent::BODY_LIMIT))
+        ->and($facts->expand('{{ fact:email.assistant_max_body }}'))->toBe(Number::format(PrepareAgentEmail::MAX_BODY_LENGTH))
+        ->and($facts->expand('{{ fact:email.max_attachment_size }}'))->toBe(DocFacts::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES))
+        ->and($facts->expand('{{ fact:email.max_attachments_total }}'))->toBe(DocFacts::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES))
+        ->and($facts->expand('{{ fact:email.microsoft_max_attachment_size }}'))->toBe(DocFacts::fileSize(ForwardAttachmentCopyService::GRAPH_MAX_INLINE_FILE_BYTES))
+        ->and($facts->expand('{{ fact:email.subject_max_length }}'))->toBe((string) Email::SUBJECT_MAX_LENGTH)
+        ->and($facts->expand('{{ fact:email.signature_name_max_length }}'))->toBe((string) EmailSignature::NAME_MAX_LENGTH)
+        ->and($facts->expand('{{ fact:email.template_name_max_length }}'))->toBe((string) EmailTemplate::NAME_MAX_LENGTH)
+        ->and($facts->expand('{{ fact:email.access_request_days }}'))->toBe((string) EmailAccessRequest::EXPIRES_AFTER_DAYS)
+        ->and($facts->expand('{{ fact:mcp.email_due_window_hours }}'))->toBe((string) ReserveAgentHold::WINDOW_HOURS);
 });
 
 it('renders the role matrix RoleOptions grants', function (): void {

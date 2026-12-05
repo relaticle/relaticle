@@ -1,131 +1,60 @@
 ---
 title: Use your email with an AI assistant
-description: Let Rela, Claude, or ChatGPT read email you can see, save drafts, and send for you. You approve or can cancel every send.
+description: Rela, the built-in AI assistant, and Claude or ChatGPT can read the email you can see, save drafts and send it. You approve or can cancel each send.
 order: 9
-updated: "2026-11-08"
+updated: "2026-12-05"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
 ---
 
-Rela, the built-in AI assistant, can work with your synced email. So can a
-connected assistant such as Claude or ChatGPT. Each gets what your role in
-the workspace allows, and none sees more than you see in Relaticle.
+Rela, the built-in AI assistant, reads, drafts and sends email from your connected mailbox, and nothing leaves until you click **Send email** on its card. Claude or ChatGPT get the same once you connect them with email access, and an email they send waits at least {{ fact:email.assistant_hold_minutes }} minutes so you can cancel it.
 
-## Ask Rela about your email
+:::who
+Sending: {{ fact:roles.can.email.agent_send }} Every role can read and save drafts.
+:::
 
-Rela needs no setup beyond a connected mailbox. Ask it in the chat:
-"what did Lena say about the Q4 rates?", "draft a reply that confirms
-Thursday", or "email Lena the new price list".
+::::steps
+1. Connect a mailbox. See [Connect your Google account](/help/email-and-calendar/connect-your-google-account).
+2. Ask Rela, for example "what did Lena say about the Q4 rates?", "draft a reply that confirms Thursday" or "email Lena the new price list".
+3. For a draft, check the card and click **Approve**. The draft goes into **Drafts** under **Emails**.
+4. For a send, check the card: the mailbox, every recipient, the subject, the message and your signature. Click **Send email**, or **Don't send**.
+5. "Email queued" appears with **Undo** for {{ fact:email.undo_seconds }} seconds. Then it is sent from your own mailbox as your send limits allow.
+::::
 
-- **Reading.** Rela reads email at the sharing level it has for you. The
-  table under [What the assistant can read](#what-the-assistant-can-read)
-  applies to Rela too.
-- **Drafts.** Rela proposes a draft on a card. Click **Save draft** and it
-  goes into your **Drafts**, where you review it before you send.
-- **Sending.** Rela proposes the email on a card that shows the mailbox, every
-  recipient, the subject, the message, and your signature. Nothing leaves
-  until you click **Send email**.
+Each email gets its own card and its own click. When Rela proposes an email together with other changes, approving the plan saves the other changes, and the email waits on its card for you. The keyboard shortcut never sends one. Sending a saved draft, cancelling, rescheduling and sending a failed email again work the same way.
 
-After you click **Send email**, an **Undo** button stays on screen for five
-seconds. Then the email goes out from your own mailbox.
+## Connect Claude or ChatGPT with email access
 
-Every email gets its own card and its own **Send email** click. When Rela
-proposes an email together with other changes, approving the plan saves the
-other changes, then each email takes the card on its own and waits for you.
+1. If the assistant is already connected without email access, open **Access Tokens** from your avatar menu, find it under **AI Connectors** and click **Revoke**.
+2. Add Relaticle to the assistant again, as [Connect Claude or ChatGPT to Relaticle](/help/ai-assistant/connect-claude-or-chatgpt) describes.
+3. On the consent screen, pick the workspace and read what the assistant will be able to do. Your role sets the list: **Read the email you can see in this workspace**, **Save email drafts for you to review** and **Send email as you, after a hold you can cancel**.
+4. Click **Authorize**.
 
-The Owner, Admin, and Member roles can send through Rela. A Viewer can read
-and save drafts.
+A connector gets everything on that list. To give an assistant less, use an access token: tick **Read email**, **Draft email** or **Send email** when you create it, or click a token's **Permissions** icon to change them later.
 
-## Connect Claude or ChatGPT
-
-A connector you added before email access existed has none until you connect
-it again.
-
-### Give a connector email access
-
-1. If the assistant is already connected, open **Access Tokens** from your
-   avatar menu, find it under **AI Connectors**, and click **Revoke**.
-2. Add Relaticle to the assistant again. The steps are in
-   [Connect Claude or ChatGPT to Relaticle](/help/ai-assistant/connect-claude-or-chatgpt).
-3. On the Relaticle consent screen, pick the workspace.
-4. Read the list of what the assistant will be able to do, then click
-   **Authorize**.
-
-The list follows your role in the workspace you picked.
-
-| On the list | What the assistant can do | Who gets it |
-|---|---|---|
-| **Read the email you can see** | Read the email you can already see in this workspace. | Every role |
-| **Save email drafts** | Write a draft into your Drafts. Nothing is sent. | Every role |
-| **Send email as you** | Send from a mailbox you connected, after a five minute hold. | Owner, Admin, Member |
-
-A connector gets everything on the list. To give an assistant less, use an
-access token.
-
-### Turn it on for an access token
-
-Open **Access Tokens** from your avatar menu. Tick **Read email**,
-**Draft email**, or **Send email** when you create a token. For a token you
-already have, click its **Permissions** icon, change the boxes, and save.
+When a connected assistant sends, you get a notification such as "Claude queued an email", naming the subject and the recipients. Click **Cancel send** there, or cancel it under **Emails**, **Outbox**. It goes out no sooner than {{ fact:email.assistant_hold_minutes }} minutes later, from a mailbox you connected yourself, never a teammate's.
 
 ## What the assistant can read
 
-The assistant reads an email at the sharing level that email has for you.
-The level names are the ones in
-[Choose who sees your email](/help/email-and-calendar/choose-who-sees-your-email).
-
 | Sharing level | What the assistant gets |
 |---|---|
-| Your own email | Everything, including BCC recipients. |
-| **Full access** | The sender, the To and CC recipients, the subject, the message text, and the names of attachments. |
-| **Subject line and participants** | The sender, the To recipients, the subject, and the time. |
-| **Participants only** | The sender, the To recipients, and the time. |
-| **Private** | Nothing. The email does not appear. |
+| Your own email | Everything, including BCC recipients, unless a blocklist hides it |
+| **Full access** | The sender, the To and CC recipients, the subject, the message text and the names of attachments |
+| **Subject line and participants** | The sender, the To recipients, the subject and the time |
+| **Participants only** | The sender, the To recipients and the time |
+| **Private** | Nothing, unless its owner shares the email with you by name |
 
-A very long message is cut, and the assistant is told it was cut. It never
-receives the contents of an attachment.
+Your own drafts and the email you have waiting to send appear too. A teammate's internal conversations stay hidden, and asking for the email of a protected or blocked company or person returns nothing for that record. When an email shows less than you need, [ask the teammate for more access](/help/email-and-calendar/request-access-to-an-email).
 
-Only email that was delivered appears. Drafts and email waiting to send do
-not. A teammate's internal conversations stay hidden. Ask for the email on a
-protected or blocked person or company and the assistant gets nothing back.
+## Limits and what it can't do
 
-When an email shows less than the assistant needs, you can
-[ask the teammate for more access](/help/email-and-calendar/request-access-to-an-email).
+| Limit | Detail |
+|---|---|
+| Recipients | Up to {{ fact:mcp.email_max_recipients }} per email across To, CC and BCC |
+| Message it writes | Up to {{ fact:email.assistant_max_body }} characters, as plain text or Markdown. No images and no attachments. Your default signature is added unless it leaves it out |
+| Message it reads | Cut after {{ fact:email.assistant_body_limit }} characters, and the assistant is told. It never reads what is inside an attachment |
+| Hold | At least {{ fact:email.assistant_hold_minutes }} minutes for Claude, ChatGPT or another connected assistant. Rela has none, because you approve each email on its card |
+| Waiting emails | The assistants you connect share an allowance of {{ fact:mcp.email_max_due }} of your emails due in the next {{ fact:mcp.email_due_window_hours }} hours. Past that, the assistant is told to wait |
+| Role changes | If you become a Viewer before a held email is due, it isn't sent |
+| Turning it off | **Revoke** a connector, or untick the email boxes on a token. Email it still held isn't sent: it waits in **Outbox** under **Failed**, and **Retry** sends it as you |
 
-## Drafts and sending
-
-The assistant writes plain text or markdown, and Relaticle turns it into the
-email. The email carries no images and no attachments. Your mailbox's default
-signature is added unless the assistant leaves it out. A draft goes into your
-**Drafts**, and you review it before you send.
-
-An email a connected assistant sends waits five minutes before it leaves. It
-sends from a mailbox you connected yourself, never a teammate's. Rela has no
-five minute hold, because you approve each email on its card first.
-
-1. You get a notification, such as "Claude queued an email". It names the
-   subject and the recipients.
-2. Click **Cancel send** in that notification to stop it.
-3. You can also open the **Emails** page, then **Outbox**, and cancel the
-   email there.
-
-After five minutes the email goes out and cannot be cancelled. It then shows
-in your synced email like any other.
-
-The Owner, Admin, and Member roles can send through an assistant. A Viewer
-cannot. If your role changes to Viewer before a queued email goes out, it is
-not sent. See [Manage members and roles](/help/workspace/manage-members-and-roles).
-
-## Turn it off
-
-For a connector, click **Revoke** under **AI Connectors**. Emails it queued
-that have not gone out are not sent. They wait in the **Outbox** under
-**Failed**, where you can send one yourself with **Retry**. A connector has
-no setting for email alone, so an assistant that should keep your records
-without your email needs an access token with the email boxes empty. For an
-access token, click its **Permissions** icon and untick the email boxes.
-
-## Before you grant sending
-
-An assistant acts on what it reads, and email text comes from outside
-senders. Grant sending only to an assistant you trust, and cancel anything
-you did not ask for.
+Email text comes from outside senders, and an assistant acts on what it reads. Give sending only to an assistant you trust, and cancel anything you didn't ask for.

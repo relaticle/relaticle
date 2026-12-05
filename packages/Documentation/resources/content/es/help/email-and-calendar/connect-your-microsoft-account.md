@@ -1,89 +1,53 @@
 ---
 title: Conecte su cuenta de Microsoft
-description: Vincule un buzón de Outlook o Microsoft 365 para sincronizar su correo y calendario con Relaticle, y vea qué acceso le pide Relaticle a Microsoft.
+description: Haga clic en Conectar cuenta de Microsoft en Correo electrónico y calendario, dentro de la configuración, y Outlook y su calendario aparecen en sus registros.
 order: 2
-updated: "2026-11-08"
-related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: f1974e5bb6fc
+updated: "2026-12-05"
+related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: aba7e20a605a
 ---
 
-Al conectar una cuenta de Microsoft, un buzón de Outlook o Microsoft 365 y su
-calendario llegan a Relaticle. Los correos y las reuniones aparecen en los
-registros que involucran, y usted puede enviar desde Relaticle con esa dirección.
+Abra **Configuración del espacio de trabajo**, luego **Correo electrónico y calendario**, y haga clic en **Conectar cuenta de Microsoft**. Inicie sesión en Microsoft y acepte el acceso que indica, y Relaticle importa ese buzón de Outlook o Microsoft 365 y su calendario en segundo plano.
 
-## Conéctela
-
-1. Abra el menú del espacio de trabajo en la parte superior de la barra lateral
-   y elija **Configuración del espacio de trabajo**.
+::::steps
+1. Haga clic en el nombre del espacio de trabajo en la parte superior de la barra lateral y elija **Configuración del espacio de trabajo**.
 2. Abra la pestaña **Correo electrónico y calendario**. Se abre en **Buzones**.
-3. Haga clic en **Conectar cuenta de Microsoft**.
-4. Inicie sesión en Microsoft y acepte el acceso que se indica.
-5. Microsoft lo devuelve a Relaticle, y la cuenta aparece en
-   **Buzones conectados**.
+3. Haga clic en **Conectar cuenta de Microsoft**. La página **Correos**, la pestaña **Correos electrónicos** de un registro y el panel **Reuniones** de **Inicio** muestran el mismo botón hasta que haya un buzón conectado.
+4. Inicie sesión en Microsoft y acepte el acceso que indica.
+5. Microsoft lo devuelve a Relaticle. El buzón aparece con **Sincronizando** y un porcentaje, y luego con **Sincronizado** cuando la importación se pone al día.
+::::
 
-La página **Correos**, la pestaña **Correos electrónicos** de un registro y el
-panel **Reuniones** en **Inicio** muestran el mismo botón hasta que usted
-conecte una cuenta.
+![La pestaña Buzones en Correo electrónico y calendario, con el botón para conectar Microsoft junto al de Google, debajo de los buzones conectados](/help-assets/email-and-calendar/connect-your-google-account-1.png)
 
-![La pestaña Buzones en Correo electrónico y calendario, con el botón Conectar cuenta de Microsoft junto a Conectar cuenta de Google debajo de los buzones conectados](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+En una instalación autoalojada, el botón aparece cuando el cliente de Microsoft está configurado. La sección [Autoalojamiento](/es/developers/self-hosting) enumera los ajustes.
 
-En una instalación autoalojada, el botón aparece cuando se configura el cliente
-de Microsoft. La [Guía de autoalojamiento](/es/developers/self-hosting) enumera
-los ajustes.
+## Qué solicita Relaticle a Microsoft
 
-## Qué le pide Relaticle a Microsoft
-
-- **Leer su correo**, para que los mensajes puedan aparecer en sus registros.
-- **Enviar correo como usted**, para que lo que escriba en Relaticle salga desde
-  su dirección.
-- **Leer y actualizar su calendario**, para que las reuniones aparezcan y su
-  respuesta llegue a su calendario.
-- **Leer su perfil**, para que Relaticle sepa qué dirección conectó.
-- **Mantener este acceso**, para que la sincronización continúe mientras usted
-  no tiene una sesión iniciada en Microsoft.
-
-Relaticle nunca modifica, mueve ni elimina mensajes de su buzón, y nunca
-importa sus borradores. En su calendario, solo cambia su propia respuesta a una
-invitación.
+- **Read your mail**, para que los mensajes aparezcan en sus registros.
+- **Send mail as you**, para que lo que escribe en Relaticle salga desde su dirección.
+- **Read and update your calendar**, para que las reuniones aparezcan y su respuesta a una invitación llegue a su calendario.
+- **Read your profile**, para que Relaticle sepa qué dirección conectó.
+- **Keep this access**, para que la sincronización continúe mientras usted no tiene la sesión iniciada en Microsoft.
 
 ## Qué carpetas se sincronizan
 
-Relaticle sincroniza todas las carpetas de correo, incluidas las carpetas dentro
-de su bandeja de entrada y las carpetas a las que una regla mueve correo. Excluye
-**Borradores**, **Correo no deseado**, **Elementos eliminados**,
-**Bandeja de salida**, **Clutter** e **Historial de conversaciones**, junto con
-cualquier carpeta dentro de ellas.
+Se sincroniza cada carpeta de correo, incluidas las carpetas dentro de su bandeja de entrada y las carpetas a las que una regla mueve correo. Relaticle excluye las carpetas Drafts, Junk Email, Deleted Items, Outbox, Clutter, Conversation History y Sync Issues, junto con cualquier carpeta dentro de ellas.
 
-## Qué sucede después de conectar
+Lo que su espacio de trabajo ve de cada correo depende del nivel de uso compartido del buzón, que empieza en **Solo participantes** en un espacio de trabajo nuevo. Para compartir menos, cambie el nivel una vez conectado el buzón, como explica [Elija quién ve su correo](/es/help/email-and-calendar/choose-who-sees-your-email). El cambio también se aplica al correo ya sincronizado.
 
-La cuenta pertenece al espacio de trabajo en el que usted la conectó. Relaticle
-importa su buzón y su calendario en segundo plano, y la cuenta muestra
-**Sincronizando** con un porcentaje hasta que indica **Sincronizado**.
+Un buzón de Microsoft tiene la misma configuración y el mismo menú **Administrar** que uno de Google. Consulte [Administre un buzón conectado](/es/help/email-and-calendar/connect-your-google-account#administre-un-buzón-conectado).
 
-Lo que su espacio de trabajo ve de cada correo depende del nivel de uso
-compartido del buzón.
-[Elija quién ve su correo](/es/help/email-and-calendar/choose-who-sees-your-email)
-antes de conectar un buzón que usted considere sensible.
+## Si Microsoft pide la aprobación de un administrador
 
-Una cuenta de Microsoft tiene el mismo menú que una cuenta de Google. Consulte
-[Administre una cuenta conectada](/es/help/email-and-calendar/connect-your-google-account#administre-una-cuenta-conectada)
-para ver su configuración, **Establecer como predeterminado** y
-**Desconectar buzón**.
+Algunas organizaciones solo permiten que un administrador apruebe una aplicación nueva. Pida a su administrador de Microsoft 365 que apruebe Relaticle y luego conéctese de nuevo. Si más adelante la fila muestra **Debe reconectar**, haga clic en **Reconectar** en el menú **Administrar** y acepte el acceso otra vez.
 
-## Si Microsoft pide aprobación del administrador
+## Límites y lo que no puede hacer
 
-Algunas organizaciones permiten que solo un administrador apruebe una aplicación
-nueva. Pida al administrador de Microsoft 365 que apruebe Relaticle y luego
-conecte de nuevo.
-
-## Si la cuenta muestra Debe reconectar
-
-Microsoft dejó de aceptar el acceso guardado. Abra el menú de la cuenta y haga
-clic en **Reconectar**, luego inicie sesión y acepte el acceso de nuevo.
-
-## Después de desconectar
-
-**Desconectar buzón** detiene la sincronización y elimina los tokens de acceso
-que Relaticle conserva. Microsoft sigue listando a Relaticle entre las
-aplicaciones que usted aprobó. Quítelo en la configuración de su cuenta de
-Microsoft para terminar esa aprobación.
+| Límite | Detalle |
+|---|---|
+| Buzones por espacio de trabajo | Su plan puede limitarlos. Al llegar al límite, los botones dan paso a "Se alcanzó el límite de buzones" y a un botón **Mejorar plan** |
+| Archivos adjuntos que envía | Cada archivo por debajo de {{ fact:email.microsoft_max_attachment_size }}, y un total menor cuanto más largo es el mensaje. Un correo más grande se rechaza al enviarlo |
+| Envío | **Límite de envíos por hora** y **Límite de envíos por día** por buzón. En blanco, son {{ fact:email.default_hourly_limit }} por hora y {{ fact:email.default_daily_limit }} por día |
+| Su buzón | Relaticle nunca cambia, mueve ni elimina mensajes en Microsoft. En su calendario solo cambia su propia respuesta a una invitación |
+| Un espacio de trabajo | El buzón pertenece al espacio de trabajo donde lo conectó. Para usarlo en otro espacio de trabajo, conéctelo también allí |
+| **Desconectar buzón** | Detiene la sincronización y elimina el acceso que Relaticle guardaba. Microsoft sigue mostrando Relaticle entre las aplicaciones que usted aprobó, así que quítela en la configuración de su cuenta de Microsoft para terminar esa aprobación |

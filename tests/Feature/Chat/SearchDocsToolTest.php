@@ -75,7 +75,7 @@ it('keeps the word field for a question about built-in fields', function (): voi
 it('matches a stemmed term in both directions', function (): void {
     $sections = array_column(searchDocs('connectors')['results'], 'section');
 
-    expect($sections)->toContain('Connect it');
+    expect($sections)->toContain('Connect your Google account');
 });
 
 it('ranks a rare term above a term the whole corpus uses', function (): void {

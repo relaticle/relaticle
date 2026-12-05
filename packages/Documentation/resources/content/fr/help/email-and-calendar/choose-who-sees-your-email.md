@@ -1,76 +1,53 @@
 ---
 title: Choisir qui voit vos e-mails
-description: Choisissez ce que votre espace de travail voit de chaque boîte mail, de rien au message complet, et changez le niveau e-mail par e-mail.
+description: Chaque boîte mail a un niveau de partage, de Privé à Accès complet, qui fixe ce que voit votre espace de travail. Changez-le pour la boîte ou un e-mail.
 order: 5
-updated: "2026-11-08"
+updated: "2026-12-05"
 related: [help/email-and-calendar/set-workspace-email-privacy, help/email-and-calendar/request-access-to-an-email, help/email-and-calendar/connect-your-google-account]
-source: 445bcb6accfd
+source: 180ec98ea79b
 ---
 
-Vous contrôlez la part de vos e-mails synchronisés que votre espace de travail
-voit. Chaque boîte mail a son propre niveau, et vous pouvez changer le niveau de
-n'importe quel e-mail. Vous voyez toujours vos propres e-mails en entier.
+Cliquez sur votre boîte mail dans **Paramètres de l'espace de travail**, **E-mail et agenda**, et choisissez un niveau sous **Partage des e-mails** pour définir ce que votre espace de travail voit de cette boîte mail. Un nouvel espace de travail commence sur **Participants uniquement**, et vous voyez vos propres e-mails en entier, sauf si une liste de blocage les masque.
 
-## Les quatre niveaux de partage
+::::steps
+1. Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**.
+2. Cliquez sur votre boîte mail connectée.
+3. Dans **Général**, choisissez un niveau sous **Partage des e-mails**.
+4. Cliquez sur **Enregistrer les modifications**. Relaticle demande « Mettre à jour le partage des e-mails existants ? », car le nouveau niveau s'applique aussi aux e-mails que cette boîte mail a déjà synchronisés.
+::::
+
+## Les niveaux de partage
 
 | Niveau | Ce que voit votre espace de travail |
 |---|---|
-| **Privé** | Rien. Vous seul pouvez voir l'e-mail. |
-| **Participants uniquement** | Les participants et l'heure. |
-| **Objet et participants** | L'objet, les participants et l'heure. |
-| **Accès complet** | Le corps du message, l'objet et les pièces jointes. |
+| **Privé** | Rien, sauf si vous partagez un e-mail nommément avec quelqu'un |
+| **Participants uniquement** | Les participants et l'heure. L'objet et le message restent privés |
+| **Objet et participants** | L'objet, les participants et l'heure. Le message reste privé |
+| **Accès complet** | Le message, l'objet et les pièces jointes |
 
-Un nouvel espace de travail démarre sur **Participants uniquement**. Les membres
-voient que vous avez été en contact avec une personne ou une entreprise, mais pas
-ce qui s'est dit.
+Le niveau ne s'applique qu'à cette boîte mail, et vos autres boîtes mail gardent le leur. L'enregistrement ne touche pas aux e-mails que vous avez modifiés un par un. **Accès complet** vous demande d'abord de saisir « Je comprends », car il partage le message de chaque e-mail de la boîte mail que les règles de confidentialité de votre espace de travail ne masquent pas.
 
-## Définir le niveau d'une boîte mail
-
-1. Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**.
-2. Cliquez sur votre boîte mail connectée.
-3. Dans l'onglet **Général**, choisissez un niveau sous **Partage des e-mails**.
-4. Cliquez sur **Enregistrer les modifications**.
-
-Le niveau s'applique uniquement à cette boîte mail. Vos autres boîtes mail
-gardent chacune leur niveau.
-
-L'enregistrement met aussi à jour les e-mails que cette boîte mail a déjà
-synchronisés, sauf ceux que vous avez modifiés un par un. Choisir **Accès complet**
-vous demande d'abord de saisir une confirmation, car ce niveau partage le corps
-de chaque e-mail de cette boîte mail.
-
-La configuration d'un espace de travail vous demande un niveau après chaque boîte
-mail connectée. Elle propose **Participants uniquement** et **Objet et
-participants**. Les paramètres de la boîte mail proposent ensuite les quatre
-niveaux.
+La configuration d'un espace de travail demande un niveau après chaque boîte mail connectée et propose **Participants uniquement** et **Objet et participants**. Les paramètres de la boîte mail proposent tous les niveaux.
 
 ## Modifier un seul e-mail
 
-1. Ouvrez l'e-mail dans l'onglet **E-mails** d'un enregistrement.
+1. Ouvrez votre propre e-mail dans l'onglet **E-mails** d'un enregistrement.
 2. Cliquez sur **Partage**.
 3. Sous **Qui peut voir cet e-mail ?**, choisissez un niveau.
-4. Cliquez sur **Enregistrer**.
+4. Sous **Partager avec des membres précis**, cliquez sur **Ajouter un membre**, choisissez le **Membre** et définissez son **Niveau d'accès** pour accorder à cette personne un accès supérieur au niveau choisi ci-dessus.
+5. Cliquez sur **Enregistrer**.
 
-![La boîte de dialogue des paramètres de partage d'un e-mail, avec les quatre niveaux de partage et une section Partager avec des membres précis](/help-assets/email-and-calendar/choose-who-sees-your-email-1.png)
-
-## Partager un e-mail avec des membres précis
-
-Dans la même boîte de dialogue **Partage**, utilisez **Partager avec des membres
-précis** pour donner à certaines personnes nommées plus d'accès que le niveau
-ci-dessus. Cliquez sur **Ajouter un membre**, choisissez le **Membre** et définissez
-son **Niveau d'accès**.
-
-## Quand un membre quitte un espace de travail
-
-Quand un membre est retiré d'un espace de travail, ses boîtes mail y sont
-déconnectées. Ses e-mails dans cet espace de travail sont masqués pour tout le
-monde, et les e-mails qu'il avait programmés depuis cet espace sont annulés. Il
-en va de même quand un membre quitte l'espace de travail. La même boîte mail dans
-un autre espace de travail n'est pas touchée.
+![La fenêtre de partage d'un e-mail, avec les quatre niveaux de partage et une section pour partager avec des membres précis](/help-assets/email-and-calendar/choose-who-sees-your-email-1.png)
 
 ## Tenir certains expéditeurs à l'écart d'une boîte mail
 
-Cliquez sur votre boîte mail connectée et ouvrez l'onglet **Liste de blocage de
-cette boîte mail**. Ajoutez des adresses ou des domaines sous **Adresses et
-domaines bloqués**. Leurs e-mails n'apparaissent plus dans cette boîte mail, et
-vos autres boîtes mail connectées ne sont pas concernées.
+Cliquez sur votre boîte mail et ouvrez **Liste de blocage de cette boîte mail**. Ajoutez des adresses ou des domaines sous **Adresses et domaines bloqués**. Leurs e-mails n'apparaissent plus depuis cette boîte mail, et vos autres boîtes mail connectées ne sont pas concernées. Pour masquer une adresse dans toutes les boîtes mail de l'espace de travail, un propriétaire ou un administrateur utilise [Définir la confidentialité des e-mails](/fr/help/email-and-calendar/set-workspace-email-privacy).
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| E-mails internes | Les e-mails échangés uniquement entre membres de l'espace de travail restent masqués pour les autres membres, quel que soit le niveau. Les partager nommément n'y change rien |
+| Autres espaces de travail | Un niveau s'applique dans l'espace de travail où la boîte mail est connectée. La même boîte mail a le sien dans un autre espace de travail |
+| Liste de blocage de cette boîte mail | Masque les e-mails dans cette seule boîte mail. Elle n'empêche pas l'e-mail d'arriver dans votre boîte de réception chez Google ou Microsoft |
+| Un membre s'en va | Ses boîtes mail dans cet espace de travail sont déconnectées, et les e-mails qu'il y avait mis en file d'attente sont annulés |

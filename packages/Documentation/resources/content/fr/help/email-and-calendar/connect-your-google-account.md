@@ -1,74 +1,52 @@
 ---
 title: Connecter votre boîte mail Google
-description: Reliez une boîte mail Google pour synchroniser e-mails et agenda dans Relaticle, puis gérez, reconnectez ou déconnectez-la depuis les paramètres.
+description: Cliquez sur Connecter une boîte mail Google sous E-mail et agenda, dans les paramètres, et Gmail et votre agenda Google apparaissent sur vos enregistrements.
 order: 1
-updated: "2026-11-08"
-related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: dd0e5cda8cdd
+updated: "2026-12-05"
+related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
+source: e522f6b2c32f
 ---
 
-Connecter une boîte mail Google amène vos e-mails et votre agenda dans Relaticle.
-Les e-mails et les réunions arrivent sur les enregistrements concernés, et vous
-pouvez envoyer depuis Relaticle avec cette adresse. Pour une boîte Outlook ou
-Microsoft 365, consultez
-[Connecter votre boîte mail Microsoft](/fr/help/email-and-calendar/connect-your-microsoft-account).
+Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cliquez sur **Connecter une boîte mail Google**. Accordez les autorisations indiquées par Google, et Relaticle importe cette boîte mail et son agenda en arrière-plan pendant que vous continuez à travailler.
 
-## La connecter
-
-1. Ouvrez le menu de l'espace de travail en haut de la barre latérale et choisissez
-   **Paramètres de l'espace de travail**.
+::::steps
+1. Cliquez sur le nom de l'espace de travail en haut de la barre latérale et choisissez **Paramètres de l'espace de travail**.
 2. Ouvrez l'onglet **E-mail et agenda**. Il s'ouvre sur **Boîtes mail**.
-3. Cliquez sur **Connecter une boîte mail Google**.
-4. Choisissez le compte chez Google et approuvez les accès demandés.
-5. Google vous renvoie vers Relaticle, et la boîte mail apparaît sous
-   **Boîtes mail connectées**.
+3. Cliquez sur **Connecter une boîte mail Google**. La page **E-mails**, l'onglet **E-mails** d'un enregistrement et le panneau **Réunions** de l'**Accueil** affichent le même bouton tant qu'aucune boîte mail n'est connectée.
+4. Choisissez le compte chez Google et autorisez l'accès qu'il liste.
+5. Google vous renvoie vers Relaticle. La boîte mail apparaît avec **Synchronisation** et un pourcentage, puis **Synchronisé** une fois l'import à jour.
+::::
 
-La page **E-mails** et le panneau **Réunions** de la page **Accueil** affichent le même
-bouton tant que vous n'avez connecté aucune boîte mail.
-
-![L'onglet Boîtes mail sous E-mail et agenda, avec une boîte mail Google connectée marquée Par défaut et Synchronisé, au-dessus des boutons Connecter une boîte mail Google et Connecter une boîte mail Microsoft](/help-assets/email-and-calendar/connect-your-google-account-1.png)
+![L'onglet Boîtes mail sous E-mail et agenda, avec une boîte mail Google connectée, marquée par défaut et synchronisée, au-dessus des boutons pour connecter Google et Microsoft](/help-assets/email-and-calendar/connect-your-google-account-1.png)
 
 ## Ce que Relaticle demande à Google
 
-- **Lire vos e-mails**, pour que les messages puissent apparaître sur vos
-  enregistrements.
-- **Envoyer des e-mails**, pour que ce que vous écrivez dans Relaticle parte de
-  votre adresse.
-- **Voir les événements de l'agenda et y répondre**, pour que les réunions
-  apparaissent et que votre réponse arrive dans votre agenda.
+- **Read your email**, pour que les messages apparaissent sur vos enregistrements.
+- **Send email**, pour que ce que vous écrivez dans Relaticle parte de votre adresse.
+- **See and change your calendar events**, pour que les réunions apparaissent et que votre réponse à une invitation atteigne votre agenda.
 
-Relaticle ne modifie, n'étiquette ni ne supprime jamais les messages de votre boîte
-mail, et il n'importe jamais vos brouillons Gmail.
+Le premier import couvre toute la boîte mail. Il ignore vos brouillons et les catégories Gmail Promotions, Social, Forums et Updates. Ensuite, les nouveaux e-mails et événements continuent d'arriver.
 
-## Ce qui se passe après la connexion
-
-La boîte mail appartient à l'espace de travail où vous l'avez connectée. Relaticle
-importe votre boîte mail et votre agenda en arrière-plan, et vous pouvez continuer
-à travailler pendant ce temps. La boîte mail affiche **Synchronisation** avec un
-pourcentage pendant l'import, puis **Synchronisé** une fois à jour.
-
-Les nouveaux e-mails et événements continuent d'arriver ensuite. Ce que votre
-espace de travail voit de chaque e-mail dépend du niveau de partage de la boîte
-mail, qui est **Participants uniquement** dans un nouvel espace de travail.
-[Choisissez qui voit vos e-mails](/fr/help/email-and-calendar/choose-who-sees-your-email)
-avant de connecter une boîte mail que vous jugez sensible.
+Ce que votre espace de travail voit de chaque e-mail dépend du niveau de partage de la boîte mail. Un nouvel espace de travail commence sur **Participants uniquement**. Pour partager moins, changez le niveau une fois la boîte mail connectée, comme l'explique [Choisir qui voit vos e-mails](/fr/help/email-and-calendar/choose-who-sees-your-email). Le changement s'applique aussi aux e-mails déjà synchronisés.
 
 ## Gérer une boîte mail connectée
 
-Cliquez sur la ligne de la boîte mail pour ouvrir ses paramètres. **Général**
-contient le niveau de partage, **Synchroniser la boîte de réception**,
-**Synchroniser les envoyés** et les limites d'envoi par heure et par jour. **Liste
-de blocage de cette boîte mail** et **Signatures** ont chacun leur onglet.
+Cliquez sur la ligne de la boîte mail pour ouvrir ses paramètres, qui ont trois onglets :
 
-Le menu de la ligne est le même pour une boîte mail Google et une boîte mail
-Microsoft.
+- **Général** contient **Partage des e-mails**, **Synchroniser la boîte de réception**, **Synchroniser les envoyés**, **Limite d'envoi par heure** et **Limite d'envoi par jour**.
+- **Liste de blocage de cette boîte mail** masque les e-mails d'adresses et de domaines dans cette seule boîte mail.
+- **Signatures** contient les signatures des e-mails que vous envoyez depuis cette boîte mail.
 
-- **Définir par défaut** fait de cette boîte mail celle depuis laquelle
-  l'éditeur d'e-mails envoie quand vous en avez plusieurs.
-- **Déconnecter la boîte mail** arrête la synchronisation, supprime les jetons
-  d'accès que Relaticle détient et retire les signatures de la boîte mail.
+Le menu **Gérer** en fin de ligne propose **Définir par défaut**, **Reconnecter** et **Déconnecter la boîte mail**. **Définir par défaut** choisit la boîte mail depuis laquelle l'éditeur envoie quand vous en avez plusieurs.
 
-## Si la boîte mail affiche Reconnexion nécessaire
+Si la ligne affiche **Reconnexion nécessaire**, Google n'accepte plus l'accès enregistré. Cliquez sur **Reconnecter** dans le menu **Gérer** et autorisez l'accès à nouveau.
 
-Google n'accepte plus l'accès enregistré. Ouvrez le menu de la boîte mail,
-cliquez sur **Reconnecter**, puis approuvez à nouveau l'accès.
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Boîtes mail par espace de travail | Votre offre peut les limiter. À la limite, les boutons laissent place à « Limite de boîtes mail atteinte » et à un bouton **Mettre à niveau** |
+| Envoi | **Limite d'envoi par heure** et **Limite d'envoi par jour** par boîte mail. Laissées vides, elles valent {{ fact:email.default_hourly_limit }} par heure et {{ fact:email.default_daily_limit }} par jour |
+| Votre boîte mail | Relaticle ne modifie, n'étiquette ni ne supprime jamais de messages chez Google. Dans votre agenda, il ne modifie que votre propre réponse à une invitation |
+| Un espace de travail | La boîte mail appartient à l'espace de travail où vous l'avez connectée. Pour l'utiliser dans un autre, connectez-la aussi là-bas |
+| **Déconnecter la boîte mail** | Arrête la synchronisation, supprime l'accès que Relaticle conservait et retire les signatures et la liste de blocage de la boîte mail. Relaticle demande aussi à Google de révoquer son autorisation, sauf si le même compte Google reste connecté dans un autre espace de travail |

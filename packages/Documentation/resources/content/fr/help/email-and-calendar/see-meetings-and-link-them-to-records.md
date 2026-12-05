@@ -1,69 +1,41 @@
 ---
 title: Voir et lier les réunions aux enregistrements
-description: Consultez les événements d'agenda synchronisés sur la page Accueil et vos enregistrements, répondez à une invitation et liez une réunion à un enregistrement.
+description: Les réunions synchronisées apparaissent sur l'Accueil et dans l'onglet Réunions de chaque enregistrement. Répondez-y ou liez-les à un autre enregistrement.
 order: 8
-updated: "2026-10-05"
+updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: e775831ced42
+source: cad395d03b60
 ---
 
-Une fois votre boîte mail Google ou Microsoft connectée, les événements de votre
-agenda se synchronisent dans Relaticle sous forme de réunions. Vous voyez votre
-journée sur la page **Accueil**, et chaque enregistrement affiche les réunions qui le
-concernent.
+Votre agenda synchronisé apparaît dans le panneau **Réunions** de l'**Accueil** et dans l'onglet **Réunions** de chaque entreprise, personne et opportunité qu'il concerne. Pour placer une réunion sur un autre enregistrement, ouvrez-la, cliquez sur **Lier des enregistrements**, puis choisissez le **Type** et l'**Enregistrement**.
+
+::::steps
+1. Ouvrez une entreprise, une personne ou une opportunité et cliquez sur son onglet **Réunions**. Chaque ligne affiche **Titre**, **Heure**, **Participants**, **Status** et **Ma réponse**.
+2. Ouvrez une réunion avec **Voir** dans le menu de sa ligne. Vous voyez les **Participants**, les **Enregistrements liés**, la **Description** et **Ouvrir dans l'agenda**, qui ouvre la réunion dans Google Agenda ou Outlook.
+3. Cliquez sur **Lier des enregistrements**, ou sur **Lier à l'enregistrement** dans le menu de la ligne.
+4. Choisissez le **Type** : **Personne**, **Entreprise** ou **Opportunité**. Choisissez ensuite l'**Enregistrement** et confirmez. « Réunion liée avec succès. » s'affiche.
+::::
+
+![L'onglet Réunions d'une personne avec une réunion confirmée, son heure, ses participants et une réponse acceptée](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
+
+Relaticle lie de lui-même une réunion à une personne dont l'adresse e-mail figure parmi les participants, et à une entreprise par le domaine du participant. Il la lie aussi à chaque opportunité dont l'**Interlocuteur** est cette personne. Tout autre enregistrement, liez-le vous-même.
 
 ## Voir votre journée
 
-Le panneau **Réunions** de la page **Accueil** liste vos réunions du jour. Utilisez le
-sélecteur de date pour consulter un autre jour. C'est votre propre agenda : il
-montre les réunions de vos boîtes mail connectées et celles auxquelles vous êtes
-invité.
-
-## Voir les réunions d'un enregistrement
-
-Ouvrez une personne, une entreprise ou une opportunité et cliquez sur son onglet
-**Réunions**. Chaque ligne affiche le titre, l'heure, les participants, le statut et
-**Ma réponse**.
-
-Relaticle lie une réunion à une personne quand l'adresse d'un participant correspond
-à l'e-mail de cette personne, et à une entreprise grâce au domaine du participant.
-
-![L'onglet Réunions d'une personne, avec une réunion confirmée, son heure, ses participants et la réponse Accepté](/help-assets/email-and-calendar/see-meetings-and-link-them-to-records-1.png)
-
-Ouvrez une réunion depuis le menu de sa ligne. Vous voyez les **Participants**, les
-**Enregistrements liés**, la **Description** et **Ouvrir dans l'agenda**, qui ouvre
-l'événement dans Google Agenda ou Outlook.
-
-## Lier une réunion à un autre enregistrement
-
-Une réunion sur une opportunité n'a souvent aucun participant que Relaticle puisse
-associer. Liez-la vous-même.
-
-1. Ouvrez la réunion et cliquez sur **Lier des enregistrements**, ou choisissez
-   **Lier à l'enregistrement** dans le menu de la ligne de la réunion.
-2. Choisissez le **Type** : personne, entreprise ou opportunité.
-3. Choisissez l'**Enregistrement** et confirmez.
-
-**Dissocier de cet enregistrement** retire la réunion de l'enregistrement sur lequel
-vous êtes. L'événement reste dans votre agenda.
+Le panneau **Réunions** de l'**Accueil** liste vos réunions du jour depuis vos propres boîtes mail connectées. **Jour précédent**, **Jour suivant** et le bouton de date passent à un autre jour, et **Aller à aujourd'hui** revient. Un jour sans réunion, **Prochain jour avec des réunions** passe au prochain jour concerné.
 
 ## Répondre à une invitation
 
-Ouvrez la réunion. Le bouton à côté de son titre affiche votre réponse actuelle.
-Cliquez dessus et choisissez **Accepter**, **Peut-être** ou **Refuser**. Relaticle
-envoie la réponse à votre agenda Google ou Outlook. Refuser laisse la réunion dans
-l'agenda pour les autres invités.
+Ouvrez la réunion. Le bouton à côté de son titre indique votre réponse actuelle. Cliquez dessus et choisissez **Accepter**, **Peut-être** ou **Refuser**, et Relaticle envoie votre réponse à Google Agenda ou Outlook. Refuser demande d'abord confirmation et laisse la réunion dans l'agenda des autres invités.
 
-## Si votre réponse n'a pas pu être mise à jour
+## Limites et ce qui n'est pas possible
 
-- **Reconnectez la boîte mail et réessayez** signifie que Google ou Microsoft
-  n'accepte plus l'accès enregistré. Reconnectez la boîte mail sous **Paramètres de
-  l'espace de travail**, **E-mail et agenda**.
-- **Cette réunion n'apparaît pas encore dans votre agenda** signifie que l'événement
-  est encore en cours de synchronisation. Réessayez dans un instant.
-
-## Si un enregistrement affiche Rien à afficher ici
-
-L'adresse de l'enregistrement est protégée ou bloquée dans les paramètres
-**Visibilité des e-mails** de votre espace de travail, ses e-mails et ses réunions
-restent donc masqués.
+| Limite | Détail |
+|---|---|
+| Lier et dissocier | Nécessite le droit de modifier les enregistrements. {{ fact:roles.can.records.update }} |
+| **Dissocier de cet enregistrement** | Retire la réunion de l'enregistrement où vous êtes. Elle reste dans votre agenda |
+| « Impossible de mettre à jour votre réponse. » avec « Reconnectez la boîte mail et réessayez. » | Votre réponse n'a pas atteint Google Agenda ou Outlook. Reconnectez la boîte mail dans **E-mail et agenda** et répondez à nouveau |
+| Répondre | Seulement à une réunion de votre propre agenda connecté |
+| « Cette réunion n'apparaît pas encore dans votre agenda. » | La réunion est encore en cours de synchronisation. Réessayez dans un instant |
+| « Rien à afficher ici » sur un enregistrement | Son adresse est protégée ou bloquée dans la **Visibilité des e-mails** de l'espace de travail, donc ses e-mails et réunions y restent masqués |
+| Modifier une réunion | Pas dans Relaticle. Changez l'heure, le titre ou les invités dans Google Agenda ou Outlook |
