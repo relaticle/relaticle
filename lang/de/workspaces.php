@@ -58,7 +58,7 @@ return [
         'delete_workspace' => [
             'title' => 'Arbeitsbereich löschen',
             'description' => 'Diesen Arbeitsbereich zur Löschung vormerken.',
-            'notice' => 'Wenn Sie diesen Arbeitsbereich löschen, wird er nach einer Frist von 30 Tagen endgültig entfernt. Bis dahin können Sie die Löschung jederzeit abbrechen. Nach Ablauf der Frist werden alle Ressourcen und Daten endgültig gelöscht.',
+            'notice' => 'Wenn Sie diesen Arbeitsbereich löschen, wird er nach einer Frist von :days Tagen endgültig entfernt. Bis dahin können Sie die Löschung jederzeit abbrechen. Nach Ablauf der Frist werden alle Ressourcen und Daten endgültig gelöscht.',
             'scheduled_notice' => 'Dieser Arbeitsbereich ist zur Löschung am :date vorgemerkt.',
         ],
     ],
@@ -147,7 +147,7 @@ return [
             'mailbox_notice' => ':name verliert den Zugriff auf diesen Arbeitsbereich. Jedes hier verbundene Postfach wird getrennt, und seine E-Mails werden für alle ausgeblendet.',
         ],
         'delete_workspace' => [
-            'notice' => 'Der Arbeitsbereich wird zur Löschung vorgemerkt. Sie haben 30 Tage Zeit, die Löschung abzubrechen, bevor alle Daten endgültig entfernt werden.',
+            'notice' => 'Der Arbeitsbereich wird zur Löschung vorgemerkt. Sie haben :days Tage Zeit, die Löschung abzubrechen, bevor alle Daten endgültig entfernt werden.',
         ],
         'cancel_deletion' => [
             'heading' => 'Löschung des Arbeitsbereichs abbrechen?',

@@ -58,7 +58,7 @@ return [
         'delete_workspace' => [
             'title' => 'Supprimer l\'espace de travail',
             'description' => 'Programmer la suppression de cet espace de travail.',
-            'notice' => 'La suppression de cet espace de travail sera programmée pour une suppression définitive après un délai de grâce de 30 jours. Vous pouvez l\'annuler à tout moment avant ce terme. Passé ce délai, toutes les ressources et données seront supprimées définitivement.',
+            'notice' => 'La suppression de cet espace de travail sera programmée pour une suppression définitive après un délai de grâce de :days jours. Vous pouvez l\'annuler à tout moment avant ce terme. Passé ce délai, toutes les ressources et données seront supprimées définitivement.',
             'scheduled_notice' => 'La suppression de cet espace de travail est programmée le :date.',
         ],
     ],
@@ -147,7 +147,7 @@ return [
             'mailbox_notice' => ':name perd l\'accès à cet espace de travail. Toute boîte mail connectée ici est déconnectée, et ses e-mails sont masqués à tous.',
         ],
         'delete_workspace' => [
-            'notice' => 'La suppression de l\'espace de travail sera programmée. Vous aurez 30 jours pour l\'annuler avant que toutes les données soient supprimées définitivement.',
+            'notice' => 'La suppression de l\'espace de travail sera programmée. Vous aurez :days jours pour l\'annuler avant que toutes les données soient supprimées définitivement.',
         ],
         'cancel_deletion' => [
             'heading' => 'Annuler la suppression de l\'espace de travail ?',

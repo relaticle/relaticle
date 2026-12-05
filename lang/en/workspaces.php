@@ -58,7 +58,7 @@ return [
         'delete_workspace' => [
             'title' => 'Delete Workspace',
             'description' => 'Schedule this workspace for deletion.',
-            'notice' => 'Deleting this workspace will schedule it for permanent removal after a 30-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
+            'notice' => 'Deleting this workspace will schedule it for permanent removal after a :days-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
             'scheduled_notice' => 'This workspace is scheduled for deletion on :date.',
         ],
     ],
@@ -147,7 +147,7 @@ return [
             'mailbox_notice' => ':name loses access to this workspace. Any mailbox they connected here is disconnected, and its email is hidden from everyone.',
         ],
         'delete_workspace' => [
-            'notice' => 'This will schedule the workspace for deletion. You will have 30 days to cancel before all data is permanently removed.',
+            'notice' => 'This will schedule the workspace for deletion. You will have :days days to cancel before all data is permanently removed.',
         ],
         'cancel_deletion' => [
             'heading' => 'Cancel workspace deletion?',

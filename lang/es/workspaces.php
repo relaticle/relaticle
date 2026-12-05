@@ -58,7 +58,7 @@ return [
         'delete_workspace' => [
             'title' => 'Eliminar espacio de trabajo',
             'description' => 'Programe la eliminación de este espacio de trabajo.',
-            'notice' => 'Al eliminar este espacio de trabajo, se programará su eliminación permanente después de un período de gracia de 30 días. Puede cancelar la eliminación en cualquier momento antes de que termine. Pasado el período de gracia, todos los recursos y datos se eliminarán de forma permanente.',
+            'notice' => 'Al eliminar este espacio de trabajo, se programará su eliminación permanente después de un período de gracia de :days días. Puede cancelar la eliminación en cualquier momento antes de que termine. Pasado el período de gracia, todos los recursos y datos se eliminarán de forma permanente.',
             'scheduled_notice' => 'La eliminación de este espacio de trabajo está programada para el :date.',
         ],
     ],
@@ -147,7 +147,7 @@ return [
             'mailbox_notice' => ':name pierde el acceso a este espacio de trabajo. Cualquier buzón que haya conectado aquí se desconectará y su correo electrónico quedará oculto para todos.',
         ],
         'delete_workspace' => [
-            'notice' => 'Se programará la eliminación del espacio de trabajo. Tendrá 30 días para cancelarla antes de que todos los datos se eliminen de forma permanente.',
+            'notice' => 'Se programará la eliminación del espacio de trabajo. Tendrá :days días para cancelarla antes de que todos los datos se eliminen de forma permanente.',
         ],
         'cancel_deletion' => [
             'heading' => '¿Cancelar la eliminación del espacio de trabajo?',
