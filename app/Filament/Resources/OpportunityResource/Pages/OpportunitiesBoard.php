@@ -187,6 +187,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             Action::make('edit')
                 ->authorize(fn (?Opportunity $record): bool => $record instanceof Opportunity && Gate::allows('update', $record))
                 ->label(__('filament/pages/boards.opportunities.actions.edit'))
+                ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
                 ->slideOver()
                 ->modalWidth(Width::ExtraLarge)
                 ->icon('lucide-square-pen')
