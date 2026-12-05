@@ -1,55 +1,58 @@
 ---
 title: Use the task board
-description: A kanban view of your tasks. One column per status, drag to update, with priority and due-date badges.
+description: The task board shows a card per task in a column per Status to start with. Drag a card to another column, or use Move to, and its status changes.
 order: 2
-updated: "2026-11-13"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/getting-started/track-a-deal-through-the-pipeline]
+updated: "2026-12-04"
+related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
 ---
 
-The task board is the same tasks as the list, laid out as a kanban: one
-column per status, a card per task. To open it, use the view menu at the
-top left of the Tasks page, which shows **All tasks**, and choose **Board**.
+The task board starts with one column per **Status**, and dragging a card to another column changes the task's status. To open it, click **Tasks** in the sidebar and choose **Board** in the view switcher.
 
-## Reading the board
+:::who
+{{ fact:roles.can.records.update }}
+:::
 
-By default, each card shows the task's title, a snippet of its description, a
-flag badge for **Priority**, a **Due Date** badge and the assignees' avatars.
-The date badge turns into "Due Today", "Due Tomorrow", or "(Overdue)" as the
-date approaches. Choose what a card shows under **Visible attributes** in **View settings**.
+::::steps
+1. Click **Tasks** in the sidebar, open the view switcher, which shows **All tasks**, and choose **Board**.
+2. Drag a card to another column. Or click the card's **Actions** button (three dots), then **Move to** and a status. The change saves at once.
+3. To add a task in a status, click **Add task** in that column. **New task** in the header starts in the first visible column.
+4. To see who owns what, click **View settings**, then **Lanes**, and choose **Assignee**.
+::::
 
-Click **Filter** to narrow the whole board by most attributes. Filter by **Assignees** to see one person's plate. Click **Sort** to order the cards in every column. Open **View settings** and pick **Assignee** under **Lanes** to split the board into a lane per assignee. A **Sort** orders the cards inside each lane too.
+![The task board with To do, In progress and Done columns, cards showing priority flags, due-date badges and assignee avatars](/help-assets/tasks-and-notes/use-the-task-board-1.png)
 
-Without a sort, cards keep the order you dragged them into. With a sort set, you can still drag a card to another column but not reorder it by hand. The buttons at the end of the filter row collapse or expand every column, and switch the cards between compact and full. To collapse one column, double-click an empty part of it, or click its header and choose **Collapse status**. Click its collapsed rail to expand it again.
+## Read a card
 
-![The task board with To do, In progress, and Done columns, cards showing priority flags, due-date badges, and assignee avatars](/help-assets/tasks-and-notes/use-the-task-board-1.png)
+A card shows the task's title, the start of its description, its checklist progress, a flag badge for **Priority**, a **Due Date** badge and the assignees' avatars. The date badge reads "Due Today" or "Due Tomorrow", shows a later date as it is, and adds "(Overdue)" to a past one. Choose what cards show under **Visible attributes** in **View settings**.
 
-## Working the board
+A card's **Actions** menu has **Copy task URL**, **Copy task ID**, **Edit**, **Move to** and **Delete**. Click the card itself to edit it.
 
-- **Drag a card** to another column to change its status. The change saves
-  as it lands.
-- **Add a task in place** with the **+** button at the top of any column; the
-  status is pre-set to that column. **New task** in the header starts in the
-  first visible column.
-- **Edit or delete** a card from the menu on the card itself.
+## Lanes by assignee
 
-## Reorder the columns for yourself
+With **Lanes** set to **Assignee**, every member who holds a task on the board gets a row of columns, and tasks with nobody on them sit under **Unassigned**. Drag a card into another member's lane to hand it over. That member replaces the one whose lane the card left, and anyone else on the task stays on it.
 
-Drag a column header left or right to move that status. You can also click
-**View settings** at the top of the board and drag the statuses under **Visible
-columns**. A status's menu there has **Move up** and **Move down** too. Switch a
-status off there to hide its column. Switch on **No Status** to add a first column
-for tasks with no status. The order is saved
-for you alone, so teammates keep theirs. The board also remembers your filters,
-sort and lanes. Choose **Create new view** in the view switcher to save it as a view only you see. It leaves the **Status** field's own
-order untouched, and a status added later joins the end of your order.
+## Arrange the board for yourself
 
-Owners and Admins can switch on **Confetti** in a status's header menu, for example on **Done**. Anyone who then moves a task into that status sees confetti on their own screen. Members and viewers don't see the switch, and the setting applies to the whole workspace.
+Click **Filter** to narrow the board, for example to one member's **Assignees**. Click **Sort** to order the cards in every column. Without a sort, cards keep the order you dragged them into.
 
-## The columns are yours
+Drag a column header left or right to move that status. You can also reorder the statuses under **Visible columns** in **View settings**, where **Move up** and **Move down** work too. Switch a status off there to hide its column, or switch on **No Status** for tasks without one. The buttons at the end of the filter row are **Collapsed columns**, **Expanded columns**, **Compact cards** and **Full cards**.
 
-Columns mirror the task **Status** field's options unless you group the board
-by another attribute under **Grouped by**. The options are To do, In progress, and
-Done out of the box. The workspace owner or an Admin can rename them, add
-more, or reorder them on the Custom attributes page. That order is where every
-member's board starts:
-[edit the options in a select attribute](/help/custom-fields/edit-the-options-in-a-select-field).
+This layout, your filters, sort and lanes are saved for you alone. Choose **Create new view** in the view switcher to keep it as a view only you see.
+
+**Grouped by** in **View settings** can build the columns from another choice attribute instead, such as **Priority**. Dragging a card then changes that attribute. The rest of this page assumes the board is grouped by **Status**.
+
+## Change the statuses
+
+The columns are the options of the task **Status** attribute: To do, In progress and Done to start with. Click **Add status** at the end of the board to add one. Click a column's header to rename it, change its color, hide or collapse it, or click **Delete status**. **Confetti** in that menu fires confetti on the screen of whoever moves a card into the status, for everyone in the workspace. You can also [edit the options under Custom attributes](/help/custom-fields/edit-the-options-in-a-select-field).
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Editing statuses | {{ fact:roles.can.fields.manage }} Adding, renaming, deleting, coloring and **Confetti** all count |
+| **Done** | Its name can't be changed and its menu has no **Delete status**, because it marks a task complete |
+| Reordering by hand | Not while a sort is set. Dragging within a column shows "Cards are sorted by" and the field. Clear the sort first |
+| Lanes | **No lanes** or **Assignee**. A task with two assignees shows in both lanes |
+| Long columns | Cards load in pages. Scroll down a column to load the next ones. With lanes on, a column in a lane that holds more cards ends with **Show** and the number left, such as "Show 3 more" |
+| Your layout | Column order, hidden columns, filters, sort and lanes apply to you alone. The **Status** attribute's own order is where every member starts |
+| Deleting a card | Moves the task to **Deleted records**. See [Restore a deleted record](/help/records/restore-deleted-records) |

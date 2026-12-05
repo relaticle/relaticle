@@ -12,7 +12,9 @@ use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\CreateUploadUrlTool;
 use App\Mcp\Tools\UploadFileTool;
 use App\Models\Company;
+use App\Models\Note;
 use App\Models\User;
+use App\Services\Notifications\DigestService;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
@@ -37,6 +39,7 @@ use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Services\ModelRegistry;
+use Relaticle\Chat\Services\MyTasksService;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Documentation\Facts\CoreFacts;
@@ -308,6 +311,17 @@ it('reads how long activity is kept from the activity log config', function (): 
     Config::set('activitylog.clean_after_days', 90);
 
     expect(app(DocFacts::class)->expand('{{ fact:activity.retention_days }}'))->toBe('90');
+});
+
+it('reads the task and note limits from the code that enforces them', function (): void {
+    Config::set('media-library.max_file_size', 5 * 1024 * 1024);
+    $facts = resolve(DocFacts::class);
+
+    expect($facts->expand('{{ fact:editor.max_image_size }}'))->toBe('5 MB')
+        ->and($facts->expand('{{ fact:notes.max_title_length }}'))->toBe((string) Note::TITLE_MAX_LENGTH)
+        ->and($facts->expand('{{ fact:tasks.home_max_items }}'))->toBe((string) MyTasksService::MAX_ITEMS)
+        ->and($facts->expand('{{ fact:tasks.digest_hour }}'))->toBe(sprintf('%02d:00', DigestService::SEND_HOUR))
+        ->and($facts->expand('{{ fact:tasks.digest_active_days }}'))->toBe((string) DigestService::ACTIVE_WITHIN_DAYS);
 });
 
 it('renders the role matrix RoleOptions grants', function (): void {

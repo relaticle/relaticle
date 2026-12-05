@@ -1,76 +1,59 @@
 ---
 title: Das Aufgaben-Board nutzen
-description: Eine Kanban-Ansicht Ihrer Aufgaben. Eine Spalte pro Status, per Ziehen aktualisieren, mit Badges für Priorität und Fälligkeitsdatum.
+description: Das Board zeigt anfangs je Aufgabe eine Karte und je Status eine Spalte. Ziehen in eine andere Spalte oder Verschieben nach ändert den Status.
 order: 2
-updated: "2026-11-13"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/getting-started/track-a-deal-through-the-pipeline]
-source: 51c428311dc7
+updated: "2026-12-04"
+related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: f4af22a72c25
 ---
 
-Das Aufgaben-Board zeigt dieselben Aufgaben wie die Liste, nur als Kanban: eine Spalte
-pro Status, eine Karte pro Aufgabe. Zum Öffnen nutzen Sie das Ansichtsmenü oben links
-auf der Seite Aufgaben, das **Alle Aufgaben** zeigt, und wählen **Board**.
+Das Aufgaben-Board beginnt mit einer Spalte pro **Status**, und wenn Sie eine Karte in eine andere Spalte ziehen, ändert sich der Status der Aufgabe. Zum Öffnen klicken Sie in der Seitenleiste auf **Aufgaben** und wählen im Ansichtswechsler **Board**.
 
-## Das Board lesen
+:::who
+{{ fact:roles.can.records.update }}
+:::
 
-Standardmäßig zeigt jede Karte den Titel der Aufgabe, einen Ausschnitt ihrer
-Beschreibung, ein Flaggen-Badge für die **Priorität**, ein Badge für das
-**Fälligkeitsdatum** und die Avatare der Zuständigen. Das Datums-Badge wechselt zu
-„Heute fällig“, „Morgen fällig“ oder „(überfällig)“, wenn das Datum näher rückt. Was
-eine Karte zeigt, wählen Sie unter **Sichtbare Attribute** in den
-**Ansichtseinstellungen**.
+::::steps
+1. Klicken Sie in der Seitenleiste auf **Aufgaben**, öffnen Sie den Ansichtswechsler, der **Alle Aufgaben** zeigt, und wählen Sie **Board**.
+2. Ziehen Sie eine Karte in eine andere Spalte. Oder klicken Sie auf die Schaltfläche **Aktionen** der Karte (drei Punkte), dann auf **Verschieben nach** und einen Status. Die Änderung wird sofort gespeichert.
+3. Um eine Aufgabe in einem Status anzulegen, klicken Sie in dieser Spalte auf **Aufgabe hinzufügen**. **Erstellen** oben auf der Seite beginnt in der ersten sichtbaren Spalte.
+4. Um zu sehen, wer was übernimmt, klicken Sie auf **Ansichtseinstellungen**, dann auf **Swimlanes**, und wählen **Zuständig**.
+::::
 
-Klicken Sie auf **Filter**, um das ganze Board nach den meisten Attributen
-einzugrenzen. Filtern Sie nach **Zuständige**, um die Aufgaben einer Person zu sehen.
-Klicken Sie auf **Sortieren**, um die Karten in jeder Spalte zu ordnen. Öffnen Sie die
-**Ansichtseinstellungen** und wählen Sie unter **Swimlanes** den Eintrag
-**Zuständig**, um das Board in eine Lane pro Zuständigem zu teilen. Eine
-**Sortierung** ordnet auch die Karten innerhalb jeder Lane.
+![Das Aufgaben-Board mit den Spalten To do, In progress und Done, Karten mit Prioritätsflaggen, Fälligkeitsabzeichen und Avataren der Zuständigen](/help-assets/tasks-and-notes/use-the-task-board-1.png)
 
-Ohne Sortierung behalten die Karten die Reihenfolge, in die Sie sie gezogen haben. Ist
-eine Sortierung gesetzt, können Sie eine Karte weiterhin in eine andere Spalte ziehen,
-aber nicht von Hand umsortieren. Die Schaltflächen am Ende der Filterzeile klappen
-alle Spalten ein oder aus und schalten die Karten zwischen kompakt und vollständig
-um. Um eine einzelne Spalte einzuklappen, doppelklicken Sie auf einen leeren Bereich
-darin, oder klicken Sie auf ihre Kopfzeile und wählen Sie **Status einklappen**. Ein
-Klick auf die eingeklappte Leiste klappt sie wieder aus.
+## Eine Karte lesen
 
-![Das Aufgaben-Board mit den Spalten Zu erledigen, In Bearbeitung und Erledigt, Karten mit Prioritätsflaggen, Badges für das Fälligkeitsdatum und Avataren der Zuständigen](/help-assets/tasks-and-notes/use-the-task-board-1.png)
+Eine Karte zeigt den Titel der Aufgabe, den Anfang ihrer Beschreibung, den Fortschritt der Checkliste, ein Flaggenabzeichen für **Priorität**, ein Abzeichen für **Fälligkeitsdatum** und die Avatare der Zuständigen. Das Datumsabzeichen lautet „Heute fällig“ oder „Morgen fällig“, zeigt ein späteres Datum unverändert und ergänzt ein vergangenes um „(überfällig)“. Was Karten zeigen, wählen Sie unter **Sichtbare Attribute** in den **Ansichtseinstellungen**.
 
-## Mit dem Board arbeiten
+Das Menü **Aktionen** einer Karte enthält **Aufgaben-URL kopieren**, **Aufgaben-ID kopieren**, **Bearbeiten**, **Verschieben nach** und **Löschen**. Ein Klick auf die Karte selbst öffnet sie zum Bearbeiten.
 
-- **Ziehen Sie eine Karte** in eine andere Spalte, um ihren Status zu ändern. Die
-  Änderung wird beim Ablegen gespeichert.
-- **Eine Aufgabe direkt hinzufügen** können Sie mit der Schaltfläche **+** oben in
-  jeder Spalte. Der Status ist dann auf diese Spalte voreingestellt. **Erstellen**
-  in der Kopfzeile beginnt in der ersten sichtbaren Spalte.
-- **Bearbeiten oder löschen** Sie eine Karte über das Menü auf der Karte selbst.
+## Swimlanes nach Zuständigen
 
-## Die Spalten für sich selbst umordnen
+Steht **Swimlanes** auf **Zuständig**, bekommt jedes Mitglied mit einer Aufgabe auf dem Board eine eigene Zeile mit Spalten. Aufgaben ohne Zuständige stehen unter **Nicht zugewiesen**. Ziehen Sie eine Karte in die Swimlane eines anderen Mitglieds, um sie abzugeben. Dieses Mitglied ersetzt das Mitglied der Swimlane, aus der die Karte kam, und alle anderen Zuständigen bleiben.
 
-Ziehen Sie eine Spaltenkopfzeile nach links oder rechts, um diesen Status zu
-verschieben. Sie können auch oben am Board auf **Ansichtseinstellungen** klicken und
-die Status unter **Sichtbare Spalten** ziehen. Das Menü eines Status enthält dort auch
-**Nach oben** und **Nach unten**. Schalten Sie dort einen
-Status aus, um seine Spalte auszublenden. Schalten Sie **Ohne Status** ein, um eine
-erste Spalte für Aufgaben ohne Status hinzuzufügen. Die Reihenfolge wird nur für Sie
-gespeichert, andere Mitglieder behalten ihre eigene. Das Board merkt sich auch Ihre
-Filter, Ihre Sortierung und Ihre Lanes. Wählen Sie in der Ansichtsauswahl **Neue
-Ansicht erstellen**, um sie als Ansicht zu speichern, die nur Sie sehen. Die eigene
-Reihenfolge des Attributs **Status** bleibt davon unberührt, und ein später hinzugefügter
-Status reiht sich am Ende Ihrer Reihenfolge ein.
+## Das Board für sich einrichten
 
-Inhaber und Administratoren können im Kopfmenü eines Status **Konfetti** einschalten,
-zum Beispiel bei **Erledigt**. Wer danach eine Aufgabe in diesen Status verschiebt,
-sieht auf dem eigenen Bildschirm Konfetti. Mitglieder und Betrachter sehen den
-Schalter nicht, und die Einstellung gilt für den ganzen Arbeitsbereich.
+Klicken Sie auf **Filter**, um das Board einzugrenzen, etwa indem Sie unter **Zuständige** ein Mitglied wählen. **Sortieren** ordnet die Karten in jeder Spalte. Ohne Sortierung behalten die Karten die Reihenfolge, in die Sie sie gezogen haben.
 
-## Die Spalten gehören Ihnen
+Ziehen Sie einen Spaltenkopf nach links oder rechts, um diesen Status zu verschieben. Sie können die Status auch unter **Sichtbare Spalten** in den **Ansichtseinstellungen** umsortieren, Dort stehen auch **Nach oben** und **Nach unten** zur Verfügung. Schalten Sie dort einen Status aus, um seine Spalte auszublenden, oder schalten Sie **Ohne Status** für Aufgaben ohne Status ein. Die Schaltflächen am Ende der Filterzeile sind **Eingeklappte Spalten**, **Ausgeklappte Spalten**, **Kompakte Karten** und **Volle Karten**.
 
-Die Spalten spiegeln die Optionen des Attributs **Status** der Aufgabe, es sei denn, Sie
-gruppieren das Board unter **Gruppiert nach** nach einem anderen Attribut. Die
-Optionen sind von Haus aus Zu erledigen, In Bearbeitung und Erledigt. Der
-Inhaber des Arbeitsbereichs oder ein Administrator kann sie umbenennen, weitere
-hinzufügen oder sie auf der Seite Benutzerdefinierte Attribute umordnen. Mit dieser
-Reihenfolge beginnt das Board jedes Mitglieds:
-[die Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field).
+Dieses Layout, Ihre Filter, Ihre Sortierung und Ihre Swimlanes werden nur für Sie gespeichert. Wählen Sie im Ansichtswechsler **Neue Ansicht erstellen**, um es als Ansicht zu behalten, die nur Sie sehen.
+
+**Gruppiert nach** in den **Ansichtseinstellungen** kann die Spalten stattdessen aus einem anderen Auswahlattribut bilden, etwa **Priorität**. Das Ziehen einer Karte ändert dann dieses Attribut. Der Rest dieser Seite geht davon aus, dass das Board nach **Status** gruppiert ist.
+
+## Die Status ändern
+
+Die Spalten sind die Optionen des Aufgabenattributs **Status**: anfangs Zu erledigen, In Bearbeitung und Erledigt. Klicken Sie am Ende des Boards auf **Status hinzufügen**, um einen anzulegen. Klicken Sie auf den Kopf einer Spalte, um sie umzubenennen, ihre Farbe zu ändern, sie auszublenden oder einzuklappen, oder klicken Sie auf **Status löschen**. **Konfetti** in diesem Menü lässt Konfetti auf dem Bildschirm aller regnen, die eine Karte in diesen Status ziehen, für den ganzen Arbeitsbereich. Sie können auch [die Optionen unter Benutzerdefinierte Attribute bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field).
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Status bearbeiten | {{ fact:roles.can.fields.manage }} Das gilt für Hinzufügen, Umbenennen, Löschen, Farben und **Konfetti** |
+| **Erledigt** | Sein Name lässt sich nicht ändern, und sein Menü hat kein **Status löschen**, weil er eine Aufgabe als abgeschlossen markiert |
+| Von Hand umsortieren | Nicht, solange eine Sortierung gesetzt ist. Ziehen innerhalb einer Spalte zeigt „Die Karten sind nach“ und das Feld. Heben Sie die Sortierung zuerst auf |
+| Swimlanes | **Keine Swimlanes** oder **Zuständig**. Eine Aufgabe mit zwei Zuständigen steht in beiden Swimlanes |
+| Lange Spalten | Karten laden seitenweise. Scrollen Sie in einer Spalte nach unten, um die nächsten zu laden. Mit Swimlanes endet eine Spalte mit weiteren Karten mit einer Schaltfläche, die deren Anzahl nennt, etwa „3 weitere anzeigen“ |
+| Ihr Layout | Spaltenreihenfolge, ausgeblendete Spalten, Filter, Sortierung und Swimlanes gelten nur für Sie. Die eigene Reihenfolge des Attributs **Status** ist der Ausgangspunkt für alle Mitglieder |
+| Eine Karte löschen | Verschiebt die Aufgabe zu **Gelöschte Einträge**. Siehe [Einen gelöschten Eintrag wiederherstellen](/de/help/records/restore-deleted-records) |

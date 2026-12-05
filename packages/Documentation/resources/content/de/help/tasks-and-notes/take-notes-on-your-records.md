@@ -1,33 +1,47 @@
 ---
-title: Notizen zu Ihren Einträgen machen
-description: Halten Sie Meeting-Notizen und Kontext als Rich-Text fest, angehängt an die Unternehmen und Personen, um die es geht.
+title: Notizen zu Ihren Einträgen anlegen
+description: Meeting-Notizen oder Hintergrund als formatierter Text, verknüpft mit Unternehmen, Personen und Verkaufschancen. Anlegen unter Notizen oder im Tab Notizen.
 order: 3
-updated: "2026-10-05"
-related: [help/tasks-and-notes/work-with-tasks, help/records/company-records]
-source: b0cf52004e9d
+updated: "2026-12-04"
+related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
+source: 0847b3436bcc
 ---
 
-Eine Notiz ist der Ort für den Kontext: Meeting-Protokolle, Gesprächszusammenfassungen,
-der Absatz Hintergrund, der in kein Feld passt. Notizen haben einen Titel, einen
-**Inhalt** als Rich-Text und Verknüpfungen zu den Einträgen, um die es geht.
+Um eine Notiz zu einem Unternehmen, einer Person oder einer Verkaufschance anzulegen, öffnen Sie den Tab **Notizen** des Eintrags und klicken auf **Erstellen**. Geben Sie einen **Titel** mit bis zu {{ fact:notes.max_title_length }} Zeichen ein, schreiben Sie in **Inhalt** und klicken Sie auf **Erstellen**, um die Notiz an diesem Eintrag zu speichern.
 
-## Eine Notiz erstellen
+:::who
+{{ fact:roles.can.records.create }}
+:::
 
-- Klicken Sie in der Liste **Notizen** auf **Erstellen**, schreiben Sie und
-  verknüpfen Sie dabei **Unternehmen** und **Personen**.
-- Nutzen Sie auf der Seite eines Unternehmens, einer Person oder einer Verkaufschance
-  den Tab **Notizen**. Die Notiz wird bereits an diesen Eintrag angehängt erstellt.
-  Bei Unternehmen und Verkaufschancen können Sie dort auch eine vorhandene Notiz
-  über **Verknüpfen** hinzufügen.
+::::steps
+1. Öffnen Sie die Seite des Eintrags, klicken Sie auf den Tab **Notizen** und dann auf **Erstellen**. Oder klicken Sie in der Seitenleiste auf **Notizen**, dann auf **Erstellen**, und verknüpfen Sie die Einträge unter **Verknüpfungen**.
+2. Geben Sie einen **Titel** ein.
+3. Schreiben Sie in **Inhalt**. Tippen Sie `/`, um eine Überschrift, eine Liste, eine Tabelle oder ein Bild einzufügen.
+4. Klicken Sie auf **Erstellen** oder auf **Erstellen & weiterer Eintrag**, um gleich die nächste anzulegen.
+::::
 
-Eine Notiz kann an mehreren Einträgen gleichzeitig hängen. Hängen Sie die Notiz zum
-Kickoff-Meeting an das Unternehmen *und* an die beiden Personen, die im Raum waren.
-Wenn Sie sie von einem Eintrag lösen, bleibt sie an den anderen, und die Notiz selbst
-bleibt in jedem Fall in der Liste Notizen.
+## Eine Notiz an mehreren Einträgen
 
-## Notizen wiederfinden
+Eine Notiz kann an mehreren Einträgen zugleich hängen, etwa an einem Unternehmen und den zwei Personen aus dem Meeting. Fügen Sie sie beim Schreiben unter **Verknüpfungen** hinzu, oder klicken Sie später auf **Bearbeiten** und ergänzen Sie weitere.
 
-Die Liste **Notizen** zeigt jede Notiz mit ihren verknüpften Unternehmen und Personen
-als anklickbare Spalten. Notizen lassen sich in der Suche der Seitenleiste nach Titel
-durchsuchen, Rela liest sie, wenn Sie nach einem Eintrag fragen, und der Tab
-**Notizen** jedes Eintrags ist der fortlaufende Verlauf zu diesem Eintrag.
+Im Tab **Notizen** eines Unternehmens oder einer Verkaufschance verknüpft **Verknüpfen** eine bestehende Notiz, und **Trennen** im Menü **Aktionen** einer Zeile entfernt nur die Verknüpfung. Der Tab **Notizen** einer Person hat kein **Verknüpfen** und kein **Trennen**. Ändern Sie dort stattdessen **Verknüpfungen** an der Notiz. **Löschen** ist etwas anderes: Es entfernt die Notiz von allen Einträgen, an denen sie hängt.
+
+## Eine Notiz wiederfinden
+
+- **Notizen** in der Seitenleiste öffnet die **Karten**, die neuesten zuerst und gruppiert als „Heute erstellt“, „Diese Woche erstellt“ und so weiter. **Suche** findet dort Notiztitel, und **Filter** grenzt die Karten ein.
+- Wählen Sie im Ansichtswechsler **Alle Notizen** für eine Tabelle mit **Titel**, **Verknüpfungen**, **Erstellt von** und **Erstellt am**.
+- Der Tab **Notizen** jedes Eintrags listet die verknüpften Notizen, mit einer eigenen **Suche**.
+- Die **Globale Suche** in der Seitenleiste findet eine Notiz über ihren Titel.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Titel | Pflichtfeld, bis zu {{ fact:notes.max_title_length }} Zeichen. Ein längerer wird beim Speichern abgelehnt |
+| **Inhalt** | Ein Systemattribut: Sie können es nicht löschen und seinen Typ nicht ändern |
+| Checklisten | Nur die **Beschreibung** einer Aufgabe hat sie. Nutzen Sie in einer Notiz eine Aufzählung |
+| Bilder in **Inhalt** | PNG, JPEG, GIF oder WebP, jeweils bis zu {{ fact:editor.max_image_size }} |
+| Wer eine Notiz sieht | Alle im Arbeitsbereich, die Einträge sehen dürfen. Private Notizen gibt es nicht |
+| Suche | **Suche** in den **Karten** und die **Globale Suche** finden Titel, nicht den Text in **Inhalt** |
+| Tab einer Person | Kein **Verknüpfen** und kein **Trennen**. Bearbeiten Sie stattdessen die **Verknüpfungen** der Notiz |
+| Löschen | Entfernt die Notiz von allen Einträgen. Sie wandert zu **Gelöschte Einträge**, siehe [Einen gelöschten Eintrag wiederherstellen](/de/help/records/restore-deleted-records) |
