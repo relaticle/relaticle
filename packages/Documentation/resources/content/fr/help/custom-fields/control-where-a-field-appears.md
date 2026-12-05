@@ -1,52 +1,51 @@
 ---
 title: Contrôler où apparaît un attribut
-description: Les paramètres d'un attribut décident de sa place dans les listes et les pages d'enregistrement, et de la façon dont il se filtre et se trie.
+description: Visible dans la liste en fait une colonne possible et Visible dans la vue détaillée l'affiche. Masqué par défaut, affichable cache la colonne jusqu'à son ajout.
 order: 3
-updated: "2026-11-10"
-related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
-source: daf53816c546
+updated: "2026-12-04"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
+source: dba41d833b16
 ---
 
-Chaque attribut a une section **Paramètres** qui contrôle où il apparaît et
-comment il se comporte. Ouvrez l'attribut depuis la page **Attributs
-personnalisés** pour les modifier. Les changements s'appliquent aussitôt à tout
-l'espace de travail.
+**Visible dans la liste** rend un attribut disponible comme colonne de liste, et **Visible dans la vue détaillée** l'affiche sur la page de l'enregistrement. Les deux sont activés au départ, et **Modifier** dans le menu de la ligne de l'attribut, sous **Paramètres de l'espace de travail**, **Attributs personnalisés**, les change pour tout l'espace de travail.
 
-![La section Paramètres du formulaire de modification d'un attribut, avec les interrupteurs Visible dans la liste, Visible dans la vue détaillée, Masqué par défaut, affichable, Chiffré et Activer les couleurs des options](/help-assets/custom-fields/control-where-a-field-appears-1.png)
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-## Visibilité
+::::steps
+1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et sur l'onglet **Attributs personnalisés**.
+2. Choisissez le type d'enregistrement à gauche.
+3. Choisissez **Modifier** dans le menu de la ligne de l'attribut.
+4. Changez les interrupteurs sous **Paramètres**, puis cliquez sur **Valider**.
+::::
 
-| Paramètre | Ce qu'il fait |
-|---------|--------------|
-| Visible dans la liste | Ajoute l'attribut comme colonne sur la page de liste du type d'enregistrement |
-| Visible dans la vue détaillée | Affiche l'attribut sur la page de détail de l'enregistrement |
-| Masqué par défaut, affichable | Garde la colonne de liste disponible mais masquée jusqu'à ce que quelqu'un l'ajoute depuis **Paramètres de la vue**, sous **Ajouter un attribut à la vue** |
+![Les interrupteurs Settings d'un attribut texte dans le formulaire Edit attribute : Visible in List, Visible in View, Toggleable Hidden, Encrypted et Unique Per Entity Type](/help-assets/custom-fields/control-where-a-field-appears-1.png)
 
-Un attribut désactivé aux deux endroits existe toujours dans le formulaire de
-création et de modification. Utilisez cela pour des données que vous saisissez
-mais que vous n'avez pas besoin de voir au quotidien.
+Un attribut dont les deux réglages de visibilité sont désactivés apparaît quand même dans les formulaires de création et de modification. Servez-vous-en pour les valeurs que vous saisissez mais lisez rarement.
+
+## Ce que fait chaque réglage
+
+| Réglage | Proposé pour | Effet |
+|---|---|---|
+| Visible dans la liste | Tous les types | Rend l'attribut disponible comme colonne de liste. Elle s'affiche sauf si **Masqué par défaut, affichable** est activé ou si une vue la masque |
+| Visible dans la vue détaillée | Tous les types | Affiche l'attribut sur la page de l'enregistrement et dans les détails d'un enregistrement que montre Rela, l'assistant IA intégré |
+| Masqué par défaut, affichable | Attributs avec **Visible dans la liste** activé | Garde la colonne hors de la liste jusqu'à ce que quelqu'un l'ajoute depuis **Paramètres de la vue**, **Ajouter un attribut à la vue** |
+| Unique par type d'enregistrement | Texte, Zone de texte, Nombre, E-mail, Numéro de téléphone, Lien | Refuse une valeur qu'un autre enregistrement du type possède déjà, avec un message comme `La valeur "DE811569869" est déjà attribuée à un autre enregistrement.` |
+| Chiffré | Texte, Numéro de téléphone, Liste déroulante | Stocke les valeurs chiffrées. Activez-le à l'ajout de l'attribut, car l'interrupteur est verrouillé après l'enregistrement |
+| Autoriser plusieurs valeurs | E-mail, Numéro de téléphone, Lien, Enregistrement | Permet plusieurs valeurs par enregistrement. Pour E-mail, Numéro de téléphone et Lien, **Nombre maximal de valeurs** fixe combien |
+| Activer les couleurs des options | Liste déroulante, Saisie de tags | Donne une couleur à chaque option, visible sur ses badges et les colonnes du board |
+
+La colonne **Proposé pour** liste les types que vous pouvez ajouter. L'attribut intégré **Domaines** des entreprises a aussi **Autoriser plusieurs valeurs**, et **Unique par type d'enregistrement** activé et verrouillé, si bien que deux entreprises ne partagent jamais un domaine.
 
 ## Filtres et tri
 
-- **Les filtres** ne demandent aucun réglage. Vous pouvez filtrer une liste par
-  la plupart des attributs depuis la rangée de filtres au-dessus. Les attributs
-  Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur n'ont pas de
-  filtre, pas plus qu'un attribut chiffré. Voir
-  [Tout trouver avec la recherche et les filtres](/fr/help/getting-started/find-anything-with-search-and-filters).
-- **La recherche** ne demande aucun réglage. Rela et le MCP server comparent les
-  valeurs des attributs Texte, Zone de texte, E-mail, Numéro de téléphone, Lien,
-  Domaine et Sélecteur de couleur. Ils ignorent les attributs de choix,
-  d'enregistrement, Éditeur de texte enrichi, nombre, date et devise. La
-  recherche de la barre latérale compare les noms et les titres.
-- **Le tri** fonctionne sur les colonnes de texte, de nombre, de devise et de
-  date. Les colonnes à valeurs multiples et de type contact (e-mails,
-  téléphones, liens) ne se trient pas.
+Filtrer et trier ne demandent aucun réglage. Une liste se filtre par tout attribut sauf Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur, les attributs chiffrés et les attributs archivés. Elle se trie par les mêmes attributs, sauf E-mail, Numéro de téléphone, Lien, Sélection multiple, Liste de cases à cocher, Saisie de tags, Enregistrement et **Domaines**. [Tout trouver avec la recherche et les filtres](/fr/help/getting-started/find-anything-with-search-and-filters) montre comment.
 
-## Forme des données
+## Limites et ce qui n'est pas possible
 
-| Paramètre | Ce qu'il fait |
-|---------|--------------|
-| Autoriser plusieurs valeurs | Permet à un enregistrement de contenir plusieurs valeurs (avec un plafond que vous fixez, jusqu'à 20) |
-| Unique par type d'enregistrement | Deux enregistrements de ce type ne peuvent pas partager une valeur. C'est ainsi que les domaines et les e-mails évitent les doublons |
-| Chiffré | Stocke les valeurs chiffrées au repos. Les attributs chiffrés ne peuvent pas être triés |
-| Activer les couleurs des options | Pour les attributs Liste déroulante et Saisie de tags. Donne une couleur à chaque option, affichée sous forme de badges dans les listes et sur le board |
+| Limite | Détail |
+|---|---|
+| Portée | Les réglages valent pour tout l'espace de travail. Les **Paramètres de la vue** d'une vue peuvent encore ajouter ou masquer une colonne |
+| **Chiffré** | Ne s'active ni ne se désactive après l'enregistrement de l'attribut. Les attributs chiffrés ne se filtrent ni ne se trient |
+| Masquer des formulaires | Impossible. Chaque attribut actif apparaît dans les formulaires de création et de modification. Désactivez-le pour l'en retirer |

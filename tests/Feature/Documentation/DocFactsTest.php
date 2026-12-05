@@ -448,6 +448,15 @@ it('reads the deletion grace period and the chat limits from their owners', func
         ->and($facts->expand('{{ fact:attributes.max_name_length }}'))->toBe((string) CustomFieldDefinitionValidator::NAME_MAX_LENGTH);
 });
 
+it('reads the attribute and option caps from the config the validator enforces', function (): void {
+    Config::set('chat.max_custom_fields_per_entity', 37);
+    Config::set('chat.max_field_options', 23);
+    $facts = app(DocFacts::class);
+
+    expect($facts->expand('{{ fact:attributes.max_per_record_type }}'))->toBe('37')
+        ->and($facts->expand('{{ fact:attributes.max_options }}'))->toBe('23');
+});
+
 it('reads the attached text limits from the chat code that enforces them', function (): void {
     Config::set('chat.max_attached_text_bytes', 128 * 1024);
     $facts = app(DocFacts::class);
