@@ -1059,7 +1059,7 @@ final class ExecuteImportJob implements ShouldQueue
      */
     private function formatMapForRow(array $formatMap, ImportRow $row): array
     {
-        return array_map(fn (ColumnData $column): ColumnData => $column->dateFormat !== null && $row->corrections?->has($column->source)
+        return array_map(fn (ColumnData $column): ColumnData => $column->dateFormat instanceof DateFormat && $row->corrections?->has($column->source)
             ? new ColumnData($column->source, $column->target, $column->entityLink, DateFormat::ISO, $column->numberFormat)
             : $column, $formatMap);
     }
