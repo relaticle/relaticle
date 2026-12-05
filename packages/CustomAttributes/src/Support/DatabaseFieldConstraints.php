@@ -6,7 +6,6 @@ namespace Relaticle\CustomAttributes\Support;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
  * ABOUTME: Handles database field constraints and converts them to validation rules
@@ -20,11 +19,6 @@ final class DatabaseFieldConstraints
     private const string CACHE_PREFIX = 'custom_fields_db_constraints';
 
     private const int CACHE_TTL = 86400; // 24 hours
-
-    /**
-     * Encryption safety margin - reduces max length for encrypted fields.
-     */
-    private const float ENCRYPTION_SAFETY_MARGIN = 0.66;
 
     /**
      * Column constraints and validation rules.
@@ -93,57 +87,6 @@ final class DatabaseFieldConstraints
     }
 
     /**
-     * Get validation rules for a database column.
-     *
-     * @param  string  $columnName  The database column name
-     * @param  bool  $isEncrypted  Whether the field is encrypted
-     * @return array<int, string> Array of validation rules
-     */
-    public static function getValidationRulesForColumn(string $columnName, bool $isEncrypted = false): array
-    {
-        $constraints = self::getConstraintsForColumn($columnName);
-
-        if ($constraints === null || $constraints === []) {
-            return [];
-        }
-
-        $rules = $constraints['rules'] ?? [];
-
-        if (isset($constraints['min'])) {
-            $rules[] = 'min:'.$constraints['min'];
-        }
-
-        // Add size constraints as validation rules
-        if (isset($constraints['max'])) {
-            $maxValue = self::resolveMaxValue($constraints['max']);
-
-            if ($isEncrypted && is_numeric($maxValue)) {
-                $maxValue = (int) ($maxValue * self::ENCRYPTION_SAFETY_MARGIN);
-            }
-
-            $rules[] = 'max:'.$maxValue;
-        }
-
-        return array_unique($rules);
-    }
-
-    /**
-     * Get validation rules for JSON columns.
-     *
-     * @return array<int, string> Array of validation rules
-     */
-    public static function getJsonValidationRules(): array
-    {
-        $constraints = self::getConstraintsForColumn('json_value');
-        $maxItems = $constraints['max_items'] ?? 500;
-
-        return [
-            'array',
-            'max:'.$maxItems,
-        ];
-    }
-
-    /**
      * Merge database constraints with user-defined validation rules.
      * Applies the stricter constraint when conflicts exist.
      *
@@ -177,15 +120,6 @@ final class DatabaseFieldConstraints
         }
 
         return $mergedRules;
-    }
-
-    /**
-     * Clear all caches.
-     */
-    public static function clearCache(): void
-    {
-        Cache::forget(self::CACHE_PREFIX.'_driver');
-        Log::info('Database field constraints cache cleared');
     }
 
     /**
