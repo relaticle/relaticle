@@ -25,7 +25,7 @@ final readonly class ImportFileLoader
         $reader = $this->reader($path);
         $rawHeaders = $reader->getHeaders();
 
-        throw_if(blank($rawHeaders), ImportFileException::class, 'CSV file is empty');
+        throw_if(blank($rawHeaders), ImportFileException::class, __('CSV file is empty'));
 
         $headers = $this->processHeaders($rawHeaders);
 
