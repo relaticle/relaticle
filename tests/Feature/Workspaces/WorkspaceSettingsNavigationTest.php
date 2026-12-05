@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Contracts\Billing as BillingContract;
 use App\Data\StageOptionSettings;
 use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomFields\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing as BillingFeature;
 use App\Features\EmailIntegration;
@@ -16,6 +17,7 @@ use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\Opportunity;
+use App\Models\Task;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
@@ -295,6 +297,26 @@ test('the custom fields edit form keeps a stage celebration while it saves color
             ->and($stored()->celebrate)->toBeTrue();
     }
 })->with(['option colors off' => [false], 'option colors on' => [true]]);
+
+test('removing an option on the custom fields edit form clears the value records held', function (): void {
+    $field = CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->sole();
+    $removed = $field->options->first();
+    $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $task->saveCustomFieldValue($field, $removed->getKey());
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()])
+        ->set('mountedActions.0.data.options', $field->options
+            ->reject(fn ($option): bool => $option->is($removed))
+            ->mapWithKeys(fn ($option): array => ["record-{$option->getKey()}" => ['name' => $option->name]])
+            ->all())
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($removed->fresh())->toBeNull()
+        ->and(CustomFieldValue::query()->holdingOption($field, (string) $removed->getKey())->exists())->toBeFalse()
+        ->and($task->fresh()->getCustomFieldValue($field))->toBeNull();
+});
 
 function mountFieldsTableThenDemoteAdmin(object $test): array
 {
