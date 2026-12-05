@@ -84,19 +84,6 @@ enum TaskField: string
     }
 
     /**
-     * Get whether the field is hidden in list toggle
-     *
-     * @return bool True if the field can be hidden in list view
-     */
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::STATUS, self::PRIORITY, self::DUE_DATE => false,
-            default => true,
-        };
-    }
-
-    /**
      * Get the field width
      *
      * @return CustomFieldWidth The width of the field or null for default width

@@ -107,7 +107,6 @@ final readonly class CreateWorkspaceCustomFields
             'active' => true,
             'system_defined' => $enum->isSystemDefined(),
             'settings' => new CustomFieldSettingsData(
-                list_toggleable_hidden: $enum->isListToggleableHidden(),
                 enable_option_colors: $enum->hasColorOptions(),
                 allow_multiple: $enum->allowsMultipleValues(),
                 max_values: $enum->getMaxValues(),

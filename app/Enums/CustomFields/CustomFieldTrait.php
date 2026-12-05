@@ -64,18 +64,6 @@ trait CustomFieldTrait
     }
 
     /**
-     * Get whether the field is hidden in list toggle
-     *
-     * Fields that aren't toggleable hidden are always shown in lists.
-     *
-     * @return bool True if the field can be hidden in list view
-     */
-    public function isListToggleableHidden(): bool
-    {
-        return true;
-    }
-
-    /**
      * Get the field width
      *
      * @return CustomFieldWidth The width of the field or null for default width
@@ -176,7 +164,6 @@ trait CustomFieldTrait
      *     name: string,
      *     type: string,
      *     systemDefined: bool,
-     *     listToggleableHidden: bool,
      *     width: CustomFieldWidth|null,
      *     options: array<int|string, string>|null,
      *     description: string|null,
@@ -191,7 +178,6 @@ trait CustomFieldTrait
             'name' => $this->getDisplayName(),
             'type' => $this->getFieldType(),
             'systemDefined' => $this->isSystemDefined(),
-            'listToggleableHidden' => $this->isListToggleableHidden(),
             'width' => $this->getWidth(),
             'options' => $this->getOptions(),
             'description' => $this->getDescription(),

@@ -66,9 +66,6 @@ final class BackfillCustomFieldColorsCommand extends Command
                 if (! $dryRun) {
                     $field->update([
                         'settings' => new CustomFieldSettingsData(
-                            visible_in_list: $field->settings->visible_in_list ?? true,
-                            list_toggleable_hidden: $field->settings->list_toggleable_hidden,
-                            visible_in_view: $field->settings->visible_in_view ?? true,
                             searchable: $field->settings->searchable ?? false,
                             encrypted: $field->settings->encrypted ?? false,
                             enable_option_colors: true,

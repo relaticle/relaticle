@@ -64,12 +64,7 @@ function seedDisplayField(User $user, string $entityType, string $code, string $
         'type' => 'text',
     ]);
 
-    $field->settings = CustomFieldSettingsData::from([
-        'visible_in_list' => true,
-        'list_toggleable_hidden' => false,
-        'visible_in_view' => true,
-        ...$settings,
-    ]);
+    $field->settings = CustomFieldSettingsData::from($settings);
     $field->save();
 
     return $field->refresh();
@@ -163,9 +158,6 @@ function forceDisplaySettings(User $user, string $entityType, string $code, arra
         ->firstOrFail();
 
     $field->settings = CustomFieldSettingsData::from([
-        'visible_in_list' => true,
-        'list_toggleable_hidden' => false,
-        'visible_in_view' => true,
         'additional' => $field->settings->additional,
         ...$settings,
     ]);
@@ -461,7 +453,7 @@ it('keeps the core column single when a custom field shares its code', function 
 it('keeps the core column single when a same-coded custom field is promoted', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'company', 'name', 'Legal Name', ['visible_in_list' => false]);
+    seedDisplayField($user, 'company', 'name', 'Legal Name');
 
     app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
@@ -479,7 +471,8 @@ it('keeps the core column single when a same-coded custom field is promoted', fu
 it('names the core column even when a promoted field leads the table', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source', ['visible_in_list' => false]);
+    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source');
+    pushPastRelaColumnCap($user, 'opportunity', 'deal_source');
 
     app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
@@ -568,8 +561,6 @@ it('names record custom fields in a list table with one lookup per page, not per
         'active' => true,
         'system_defined' => false,
     ]);
-    $field->settings = CustomFieldSettingsData::from(['visible_in_list' => true, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
-    $field->save();
 
     TenantContextService::setTenantId($workspaceId);
 
@@ -640,12 +631,16 @@ it('returns display_blocks on the latest assistant message for stream-end reconc
         ->and($latest['display_blocks'][0]['block'])->toBe('records_table');
 });
 
-// --- (d) selection derives from the workspace's own visibility settings ---
+// --- (d) every active attribute is a display field ---
 
-it('applies the workspace visibility settings to the table and the card', function (array $settings, bool $inTable, bool $onCard): void {
+it('shows every active attribute in the table and on the card, whatever retired visibility flags it stored', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'company', 'hq', 'HQ', $settings);
+    seedDisplayField($user, 'company', 'hq', 'HQ', [
+        'visible_in_list' => false,
+        'visible_in_view' => false,
+        'list_toggleable_hidden' => true,
+    ]);
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
@@ -655,14 +650,24 @@ it('applies the workspace visibility settings to the table and the card', functi
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
     $card = displayBlockOf(app(GetCompanyTool::class)->handle(new Request(['id' => (string) $company->getKey()])));
 
-    expect(in_array('hq', blockColumnKeys($table), true))->toBe($inTable)
-        ->and(in_array('HQ', blockFieldLabels($card), true))->toBe($onCard);
-})->with([
-    'list-toggleable hidden: card only' => [['list_toggleable_hidden' => true], false, true],
-    'list hidden: card only' => [['visible_in_list' => false, 'visible_in_view' => true], false, true],
-    'view hidden: table only' => [['visible_in_list' => true, 'visible_in_view' => false], true, false],
-    'hidden from both: dropped' => [['visible_in_list' => false, 'visible_in_view' => false], false, false],
-]);
+    expect(blockColumnKeys($table))->toContain('hq')
+        ->and(blockFieldLabels($card))->toContain('HQ');
+});
+
+it('stops the table at six columns when a workspace has many attributes', function (): void {
+    $user = $this->user;
+
+    foreach (range(1, 8) as $index) {
+        seedDisplayField($user, 'company', "extra_{$index}", "Extra {$index}");
+    }
+
+    app(CreateCompany::class)->execute($user, ['name' => 'Acme']);
+
+    $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
+
+    expect(blockColumnKeys($table))->toHaveCount(6)
+        ->and(blockColumnKeys($table)[0])->toBe('name');
+});
 
 it('never selects another workspace display fields', function (): void {
     $owner = User::factory()->withPersonalWorkspace()->create();
@@ -678,31 +683,24 @@ it('never selects another workspace display fields', function (): void {
     TenantContextService::setTenantId(null);
 
     $selector = resolve(DisplayFieldSelector::class);
-    $listCodes = array_map(
+    $codes = array_map(
         static fn (CustomField $field): string => $field->code,
-        $selector->listFields($owner->currentWorkspace, 'company'),
-    );
-    $cardCodes = array_map(
-        static fn (CustomField $field): string => $field->code,
-        $selector->cardFields($owner->currentWorkspace, 'company'),
+        $selector->fields($owner->currentWorkspace, 'company'),
     );
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
 
-    expect($listCodes)->toContain('our_field')->not->toContain('their_field')
-        ->and($cardCodes)->toContain('our_field')->not->toContain('their_field')
+    expect($codes)->toContain('our_field')->not->toContain('their_field')
         ->and(blockColumnKeys($table))->toContain('our_field')->not->toContain('their_field');
 });
 
-// --- (e) query-aware promotion overrides the workspace's list settings ---
+// --- (e) query-aware promotion brings a field past the column cap to the front ---
 
-it('promotes a filtered hidden field to the first column', function (): void {
+it('promotes a filtered field past the column cap to the first column', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source', [
-        'visible_in_list' => false,
-        'visible_in_view' => false,
-    ]);
+    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source');
+    pushPastRelaColumnCap($user, 'opportunity', 'deal_source');
 
     app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
@@ -723,7 +721,8 @@ it('promotes a filtered hidden field to the first column', function (): void {
 it('promotes a sorted field to the first column', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source', ['visible_in_list' => false]);
+    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source');
+    pushPastRelaColumnCap($user, 'opportunity', 'deal_source');
 
     app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
@@ -740,10 +739,12 @@ it('promotes this workspace field when both workspaces share the code', function
     $other = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($other);
-    seedDisplayField($other, 'opportunity', 'deal_source', 'Their Source', ['visible_in_list' => false]);
+    seedDisplayField($other, 'opportunity', 'deal_source', 'Their Source');
+    pushPastRelaColumnCap($other, 'opportunity', 'deal_source');
 
     $this->actingAs($owner);
-    seedDisplayField($owner, 'opportunity', 'deal_source', 'Our Source', ['visible_in_list' => false]);
+    seedDisplayField($owner, 'opportunity', 'deal_source', 'Our Source');
+    pushPastRelaColumnCap($owner, 'opportunity', 'deal_source');
     app(CreateOpportunity::class)->execute($owner, [
         'name' => 'Big deal',
         'custom_fields' => ['deal_source' => 'Referral'],
