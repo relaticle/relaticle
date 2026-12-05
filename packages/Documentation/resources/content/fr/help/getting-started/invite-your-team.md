@@ -1,6 +1,6 @@
 ---
 title: Inviter votre équipe
-description: Invitez votre équipe par e-mail depuis Paramètres de l'espace de travail, Membres. Un envoi partage un rôle, et chaque personne reçoit un lien pour rejoindre.
+description: Invitez votre équipe depuis Paramètres de l'espace de travail, Membres. Chaque personne reçoit le même rôle et un lien d'invitation par e-mail.
 order: 6
 updated: "2026-12-04"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
@@ -17,7 +17,7 @@ Une invitation envoie par e-mail un lien, valable {{ fact:members.invitation_exp
 1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et sur l'onglet **Membres**. **Inviter des membres**, en bas de la barre latérale, ouvre la même fenêtre.
 2. Cliquez sur **Inviter des membres de l'espace de travail**.
 3. Saisissez les adresses dans **Adresses e-mail**, séparées par une virgule, une espace ou un retour à la ligne.
-4. Choisissez un rôle sous **Inviter en tant que**. Il commence sur **Membre**, et **Comparer les rôles** montre ce que chaque rôle peut faire. Toutes les personnes de cet envoi rejoignent avec ce rôle.
+4. Choisissez un rôle sous **Inviter en tant que**. **Membre** est sélectionné par défaut, et **Comparer les rôles** montre ce que chaque rôle peut faire. Toutes les personnes de cet envoi rejoignent l'espace de travail avec ce rôle.
 5. Cliquez sur **Envoyer les invitations**.
 ::::
 

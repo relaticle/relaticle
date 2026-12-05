@@ -160,7 +160,7 @@ Les boîtes mail Google ont besoin de leur propre client OAuth, distinct de celu
 - `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` : ce client.
 - `GMAIL_REDIRECT_URI` : enregistrez `/email-accounts/callback/gmail` sur votre hôte dans Google Cloud.
 
-Les boîtes mail Outlook et Microsoft 365 ont besoin d'un enregistrement d'application dans Microsoft Entra ID avec les permissions Graph déléguées `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `User.Read` et `offline_access`. Le bouton **Connect Microsoft account** n'apparaît que si `AZURE_CLIENT_ID` est défini.
+Les boîtes mail Outlook et Microsoft 365 ont besoin d'un enregistrement d'application dans Microsoft Entra ID avec les permissions Graph déléguées `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `User.Read` et `offline_access`. Le bouton **Connecter une boîte mail Microsoft** n'apparaît que si `AZURE_CLIENT_ID` est défini.
 
 - `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` : cet enregistrement d'application.
 - `AZURE_REDIRECT_URI` : enregistrez `/email-accounts/callback/azure` sur votre hôte comme URI de redirection Web.

@@ -1,11 +1,11 @@
 ---
 title: Premiers pas
-description: Configurez un espace de travail en cinq étapes. Créez une entreprise, ajoutez ses personnes, suivez une opportunité, importez vos données, invitez votre équipe.
+description: En cinq étapes, créez une entreprise, ajoutez les personnes qui y travaillent, suivez une opportunité, importez vos données et invitez votre équipe.
 order: 1
 source: 89456a6a6ebc
 ---
 
-Configurez un espace de travail en cinq étapes : créez une entreprise, ajoutez ses personnes, suivez une opportunité, importez les enregistrements que vous avez déjà et invitez votre équipe. Chaque nouvel enregistrement n'a besoin que d'un nom, ou d'un titre pour une tâche ou une note, et le reste peut attendre.
+Configurez un espace de travail en cinq étapes : créez une entreprise, ajoutez les personnes qui y travaillent, suivez une opportunité, importez les enregistrements que vous avez déjà et invitez votre équipe. Chaque nouvel enregistrement n'a besoin que d'un nom, ou d'un titre pour une tâche ou une note, et le reste peut attendre.
 
 Relaticle gère cinq types d'enregistrements, liés entre eux :
 

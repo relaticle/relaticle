@@ -64,7 +64,7 @@ Une date comme `03/04/2027` se lit 3 avril avec **Européen** et 4 mars avec **A
 |---|---|
 | Name is required and was empty. | Renseignez le nom. Une cellule obligatoire vide n'est pas signalée à l'étape **Vérifier** |
 | Une date qui n'est pas valide pour le format choisi | Écrivez la date au format `AAAA-MM-JJ`, réglez **Format de date** sur **Norme ISO** pour cette colonne et importez de nouveau la ligne |
-| Une valeur qu'un autre enregistrement possède déjà | Chaque e-mail et chaque domaine appartient à un seul enregistrement. Retirez la valeur ou faites plutôt correspondre la ligne à cet enregistrement |
+| Une valeur qu'un autre enregistrement possède déjà | Une adresse e-mail ou un domaine ne peut appartenir qu'à un seul enregistrement. Retirez la valeur ou faites plutôt correspondre la ligne à cet enregistrement |
 
 ## Limites et ce qui n'est pas possible
 

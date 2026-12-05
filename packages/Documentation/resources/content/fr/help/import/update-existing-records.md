@@ -17,7 +17,7 @@ Un import met à jour un enregistrement au lieu d'ajouter une copie quand une li
 1. Mettez une colonne de correspondance dans le fichier : une colonne `ID` issue d'un export, ou les e-mails des personnes ou les domaines des entreprises.
 2. Téléversez le fichier. À l'étape **Associer**, vérifiez que la colonne est associée à **ID de l'enregistrement**, **E-mails**, **Numéro de téléphone** ou **Domaines**.
 3. À l'étape **Vérifier**, corrigez ou ignorez les valeurs que l'import signale, puis cliquez sur **Continuer**.
-4. Lisez le récapitulatif. « 1 seront mis à jour » signifie qu'une ligne a trouvé son enregistrement. Cliquez sur **Démarrer l'import**, puis sur **Lancer l'import** pour confirmer.
+4. Lisez le récapitulatif. S'il indique une mise à jour, cela signifie qu'une ligne a trouvé son enregistrement. Cliquez sur **Démarrer l'import**, puis sur **Lancer l'import** pour confirmer.
 ::::
 
 Si plusieurs colonnes de correspondance sont associées, l'import n'utilise que la première parmi l'ID de l'enregistrement, l'e-mail, le domaine et le téléphone, pour toutes les lignes. Un fichier sans colonne de correspondance pour son type d'enregistrement ouvre **Évitez de créer des enregistrements en double** quand vous cliquez sur **Continuer** à l'étape **Associer**. Cliquez sur **Retour** pour en associer une, ou sur **Continuer sans association** pour ajouter chaque ligne comme nouvelle.
@@ -56,4 +56,4 @@ Cette ligne a ajouté `karim.atiyeh@ramp.com` à côté du premier e-mail de Kar
 | Notes | Jamais mises à jour. Chaque ligne ajoute une note, même avec une colonne `ID` |
 | Enregistrements supprimés | Jamais trouvés. Une ligne dont l'ID de l'enregistrement appartient à un enregistrement supprimé est ignorée. Une ligne dont l'e-mail, le téléphone ou le domaine appartient à l'un d'eux ajoute un nouvel enregistrement |
 | Annulation | Impossible. Importez d'abord quelques lignes et vérifiez-les |
-| E-mails et domaines d'autres enregistrements | Chaque e-mail et chaque domaine appartient à un seul enregistrement. Une ligne qui correspond à un enregistrement par ID mais porte l'e-mail ou le domaine d'un autre échoue, et apparaît sous **Télécharger les lignes en échec** |
+| E-mails et domaines d'autres enregistrements | Une adresse e-mail ou un domaine ne peut appartenir qu'à un seul enregistrement. Une ligne qui correspond à un enregistrement par ID mais porte l'e-mail ou le domaine d'un autre échoue, et apparaît sous **Télécharger les lignes en échec** |

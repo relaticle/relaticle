@@ -7,7 +7,7 @@ related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-pl
 source: 03ef39fdcea4
 ---
 
-Le propriétaire renomme un espace de travail dans **Paramètres de l'espace de travail**, **Général**, et l'y supprime avec {{ fact:deletion.grace_days }} jours pour annuler, sauf s'il est personnel ou facturé directement par Relaticle. **Créer un espace de travail**, dans le menu sous son nom, en ouvre un autre avec ses enregistrements, membres et offre, jusqu'à {{ fact:workspaces.max_owned }} en propriété.
+Le propriétaire renomme un espace de travail dans **Paramètres de l'espace de travail**, **Général**, et l'y supprime avec {{ fact:deletion.grace_days }} jours pour annuler, sauf s'il est personnel ou facturé directement par Relaticle. **Créer un espace de travail**, dans son menu, en ouvre un autre avec ses propres enregistrements, membres et offre ; vous pouvez posséder jusqu'à {{ fact:workspaces.max_owned }} espaces de travail.
 
 ## Le renommer
 

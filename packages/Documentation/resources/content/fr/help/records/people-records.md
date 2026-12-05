@@ -7,7 +7,7 @@ related: [help/records/company-records, help/getting-started/add-your-first-pers
 source: 14c046db46ac
 ---
 
-Un enregistrement de personne contient quelqu'un avec qui vous travaillez : jusqu'à {{ fact:records.max_emails }} adresses e-mail par défaut, un téléphone, un poste, un LinkedIn et son entreprise. Cliquez sur **Personnes** dans la barre latérale, puis sur un nom pour ouvrir sa page, où **Modifier** change ses détails et où les onglets contiennent ses tâches, notes et historique.
+Un enregistrement de personne contient des informations sur quelqu'un avec qui vous travaillez : jusqu'à {{ fact:records.max_emails }} adresses e-mail par défaut, un téléphone, un poste, un profil LinkedIn et son entreprise. Cliquez sur **Personnes** dans la barre latérale, puis sur un nom pour ouvrir sa page, où **Modifier** change ses détails et où les onglets contiennent ses tâches, notes et historique.
 
 :::who
 {{ fact:roles.can.records.update }}
