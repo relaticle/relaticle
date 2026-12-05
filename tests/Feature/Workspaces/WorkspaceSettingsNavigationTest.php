@@ -561,18 +561,18 @@ test('the tenant menu opens workspace settings on the first tab each role can op
         ->and($settings->getUrl())->toBe($page::getUrl(tenant: $this->workspace));
 })->with([
     'owner' => [null, EditWorkspace::class],
-    'admin' => [WorkspaceRole::Admin, Members::class],
-    'member' => [WorkspaceRole::Member, EmailAccountsPage::class],
-    'viewer' => [WorkspaceRole::Viewer, EmailAccountsPage::class],
+    'admin' => [WorkspaceRole::Admin, EditWorkspace::class],
+    'member' => [WorkspaceRole::Member, EditWorkspace::class],
+    'viewer' => [WorkspaceRole::Viewer, EditWorkspace::class],
 ]);
 
-test('the tenant menu hides workspace settings from a role that can open no settings tab', function (): void {
+test('a viewer without email still reaches workspace settings on the general tab', function (): void {
     withHostedBilling();
     Feature::define(EmailIntegration::class, false);
 
     actAsWorkspaceRole($this, WorkspaceRole::Viewer);
 
-    expect(visibleWorkspaceSettingsMenuItem())->toBeNull();
+    expect(visibleWorkspaceSettingsMenuItem()?->getUrl())->toBe(EditWorkspace::getUrl(tenant: $this->workspace));
 });
 
 test('only a role that manages billing sees billing in the tenant menu and the tab strip', function (?WorkspaceRole $role, bool $seesBilling): void {

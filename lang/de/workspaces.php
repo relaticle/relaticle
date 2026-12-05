@@ -61,6 +61,10 @@ return [
             'notice' => 'Wenn Sie diesen Arbeitsbereich löschen, wird er nach einer Frist von :days Tagen endgültig entfernt. Bis dahin können Sie die Löschung jederzeit abbrechen. Nach Ablauf der Frist werden alle Ressourcen und Daten endgültig gelöscht.',
             'scheduled_notice' => 'Dieser Arbeitsbereich ist zur Löschung am :date vorgemerkt.',
         ],
+        'leave_workspace' => [
+            'title' => 'Arbeitsbereich verlassen',
+            'description' => 'Sie verlieren den Zugriff auf diesen Arbeitsbereich, bis Sie jemand erneut einlädt.',
+        ],
     ],
 
     'actions' => [

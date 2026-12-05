@@ -61,6 +61,10 @@ return [
             'notice' => 'Deleting this workspace will schedule it for permanent removal after a :days-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
             'scheduled_notice' => 'This workspace is scheduled for deletion on :date.',
         ],
+        'leave_workspace' => [
+            'title' => 'Leave Workspace',
+            'description' => 'You lose access to this workspace until someone invites you back.',
+        ],
     ],
 
     'actions' => [

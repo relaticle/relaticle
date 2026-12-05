@@ -11,7 +11,6 @@ use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Features\SupportMenu;
-use App\Filament\Actions\LeaveWorkspaceAction;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AccessTokens;
 use App\Filament\Pages\Auth\EmailVerificationPrompt;
@@ -731,14 +730,6 @@ final class AppPanelProvider extends PanelProvider
                     ->sort(-1)
                     ->url(fn (): ?string => EditWorkspace::workspaceBillingUrl())
                     ->visible(fn (): bool => EditWorkspace::workspaceBillingUrl() !== null),
-                // Members and viewers cannot open the Members tab, where Leave sits for admins.
-                LeaveWorkspaceAction::make()
-                    ->label(fn (): string => __('workspaces.actions.leave_this_workspace'))
-                    ->visible(function (): bool {
-                        $user = auth()->user();
-
-                        return $user instanceof User && $user->canLeaveWorkspace(Filament::getTenant());
-                    }),
             ]);
     }
 

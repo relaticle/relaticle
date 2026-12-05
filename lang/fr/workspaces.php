@@ -61,6 +61,10 @@ return [
             'notice' => 'La suppression de cet espace de travail sera programmée pour une suppression définitive après un délai de grâce de :days jours. Vous pouvez l\'annuler à tout moment avant ce terme. Passé ce délai, toutes les ressources et données seront supprimées définitivement.',
             'scheduled_notice' => 'La suppression de cet espace de travail est programmée le :date.',
         ],
+        'leave_workspace' => [
+            'title' => 'Quitter l\'espace de travail',
+            'description' => 'Vous perdez l\'accès à cet espace de travail jusqu\'à ce que quelqu\'un vous invite à nouveau.',
+        ],
     ],
 
     'actions' => [

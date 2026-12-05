@@ -61,6 +61,10 @@ return [
             'notice' => 'Al eliminar este espacio de trabajo, se programará su eliminación permanente después de un período de gracia de :days días. Puede cancelar la eliminación en cualquier momento antes de que termine. Pasado el período de gracia, todos los recursos y datos se eliminarán de forma permanente.',
             'scheduled_notice' => 'La eliminación de este espacio de trabajo está programada para el :date.',
         ],
+        'leave_workspace' => [
+            'title' => 'Salir del espacio de trabajo',
+            'description' => 'Perderá el acceso a este espacio de trabajo hasta que alguien vuelva a invitarle.',
+        ],
     ],
 
     'actions' => [
