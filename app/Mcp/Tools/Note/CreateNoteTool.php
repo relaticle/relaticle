@@ -9,6 +9,7 @@ use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\NoteResource;
 use App\Mcp\Tools\BaseCreateTool;
+use App\Models\Note;
 use App\Models\User;
 use App\Rules\ArrayExistsForWorkspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -51,7 +52,7 @@ final class CreateNoteTool extends BaseCreateTool
         $workspaceId = $user->currentWorkspace->getKey();
 
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:'.Note::TITLE_MAX_LENGTH],
             'company_ids' => ['sometimes', 'array'],
             'company_ids.*' => ['string', new ArrayExistsForWorkspace('companies', 'company_ids', $workspaceId)],
             'people_ids' => ['sometimes', 'array'],
