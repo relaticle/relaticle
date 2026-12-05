@@ -10,11 +10,13 @@ use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManag
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 mutates(PeopleResource::class);
 
@@ -75,6 +77,39 @@ it('exposes the expected table columns', function (): void {
     foreach (['created_at', 'updated_at', 'deleted_at'] as $column) {
         $table->assertCanNotRenderTableColumn($column);
     }
+});
+
+it('renders record attribute titles without a query per row', function (): void {
+    CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'record',
+        'lookup_type' => 'task',
+        'code' => 'next_task',
+        'name' => 'Next task',
+    ]);
+
+    $renderQueryCount = function (int $rows): int {
+        foreach (range(People::query()->count() + 1, $rows) as $row) {
+            $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => "Follow-up {$row}"]);
+            People::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_fields' => ['next_task' => $task->getKey()],
+            ]);
+        }
+
+        livewire(ListPeople::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        livewire(ListPeople::class)->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
+
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
 });
 
 it('can sort `:dataset` column', function (string $column): void {

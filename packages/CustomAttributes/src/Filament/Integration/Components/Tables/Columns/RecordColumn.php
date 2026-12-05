@@ -6,6 +6,8 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Colu
 
 use Filament\Tables\Columns\Column;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Data\AvatarConfiguration;
 use Relaticle\CustomAttributes\Facades\Entities;
@@ -51,6 +53,9 @@ final class RecordColumnView extends Column
 
     private ?string $titleAttribute = null;
 
+    /** @var array<int|string, Model|null>|null */
+    private ?array $relatedRecords = null;
+
     public function customField(CustomField $customField): static
     {
         $this->customField = $customField;
@@ -89,11 +94,62 @@ final class RecordColumnView extends Column
             return [];
         }
 
-        $recordIds = is_array($value) ? $value : [$value];
-        $records = $this->entity->newQuery()->whereIn('id', $recordIds)->get()
-            ->sortBy(fn (Model $record): int|false => array_search($record->getKey(), $recordIds, true));
+        $recordIds = $this->scalarIds(Arr::wrap($value));
+        $relatedRecords = $this->relatedRecords($recordIds);
 
-        return $records->map(fn (Model $relatedRecord): array => $this->formatRecord($relatedRecord))->toArray();
+        return collect($recordIds)
+            ->unique()
+            ->map(fn (int|string $id): ?Model => $relatedRecords[$id] ?? null)
+            ->filter()
+            ->map(fn (Model $relatedRecord): array => $this->formatRecord($relatedRecord))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, int|string>  $recordIds
+     * @return array<int|string, Model|null>
+     */
+    private function relatedRecords(array $recordIds): array
+    {
+        if ($this->relatedRecords === null) {
+            $this->relatedRecords = [];
+            $recordIds = [...$recordIds, ...$this->pageRecordIds()];
+        }
+
+        $missing = array_values(array_diff(array_unique($recordIds), array_keys($this->relatedRecords)));
+
+        if ($missing !== []) {
+            $this->relatedRecords += array_fill_keys($missing, null);
+
+            foreach ($this->entity->newQuery()->whereIn('id', $missing)->get() as $relatedRecord) {
+                $this->relatedRecords[$relatedRecord->getKey()] = $relatedRecord;
+            }
+        }
+
+        return $this->relatedRecords;
+    }
+
+    /**
+     * @return array<int, int|string>
+     */
+    private function pageRecordIds(): array
+    {
+        $records = $this->getLivewire()->getTableRecords();
+
+        return $this->scalarIds(collect($records instanceof Collection ? $records->all() : $records->items())
+            ->filter(fn (mixed $record): bool => $record instanceof HasCustomFields)
+            ->flatMap(fn (HasCustomFields $record): array => Arr::wrap($record->getCustomFieldValue($this->customField)))
+            ->all());
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $values
+     * @return array<int, int|string>
+     */
+    private function scalarIds(array $values): array
+    {
+        return array_values(array_filter($values, fn (mixed $id): bool => is_int($id) || (is_string($id) && $id !== '')));
     }
 
     private function formatRecord(Model $record): array
