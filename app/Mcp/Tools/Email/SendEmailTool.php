@@ -20,6 +20,7 @@ use Relaticle\EmailIntegration\Actions\QueueAgentEmailAction;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Exceptions\AgentOutboxFull;
 use Relaticle\EmailIntegration\Exceptions\OutboxFull;
+use Relaticle\EmailIntegration\Models\Email;
 
 #[Title('Send Email')]
 #[Description('Send an email as the current user from one of their mailboxes. The email reaches people outside the workspace, so call this only when the user asked for it. It is held for a few minutes first, and the user can cancel it from their Relaticle notifications or Outbox. Write `body` as plain text or markdown. Pass `scheduled_for` to send later. Prefer the create email draft tool when the user wants to review before sending, then send that draft with the send email draft tool.')]
@@ -40,7 +41,7 @@ final class SendEmailTool extends Tool
             'to' => $schema->array()->items($schema->string())->description('Recipient email addresses. At most '.PrepareAgentEmail::MAX_RECIPIENTS.' recipients in total across to, cc and bcc.')->required(),
             'cc' => $schema->array()->items($schema->string())->description('CC email addresses.'),
             'bcc' => $schema->array()->items($schema->string())->description('BCC email addresses.'),
-            'subject' => $schema->string()->description('Subject line, up to 255 characters.')->required(),
+            'subject' => $schema->string()->description('Subject line, up to '.Email::SUBJECT_MAX_LENGTH.' characters.')->required(),
             'body' => $schema->string()->description('The message as plain text or markdown. Raw HTML is escaped.')->required(),
             'include_signature' => $schema->boolean()->description('Add the mailbox default signature.')->default(true),
             'in_reply_to_email_id' => $schema->string()->description('ID of the email this replies to, so it threads.'),
