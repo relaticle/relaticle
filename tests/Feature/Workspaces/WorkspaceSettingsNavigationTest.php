@@ -236,6 +236,36 @@ test('the custom fields form refuses the domain type and still creates a text fi
     expect($created->all())->toBe(['Plain probe' => 'text']);
 });
 
+test('the custom fields form refuses a name that differs from another only in case', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'renewal_notes',
+        'name' => 'Renewal notes',
+    ]);
+    $other = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'other_notes',
+        'name' => 'Other notes',
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('createField', ['name' => 'RENEWAL NOTES', 'code' => 'renewal_notes_2', 'type' => 'text', 'entity_type' => 'company'])
+        ->assertHasActionErrors(['name']);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $other->getKey()])
+        ->fillForm(['name' => 'renewal Notes'])
+        ->callMountedAction()
+        ->assertHasActionErrors(['name']);
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->whereRaw('lower(name) = ?', ['renewal notes'])->pluck('id')->all())
+        ->toBe([$field->getKey()]);
+});
+
 test('the custom fields create form offers no searchable toggle', function (): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')

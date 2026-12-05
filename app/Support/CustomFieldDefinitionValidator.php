@@ -161,6 +161,24 @@ final readonly class CustomFieldDefinitionValidator
     }
 
     /**
+     * The settings page names fields through its own form, so it asks here for the rule the
+     * actions apply.
+     *
+     * @throws ValidationException
+     */
+    public static function assertNameAvailable(User $user, string $entityType, mixed $name, ?CustomField $field = null): void
+    {
+        Validator::make(['name' => is_string($name) ? trim($name) : $name], [
+            'name' => [self::uniqueNameIgnoringCase(
+                $user->currentWorkspace->getKey(),
+                $entityType,
+                fn (): string => "A field named \":input\" already exists on {$entityType}. Field names must be unique per entity. Pick a different name.",
+                $field?->getKey(),
+            )],
+        ])->validate();
+    }
+
+    /**
      * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      *

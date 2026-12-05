@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\CustomFields;
 
 use App\Models\CustomField;
+use App\Models\User;
+use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldOptionPlan;
 use Filament\Actions\Action;
 use Filament\Schemas\Schema;
@@ -21,7 +23,7 @@ final class ManagementFormRules
 {
     public static function register(): void
     {
-        Action::configureUsing(fn (Action $action): Action => $action->getName() === 'editField'
+        Action::configureUsing(fn (Action $action): Action => in_array($action->getName(), ['createField', 'editField'], true)
             ? $action->before(function (Component $livewire, ?CustomField $record): void {
                 self::check($livewire, $record);
             })
@@ -34,17 +36,34 @@ final class ManagementFormRules
     private static function check(Component $livewire, ?CustomField $record): void
     {
         $schema = $livewire instanceof ManageFieldsTable ? $livewire->{$livewire->getMountedActionSchemaName()} : null;
+        $user = auth()->user();
 
-        if (! $schema instanceof Schema || ! $record instanceof CustomField) {
+        if (! $schema instanceof Schema || ! $user instanceof User) {
             return;
         }
 
         try {
-            CustomFieldOptionPlan::assertKeepsDone($record, self::optionNamesById(data_get($schema->getRawState(), 'options')));
+            self::validate($user, $record, $schema->getRawState());
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(collect($exception->errors())
                 ->mapWithKeys(fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages])
                 ->all());
+        }
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private static function validate(User $user, ?CustomField $record, mixed $state): void
+    {
+        $name = data_get($state, 'name');
+
+        if ($name !== $record?->name) {
+            CustomFieldDefinitionValidator::assertNameAvailable($user, (string) ($record->entity_type ?? data_get($state, 'entity_type')), $name, $record);
+        }
+
+        if ($record instanceof CustomField) {
+            CustomFieldOptionPlan::assertKeepsDone($record, self::optionNamesById(data_get($state, 'options')));
         }
     }
 
