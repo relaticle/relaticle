@@ -32,6 +32,7 @@
 
 /* Custom Fields */
 @source '../../../../packages/CustomAttributes/resources';
+@source '../../../../packages/CustomAttributes/src';
 
 /* Activity Log */
 @source '../../../../vendor/relaticle/activity-log/resources/views/**/*';
