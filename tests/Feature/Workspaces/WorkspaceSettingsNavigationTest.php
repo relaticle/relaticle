@@ -570,3 +570,15 @@ test('custom attribute tabs name each record type in the user language', functio
         'task' => 'Aufgaben',
     ]);
 });
+
+test('custom attribute tabs name each record type the way the sidebar does', function (): void {
+    $tabs = Livewire::test(CustomFields::class)->instance()->entityTypes();
+
+    expect($tabs->all())->toBe([
+        'opportunity' => 'Opportunities',
+        'people' => 'People',
+        'company' => 'Companies',
+        'note' => 'Notes',
+        'task' => 'Tasks',
+    ]);
+});

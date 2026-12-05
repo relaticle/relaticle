@@ -63,6 +63,6 @@ final class CustomFields extends CustomFieldsManagementPage
     {
         $resource = $entity->getResourceClass();
 
-        return $resource !== null ? $resource::getPluralModelLabel() : $entity->getLabelPlural();
+        return $resource !== null ? $resource::getNavigationLabel() : $entity->getLabelPlural();
     }
 }
