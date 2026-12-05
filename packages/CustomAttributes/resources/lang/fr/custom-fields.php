@@ -27,13 +27,9 @@ return [
                 'above' => 'Au-dessus de l\'attribut',
             ],
             'searchable' => 'Recherchable',
-            'searchable_help' => 'Lorsque cette option est activée, cet attribut peut être utilisé dans les recherches.',
             'visible_in_list' => 'Visible dans la liste',
-            'visible_in_list_help' => 'Affiche cet attribut dans les vues en liste.',
             'list_toggleable_hidden' => 'Masqué par défaut, affichable',
-            'list_toggleable_hidden_hint' => 'Lorsque cette option est activée, cet attribut est masqué par défaut dans la vue en liste, mais vous pouvez l\'afficher à tout moment.',
             'visible_in_view' => 'Visible dans la vue détaillée',
-            'visible_in_view_help' => 'Affiche cet attribut dans les pages de détail.',
             'enable_option_colors' => 'Activer les couleurs des options',
             'enable_option_colors_help' => 'Lorsque cette option est activée, vous pouvez attribuer une couleur à chaque option pour une meilleure lisibilité.',
             'lookup_type' => [
@@ -158,7 +154,6 @@ return [
         'toggle_buttons' => 'Boutons à bascule',
         'number' => 'Nombre',
         'record' => 'Enregistrement',
-        'file_upload' => 'Téléversement de fichier',
         'multi_select' => 'Sélection multiple',
         'checkbox_list' => 'Liste de cases à cocher',
         'color_picker' => 'Sélecteur de couleur',
@@ -173,7 +168,6 @@ return [
         'phone' => 'Numéro de téléphone',
         'email' => 'E-mail',
         'textarea' => 'Zone de texte',
-        'markdown_editor' => 'Éditeur Markdown',
         'select' => 'Liste déroulante',
         'tags_input' => 'Saisie de tags',
     ],
@@ -187,11 +181,5 @@ return [
             'symbol' => 'Symbole ($1,200.50)',
             'code' => 'Code (USD 1,200.50)',
         ],
-    ],
-    'import' => [
-        'multi_value_helper' => 'Séparez les valeurs multiples par des virgules',
-    ],
-    'file_upload' => [
-        'placeholder' => 'Choisissez un fichier ou glissez-le ici',
     ],
 ];

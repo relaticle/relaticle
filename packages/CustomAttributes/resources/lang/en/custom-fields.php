@@ -27,13 +27,9 @@ return [
                 'above' => 'Above attribute',
             ],
             'searchable' => 'Searchable',
-            'searchable_help' => 'When enabled, this field can be used in search queries.',
             'visible_in_list' => 'Visible in List',
-            'visible_in_list_help' => 'Show this attribute in table list views.',
             'list_toggleable_hidden' => 'Toggleable Hidden',
-            'list_toggleable_hidden_hint' => 'When enabled, this attribute will be hidden by default in the list view but can be toggled visible by the user.',
             'visible_in_view' => 'Visible in View',
-            'visible_in_view_help' => 'Show this attribute in detail view pages.',
             'enable_option_colors' => 'Color the options',
             'enable_option_colors_help' => 'Give each option a color, shown wherever the value appears.',
             'lookup_type' => [
@@ -158,7 +154,6 @@ return [
         'toggle_buttons' => 'Toggle buttons',
         'number' => 'Number',
         'record' => 'Record',
-        'file_upload' => 'File Upload',
         'multi_select' => 'Multi-select',
         'checkbox_list' => 'Checkbox list',
         'color_picker' => 'Color picker',
@@ -173,7 +168,6 @@ return [
         'phone' => 'Phone number',
         'email' => 'Email',
         'textarea' => 'Textarea',
-        'markdown_editor' => 'Markdown Editor',
         'select' => 'Select',
         'tags_input' => 'Tags input',
     ],
@@ -187,11 +181,5 @@ return [
             'symbol' => 'Symbol ($1,200.50)',
             'code' => 'Code (USD 1,200.50)',
         ],
-    ],
-    'import' => [
-        'multi_value_helper' => 'Separate multiple values with commas',
-    ],
-    'file_upload' => [
-        'placeholder' => 'Choose a file or drag and drop',
     ],
 ];

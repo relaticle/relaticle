@@ -27,13 +27,9 @@ return [
                 'above' => 'Über dem Attribut',
             ],
             'searchable' => 'Durchsuchbar',
-            'searchable_help' => 'Wenn aktiviert, kann dieses Attribut in Suchanfragen verwendet werden.',
             'visible_in_list' => 'In der Liste sichtbar',
-            'visible_in_list_help' => 'Zeigt dieses Attribut in den Tabellenlisten an.',
             'list_toggleable_hidden' => 'Ein- und ausblendbar, standardmäßig ausgeblendet',
-            'list_toggleable_hidden_hint' => 'Wenn aktiviert, ist dieses Attribut in der Listenansicht standardmäßig ausgeblendet. Mitglieder können es bei Bedarf einblenden.',
             'visible_in_view' => 'In der Detailansicht sichtbar',
-            'visible_in_view_help' => 'Zeigt dieses Attribut auf den Detailseiten an.',
             'enable_option_colors' => 'Farboptionen aktivieren',
             'enable_option_colors_help' => 'Wenn aktiviert, können Sie jeder Option eine Farbe zuweisen, um sie besser darzustellen.',
             'lookup_type' => [
@@ -158,7 +154,6 @@ return [
         'toggle_buttons' => 'Umschaltflächen',
         'number' => 'Zahl',
         'record' => 'Eintrag',
-        'file_upload' => 'Datei-Upload',
         'multi_select' => 'Mehrfachauswahl',
         'checkbox_list' => 'Checkbox-Liste',
         'color_picker' => 'Farbwähler',
@@ -173,7 +168,6 @@ return [
         'phone' => 'Telefonnummer',
         'email' => 'E-Mail',
         'textarea' => 'Mehrzeiliger Text',
-        'markdown_editor' => 'Markdown-Editor',
         'select' => 'Auswahl',
         'tags_input' => 'Tag-Eingabe',
     ],
@@ -187,11 +181,5 @@ return [
             'symbol' => 'Symbol ($1,200.50)',
             'code' => 'Code (USD 1,200.50)',
         ],
-    ],
-    'import' => [
-        'multi_value_helper' => 'Trennen Sie mehrere Werte durch Kommas',
-    ],
-    'file_upload' => [
-        'placeholder' => 'Datei auswählen oder per Drag-and-drop ablegen',
     ],
 ];
