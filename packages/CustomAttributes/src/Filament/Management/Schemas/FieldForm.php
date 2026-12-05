@@ -10,7 +10,6 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
@@ -18,11 +17,9 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Enums\DescriptionPosition;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
@@ -156,8 +153,7 @@ final class FieldForm implements FormInterface
                         (Entities::withCustomFields()->first()?->getAlias()) ?? ''
                     )
                 ),
-            Grid::make()
-                ->columns(fn (): int => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_CODE_AUTO_GENERATE) ? 2 : 3)
+            Grid::make(2)
                 ->columnSpanFull()
                 ->schema([
                     TypeField::make('type')
@@ -178,7 +174,6 @@ final class FieldForm implements FormInterface
                         ->required(),
                     TextInput::make('name')
                         ->label(__('custom-fields::custom-fields.field.form.name'))
-                        ->live(onBlur: true)
                         ->required()
                         ->maxLength(50)
                         ->disabled(self::disabledForSystemFields())
@@ -195,64 +190,8 @@ final class FieldForm implements FormInterface
                                         TenantContextService::getCurrentTenantId()
                                     )
                                 )
-                        )
-                        ->afterStateUpdated(function (Get $get, Set $set, ?CustomField $record, ?string $old, ?string $state): void {
-                            // On a persisted field the code is an identity that stored values,
-                            // filters and the API key on, so only derive it while creating.
-                            if ($record instanceof CustomField) {
-                                return;
-                            }
-
-                            $old ??= '';
-                            $state ??= '';
-
-                            if (($get('code') ?? '') !== Str::of($old)->slug('_')->toString()) {
-                                return;
-                            }
-
-                            $set('code', Str::of($state)->slug('_')->toString());
-                        }),
-                    TextInput::make('code')
-                        ->label(__('custom-fields::custom-fields.field.form.code'))
-                        ->live(onBlur: true)
-                        ->required(fn (): bool => ! FeatureManager::isEnabled(CustomFieldsFeature::FIELD_CODE_AUTO_GENERATE))
-                        ->alphaDash()
-                        ->maxLength(50)
-                        ->disabled(self::disabledForSystemFields())
-                        ->visible(fn (): bool => ! FeatureManager::isEnabled(CustomFieldsFeature::FIELD_CODE_AUTO_GENERATE))
-                        ->unique(
-                            table: CustomFields::customFieldModel(),
-                            column: 'code',
-                            ignoreRecord: true,
-                            modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
-                                ->where('entity_type', $get('entity_type'))
-                                ->when(
-                                    FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
-                                    fn (Unique $rule) => $rule->where(
-                                        config('custom-fields.database.column_names.tenant_foreign_key'),
-                                        TenantContextService::getCurrentTenantId()
-                                    )
-                                )
-                        )
-                        ->afterStateUpdated(function (Set $set, ?string $state): void {
-                            $set('code', Str::of($state)->slug('_')->toString());
-                        }),
+                        ),
                 ]),
-            Textarea::make('settings.description')
-                ->label(__('custom-fields::custom-fields.field.form.description'))
-                ->maxLength(config('custom-fields.fields.description_max_length', 255))
-                ->rows(2)
-                ->live(onBlur: true)
-                ->columnSpanFull()
-                ->visible(fn (): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION)),
-            Select::make('settings.description_position')
-                ->label(__('custom-fields::custom-fields.field.form.description_position'))
-                ->options(DescriptionPosition::class)
-                ->placeholder(__('custom-fields::custom-fields.field.form.description_position_options.below'))
-                ->visible(fn (Get $get): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION) &&
-                    FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION_POSITION) &&
-                    filled($get('settings.description'))
-                ),
             Grid::make(2)
                 ->columnSpanFull()
                 ->schema([

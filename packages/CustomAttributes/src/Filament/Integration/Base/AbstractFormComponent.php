@@ -6,11 +6,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Base;
 
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\Field;
-use Filament\Schemas\Components\Text;
 use Relaticle\CustomAttributes\Contracts\FormComponentInterface;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Enums\DescriptionPosition;
-use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Services\ValidationService;
 
@@ -39,21 +35,6 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
         return $field
             ->name($customField->getFieldName())
             ->label($customField->name)
-            ->when(
-                FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION) &&
-                filled($customField->settings->description),
-                function (Field $field) use ($customField): Field {
-                    $description = $customField->settings->description;
-                    $position = $customField->settings->descriptionPosition;
-
-                    if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION_POSITION) &&
-                        $position === DescriptionPosition::ABOVE) {
-                        return $field->aboveContent(fn (): Text => Text::make($description));
-                    }
-
-                    return $field->helperText($description);
-                }
-            )
             ->afterStateHydrated(
                 fn (mixed $component, mixed $state, mixed $record): mixed => $component->state(
                     $this->transformHydratedValue(
