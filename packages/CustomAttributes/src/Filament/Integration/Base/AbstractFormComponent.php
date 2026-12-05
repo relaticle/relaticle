@@ -62,8 +62,7 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
                     )
                 )
             )
-            ->rules(fn (Field $component): array => $this->validationService->getValueValidationRules($customField, $component->getRecord()?->getKey()))
-            ->columnSpan(12);
+            ->rules(fn (Field $component): array => $this->validationService->getValueValidationRules($customField, $component->getRecord()?->getKey()));
     }
 
     private function getFieldValue(

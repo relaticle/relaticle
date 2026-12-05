@@ -51,7 +51,8 @@ it('builds the real custom-field component for the edited field, prefilled from 
 
     expect($built)->not->toBeNull('the scoped Filament custom-field component should be built into the form')
         ->and($built->isLabelHidden())->toBeTrue()
-        ->and($built->getColumnSpan('lg'))->toBe('full');
+        ->and($built->getContainer()->getColumns())->toMatchArray(['default' => 1, 'lg' => null])
+        ->and($built->getColumnSpan())->toMatchArray(['default' => 1, 'lg' => null]);
 });
 
 it('edits a date field with the browser picker, which the card scroller cannot clip', function (): void {
