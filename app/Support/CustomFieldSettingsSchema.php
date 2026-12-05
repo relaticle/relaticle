@@ -21,8 +21,6 @@ final readonly class CustomFieldSettingsSchema
 {
     public const array RETIRED = ['searchable', 'visible_in_list', 'visible_in_view', 'list_toggleable_hidden', 'encrypted'];
 
-    private const array OPTION_COLOR_TYPES = ['select', 'multi_select', 'tags-input'];
-
     private const array CURRENCY_DISPLAY_TYPES = ['symbol', 'code'];
 
     private const array CURRENCY_DECIMAL_PLACES = [0, 2, 3, 4];
@@ -59,7 +57,7 @@ final readonly class CustomFieldSettingsSchema
 
         $rules = [];
 
-        if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && in_array($field->type, self::OPTION_COLOR_TYPES, true)) {
+        if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && $type?->supportsOptionColors === true) {
             $rules['enable_option_colors'] = ['boolean'];
         }
 

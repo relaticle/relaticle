@@ -27,6 +27,7 @@ final class FieldTypeData extends Data implements Stringable
         public bool $acceptsArbitraryValues = false,
         public bool $supportsMultiValue = false,
         public bool $supportsUniqueConstraint = false,
+        public bool $supportsOptionColors = false,
         public ?string $settingsDataClass = null,
         public string|Closure|null $settingsSchema = null,
         public bool $systemOnly = false,

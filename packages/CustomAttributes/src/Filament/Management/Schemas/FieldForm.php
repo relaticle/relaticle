@@ -207,12 +207,8 @@ final class FieldForm implements FormInterface
                         ->visible(
                             fn (
                                 Get $get
-                            ): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) &&
-                                in_array((string) $get('type'), [
-                                    'select',
-                                    'multi-select',
-                                    'tags-input',
-                                ], true)
+                            ): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS)
+                                && CustomFieldsType::getFieldType((string) $get('type'))?->supportsOptionColors === true
                         ),
                     Toggle::make('settings.allow_multiple')
                         ->inline()

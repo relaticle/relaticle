@@ -26,6 +26,7 @@ final class TagsInputFieldType extends BaseFieldType
             ->tableColumn(MultiChoiceColumn::class)
             ->searchable(false)
             ->infolistEntry(MultiChoiceEntry::class)
+            ->supportsOptionColors()
             ->priority(70)
             ->withArbitraryValues();
     }

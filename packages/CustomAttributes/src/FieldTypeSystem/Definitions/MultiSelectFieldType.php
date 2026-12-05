@@ -25,6 +25,7 @@ final class MultiSelectFieldType extends BaseFieldType
             ->formComponent(MultiSelectComponent::class)
             ->tableColumn(MultiChoiceColumn::class)
             ->infolistEntry(MultiChoiceEntry::class)
+            ->supportsOptionColors()
             ->priority(42);
     }
 }

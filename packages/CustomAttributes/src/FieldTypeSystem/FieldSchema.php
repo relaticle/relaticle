@@ -48,6 +48,8 @@ final class FieldSchema
 
     private bool $supportsUniqueConstraint = false;
 
+    private bool $supportsOptionColors = false;
+
     private bool $systemOnly = false;
 
     private bool $withoutUserOptions = false;
@@ -309,6 +311,13 @@ final class FieldSchema
         return $this;
     }
 
+    public function supportsOptionColors(bool $supports = true): self
+    {
+        $this->supportsOptionColors = $supports;
+
+        return $this;
+    }
+
     /**
      * Keep this type out of the field type picker. Only code can create a field of it.
      */
@@ -481,6 +490,7 @@ final class FieldSchema
             acceptsArbitraryValues: $this->acceptsArbitraryValues,
             supportsMultiValue: $this->supportsMultiValue,
             supportsUniqueConstraint: $this->supportsUniqueConstraint,
+            supportsOptionColors: $this->supportsOptionColors,
             settingsDataClass: $this->settingsDataClass,
             settingsSchema: $this->settingsSchema,
             systemOnly: $this->systemOnly
