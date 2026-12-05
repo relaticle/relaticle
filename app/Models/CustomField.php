@@ -56,6 +56,15 @@ final class CustomField extends BaseCustomField
         return CustomFieldValue::query()->holdingAValue($this)->exists();
     }
 
+    public function maxValues(): ?int
+    {
+        if (! $this->typeData->supportsMultiValue) {
+            return null;
+        }
+
+        return $this->settings->allow_multiple ? $this->settings->max_values : 1;
+    }
+
     public function typeIcon(): string
     {
         return CustomFieldType::tryFrom($this->type)?->icon() ?? self::FALLBACK_ICON;

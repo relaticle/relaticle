@@ -201,15 +201,10 @@ abstract class BaseImporter implements ImporterContract
                 ->sortOrder($customField->sort_order)
                 ->acceptsArbitraryValues($customField->typeData->acceptsArbitraryValues)
                 ->options($options)
-                ->maxValues($customField->typeData->supportsMultiValue ? $this->maxValues($customField) : null);
+                ->maxValues($customField->maxValues());
         });
 
         return new ImportFieldCollection($fields->all());
-    }
-
-    private function maxValues(CustomField $customField): int
-    {
-        return $customField->settings->allow_multiple ? $customField->settings->max_values : 1;
     }
 
     private function shouldLoadOptions(CustomField $customField): bool

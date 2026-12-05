@@ -53,6 +53,17 @@ it('updates a task select value by label', function (): void {
         ->assertJsonPath('data.attributes.custom_fields.status.label', 'In progress');
 });
 
+it('refuses more emails than the attribute holds', function (): void {
+    $emails = array_map(fn (int $n): string => "p{$n}@example.test", range(1, 6));
+
+    $this->postJson('/api/v1/people', ['name' => 'Six emails', 'custom_fields' => ['emails' => $emails]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['custom_fields.emails']);
+
+    $this->postJson('/api/v1/people', ['name' => 'Five emails', 'custom_fields' => ['emails' => array_slice($emails, 0, 5)]])
+        ->assertCreated();
+});
+
 it('stores markdown note bodies as html', function (): void {
     $this->postJson('/api/v1/notes', ['title' => 'Md note', 'custom_fields' => ['body' => '**bold**']])
         ->assertCreated()
