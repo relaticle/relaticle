@@ -17,6 +17,7 @@ final class OpportunityForm
             ->components([
                 TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder(__('filament/resources/opportunity.fields.name.placeholder'))
                     ->columnSpanFull(),
                 RecordSelect::make('company_id')

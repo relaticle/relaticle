@@ -256,6 +256,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             ->components([
                 TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder(__('filament/pages/boards.opportunities.form.name_placeholder'))
                     ->columnSpanFull(),
                 RecordSelect::make('company_id')
