@@ -392,6 +392,26 @@ test('the fields table refuses to delete an active field that records still hold
         ->and(CustomFieldValue::query()->whereKey($value->getKey())->exists())->toBeTrue();
 });
 
+test('the fields table edit form keeps a field on its record type', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'stays_put',
+        'name' => 'Stays put',
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()])
+        ->fillForm(['entity_type' => 'people', 'name' => 'Renamed'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($field->fresh())
+        ->name->toBe('Renamed')
+        ->entity_type->toBe('company');
+});
+
 test('an admin demoted after mounting the fields table cannot edit a field definition', function (): void {
     [$table, $field] = mountFieldsTableThenDemoteAdmin($this);
 

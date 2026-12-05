@@ -14,6 +14,7 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -108,7 +109,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                     $data['settings'] = SettingsMerger::merge($record->settings->toArray(), $data['settings']);
                 }
 
-                $record->update($data);
+                $record->update(Arr::except($data, ['entity_type']));
                 $this->resetFieldsCache();
             })
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
