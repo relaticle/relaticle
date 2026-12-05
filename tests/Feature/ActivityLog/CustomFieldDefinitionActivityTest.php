@@ -59,7 +59,7 @@ it('logs a rename against the field and its workspace, even outside a panel requ
 
 it('logs a settings change', function (): void {
     $settings = $this->field->settings;
-    $settings->visible_in_list = false;
+    $settings->unique_per_entity_type = true;
 
     $this->field->update(['settings' => $settings]);
 
@@ -97,12 +97,12 @@ it('logs a new option against the option itself, even outside a panel request', 
 });
 
 it('records the settings before and after the change', function (): void {
-    $this->field->update(['settings' => new CustomFieldSettingsData(visible_in_list: false)]);
+    $this->field->update(['settings' => new CustomFieldSettingsData(unique_per_entity_type: true)]);
 
     $activity = Activity::withoutGlobalScopes()->latest('id')->firstOrFail();
 
-    expect($activity->attribute_changes['old']['settings']['visible_in_list'])->toBeTrue()
-        ->and($activity->attribute_changes['attributes']['settings']['visible_in_list'])->toBeFalse();
+    expect($activity->attribute_changes['old']['settings']['unique_per_entity_type'])->toBeFalse()
+        ->and($activity->attribute_changes['attributes']['settings']['unique_per_entity_type'])->toBeTrue();
 });
 
 it('never writes the plaintext name of an option on an encrypted field', function (): void {

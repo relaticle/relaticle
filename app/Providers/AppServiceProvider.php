@@ -76,6 +76,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
@@ -728,6 +729,10 @@ final class AppServiceProvider extends ServiceProvider
         $retired = array_map(fn (string $key): string => 'settings.'.$key, CustomFieldSettingsSchema::RETIRED);
 
         Toggle::configureUsing(fn (Toggle $toggle): Toggle => in_array($toggle->getName(), $retired, true) ? $toggle->hidden() : $toggle);
+
+        Fieldset::configureUsing(fn (Fieldset $fieldset): Fieldset => $fieldset->getLabel() === __('custom-fields::custom-fields.field.form.settings')
+            ? $fieldset->hiddenWhenAllChildComponentsHidden()
+            : $fieldset);
     }
 
     /**

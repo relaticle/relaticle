@@ -246,13 +246,12 @@ it('creates a currency field in the requested currency with its own decimals', f
         'entity_type' => 'opportunity',
         'name' => 'Retainer',
         'type' => 'currency',
-        'settings' => ['currency_code' => 'JPY', 'display_type' => 'code', 'visible_in_list' => false],
+        'settings' => ['currency_code' => 'JPY', 'display_type' => 'code'],
     ]);
 
     $field = approveSoleFieldProposal(PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail(), $this->owner);
 
-    expect($field->settings->additional)->toEqual(['currency_code' => 'JPY', 'display_type' => 'code', 'decimal_places' => 0])
-        ->and($field->settings->visible_in_list)->toBeFalse();
+    expect($field->settings->additional)->toEqual(['currency_code' => 'JPY', 'display_type' => 'code', 'decimal_places' => 0]);
 });
 
 it('refuses a setting the field type does not take', function (): void {

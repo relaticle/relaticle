@@ -19,7 +19,7 @@ use Relaticle\CustomFields\Support\CurrencyProvider;
 
 final readonly class CustomFieldSettingsSchema
 {
-    public const array RETIRED = ['searchable'];
+    public const array RETIRED = ['searchable', 'visible_in_list', 'visible_in_view', 'list_toggleable_hidden', 'encrypted'];
 
     private const array OPTION_COLOR_TYPES = ['select', 'multi_select', 'tags-input'];
 
@@ -32,10 +32,10 @@ final readonly class CustomFieldSettingsSchema
     private const int MAX_MAX_VALUES = 20;
 
     private const array LABEL_KEYS = [
+        // Retired settings, kept so old activity log entries still label them.
         'visible_in_list' => 'custom-fields::custom-fields.field.form.visible_in_list',
         'visible_in_view' => 'custom-fields::custom-fields.field.form.visible_in_view',
         'list_toggleable_hidden' => 'custom-fields::custom-fields.field.form.list_toggleable_hidden',
-        // Retired setting, kept so old activity log entries still label it.
         'searchable' => 'custom-fields::custom-fields.field.form.searchable',
         'enable_option_colors' => 'custom-fields::custom-fields.field.form.enable_option_colors',
         'allow_multiple' => 'custom-fields::custom-fields.field.form.allow_multiple',
@@ -57,14 +57,7 @@ final readonly class CustomFieldSettingsSchema
         $type = CustomFieldsType::getFieldType($field->type);
         $resulting = array_merge(self::values($field), $incoming);
 
-        $rules = [
-            'visible_in_list' => ['boolean'],
-            'visible_in_view' => ['boolean'],
-        ];
-
-        if (FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS) && (bool) $resulting['visible_in_list']) {
-            $rules['list_toggleable_hidden'] = ['boolean'];
-        }
+        $rules = [];
 
         if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && in_array($field->type, self::OPTION_COLOR_TYPES, true)) {
             $rules['enable_option_colors'] = ['boolean'];

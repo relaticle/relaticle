@@ -754,8 +754,7 @@ it('adds a text attribute as a shown column at the end of the view, on the same 
     expect($added)->toHaveCount(1)
         ->and(last(columnOrder($component)))->toBe($added[0])
         ->and(columnIsShown($component, $added[0]))->toBeTrue()
-        ->and($component->instance()->getTable()->getColumn($added[0]))->not->toBeNull()
-        ->and(CustomField::query()->where('entity_type', $entity->value)->where('name', 'Lead score')->sole()->settings->visible_in_list)->toBeTrue();
+        ->and($component->instance()->getTable()->getColumn($added[0]))->not->toBeNull();
 
     $fresh = openList($page);
 
