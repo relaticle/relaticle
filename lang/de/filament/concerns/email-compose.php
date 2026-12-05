@@ -53,10 +53,6 @@ return [
         'body' => [
             'label' => 'Inhalt',
         ],
-        'scheduled_for' => [
-            'label' => 'Senden um',
-            'helper_text' => 'Leer lassen, um mit 5 Sekunden Zeit zum Rückgängigmachen zu senden.',
-        ],
         'signature' => [
             'label' => 'Signatur',
             'placeholder' => 'Keine Signatur',

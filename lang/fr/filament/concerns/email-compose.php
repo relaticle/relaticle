@@ -53,10 +53,6 @@ return [
         'body' => [
             'label' => 'Corps',
         ],
-        'scheduled_for' => [
-            'label' => 'Envoyer le',
-            'helper_text' => 'Laissez vide pour envoyer avec 5 secondes pour annuler.',
-        ],
         'signature' => [
             'label' => 'Signature',
             'placeholder' => 'Aucune signature',
