@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Name des Arbeitsbereichs',
             'description' => 'Der Name des Arbeitsbereichs und Angaben zum Inhaber.',
+            'read_only' => 'Nur der Inhaber des Arbeitsbereichs kann Namen und URL ändern.',
         ],
         'update_workspace_logo' => [
             'title' => 'Logo des Arbeitsbereichs',
             'description' => 'Ihr Logo erscheint in der Arbeitsbereich-Auswahl, in Einladungen und auf der Einladungsseite.',
+            'read_only' => 'Nur der Inhaber des Arbeitsbereichs kann das Logo ändern.',
         ],
         'assistant' => [
             'description' => 'Legen Sie fest, was :assistant, der integrierte KI-Assistent, für die Mitglieder dieses Arbeitsbereichs tun darf.',

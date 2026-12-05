@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Nom de l\'espace de travail',
             'description' => 'Le nom de l\'espace de travail et les informations sur son propriétaire.',
+            'read_only' => 'Seul le propriétaire de l\'espace de travail peut modifier le nom et l\'URL.',
         ],
         'update_workspace_logo' => [
             'title' => 'Logo de l\'espace de travail',
             'description' => 'Votre logo apparaît dans le sélecteur d\'espace de travail, sur les invitations et sur la page d\'invitation.',
+            'read_only' => 'Seul le propriétaire de l\'espace de travail peut modifier le logo.',
         ],
         'assistant' => [
             'description' => 'Choisissez ce que :assistant, l\'assistant IA intégré, peut faire pour les membres de cet espace de travail.',

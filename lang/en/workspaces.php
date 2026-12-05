@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Workspace Name',
             'description' => 'The workspace\'s name and owner information.',
+            'read_only' => 'Only the workspace owner can change the name and URL.',
         ],
         'update_workspace_logo' => [
             'title' => 'Workspace Logo',
             'description' => 'Your logo appears in the workspace switcher, on invitations, and on the invitation page.',
+            'read_only' => 'Only the workspace owner can change the logo.',
         ],
         'assistant' => [
             'description' => 'Choose what :assistant, the built-in AI assistant, may do for members of this workspace.',

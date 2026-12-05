@@ -32,17 +32,13 @@ final class EditWorkspace extends EditTenantProfile
         /** @var Workspace $tenant */
         $tenant = $this->tenant;
 
-        $canManage = Gate::check('update', $tenant);
-
         return $schema->components([
             Livewire::make(UpdateWorkspaceName::class)
-                ->visible($canManage)
                 ->data(['workspace' => $tenant]),
             Livewire::make(UpdateWorkspaceLogo::class)
-                ->visible($canManage)
                 ->data(['workspace' => $tenant]),
             Livewire::make(WorkspaceAssistantSettings::class)
-                ->visible($canManage)
+                ->visible(Gate::check('update', $tenant))
                 ->data(['workspace' => $tenant]),
             Livewire::make(DeleteWorkspace::class)
                 ->visible(fn (): bool => $tenant->isPersonalWorkspace() === false)
@@ -52,8 +48,8 @@ final class EditWorkspace extends EditTenantProfile
         ]);
     }
 
-    // Every member opens General, where Leave sits. Only managers see the editing
-    // sections, and each of their actions authorizes `update` again on save.
+    // Every member opens General, where Leave sits. Name and logo turn read-only
+    // without `update`, and each save authorizes `update` again.
     public static function canView(Model $tenant): bool
     {
         return auth()->user()?->can('view', $tenant) === true;

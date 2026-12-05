@@ -69,8 +69,7 @@ test('every member except the owner leaves from the general settings tab', funct
 
     $this->get(EditWorkspace::getUrl(tenant: $workspace))
         ->assertSuccessful()
-        ->assertSee(__('workspaces.sections.leave_workspace.title'))
-        ->assertDontSee(__('workspaces.sections.update_workspace_name.title'));
+        ->assertSee(__('workspaces.sections.leave_workspace.title'));
 
     Livewire::test(LeaveWorkspace::class, ['workspace' => $workspace])
         ->callAction(TestAction::make('leaveWorkspace')->schemaComponent())

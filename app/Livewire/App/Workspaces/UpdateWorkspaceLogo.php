@@ -35,20 +35,25 @@ final class UpdateWorkspaceLogo extends BaseLivewireComponent
 
     public function form(Schema $schema): Schema
     {
+        $canManage = Gate::check('update', $this->workspace);
+
         return $schema
             ->model($this->workspace)
             ->schema([
                 Section::make(__('workspaces.sections.update_workspace_logo.title'))
                     ->aside()
-                    ->description(__('workspaces.sections.update_workspace_logo.description'))
+                    ->description($canManage
+                        ? __('workspaces.sections.update_workspace_logo.description')
+                        : __('workspaces.sections.update_workspace_logo.read_only'))
                     ->schema([
                         WorkspaceLogoUpload::make('logo')
-                            ->label(__('workspaces.form.workspace_logo.label')),
+                            ->label(__('workspaces.form.workspace_logo.label'))
+                            ->disabled(! $canManage),
                         Actions::make([
                             Action::make('save')
                                 ->label(__('profile.actions.save'))
                                 ->submit('updateLogo'),
-                        ])->alignEnd(),
+                        ])->alignEnd()->visible($canManage),
                     ]),
             ])
             ->statePath('data');
