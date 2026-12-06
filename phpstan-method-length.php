@@ -53,7 +53,7 @@ return [
                 'Relaticle\CustomAttributes\Console\Upgrade\Steps\MigrateStringToJsonFormatStep::execute' => 62,
                 'Relaticle\CustomAttributes\FieldTypeSystem\Definitions\CurrencyFieldType::settingsSchema' => 77,
                 'Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneInput\PhoneInputComponent::setUp' => 70,
-                'Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm::schema' => 197,
+                'Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm::schema' => 198,
                 'Relaticle\EmailIntegration\Actions\CompleteMailboxHistoryImportAction::execute' => 73,
                 'Relaticle\EmailIntegration\Actions\ConnectAccountAction::execute' => 115,
                 'Relaticle\EmailIntegration\Actions\LinkEmailAction::link' => 109,
