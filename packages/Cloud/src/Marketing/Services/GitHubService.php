@@ -52,6 +52,34 @@ final readonly class GitHubService
         });
     }
 
+    public function getLatestReleaseVersion(): ?string
+    {
+        $lastGoodKey = 'github_latest_release_last_good';
+
+        return Cache::remember('github_latest_release', now()->addHour(), function () use ($lastGoodKey): ?string {
+            try {
+                /** @var Response $response */
+                $response = Http::connectTimeout(self::CONNECT_TIMEOUT_SECONDS)->timeout(self::REQUEST_TIMEOUT_SECONDS)->withHeaders([
+                    'Accept' => 'application/vnd.github.v3+json',
+                ])->get('https://api.github.com/repos/relaticle/relaticle/releases/latest');
+
+                $version = ltrim((string) $response->json('tag_name', ''), 'v');
+
+                if ($response->successful() && preg_match('/^\d+\.\d+\.\d+$/', $version) === 1) {
+                    Cache::forever($lastGoodKey, $version);
+
+                    return $version;
+                }
+
+                Log::warning('Failed to fetch the latest GitHub release: '.$response->status());
+            } catch (Exception $e) {
+                Log::error('Error fetching the latest GitHub release: '.$e->getMessage());
+            }
+
+            return Cache::get($lastGoodKey);
+        });
+    }
+
     /**
      * Get the formatted stargazers to count for a GitHub repository
      *

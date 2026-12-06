@@ -126,9 +126,11 @@ services:
                 - Relaticle\Cloud\Billing\Livewire
                 - Relaticle\Cloud\Docs\Http
                 - Relaticle\Cloud\Marketing\Http
+                - Relaticle\Cloud\SelfHosted\Http
                 - App\Queries
                 - Relaticle\Chat\Queries
                 - Relaticle\Cloud\Billing\Queries
+                - Relaticle\Cloud\SelfHosted\Queries
                 - Relaticle\EmailIntegration\Queries
         tags:
             - phpstan.rules.rule
