@@ -13,7 +13,7 @@ final readonly class UpdateCheckController
 {
     public function __invoke(UpdateCheckRequest $request, RecordPing $recordPing, GitHubService $gitHub): JsonResponse
     {
-        $recordPing->execute($request->string('instance_id')->lower()->value(), $request->string('version')->value());
+        $recordPing->execute($request->string('instance_id')->value(), $request->string('version')->value());
 
         return response()->json([
             'latest_version' => $gitHub->getLatestReleaseVersion(),
