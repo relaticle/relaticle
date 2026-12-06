@@ -23,23 +23,24 @@ final readonly class SelfHostedInstallsQuery
                 ->whereBetween('date', [$today->subDays(13)->toDateString(), $today->subDays(7)->toDateString()])
                 ->distinct()
                 ->count('instance_id'),
-            'new' => $this->countInstances(fn (Builder $query): Builder => $query->havingRaw('min(date) >= ?', [$weekStart])),
-            'quiet' => $this->countInstances(fn (Builder $query): Builder => $query->havingRaw('max(date) between ? and ?', [
-                $today->subDays(30)->toDateString(),
-                $today->subDays(7)->toDateString(),
-            ])),
+            'new' => SelfHostedPing::query()
+                ->where('date', '>=', $weekStart)
+                ->whereNotExists(fn (Builder $earlier): Builder => $earlier
+                    ->from('self_hosted_pings', 'earlier')
+                    ->whereColumn('earlier.instance_id', 'self_hosted_pings.instance_id')
+                    ->where('earlier.date', '<', $weekStart))
+                ->distinct()
+                ->count('instance_id'),
+            'quiet' => DB::query()
+                ->fromSub(SelfHostedPing::query()
+                    ->toBase()
+                    ->select('instance_id')
+                    ->where('date', '>=', $today->subDays(30)->toDateString())
+                    ->groupBy('instance_id')
+                    ->havingRaw('max(date) <= ?', [$today->subDays(7)->toDateString()]), 'instances')
+                ->count(),
             'versions' => $this->versions($weekStart),
         ];
-    }
-
-    /**
-     * @param  callable(Builder): Builder  $having
-     */
-    private function countInstances(callable $having): int
-    {
-        return DB::query()
-            ->fromSub($having(SelfHostedPing::query()->toBase()->select('instance_id')->groupBy('instance_id')), 'instances')
-            ->count();
     }
 
     /**
