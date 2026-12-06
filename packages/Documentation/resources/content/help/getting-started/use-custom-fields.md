@@ -18,7 +18,7 @@ setup.
    **Notes**, or **Tasks**.
 3. Click **Add attribute**.
 4. Choose a **Type**: Text, Number, Currency, Date, Select, Multi-select,
-   Checkbox, Link, Tags input, and more.
+   Checkbox, Link, Tags, and more.
 5. Type a name into **Name**.
 6. For Select-type attributes, click **Add option** for each choice.
 7. Click **Create**.
@@ -32,7 +32,7 @@ The attribute shows up immediately wherever that entity is created or edited.
 ## Attribute settings
 
 An attribute offers only the settings its type supports. Select, Multi-select,
-and Tags input attributes can **Color the options**. Email, Phone number, Link,
+and Tags attributes can **Color the options**. Email, Phone number, Link,
 and Record attributes can **Allow multiple values**. Most text, number, and
 contact types can be **Unique per record type**.
 

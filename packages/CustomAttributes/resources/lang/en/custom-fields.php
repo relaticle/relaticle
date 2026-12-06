@@ -151,9 +151,9 @@ return [
         'currency' => 'Currency',
         'phone' => 'Phone number',
         'email' => 'Email',
-        'textarea' => 'Textarea',
+        'textarea' => 'Long text',
         'select' => 'Select',
-        'tags_input' => 'Tags input',
+        'tags_input' => 'Tags',
     ],
     'currency' => [
         'fieldset' => 'Currency settings',

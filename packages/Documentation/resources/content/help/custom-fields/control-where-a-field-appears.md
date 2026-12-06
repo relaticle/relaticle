@@ -31,11 +31,11 @@ for saved views.
 ## Filters and sorting
 
 - **Filters** need no setting. You can filter a list by most attributes from the
-  filter row above it. Textarea, Rich editor, and Color picker attributes have no
+  filter row above it. Long text, Rich editor, and Color picker attributes have no
   filter, and neither does an older encrypted attribute. See
   [Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters).
 - **Search** needs no setting. Rela and the MCP server match the values of
-  Text, Textarea, Email, Phone number, Link, Domain, and Color picker attributes. They
+  Text, Long text, Email, Phone number, Link, Domain, and Color picker attributes. They
   skip choice, record, Rich editor, number, date, and currency attributes. The
   sidebar search matches names and titles.
 - **Sorting** works on text, number, currency, and date columns. Multi-value
@@ -47,10 +47,10 @@ The attribute form shows only the settings its type supports.
 
 | Setting | Types | What it does |
 |---------|-------|--------------|
-| Color the options | Select, Multi-select, Tags input | Gives each option a colour, shown as badges in lists and on the board |
+| Color the options | Select, Multi-select, Tags | Gives each option a colour, shown as badges in lists and on the board |
 | Allow multiple values | Email, Phone number, Link, Domain, Record | Lets one record hold several values |
 | Maximum values | Email, Phone number, Link, Domain | Caps the values one record can hold, up to 20. It appears once **Allow multiple values** is on |
-| Unique per record type | Text, Textarea, Number, Email, Phone number, Link | No two records of this type can share a value. This is how Domains and Emails prevent duplicates |
+| Unique per record type | Text, Long text, Number, Email, Phone number, Link | No two records of this type can share a value. This is how Domains and Emails prevent duplicates |
 
 On system attributes, you can't change **Unique per record type**. No attribute
 can be made required, so a record always saves with its attributes left empty.

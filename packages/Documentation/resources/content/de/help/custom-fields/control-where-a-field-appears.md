@@ -34,11 +34,11 @@ Ansichten finden Sie unter
 
 - **Filter** brauchen keine Einstellung. Sie können eine Liste in der
   Filterzeile darüber nach den meisten Attributen filtern. Attribute vom Typ
-  Mehrzeiliger Text, Rich-Text-Editor und Farbwähler haben keinen Filter, ein
+  Langer Text, Rich-Text-Editor und Farbwähler haben keinen Filter, ein
   älteres verschlüsseltes Attribut ebenso wenig. Siehe
   [Alles finden mit Suche und Filtern](/de/help/getting-started/find-anything-with-search-and-filters).
 - **Suche** braucht keine Einstellung. Rela und der MCP-Server gleichen die
-  Werte von Attributen der Typen Text, Mehrzeiliger Text, E-Mail,
+  Werte von Attributen der Typen Text, Langer Text, E-Mail,
   Telefonnummer, Link, Domain und Farbwähler ab. Sie überspringen Attribute
   der Typen Auswahl, Eintrag, Rich-Text-Editor, Zahl, Datum und Währung. Die
   Suche in der Seitenleiste gleicht Namen und Titel ab.
@@ -53,10 +53,10 @@ unterstützt.
 
 | Einstellung | Typen | Was sie bewirkt |
 |-------------|-------|-----------------|
-| Farboptionen aktivieren | Auswahl, Mehrfachauswahl, Tag-Eingabe | Gibt jeder Option eine Farbe, die als Abzeichen in Listen und auf dem Board erscheint |
+| Farboptionen aktivieren | Auswahl, Mehrfachauswahl, Tags | Gibt jeder Option eine Farbe, die als Abzeichen in Listen und auf dem Board erscheint |
 | Mehrere Werte zulassen | E-Mail, Telefonnummer, Link, Domain, Eintrag | Lässt einen Eintrag mehrere Werte halten |
 | Maximale Anzahl an Werten | E-Mail, Telefonnummer, Link, Domain | Begrenzt die Werte pro Eintrag, auf höchstens 20. Erscheint, sobald **Mehrere Werte zulassen** eingeschaltet ist |
-| Eindeutig pro Eintragstyp | Text, Mehrzeiliger Text, Zahl, E-Mail, Telefonnummer, Link | Keine zwei Einträge dieses Typs können einen Wert teilen. So verhindern Domains und E-Mail-Adressen Duplikate |
+| Eindeutig pro Eintragstyp | Text, Langer Text, Zahl, E-Mail, Telefonnummer, Link | Keine zwei Einträge dieses Typs können einen Wert teilen. So verhindern Domains und E-Mail-Adressen Duplikate |
 
 Bei Systemattributen können Sie **Eindeutig pro Eintragstyp** nicht ändern.
 Kein Attribut lässt sich als Pflichtfeld festlegen. Ein Eintrag lässt sich

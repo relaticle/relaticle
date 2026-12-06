@@ -37,7 +37,7 @@ return [
                 'Relaticle\Chat\Services\CreditService::deduct' => 63,
                 'Relaticle\Chat\Services\CreditService::recordResolution' => 68,
                 'Relaticle\Chat\Services\MyTasksService::forUser' => 69,
-                'Relaticle\Chat\Services\TipTapDocumentParser::walkDocument' => 67,
+                'Relaticle\Chat\Services\TipTapDocumentParser::walkDocument' => 66,
                 'Relaticle\Chat\Tools\Activity\ListActivityTool::handle' => 74,
                 'Relaticle\Chat\Tools\BaseReadListTool::handle' => 75,
                 'Relaticle\Chat\Tools\BaseWriteCreateTool::handle' => 126,

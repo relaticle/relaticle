@@ -102,7 +102,7 @@ verweist.
 ## Wenn Sie ein Feld in der Filterliste nicht finden
 
 Jedes benutzerdefinierte Attribut lässt sich filtern, außer Attribute vom Typ
-Mehrzeiliger Text, Rich-Text-Editor und Farbwähler. Ein ausgeschaltetes
+Langer Text, Rich-Text-Editor und Farbwähler. Ein ausgeschaltetes
 Attribut lässt sich ebenfalls nicht filtern, ebenso wenig ein älteres
 verschlüsseltes Attribut. Alle Attributeinstellungen finden Sie unter
 [Benutzerdefinierte Attribute verwenden](/de/help/getting-started/use-custom-fields).

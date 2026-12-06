@@ -103,7 +103,7 @@ désigne.
 
 ## Si un champ manque dans la liste des filtres
 
-Tout attribut personnalisé peut être filtré, sauf les attributs Zone de texte,
+Tout attribut personnalisé peut être filtré, sauf les attributs Texte long,
 Éditeur de texte enrichi et Sélecteur de couleur. Un attribut désactivé ne peut
 pas être filtré non plus, ni un ancien attribut chiffré. Consultez
 [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields)

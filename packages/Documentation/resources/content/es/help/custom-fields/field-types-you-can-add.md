@@ -15,7 +15,7 @@ un atributo queda fijo una vez creado.
 | Tipo | Ideal para |
 |------|------------|
 | Texto | Valores cortos de una línea: un cargo, una región |
-| Área de texto | Unas pocas oraciones sin formato |
+| Texto largo | Unas pocas oraciones sin formato |
 | Editor de texto enriquecido | Contenido con formato: encabezados, listas, tablas, imágenes. Escriba / para insertar un bloque |
 | Número | Valores numéricos simples: cantidad de empleados, una puntuación |
 | Moneda | Dinero: montos de oportunidades, valores de contratos |
@@ -46,7 +46,7 @@ un atributo queda fijo una vez creado.
 | Lista de casillas | Varias marcas de una lista fija |
 | Interruptor | Un interruptor de activado y desactivado, por ejemplo "¿es una empresa ICP?" |
 | Botones de alternancia | Un valor, mostrado como botones |
-| Campo de etiquetas | Etiquetas libres, que se escriben y se reutilizan |
+| Etiquetas | Etiquetas libres, que se escriben y se reutilizan |
 
 Los atributos de opciones tienen sus propias listas de opciones. Consulte
 [Editar las opciones de un atributo de selección](/es/help/custom-fields/edit-the-options-in-a-select-field).

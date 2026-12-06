@@ -12,6 +12,7 @@ use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -235,7 +236,7 @@ final class CreateCustomFieldTool implements Tool
         $typeLabel = CustomFieldsType::getFieldType($type)->label ?? $type;
 
         $fields = [
-            ['label' => __('Entity'), 'value' => $entityType],
+            ['label' => __('Record type'), 'value' => Str::ucfirst(ProposalEntity::from($entityType)->inlineName()), 'group' => Str::ucfirst(ProposalEntity::from($entityType)->plural(2))],
             ['label' => __('Name'), 'value' => $name],
             ['label' => __('Type'), 'value' => $typeLabel, 'icon' => CustomFieldType::from($type)->iconPath()],
         ];
@@ -256,7 +257,7 @@ final class CreateCustomFieldTool implements Tool
             $fields[] = ['label' => CustomFieldSettingsSchema::label($key), 'value' => CustomFieldSettingsSchema::displayValue($key, $value)];
         }
 
-        $replace = ['name' => $name, 'type' => $typeLabel, 'entity' => $entityType, 'options' => implode(', ', $optionNames)];
+        $replace = ['name' => $name, 'type' => $typeLabel, 'entity' => ProposalEntity::from($entityType)->plural(2), 'options' => implode(', ', $optionNames)];
 
         return [
             'title' => ProposalEntity::CustomField->createTitle(),

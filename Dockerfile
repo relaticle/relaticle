@@ -139,3 +139,7 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --start-interval=3s -
     CMD ["healthcheck-relaticle"]
 
 EXPOSE 8080
+
+# Last, so a new release tag invalidates no cached layer above it. Empty for local builds.
+ARG APP_VERSION=
+ENV APP_VERSION=${APP_VERSION}

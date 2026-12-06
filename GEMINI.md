@@ -97,6 +97,13 @@ repository without it.
 - Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
+- relaticle.com answers the daily update check of every self-hosted install at
+  `POST /self-hosted/update-check` (`packages/Cloud/routes/self-hosted.php`). The path and the reply
+  keys `latest_version` and `minimum_safe_version` are a contract with installs already in the
+  field, so they never change. The check carries only the instance ID and the version, and stores
+  no IP address. Usage counts were rejected because they describe the operator's business.
+  `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
+  reads for it
 
 ## Workspace scope (fails closed)
 
@@ -970,6 +977,9 @@ finished in 150s.
   Packagist can list a Composer advisory hours or days before GitHub's advisory database. Then
   Oh Dear's `SecurityAdvisoriesCheck` (`HealthServiceProvider`) alerts first, and a person runs
   `composer update <package> -W`, which skips versions with advisories, and opens the pull request.
+- A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
+  so self-hosted installs below it show the red notice. Release notes cannot carry this, because
+  they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.

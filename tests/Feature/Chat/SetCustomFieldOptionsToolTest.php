@@ -186,12 +186,24 @@ it('renames an option in place, keeping its id and the records on it', function 
         ->and($pending->refresh()->status)->toBe(PendingActionStatus::Approved);
 });
 
+it('counts each kind of option change for the receipt', function (): void {
+    setOptionsPropose($this->convId, [[
+        'entity_type' => 'company',
+        'code' => 'lifecycle',
+        'options' => [['name' => 'Prospect', 'current' => 'Lead', 'color' => OptionColor::Blue->value], ['name' => 'Customer'], ['name' => 'Partner'], ['name' => 'Advocate']],
+    ]]);
+
+    expect(setOptionsPending($this->convId)->display_data['changes'])->toBe('2 added, 1 renamed, 1 removed');
+});
+
 it('writes sort_order in the proposed order', function (): void {
     setOptionsPropose($this->convId, [[
         'entity_type' => 'company',
         'code' => 'lifecycle',
         'options' => [['name' => 'Churned'], ['name' => 'Lead'], ['name' => 'Customer']],
     ]]);
+
+    expect(setOptionsPending($this->convId)->display_data['changes'])->toBe('Reordered');
 
     resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
 

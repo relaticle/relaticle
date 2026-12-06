@@ -19,7 +19,7 @@ Eintragstyps, ohne weitere Einrichtung.
    **Verkaufschancen**, **Notizen** oder **Aufgaben**.
 3. Klicken Sie auf **Attribut hinzufügen**.
 4. Wählen Sie einen **Typ**: Text, Zahl, Währung, Datum, Auswahl,
-   Mehrfachauswahl, Checkbox, Link, Tag-Eingabe und weitere.
+   Mehrfachauswahl, Checkbox, Link, Tags und weitere.
 5. Geben Sie in **Name** einen Namen ein.
 6. Klicken Sie bei Attributen vom Typ Auswahl für jede Option auf **Option
    hinzufügen**.
@@ -35,7 +35,7 @@ bearbeitet wird.
 ## Attributeinstellungen
 
 Ein Attribut bietet nur die Einstellungen an, die sein Typ unterstützt.
-Attribute vom Typ Auswahl, Mehrfachauswahl und Tag-Eingabe haben **Farboptionen
+Attribute vom Typ Auswahl, Mehrfachauswahl und Tags haben **Farboptionen
 aktivieren**. Attribute vom Typ E-Mail, Telefonnummer, Link und Eintrag haben
 **Mehrere Werte zulassen**. Die meisten Text-, Zahlen- und Kontakttypen können
 **Eindeutig pro Eintragstyp** sein.

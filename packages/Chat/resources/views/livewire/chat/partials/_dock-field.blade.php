@@ -68,7 +68,7 @@
                 <button
                     type="button"
                     wire:click="editField(@js($row['code'] ?? ''), @js($stepId))"
-                    class="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 sm:opacity-0 sm:group-hover/field:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
+                    class="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
                     aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
                 >
                     <x-lucide-square-pen class="h-3.5 w-3.5" aria-hidden="true" />
@@ -82,7 +82,7 @@
                 wire:click="toggleField(@js($row['code'] ?? ''))"
                 @class([
                     'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500',
-                    'text-gray-400 hover:bg-gray-100 hover:text-gray-700 sm:opacity-0 sm:group-hover/field:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $isExcluded,
+                    'text-gray-400 hover:bg-gray-100 hover:text-gray-700 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $isExcluded,
                     'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $isExcluded,
                 ])
                 aria-label="{{ $isExcluded ? __('Keep :field', ['field' => $row['label'] ?? '']) : __('Leave out :field', ['field' => $row['label'] ?? '']) }}"

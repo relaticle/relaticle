@@ -34,11 +34,11 @@ para saber más de las vistas guardadas.
 
 - Los **filtros** no necesitan ningún ajuste. Puede filtrar una lista por la
   mayoría de los atributos desde la fila de filtros que hay sobre ella. Los
-  atributos de Área de texto, Editor de texto enriquecido y Selector de color no
+  atributos de Texto largo, Editor de texto enriquecido y Selector de color no
   tienen filtro, ni tampoco un atributo antiguo cifrado. Consulte
   [Encuentre todo con búsqueda y filtros](/es/help/getting-started/find-anything-with-search-and-filters).
 - La **búsqueda** no necesita ningún ajuste. Rela y el MCP server comparan los
-  valores de los atributos de Texto, Área de texto, Correo electrónico, Número de
+  valores de los atributos de Texto, Texto largo, Correo electrónico, Número de
   teléfono, Enlace, Dominio y Selector de color. Omiten los atributos de
   selección, de registro, de Editor de texto enriquecido, de número, de fecha y
   de moneda. La búsqueda de la barra lateral compara nombres y títulos.
@@ -52,10 +52,10 @@ El formulario de un atributo muestra solo los ajustes que admite su tipo.
 
 | Ajuste | Tipos | Qué hace |
 |--------|-------|----------|
-| Activar colores en las opciones | Selección, Selección múltiple, Campo de etiquetas | Da un color a cada opción, que se muestra como insignias en las listas y en el tablero |
+| Activar colores en las opciones | Selección, Selección múltiple, Etiquetas | Da un color a cada opción, que se muestra como insignias en las listas y en el tablero |
 | Permitir varios valores | Correo electrónico, Número de teléfono, Enlace, Dominio, Registro | Permite que un registro tenga varios valores |
 | Máximo de valores | Correo electrónico, Número de teléfono, Enlace, Dominio | Limita los valores de un registro, hasta 20. Aparece cuando **Permitir varios valores** está activado |
-| Único por tipo de registro | Texto, Área de texto, Número, Correo electrónico, Número de teléfono, Enlace | Dos registros de este tipo no pueden compartir un valor. Así evitan duplicados los atributos Dominios y Correos electrónicos |
+| Único por tipo de registro | Texto, Texto largo, Número, Correo electrónico, Número de teléfono, Enlace | Dos registros de este tipo no pueden compartir un valor. Así evitan duplicados los atributos Dominios y Correos electrónicos |
 
 En los atributos de Sistema no puede cambiar **Único por tipo de registro**.
 Ningún atributo puede ser obligatorio, así que un registro siempre se guarda

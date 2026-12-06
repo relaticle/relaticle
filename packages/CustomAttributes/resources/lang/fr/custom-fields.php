@@ -151,9 +151,9 @@ return [
         'currency' => 'Devise',
         'phone' => 'Numéro de téléphone',
         'email' => 'E-mail',
-        'textarea' => 'Zone de texte',
+        'textarea' => 'Texte long',
         'select' => 'Liste déroulante',
-        'tags_input' => 'Saisie de tags',
+        'tags_input' => 'Étiquettes',
     ],
     'currency' => [
         'fieldset' => 'Paramètres de devise',

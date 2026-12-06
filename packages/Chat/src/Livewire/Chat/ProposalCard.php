@@ -627,6 +627,7 @@ final class ProposalCard extends BaseLivewireComponent
             'followUpLabel' => $entity->followUpLabel(),
             'refLinks' => $this->refLinksOf($step, $pendingIds),
             'overwriteNotices' => $this->overwriteNoticesOf($step),
+            'warnings' => $this->warningsOf($step),
             'repeatNotices' => $this->repeatNoticesOf($step),
         ];
     }
@@ -1141,12 +1142,30 @@ final class ProposalCard extends BaseLivewireComponent
         $stillIn = $this->stepsStillIn();
 
         foreach ($stillIn as $step) {
-            if ($step->entity_type->deletes($step->operation)) {
+            if ($step->entity_type->deletes($step->operation) || $this->warningsOf($step) !== []) {
                 return true;
             }
         }
 
         return count($stillIn) === 1 && $stillIn[0]->needsOwnApproval() && ! $stillIn[0]->entity_type->approvesFromKeyboard();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function warningsOf(PendingAction $step): array
+    {
+        $payload = ProposalPayload::from($step);
+        $leftOut = $this->leftOutRowMap()[(string) $step->getKey()] ?? [];
+
+        $displays = $payload->isBatch
+            ? array_map($payload->displayAt(...), array_diff($this->unresolvedIndices($step), $leftOut))
+            : [$step->display_data];
+
+        return array_values(array_filter(
+            array_map(static fn (array $display): mixed => $display['warning'] ?? null, $displays),
+            static fn (mixed $warning): bool => is_string($warning) && $warning !== '',
+        ));
     }
 
     /**

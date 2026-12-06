@@ -18,7 +18,7 @@ creación y edición de ese tipo de registro, sin ninguna otra configuración.
    **Oportunidades**, **Notas** o **Tareas**.
 3. Haga clic en **Agregar atributo**.
 4. Elija un **Tipo**: Texto, Número, Moneda, Fecha, Selección, Selección
-   múltiple, Casilla, Enlace, Campo de etiquetas y más.
+   múltiple, Casilla, Enlace, Etiquetas y más.
 5. Escriba un nombre en **Nombre**.
 6. En los atributos de tipo Selección, haga clic en **Agregar opción** por cada
    opción.
@@ -33,7 +33,7 @@ El atributo aparece de inmediato donde se crea o edita ese tipo de registro.
 ## Ajustes de un atributo
 
 Un atributo ofrece solo los ajustes que admite su tipo. Los atributos de
-Selección, Selección múltiple y Campo de etiquetas tienen **Activar colores en
+Selección, Selección múltiple y Etiquetas tienen **Activar colores en
 las opciones**. Los de Correo electrónico, Número de teléfono, Enlace y Registro
 tienen **Permitir varios valores**. La mayoría de los tipos de texto, número y
 contacto pueden ser **Único por tipo de registro**.

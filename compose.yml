@@ -179,6 +179,7 @@ services:
       BROADCAST_REVERB_PORT: 8080
       BROADCAST_REVERB_SCHEME: http
       REVERB_APP_SECRET:
+      RELATICLE_UPDATE_CHECK: ${RELATICLE_UPDATE_CHECK:-true}
       # Disable automations for scheduler container
       AUTORUN_ENABLED: "false"
     volumes:

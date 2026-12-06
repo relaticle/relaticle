@@ -151,9 +151,9 @@ return [
         'currency' => 'Moneda',
         'phone' => 'Número de teléfono',
         'email' => 'Correo electrónico',
-        'textarea' => 'Área de texto',
+        'textarea' => 'Texto largo',
         'select' => 'Selección',
-        'tags_input' => 'Campo de etiquetas',
+        'tags_input' => 'Etiquetas',
     ],
     'currency' => [
         'fieldset' => 'Ajustes de moneda',
