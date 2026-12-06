@@ -6,7 +6,7 @@
     {{-- Header with search and create button --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex-1 max-w-sm">
-            <x-filament::input.wrapper prefix-icon="heroicon-m-magnifying-glass">
+            <x-filament::input.wrapper prefix-icon="lucide-search">
                 <x-filament::input
                         type="search"
                         wire:model.live.debounce.300ms="search"
@@ -27,19 +27,19 @@
                 <div class="grid {{ $columns }} border-b border-gray-200 dark:border-white/10">
                     <div></div>
                     <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
-                        <x-filament::icon icon="heroicon-o-tag" class="h-4 w-4 text-gray-400 shrink-0"/>
+                        <x-filament::icon icon="lucide-tag" class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.field.form.name') }}</span>
                     </div>
                     <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
-                        <x-filament::icon icon="heroicon-o-square-3-stack-3d" class="h-4 w-4 text-gray-400 shrink-0"/>
+                        <x-filament::icon icon="lucide-layers" class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.field.form.type') }}</span>
                     </div>
                     <div class="flex items-center gap-2 px-3 py-2 max-xl:hidden text-sm font-medium text-gray-700 dark:text-gray-200">
-                        <x-filament::icon icon="heroicon-o-lock-closed" class="h-4 w-4 text-gray-400 shrink-0"/>
+                        <x-filament::icon icon="lucide-lock" class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.common.constraints') }}</span>
                     </div>
                     <div class="flex items-center gap-2 px-3 py-2 max-xl:hidden text-sm font-medium text-gray-700 dark:text-gray-200">
-                        <x-filament::icon icon="heroicon-o-adjustments-horizontal"
+                        <x-filament::icon icon="lucide-sliders-horizontal"
                                           class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.common.properties') }}</span>
                     </div>
@@ -107,7 +107,7 @@
                             <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px]">
                                 @if($field->system_defined)
                                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
-                                        <x-filament::icon icon="heroicon-o-cog-6-tooth" class="h-3 w-3 shrink-0"/>
+                                        <x-filament::icon icon="lucide-settings" class="h-3 w-3 shrink-0"/>
                                         {{ __('custom-fields::custom-fields.common.system') }}
                                     </span>
                                 @endif
@@ -150,7 +150,7 @@
                         >
                             <div class="flex items-center justify-center py-3">
                                 <x-filament::icon
-                                        icon="heroicon-m-chevron-up"
+                                        icon="lucide-chevron-up"
                                         class="h-4 w-4 text-gray-400 transition-transform duration-200"
                                         x-bind:class="{ 'rotate-180': !open }"
                                 />
@@ -201,7 +201,7 @@
                                     <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px] opacity-60">
                                         @if($field->system_defined)
                                             <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
-                                                <x-filament::icon icon="heroicon-o-cog-6-tooth"
+                                                <x-filament::icon icon="lucide-settings"
                                                                   class="h-3 w-3 shrink-0"/>
                                                 {{ __('custom-fields::custom-fields.common.system') }}
                                             </span>
@@ -236,12 +236,12 @@
                     <div class="mb-4 rounded-full bg-gray-100 p-3 dark:bg-gray-800">
                         @if($search)
                             <x-filament::icon
-                                    icon="heroicon-m-magnifying-glass"
+                                    icon="lucide-search"
                                     class="h-6 w-6 text-gray-400 dark:text-gray-500"
                             />
                         @else
                             <x-filament::icon
-                                    icon="heroicon-o-squares-plus"
+                                    icon="lucide-square-plus"
                                     class="h-6 w-6 text-gray-400 dark:text-gray-500"
                             />
                         @endif

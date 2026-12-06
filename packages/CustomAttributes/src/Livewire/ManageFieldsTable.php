@@ -129,7 +129,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
         return Action::make('editField')
             ->label(__('filament-actions::edit.single.label'))
             ->modalHeading(__('custom-fields::custom-fields.field.actions.edit_modal_heading'))
-            ->icon('heroicon-o-pencil-square')
+            ->icon('lucide-square-pen')
             ->model(CustomFields::customFieldModel())
             ->record(fn (array $arguments): ?CustomField => $this->findField($arguments['fieldId']))
             ->schema(FieldForm::schema(withOptionsRelationship: true))
@@ -152,7 +152,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         return Action::make('activateField')
             ->label(__('custom-fields::custom-fields.field.actions.activate'))
-            ->icon('heroicon-o-archive-box')
+            ->icon('lucide-archive-restore')
             ->action(function (array $arguments): void {
                 $this->findField($arguments['fieldId'])?->activate();
                 $this->resetFieldsCache();
@@ -163,7 +163,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         return Action::make('deactivateField')
             ->label(__('custom-fields::custom-fields.field.actions.deactivate'))
-            ->icon('heroicon-o-archive-box-x-mark')
+            ->icon('lucide-archive')
             ->action(function (array $arguments): void {
                 $field = $this->findField($arguments['fieldId']);
                 if ($field?->isSystemDefined() === false) {
@@ -186,7 +186,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             })
             ->modalSubmitActionLabel(__('custom-fields::custom-fields.field.actions.delete_submit'))
             ->requiresConfirmation()
-            ->icon('heroicon-o-trash')
+            ->icon('lucide-trash')
             ->color('danger')
             ->action(function (array $arguments): void {
                 $field = $this->findField($arguments['fieldId']);
@@ -209,7 +209,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         return Action::make('createField')
             ->label(__('custom-fields::custom-fields.field.form.add_field'))
-            ->icon('heroicon-s-plus')
+            ->icon('lucide-plus')
             ->model(CustomFields::customFieldModel())
             ->schema(FieldForm::schema(withOptionsRelationship: false))
             ->mutateDataUsing(fn (array $data): array => $this->mutateFieldData($data, $this->entityType))

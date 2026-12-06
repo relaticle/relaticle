@@ -5,7 +5,7 @@
             <x-slot name="trigger">
                 <x-filament::button
                     color="gray"
-                    :icon="\Filament\Support\Icons\Heroicon::ChevronDown"
+                    icon="lucide-chevron-down"
                     :icon-alias="\Filament\View\PanelsIconAlias::SUB_NAVIGATION_MOBILE_MENU_BUTTON"
                     icon-position="after"
                 >
@@ -20,7 +20,7 @@
                     @endphp
                     <x-filament::dropdown.list.item
                         color="gray"
-                        :icon="\Relaticle\CustomAttributes\Facades\Entities::getEntity($key)?->getIcon() ?? 'heroicon-o-document'"
+                        :icon="\Relaticle\CustomAttributes\Facades\Entities::getEntity($key)?->getIcon() ?? 'lucide-file-text'"
                         :aria-current="$isCurrent ? 'true' : null"
                         wire:click="setCurrentEntityType('{{ addslashes($key) }}')"
                         x-on:click="close()"
@@ -45,7 +45,7 @@
                         $fieldCount = $this->entityFieldCounts[$key] ?? 0;
                     @endphp
                     <x-filament::tabs.item
-                        :icon="$entity?->getIcon() ?? 'heroicon-o-document'"
+                        :icon="$entity?->getIcon() ?? 'lucide-file-text'"
                         :active="$key === $this->currentEntityType"
                         :badge="$this->searchingFields ? null : $fieldCount"
                         wire:click="setCurrentEntityType('{{ addslashes($key) }}')"

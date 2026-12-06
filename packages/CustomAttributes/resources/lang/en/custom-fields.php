@@ -10,7 +10,7 @@ return [
     'nav' => [
         'label' => 'Custom attributes',
         'group' => 'Custom attributes',
-        'icon' => 'heroicon-o-cube',
+        'icon' => 'lucide-box',
     ],
     'field' => [
         'form' => [

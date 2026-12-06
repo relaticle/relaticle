@@ -1677,7 +1677,7 @@ it('draws UI icons from Lucide, never from Heroicons', function (): void {
     $root = dirname(__DIR__, 2);
     $offenders = [];
 
-    foreach (['app', 'resources/views'] as $directory) {
+    foreach (['app', 'resources/views', 'packages'] as $directory) {
         /** @var SplFileInfo $file */
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
             if (preg_match('/Heroicon::|heroicon-/', (string) file_get_contents($file->getPathname())) === 1) {
