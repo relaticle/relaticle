@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\CustomFields\CompanyField;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
@@ -103,6 +104,47 @@ it('renders record attribute titles without a query per row', function (): void 
         DB::enableQueryLog();
 
         livewire(ListPeople::class)->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
+
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
+});
+
+it('renders linked company logos without a query per row', function (): void {
+    config()->set('services.brandfetch.client_id', 'test-client');
+    Model::preventLazyLoading();
+
+    CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'record',
+        'lookup_type' => 'company',
+        'code' => 'referred_by',
+        'name' => 'Referred by',
+    ]);
+
+    $renderQueryCount = function (int $rows): int {
+        foreach (range(People::query()->count() + 1, $rows) as $row) {
+            $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_fields' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
+            ]);
+            People::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_fields' => ['referred_by' => $company->getKey()],
+            ]);
+        }
+
+        livewire(ListPeople::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        livewire(ListPeople::class)->assertSee([
+            'https://cdn.brandfetch.io/domain/referrer-1.com/',
+            "https://cdn.brandfetch.io/domain/referrer-{$rows}.com/",
+        ]);
 
         DB::disableQueryLog();
 

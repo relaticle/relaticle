@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns;
 
 use Filament\Tables\Columns\Column;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -122,12 +123,30 @@ final class RecordColumnView extends Column
         if ($missing !== []) {
             $this->relatedRecords += array_fill_keys($missing, null);
 
-            foreach ($this->entity->newQuery()->whereIn('id', $missing)->get() as $relatedRecord) {
+            foreach ($this->withAvatarRelations($this->entity->newQuery()->whereIn('id', $missing)->get()) as $relatedRecord) {
                 $this->relatedRecords[$relatedRecord->getKey()] = $relatedRecord;
             }
         }
 
         return $this->relatedRecords;
+    }
+
+    /**
+     * @param  EloquentCollection<int, Model>  $records
+     * @return EloquentCollection<int, Model>
+     */
+    private function withAvatarRelations(EloquentCollection $records): EloquentCollection
+    {
+        $probe = $records->withRelationshipAutoloading()->first();
+
+        if ($probe === null) {
+            return $records;
+        }
+
+        // Only the avatar accessor knows the relations it reads, and media's forced loadMissing skips autoloading.
+        $this->getAvatarUrl($probe);
+
+        return $records->loadMissing(array_keys($probe->getRelations()));
     }
 
     /**
