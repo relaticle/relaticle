@@ -108,7 +108,7 @@
                      that opens nothing is a false affordance. --}}
                 <template x-if="line.chip">
                     <a
-                        class="chat-chip pointer-events-auto min-w-0"
+                        class="chat-chip pointer-events-auto min-w-0 max-w-[60%] shrink-0"
                         data-proposal-record-chip
                         data-proposal-record-link
                         :data-record-type="line.chip.type"

@@ -1682,7 +1682,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const meta = [
             receipt.target
                 ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey)
-                : (action.operation === 'update' ? kept.map((f) => f.label).join(', ') : ''),
+                : (action.operation === 'update' ? (action.display?.changes || kept.map((f) => f.label).join(', ')) : ''),
             this.leftOutNote(action.excluded, fields),
         ].filter(Boolean).join(' ');
 

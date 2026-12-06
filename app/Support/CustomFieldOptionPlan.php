@@ -323,9 +323,17 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
+     * @return array{fields: list<array{label: string, value?: string, old?: string, new?: string}>, changes: string}
+     */
+    public function display(): array
+    {
+        return ['fields' => $this->displayRows(), 'changes' => $this->changeSummary()];
+    }
+
+    /**
      * @return list<array{label: string, value?: string, old?: string, new?: string}>
      */
-    public function displayRows(): array
+    private function displayRows(): array
     {
         $rows = [];
 
@@ -367,6 +375,33 @@ final readonly class CustomFieldOptionPlan
         $rows[] = ['label' => __('New order'), 'value' => implode(', ', array_column($this->targets, 'name'))];
 
         return $rows;
+    }
+
+    private function changeSummary(): string
+    {
+        $counts = ['added' => 0, 'renamed' => 0, 'changed' => 0];
+
+        foreach ($this->targets as $target) {
+            $key = match (true) {
+                ! $target['option'] instanceof CustomFieldOption => 'added',
+                $target['option']->name !== $target['name'] => 'renamed',
+                ($target['color'] !== null && ($this->enablesColors || self::recolors($target))) || self::changesCelebration($target) => 'changed',
+                default => null,
+            };
+
+            if ($key !== null) {
+                $counts[$key]++;
+            }
+        }
+
+        $parts = collect([
+            $counts['added'] > 0 ? __(':count added', ['count' => $counts['added']]) : null,
+            $counts['renamed'] > 0 ? __(':count renamed', ['count' => $counts['renamed']]) : null,
+            $counts['changed'] > 0 ? __(':count changed', ['count' => $counts['changed']]) : null,
+            $this->removals !== [] ? __(':count removed', ['count' => count($this->removals)]) : null,
+        ])->filter();
+
+        return $parts->isEmpty() ? __('Reordered') : $parts->implode(', ');
     }
 
     /**
