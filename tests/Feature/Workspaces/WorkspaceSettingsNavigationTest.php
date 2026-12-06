@@ -681,6 +681,23 @@ test('the custom fields form offers option colors for every type with colored op
         ->assertSchemaComponentExists('settings.enable_option_colors', 'mountedActionSchema0');
 })->with(['select', 'multi-select', 'tags-input']);
 
+test('the custom fields form saves the currency and decimals of a currency attribute', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm([
+            'type' => 'currency',
+            'name' => 'Annual contract',
+            'settings.additional.currency_code' => 'EUR',
+            'settings.additional.decimal_places' => 0,
+        ])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $field = CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Annual contract')->sole();
+
+    expect($field->settings->additional)->toMatchArray(['currency_code' => 'EUR', 'decimal_places' => 0]);
+});
+
 test('the custom fields form saves an option color on a multi-select attribute', function (): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')

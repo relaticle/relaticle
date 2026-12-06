@@ -51,11 +51,18 @@ it('links every email and phone number, in international format, and a link with
         'custom_fields' => [
             'emails' => ['brian@airbnb.com', 'brian.chesky@gmail.com'],
             'phone_number' => ['+14155550100', '+442071838750'],
-            'linkedin' => ['https://www.linkedin.com/in/brianchesky'],
+            'linkedin' => ['https://www.linkedin.com/in/brianchesky', 'airbnb.com/brian'],
         ],
     ]);
 
+    DB::table('custom_field_values')
+        ->where('entity_id', $record->getKey())
+        ->whereIn('custom_field_id', DB::table('custom_fields')->where('code', 'emails')->select('id'))
+        ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
+
     livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+        ->assertDontSeeHtml('href="mailto:"')
+        ->assertSeeHtml('href="https://airbnb.com/brian"')
         ->assertSeeHtml('href="mailto:brian@airbnb.com"')
         ->assertSeeHtml('href="mailto:brian.chesky@gmail.com"')
         ->assertSeeHtml('href="tel:+442071838750"')
