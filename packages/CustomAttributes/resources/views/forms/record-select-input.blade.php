@@ -492,7 +492,7 @@
                         <button
                             type="button"
                             x-on:click.stop="state = []"
-                            aria-label="Clear selection"
+                            aria-label="{{ __('custom-fields::custom-fields.values.clear_selection') }}"
                             class="shrink-0 rounded p-0.5 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
                         >
                             <x-filament::icon icon="lucide-x" class="size-4" />
@@ -559,7 +559,7 @@
                                     <button
                                         type="button"
                                         x-on:click.stop="removeRecord(record.id)"
-                                        :aria-label="'Remove ' + record.label"
+                                        :aria-label="@js(__('custom-fields::custom-fields.values.remove_record')).replace(':record', record.label)"
                                         class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                                         :disabled="isDisabled"
                                     >
@@ -596,7 +596,7 @@
             :id="$id('panel')"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
-            aria-label="Select records"
+            aria-label="{{ __('custom-fields::custom-fields.values.select_records') }}"
             class="absolute z-50 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
         >
             {{-- Search Input --}}
@@ -612,7 +612,7 @@
                     x-model.debounce.300ms="search"
                     x-ref="searchInput"
                     x-on:keydown="onSearchKeydown($event)"
-                    aria-label="Search records"
+                    aria-label="{{ __('custom-fields::custom-fields.values.search_records') }}"
                     :aria-controls="$id('panel')"
                     :aria-activedescendant="activeDescendant"
                     class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"

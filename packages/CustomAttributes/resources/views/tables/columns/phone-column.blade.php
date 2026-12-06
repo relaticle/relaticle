@@ -27,7 +27,7 @@
             event.stopPropagation();
             window.navigator.clipboard.writeText(text);
             this.copiedIndex = index;
-            this.announceToScreenReader('Copied ' + text + ' to clipboard');
+            this.announceToScreenReader(@js(__('custom-fields::custom-fields.values.copied')).replace(':value', text));
             setTimeout(() => {
                 this.copiedIndex = null;
             }, 2000);
@@ -68,7 +68,7 @@
                     <button
                         type="button"
                         x-on:click.stop="copyToClipboard(@js($entry['display'] ?? ''), 'visible-{{ $index }}', $event)"
-                        aria-label="Copy {{ $entry['display'] ?? '' }} to clipboard"
+                        aria-label="{{ __('custom-fields::custom-fields.values.copy', ['value' => $entry['display'] ?? '']) }}"
                         class="absolute right-0 opacity-0 group-hover/value:opacity-100 focus:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                     >
                         <x-filament::icon icon="lucide-copy"
@@ -87,7 +87,7 @@
             @endforeach
             @if ($hiddenCount > 0)
                 <span class="text-sm text-gray-400 dark:text-gray-500 whitespace-nowrap" aria-hidden="true">+{{ $hiddenCount }}</span>
-                <span class="sr-only">and {{ $hiddenCount }} more. Press Enter to view all.</span>
+                <span class="sr-only">{{ __('custom-fields::custom-fields.values.more_hidden', ['count' => $hiddenCount]) }}</span>
             @endif
         </div>
 
@@ -101,7 +101,7 @@
                 x-ref="panel"
                 role="menu"
                 :id="$id('panel')"
-                aria-label="All phone numbers"
+                aria-label="{{ __('custom-fields::custom-fields.values.all_phones') }}"
                 class="absolute z-50 w-[180px] rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
             >
                 <div class="py-1 max-h-[280px] overflow-y-auto overflow-x-auto">
@@ -119,7 +119,7 @@
                                 <button
                                     type="button"
                                     x-on:click.stop="copyToClipboard(@js($entry['display'] ?? ''), {{ $index }}, $event)"
-                                    aria-label="Copy {{ $entry['display'] ?? '' }} to clipboard"
+                                    aria-label="{{ __('custom-fields::custom-fields.values.copy', ['value' => $entry['display'] ?? '']) }}"
                                     class="absolute right-0 opacity-0 group-hover/value:opacity-100 focus:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                 >
                                     <x-filament::icon icon="lucide-copy"

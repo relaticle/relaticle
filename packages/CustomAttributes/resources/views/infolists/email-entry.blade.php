@@ -12,7 +12,7 @@
                 event.stopPropagation();
                 window.navigator.clipboard.writeText(text);
                 this.copiedIndex = index;
-                this.announceToScreenReader('Copied ' + text + ' to clipboard');
+                this.announceToScreenReader(@js(__('custom-fields::custom-fields.values.copied')).replace(':value', text));
                 setTimeout(() => {
                     this.copiedIndex = null;
                 }, 2000);
@@ -41,7 +41,7 @@
                     <button
                         type="button"
                         x-on:click="copyToClipboard(@js($entry), {{ $index }}, $event)"
-                        aria-label="Copy {{ $entry }} to clipboard"
+                        aria-label="{{ __('custom-fields::custom-fields.values.copy', ['value' => $entry]) }}"
                         class="absolute right-0 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-800/0 dark:via-gray-800/70 dark:to-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                     >
                         <x-filament::icon icon="lucide-copy"
