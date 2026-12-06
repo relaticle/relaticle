@@ -798,3 +798,15 @@ test('recoloring an option of an encrypted select keeps its name readable', func
         ->name->toBe('Gold')
         ->settings->color->toBe(OptionColor::Green->value);
 });
+
+test('the custom attributes page counts only the bound workspace and nothing when none is bound', function (): void {
+    User::factory()->withWorkspace()->create();
+    $page = Livewire::test(CustomFields::class)->instance();
+    $own = CustomField::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->getKey())->count();
+
+    expect(array_sum($page->entityFieldCounts()))->toBe($own);
+
+    Filament::setTenant(null, isQuiet: true);
+
+    expect($page->entityFieldCounts())->toBe([]);
+});

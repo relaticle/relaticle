@@ -15,7 +15,9 @@ use Override;
 use Relaticle\CustomAttributes\CustomFields as CustomFieldsModel;
 use Relaticle\CustomAttributes\CustomFieldsPlugin;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
 use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\Utils;
 
@@ -65,12 +67,15 @@ class CustomFieldsManagementPage extends Page
     #[Computed]
     public function entityFieldCounts(): array
     {
-        $model = CustomFieldsModel::newCustomFieldModel();
-        $tenantColumn = config('custom-fields.database.column_names.tenant_foreign_key');
+        $multiTenant = FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY);
         $tenantId = TenantContextService::getCurrentTenantId();
 
-        return $model->newQueryWithoutScopes()
-            ->when($tenantId, fn (Builder $q): Builder => $q->where($tenantColumn, $tenantId))
+        if ($multiTenant && $tenantId === null) {
+            return [];
+        }
+
+        return CustomFieldsModel::newCustomFieldModel()->newQueryWithoutScopes()
+            ->when($multiTenant, fn (Builder $q): Builder => $q->where(config('custom-fields.database.column_names.tenant_foreign_key'), $tenantId))
             ->selectRaw('entity_type, COUNT(*) as count')
             ->groupBy('entity_type')
             ->pluck('count', 'entity_type')
