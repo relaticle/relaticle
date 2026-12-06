@@ -16,7 +16,6 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rules\Unique;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
@@ -207,7 +206,7 @@ final class FieldForm implements FormInterface
                                 'custom-fields::custom-fields.field.form.enable_option_colors'
                             )
                         )
-                        ->hintIcon(Heroicon::OutlinedQuestionMarkCircle, tooltip: __('custom-fields::custom-fields.field.form.enable_option_colors_help'))
+                        ->helperText(__('custom-fields::custom-fields.field.form.enable_option_colors_help'))
                         ->visible(
                             fn (
                                 Get $get
@@ -218,7 +217,7 @@ final class FieldForm implements FormInterface
                         ->inline()
                         ->live()
                         ->label(__('custom-fields::custom-fields.field.form.allow_multiple'))
-                        ->hintIcon(Heroicon::OutlinedQuestionMarkCircle, tooltip: __('custom-fields::custom-fields.field.form.allow_multiple_help'))
+                        ->helperText(__('custom-fields::custom-fields.field.form.allow_multiple_help'))
                         ->visible(
                             fn (Get $get): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_MULTI_VALUE) &&
                                 CustomFieldsType::getFieldType($get('type'))?->supportsMultiValue === true
@@ -235,7 +234,7 @@ final class FieldForm implements FormInterface
                                 'custom-fields::custom-fields.field.form.max_values'
                             )
                         )
-                        ->hintIcon(Heroicon::OutlinedQuestionMarkCircle, tooltip: __('custom-fields::custom-fields.field.form.max_values_help'))
+                        ->helperText(__('custom-fields::custom-fields.field.form.max_values_help'))
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(20)
@@ -255,7 +254,7 @@ final class FieldForm implements FormInterface
                                 'custom-fields::custom-fields.field.form.unique_per_entity_type'
                             )
                         )
-                        ->hintIcon(Heroicon::OutlinedQuestionMarkCircle, tooltip: __('custom-fields::custom-fields.field.form.unique_per_entity_type_help'))
+                        ->helperText(__('custom-fields::custom-fields.field.form.unique_per_entity_type_help'))
                         ->visible(
                             fn (Get $get): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_UNIQUE_VALUE) &&
                                 CustomFieldsType::getFieldType($get('type'))?->supportsUniqueConstraint === true
