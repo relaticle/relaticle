@@ -1708,9 +1708,17 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             text = this.plural(receipt.moved, done.length).replace(':value', () => action.moved_to);
         }
 
+        const groups = new Map();
+        done.forEach((item) => {
+            const group = (item.fields || []).find((f) => f.group)?.group;
+            if (group) groups.set(group, (groups.get(group) ?? 0) + 1);
+        });
+
         const names = operation === 'delete'
             ? done.map((item) => this.proposalItemLabel(item, action) || item.summary).filter(Boolean).join(', ')
-            : (action.moved_total ?? '');
+            : (groups.size > 0
+                ? [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ')
+                : (action.moved_total ?? ''));
 
         return {
             key: `${action.pending_action_id}:step`,
@@ -1747,6 +1755,43 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (typeof resolvedLabel === 'string' && resolvedLabel !== '') return resolvedLabel;
 
         return action?.display?.name || this.proposalTitleValue(action?.entity_type, action?.display?.fields);
+    },
+
+    // Batch items whose results open the same page (every attribute on one record
+    // type opens that type's settings) share one link under the batch.
+    sharedRecordLinks(action) {
+        const byUrl = new Map();
+
+        (action.display?.items || []).forEach((item, index) => {
+            const url = this.itemResult(action, index)?.record?.url;
+            if (!url) return;
+
+            const entry = byUrl.get(url) ?? { url, count: 0, group: (item.fields || []).find((f) => f.group)?.group ?? '' };
+            entry.count++;
+            byUrl.set(url, entry);
+        });
+
+        return [...byUrl.values()].filter((entry) => entry.count > 1 && entry.group).map((entry) => ({
+            url: entry.url,
+            label: this.proposalTexts.sharedLink.replace(':group', () => entry.group),
+        }));
+    },
+
+    hasSharedRecordLink(action, index) {
+        const url = this.itemResult(action, index)?.record?.url;
+
+        return !!url && this.sharedRecordLinks(action).some((link) => link.url === url);
+    },
+
+    // A created item's header already shows its name. An update keeps the row, which holds a rename.
+    itemDetailFields(item, action) {
+        if (action.operation === 'update' || !window.ChatModules.recordChipIcon(action.entity_type) || !this.proposalItemLabel(item, action)) {
+            return item.fields || [];
+        }
+
+        const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
+
+        return (item.fields || []).filter((field) => !titleLabels.includes(field.label));
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the

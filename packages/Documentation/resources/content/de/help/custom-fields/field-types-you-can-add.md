@@ -15,7 +15,7 @@ Bedacht, denn der Typ eines Attributs ist nach dem Erstellen gesperrt.
 | Typ | Geeignet für |
 |-----|--------------|
 | Text | Kurze einzeilige Werte: eine Position, eine Region |
-| Mehrzeiliger Text | Ein paar Sätze ohne Formatierung |
+| Langer Text | Ein paar Sätze ohne Formatierung |
 | Rich-Text-Editor | Formatierte Inhalte: Überschriften, Listen, Tabellen, Bilder. Tippen Sie /, um einen Block einzufügen |
 | Zahl | Reine Zahlenwerte: Mitarbeiterzahl, ein Score |
 | Währung | Geld: Beträge von Verkaufschancen, Vertragswerte |
@@ -46,7 +46,7 @@ Bedacht, denn der Typ eines Attributs ist nach dem Erstellen gesperrt.
 | Checkbox-Liste | Mehrere Häkchen aus einer festen Liste |
 | Schalter | Ein Ein/Aus-Schalter, z. B. „Ist das ein ICP-Unternehmen?“ |
 | Umschaltflächen | Ein Wert, als Schaltflächen dargestellt |
-| Tag-Eingabe | Freie Tags, eingetippt und wiederverwendbar |
+| Tags | Freie Tags, eingetippt und wiederverwendbar |
 
 Auswahl-Attribute bringen ihre eigenen Optionslisten mit. Siehe
 [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field).

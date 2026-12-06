@@ -91,6 +91,11 @@ return [
         ],
     ],
 
+    'field_types' => [
+        'textarea' => 'Long text',
+        'tags_input' => 'Tags',
+    ],
+
     'date_constraint' => [
         'reference_field' => 'Reference attribute',
     ],

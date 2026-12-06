@@ -323,11 +323,21 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
-     * @return array{fields: list<array{label: string, value?: string, old?: string, new?: string}>, changes: string}
+     * @return array{fields: list<array{label: string, value?: string, old?: string, new?: string}>, changes: string, warning?: string}
      */
     public function display(): array
     {
-        return ['fields' => $this->displayRows(), 'changes' => $this->changeSummary()];
+        $display = ['fields' => $this->displayRows(), 'changes' => $this->changeSummary()];
+
+        if ($this->removals !== []) {
+            $display['warning'] = trans_choice(
+                'Removes :count option from :field for good.|Removes :count options from :field for good.',
+                count($this->removals),
+                ['count' => count($this->removals), 'field' => $this->field->name],
+            );
+        }
+
+        return $display;
     }
 
     /**
@@ -335,11 +345,12 @@ final readonly class CustomFieldOptionPlan
      */
     private function displayRows(): array
     {
+        $added = [];
         $rows = [];
 
         foreach ($this->targets as $target) {
             if (! $target['option'] instanceof CustomFieldOption) {
-                $rows[] = ['label' => __('Added'), 'value' => $target['name']];
+                $added[] = $target['name'];
 
                 if ($target['color'] !== null) {
                     $rows[] = ['label' => __('Color'), 'value' => $this->colorRow($target['name'], $target['color'])];
@@ -365,14 +376,19 @@ final readonly class CustomFieldOptionPlan
             }
         }
 
-        foreach ($this->removals as $removal) {
-            $rows[] = [
-                'label' => __('Removed'),
-                'value' => $this->removalText($removal),
-            ];
+        if ($added !== []) {
+            array_unshift($rows, ['label' => __('Added'), 'value' => implode(', ', $added)]);
         }
 
-        $rows[] = ['label' => __('New order'), 'value' => implode(', ', array_column($this->targets, 'name'))];
+        if ($this->removals !== []) {
+            $rows[] = ['label' => __('Removed'), 'value' => implode(', ', array_map($this->removalText(...), $this->removals))];
+        }
+
+        $order = array_column($this->targets, 'name');
+
+        if ($order !== $added) {
+            $rows[] = ['label' => __('New order'), 'value' => implode(', ', $order)];
+        }
 
         return $rows;
     }

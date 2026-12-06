@@ -19,7 +19,7 @@ autre réglage.
    **Personnes**, **Opportunités**, **Notes** ou **Tâches**.
 3. Cliquez sur **Ajouter un attribut**.
 4. Choisissez un **Type** : Texte, Nombre, Devise, Date, Liste déroulante,
-   Sélection multiple, Case à cocher, Lien, Saisie de tags, et d'autres.
+   Sélection multiple, Case à cocher, Lien, Étiquettes, et d'autres.
 5. Saisissez un nom dans **Nom**.
 6. Pour les attributs de type Liste déroulante, cliquez sur **Ajouter une
    option** pour chaque choix.

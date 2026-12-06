@@ -18,7 +18,7 @@ creación y edición de ese tipo de registro, sin ninguna otra configuración.
    **Oportunidades**, **Notas** o **Tareas**.
 3. Haga clic en **Agregar atributo**.
 4. Elija un **Tipo**: Texto, Número, Moneda, Fecha, Selección, Selección
-   múltiple, Casilla, Enlace, Campo de etiquetas y más.
+   múltiple, Casilla, Enlace, Etiquetas y más.
 5. Escriba un nombre en **Nombre**.
 6. En los atributos de tipo Selección, haga clic en **Agregar opción** por cada
    opción.

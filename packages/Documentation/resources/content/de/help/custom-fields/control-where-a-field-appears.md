@@ -29,11 +29,11 @@ Alltag nicht sehen müssen.
 
 - **Filter** brauchen keine Einstellung. Sie können eine Liste in der
   Filterzeile darüber nach den meisten Attributen filtern. Attribute vom Typ
-  Mehrzeiliger Text, Rich-Text-Editor und Farbwähler haben keinen Filter, ein
+  Langer Text, Rich-Text-Editor und Farbwähler haben keinen Filter, ein
   verschlüsseltes Attribut ebenso wenig. Siehe
   [Alles finden mit Suche und Filtern](/de/help/getting-started/find-anything-with-search-and-filters).
 - **Suche** braucht keine Einstellung. Rela und der MCP-Server gleichen die
-  Werte von Attributen der Typen Text, Mehrzeiliger Text, E-Mail,
+  Werte von Attributen der Typen Text, Langer Text, E-Mail,
   Telefonnummer, Link, Domain und Farbwähler ab. Sie überspringen Attribute
   der Typen Auswahl, Eintrag, Rich-Text-Editor, Zahl, Datum und Währung. Die
   Suche in der Seitenleiste gleicht Namen und Titel ab.
@@ -48,4 +48,4 @@ Alltag nicht sehen müssen.
 | Mehrere Werte zulassen | Lässt einen Eintrag mehrere Werte halten (mit einer Obergrenze, die Sie festlegen, bis zu 20) |
 | Eindeutig pro Eintragstyp | Keine zwei Einträge dieses Typs können einen Wert teilen. So verhindern Domains und E-Mail-Adressen Duplikate |
 | Verschlüsselt | Speichert Werte verschlüsselt. Verschlüsselte Attribute lassen sich nicht sortieren |
-| Farboptionen aktivieren | Für Attribute vom Typ Auswahl und Tag-Eingabe. Gibt jeder Option eine Farbe, die als Abzeichen in Listen und auf dem Board erscheint |
+| Farboptionen aktivieren | Für Attribute vom Typ Auswahl und Tags. Gibt jeder Option eine Farbe, die als Abzeichen in Listen und auf dem Board erscheint |

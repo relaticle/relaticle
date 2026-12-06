@@ -335,7 +335,7 @@ Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empt
 
 E-Mail- und Link-Felder nehmen außerdem ein Unterfeld `domain` mit `$in` und `$not_in`. Es gleicht die Domain jedes Werts ab, sodass `{"domain": {"$in": ["canva.com"]}}` jede Adresse bei `canva.com` findet. Eine Domain ist ein reiner Host. Ein Pfad, Benutzer oder Port ist ein Fehler.
 
-Felder vom Typ Mehrzeiliger Text, Rich-Text und Farbe nehmen keinen Filter. Ein verschlüsseltes oder inaktives Feld ebenso wenig.
+Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein verschlüsseltes oder inaktives Feld ebenso wenig.
 
 #### Wie Werte abgeglichen werden
 

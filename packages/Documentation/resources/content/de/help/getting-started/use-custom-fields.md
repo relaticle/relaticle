@@ -19,7 +19,7 @@ Eintragstyps, ohne weitere Einrichtung.
    **Verkaufschancen**, **Notizen** oder **Aufgaben**.
 3. Klicken Sie auf **Attribut hinzufügen**.
 4. Wählen Sie einen **Typ**: Text, Zahl, Währung, Datum, Auswahl,
-   Mehrfachauswahl, Checkbox, Link, Tag-Eingabe und weitere.
+   Mehrfachauswahl, Checkbox, Link, Tags und weitere.
 5. Geben Sie in **Name** einen Namen ein.
 6. Klicken Sie bei Attributen vom Typ Auswahl für jede Option auf **Option
    hinzufügen**.

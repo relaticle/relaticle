@@ -29,11 +29,11 @@ mais que vous n'avez pas besoin de voir au quotidien.
 
 - **Les filtres** ne demandent aucun réglage. Vous pouvez filtrer une liste par
   la plupart des attributs depuis la rangée de filtres au-dessus. Les attributs
-  Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur n'ont pas de
+  Texte long, Éditeur de texte enrichi et Sélecteur de couleur n'ont pas de
   filtre, pas plus qu'un attribut chiffré. Voir
   [Tout trouver avec la recherche et les filtres](/fr/help/getting-started/find-anything-with-search-and-filters).
 - **La recherche** ne demande aucun réglage. Rela et le MCP server comparent les
-  valeurs des attributs Texte, Zone de texte, E-mail, Numéro de téléphone, Lien,
+  valeurs des attributs Texte, Texte long, E-mail, Numéro de téléphone, Lien,
   Domaine et Sélecteur de couleur. Ils ignorent les attributs de choix,
   d'enregistrement, Éditeur de texte enrichi, nombre, date et devise. La
   recherche de la barre latérale compare les noms et les titres.
@@ -48,4 +48,4 @@ mais que vous n'avez pas besoin de voir au quotidien.
 | Autoriser plusieurs valeurs | Permet à un enregistrement de contenir plusieurs valeurs (avec un plafond que vous fixez, jusqu'à 20) |
 | Unique par type d'enregistrement | Deux enregistrements de ce type ne peuvent pas partager une valeur. C'est ainsi que les domaines et les e-mails évitent les doublons |
 | Chiffré | Stocke les valeurs chiffrées au repos. Les attributs chiffrés ne peuvent pas être triés |
-| Activer les couleurs des options | Pour les attributs Liste déroulante et Saisie de tags. Donne une couleur à chaque option, affichée sous forme de badges dans les listes et sur le board |
+| Activer les couleurs des options | Pour les attributs Liste déroulante et Étiquettes. Donne une couleur à chaque option, affichée sous forme de badges dans les listes et sur le board |

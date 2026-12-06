@@ -106,6 +106,8 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'proposeAgain' => __('Propose again'),
             'proposeAgainPrompt' => __('Propose again: :summary'),
             'leftOut' => __('(:fields left out)'),
+            'groupCount' => __(':count on :group'),
+            'sharedLink' => __('View attributes on :group'),
         ]),
     }),
     ...window.ChatModules.sendModule({
