@@ -1,6 +1,6 @@
 ---
 title: Custom attributes
-description: Shape every record type around your process with your own attributes, options, and visibility rules.
+description: Shape every record type around your process with your own attributes and their options.
 order: 5
 ---
 

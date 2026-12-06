@@ -1,6 +1,6 @@
 ---
 title: Atributos personalizados
-description: Adapte cada tipo de registro a su proceso con sus propios atributos, opciones y reglas de visibilidad.
+description: Adapte cada tipo de registro a su proceso con sus propios atributos y sus opciones.
 order: 5
 ---
 

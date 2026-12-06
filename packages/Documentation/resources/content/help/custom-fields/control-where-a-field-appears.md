@@ -52,8 +52,8 @@ The attribute form shows only the settings its type supports.
 | Maximum values | Email, Phone number, Link, Domain | Caps the values one record can hold, up to 20. It appears once **Allow multiple values** is on |
 | Unique per record type | Text, Textarea, Number, Email, Phone number, Link | No two records of this type can share a value. This is how Domains and Emails prevent duplicates |
 
-System attributes don't offer **Unique per record type**. No attribute can be
-made required, so a record always saves with its attributes left empty.
+On system attributes, you can't change **Unique per record type**. No attribute
+can be made required, so a record always saves with its attributes left empty.
 
 New attributes are never encrypted. An attribute that was encrypted before
 stays encrypted, and it can't be filtered or sorted.

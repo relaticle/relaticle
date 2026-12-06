@@ -57,9 +57,9 @@ El formulario de un atributo muestra solo los ajustes que admite su tipo.
 | Máximo de valores | Correo electrónico, Número de teléfono, Enlace, Dominio | Limita los valores de un registro, hasta 20. Aparece cuando **Permitir varios valores** está activado |
 | Único por tipo de registro | Texto, Área de texto, Número, Correo electrónico, Número de teléfono, Enlace | Dos registros de este tipo no pueden compartir un valor. Así evitan duplicados los atributos Dominios y Correos electrónicos |
 
-Los atributos de Sistema no ofrecen **Único por tipo de registro**. Ningún
-atributo puede ser obligatorio, así que un registro siempre se guarda aunque sus
-atributos estén vacíos.
+En los atributos de Sistema no puede cambiar **Único por tipo de registro**.
+Ningún atributo puede ser obligatorio, así que un registro siempre se guarda
+aunque sus atributos estén vacíos.
 
 Los atributos nuevos nunca se cifran. Un atributo que ya estaba cifrado sigue
 cifrado, y no se puede filtrar ni ordenar.

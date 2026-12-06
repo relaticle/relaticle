@@ -59,9 +59,9 @@ charge.
 | Nombre maximal de valeurs | E-mail, Numéro de téléphone, Lien, Domaine | Plafonne les valeurs d'un enregistrement, jusqu'à 20. Apparaît dès que **Autoriser plusieurs valeurs** est activé |
 | Unique par type d'enregistrement | Texte, Zone de texte, Nombre, E-mail, Numéro de téléphone, Lien | Deux enregistrements de ce type ne peuvent pas partager une valeur. C'est ainsi que les domaines et les e-mails évitent les doublons |
 
-Les attributs Système ne proposent pas **Unique par type d'enregistrement**.
-Aucun attribut ne peut être rendu obligatoire. Un enregistrement s'enregistre
-donc toujours, même si ses attributs sont vides.
+Sur les attributs Système, vous ne pouvez pas modifier **Unique par type
+d'enregistrement**. Aucun attribut ne peut être rendu obligatoire. Un
+enregistrement s'enregistre donc toujours, même si ses attributs sont vides.
 
 Les nouveaux attributs ne sont jamais chiffrés. Un attribut déjà chiffré le
 reste, et il ne peut être ni filtré ni trié.

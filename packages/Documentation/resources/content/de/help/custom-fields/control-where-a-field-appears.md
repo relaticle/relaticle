@@ -58,9 +58,9 @@ unterstützt.
 | Maximale Anzahl an Werten | E-Mail, Telefonnummer, Link, Domain | Begrenzt die Werte pro Eintrag, auf höchstens 20. Erscheint, sobald **Mehrere Werte zulassen** eingeschaltet ist |
 | Eindeutig pro Eintragstyp | Text, Mehrzeiliger Text, Zahl, E-Mail, Telefonnummer, Link | Keine zwei Einträge dieses Typs können einen Wert teilen. So verhindern Domains und E-Mail-Adressen Duplikate |
 
-Systemattribute bieten **Eindeutig pro Eintragstyp** nicht an. Kein Attribut
-lässt sich als Pflichtfeld festlegen. Ein Eintrag lässt sich also immer
-speichern, auch wenn seine Attribute leer sind.
+Bei Systemattributen können Sie **Eindeutig pro Eintragstyp** nicht ändern.
+Kein Attribut lässt sich als Pflichtfeld festlegen. Ein Eintrag lässt sich
+also immer speichern, auch wenn seine Attribute leer sind.
 
 Neue Attribute werden nie verschlüsselt. Ein Attribut, das schon verschlüsselt
 war, bleibt verschlüsselt und lässt sich weder filtern noch sortieren.
