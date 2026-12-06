@@ -39,10 +39,8 @@ class CustomFieldOption extends Model
     {
         parent::boot();
 
-        // Handle encryption when saving
         static::saving(function (self $option): void {
-            // Only process if we have a name and custom_field_id
-            if (! isset($option->attributes['name']) || ! $option->custom_field_id) {
+            if (! isset($option->attributes['name']) || ! $option->custom_field_id || ! $option->isDirty('name')) {
                 return;
             }
 

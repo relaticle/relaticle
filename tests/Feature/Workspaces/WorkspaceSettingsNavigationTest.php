@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomFields\SetCustomFieldOptions;
 use App\Contracts\Billing as BillingContract;
 use App\Data\StageOptionSettings;
 use App\Enums\CustomFields\OpportunityField;
+use App\Enums\OptionColor;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing as BillingFeature;
 use App\Features\EmailIntegration;
@@ -769,4 +771,30 @@ test('the custom fields type picker labels each type in the language of the rend
     expect($typeOptions())
         ->toContain('>'.__('custom-fields::custom-fields.field_types.date').'</span>')
         ->not->toContain('Datum');
+});
+
+test('recoloring an option of an encrypted select keeps its name readable', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'select',
+        'code' => 'secret_tier',
+        'name' => 'Secret tier',
+        'settings' => new CustomFieldSettingsData(encrypted: true),
+    ]);
+    $option = CustomFieldOption::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'custom_field_id' => $field->getKey(),
+        'name' => 'Gold',
+        'sort_order' => 1,
+    ]);
+
+    resolve(SetCustomFieldOptions::class)->execute($this->user, $field, [
+        'options' => [['id' => (string) $option->getKey(), 'name' => 'Gold', 'was' => 'Gold', 'color' => OptionColor::Green->value]],
+        'removed' => [],
+    ]);
+
+    expect($option->fresh())
+        ->name->toBe('Gold')
+        ->settings->color->toBe(OptionColor::Green->value);
 });
