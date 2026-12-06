@@ -2,9 +2,9 @@
 title: E-Mails mit einem KI-Assistenten nutzen
 description: Rela, der integrierte KI-Assistent, und Claude oder ChatGPT lesen sichtbare E-Mails, speichern Entwürfe und senden. Sie genehmigen oder stoppen jeden Versand.
 order: 9
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: 5b6a4f475bfb
+source: ecf46a08b9df
 ---
 
 Rela, der integrierte KI-Assistent, liest, entwirft und sendet E-Mails aus Ihrem verbundenen Postfach, und nichts geht hinaus, bevor Sie auf seiner Karte auf **E-Mail senden** klicken. Claude oder ChatGPT erhalten dasselbe, sobald Sie sie mit E-Mail-Zugriff verbinden, und eine E-Mail, die sie senden, wartet mindestens {{ fact:email.assistant_hold_minutes }} Minuten, damit Sie sie abbrechen können.
@@ -56,6 +56,6 @@ Ihre eigenen Entwürfe und die E-Mails, die bei Ihnen auf den Versand warten, er
 | Wartezeit | Mindestens {{ fact:email.assistant_hold_minutes }} Minuten für Claude, ChatGPT oder einen anderen verbundenen Assistenten. Rela hat keine, weil Sie jede E-Mail auf ihrer Karte genehmigen |
 | Wartende E-Mails | Die Assistenten, die Sie verbinden, teilen sich ein Kontingent von {{ fact:mcp.email_max_due }} Ihrer E-Mails, die in den nächsten {{ fact:mcp.email_due_window_hours }} Stunden fällig sind. Darüber hinaus wird der Assistent gebeten zu warten |
 | Rollenwechsel | Werden Sie vor dem Fälligkeitszeitpunkt einer wartenden E-Mail zum Betrachter, wird sie nicht gesendet |
-| Abschalten | **Widerrufen** Sie einen Konnektor oder löschen Sie das Token. Eine noch wartende E-Mail wird nicht gesendet: Sie liegt im **Postausgang** unter **Fehlgeschlagen**, und **Wiederholen** sendet sie in Ihrem Namen. Entfernen Sie nur die E-Mail-Häkchen eines Tokens, stoppt das allein neue Anfragen. Brechen Sie bereits eingeplante E-Mails also im **Postausgang** ab |
+| Abschalten | **Widerrufen** Sie einen Konnektor oder löschen Sie das Token. Eine noch wartende E-Mail wird nicht gesendet: Sie liegt im **Postausgang** unter **Fehlgeschlagen**, und **Wiederholen** sendet sie in Ihrem Namen. Entfernen Sie bei einem Token das Häkchen **E-Mails senden**, stoppt das auch bereits eingeplante E-Mails: Sie schlagen mit einem Grund fehl, statt gesendet zu werden |
 
 E-Mail-Text stammt von externen Absendern, und ein Assistent handelt nach dem, was er liest. Geben Sie das Senden nur einem Assistenten, dem Sie vertrauen, und brechen Sie alles ab, worum Sie nicht gebeten haben.

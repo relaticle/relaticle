@@ -2,7 +2,7 @@
 title: Manage members and roles
 description: Owners and admins invite people, change roles and remove members on the Members tab. Everyone but the owner is an Admin, Member or Viewer.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
 ---
 
@@ -40,7 +40,7 @@ An admin can switch members and viewers between those two roles and remove them.
 
 ## Leave a workspace
 
-An admin who is not the owner can leave with **Leave** in the menu on their own row. Members and viewers can't open the **Members** tab, so they ask an owner or admin to remove them.
+Everyone except the owner can leave. Open **Workspace Settings**, stay on **General**, and click **Leave workspace** in the **Leave Workspace** section at the bottom. An admin can also use **Leave** in the menu on their own row of **Members**. On **General**, admins, members and viewers see the workspace name, URL and logo but can't change them.
 
 ## Limits and what it can't do
 

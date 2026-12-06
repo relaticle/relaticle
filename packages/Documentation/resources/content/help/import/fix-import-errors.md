@@ -2,7 +2,7 @@
 title: Fix import errors
 description: What each refused upload and flagged value means, how to correct or skip it on Review, and how to download the rows that failed.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
 ---
 
@@ -49,7 +49,8 @@ A flagged value has a warning sign, and its column has a dot in the list on the 
 | The Emails field must be a valid email address. | Correct the address, or skip it |
 | Invalid number format. Expected: Point | Remove letters and currency signs. If the file writes `24,50`, set **Decimal separator** to **Comma** |
 | Invalid choice. Must be one of: ... | Pick one of the options listed, or add the option to the attribute first and upload again |
-| Invalid date format. Expected: ISO standard | Set **Date format** to **European** (day first) or **American** (month first). Correct dates still flagged in the file |
+| Invalid date format. Expected: ISO standard | Set **Date format** to **European** (day first) or **American** (month first). Then correct any date still flagged |
+| This attribute holds at most 5 values. | The cell has more values than the attribute's **Maximum values**. Skip it, or remove the extra values in the file, or raise the maximum under **Custom attributes**, and upload again |
 | No Company found matching 'ramp.com' by Record ID | The column holds domains, not IDs. Go **Back** to **Map** and pick **Domain** under **Match by** |
 | The value must be true or false (accepted: true, false, 1, 0, yes, no). | Write `true`, `false`, `yes`, `no`, `1` or `0` |
 
@@ -71,6 +72,6 @@ A date such as `03/04/2027` reads as 3 April under **European** and 4 March unde
 |---|---|
 | Undo | None. Import a few rows first and check them |
 | Flagged values left as they are | Not imported, with no error. A new record leaves the attribute empty, an update keeps the stored value, and a flagged Name or Title fails a new row |
-| Corrected dates | In a column set to **European** or **American**, a date corrected on **Review** fails at import. Correct those dates in the file instead |
+| Corrected dates | A date corrected on **Review** imports under any **Date format** |
 | File | Up to {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }}. See [Prepare your CSV file](/help/import/prepare-your-csv) |
 | History | **Import History** lists every run with its total, created, updated, skipped and failed counts |

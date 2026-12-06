@@ -2,9 +2,9 @@
 title: E-Mail-Datenschutz im Arbeitsbereich festlegen
 description: Inhaber und Administratoren sperren Adressen und Domains für alle oder schützen Unterhaltungen unter ihnen vor anderen Mitgliedern, in jedem Postfach.
 order: 6
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
-source: 354eb497b839
+source: 9de8f895c25a
 ---
 
 Inhaber und Administratoren listen Adressen und Domains unter **Einstellungen des Arbeitsbereichs**, **E-Mail und Kalender**, **E-Mail-Sichtbarkeit** auf. **Gesperrt** blendet ihre E-Mails und Meetings für alle aus, und **Geschützt** blendet nur Unterhaltungen unter geschützten Adressen aus, für Mitglieder, die nicht daran beteiligt waren.
@@ -50,7 +50,7 @@ Unter **Erstellung von Einträgen** legt die Auswahl unter **Automatische Erstel
 
 | Grenze | Details |
 |---|---|
-| Eingegebene Domains | Ein Wert, der keine Domain ist, wird verworfen, obwohl „E-Mail-Sichtbarkeit aktualisiert.“ erscheint. Prüfen Sie die Liste nach dem Absenden |
+| Eingegebene Domains | Ein Wert, der keine Domain ist, wird mit einer Meldung wie `„acme“ ist keine Domain. Geben Sie eine wie acme.com ein.` abgelehnt |
 | Eingegebene Adressen | Jede muss eine gültige E-Mail-Adresse sein, sonst verhindert eine Fehlermeldung das Speichern |
 | Nie erstellte Einträge | Die eigenen E-Mail-Domains Ihrer Mitglieder, Freemail-Domains wie gmail.com bei Unternehmen und automatische Absender wie no-reply-Adressen |
 | Ein Moduswechsel | Wirkt nur auf E-Mails und Meetings, die danach synchronisiert werden. Bereits erstellte Einträge bleiben |

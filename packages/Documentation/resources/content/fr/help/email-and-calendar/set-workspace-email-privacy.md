@@ -2,9 +2,9 @@
 title: Définir la confidentialité des e-mails
 description: Propriétaires et administrateurs bloquent des adresses et domaines pour tous, ou protègent leurs échanges des autres membres, dans toutes les boîtes mail.
 order: 6
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
-source: 354eb497b839
+source: 9de8f895c25a
 ---
 
 Les propriétaires et administrateurs listent des adresses et des domaines dans **Paramètres de l'espace de travail**, **E-mail et agenda**, **Visibilité des e-mails**. **Bloqué** masque leurs e-mails et réunions pour tout le monde, et **Protégé** masque seulement les conversations entre adresses protégées aux membres qui n'y ont pas participé.
@@ -50,7 +50,7 @@ Dans **Création d'enregistrements**, le choix sous **Création automatique d'en
 
 | Limite | Détail |
 |---|---|
-| Domaines saisis | Une valeur qui n'est pas un domaine est ignorée, même si « Visibilité des e-mails mise à jour. » s'affiche. Vérifiez la liste après avoir soumis |
+| Domaines saisis | Une valeur qui n'est pas un domaine est refusée avec un message comme `« acme » n'est pas un domaine. Saisissez-en un comme acme.com.` |
 | Adresses saisies | Chacune doit être une adresse e-mail valide, sinon « Le champ adresses e-mail doit être une adresse e-mail valide. » empêche l'enregistrement |
 | Enregistrements jamais créés | Les domaines e-mail de vos membres, les domaines de messagerie gratuite comme gmail.com pour les entreprises, et les expéditeurs automatiques comme les adresses no-reply |
 | Un changement de mode | Ne s'applique qu'aux e-mails et réunions synchronisés ensuite. Les enregistrements déjà créés restent |

@@ -2,9 +2,9 @@
 title: Configure la privacidad del correo
 description: Propietarios y administradores bloquean direcciones y dominios para todos, o protegen de otros miembros las conversaciones entre ellos, en todos los buzones.
 order: 6
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
-source: 354eb497b839
+source: 9de8f895c25a
 ---
 
 Los propietarios y administradores agregan direcciones y dominios en **Configuración del espacio de trabajo**, **Correo electrónico y calendario**, **Visibilidad del correo**. **Bloqueado** oculta su correo y sus reuniones a todos, y **Protegido** oculta solo las conversaciones entre direcciones protegidas a los miembros que no participaron en ellas.
@@ -50,7 +50,7 @@ En **Creación de registros**, la opción elegida en **Creación automática de 
 
 | Límite | Detalle |
 |---|---|
-| Dominios que escribe | Un valor que no es un dominio se descarta, aunque aparezca "Visibilidad del correo actualizada.". Revise la lista después de enviar |
+| Dominios que escribe | Un valor que no es un dominio se rechaza con un mensaje como `"acme" no es un dominio. Escriba uno como acme.com.` |
 | Direcciones que escribe | Cada una debe ser una dirección de correo válida, o "El campo direcciones de correo no es un correo válido." impide guardar |
 | Registros que nunca se crean | Los dominios de correo de sus miembros, los dominios de correo gratuito como gmail.com para empresas, y los remitentes automáticos como las direcciones no-reply |
 | Un cambio de modo | Solo afecta al correo y las reuniones que se sincronizan después. Los registros ya creados se quedan |

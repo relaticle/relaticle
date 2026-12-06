@@ -2,9 +2,9 @@
 title: Envíe un correo a muchas personas
 description: Seleccione personas o empresas, haga clic en Enviar correo y escriba un mensaje. Cada persona recibe su propia copia con las variables completadas para ella.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/connect-your-google-account, help/records/people-records]
-source: e89bb8ee22bf
+source: 8987434b1d26
 ---
 
 Marque personas o empresas en su lista y haga clic en **Enviar correo** para escribir un mensaje que llega a cada persona como un correo aparte. Hasta {{ fact:email.max_queued }} de sus correos pueden esperar a la vez, y salen como máximo {{ fact:email.default_hourly_limit }} por hora y {{ fact:email.default_daily_limit }} por día, salvo que cambie los límites.
@@ -37,7 +37,7 @@ Un envío masivo espera en su bandeja de salida y sale según lo permitan los l�
 | Quién lo recibe | La primera dirección de correo de cada persona, una vez por dirección. Las personas sin dirección se omiten, y "Se omitieron algunos destinatarios" indica cuántas |
 | Nadie a quien enviar | "No hay destinatarios válidos" aparece cuando ninguna de las personas seleccionadas tiene dirección de correo |
 | Ritmo de envío | {{ fact:email.default_hourly_limit }} por hora y {{ fact:email.default_daily_limit }} por día por buzón, salvo que defina los suyos |
-| Tamaño de un envío | Hasta {{ fact:email.max_queued }} de sus correos pueden esperar a la vez en la bandeja de salida. Un envío masivo que superaría esa cifra no se pone en cola en absoluto |
+| Tamaño de un envío | Hasta {{ fact:email.max_queued }} de sus correos pueden esperar a la vez en la bandeja de salida. Un envío masivo que superaría esa cifra no se pone en cola en absoluto, y "No se pudo poner el correo electrónico en cola" explica por qué |
 | Archivos adjuntos | Los mismos para cada copia. Cada archivo hasta {{ fact:email.max_attachment_size }}, y todos juntos hasta {{ fact:email.max_attachments_total }}. Un buzón de Microsoft permite menos, consulte [Conecte su cuenta de Microsoft](/es/help/email-and-calendar/connect-your-microsoft-account#límites-y-lo-que-no-puede-hacer) |
 | Asunto | Obligatorio, hasta {{ fact:email.subject_max_length }} caracteres |
 | **Nombre de la plantilla** | Hasta {{ fact:email.template_name_max_length }} caracteres |

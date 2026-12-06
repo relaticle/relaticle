@@ -2,9 +2,9 @@
 title: Corriger les erreurs d'import
 description: Ce que signifie chaque téléversement refusé ou valeur signalée, comment la corriger ou l'ignorer à l'étape Vérifier, et récupérer les lignes en échec.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 1f6ec5c004c2
+source: 97462c6cbaee
 ---
 
 Corrigez ou ignorez chaque valeur que l'import signale à l'étape **Vérifier** avant de cliquer sur **Démarrer l'import**, car une valeur encore signalée n'est pas importée. Les lignes qui échouent pendant l'import reviennent sous forme de CSV avec **Télécharger les lignes en échec** : vous les corrigez et n'importez que ces lignes.
@@ -50,7 +50,8 @@ Une valeur signalée porte un signe d'avertissement, et sa colonne a un point da
 | Le champ E-mails doit être une adresse e-mail valide. | Corrigez l'adresse ou ignorez-la |
 | Format de nombre invalide. Attendu : Point | Retirez les lettres et les symboles monétaires. Si le fichier écrit `24,50`, réglez **Séparateur décimal** sur **Virgule** |
 | Choix invalide. Valeurs possibles : ... | Choisissez l'une des options listées, ou ajoutez d'abord l'option à l'attribut et téléversez de nouveau |
-| Format de date invalide. Attendu : Norme ISO | Réglez **Format de date** sur **Européen** (jour en premier) ou **Américain** (mois en premier). Corrigez dans le fichier les dates encore signalées |
+| Format de date invalide. Attendu : Norme ISO | Réglez **Format de date** sur **Européen** (jour en premier) ou **Américain** (mois en premier). Corrigez ensuite chaque date encore signalée |
+| Cet attribut accepte au plus 5 valeurs. | La cellule contient plus de valeurs que le **Nombre maximal de valeurs** de l'attribut. Ignorez-la, retirez les valeurs en trop dans le fichier ou augmentez le maximum dans **Attributs personnalisés**, puis téléversez à nouveau |
 | Aucune correspondance pour « ramp.com » dans ID de l'enregistrement (Entreprise) | La colonne contient des domaines, pas des ID. Revenez avec **Retour** à l'étape **Associer** et choisissez **Domaine** sous **Faire correspondre par** |
 | La valeur doit être vrai ou faux (acceptés : true, false, 1, 0, yes, no). | Écrivez `true`, `false`, `yes`, `no`, `1` ou `0` |
 
@@ -72,6 +73,6 @@ Une date comme `03/04/2027` se lit 3 avril avec **Européen** et 4 mars avec **A
 |---|---|
 | Annulation | Impossible. Importez d'abord quelques lignes et vérifiez-les |
 | Valeurs signalées laissées telles quelles | Non importées, sans erreur. Un nouvel enregistrement laisse l'attribut vide, une mise à jour garde la valeur enregistrée, et un Nom ou un Titre signalé fait échouer une nouvelle ligne |
-| Dates corrigées | Dans une colonne réglée sur **Européen** ou **Américain**, une date corrigée à l'étape **Vérifier** échoue à l'import. Corrigez plutôt ces dates dans le fichier |
+| Dates corrigées | Une date corrigée à l'étape **Vérifier** s'importe quel que soit le **Format de date** |
 | Fichier | Jusqu'à {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }}. Voir [Préparer votre fichier CSV](/fr/help/import/prepare-your-csv) |
 | Historique | L'**Historique des imports** liste chaque import avec ses lignes totales, créées, mises à jour, ignorées et en échec |

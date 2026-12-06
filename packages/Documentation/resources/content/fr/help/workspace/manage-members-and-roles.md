@@ -2,9 +2,9 @@
 title: Gérer les membres et les rôles
 description: Propriétaire et administrateurs gèrent invitations, rôles et retraits dans l'onglet Membres. Hors propriétaire, chacun est Administrateur, Membre ou Lecteur.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: b0c0d0b8c80d
+source: 972d10c56a05
 ---
 
 Le propriétaire et les administrateurs invitent des membres, changent les rôles et retirent des membres dans l'onglet **Membres** des **Paramètres de l'espace de travail**, avec jusqu'à {{ fact:members.max_invites }} adresses e-mail à la fois. Seul le propriétaire peut nommer quelqu'un administrateur, changer le rôle d'un administrateur ou retirer un autre administrateur.
@@ -41,7 +41,7 @@ Un administrateur peut faire passer les membres et les lecteurs d'un de ces deux
 
 ## Quitter un espace de travail
 
-Un administrateur qui n'est pas le propriétaire quitte l'espace avec **Quitter** dans le menu de sa propre ligne. Les membres et les lecteurs ne peuvent pas ouvrir l'onglet **Membres**, ils demandent donc à un propriétaire ou à un administrateur de les retirer.
+Tout le monde sauf le propriétaire peut quitter l'espace. Ouvrez **Paramètres de l'espace de travail**, restez sur **Général** et cliquez sur **Quitter l'espace de travail** dans la section **Quitter l'espace de travail** en bas. Un administrateur peut aussi utiliser **Quitter** dans le menu de sa propre ligne sous **Membres**. Sur **Général**, les administrateurs, membres et lecteurs voient le nom, l'URL et le logo de l'espace sans pouvoir les modifier.
 
 ## Limites et ce qui n'est pas possible
 

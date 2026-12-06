@@ -2,9 +2,9 @@
 title: Administre miembros y roles
 description: Propietarios y administradores invitan, cambian roles y quitan miembros en la pestaña Miembros. Todos salvo el propietario son Administrador, Miembro o Lector.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: b0c0d0b8c80d
+source: 972d10c56a05
 ---
 
 Los propietarios y administradores invitan a miembros, cambian roles y quitan miembros en la pestaña **Miembros** de **Configuración del espacio de trabajo**, con hasta {{ fact:members.max_invites }} direcciones de correo electrónico a la vez. Solo el propietario puede nombrar administrador a alguien, cambiar el rol de un administrador o quitar a otro administrador.
@@ -41,7 +41,7 @@ Un administrador puede cambiar a miembros y lectores entre esos dos roles y quit
 
 ## Salga de un espacio de trabajo
 
-Un administrador que no es el propietario sale con **Salir** en el menú de su propia fila. Los miembros y lectores no pueden abrir la pestaña **Miembros**, así que piden a un propietario o administrador que los quite.
+Todos salvo el propietario pueden salir. Abra **Configuración del espacio de trabajo**, quédese en **General** y haga clic en **Salir del espacio de trabajo**, en la sección **Salir del espacio de trabajo** al final. Un administrador también puede usar **Salir** en el menú de su propia fila en **Miembros**. En **General**, los administradores, miembros y lectores ven el nombre, la URL y el logotipo del espacio de trabajo, pero no pueden cambiarlos.
 
 ## Límites y lo que no puede hacer
 

@@ -4,7 +4,7 @@ description: El tablero muestra una tarjeta por tarea y, al principio, una colum
 order: 2
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 42456e148c21
+source: 8389ee7dcc0c
 ---
 
 El tablero de tareas empieza con una columna por **Estado**, y al arrastrar una tarjeta a otra columna cambia el estado de la tarea. Para abrirlo, haga clic en **Tareas** en la barra lateral y elija **Tablero** en el selector de vista.

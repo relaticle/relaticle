@@ -2,9 +2,9 @@
 title: Use su correo con un asistente de IA
 description: Rela, el asistente de IA integrado, y Claude o ChatGPT leen el correo que usted ve, guardan borradores y envían. Usted aprueba cada envío o puede cancelarlo.
 order: 9
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: 5b6a4f475bfb
+source: ecf46a08b9df
 ---
 
 Rela, el asistente de IA integrado, lee, redacta y envía correo desde su buzón conectado, y nada sale hasta que usted hace clic en **Enviar correo electrónico** en su tarjeta. Claude o ChatGPT obtienen lo mismo cuando los conecta con acceso al correo, y un correo que envían espera al menos {{ fact:email.assistant_hold_minutes }} minutos para que usted pueda cancelarlo.
@@ -56,6 +56,6 @@ Sus propios borradores y el correo que tiene esperando para enviarse también ap
 | Espera | Al menos {{ fact:email.assistant_hold_minutes }} minutos para Claude, ChatGPT u otro asistente conectado. Rela no tiene espera, porque usted aprueba cada correo en su tarjeta |
 | Correos en espera | Los asistentes que conecta comparten un cupo de {{ fact:mcp.email_max_due }} de sus correos programados para las próximas {{ fact:mcp.email_due_window_hours }} horas. Por encima de eso, se le pide al asistente que espere |
 | Cambios de rol | Si pasa a Lector antes de la hora de envío de un correo en espera, no se envía |
-| Desactivarlo | Haga clic en **Revocar** en un conector o elimine el token. El correo que aún esperaba no se envía: queda en la **Bandeja de salida** en **Fallidos**, y **Reintentar** lo envía en su nombre. Desmarcar las casillas de correo de un token solo detiene las solicitudes nuevas, así que cancele en la **Bandeja de salida** lo que ya puso en cola |
+| Desactivarlo | Haga clic en **Revocar** en un conector o elimine el token. El correo que aún esperaba no se envía: queda en la **Bandeja de salida** en **Fallidos**, y **Reintentar** lo envía en su nombre. Desmarcar **Enviar correo** en un token también detiene el correo que ya puso en cola: falla con un motivo en lugar de enviarse |
 
 El texto de los correos viene de remitentes externos, y un asistente actúa según lo que lee. Dé permiso de envío solo a un asistente de confianza, y cancele lo que usted no haya pedido.
