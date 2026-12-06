@@ -489,8 +489,7 @@ it('refuses a setting value the panel does not offer', function (string $type, a
     'a lowercase currency code' => ['currency', ['currency_code' => 'usd'], 'currency_code'],
     'more than twenty values' => ['email', ['allow_multiple' => true, 'max_values' => 21], 'max_values'],
     'option colours on a text field' => ['text', ['enable_option_colors' => true], 'enable_option_colors'],
-    'an unknown description position' => ['text', ['description' => 'Shown to the team', 'description_position' => 'middle'], 'description_position'],
-    'a description position with the description cleared' => ['text', ['description' => null, 'description_position' => 'below'], 'description_position'],
+    'a description, which no attribute shows' => ['text', ['description' => 'Shown to the team'], 'description'],
 ]);
 
 it('refuses a uniqueness change on a system field', function (): void {

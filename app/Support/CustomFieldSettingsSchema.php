@@ -12,7 +12,6 @@ use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Data\Settings\CurrencyFieldSettingsData;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Enums\DescriptionPosition;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Support\CurrencyProvider;
@@ -39,8 +38,6 @@ final readonly class CustomFieldSettingsSchema
         'allow_multiple' => 'custom-fields::custom-fields.field.form.allow_multiple',
         'max_values' => 'custom-fields::custom-fields.field.form.max_values',
         'unique_per_entity_type' => 'custom-fields::custom-fields.field.form.unique_per_entity_type',
-        'description' => 'custom-fields::custom-fields.field.form.description',
-        'description_position' => 'custom-fields::custom-fields.field.form.description_position',
         'currency_code' => 'custom-fields::custom-fields.currency.currency',
         'display_type' => 'custom-fields::custom-fields.currency.display',
         'decimal_places' => 'custom-fields::custom-fields.currency.decimal_places',
@@ -73,14 +70,6 @@ final readonly class CustomFieldSettingsSchema
             $rules['unique_per_entity_type'] = ['boolean'];
         }
 
-        if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION)) {
-            $rules['description'] = ['nullable', 'string', 'max:'.(int) config('custom-fields.fields.description_max_length', 255)];
-
-            if (FeatureManager::isEnabled(CustomFieldsFeature::FIELD_DESCRIPTION_POSITION) && filled($resulting['description'])) {
-                $rules['description_position'] = ['nullable', Rule::enum(DescriptionPosition::class)];
-            }
-        }
-
         return Arr::except([...$rules, ...self::typeRules($type)], self::RETIRED);
     }
 
@@ -109,12 +98,6 @@ final readonly class CustomFieldSettingsSchema
         foreach ($settings as $key => $value) {
             if (in_array($key, $typeKeys, true)) {
                 $additional[$key] = $value;
-
-                continue;
-            }
-
-            if ($key === 'description_position') {
-                $data->descriptionPosition = $value === null ? null : DescriptionPosition::from($value);
 
                 continue;
             }

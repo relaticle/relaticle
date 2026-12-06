@@ -16,8 +16,6 @@ return [
         'form' => [
             'type' => 'Typ',
             'name' => 'Name',
-            'description' => 'Beschreibung',
-            'description_position' => 'Position der Beschreibung',
             'searchable' => 'Durchsuchbar',
             'visible_in_list' => 'In der Liste sichtbar',
             'list_toggleable_hidden' => 'Ein- und ausblendbar, standardmäßig ausgeblendet',
@@ -121,10 +119,6 @@ return [
         'avatar_shape' => [
             'circle' => 'Kreis',
             'square' => 'Quadrat',
-        ],
-        'description_position' => [
-            'below' => 'Unter dem Attribut',
-            'above' => 'Über dem Attribut',
         ],
         'entity_feature' => [
             'labels' => [
