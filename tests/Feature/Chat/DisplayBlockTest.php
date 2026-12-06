@@ -640,17 +640,19 @@ it('shows every active attribute in the table and on the card, whatever retired 
         'visible_in_view' => false,
         'list_toggleable_hidden' => true,
     ]);
+    $retired = seedDisplayField($user, 'company', 'retired_tier', 'Retired tier');
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['hq' => 'Berlin'],
+        'custom_fields' => ['hq' => 'Berlin', 'retired_tier' => 'Gold'],
     ]);
+    $retired->update(['active' => false]);
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
     $card = displayBlockOf(app(GetCompanyTool::class)->handle(new Request(['id' => (string) $company->getKey()])));
 
-    expect(blockColumnKeys($table))->toContain('hq')
-        ->and(blockFieldLabels($card))->toContain('HQ');
+    expect(blockColumnKeys($table))->toContain('hq')->not->toContain('retired_tier')
+        ->and(blockFieldLabels($card))->toContain('HQ')->not->toContain('Retired tier');
 });
 
 it('stops the table at six columns when a workspace has many attributes', function (): void {
