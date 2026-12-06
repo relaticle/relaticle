@@ -94,9 +94,10 @@ it('keeps the last reply when relaticle.com fails or answers with junk', functio
         ->push(['latest_version' => '3.15.0', 'minimum_safe_version' => '3.14.2'])
         ->pushStatus(500)
         ->pushFailedConnection()
-        ->push(['latest_version' => '<script>', 'minimum_safe_version' => '3.14.2'])]);
+        ->push(['latest_version' => '<script>', 'minimum_safe_version' => '3.14.2'])
+        ->push('<html>Sign in to the proxy</html>', 200, ['Content-Type' => 'text/html'])]);
 
-    foreach (range(1, 4) as $attempt) {
+    foreach (range(1, 5) as $attempt) {
         $this->artisan('instance:check-for-updates')->assertSuccessful();
     }
 

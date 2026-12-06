@@ -40,6 +40,12 @@ final class CheckForUpdatesCommand extends Command
             return self::SUCCESS;
         }
 
+        if (! array_key_exists('minimum_safe_version', (array) $reply->json())) {
+            Log::warning('Update check failed: the reply carries no update fields.');
+
+            return self::SUCCESS;
+        }
+
         $latest = $reply->json('latest_version');
         $minimumSafe = $reply->json('minimum_safe_version');
 
