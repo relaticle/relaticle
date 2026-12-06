@@ -169,6 +169,7 @@ final class FieldForm implements FormInterface
                     TextInput::make('name')
                         ->label(__('custom-fields::custom-fields.field.form.name'))
                         ->required()
+                        ->autofocus()
                         ->maxLength(50)
                         ->disabled(self::disabledForSystemFields())
                         ->unique(

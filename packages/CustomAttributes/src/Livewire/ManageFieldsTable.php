@@ -125,6 +125,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->resetFieldsCache();
             })
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
+            ->slideOver()
             ->modalWidth(Width::ThreeExtraLarge)
             ->stickyModalFooter();
     }
@@ -200,6 +201,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->resetFieldsCache();
             })
             ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))
+            ->slideOver()
             ->modalWidth(Width::ThreeExtraLarge)
             ->stickyModalFooter();
     }
