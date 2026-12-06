@@ -33,6 +33,9 @@
   Packagist can list a Composer advisory hours or days before GitHub's advisory database. Then
   Oh Dear's `SecurityAdvisoriesCheck` (`HealthServiceProvider`) alerts first, and a person runs
   `composer update <package> -W`, which skips versions with advisories, and opens the pull request.
+- A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
+  so self-hosted installs below it show the red notice. Release notes cannot carry this, because
+  they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.
