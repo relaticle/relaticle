@@ -52,6 +52,26 @@ it('updates a task select value by label', function (): void {
         ->assertJsonPath('data.attributes.custom_fields.status.label', 'In progress');
 });
 
+it('validates a value against this workspace field when another workspace shares its code', function (): void {
+    $other = User::factory()->withPersonalWorkspace()->create();
+
+    foreach ([[$this->workspace, 'text'], [$other->personalWorkspace(), 'number']] as [$workspace, $type]) {
+        CustomField::factory()->create([
+            'tenant_id' => $workspace->getKey(),
+            'entity_type' => 'task',
+            'name' => 'Budget',
+            'code' => 'budget',
+            'type' => $type,
+            'system_defined' => false,
+            'active' => true,
+        ]);
+    }
+
+    $this->postJson('/api/v1/tasks', ['title' => 'Shared code', 'custom_fields' => ['budget' => 'twelve']])
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.custom_fields.budget', 'twelve');
+});
+
 it('stores markdown note bodies as html', function (): void {
     $this->postJson('/api/v1/notes', ['title' => 'Md note', 'custom_fields' => ['body' => '**bold**']])
         ->assertCreated()
