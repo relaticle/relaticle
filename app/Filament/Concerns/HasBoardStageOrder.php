@@ -426,7 +426,7 @@ trait HasBoardStageOrder
      */
     protected function boardStageColors(): array
     {
-        return collect(OptionColor::cases())->mapWithKeys(fn (OptionColor $color): array => [$color->value => $color->label()])->all();
+        return OptionColor::options();
     }
 
     private function hideStageFromMenu(mixed $optionId): void

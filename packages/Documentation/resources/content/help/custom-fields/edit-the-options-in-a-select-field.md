@@ -2,7 +2,7 @@
 title: Edit the options in a select attribute
 description: Rename, reorder, add, or colour the choices in any select, including pipeline stages and task statuses.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
 ---
 
@@ -38,4 +38,5 @@ the board column. Adding a "Contract sent" option adds a column.
 
 If the attribute has **Color the options** on (Stage does by default), each
 option gets a colour swatch, used for the badges in lists and on board
-cards. Set colours in the same Options editor.
+cards. Set colours in the same Options editor, from the same palette the
+board offers.

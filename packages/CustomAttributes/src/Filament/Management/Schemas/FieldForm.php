@@ -6,7 +6,6 @@ namespace Relaticle\CustomAttributes\Filament\Management\Schemas;
 
 use Closure;
 use Filament\Actions\Action;
-use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
@@ -16,8 +15,10 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rules\Unique;
 use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomFieldsPlugin;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Facades\Entities;
@@ -40,6 +41,25 @@ final class FieldForm implements FormInterface
     private static function optionColorsEnabled(mixed $toggle): bool
     {
         return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && (bool) $toggle;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function colorOptions(?string $state): array
+    {
+        $colors = CustomFieldsPlugin::get()->getOptionColors();
+
+        // A color stored before the palette stays selectable until someone changes it.
+        if (filled($state) && ! array_key_exists($state, $colors)) {
+            $colors[$state] = $colors[strtolower($state)] ?? $state;
+        }
+
+        return Arr::map($colors, fn (string $label, string $hex): string => sprintf(
+            '<span class="flex items-center gap-2"><span class="size-3 shrink-0 rounded-full" style="background-color: %s"></span>%s</span>',
+            e($hex),
+            e($label),
+        ));
     }
 
     /**
@@ -73,7 +93,7 @@ final class FieldForm implements FormInterface
     /**
      * @return array<int, Component>
      */
-    public static function schema(bool $withOptionsRelationship = true): array
+    public static function schema(): array
     {
         $optionsRepeater = Repeater::make('options')
             // The table matches cells to columns by position, so the optional color column comes last.
@@ -107,9 +127,12 @@ final class FieldForm implements FormInterface
                             }
                         },
                     ]),
-                ColorPicker::make('settings.color')
+                Select::make('settings.color')
                     ->label(__('custom-fields::custom-fields.field.form.options.color'))
-                    ->hexColor()
+                    ->options(fn (?string $state): array => self::colorOptions($state))
+                    ->native(false)
+                    ->allowHtml()
+                    ->selectablePlaceholder(false)
                     ->visible(fn (Get $get): bool => self::optionColorsEnabled($get('../../settings.enable_option_colors'))),
             ])
             ->columnSpanFull()
@@ -133,22 +156,7 @@ final class FieldForm implements FormInterface
                     && ! $fieldType->withoutUserOptions
                     && ! $fieldType->requiresLookupType
             )
-            ->mutateRelationshipDataBeforeCreateUsing(function (
-                array $data
-            ): array {
-                if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                    $data[config('custom-fields.database.column_names.tenant_foreign_key')] = TenantContextService::getCurrentTenantId();
-                }
-
-                return $data;
-            });
-
-        if ($withOptionsRelationship) {
-            $optionsRepeater = $optionsRepeater->relationship();
-        }
-
-        $optionsRepeater->reorderable()
-            ->orderColumn('sort_order')
+            ->reorderable()
             ->reorderAction(fn (Action $action): Action => $action->icon('lucide-grip-vertical'))
             ->deleteAction(fn (Action $action): Action => $action
                 ->color('gray')

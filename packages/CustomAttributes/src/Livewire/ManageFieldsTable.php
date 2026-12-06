@@ -4,29 +4,33 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Livewire;
 
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm;
 use Relaticle\CustomAttributes\Livewire\Concerns\AuthorizesFieldManagement;
-use Relaticle\CustomAttributes\Livewire\Concerns\CreatesCustomFields;
 use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Support\SettingsMerger;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
 
 /**
  * Livewire component for managing custom fields in a flat table layout.
@@ -36,7 +40,6 @@ use Relaticle\CustomAttributes\Support\SettingsMerger;
 final class ManageFieldsTable extends Component implements HasActions, HasForms
 {
     use AuthorizesFieldManagement;
-    use CreatesCustomFields;
     use InteractsWithActions;
     use InteractsWithForms;
 
@@ -102,6 +105,45 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->count();
     }
 
+    private function writer(): FieldWriter
+    {
+        return resolve(FieldWriter::class);
+    }
+
+    private function writeForm(Schema $schema, Closure $write): void
+    {
+        try {
+            $write();
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(Arr::mapWithKeys(
+                $exception->errors(),
+                fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages],
+            ));
+        }
+    }
+
+    /**
+     * @param  Closure(CustomField): void  $write
+     */
+    private function writeOrNotify(string|int $fieldId, Closure $write): bool
+    {
+        $field = $this->findField($fieldId);
+
+        if (! $field instanceof CustomField) {
+            return false;
+        }
+
+        try {
+            $write($field);
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title(Arr::first(Arr::flatten($exception->errors())))->send();
+
+            return false;
+        }
+
+        return true;
+    }
+
     private function resetFieldsCache(): void
     {
         unset($this->activeFields, $this->inactiveFields);
@@ -132,17 +174,22 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->icon('lucide-square-pen')
             ->model(CustomFields::customFieldModel())
             ->record(fn (array $arguments): ?CustomField => $this->findField($arguments['fieldId']))
-            ->schema(FieldForm::schema(withOptionsRelationship: true))
-            ->fillForm(fn (CustomField $record): array => $record->toArray())
-            ->action(function (array $data, CustomField $record): void {
-                if (isset($data['settings'])) {
-                    $data['settings'] = SettingsMerger::merge($record->settings->toArray(), $data['settings']);
-                }
-
-                $record->update(Arr::except($data, ['entity_type']));
+            ->schema(FieldForm::schema())
+            ->fillForm(fn (CustomField $record): array => [
+                ...$record->toArray(),
+                'options' => $record->options->map(fn (CustomFieldOption $option): array => [
+                    'id' => (string) $option->getKey(),
+                    'was' => $option->name,
+                    'name' => $option->name,
+                    'settings' => ['color' => $option->settings->color],
+                ])->all(),
+            ])
+            ->action(function (array $data, CustomField $record, Schema $schema): void {
+                $this->writeForm($schema, fn () => $this->writer()->update($record, $data));
                 $this->resetFieldsCache();
             })
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
+            ->databaseTransaction()
             ->modalWidth(Width::ThreeExtraLarge);
     }
 
@@ -152,7 +199,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->label(__('custom-fields::custom-fields.field.actions.activate'))
             ->icon('lucide-archive-restore')
             ->action(function (array $arguments): void {
-                $this->findField($arguments['fieldId'])?->activate();
+                $this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->setActive($field, true));
                 $this->resetFieldsCache();
             });
     }
@@ -163,11 +210,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->label(__('custom-fields::custom-fields.field.actions.deactivate'))
             ->icon('lucide-archive')
             ->action(function (array $arguments): void {
-                $field = $this->findField($arguments['fieldId']);
-                if ($field?->isSystemDefined() === false) {
-                    $field->deactivate();
-                }
-
+                $this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->setActive($field, false));
                 $this->resetFieldsCache();
             });
     }
@@ -187,9 +230,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->icon('lucide-trash')
             ->color('danger')
             ->action(function (array $arguments): void {
-                $field = $this->findField($arguments['fieldId']);
-                if ($field?->isSystemDefined() === false && ! $field->isActive()) {
-                    $field->delete();
+                if ($this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->delete($field))) {
                     $this->dispatch('fields-changed');
                 }
 
@@ -209,10 +250,9 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->label(__('custom-fields::custom-fields.field.form.add_field'))
             ->icon('lucide-plus')
             ->model(CustomFields::customFieldModel())
-            ->schema(FieldForm::schema(withOptionsRelationship: false))
-            ->mutateDataUsing(fn (array $data): array => $this->mutateFieldData($data, $this->entityType))
-            ->action(function (array $data): void {
-                $this->storeField($data);
+            ->schema(FieldForm::schema())
+            ->action(function (array $data, Schema $schema): void {
+                $this->writeForm($schema, fn () => $this->writer()->create($this->entityType, $data));
                 $this->resetFieldsCache();
                 $this->dispatch('fields-changed');
             })

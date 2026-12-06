@@ -2,7 +2,7 @@
 title: Modifier les options d'un attribut de sélection
 description: Renommez, réordonnez, ajoutez ou colorez les choix de toute liste déroulante, y compris les étapes du pipeline et les statuts des tâches.
 order: 4
-updated: "2026-08-13"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
 ---
 
@@ -39,4 +39,4 @@ colonnes masquées propres à chaque membre s'appliquent par-dessus. Renommer
 
 Si l'attribut a **Activer les couleurs des options** activé (c'est le cas d'Étape par défaut), chaque option reçoit un échantillon de couleur, utilisé pour
 les badges dans les listes et sur les cartes du board. Définissez les couleurs
-dans le même éditeur d'options.
+dans le même éditeur d'options, avec la même palette que le board.

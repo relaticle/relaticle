@@ -328,15 +328,14 @@ test('the custom fields edit form keeps a stage celebration while it saves color
         ->and($stored()->color)->toBe('#ef4444');
 
     if ($colorsOn) {
-        $table->mountAction('editField', ['fieldId' => $field->getKey()])
-            ->fillForm(['options' => $field->options->mapWithKeys(fn ($item): array => ["record-{$item->getKey()}" => [
-                'name' => $item->name,
-                'settings' => ['color' => $item->is($option) ? '#22c55e' : $item->settings->color],
-            ]])->all()])
+        $table->mountAction('editField', ['fieldId' => $field->getKey()]);
+        $table->fillForm(['options' => collect($table->get('mountedActions.0.data.options'))
+            ->map(fn (array $item): array => $item['id'] === (string) $option->getKey() ? [...$item, 'settings' => ['color' => OptionColor::Green->value]] : $item)
+            ->all()])
             ->callMountedAction()
             ->assertHasNoActionErrors();
 
-        expect($stored()->color)->toBe('#22c55e')
+        expect($stored()->color)->toBe(OptionColor::Green->value)
             ->and($stored()->celebrate)->toBeTrue();
     }
 })->with(['option colors off' => [false], 'option colors on' => [true]]);
@@ -392,7 +391,8 @@ test('the fields table refuses to delete an active field that records still hold
     $this->actingAs($this->user);
 
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
-        ->callAction('deleteField', arguments: ['fieldId' => $field->getKey()]);
+        ->callAction('deleteField', arguments: ['fieldId' => $field->getKey()])
+        ->assertNotified();
 
     expect(CustomField::query()->whereKey($field->getKey())->exists())->toBeTrue()
         ->and(CustomFieldValue::query()->whereKey($value->getKey())->exists())->toBeTrue();
@@ -687,7 +687,7 @@ test('the custom fields form saves an option color on a multi-select attribute',
             'type' => 'multi-select',
             'name' => 'Segments',
             'settings.enable_option_colors' => true,
-            'options' => [['name' => 'Enterprise', 'settings' => ['color' => '#22c55e']]],
+            'options' => [['name' => 'Enterprise', 'settings' => ['color' => OptionColor::Green->value]]],
         ])
         ->callMountedAction()
         ->assertHasNoActionErrors();
@@ -695,7 +695,95 @@ test('the custom fields form saves an option color on a multi-select attribute',
     $field = CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Segments')->sole();
 
     expect($field->settings->enable_option_colors)->toBeTrue()
-        ->and($field->options->sole()->settings->color)->toBe('#22c55e');
+        ->and($field->options->sole()->settings->color)->toBe(OptionColor::Green->value);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm([
+            'type' => 'select',
+            'name' => 'Brand tier',
+            'settings.enable_option_colors' => true,
+            'options' => [['name' => 'Gold', 'settings' => ['color' => '#123456']]],
+        ])
+        ->callMountedAction()
+        ->assertHasActionErrors(['options']);
+});
+
+test('the custom fields form keeps record values on a renamed option and clears them from a removed one', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'select',
+        'code' => 'tier',
+        'name' => 'Tier',
+    ]);
+    [$gold, $silver] = collect(['Gold', 'Silver'])->map(fn (string $name, int $index): CustomFieldOption => CustomFieldOption::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'custom_field_id' => $field->getKey(),
+        'name' => $name,
+        'sort_order' => $index + 1,
+    ]))->all();
+    $holding = fn (CustomFieldOption $option): CustomFieldValue => CustomFieldValue::query()->create([
+        'id' => (string) Str::ulid(),
+        'entity_type' => 'company',
+        'entity_id' => Company::factory()->recycle([$this->user, $this->workspace])->create()->getKey(),
+        'custom_field_id' => $field->getKey(),
+        'tenant_id' => $this->workspace->getKey(),
+        'string_value' => (string) $option->getKey(),
+    ]);
+    $goldValue = $holding($gold);
+    $silverValue = $holding($silver);
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'company'])->mountAction('editField', ['fieldId' => $field->getKey()]);
+    $table->set('mountedActions.0.data.options', collect($table->get('mountedActions.0.data.options'))
+        ->reject(fn (array $item): bool => $item['id'] === (string) $silver->getKey())
+        ->map(fn (array $item): array => [...$item, 'name' => 'Platinum'])
+        ->all())
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($field->fresh()->options->pluck('name')->all())->toBe(['Platinum'])
+        ->and($goldValue->fresh()->string_value)->toBe((string) $gold->getKey())
+        ->and($silverValue->fresh()->string_value)->toBeNull();
+});
+
+test('the custom fields form saves no rename when its option change is refused', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'select',
+        'code' => 'secret_tier',
+        'name' => 'Secret tier',
+        'settings' => new CustomFieldSettingsData(encrypted: true),
+    ]);
+    $silver = collect(['Gold', 'Silver'])->map(fn (string $name, int $index): CustomFieldOption => CustomFieldOption::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'custom_field_id' => $field->getKey(),
+        'name' => $name,
+        'sort_order' => $index + 1,
+    ]))->last();
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'company'])->mountAction('editField', ['fieldId' => $field->getKey()]);
+    $table->set('mountedActions.0.data.name', 'Vault tier')
+        ->set('mountedActions.0.data.options', collect($table->get('mountedActions.0.data.options'))
+            ->reject(fn (array $item): bool => $item['id'] === (string) $silver->getKey())
+            ->all())
+        ->callMountedAction()
+        ->assertHasActionErrors(['options']);
+
+    expect($field->fresh()->name)->toBe('Secret tier')
+        ->and($field->fresh()->options)->toHaveCount(2);
+});
+
+test('the custom fields form stops at the attribute limit for a record type', function (): void {
+    $existing = CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('entity_type', 'company')->count();
+    config(['chat.max_custom_fields_per_entity' => $existing]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('createField', ['name' => 'One too many', 'type' => 'text'])
+        ->assertHasActionErrors(['name']);
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'One too many')->exists())->toBeFalse();
 });
 
 test('the fields table refuses a record type it does not manage', function (): void {

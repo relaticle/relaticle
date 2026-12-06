@@ -523,6 +523,7 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
             'App\Models\CustomFieldValue',
             'App\Filament\CustomFields\DomainFieldType',
             'App\Filament\CustomFields\RichTextColumn',
+            'App\Filament\CustomFields\ActionsFieldWriter',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
             'App\Filament\CustomFields\DateTimeColumn',

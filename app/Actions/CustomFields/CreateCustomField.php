@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\CustomFields;
 
+use App\Data\StageOptionSettings;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomField;
 use App\Models\User;
@@ -45,19 +46,20 @@ final readonly class CreateCustomField
             // someone else claimed the name must fail rather than write a duplicate.
             $validated = CustomFieldDefinitionValidator::forCreate($user, $data);
 
-            $optionNames = array_column(is_array($validated['options'] ?? null) ? $validated['options'] : [], 'name');
+            $options = is_array($validated['options'] ?? null) ? $validated['options'] : [];
             $attributes = $this->attributes($workspaceId, $validated);
 
-            $field = DB::transaction(function () use ($workspaceId, $attributes, $optionNames): CustomField {
+            $field = DB::transaction(function () use ($workspaceId, $attributes, $options): CustomField {
                 $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
 
                 /** @var CustomField $created */
                 $created = CustomField::query()->create([$tenantKey => $workspaceId, ...$attributes]);
 
-                foreach ($optionNames as $index => $optionName) {
+                foreach ($options as $index => $option) {
                     $created->options()->create([
                         $tenantKey => $workspaceId,
-                        'name' => $optionName,
+                        'name' => $option['name'],
+                        'settings' => new StageOptionSettings(color: $option['color'] ?? null),
                         'sort_order' => $index,
                     ]);
                 }

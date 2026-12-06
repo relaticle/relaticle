@@ -40,7 +40,7 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
 - Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
 - PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
-  Livewire and Filament namespaces. The 270 findings it carried in from the old package sit in
+  Livewire and Filament namespaces. The findings it carried in from the old package sit in
   `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
   one. Its translations live in its own `resources/lang`, under the `custom-fields::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum

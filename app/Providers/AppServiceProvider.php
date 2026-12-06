@@ -10,6 +10,7 @@ use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
+use App\Filament\CustomFields\ActionsFieldWriter;
 use App\Filament\CustomFields\DateFieldType;
 use App\Filament\CustomFields\DateTimeFieldType;
 use App\Filament\CustomFields\DomainFieldType;
@@ -116,6 +117,7 @@ use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Facades\Timeline;
 use Relaticle\Chat\Support\ChatTelemetry;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
@@ -214,6 +216,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
         $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
+        $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
         $this->callAfterResolving('redis', function (RedisManager $redis): void {
             $redis->extend('phpredis', fn (): RetryingPhpRedisConnector => new RetryingPhpRedisConnector);
         });

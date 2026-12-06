@@ -7,6 +7,7 @@ namespace App\Providers\Filament;
 use App\ActivityLog\AppEventPalette;
 use App\ActivityLog\AppEventRenderer;
 use App\Enums\AccentColor;
+use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
@@ -262,6 +263,19 @@ final class AppPanelProvider extends PanelProvider
         $onePage = (int) $table->getDefaultPaginationPageOption();
 
         return [$onePage, $onePage * 2, $onePage * 4];
+    }
+
+    private function customFieldsPlugin(): CustomFieldsPlugin
+    {
+        return CustomFieldsPlugin::make()
+            ->authorize(function (): bool {
+                $user = auth()->user();
+
+                return $user instanceof User
+                    && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
+            })
+            ->managementPage(CustomFields::class)
+            ->optionColors(OptionColor::options(...));
     }
 
     /**
@@ -587,14 +601,7 @@ final class AppPanelProvider extends PanelProvider
             ])
             ->tenantMiddleware($this->tenantMiddlewareStack(), isPersistent: true)
             ->plugins([
-                CustomFieldsPlugin::make()
-                    ->authorize(function (): bool {
-                        $user = auth()->user();
-
-                        return $user instanceof User
-                            && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
-                    })
-                    ->managementPage(CustomFields::class),
+                $this->customFieldsPlugin(),
                 ActivityLogPlugin::make()
                     ->renderers(array_fill_keys(
                         array_column(AppEventPalette::cases(), 'value'),

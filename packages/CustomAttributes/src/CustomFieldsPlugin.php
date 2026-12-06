@@ -25,6 +25,9 @@ final class CustomFieldsPlugin implements Plugin
     /** @var class-string<CustomFieldsManagementPage>|null */
     private ?string $managementPage = null;
 
+    /** @var array<string, string>|Closure(): array<string, string> */
+    private array|Closure $optionColors = [];
+
     public function getId(): string
     {
         return 'custom-fields';
@@ -77,6 +80,24 @@ final class CustomFieldsPlugin implements Plugin
     public function isAuthorized(): bool
     {
         return $this->evaluate($this->authorizeUsing) === true;
+    }
+
+    /**
+     * @param  array<string, string>|Closure(): array<string, string>  $colors  hex value => label
+     */
+    public function optionColors(array|Closure $colors): static
+    {
+        $this->optionColors = $colors;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getOptionColors(): array
+    {
+        return $this->evaluate($this->optionColors);
     }
 
     /**

@@ -1273,18 +1273,6 @@ parameters:
 			path: packages/CustomAttributes/src/Filament/Management/Schemas/FieldForm.php
 
 		-
-			message: '#^Eloquent write \-\>delete\(\) in a UI/transport surface\: route writes through an action class in app/Actions \(see \.ai/guidelines/relaticle/architecture\.md\)\.$#'
-			identifier: app.architecture.eloquentWriteOutsideAction
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
-			message: '#^Eloquent write \-\>update\(\) in a UI/transport surface\: route writes through an action class in app/Actions \(see \.ai/guidelines/relaticle/architecture\.md\)\.$#'
-			identifier: app.architecture.eloquentWriteOutsideAction
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:activeFields\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, Relaticle\\CustomAttributes\\Models\\CustomField\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
 			identifier: return.type
 			count: 1
@@ -1303,38 +1291,8 @@ parameters:
 			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
 
 		-
-			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:mutateFieldData\(\) has parameter \$data with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:mutateFieldData\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:storeField\(\) has parameter \$data with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:updateFieldsOrder\(\) has parameter \$order with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
-			message: '#^Unable to resolve the template type TKey in call to function collect$#'
-			identifier: argument.templateType
-			count: 1
-			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
-
-		-
-			message: '#^Unable to resolve the template type TValue in call to function collect$#'
-			identifier: argument.templateType
 			count: 1
 			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
 
