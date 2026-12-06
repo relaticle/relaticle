@@ -194,7 +194,6 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ])
             ->model(CustomFields::customFieldModel())
             ->schema(FieldForm::schema(withOptionsRelationship: false))
-            ->fillForm(['entity_type' => $this->entityType])
             ->mutateDataUsing(fn (array $data): array => $this->mutateFieldData($data, $this->entityType))
             ->action(function (array $data): void {
                 $this->storeField($data);

@@ -673,3 +673,55 @@ test('the custom attributes page falls back to the first record type for an unkn
         ->set('currentEntityType', 'not_an_entity')
         ->assertSet('currentEntityType', $first);
 });
+
+test('the custom fields form refuses a duplicate name on its own record type whatever record type the client sends', function (): void {
+    CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'region',
+        'name' => 'Region',
+    ]);
+    $other = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'territory',
+        'name' => 'Territory',
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('createField', ['name' => 'Region', 'type' => 'text', 'entity_type' => 'people'])
+        ->assertHasActionErrors(['name' => 'unique']);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $other->getKey()])
+        ->fillForm(['entity_type' => 'people', 'name' => 'Region'])
+        ->callMountedAction()
+        ->assertHasActionErrors(['name' => 'unique']);
+
+    CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'text',
+        'code' => 'alias',
+        'name' => 'Alias',
+    ]);
+    $person = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'text',
+        'code' => 'nickname',
+        'name' => 'Nickname',
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('editField', ['fieldId' => $person->getKey()])
+        ->fillForm(['name' => 'Alias'])
+        ->callMountedAction()
+        ->assertHasActionErrors(['name' => 'unique']);
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Region')->count())->toBe(1)
+        ->and($other->fresh()->name)->toBe('Territory')
+        ->and($person->fresh()->name)->toBe('Nickname');
+});

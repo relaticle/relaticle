@@ -6,7 +6,6 @@ namespace Relaticle\CustomAttributes\Filament\Management\Schemas;
 
 use Closure;
 use Filament\Forms\Components\ColorPicker;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
@@ -24,6 +23,7 @@ use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Filament\Management\Forms\Components\TypeField;
+use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -146,13 +146,6 @@ final class FieldForm implements FormInterface
         $optionsRepeater->reorderable()->orderColumn('sort_order');
 
         $generalSchema = [
-            Hidden::make('entity_type')
-                ->default(
-                    fn () => request(
-                        'entityType',
-                        (Entities::withCustomFields()->first()?->getAlias()) ?? ''
-                    )
-                ),
             Grid::make(2)
                 ->columnSpanFull()
                 ->schema([
@@ -181,8 +174,8 @@ final class FieldForm implements FormInterface
                             table: CustomFields::customFieldModel(),
                             column: 'name',
                             ignoreRecord: true,
-                            modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
-                                ->where('entity_type', $get('entity_type'))
+                            modifyRuleUsing: fn (Unique $rule, ?CustomField $record, ManageFieldsTable $livewire): Unique => $rule
+                                ->where('entity_type', $record->entity_type ?? $livewire->entityType)
                                 ->when(
                                     FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
                                     fn (Unique $rule) => $rule->where(
