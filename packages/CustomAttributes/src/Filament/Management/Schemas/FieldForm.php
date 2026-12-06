@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Management\Schemas;
 
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -85,8 +86,10 @@ final class FieldForm implements FormInterface
             ]))
             ->schema([
                 TextInput::make('name')
+                    ->label(__('custom-fields::custom-fields.field.form.options.name'))
                     ->required()
                     ->maxLength(255)
+                    ->validationMessages(['max' => __('custom-fields::custom-fields.field.form.options.too_long', ['max' => 255])])
                     ->rules([
                         fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                             if (blank($value)) {
@@ -101,11 +104,12 @@ final class FieldForm implements FormInterface
                                 ->contains(mb_strtolower($value));
 
                             if ($hasDuplicate) {
-                                $fail(__('validation.distinct'));
+                                $fail(__('custom-fields::custom-fields.field.form.options.duplicate'));
                             }
                         },
                     ]),
                 ColorPicker::make('settings.color')
+                    ->label(__('custom-fields::custom-fields.field.form.options.color'))
                     ->hexColor()
                     ->visible(fn (Get $get): bool => self::optionColorsEnabled($get('../../settings.enable_option_colors'))),
             ])
@@ -144,7 +148,12 @@ final class FieldForm implements FormInterface
             $optionsRepeater = $optionsRepeater->relationship();
         }
 
-        $optionsRepeater->reorderable()->orderColumn('sort_order');
+        $optionsRepeater->reorderable()
+            ->orderColumn('sort_order')
+            ->reorderAction(fn (Action $action): Action => $action->icon('lucide-grip-vertical'))
+            ->deleteAction(fn (Action $action): Action => $action
+                ->color('gray')
+                ->extraAttributes(['class' => 'hover:text-danger-600 dark:hover:text-danger-400'], merge: true));
 
         $generalSchema = [
             Grid::make(2)

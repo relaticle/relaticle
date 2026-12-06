@@ -771,13 +771,25 @@ test('the custom fields form refuses a duplicate name on its own record type wha
 });
 
 test('the custom fields form refuses an option name longer than the column holds', function (): void {
-    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+    $form = livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')
         ->fillForm(['type' => 'select', 'name' => 'Tier', 'options' => [['name' => str_repeat('a', 300)]]])
         ->callMountedAction()
         ->assertHasActionErrors();
 
-    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tier')->exists())->toBeFalse();
+    expect($form->errors()->all())->toContain(__('custom-fields::custom-fields.field.form.options.too_long', ['max' => 255]))
+        ->and(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tier')->exists())->toBeFalse();
+});
+
+test('the custom fields form refuses two options with the same name in any case', function (): void {
+    $form = livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm(['type' => 'select', 'name' => 'Tier', 'options' => [['name' => 'Gold'], ['name' => 'gold']]])
+        ->callMountedAction()
+        ->assertHasActionErrors();
+
+    expect($form->errors()->all())->toContain(__('custom-fields::custom-fields.field.form.options.duplicate'))
+        ->and(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tier')->exists())->toBeFalse();
 });
 
 test('the custom fields form saves no attribute when one of its options fails to save', function (): void {

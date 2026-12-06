@@ -40,6 +40,8 @@ return [
                 'add' => 'Option hinzufügen',
                 'name' => 'Option',
                 'color' => 'Farbe',
+                'duplicate' => 'Jede Option braucht einen eigenen Namen.',
+                'too_long' => 'Optionsnamen dürfen höchstens :max Zeichen lang sein.',
             ],
             'add_field' => 'Attribut hinzufügen',
             'search_placeholder' => 'Attribute suchen ...',
