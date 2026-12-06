@@ -850,6 +850,24 @@ test('recoloring an option of an encrypted select keeps its name readable', func
         ->settings->color->toBe(OptionColor::Green->value);
 });
 
+test('the custom attributes page hides its counts while the fields are searched, and the table reports a change', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->set('search', 'zzqq')
+        ->assertDispatched('fields-search-updated', searching: true)
+        ->set('search', '')
+        ->assertDispatched('fields-search-updated', searching: false)
+        ->callAction('createField', ['name' => 'Region', 'type' => 'text'])
+        ->assertDispatched('fields-changed');
+
+    Livewire::test(CustomFields::class)
+        ->assertSeeHtml('fi-badge-label')
+        ->dispatch('fields-search-updated', searching: true)
+        ->assertDontSeeHtml('fi-badge-label')
+        ->call('setCurrentEntityType', 'people')
+        ->assertSet('searchingFields', false)
+        ->assertSeeHtml('fi-badge-label');
+});
+
 test('the custom attributes page counts only the bound workspace and nothing when none is bound', function (): void {
     User::factory()->withWorkspace()->create();
     $page = Livewire::test(CustomFields::class)->instance();

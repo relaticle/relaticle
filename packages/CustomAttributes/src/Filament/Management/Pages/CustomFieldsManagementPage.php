@@ -10,6 +10,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Override;
 use Relaticle\CustomAttributes\CustomFields as CustomFieldsModel;
@@ -31,6 +32,8 @@ class CustomFieldsManagementPage extends Page
 
     #[Url(history: true, keep: true)]
     public ?string $currentEntityType = null;
+
+    public bool $searchingFields = false;
 
     public function mount(): void
     {
@@ -87,6 +90,19 @@ class CustomFieldsManagementPage extends Page
         $this->currentEntityType = $entityType !== null && $this->entityTypes->has($entityType)
             ? $entityType
             : $this->entityTypes->keys()->first();
+        $this->searchingFields = false;
+    }
+
+    #[On('fields-search-updated')]
+    public function markFieldsSearched(bool $searching): void
+    {
+        $this->searchingFields = $searching;
+    }
+
+    #[On('fields-changed')]
+    public function refreshEntityFieldCounts(): void
+    {
+        unset($this->entityFieldCounts);
     }
 
     public function updatedCurrentEntityType(?string $entityType): void

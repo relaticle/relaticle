@@ -9,7 +9,6 @@ use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -122,6 +121,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public function updatedSearch(): void
     {
         $this->resetFieldsCache();
+        $this->dispatch('fields-search-updated', searching: filled($this->search));
     }
 
     public function editFieldAction(): Action
@@ -192,6 +192,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $field = $this->findField($arguments['fieldId']);
                 if ($field?->isSystemDefined() === false && ! $field->isActive()) {
                     $field->delete();
+                    $this->dispatch('fields-changed');
                 }
 
                 $this->resetFieldsCache();
@@ -207,21 +208,15 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public function createFieldAction(): Action
     {
         return Action::make('createField')
-            ->size(Size::Small)
             ->label(__('custom-fields::custom-fields.field.form.add_field'))
             ->icon('heroicon-s-plus')
-            ->color('gray')
-            ->button()
-            ->outlined()
-            ->extraAttributes([
-                'class' => 'flex justify-center items-center rounded-lg border-gray-300 hover:border-gray-400 border-dashed',
-            ])
             ->model(CustomFields::customFieldModel())
             ->schema(FieldForm::schema(withOptionsRelationship: false))
             ->mutateDataUsing(fn (array $data): array => $this->mutateFieldData($data, $this->entityType))
             ->action(function (array $data): void {
                 $this->storeField($data);
                 $this->resetFieldsCache();
+                $this->dispatch('fields-changed');
             })
             ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))
             ->slideOver()

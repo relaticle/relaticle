@@ -1,3 +1,7 @@
+@php
+    $columns = 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,8rem)_2.5rem] xl:grid-cols-[2.5rem_minmax(10rem,1fr)_minmax(7.5rem,10rem)_minmax(6rem,9rem)_minmax(5rem,7.5rem)_3rem]';
+@endphp
+
 <div class="space-y-4">
     {{-- Header with search and create button --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -16,25 +20,24 @@
 
     {{-- Fields Table --}}
     <div class="fi-ta rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 overflow-hidden">
-        {{-- Responsive scroll container --}}
-        <div class="overflow-x-auto">
-            <div class="min-w-[600px]">
+        <div>
+            <div>
                 {{-- Table Header --}}
-                <div class="grid grid-cols-[40px_minmax(10rem,1fr)_minmax(120px,160px)_minmax(100px,140px)_minmax(80px,120px)_50px] border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5">
+                <div class="grid {{ $columns }} border-b border-gray-200 dark:border-white/10">
                     <div></div>
-                    <div class="flex items-center gap-2 px-3 py-3 text-sm font-semibold text-gray-950 dark:text-white">
+                    <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="heroicon-o-tag" class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.field.form.name') }}</span>
                     </div>
-                    <div class="flex items-center gap-2 px-3 py-3 text-sm font-semibold text-gray-950 dark:text-white">
+                    <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="heroicon-o-square-3-stack-3d" class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.field.form.type') }}</span>
                     </div>
-                    <div class="flex items-center gap-2 px-3 py-3 text-sm font-semibold text-gray-950 dark:text-white">
+                    <div class="flex items-center gap-2 px-3 py-2 max-xl:hidden text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="heroicon-o-lock-closed" class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.common.constraints') }}</span>
                     </div>
-                    <div class="flex items-center gap-2 px-3 py-3 text-sm font-semibold text-gray-950 dark:text-white">
+                    <div class="flex items-center gap-2 px-3 py-2 max-xl:hidden text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="heroicon-o-adjustments-horizontal"
                                           class="h-4 w-4 text-gray-400 shrink-0"/>
                         <span class="truncate">{{ __('custom-fields::custom-fields.common.properties') }}</span>
@@ -53,7 +56,7 @@
                         <div
                                 x-sortable-item="{{ $field->getKey() }}"
                                 wire:key="field-{{ $field->getKey() }}"
-                                class="grid grid-cols-[40px_minmax(10rem,1fr)_minmax(120px,160px)_minmax(100px,140px)_minmax(80px,120px)_50px] items-center min-h-[50px] hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75"
+                                class="fi-ta-row grid {{ $columns }} items-center min-h-[50px] hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75"
                         >
                             {{-- Drag Handle --}}
                             <div class="flex items-center justify-center py-3">
@@ -71,28 +74,33 @@
                             </div>
 
                             {{-- Name --}}
-                            <div class="flex items-center gap-2 px-3 py-3 text-sm text-gray-950 dark:text-white min-w-0">
-                                @if($field->typeData?->icon)
-                                    <x-filament::icon :icon="$field->typeData->icon"
-                                                      class="h-4 w-4 text-gray-400 shrink-0"/>
+                            <div class="flex items-center gap-x-2 gap-y-1 px-3 py-3 text-sm text-gray-950 dark:text-white min-w-0 max-xl:flex-wrap">
+                                <span class="flex min-w-0 items-center gap-2">
+                                    @if($field->typeData?->icon)
+                                        <x-filament::icon :icon="$field->typeData->icon"
+                                                          class="h-4 w-4 text-gray-400 shrink-0"/>
+                                    @endif
+                                    <span class="truncate">{{ $field->name }}</span>
+                                </span>
+                                @if($field->system_defined)
+                                    <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-fields::custom-fields.common.system') }}</span>
                                 @endif
-                                <span class="truncate">{{ $field->name }}</span>
                             </div>
 
                             {{-- Type --}}
-                            <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 truncate">
-                                {{ $field->typeData?->label }}
+                            <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 truncate max-xl:whitespace-normal">
+                                {{ $field->typeData?->label }}@if($field->settings?->unique_per_entity_type)<span class="xl:hidden"> · {{ __('custom-fields::custom-fields.common.unique') }}</span>@endif
                             </div>
 
                             {{-- Constraints --}}
-                            <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 truncate">
+                            <div class="max-xl:hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 truncate">
                                 @if($field->settings?->unique_per_entity_type)
                                     {{ __('custom-fields::custom-fields.common.unique') }}
                                 @endif
                             </div>
 
                             {{-- Properties --}}
-                            <div class="px-3 py-3 flex items-center min-h-[28px]">
+                            <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px]">
                                 @if($field->system_defined)
                                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                         <x-filament::icon icon="heroicon-o-cog-6-tooth" class="h-3 w-3 shrink-0"/>
@@ -153,34 +161,39 @@
                             @foreach($this->inactiveFields as $field)
                                 <div
                                         wire:key="inactive-field-{{ $field->getKey() }}"
-                                        class="grid grid-cols-[40px_minmax(10rem,1fr)_minmax(120px,160px)_minmax(100px,140px)_minmax(80px,120px)_50px] items-center min-h-[50px] hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75"
+                                        class="fi-ta-row grid {{ $columns }} items-center min-h-[50px] hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75"
                                 >
                                     {{-- Empty (no drag handle) --}}
                                     <div></div>
 
                                     {{-- Name --}}
-                                    <div class="flex items-center gap-2 px-3 py-3 text-sm text-gray-950 dark:text-white opacity-60 min-w-0">
-                                        @if($field->typeData?->icon)
-                                            <x-filament::icon :icon="$field->typeData->icon"
-                                                              class="h-4 w-4 text-gray-400 shrink-0"/>
+                                    <div class="flex items-center gap-x-2 gap-y-1 px-3 py-3 text-sm text-gray-950 dark:text-white opacity-60 min-w-0 max-xl:flex-wrap">
+                                        <span class="flex min-w-0 items-center gap-2">
+                                            @if($field->typeData?->icon)
+                                                <x-filament::icon :icon="$field->typeData->icon"
+                                                                  class="h-4 w-4 text-gray-400 shrink-0"/>
+                                            @endif
+                                            <span class="truncate">{{ $field->name }}</span>
+                                        </span>
+                                        @if($field->system_defined)
+                                            <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-fields::custom-fields.common.system') }}</span>
                                         @endif
-                                        <span class="truncate">{{ $field->name }}</span>
                                     </div>
 
                                     {{-- Type --}}
-                                    <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 opacity-60 truncate">
-                                        {{ $field->typeData?->label }}
+                                    <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 opacity-60 truncate max-xl:whitespace-normal">
+                                        {{ $field->typeData?->label }}@if($field->settings?->unique_per_entity_type)<span class="xl:hidden"> · {{ __('custom-fields::custom-fields.common.unique') }}</span>@endif
                                     </div>
 
                                     {{-- Constraints --}}
-                                    <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 opacity-60 truncate">
+                                    <div class="max-xl:hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 opacity-60 truncate">
                                         @if($field->settings?->unique_per_entity_type)
                                             {{ __('custom-fields::custom-fields.common.unique') }}
                                         @endif
                                     </div>
 
                                     {{-- Properties --}}
-                                    <div class="px-3 py-3 flex items-center min-h-[28px] opacity-60">
+                                    <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px] opacity-60">
                                         @if($field->system_defined)
                                             <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                                 <x-filament::icon icon="heroicon-o-cog-6-tooth"
