@@ -266,17 +266,21 @@ return [
         'unknown' => 'Inconnu',
         'owner' => [
             'label' => 'Propriétaire',
+            'plural' => 'propriétaires',
         ],
         'admin' => [
             'label' => 'Administrateur',
+            'plural' => 'administrateurs',
             'description' => 'Gère les membres, les attributs personnalisés et les paramètres e-mail. Peut supprimer des enregistrements définitivement',
         ],
         'member' => [
             'label' => 'Membre',
+            'plural' => 'membres',
             'description' => 'Crée et modifie des enregistrements, et les supprime vers la corbeille',
         ],
         'viewer' => [
             'label' => 'Lecteur',
+            'plural' => 'lecteurs',
             'description' => 'Lit tout et ne modifie rien',
         ],
     ],

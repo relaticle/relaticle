@@ -81,6 +81,8 @@ return RectorConfig::configure()
             __DIR__.'/packages/ImportWizard/src/Models/*',
             __DIR__.'/packages/CustomAttributes/src/Models/*',
             __DIR__.'/packages/Cloud/src/Analytics/Models/Acquisition.php',
+            __DIR__.'/packages/Cloud/src/Docs/Models/DocFeedback.php',
+            __DIR__.'/packages/Cloud/src/Docs/Models/DocSearchGap.php',
             __DIR__.'/packages/Cloud/src/SelfHosted/Models/SelfHostedPing.php',
         ],
     ])

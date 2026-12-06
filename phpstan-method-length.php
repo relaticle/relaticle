@@ -27,7 +27,7 @@ return [
                 'App\Support\CustomFieldOptionPlan::validated' => 92,
                 'Relaticle\Chat\Queries\ConversationMessagesQuery::get' => 88,
                 'Relaticle\Chat\Agents\CrmAssistant::staticInstructions' => 110,
-                'Relaticle\Chat\Http\Controllers\ChatController::send' => 141,
+                'Relaticle\Chat\Http\Controllers\ChatController::send' => 91,
                 'Relaticle\Chat\Http\Controllers\ChatController::supersedeMessages' => 62,
                 'Relaticle\Chat\Jobs\ProcessChatMessage::process' => 124,
                 'Relaticle\Chat\Jobs\ProcessChatMessage::persistFailedTurn' => 69,

@@ -1,44 +1,35 @@
 ---
-title: KI-Modell auswählen
-description: Wählen Sie das Modell hinter dem Assistenten pro Unterhaltung oder lassen Sie Auto für sich entscheiden.
+title: Das KI-Modell für Rela auswählen
+description: Wählen Sie das Modell hinter Rela im Nachrichtenfeld oder lassen Sie Auto stehen. In Relaticle Cloud skaliert der Credit-Multiplikator die Kosten.
 order: 3
-updated: "2026-10-02"
-related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data]
+updated: "2026-12-04"
+related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/research-a-company-with-rela]
+source: ce35c98c4dac
 ---
 
-Die Modellauswahl sitzt im Nachrichtenfeld. Ein Klick zeigt, welche KI-Modelle
-Ihr Arbeitsbereich nutzen kann. **Auto** ist die Voreinstellung und wählt ein
-passendes Modell für Sie aus. Sie brauchen dieses Menü nur, wenn Sie selbst
-zwischen Geschwindigkeit und Tiefe abwägen möchten.
+Klicken Sie im Nachrichtenfeld auf **KI-Modell auswählen** und wählen Sie ein Modell, oder lassen Sie **Auto** stehen: Auto nutzt das erste Modell, das Ihr Arbeitsbereich nutzen darf, und wechselt zum nächsten, wenn ein Anbieter ausfällt. In Relaticle Cloud skaliert der Credit-Multiplikator jedes Modells, was eine Nachricht kostet, und mit **Pro** markierte Modelle brauchen den Pro-Tarif oder höher.
 
-![Die geöffnete Modellauswahl über dem Nachrichtenfeld mit Auto, Claude- und GPT-Modellen sowie selbst gehosteten Modellen](/help-assets/ai-assistant/choose-an-ai-model-1.png)
+::::steps
+1. Öffnen Sie den Chat mit Rela, dem integrierten KI-Assistenten, unter **Start** oder mit **Rela fragen**.
+2. Klicken Sie neben der Senden-Schaltfläche auf **KI-Modell auswählen**. Dort steht die aktuelle Wahl, standardmäßig **Auto**.
+3. Wählen Sie ein Modell aus der Liste. Ein Häkchen markiert das verwendete.
+::::
 
-## Was in der Liste steht
+![Die geöffnete Modellauswahl über dem Nachrichtenfeld mit Auto, Sonnet 5.5, Sonnet 5, GPT 5.5 und Opus 5.5, danach drei selbst gehostete Modelle](/help-assets/ai-assistant/choose-an-ai-model-1.png)
 
-Welche Modelle erscheinen, hängt von Ihrem Tarif ab und bei selbst gehosteten
-Installationen davon, was der Betreiber eingerichtet hat. In Relaticle Cloud:
+## Modelle und ihre Kosten
 
-| Modell | Verfügbarkeit | Credit-Multiplikator |
-|--------|---------------|----------------------|
-| Auto | Alle | Hängt vom gewählten Modell ab |
-| Claude Sonnet | Alle | 1x |
-| Claude Opus | Pro | 3x |
-| GPT-5-Modelle | Pro | 1,5x |
+{{ fact:chat.models }}
 
-Modelle mit einem gelben Abzeichen **Pro** brauchen einen Pro-Arbeitsbereich.
-In der 14-tägigen Testphase werden sie freigeschaltet, sobald der
-Arbeitsbereich einen eigenen Eintrag enthält. Bis dahin bietet die Auswahl
-die Modelle, die allen offenstehen. Der Multiplikator skaliert, was eine
-Nachricht an Credits kostet. Siehe
-[KI-Credits und Ratenlimits](/de/help/ai-assistant/ai-credits-and-limits).
+Der Multiplikator skaliert, was eine Nachricht in Credits kostet, wie [KI-Credits und Limits prüfen](/de/help/ai-assistant/ai-credits-and-limits) erklärt. Auto kostet so viel wie das Modell, das es gewählt hat.
 
-Selbst gehostete Arbeitsbereiche können den Assistenten auch auf eigene
-Modelle richten (Ollama oder jeden OpenAI-kompatiblen Endpunkt). Diese
-erscheinen nach der Einrichtung in derselben Auswahl.
+Ein Modell, das Ihr Tarif nicht enthält, trägt ein **Pro**-Abzeichen, und ein Klick darauf zeigt **Im Pro-Tarif verfügbar.** mit einem Link **Upgrade**. In der Testphase heißt das Abzeichen **Gesperrt**, bis der Arbeitsbereich einen eigenen Eintrag enthält.
 
-## Wie sich die Wahl verhält
+## Grenzen und was nicht geht
 
-Ihre Auswahl wird in dem Browser gespeichert, in dem Sie sie getroffen haben,
-und gilt für alle Nachrichten, die Sie ab dann senden. Sie gilt pro Person,
-andere Mitglieder wählen also selbst. Der Wechsel zurück zu **Auto** ist
-jederzeit unbedenklich.
+| Grenze | Details |
+|---|---|
+| Für wen die Wahl gilt | Nur für Sie. Mitglieder wählen selbst, und der volle Chat merkt sich Ihre Wahl in dem Browser, in dem Sie sie getroffen haben |
+| Selbst gehostete Modelle | Eine Installation kann Ollama oder einen OpenAI-kompatiblen Endpunkt hinzufügen. Diese Modelle stehen am Ende derselben Liste |
+| Websuche | Nur Claude- und GPT-Modelle können im Web suchen. Siehe [Mit Rela ein Unternehmen recherchieren](/de/help/ai-assistant/research-a-company-with-rela) |
+| Ein ausgefallener Anbieter | Auto wechselt zum nächsten Modell. Ein selbst gewähltes Modell zeigt stattdessen den Fehler |

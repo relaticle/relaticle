@@ -266,17 +266,21 @@ return [
         'unknown' => 'Unbekannt',
         'owner' => [
             'label' => 'Inhaber',
+            'plural' => 'Inhaber',
         ],
         'admin' => [
             'label' => 'Administrator',
+            'plural' => 'Administratoren',
             'description' => 'Verwaltet Mitglieder, benutzerdefinierte Attribute und E-Mail-Einstellungen. Kann Einträge endgültig löschen',
         ],
         'member' => [
             'label' => 'Mitglied',
+            'plural' => 'Mitglieder',
             'description' => 'Erstellt und bearbeitet Einträge und verschiebt sie in den Papierkorb',
         ],
         'viewer' => [
             'label' => 'Betrachter',
+            'plural' => 'Betrachter',
             'description' => 'Liest alles und ändert nichts',
         ],
     ],

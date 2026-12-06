@@ -1,71 +1,59 @@
 ---
-title: Registros de empresa
-description: Qué contiene una empresa, desde el responsable y los dominios hasta el logotipo automático y las pestañas de personas, tareas y notas.
+title: Trabaje con registros de empresas
+description: Un registro de empresa contiene una empresa, su responsable y sus dominios, y su página reúne las personas, tareas, notas y cambios vinculados a ella.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-04"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
+source: 86d71f62a8e6
 ---
 
-Un registro de empresa reúne a una empresa en un solo lugar: quién administra la
-relación, sus dominios web y todas las personas, tareas y notas asociadas.
-Solo el nombre es obligatorio. Todo lo demás puede llegar después.
+Un registro de empresa contiene una empresa a la que vende o con la que trabaja: su responsable, hasta {{ fact:records.max_domains }} dominios de forma predeterminada, su LinkedIn y cada persona, tarea y nota vinculada a ella. Para cambiar sus detalles, ábrala desde **Empresas** en la barra lateral y haga clic en **Editar**.
+
+:::who
+{{ fact:roles.can.records.update }}
+:::
+
+::::steps
+1. Haga clic en **Empresas** en la barra lateral. **Lista completa de empresas** muestra cada empresa, la más reciente primero.
+2. Haga clic en el nombre de una empresa para abrir su página, o en **Abrir vista previa** junto al nombre para leerla en un panel lateral sin salir de la lista.
+3. Para cambiarla, haga clic en **Editar**, cambie **Nombre**, **Responsable**, **ICP**, **Dominios**, **LinkedIn** o sus propios atributos y haga clic en **Guardar cambios**.
+4. Para agregar a una persona que trabaja allí, abra la pestaña **Personas** y haga clic en **Crear persona**. La persona queda vinculada a esta empresa.
+::::
+
+![Una página de empresa con los Detalles a la izquierda y las pestañas Overview, Activity, People, Tasks, Notes, Emails y Meetings a la derecha](/help-assets/records/company-records-1.png)
 
 ## Los campos
 
-- **Nombre**: obligatorio y la única columna integrada.
-- **Responsable**: el compañero a cargo. Elija a cualquier miembro del espacio de
-  trabajo.
-- **ICP**: un interruptor para indicar que "coincide con nuestro perfil de
-  cliente ideal", útil como filtro de lista.
-- **Dominios**: uno o más dominios web. Los dominios son únicos entre empresas,
-  lo que permite que la importación de CSV relacione filas con empresas
-  existentes.
-- **LinkedIn**: la URL del perfil de la empresa.
-- Además, todos los atributos personalizados que su espacio de trabajo haya
-  agregado a las empresas.
+| Campo | Qué contiene |
+|---|---|
+| **Nombre** | El nombre de la empresa. El único campo obligatorio |
+| **Responsable** | El miembro a cargo de la empresa. **Crear empresa** lo asigna a usted |
+| **ICP** | Un interruptor para "encaja en nuestro perfil de cliente ideal", útil como filtro de lista |
+| **Dominios** | Los dominios web de la empresa. La importación reconoce empresas existentes por ellos |
+| **LinkedIn** | La página de LinkedIn de la empresa |
 
-**El logotipo se encarga solo.** Cuando una empresa tiene un dominio y todavía no
-tiene logotipo, Relaticle obtiene el ícono del sitio en segundo plano y lo
-conserva.
-
-![La página de un registro de empresa con sus detalles a la izquierda y la pestaña Resumen abierta, con tarjetas destacadas, actividad reciente y notas](/help-assets/records/company-records-1.png)
+Cada atributo personalizado que su espacio de trabajo agrega para empresas aparece aquí también.
 
 ## La página del registro
 
-Abra una empresa para ver sus detalles a la izquierda (logotipo, nombre,
-responsable, creador y todos los atributos personalizados) y estas pestañas:
+A la izquierda están **Detalles**, **Información del registro** (quién creó la empresa y cuándo) y, con la sincronización de correo y calendario activa, **Inteligencia de comunicación**. Encima están **Editar** y el botón **Acciones** (tres puntos) con **Copiar URL de la página**, **Copiar ID del registro** y **Eliminar registro**. Debajo del nombre, dos botones de icono agregan una nota o una tarea vinculada, y **Redactar correo electrónico** aparece junto a ellos cuando el correo está activo.
 
-| Pestaña | Qué puede hacer |
-|-----|-----------------|
-| Resumen | La página se abre aquí. Vea de un vistazo los campos clave, la próxima tarea pendiente y la actividad, las notas y las tareas abiertas más recientes |
-| Actividad | Un historial de solo lectura de quién cambió qué |
-| Personas | Agregar una persona nueva directamente en esta empresa |
-| Tareas | Crear una tarea ya vinculada aquí, o **Vincular** una existente |
-| Notas | Igual: crear una nueva o vincular una existente |
+| Pestaña | Qué muestra |
+|---|---|
+| **Resumen** | La página se abre aquí: lo destacado, la próxima tarea por vencer y la actividad, las notas, las tareas y los correos más recientes, cada uno con **Ver todo** |
+| **Actividad** | Los cambios en la empresa, los más recientes primero, de los últimos {{ fact:activity.retention_days }} días. Consulte [Vea quién cambió un registro](/es/help/records/see-who-changed-a-record) |
+| **Personas** | Las personas de esta empresa, con **Crear persona** y **Búsqueda** |
+| **Tareas**, **Notas** | Las tareas y notas vinculadas aquí, con **Crear tarea** o **Crear nota**, **Vincular** para una que ya existe y **Búsqueda** |
+| **Correos electrónicos**, **Reuniones** | Los correos y las reuniones vinculados a la empresa, cuando la sincronización de correo y calendario está activa |
 
-Cada sección de **Resumen** muestra hasta tres elementos. **Ver todo** abre la
-pestaña correspondiente, y **+** crea una nota o tarea vinculada aquí.
+## Límites y lo que no puede hacer
 
-Con la sincronización de correo y calendario activada, aquí también aparecen las
-pestañas **Correos electrónicos** y **Reuniones**.
-
-El encabezado tiene **Editar** y un menú con **Copiar URL de la página**,
-**Copiar ID del registro** (útil para
-[importaciones por ID](/es/help/import/update-existing-records)) y
-**Eliminar registro**.
-
-## La lista
-
-**Empresas** en la barra lateral muestra todas las empresas, con columnas
-ordenables para responsable, creador y fechas, más una columna por cada atributo
-personalizado. La **Configuración de la vista** elige cuáles de esas columnas
-muestra la lista. Filtre por **Origen de
-creación** (la aplicación, una importación, la API o Rela, lo que haya creado el
-registro) o muestre los **Registros eliminados** para
-[restaurar uno](/es/help/records/restore-deleted-records). Los botones del
-encabezado incluyen **Crear empresa** e **Importar / Exportar**.
-
-También puede ver una empresa sin salir de la lista. Pase el cursor sobre su fila
-y haga clic en el botón de vista previa junto al nombre. La empresa se abre en un
-panel lateral con las mismas pestañas. Las flechas pasan a la empresa anterior o
-siguiente, y el botón de expandir abre la página completa.
+| Límite | Detalle |
+|---|---|
+| Nombre | Obligatorio |
+| Dominios | Hasta {{ fact:records.max_domains }} por empresa, salvo que se cambie **Máximo de valores** en el atributo. Cada dominio pertenece a una sola empresa. Uno que ya tiene otra empresa se rechaza con "ya está asignado a otro registro" |
+| Eliminar **Dominios** | **Dominios** es un atributo marcado como **Sistema**. Puede editarlo en **Atributos personalizados**, pero no eliminarlo. **ICP** y **LinkedIn** se pueden desactivar |
+| Responsable | Un miembro por empresa |
+| Oportunidades | La página de la empresa no tiene pestaña de oportunidades. Filtre **Oportunidades** por **Empresa** para verlas |
+| Logo | Se obtiene del dominio de la empresa en las instalaciones que tienen configurada una fuente de logos. No se puede subir uno |
+| Eliminar una empresa | Sus personas, oportunidades, tareas y notas se mantienen. Vea [Restaure un registro eliminado](/es/help/records/restore-deleted-records) |

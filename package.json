@@ -18,6 +18,7 @@
         "autoprefixer": "^10.7.1",
         "chokidar": "^6.0.0",
         "laravel-vite-plugin": "^3.2.1",
+        "pagefind": "^1.6.0",
         "playwright": "^1.65.1",
         "postcss": "^8.5.34",
         "postcss-nesting": "^14.0.3",
@@ -27,6 +28,7 @@
     "dependencies": {
         "@alpinejs/collapse": "^3.17.5",
         "@laravel/passkeys": "^0.4.1",
+        "@scalar/api-reference": "1.86.1",
         "@tailwindcss/vite": "^4.3.5",
         "@tiptap/core": "^3.35.1",
         "@tiptap/extension-document": "^3.35.1",
@@ -43,7 +45,6 @@
         "laravel-echo": "^2.6.3",
         "marked": "^18.4.0",
         "motion": "^14.14.0",
-        "pusher-js": "^8.6.0",
-        "shiki": "^4.6.0"
+        "pusher-js": "^8.6.0"
     }
 }

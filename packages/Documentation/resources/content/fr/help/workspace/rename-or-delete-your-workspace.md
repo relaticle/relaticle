@@ -1,47 +1,65 @@
 ---
 title: Renommer, créer, supprimer un espace de travail
-description: Changez le nom et l'identifiant d'URL d'un espace de travail, gérez-en plusieurs en parallèle, ou clôturez-en un en toute sécurité.
+description: Le propriétaire renomme un espace de travail et le supprime avec un délai pour annuler. Créer un espace de travail en ouvre un autre, avec ses enregistrements.
 order: 2
-updated: "2026-11-06"
-related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans]
+updated: "2026-12-05"
+related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
+source: 03ef39fdcea4
 ---
 
-Un espace de travail est un CRM autonome : ses propres enregistrements, attributs
-personnalisés, membres et facturation. Rien n'est partagé entre les espaces de
-travail, et vous pouvez en rejoindre plusieurs à la fois.
+Le propriétaire renomme un espace de travail dans **Paramètres de l'espace de travail**, **Général**, et l'y supprime avec {{ fact:deletion.grace_days }} jours pour annuler, sauf s'il est personnel ou facturé directement par Relaticle. **Créer un espace de travail**, dans son menu, en ouvre un autre avec ses propres enregistrements, membres et offre ; vous pouvez posséder jusqu'à {{ fact:workspaces.max_owned }} espaces de travail.
 
 ## Le renommer
 
-Dans **Paramètres de l'espace de travail** (cliquez sur le nom de votre espace de
-travail dans la barre latérale), la section **Nom de l'espace de travail** contient
-le nom affiché et l'**Identifiant d'URL de l'espace de travail**, l'identifiant en
-minuscules qui figure dans l'URL de votre espace de travail. Renommer est sans risque
-à tout moment. Changer l'identifiant modifie vos URL : mettez donc vos favoris à jour.
+:::who
+{{ fact:roles.can.workspace.manage }}
+:::
 
-![La section Nom de l'espace de travail avec les champs du nom et de l'identifiant, et leur texte d'aide sur l'URL](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
+::::steps
+1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail**. L'onglet **Général** s'ouvre.
+2. Modifiez **Nom de l'espace de travail**, **Identifiant d'URL de l'espace de travail** ou les deux. L'identifiant n'accepte que des lettres minuscules, des chiffres et des tirets.
+3. Cliquez sur **Enregistrer**.
+::::
 
-## En gérer plusieurs
+![La section du nom avec les champs du nom et de l'identifiant d'URL de l'espace de travail, le préfixe d'URL et l'indication de format](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
 
-Le sélecteur d'espace de travail, en haut de la barre latérale, liste tous les espaces
-de travail dont vous êtes membre, et le changement est instantané. **Créer un espace
-de travail**, dans le même menu, lance un assistant court : donnez-lui un nom,
-choisissez son identifiant d'URL, indiquez à Relaticle l'usage que vous en ferez et
-invitez vos premiers membres par e-mail.
+L'identifiant est la partie de chaque URL de l'espace de travail qui suit le domaine. Les anciens liens et favoris cessent de fonctionner dès que vous le changez, partagez donc la nouvelle adresse.
 
-Clients distincts, activités distinctes, ou bac à sable pour essayer des choses :
-chaque espace de travail garde entièrement pour lui ses données, ses attributs et son
-offre.
+## Créer un autre espace de travail
+
+::::steps
+1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Créer un espace de travail**.
+2. Remplissez les champs **Nom de l'entreprise** et **Identifiant de l'espace de travail**, qui devient l'identifiant d'URL, puis cliquez sur **Continuer**.
+3. Si une étape de boîte mail apparaît, connectez-en une ou passez-la. Choisissez ensuite l'usage que vous ferez de Relaticle, invitez votre équipe si vous le souhaitez, et cliquez sur **Commencer**.
+::::
+
+Les enregistrements, les attributs personnalisés, les membres et les offres restent dans l'espace de travail auquel ils appartiennent. Votre profil et vos paramètres de connexion sont les mêmes partout. Le menu sous le nom de l'espace de travail liste chaque espace de travail dont vous êtes membre, et un clic sur l'un d'eux vous y amène.
 
 ## Le supprimer
 
-En bas de Paramètres de l'espace de travail, **Supprimer l'espace de travail** clôture
-un espace de travail avec un filet de sécurité : la suppression est programmée **dans
-30 jours**, et la page affiche un bouton **Annuler la suppression** pendant tout le
-délai de grâce. Après ces 30 jours, l'espace de travail et tous ses enregistrements
-sont supprimés définitivement. [Exportez donc vos données](/fr/help/records/export-your-data)
-d'abord si vous voulez les conserver.
+:::who
+{{ fact:roles.can.workspace.manage }}
+:::
 
-Vous ne pouvez pas supprimer votre espace de travail personnel d'origine depuis cette
-page. Il disparaît quand vous supprimez votre compte, ou après 60 jours en tant
-qu'essai en pause sans connexion. Seul le propriétaire de l'espace de travail voit la
-section de suppression.
+::::steps
+1. Dans **Paramètres de l'espace de travail**, **Général**, descendez jusqu'à la section **Supprimer l'espace de travail** et cliquez sur **Supprimer l'espace de travail**.
+2. Cliquez de nouveau sur **Supprimer l'espace de travail** dans la boîte de dialogue. La section affiche alors la date de suppression et le bouton **Annuler la suppression**.
+::::
+
+Après {{ fact:deletion.grace_days }} jours, l'espace de travail, ses enregistrements et ses attributs personnalisés sont supprimés définitivement. Si vous voulez les garder, exportez-les avant, comme l'explique [Exporter vos enregistrements en CSV ou Excel](/fr/help/records/export-your-data). Programmer la suppression révoque aussi toutes les invitations en attente, et sur Relaticle Cloud elle résilie l'abonnement à la fin de la période payée.
+
+Cliquez sur **Annuler la suppression**, puis sur **Confirmer**, pour garder l'espace de travail et toutes ses données. Sur Relaticle Cloud, cela ne réactive pas l'abonnement résilié. Tant que la période payée n'est pas terminée, choisissez sur la page **Facturation** le bouton au nom de votre offre, par exemple **Conserver Cloud Pro**. Une fois qu'elle est terminée, abonnez-vous de nouveau.
+
+Vous ne pouvez pas supprimer votre espace de travail personnel d'origine depuis cette page. Il est supprimé avec votre compte.
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Qui | Seul le propriétaire renomme ou supprime un espace de travail, et lui seul voit **Supprimer l'espace de travail** |
+| Espace de travail personnel | Le premier espace de travail que vous avez créé ne peut pas être supprimé ici, la section n'y apparaît donc pas |
+| Offre facturée par Relaticle | L'espace de travail ne peut pas être supprimé tant que nous n'avons pas mis fin à l'offre |
+| Délai | {{ fact:deletion.grace_days }} jours, après quoi la suppression est irréversible |
+| Espaces de travail dont vous êtes propriétaire | Jusqu'à {{ fact:workspaces.max_owned }}. **Créer un espace de travail** affiche alors « Limite d'espaces de travail atteinte » |
+| Identifiant d'URL | Lettres minuscules, chiffres et tirets, pas déjà pris par un autre espace de travail ni réservé |
+| Invitations | Aucune ne peut être envoyée tant qu'une suppression est programmée |

@@ -27,8 +27,17 @@
     scrollbar-color: var(--color-gray-700) transparent;
 }
 
+/* The sticky header row plus its bottom border, so focus and anchors never land under it. */
 html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--spacing) * 14 + 1px);
+}
+
+/* Below xl the article's sticky contents bar sits under the header row, so anchors clear both. */
+@media (width < 80rem) {
+    html:has([data-docs-toc-bar]) {
+        scroll-padding-top: calc(var(--spacing) * 25 + 2px);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -78,7 +87,8 @@ html {
     @apply text-[15px]/[1.75] text-gray-600 dark:text-gray-300;
 }
 
-.prose-docs > :first-child {
+.prose-docs > :first-child,
+.prose-docs > .sr-only:first-child + * {
     margin-top: 0;
 }
 
@@ -86,24 +96,30 @@ html {
     margin-bottom: 0;
 }
 
+/* Inter's 0 glyph is wider than its average letter, so 55ch holds 60 to 80 characters a line.
+   Tables, code and images keep the whole column. */
+.prose-docs > :not(.doc-table, .code-block-wrapper, pre, .doc-code-group, p:has(> img:only-child)) {
+    max-width: 55ch;
+}
+
 .prose-docs p {
     margin: 1rem 0;
 }
 
 .prose-docs :is(h2, h3, h4) {
-    @apply font-display relative w-fit scroll-mt-24 font-bold tracking-[-0.015em] text-balance text-gray-950 dark:text-white;
+    @apply font-display relative w-fit scroll-mt-10 font-bold tracking-[-0.015em] text-balance text-gray-950 dark:text-white;
 }
 
 .prose-docs h2 {
-    @apply mt-11 mb-3 text-[1.375rem];
+    @apply mt-11 mb-3 text-[1.375rem]/[1.3];
 }
 
 .prose-docs h3 {
-    @apply mt-8 mb-2.5 text-[1.0625rem];
+    @apply mt-8 mb-2.5 text-[1.0625rem]/[1.4];
 }
 
 .prose-docs h4 {
-    @apply mt-6 mb-2 text-[0.9375rem];
+    @apply mt-6 mb-2 text-[0.9375rem]/[1.4];
 }
 
 .prose-docs a:not(.heading-permalink) {
@@ -156,8 +172,22 @@ html {
     @apply my-5 rounded-lg border border-gray-200 dark:border-white/10 dark:brightness-90;
 }
 
+.prose-docs .doc-table {
+    @apply my-5 overflow-x-auto rounded-sm;
+    scrollbar-width: thin;
+}
+
+.prose-docs .doc-table:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-600 dark:outline-primary-400;
+}
+
 .prose-docs table {
-    @apply my-5 w-full border-collapse text-[13px];
+    @apply w-full border-collapse text-[13px];
+}
+
+/* A floor per column, so a narrow screen scrolls the table instead of breaking every word. */
+.prose-docs :is(th, td) {
+    min-width: 7.5rem;
 }
 
 .prose-docs th {
@@ -188,16 +218,12 @@ html {
     @apply rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[0.85em] text-gray-800 dark:bg-white/10 dark:text-gray-200;
 }
 
-/*
- * Shiki writes its own (github-dark) background inline on `pre.shiki`, so the
- * surface stays dark in both themes and only the chrome around it is themed.
- */
 .prose-docs .code-block-wrapper {
     @apply relative my-5 overflow-hidden rounded-xl border border-gray-200 dark:border-white/10;
 }
 
 .prose-docs pre {
-    @apply overflow-x-auto bg-gray-950 px-5 py-4 font-mono text-[13px]/[1.7] text-gray-100;
+    @apply overflow-x-auto bg-gray-50 px-5 py-4 font-mono text-[13px]/[1.7] text-gray-800 dark:bg-gray-950 dark:text-gray-100;
     scrollbar-width: thin;
 }
 
@@ -217,7 +243,7 @@ html {
 }
 
 .prose-docs .code-copy {
-    @apply absolute top-2.5 right-2.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/10 text-gray-300 opacity-0 transition-all hover:bg-white/20 hover:text-white;
+    @apply absolute top-2.5 right-2.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 opacity-0 transition-all hover:bg-gray-100 hover:text-gray-800 dark:border-white/10 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white;
 }
 
 .prose-docs .code-block-wrapper:hover .code-copy,
@@ -232,22 +258,323 @@ html {
 }
 
 .prose-docs .code-copy.copied {
-    @apply text-emerald-400;
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+/* ─── Directives ─── */
+
+.prose-docs .doc-callout {
+    @apply my-5 rounded-lg border px-4 py-3 text-[14px]/[1.7];
+}
+
+.prose-docs .doc-callout > :first-child {
+    margin-top: 0;
+}
+
+.prose-docs .doc-callout > :last-child {
+    margin-bottom: 0;
+}
+
+.prose-docs .doc-callout p {
+    @apply my-1.5;
+}
+
+.prose-docs .doc-callout .doc-callout-label {
+    @apply mb-1 text-micro font-semibold tracking-[0.08em] uppercase;
+}
+
+.prose-docs .doc-callout-note {
+    @apply border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-white/[0.03];
+}
+
+.prose-docs .doc-callout-note .doc-callout-label {
+    @apply text-gray-700 dark:text-gray-300;
+}
+
+.prose-docs .doc-callout-tip {
+    @apply border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/25 dark:bg-emerald-500/[0.07];
+}
+
+.prose-docs .doc-callout-tip .doc-callout-label {
+    @apply text-emerald-800 dark:text-emerald-300;
+}
+
+.prose-docs .doc-callout-warning {
+    @apply border-amber-200 bg-amber-50/70 dark:border-amber-500/25 dark:bg-amber-500/[0.07];
+}
+
+.prose-docs .doc-callout-warning .doc-callout-label {
+    @apply text-amber-800 dark:text-amber-300;
+}
+
+.prose-docs .doc-callout-who {
+    @apply border-primary-200 bg-primary-50/50 dark:border-primary-500/30 dark:bg-primary-500/[0.08];
+}
+
+.prose-docs .doc-callout-who .doc-callout-label {
+    @apply text-primary-700 dark:text-primary-300;
+}
+
+/* Steps: a numbered disc per item on a rail that joins them. */
+.prose-docs .doc-steps > ol {
+    @apply my-6 list-none space-y-0 pl-0;
+    counter-reset: doc-step;
+}
+
+.prose-docs .doc-steps > ol > li {
+    @apply relative pb-6 pl-10;
+    counter-increment: doc-step;
+}
+
+.prose-docs .doc-steps > ol > li:last-child {
+    @apply pb-0;
+}
+
+.prose-docs .doc-steps > ol > li::before {
+    @apply absolute top-0 left-0 flex size-7 items-center justify-center rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] text-xs font-semibold;
+    content: counter(doc-step);
+}
+
+.prose-docs .doc-steps > ol > li:not(:last-child)::after {
+    @apply absolute top-8 bottom-1 left-3.5 w-px bg-[var(--surface-block-border)];
+    content: "";
+}
+
+.prose-docs .doc-steps > ol > li > :first-child {
+    @apply mt-0.5;
+}
+
+/* Tabs and code groups read as stacked headed sections until documentation.js adds a tab list. */
+.prose-docs :is(.doc-tabs, .doc-code-group) {
+    @apply my-5;
+}
+
+.prose-docs :is(.doc-tabs, .doc-code-group)[data-enhanced] {
+    @apply overflow-hidden rounded-xl border border-[var(--surface-block-border)];
+}
+
+.prose-docs .doc-tablist {
+    @apply flex gap-1 overflow-x-auto border-b border-[var(--surface-block-border)] px-2;
+    scrollbar-width: none;
+}
+
+.prose-docs .doc-tablist [role="tab"] {
+    @apply -mb-px shrink-0 cursor-pointer border-b-2 border-transparent px-3 py-2.5 text-[13px] font-medium whitespace-nowrap text-gray-600 transition-colors hover:text-gray-950 dark:text-gray-400 dark:hover:text-white;
+}
+
+.prose-docs .doc-tablist [role="tab"][aria-selected="true"] {
+    @apply border-primary-600 text-gray-950 dark:border-primary-400 dark:text-white;
+}
+
+.prose-docs :is(.doc-tablist [role="tab"], [role="tabpanel"]):focus-visible {
+    @apply rounded-md outline-2 -outline-offset-2 outline-primary-600 dark:outline-primary-400;
+}
+
+.prose-docs .doc-tabs[data-enhanced] > [role="tabpanel"] {
+    @apply px-5 py-1;
+}
+
+.prose-docs .doc-code-group[data-enhanced] .doc-tablist {
+    @apply bg-[var(--surface-block-bg)];
+}
+
+.prose-docs .doc-code-group[data-enhanced] :is(.code-block-wrapper, pre) {
+    @apply my-0 rounded-none border-0;
+}
+
+/* Printed pages show every panel under its own title. In the base layer, an important rule beats preflight's [hidden] and the unlayered flex. */
+@layer base {
+    @media print {
+        .prose-docs .doc-tablist {
+            display: none !important;
+        }
+
+        .prose-docs :is(.doc-tabs, .doc-code-group) > [role="tabpanel"],
+        .prose-docs [role="tabpanel"] > .doc-tab-title {
+            display: block !important;
+        }
+    }
+}
+
+/* Cards */
+.prose-docs .doc-card {
+    @apply my-3 block rounded-xl border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] px-4 py-3.5 text-[13px]/[1.6] text-gray-600 dark:text-gray-400;
+}
+
+.prose-docs a.doc-card {
+    @apply text-gray-600 no-underline transition-colors hover:border-primary-300 dark:text-gray-400 dark:hover:border-primary-500/40;
+}
+
+.prose-docs .doc-card-title {
+    @apply font-display block text-[14px] font-semibold tracking-tight text-gray-950 dark:text-white;
+}
+
+.prose-docs a.doc-card:hover .doc-card-title {
+    @apply text-primary-600 dark:text-primary-400;
+}
+
+.prose-docs .doc-card p {
+    @apply my-1;
 }
 
 /*
  * The permalink is the element that actually carries the heading id, and it is
- * absolutely positioned, so it needs its own scroll margin. Otherwise a
- * deep-linked heading lands underneath the sticky header.
+ * absolutely positioned, so it needs its own scroll margin on top of the html
+ * scroll padding to clear the heading above it.
  */
 .prose-docs .heading-permalink {
-    scroll-margin-top: 7rem;
+    @apply scroll-mt-14;
 }
 
-/*
- * Shiki writes github-dark's own background inline; overriding it keeps
- * highlighted and unhighlighted blocks on one surface.
- */
-.prose-docs pre.shiki {
-    background-color: var(--color-gray-950) !important;
+/* ─── API reference ─── */
+
+/* The reference's stylesheet sets :root { --spacing: 4px } in a layer declared after Tailwind's theme;
+   unlayered, this keeps the page on the rem step every utility was written against. */
+:root {
+    --spacing: --theme(--spacing inline);
+}
+
+/* With theme: 'none' these are the reference's whole theme. Keyed on html.dark they flip with the site, no remount;
+   tokens the package derives at the body are restated, and its always-dark request cards get the site's dark set. */
+#api-reference {
+    /* The shell header row plus its bottom border. */
+    --scalar-custom-header-height: calc(var(--spacing) * 14 + 1px);
+    --scalar-font: var(--font-sans);
+    --scalar-font-code: var(--font-mono);
+    --scalar-radius: 0.375rem;
+    --scalar-radius-md: 0.375rem;
+    --scalar-radius-lg: 0.5rem;
+    --scalar-radius-xl: 0.75rem;
+    --scalar-radius-2xl: 0.75rem;
+    --scalar-radius-3xl: 1rem;
+    --scalar-border-width: 1px;
+    --scalar-semibold: 500;
+    --scalar-bold: 600;
+
+    --scalar-sidebar-background-1: var(--scalar-background-1);
+    --scalar-sidebar-color-1: var(--scalar-color-1);
+    --scalar-sidebar-color-2: var(--scalar-color-2);
+    --scalar-sidebar-border-color: var(--scalar-border-color);
+    --scalar-sidebar-item-hover-color: var(--scalar-color-1);
+    --scalar-sidebar-item-hover-background: var(--surface-row-hover-bg);
+    --scalar-sidebar-search-background: var(--surface-input-bg);
+    --scalar-sidebar-search-border-color: var(--surface-input-border);
+    --scalar-sidebar-search-color: var(--scalar-color-3);
+    --scalar-sidebar-indent-border: var(--scalar-border-color);
+    --scalar-sidebar-indent-border-hover: var(--scalar-color-3);
+    --scalar-sidebar-indent-border-active: var(--scalar-color-accent);
+    --scalar-text-decoration-color: color-mix(in oklab, var(--scalar-link-color) 35%, transparent);
+    --scalar-text-decoration-color-hover: var(--scalar-link-color-hover);
+    --scalar-button-1-color: var(--color-white);
+    --scalar-tooltip-color: var(--color-white);
+    --scalar-focus-color: var(--color-primary-500);
+
+    font-family: var(--font-sans);
+}
+
+html:not(.dark) #api-reference,
+#api-reference .light-mode {
+    --scalar-background-1: var(--color-white);
+    --scalar-background-2: var(--color-gray-50);
+    --scalar-background-3: var(--color-gray-100);
+    --scalar-background-accent: var(--color-primary-50);
+    --scalar-color-1: var(--color-gray-950);
+    --scalar-color-2: var(--color-gray-600);
+    --scalar-color-3: var(--color-gray-500);
+    --scalar-color-accent: var(--color-primary-600);
+    --scalar-border-color: var(--color-gray-200);
+    --scalar-link-color: var(--color-primary-600);
+    --scalar-link-color-hover: var(--color-primary-700);
+    --scalar-button-1: var(--color-primary-600);
+    --scalar-button-1-hover: var(--color-primary-700);
+    --scalar-scrollbar-color: var(--color-gray-300);
+    --scalar-scrollbar-color-active: var(--color-gray-400);
+    --scalar-tooltip-background: var(--color-gray-900);
+    --scalar-shadow-1: 0 1px 2px rgb(0 0 0 / 0.04);
+    --scalar-shadow-2: 0 12px 32px rgb(0 0 0 / 0.08), 0 0 0 1px var(--color-gray-200);
+    --scalar-lifted-brightness: 1;
+    --scalar-backdrop-brightness: 1;
+
+    --scalar-sidebar-item-active-background: var(--color-primary-50);
+    --scalar-sidebar-color-active: var(--color-primary-700);
+
+    --scalar-color-green: --theme(--color-emerald-700 inline);
+    --scalar-color-red: --theme(--color-red-700 inline);
+    --scalar-color-yellow: --theme(--color-amber-700 inline);
+    --scalar-color-blue: --theme(--color-sky-700 inline);
+    --scalar-color-orange: --theme(--color-orange-700 inline);
+    --scalar-color-purple: var(--color-primary-600);
+    --scalar-color-alert: --theme(--color-amber-700 inline);
+    --scalar-color-danger: --theme(--color-red-700 inline);
+    --scalar-background-alert: --theme(--color-amber-50 inline);
+    --scalar-background-danger: --theme(--color-red-50 inline);
+}
+
+html.dark #api-reference,
+#api-reference .dark-mode {
+    --scalar-background-1: var(--color-gray-950);
+    --scalar-background-2: color-mix(in oklab, var(--color-gray-950), white 4%);
+    --scalar-background-3: color-mix(in oklab, var(--color-gray-950), white 9%);
+    --scalar-background-accent: color-mix(in oklab, var(--color-primary-400) 14%, transparent);
+    --scalar-color-1: var(--color-white);
+    --scalar-color-2: var(--color-gray-400);
+    --scalar-color-3: var(--color-gray-400);
+    --scalar-color-accent: var(--color-primary-400);
+    --scalar-border-color: rgb(255 255 255 / 0.08);
+    --scalar-link-color: var(--color-primary-400);
+    --scalar-link-color-hover: var(--color-primary-300);
+    --scalar-button-1: var(--color-primary-600);
+    --scalar-button-1-hover: var(--color-primary-500);
+    --scalar-button-1-color: var(--color-white);
+    --scalar-scrollbar-color: var(--color-gray-700);
+    --scalar-scrollbar-color-active: var(--color-gray-600);
+    --scalar-tooltip-background: var(--color-gray-800);
+    --scalar-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --scalar-shadow-2: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
+    --scalar-lifted-brightness: 1.45;
+    --scalar-backdrop-brightness: 0.5;
+
+    --scalar-sidebar-item-active-background: color-mix(in oklab, var(--color-primary-400) 12%, transparent);
+    --scalar-sidebar-color-active: var(--color-primary-300);
+
+    --scalar-color-green: --theme(--color-emerald-400 inline);
+    --scalar-color-red: --theme(--color-red-400 inline);
+    --scalar-color-yellow: --theme(--color-amber-400 inline);
+    --scalar-color-blue: --theme(--color-sky-400 inline);
+    --scalar-color-orange: --theme(--color-orange-400 inline);
+    --scalar-color-purple: var(--color-primary-400);
+    --scalar-color-alert: --theme(--color-amber-400 inline);
+    --scalar-color-danger: --theme(--color-red-400 inline);
+    --scalar-background-alert: color-mix(in oklab, --theme(--color-amber-400 inline) 10%, transparent);
+    --scalar-background-danger: color-mix(in oklab, --theme(--color-red-400 inline) 10%, transparent);
+}
+
+#api-reference .introduction-section {
+    padding-top: calc(var(--spacing) * 12);
+}
+
+#api-reference :is(h1, h2, .section-header) {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+/* The credit row in the reference's sidebar footer links off-site; the shell carries its own footer. */
+#api-reference .darklight-reference > :has(a[href*="utm_source=powered-by"]) {
+    display: none;
+}
+
+.docs-answer.prose-docs {
+    @apply text-[13px]/[1.65];
+}
+
+.docs-answer.prose-docs p {
+    margin: 0.5rem 0;
+}
+
+.docs-answer.prose-docs :is(h2, h3, h4) {
+    @apply mt-3 mb-1 text-[13px];
+}
+
+.docs-answer.prose-docs :is(ul, ol) {
+    @apply my-2 space-y-1 pl-5;
 }

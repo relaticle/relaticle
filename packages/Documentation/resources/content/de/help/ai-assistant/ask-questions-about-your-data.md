@@ -1,66 +1,48 @@
 ---
-title: Den Assistenten zu Ihren Daten fragen
-description: Chatten Sie in einfacher Sprache mit Ihrem CRM. Suchen Sie Einträge, fassen Sie Ihre Pipeline zusammen und holen Sie schnelle Antworten.
+title: Rela zu Ihren CRM-Daten fragen
+description: Fragen Sie Rela in einfachen Worten zu Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen. Jede Antwort verlinkt die genannten Einträge.
 order: 1
-updated: "2026-10-05"
+updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
+source: 0dbe6e38a16e
 ---
 
-Der Assistent liest die Unternehmen, Personen, Verkaufschancen, Aufgaben und
-Notizen Ihres Arbeitsbereichs. So können Sie Fragen stellen, statt sich durch
-Listen zu klicken: „Welche Verkaufschancen schließen diesen Monat?“, „Fassen Sie
-alles zusammen, was wir über Acme wissen“, „Wie hoch ist der gesamte
-Pipeline-Wert pro Phase?“.
+Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen und verlinkt jeden Eintrag, den Rela nennt. Schreiben Sie auf der Startseite in **Fragen Sie, was Sie möchten…** oder klicken Sie oben auf **Rela fragen**, mit bis zu 5.000 Zeichen und einer Datei bis {{ fact:chat.max_attachment_size }} pro Nachricht.
 
-Es gibt drei Wege, einen Chat zu starten:
+::::steps
+1. Klicken Sie auf **Start** und schreiben Sie in **Fragen Sie, was Sie möchten…**, oder klicken Sie oben auf **Rela fragen**, um den Chat über der aktuellen Seite zu öffnen.
+2. Tippen Sie **@**, um einen Eintrag zu erwähnen. Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen erscheinen beim Tippen, und Rela liest den gewählten Eintrag.
+3. Um eine Datei zu teilen, klicken Sie auf **CSV-, TXT- oder MD-Datei anhängen**.
+4. Senden Sie die Nachricht. Rela antwortet im Chat und verlinkt jeden erwähnten Eintrag.
+::::
 
-- Die Seite **Start** ist ein Chat. Tippen Sie in **Fragen Sie, was Sie
-  möchten…** und senden Sie ab.
-- Klicken Sie in der oberen Leiste auf **Rela fragen**, um das Chat-Panel über
-  der aktuellen Seite zu öffnen.
-- Wählen Sie eine frühere Unterhaltung unter **Chats** in der Seitenleiste
-  oder drücken Sie `n` für eine neue.
+![Das Nachrichtenfeld auf der Startseite mit einer Frage zu den Verkaufschancen, die diesen Monat abschließen, bereit zum Senden, darunter die Schaltfläche zum Anhängen, die Modellauswahl auf Auto und die Senden-Schaltfläche](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
 
-![Eine Chat-Unterhaltung, die „which deals are closing this month“ mit einer Liste von Verkaufschancen und einer Tabelle des Pipeline-Werts pro Phase beantwortet](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+## Was Rela beantworten kann
 
-## Auf bestimmte Einträge verweisen
+- **Einträge finden.** Rela sucht so wie Sie und verlinkt jeden erwähnten Eintrag.
+- **Zusammenfassungen.** Eine Übersicht zu einem Unternehmen und allem, was daran hängt, oder zum ganzen Arbeitsbereich.
+- **Pipeline-Zahlen.** Anzahl und Summen nach Phase oder Unternehmen, direkt aus Ihren Verkaufschancen.
+- **Mitglieder.** Wer im Arbeitsbereich ist, damit Sie Arbeit zuweisen können.
+- **Dateien.** Aus den Zeilen einer CSV-Datei werden vorgeschlagene Einträge, {{ fact:chat.attachment_rows }} pro Antwort. Für den Rest einer Datei mit Personen oder Unternehmen verlinkt Rela den Import-Assistenten.
 
-Tippen Sie **@** im Nachrichtenfeld, um einen Eintrag zu erwähnen. Personen,
-Unternehmen, Verkaufschancen, Aufgaben und Notizen erscheinen schon beim
-Tippen. Ein erwähnter Eintrag geht direkt an den Assistenten, sodass „Wie ist
-der Stand von @Q1 Enterprise Deal?“ keine weitere Erklärung braucht.
+Wenn Sie den Chat auf der Seite eines Eintrags öffnen, nennt ein Chip über dem Nachrichtenfeld diesen Eintrag, und Rela nutzt ihn als Kontext. Schließen Sie den Chip, um den Eintrag wegzulassen.
 
-Öffnen Sie das Chat-Panel von der Seite eines Eintrags aus, weiß der
-Assistent bereits, welchen Eintrag Sie ansehen. Ein kleiner Kontext-Chip über
-dem Nachrichtenfeld zeigt ihn an, und Sie können den Chip schließen, wenn Sie
-diesen Kontext nicht möchten.
+## Unterhaltungen verwalten
 
-## Was er beantworten kann
+Jeder Chat wird gespeichert und erhält einen Titel aus dem ersten Austausch. In der Gruppe **Chats** der Seitenleiste bietet das Menü einer Zeile **Chat umbenennen** und **Chat löschen**, und **Alle Chats** öffnet eine durchsuchbare Liste. Klicken Sie auf **Neuer Chat** oder drücken Sie `n`, um einen weiteren zu beginnen.
 
-- **Dinge finden:** Er durchsucht Einträge so wie Sie und verlinkt jeden
-  Eintrag, den er erwähnt.
-- **Zusammenfassungen:** Eine Übersicht über ein Unternehmen und alles, was
-  daran hängt, oder ein Überblick über den ganzen Arbeitsbereich.
-- **Pipeline-Rechnungen:** Anzahlen und Summen, gruppiert nach Phase oder
-  Unternehmen, direkt aus Ihren Daten zu Verkaufschancen.
-- **Ihr Team:** Wer im Arbeitsbereich ist, um Arbeit zuzuweisen.
+Unter jeder Antwort können Sie sie kopieren, neu generieren oder mit Daumen hoch oder runter bewerten. Fahren Sie über eine gesendete Nachricht und klicken Sie auf **Nachricht bearbeiten**, um sie zu ändern: Die Unterhaltung geht ab dort weiter.
 
-Sie können einer Nachricht eine CSV-, TXT- oder MD-Datei von bis zu 10 MB
-anhängen. Rela schlägt die darin enthaltenen Einträge vor, bis zu 25 auf
-einmal. Bei einer größeren CSV mit Personen oder Unternehmen verlinkt Rela
-den Import-Assistenten mit bereits zugeordneten Spalten.
+## Grenzen und was nicht geht
 
-Wenn er etwas im Chat nicht kann, etwa Einträge in eine Datei exportieren,
-verlinkt er die passende Seite, statt zu raten.
-
-## Ihre Unterhaltungen verwalten
-
-Jeder Chat wird gespeichert. In der Gruppe **Chats** der Seitenleiste können
-Sie eine Unterhaltung in ihrer Zeile umbenennen oder löschen. **Alle Chats**
-öffnet eine durchsuchbare Liste aller Unterhaltungen. Titel werden
-automatisch aus dem ersten Austausch erzeugt.
-
-Unter jeder Antwort finden Sie Steuerelemente: kopieren, neu generieren oder
-mit Daumen hoch oder runter bewerten, damit das Team sieht, wie sich der
-Assistent schlägt. Sie können auch eine bereits gesendete Nachricht
-bearbeiten, und die Unterhaltung wird ab dieser Stelle neu abgespielt.
+| Grenze | Details |
+|---|---|
+| Nachrichtenlänge | 5.000 Zeichen |
+| Dateien | Eine CSV-, TXT- oder MD-Datei pro Nachricht, bis {{ fact:chat.max_attachment_size }} |
+| Text in einer TXT- oder MD-Datei | Rela liest die ersten {{ fact:chat.text_file_limit }} jeder Datei. Ein Chat fasst bis zu {{ fact:chat.conversation_text_limit }} an angehängtem Text, danach starten Sie einen neuen Chat für weitere Dateien |
+| Vorgeschlagene Zeilen aus einer CSV-Datei | {{ fact:chat.attachment_rows }} pro Antwort, mit einem Link zum Import-Assistenten für den Rest einer Datei mit Personen oder Unternehmen |
+| Antwortzeit | Eine Antwort endet nach {{ fact:chat.reply_timeout }} Sekunden und weist darauf hin. Bitten Sie um eine kürzere Antwort oder um eine in Teilen. Bereits vorgeschlagene Änderungen bleiben auf ihrer Karte |
+| Sendetempo | Der Arbeitsbereich teilt sich ein Limit pro Minute. Darüber zeigt der Chat **Zu schnelles Senden** mit einem Countdown und sendet Ihre Nachricht dann selbst |
+| Änderungen | Jedes Erstellen, Aktualisieren oder Löschen wartet auf Ihre Genehmigung, wie [Von Rela vorgeschlagene Änderungen genehmigen](/de/help/ai-assistant/approve-what-the-assistant-changes) erklärt |
+| Exporte | Rela kann keine Einträge in eine Datei exportieren. Rela verlinkt die Seite, die das kann |

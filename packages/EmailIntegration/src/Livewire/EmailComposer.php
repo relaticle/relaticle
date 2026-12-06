@@ -445,7 +445,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             'to.*' => ['email'],
             'cc.*' => ['email'],
             'bcc.*' => ['email'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
         ]);
 
         $bodyHtml = $this->bodyHtmlForPersistence();
@@ -564,7 +564,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     {
         $this->validate([
             'accountId' => ['required'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
         ]);
 
         if ($this->massRecipients === []) {
@@ -1519,7 +1519,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
                 TextInput::make('name')
                     ->label(__('filament/emails/composer.fields.signature_name'))
                     ->required()
-                    ->maxLength(100),
+                    ->maxLength(EmailSignature::NAME_MAX_LENGTH),
                 RichEditor::make('content_html')
                     ->label(__('filament/emails/composer.fields.signature_content'))
                     ->required()

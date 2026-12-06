@@ -1,70 +1,59 @@
 ---
 title: Bestehende Einträge per Import aktualisieren
-description: Gleichen Sie Zeilen über ID, E-Mail, Telefon oder Domain ab, um Einträge direkt zu aktualisieren, statt Duplikate anzulegen.
+description: Ein Import aktualisiert einen Eintrag statt eine Kopie anzulegen, wenn eine Zeile über Eintrags-ID, E-Mail, Telefon oder Domain passt. Notizen kommen immer neu.
 order: 3
-updated: "2026-08-13"
-related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
+updated: "2026-12-04"
+related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
+source: 0301a74420b0
 ---
 
-Wenn eine CSV-Spalte einen Eintrag eindeutig identifiziert (eine ID, eine
-E-Mail-Adresse, eine Domain), ordnet der Import-Assistent Zeilen Ihren
-bestehenden Daten zu und aktualisiert diese Einträge, statt sie zu duplizieren.
-Sie wählen die Abgleichsmethode beim Zuordnen der Spalten, und die Vorschau
-zeigt genau, was erstellt und was aktualisiert wird, bevor sich etwas ändert.
+Ein Import aktualisiert einen Eintrag, statt eine Kopie anzulegen, wenn eine Zeile zu ihm passt: Personen über Eintrags-ID, E-Mail oder Telefon, Unternehmen über Eintrags-ID oder Domain, Verkaufschancen und Aufgaben über die Eintrags-ID. Vor **Import starten** zeigt die Zusammenfassung, wie viele Einträge erstellt und wie viele aktualisiert werden.
 
-## Abgleichsmethoden
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-| Methode | Verhalten | Verfügbar für |
-|--------|----------|---------------|
-| **Eintrags-ID** | Aktualisiert genau diesen Eintrag. Die Zeile wird übersprungen, wenn die ID nicht gefunden wird | Alle Eintragstypen |
-| **Domain** | Findet das bestehende Unternehmen über die Domain oder legt ein neues an | Unternehmen |
-| **E-Mail** | Findet die bestehende Person über die E-Mail-Adresse oder legt eine neue an | Personen |
-| **Telefon** | Findet die bestehende Person über die Telefonnummer oder legt eine neue an | Personen |
-| **Name** | Legt immer einen neuen Eintrag an, da Namen nicht eindeutig sind | Unternehmen, Personen |
+::::steps
+1. Nehmen Sie eine Abgleichspalte in die Datei: eine Spalte `ID` aus einem Export oder die E-Mail-Adressen der Personen oder die Domains der Unternehmen.
+2. Laden Sie die Datei hoch. Prüfen Sie unter **Zuordnen**, dass die Spalte **Eintrags-ID**, **E-Mail-Adressen**, **Telefonnummer** oder **Domains** zugeordnet ist.
+3. Korrigieren oder überspringen Sie unter **Prüfen** die markierten Werte und klicken Sie auf **Weiter**.
+4. Lesen Sie die Zusammenfassung. Steht bei den Aktualisierungen eine 1, hat eine Zeile ihren Eintrag gefunden. Klicken Sie auf **Import starten** und bestätigen Sie mit **Import starten**.
+::::
 
-Der Vorschauschritt kennzeichnet dann jede Zeile:
+Sind mehrere Abgleichspalten zugeordnet, nutzt der Import für jede Zeile nur die erste aus Eintrags-ID, E-Mail, Domain und Telefon. Eine Datei ohne Abgleichspalte für ihren Eintragstyp öffnet **Doppelte Einträge vermeiden**, wenn Sie unter **Zuordnen** auf **Weiter** klicken. Klicken Sie auf **Zurück**, um eine zuzuordnen, oder auf **Ohne Zuordnung fortfahren**, um jede Zeile neu anzulegen.
 
-- Einem bestehenden Eintrag zugeordnet → **Aktualisieren**
-- Kein Treffer oder über den Namen abgeglichen → **Neu erstellen**
-- Eine Eintrags-ID, die nicht existiert → **Überspringen**
+## Was eine Aktualisierung ändert
 
-Wenn Sie keine abgleichbare Spalte zuordnen, warnt der Assistent, dass jede Zeile
-als neu angelegt wird. Sie können zurückgehen und eine zuordnen oder trotzdem
-fortfahren.
+| In der Datei | Was mit dem Eintrag geschieht |
+|---|---|
+| Ein Wert in einer zugeordneten Spalte | Ersetzt den gespeicherten Wert |
+| Eine leere Zelle in einer zugeordneten Spalte | Leert das Attribut. Name, Titel und Verknüpfungen behalten ihren Wert |
+| Eine nicht zugeordnete Spalte oder ein unter **Prüfen** übersprungener Wert | Lässt den gespeicherten Wert, wie er ist |
+| Neue E-Mail-Adressen, Domains oder Optionen einer Mehrfachauswahl | Kommen zu den vorhandenen hinzu |
+| Zwei Zeilen, die zum selben Eintrag passen | Die spätere Zeile aktualisiert, was die frühere geschrieben hat |
+| Eine Eintrags-ID, zu der es keinen Eintrag gibt | Die Zeile wird übersprungen. Der **Importverlauf** zählt sie unter **Übersprungen** |
 
-## Wie sich Aktualisierungen verhalten
+## Über einen Export aktualisieren
 
-- **Leere Zellen werden ignoriert.** Eine leere CSV-Zelle bewahrt den bestehenden
-  Wert. Nehmen Sie nur die Spalten auf, die Sie ändern möchten.
-- **Felder mit mehreren Werten werden zusammengeführt.** E-Mail-Adressen,
-  Telefonnummern, Tags und Werte aus Mehrfachauswahl werden zu dem hinzugefügt,
-  was bereits im Eintrag steht, und ersetzen es nicht.
-- **Duplikate innerhalb der Datei werden zusammengefasst.** Führen zwei Zeilen zum
-  selben Eintrag (etwa dieselbe E-Mail-Adresse zweimal), aktualisiert die zweite
-  Zeile das Ergebnis der ersten, statt ein Duplikat anzulegen.
+Der Abgleich über die Eintrags-ID ist am zuverlässigsten, weil keine zwei Einträge dieselbe haben.
 
-## Über die Eintrags-ID aktualisieren
-
-Für gezielte Aktualisierungen beginnen Sie mit einem Export:
-
-1. **Exportieren** Sie die Einträge, die Sie ändern möchten. Die Datei enthält
-   eine Spalte `id`.
-2. **Bearbeiten** Sie die CSV-Datei und lassen Sie die Spalte `id` unverändert.
-3. **Importieren Sie erneut.** Zeilen mit gültiger ID aktualisieren genau diese
-   Einträge.
+1. Exportieren Sie die Liste wie unter [Einträge als CSV oder Excel exportieren](/de/help/records/export-your-data). Die Datei hat eine Spalte `ID`.
+2. Ändern Sie die Werte, löschen Sie die Zeilen, die Sie nicht ändern, und lassen Sie `ID` unverändert.
+3. Importieren Sie die Datei. `ID` wird **Eintrags-ID** von selbst zugeordnet.
 
 ```
-id,name,custom_fields_industry
-01KCCFMZ52QWZSQZWVG0AP704V,Acme Corporation,Software
-01KCCFN1A8XVQR4ZFWB3KC5M7P,TechStart Inc,Hardware
+ID,Name,Email,Job Title
+01m912vg8j39v9w3t9sx8ff1t3,Karim Atiyeh,karim.atiyeh@ramp.com,
 ```
 
-## Erstellen und aktualisieren in einer Datei
+Diese Zeile hat `karim.atiyeh@ramp.com` neben Karims erste E-Mail-Adresse gesetzt und seine Position geleert. Hat eine Zeile der Datei eine `ID`, wird eine Zeile mit leerer `ID` übersprungen. Importieren Sie neue Einträge in einer eigenen Datei.
 
-Zeilen mit ID aktualisieren, Zeilen mit leerer ID erstellen:
+## Grenzen und was nicht geht
 
-```
-id,name
-01KCCFMZ52QWZSQZWVG0AP704V,Update This Company
-,New Company (blank ID = create new)
-```
+| Grenze | Details |
+|---|---|
+| Verkaufschancen und Aufgaben | Abgleich nur über die Eintrags-ID |
+| Notizen | Werden nie aktualisiert. Jede Zeile legt eine Notiz an, auch mit einer Spalte `ID` |
+| Gelöschte Einträge | Werden nicht gefunden. Eine Zeile, deren Eintrags-ID zu einem gelöschten Eintrag gehört, wird übersprungen. Eine Zeile, deren E-Mail, Telefon oder Domain zu einem gehört, legt einen neuen Eintrag an |
+| Rückgängig machen | Nicht möglich. Importieren Sie zuerst ein paar Zeilen und prüfen Sie sie |
+| E-Mail-Adressen und Domains anderer Einträge | Jede E-Mail-Adresse und jede Domain gehört zu einem Eintrag. Eine Zeile, die über die ID zu einem Eintrag passt, aber eine E-Mail-Adresse oder Domain eines anderen Eintrags trägt, schlägt fehl und steht unter **Fehlgeschlagene Zeilen herunterladen** |

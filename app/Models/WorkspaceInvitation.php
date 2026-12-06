@@ -36,6 +36,20 @@ final class WorkspaceInvitation extends Model
 
     use HasUlids;
 
+    // Stops one authorized call queuing an unbounded number of mail sends.
+    public const int MAX_INVITES_PER_SUBMISSION = 10;
+
+    // Bounds cumulative volume per actor, which a per-call limit cannot: it counts
+    // calls, not the emails each call queues.
+    public const int MAX_INVITES_PER_WINDOW = 20;
+
+    public const int INVITE_WINDOW_SECONDS = 60;
+
+    public static function expiryDays(): int
+    {
+        return config()->integer('jetstream.invitation_expiry_days');
+    }
+
     /**
      * @return BelongsTo<Workspace, $this>
      */
@@ -70,7 +84,7 @@ final class WorkspaceInvitation extends Model
         $rawToken = Str::random(40);
 
         $this->token = self::hashToken($rawToken);
-        $this->expires_at = now()->addDays((int) config('jetstream.invitation_expiry_days', 2));
+        $this->expires_at = now()->addDays(self::expiryDays());
 
         return $rawToken;
     }

@@ -17,7 +17,7 @@ use Relaticle\EmailIntegration\Services\PrivacyService;
 
 final readonly class EmailForAgent
 {
-    private const int BODY_LIMIT = 20_000;
+    public const int BODY_LIMIT = 20_000;
 
     public function __construct(private PrivacyService $privacy) {}
 

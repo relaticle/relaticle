@@ -33,6 +33,8 @@ use Relaticle\EmailIntegration\Policies\EmailTemplatePolicy;
 ])]
 final class EmailTemplate extends Model
 {
+    public const int NAME_MAX_LENGTH = 100;
+
     /**
      * @use HasFactory<EmailTemplateFactory>
      */

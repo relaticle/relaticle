@@ -1,60 +1,41 @@
 ---
 title: Bestehende Daten importieren
-description: "Schritte für den CSV-Import in Relaticle: Spalten zuordnen, Einträge prüfen, Dateilimits von 10.000 Zeilen und 10 MB."
+description: Importieren Sie Unternehmen, Personen, Verkaufschancen, Aufgaben oder Notizen per CSV. Ordnen Sie Spalten zu und prüfen Sie jeden Wert vor dem Anlegen.
 order: 4
-updated: "2026-08-12"
-related: [help/import/prepare-your-csv, help/import/update-existing-records, help/getting-started/use-custom-fields]
+updated: "2026-12-04"
+related: [help/import/prepare-your-csv, help/import/update-existing-records, help/import/fix-import-errors]
+source: 70e4dbe6b619
 ---
 
-Der Import übernimmt bestehende Unternehmen, Personen oder Verkaufschancen aus
-einer Tabelle, statt sie einzeln einzutippen. Laden Sie eine CSV-Datei hoch,
-ordnen Sie ihre Spalten den Relaticle-Feldern zu, prüfen Sie die Werte und
-bestätigen Sie. Relaticle zeigt Ihnen genau, wie viele Einträge erstellt oder
-aktualisiert werden, bevor sich etwas ändert.
+Ein Import legt Einträge aus einer CSV-Datei an: {{ fact:import.record_types }}, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }} pro Datei. Öffnen Sie die Liste, klicken Sie auf **Import / Export** und den Import für diese Liste, ordnen Sie dann die Spalten zu und prüfen Sie jeden Wert, bevor ein Eintrag gespeichert wird.
 
-1. Klicken Sie in der Seitenleiste auf **Unternehmen**, **Personen** oder
-   **Verkaufschancen**.
-2. Klicken Sie auf **Import / Export** und dann auf **Unternehmen importieren**
-   (die Beschriftung passt zur Liste, in der Sie sich befinden).
-3. Klicken Sie auf **CSV-Datei auswählen** oder legen Sie die Datei auf dem
-   Upload-Bereich ab, mit bis zu 10.000 Zeilen und 10 MB.
-4. Klicken Sie auf **Weiter**.
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-## Spalten zuordnen
+::::steps
+1. Öffnen Sie die Liste, in die Sie importieren: **Unternehmen**, **Personen**, **Verkaufschancen**, **Aufgaben** oder **Notizen**.
+2. Klicken Sie auf **Import / Export**, dann auf **Unternehmen importieren**. Die Beschriftung nennt die Liste, in der Sie sind.
+3. Legen Sie Ihre Datei auf der Upload-Fläche ab oder klicken Sie auf **CSV-Datei auswählen**, dann auf **Weiter**.
+4. Prüfen Sie unter **Zuordnen** das Feld **Zuordnen zu** neben jeder Spalte. Spalten mit passenden Namen ordnen sich selbst zu. Wählen Sie ein anderes Attribut, um eine Zuordnung zu ändern, oder klicken Sie auf ihr **×**, um die Spalte auszulassen. Klicken Sie auf **Weiter**.
+5. Öffnen Sie unter **Prüfen** jede Spalte. Ihre Werte stehen unter **Alle**, **Prüfung erforderlich**, **Geändert** und **Übersprungen**. Korrigieren Sie einen Wert direkt oder überspringen Sie ihn, dann klicken Sie auf **Weiter**.
+6. Prüfen Sie, wie viele Einträge angelegt und aktualisiert werden, klicken Sie auf **Import starten** und bestätigen Sie mit **Import starten**.
+::::
 
-Relaticle ordnet die Spalten Ihrer Datei den Relaticle-Feldern automatisch zu,
-wenn die Namen nah genug beieinanderliegen.
+![Der Schritt Map mit den Spalten Name, Domain und LinkedIn der Datei, zugeordnet zu den Attributen Name, Domains und LinkedIn, und einer Vorschau der Werte Ramp und Retool](/help-assets/getting-started/import-your-existing-data-1.png)
 
-![Der Schritt „Zuordnen“, in dem die Werte der Dateispalten Name, Domain und LinkedIn automatisch den Feldern Name, Domains und LinkedIn zugeordnet sind](/help-assets/getting-started/import-your-existing-data-1.png)
+Nach dem Abschluss zeigt **Import abgeschlossen**, wie viele Einträge angelegt, aktualisiert und fehlgeschlagen sind.
 
-5. Prüfen Sie jedes Feld unter **Zuordnen zu** und korrigieren Sie falsche
-   Zuordnungen.
-6. Klicken Sie auf **Weiter**.
+![Import Complete mit 2 angelegten, 0 aktualisierten und 0 fehlgeschlagenen Einträgen, daneben die Schaltfläche Continue with Rela](/help-assets/getting-started/import-your-existing-data-2.png)
 
-## Werte prüfen und korrigieren
+Jeder Import bleibt in den **Einstellungen des Arbeitsbereichs** unter **Importverlauf** mit seinen Zahlen aufgelistet.
 
-Relaticle validiert jeden einzelnen Wert in jeder Spalte und gruppiert sie unter
-**Alle**, **Prüfung erforderlich**, **Geändert** und **Übersprungen**. Bearbeiten
-Sie einen Wert direkt, um ihn zu korrigieren, oder überspringen Sie eine Zeile,
-die Sie nicht importieren möchten.
+## Grenzen und was nicht geht
 
-7. Klicken Sie auf **Weiter**, sobald Sie mit den zugeordneten Werten zufrieden
-   sind.
-8. Prüfen Sie die Anzahl der Einträge, die erstellt und aktualisiert werden,
-   klicken Sie auf **Import starten** und bestätigen Sie.
-
-![Die Zusammenfassung „Import abgeschlossen“ mit 2 erstellt, 0 aktualisiert und 0 fehlgeschlagen](/help-assets/getting-started/import-your-existing-data-2.png)
-
-Jeder frühere Import steht auf der Seite **Importverlauf** unter dem Namen Ihres
-Arbeitsbereichs, einschließlich der Zahl der erstellten, aktualisierten,
-übersprungenen oder fehlgeschlagenen Zeilen.
-
-## Wenn eine Spalte nicht automatisch zugeordnet wird, ordnen Sie sie von Hand zu
-
-Öffnen Sie das Dropdown unter **Zuordnen zu** für diese Spalte und wählen Sie das
-passende Feld selbst aus. Oder klicken Sie auf **Zuordnung entfernen**, um die Spalte
-ganz vom Import auszuschließen.
-
-Regeln zur Dateiformatierung, zum Abgleichen und Aktualisieren bestehender
-Einträge und Lösungen für Werte, die der Import-Assistent markiert, finden Sie in den
-Artikeln unter [Daten importieren](/de/help/import).
+| Grenze | Details |
+|---|---|
+| Datei | Eine CSV-Datei, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }} |
+| Eintragstypen | {{ fact:import.record_types }}, ein Eintragstyp pro Datei |
+| Vorhandene Einträge | Ein Import kann Einträge aktualisieren, die Sie schon haben, statt Kopien anzulegen. Siehe [Bestehende Einträge per Import aktualisieren](/de/help/import/update-existing-records) |
+| Werte, die der Assistent markiert | [Importfehler beheben](/de/help/import/fix-import-errors) nennt jeden und seine Lösung |
+| Spaltenformat | [CSV-Datei vorbereiten](/de/help/import/prepare-your-csv) erklärt Kopfzeilen, Datumswerte und Listen |

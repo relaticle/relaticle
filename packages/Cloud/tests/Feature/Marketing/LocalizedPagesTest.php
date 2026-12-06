@@ -159,7 +159,7 @@ it('points hreflang and the switcher at the same docs page the reader is on', fu
         url("/es{$path}"),
         url("/fr{$path}"),
     ]);
-})->with(['/developers/mcp', '/developers/rest-api', '/help/import/prepare-your-csv']);
+})->with(['/developers/mcp', '/developers/rest-api', '/developers/mcp/laravel-agent-kit', '/help/import/prepare-your-csv']);
 
 it('builds alternates without leaking route defaults into the query string', function (): void {
     $html = (string) $this->get('/fr/crm-for-claude')->assertOk()->getContent();
@@ -179,7 +179,7 @@ it('sets html lang and og:locale from the prefix', function (): void {
 
 function nonLocalizedPublicPath(string $path): bool
 {
-    return in_array($path, ['/login', '/register', '/discord', '/llms.txt', '/openapi.json', '/openapi.yaml', '/developers/api', '/.well-known/security.txt', '/security.txt'], true)
+    return in_array($path, ['/login', '/register', '/discord', '/llms.txt', '/help/llms.txt', '/developers/llms.txt', '/openapi.json', '/openapi.yaml', '/developers/api', '/.well-known/security.txt', '/security.txt'], true)
         || Str::startsWith($path, ['/blog', '/brand/', '/images/', '/build/', '/storage/', '/app', '/auth']);
 }
 
@@ -319,13 +319,19 @@ it('renders the language switcher with every language and a check on the current
         ->and($items->eq(1)->attr('href'))->toBe(url('/de/pricing'))
         ->and($items->eq(1)->attr('aria-current'))->toBe('true')
         ->and($items->eq(0)->attr('href'))->toBe(url('/pricing'))
-        ->and($items->eq(1)->text())->toContain('Deutsch')->toContain('German');
+        ->and($items->eq(1)->text())->toContain('Deutsch')->toContain('German')
+        ->and(substr_count($items->eq(0)->text(), 'English'))->toBe(1);
 });
 
-it('renders the language switcher in the docs shell', function (): void {
-    $html = (string) $this->get('/help')->assertOk()->getContent();
+it('renders the language switcher in the docs shell footer and drawer, each with its own menu', function (): void {
+    $crawler = new Crawler((string) $this->get('/help/getting-started/invite-your-team')->assertOk()->getContent());
+    $menus = $crawler->filter('[data-language-switcher] button')->each(fn (Crawler $button): string => (string) $button->attr('aria-controls'));
 
-    expect((new Crawler($html))->filter('footer [data-language-switcher]'))->toHaveCount(1);
+    expect($crawler->filter('footer [data-language-switcher]'))->toHaveCount(1)
+        ->and($crawler->filter('#docs-drawer [data-language-switcher]'))->toHaveCount(1)
+        ->and(array_unique($menus))->toHaveCount(2)
+        ->and($crawler->filter('#'.$menus[0]))->toHaveCount(1)
+        ->and($crawler->filter('#'.$menus[1]))->toHaveCount(1);
 });
 
 it('does not suggest the localized home page on a German 404', function (): void {

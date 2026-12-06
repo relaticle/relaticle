@@ -1,70 +1,52 @@
 ---
-title: Ajouter, modifier et désactiver des attributs
-description: Créez des attributs sur la page Attributs personnalisés, réordonnez-les, retirez-les sans risque et comprenez les attributs système.
+title: Ajouter, modifier, désactiver, supprimer
+description: Ajoutez un attribut sous Attributs personnalisés. Désactivez-le pour le retirer avec ses valeurs, puis supprimez-le depuis le groupe Inactifs.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
+source: 4f84413b7520
 ---
 
-Les attributs se gèrent sur la page **Attributs personnalisés** : cliquez sur le
-nom de votre espace de travail en haut de la barre latérale et choisissez
-**Attributs personnalisés**. Seuls le propriétaire de l'espace de travail et les
-administrateurs voient cette page. Tous les autres utilisent les attributs, et
-les propriétaires et administrateurs les façonnent.
+Ajoutez un attribut dans **Paramètres de l'espace de travail**, **Attributs personnalisés** avec **Ajouter un attribut** et un nom de {{ fact:attributes.max_name_length }} caractères au plus, puis changez-le avec **Modifier** dans le menu de sa ligne. Pour le retirer sur cette page, choisissez d'abord **Désactiver**, qui garde ses valeurs, puis **Supprimer** dans le groupe **Inactifs**, qui efface chaque valeur pour de bon.
 
-La page affiche un onglet par type d'enregistrement (Entreprises, Personnes,
-Opportunités, Tâches, Notes) avec un badge de compteur, et les attributs du type
-sélectionné dans un tableau que vous pouvez filtrer avec **Rechercher des
-attributs...**.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-![La page Attributs personnalisés sur l'onglet Opportunités, montrant Amount, Close Date et Stage avec des badges Système, plus un attribut personnalisé Deal Source](/help-assets/custom-fields/add-and-manage-fields-1.png)
+::::steps
+1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et sur l'onglet **Attributs personnalisés**.
+2. Choisissez le type d'enregistrement à gauche, par exemple **Entreprises** ou **Opportunités**.
+3. Cliquez sur **Ajouter un attribut**, choisissez un **Type** et saisissez un **Nom**.
+4. Pour un type à choix, cliquez sur **Ajouter une option** une fois par choix et nommez-le.
+5. Activez tout réglage que le type propose, comme **Activer les couleurs des options**, puis cliquez sur **Créer**.
+::::
 
-## Ajouter un attribut
+![L'onglet Custom attributes des entreprises, avec Domains marqué System et Unique, puis LinkedIn, ICP, Customer Tier et VAT Number](/help-assets/custom-fields/add-and-manage-fields-1.png)
 
-1. Choisissez l'onglet du type d'enregistrement.
-2. Cliquez sur **Ajouter un attribut**.
-3. Choisissez le **Type**. Il est définitif, alors consultez d'abord
-   [Types d'attributs disponibles](/fr/help/custom-fields/field-types-you-can-add).
-4. Donnez-lui un nom (les noms doivent être uniques par type d'enregistrement).
-5. Pour les types à choix, ajoutez les **Options**.
-6. Activez les paramètres que propose le type, comme **Activer les couleurs des
-   options** ou **Unique par type d'enregistrement**, puis cliquez sur **Créer**.
-
-L'attribut apparaît aussitôt dans le formulaire et sur la page de
-l'enregistrement, pour tout le monde dans l'espace de travail. Chaque liste peut
-l'afficher en colonne, choisie dans les **Paramètres de la vue** de cette liste.
-Rela, les exports et l'import CSV peuvent aussi l'utiliser immédiatement, sans
-configuration supplémentaire. Voir
-[Contrôler où apparaît un attribut](/fr/help/custom-fields/control-where-a-field-appears).
+L'attribut apparaît aussitôt dans les formulaires, les pages et les listes de ce type d'enregistrement, pour tout l'espace de travail. Depuis une liste ou un board, vous pouvez aussi passer par **Paramètres de la vue**, **Ajouter un attribut à la vue**, **Créer un attribut** pour en ajouter un avec moins de réglages.
 
 ## Modifier et réordonner
 
-Cliquez sur la ligne d'un attribut pour le renommer, changer ses options ou
-ajuster ses paramètres, tout sauf le type. Faites glisser la poignée au début de
-chaque ligne pour réordonner les attributs. Les formulaires et les pages
-d'enregistrement suivent l'ordre que vous définissez.
+Choisissez **Modifier** dans le menu d'une ligne pour ouvrir **Modifier l'attribut**, puis cliquez sur **Sauvegarder les modifications**. Vous pouvez changer le nom (sauf sur un attribut système), les réglages et les options, mais pas le **Type**. Faites glisser une ligne par sa poignée pour réordonner les attributs. Les formulaires et les pages d'enregistrement suivent cet ordre.
 
-## Désactiver plutôt que supprimer
+## Désactiver et supprimer
 
-**Désactiver** déplace un attribut dans le groupe repliable **Inactifs** en bas du
-tableau. Il disparaît des formulaires et des listes, mais toutes les valeurs
-enregistrées sont conservées. **Activer** rétablit aussitôt l'attribut et ses
-données. C'est la façon sûre de retirer un attribut dont vous pourriez avoir de
-nouveau besoin, et de masquer un attribut à Rela.
+**Désactiver** déplace un attribut dans le groupe **Inactifs** en bas du tableau. Il quitte les formulaires, les pages d'enregistrement, les listes, les filtres et Rela, l'assistant IA intégré, et chaque valeur stockée est conservée. **Activer** dans le même menu le ramène avec ses valeurs.
 
-**Supprimer** n'est disponible que sur un attribut déjà inactif, et il est
-destructeur : l'attribut, ses options et **toutes les valeurs enregistrées sur
-vos enregistrements** sont supprimés définitivement. Relaticle vous demande
-d'abord de confirmer.
+**Supprimer** n'apparaît que dans le menu d'un attribut inactif. La boîte de dialogue compte les enregistrements qui ont une valeur pour lui. Une fois que vous avez cliqué sur **Supprimer l'attribut**, l'attribut, ses options et chaque valeur que les enregistrements avaient pour lui disparaissent, et rien ne les ramène.
+
+Vous pouvez aussi demander à Rela de supprimer un attribut, et chaque étape attend votre approbation. {{ fact:roles.can.fields.manage }} Rela refuse un attribut système, et un attribut actif pour lequel des enregistrements ont encore des valeurs. Pour celui-ci, Rela propose d'abord de le désactiver, puis de le supprimer. Un attribut actif sans aucune valeur, Rela peut le supprimer tout de suite.
 
 ## Attributs système
 
-Les attributs portant un badge **Système** sont ceux sur lesquels Relaticle
-lui-même s'appuie : les e-mails d'une personne, les domaines d'une entreprise,
-le montant, la date de clôture et l'étape d'une opportunité, le statut et la
-priorité d'une tâche, le corps d'une note. Vous ne pouvez ni les renommer, ni
-changer leur type, ni les désactiver, ni les supprimer, mais vous pouvez toujours
-modifier leurs paramètres et, pour les listes déroulantes parmi eux, leurs
-options :
-[renommez vos étapes de pipeline](/fr/help/custom-fields/edit-the-options-in-a-select-field)
-quand vous le voulez.
+Un badge **Système** marque **E-mails** sur les personnes, **Domaines** sur les entreprises, **Montant**, **Date de clôture** et **Étape** sur les opportunités, **Statut** et **Priorité** sur les tâches, et **Contenu** sur les notes. Le menu de leur ligne ne propose que **Modifier**, où vous pouvez changer leurs réglages et les options d'une sélection comme **Étape**.
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Noms | Jusqu'à {{ fact:attributes.max_name_length }} caractères. Un nom déjà utilisé sur ce type d'enregistrement est refusé, même avec une autre casse |
+| Type | Fixé une fois l'attribut enregistré |
+| Attributs par type d'enregistrement | {{ fact:attributes.max_per_record_type }}, attributs inactifs et système compris |
+| Suppression | Sur la page des paramètres, seulement depuis le groupe **Inactifs**. Toujours définitive, sans annulation |
+| Attributs système | Ne peuvent être ni renommés, ni changés de type, ni désactivés, ni supprimés |

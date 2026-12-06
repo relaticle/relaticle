@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Relaticle\Documentation\Support\DocPage;
+use Relaticle\Documentation\Support\DocsRepository;
 use Symfony\Component\Yaml\Yaml;
 
 mutates(
@@ -26,6 +28,8 @@ mutates(
     GetFilterQueryMetadata::class,
     GetFromSpatieQueryBuilder::class,
 );
+
+const API_GROUP_COPY_NAMES = ['Custom Fields' => 'Custom attributes'];
 
 it('generates the complete API documentation with company ownership fields', function (): void {
     expect(Schema::hasTable('custom_fields'))->toBeTrue();
@@ -114,6 +118,38 @@ it('generates the complete API documentation with company ownership fields', fun
     expect($customFieldFilter)->not->toBeNull()
         ->and(array_diff($publishedOperators, str($customFieldFilter['description'])->matchAll('/\$[a-z_]+/')->all()))->toBe([])
         ->and($customFieldFilter['description'])->toContain(CustomFieldFilterSchema::valueRules(), EntityFilters::limits(), CustomFieldOptionMap::choiceRule(), CustomFieldType::PHONE->filterMatching(), CustomFieldType::TAGS_INPUT->filterMatching(), 'domain sub-field with $in or $not_in');
+});
+
+it('covers every api resource group in the rest api pages', function (): void {
+    expect(Schema::hasTable('custom_fields'))->toBeTrue();
+
+    $disk = Storage::fake('local');
+    $this->app->usePublicPath($disk->path('public'));
+    config()->set('scribe.static.output_path', $disk->path('public/docs'));
+    config()->set('view.paths.0', $disk->path('views'));
+
+    $this->artisan('scribe:generate', [
+        '--force' => true,
+        '--no-interaction' => true,
+        '--scribe-dir' => $disk->path('.scribe'),
+    ])->assertSuccessful();
+
+    $groups = array_diff(
+        array_column(Yaml::parse($disk->get('scribe/openapi.yaml'))['tags'], 'name'),
+        [config('scribe.groups.default')],
+    );
+    $pages = app(DocsRepository::class)->pages('en')
+        ->filter(fn (DocPage $page): bool => str_starts_with($page->path, 'docs/rest-api/'))
+        ->map(fn (DocPage $page): string => $page->body)
+        ->implode("\n");
+
+    $missing = array_values(array_filter(
+        $groups,
+        fn (string $group): bool => preg_match('/^\| '.preg_quote(API_GROUP_COPY_NAMES[$group] ?? $group, '/').'[^|]*\| `\/v1\//m', $pages) !== 1,
+    ));
+
+    expect($groups)->toContain('Companies', 'Custom Fields')
+        ->and($missing)->toBe([]);
 });
 
 it('generates the API documentation before the database is migrated', function (): void {

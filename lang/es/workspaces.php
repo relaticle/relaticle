@@ -266,17 +266,21 @@ return [
         'unknown' => 'Desconocido',
         'owner' => [
             'label' => 'Propietario',
+            'plural' => 'propietarios',
         ],
         'admin' => [
             'label' => 'Administrador',
+            'plural' => 'administradores',
             'description' => 'Administra miembros, atributos personalizados y ajustes de correo electrónico. Puede eliminar registros de forma permanente',
         ],
         'member' => [
             'label' => 'Miembro',
+            'plural' => 'miembros',
             'description' => 'Puede crear y editar registros, y enviarlos a la papelera',
         ],
         'viewer' => [
             'label' => 'Lector',
+            'plural' => 'lectores',
             'description' => 'Puede leerlo todo, pero no modificar nada',
         ],
     ],
