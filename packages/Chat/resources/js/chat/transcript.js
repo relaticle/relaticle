@@ -2037,47 +2037,49 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         }
     },
 
-    // Keyboard layer. Bound via `x-on:keydown` directly on the chat root
-    // element (see chat-interface.blade.php), NOT `window`/`document`: Alpine
-    // tears the listener down with the component for free, and it only fires
-    // for a keydown whose target is inside this chat instance, so it can never
-    // hijack a key while the user is focused elsewhere in the panel (e.g. the
-    // Filament top-nav search, which already owns Cmd+K, or the sidebar's own
-    // Cmd+J side-panel toggle (both confirmed live app-wide before picking
-    // Cmd+O for the switcher; see the PR description for the full trail).
-    onChatRootKeydown(e) {
-        // The side panel renders its own chatInterface instance on every page
-        // (including this one); the switcher is a full-page-only feature, and
-        // the side panel already has its own history dropdown.
-        if (this.context !== 'conversation') return;
+    // Cmd+O and Cmd+F work anywhere on the full-page chat, bound on the window by
+    // chat-interface.blade.php. Cmd+K and Cmd+J stay Filament's and the side panel's.
+    onChatPageKeydown(e) {
+        if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
 
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
+        const key = e.key.toLowerCase();
+        if (key !== 'o' && key !== 'f') return;
+        if (!this.ownsPageShortcut(e.target)) return;
+
+        if (key === 'o') {
             e.preventDefault();
             this.switcherOpen ? this.closeSwitcher() : this.openSwitcher();
             return;
         }
 
-        // Cmd+F is taken over only while the keydown target is inside this chat
-        // instance (this listener is bound to the chat root, not window), so
-        // the browser's own find still works everywhere else on the page. Worth
-        // the trade here: native find can only see the newest page of a paged
-        // transcript, whereas this searches the whole conversation server-side.
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
-            if (this.searchOpen) {
-                e.preventDefault();
-                this.closeMessageSearch();
-                return;
-            }
-
-            // Nothing to search yet (a brand-new chat with no conversation).
-            // Fall through WITHOUT preventDefault so the browser's own find
-            // still opens, rather than swallowing the key to do nothing.
-            if (!this.canOpenMessageSearch()) return;
-
+        if (this.searchOpen) {
             e.preventDefault();
-            this.openMessageSearch();
+            this.closeMessageSearch();
             return;
         }
+
+        // A chat with nothing to search yet leaves Cmd+F to the browser's own find.
+        if (!this.canOpenMessageSearch()) return;
+
+        e.preventDefault();
+        this.openMessageSearch();
+    },
+
+    // Another dialog, menu or modal, or the side panel's own chat, keeps the key.
+    ownsPageShortcut(target) {
+        if (this.$root.contains(target)) return true;
+        if (document.querySelector('.fi-modal-open')) return false;
+
+        return !target?.closest?.('[role=dialog], [role=menu], [role=listbox], .fi-modal, [data-chat-side-panel]');
+    },
+
+    // The rest of the keyboard layer is bound on the chat root, so it only sees keys
+    // pressed inside this chat instance.
+    onChatRootKeydown(e) {
+        // The side panel renders its own chatInterface instance on every page
+        // (including this one); the switcher is a full-page-only feature, and
+        // the side panel already has its own history dropdown.
+        if (this.context !== 'conversation') return;
 
         if (e.key === 'Escape') {
             if (!this.switcherOpen && !this.searchOpen && !this.searchJumping) {

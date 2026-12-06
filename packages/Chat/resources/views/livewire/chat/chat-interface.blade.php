@@ -4,6 +4,7 @@
     x-on:chat:focus-editor.window="if ($event.detail?.context === @js($context ?? 'conversation')) localEditor()?.focus()"
     x-on:chat:editor-arrow-up.window="if ($event.detail?.context === @js($context ?? 'conversation')) maybeEditLastUserMessage()"
     @if (($context ?? 'conversation') === 'conversation')
+        x-on:keydown.window="onChatPageKeydown($event)"
         x-on:chat:open-switcher.window="openSwitcher()"
         x-on:chat:open-search.window="openMessageSearch()"
     @endif

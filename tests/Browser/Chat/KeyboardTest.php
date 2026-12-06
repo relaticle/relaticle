@@ -16,14 +16,12 @@ mutates(ChatInterface::class);
  * Cmd+O / Ctrl+O opens a full-page conversation switcher (Cmd+K is taken by
  * Filament's global search app-wide, Cmd+J by the chat side-panel toggle
  * app-wide, both confirmed live before picking a third key). Esc closes it.
- * Cmd+F / Ctrl+F opens in-conversation search; it is taken over only inside
- * the chat subtree, so the browser's own find still works elsewhere.
- * ArrowUp in an empty composer enters edit mode on the last user message.
- * All of these bindings are wired via `x-on:keydown` on the chat root element
- * (not window/document), so a real keypress must originate from inside the
- * chat interface's own DOM subtree. These tests drive it through the real
- * composer, not by poking Alpine internals, so a regression in the actual
- * event-bubbling scope would fail them too.
+ * Cmd+F / Ctrl+F opens in-conversation search. Both work anywhere on the
+ * full-page chat, bound on the window. ArrowUp in an empty composer enters
+ * edit mode on the last user message, and Escape closes the dialogs; those are
+ * wired via `x-on:keydown` on the chat root element, so a real keypress must
+ * originate from inside the chat interface's own DOM subtree. These tests
+ * drive it through the real composer, not by poking Alpine internals.
  */
 const KEYBOARD_TEST_EDITOR = '[data-chat-context="conversation"] [contenteditable="true"]';
 const KEYBOARD_TEST_SWITCHER = '[role="dialog"][aria-label="Switch conversation"]';
@@ -126,6 +124,29 @@ it('opens the switcher and search from the topbar buttons beside the title', fun
     $page->click('[data-page-heading] [data-chat-open-search]');
     $page->assertVisible(KEYBOARD_TEST_MESSAGE_SEARCH);
     $page->assertNoJavaScriptErrors();
+});
+
+it('opens the switcher and search from a key pressed outside the chat', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationA = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'Alpha planning thread', $conversationA);
+    keyboardTestInsertMessage($conversationA, $user, 'user', 'Alpha seed message');
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationA)
+        ->assertSourceHas('Alpha seed message');
+
+    $focusOutsideChat = 'document.activeElement?.blur(); document.querySelector(\'[data-chat-context="conversation"]\').contains(document.activeElement)';
+
+    expect($page->script($focusOutsideChat))->toBeFalse();
+    $page->keys('[data-page-heading] h1', 'Control+o');
+    $page->assertVisible(KEYBOARD_TEST_SWITCHER);
+    $page->keys(KEYBOARD_TEST_SWITCHER.' input[type="search"]', 'Escape');
+    $page->assertMissing(KEYBOARD_TEST_SWITCHER);
+
+    expect($page->script($focusOutsideChat))->toBeFalse();
+    $page->keys('[data-page-heading] h1', 'Control+f');
+    $page->assertVisible(KEYBOARD_TEST_MESSAGE_SEARCH);
 });
 
 it('closes the switcher on Esc without navigating', function (): void {
