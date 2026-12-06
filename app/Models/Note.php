@@ -55,6 +55,8 @@ final class Note extends Model implements HasCustomFields, HasMedia, HasTimeline
     use SoftDeletes;
     use UsesCustomFields;
 
+    public const int TITLE_MAX_LENGTH = 255;
+
     /**
      * The attributes that should be cast.
      *

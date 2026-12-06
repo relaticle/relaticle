@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Support;
 
-use Carbon\CarbonImmutable;
+use App\Support\Locales;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Data\DocFrontMatter;
+use Relaticle\Documentation\Facts\DocFacts;
 use RuntimeException;
 use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\Yaml\Yaml;
@@ -25,12 +27,18 @@ final readonly class DocsRepository
 
     private const string DEFAULT_LOCALE = 'en';
 
+    // Bump when DocPage or DocCategory gain a property: an older cached object unserializes without it.
+    private const int MANIFEST_VERSION = 3;
+
     /** @var Collection<string, array{pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}> */
     private Collection $manifests;
+
+    private DocFacts $facts;
 
     public function __construct()
     {
         $this->manifests = collect();
+        $this->facts = resolve(DocFacts::class);
         $this->manifest(null);
     }
 
@@ -94,7 +102,8 @@ final readonly class DocsRepository
         $gated = $categories->diffKeys($open);
 
         return [
-            'pages' => $pages->reject(fn (DocPage $page): bool => $gated->has("{$page->area}/{$page->category}")),
+            'pages' => $pages->reject(fn (DocPage $page): bool => $gated->has("{$page->area}/{$page->category}")
+                || ($page->feature !== null && ! Feature::active($page->feature))),
             'categories' => $open,
         ];
     }
@@ -105,10 +114,13 @@ final readonly class DocsRepository
         $root = $this->root($locale);
 
         if (! $this->cachingEnabled()) {
-            return $this->build($root);
+            return $this->build($root, $locale);
         }
 
-        $signature = $this->signature($root);
+        // A translation's freshness depends on the English files, so an English edit must rebuild it.
+        $signature = $locale === self::DEFAULT_LOCALE
+            ? $this->signature($root, $locale)
+            : hash('sha256', $this->signature($root, $locale).'|'.$this->signature($this->root(self::DEFAULT_LOCALE), self::DEFAULT_LOCALE));
         $cacheKey = self::CACHE_KEY.".{$locale}";
 
         /** @var array{signature: string, pages: Collection<string, DocPage>, categories: Collection<string, DocCategory>}|null $cached */
@@ -118,7 +130,7 @@ final readonly class DocsRepository
             return [$cached['pages'], $cached['categories']];
         }
 
-        [$pages, $categories] = $this->build($root);
+        [$pages, $categories] = $this->build($root, $locale);
 
         // One stable key per language holding the current manifest, not one key
         // per content state. Otherwise every edit abandons the previous key
@@ -170,35 +182,11 @@ final readonly class DocsRepository
     }
 
     /** @return array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>} */
-    private function build(string $root): array
+    private function build(string $root, string $locale): array
     {
-        /** @var Collection<string, DocPage> $pages */
-        $pages = collect();
-
-        /** @var Collection<string, DocCategory> $categories */
-        $categories = collect();
-
-        foreach ($this->files($root) as $file) {
-            if ($file->getExtension() !== 'md') {
-                continue;
-            }
-
-            $relative = str($file->getPathname())->replace(DIRECTORY_SEPARATOR, '/')->after("{$root}/")->beforeLast('.md')->value();
-            $segments = explode('/', $relative);
-
-            throw_if(count($segments) !== 3, RuntimeException::class, "Content file [{$relative}.md] must be nested as {area}/{category}/{slug}.md.");
-
-            [$area, $category, $slugOrIndex] = $segments;
-            [$meta, $body] = $this->parseFrontMatter($file->getContents(), $relative);
-
-            if ($slugOrIndex === '_index') {
-                $categories->put("{$area}/{$category}", $this->category($area, $category, $meta, $body, $relative));
-
-                continue;
-            }
-
-            $pages->put($relative, $this->page($area, $category, $slugOrIndex, $meta, $body));
-        }
+        /** @var array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>} $manifest */
+        $manifest = Locales::within($locale, fn (): array => $this->read($root, $locale));
+        [$pages, $categories] = $locale === self::DEFAULT_LOCALE ? $manifest : $this->withEnglishForStale($manifest);
 
         /** @var array<string, int> $categoryOrder */
         $categoryOrder = $categories->mapWithKeys(
@@ -218,76 +206,122 @@ final readonly class DocsRepository
         ];
     }
 
-    /** @param array<string, mixed> $meta */
-    private function page(string $area, string $category, string $slug, array $meta, string $body): DocPage
+    /**
+     * @param  array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>}  $manifest
+     * @return array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>}
+     */
+    private function withEnglishForStale(array $manifest): array
     {
-        $path = "{$area}/{$category}/{$slug}";
+        [$pages, $categories] = $manifest;
+        [$englishPages, $englishCategories] = $this->resolve(self::DEFAULT_LOCALE);
 
+        return [
+            $pages->map(function (DocPage $page) use ($englishPages): DocPage {
+                $english = $englishPages->get($page->path);
+
+                return $english instanceof DocPage && $english->source !== $page->source ? $english->asStaleTranslation() : $page;
+            }),
+            $categories->map(function (DocCategory $category) use ($englishCategories): DocCategory {
+                $english = $englishCategories->get($category->path);
+
+                return $english instanceof DocCategory && $english->source !== $category->source ? $english->asStaleTranslation() : $category;
+            }),
+        ];
+    }
+
+    /** @return array{0: Collection<string, DocPage>, 1: Collection<string, DocCategory>} */
+    private function read(string $root, string $locale): array
+    {
+        /** @var Collection<string, DocPage> $pages */
+        $pages = collect();
+
+        /** @var Collection<string, DocCategory> $categories */
+        $categories = collect();
+
+        foreach ($this->files($root) as $file) {
+            if ($file->getExtension() !== 'md') {
+                continue;
+            }
+
+            $relative = str($file->getPathname())->replace(DIRECTORY_SEPARATOR, '/')->after("{$root}/")->beforeLast('.md')->value();
+            $segments = explode('/', $relative);
+
+            throw_if(count($segments) !== 3, RuntimeException::class, "Content file [{$relative}.md] must be nested as {area}/{category}/{slug}.md.");
+
+            [$area, $category, $slugOrIndex] = $segments;
+            [$meta, $body] = $this->parseFrontMatter($file->getContents(), $relative);
+            $source = $locale === self::DEFAULT_LOCALE ? self::hashBody($body) : $meta->source;
+            $body = $this->facts->expand($body);
+
+            if ($slugOrIndex === '_index') {
+                $categories->put("{$area}/{$category}", $this->category($area, $category, $meta, $body, $source));
+
+                continue;
+            }
+
+            $pages->put($relative, $this->page($area, $category, $slugOrIndex, $meta, $body, $source));
+        }
+
+        return [$pages, $categories];
+    }
+
+    private function page(string $area, string $category, string $slug, DocFrontMatter $meta, string $body, ?string $source): DocPage
+    {
         return new DocPage(
-            path: $path,
+            path: "{$area}/{$category}/{$slug}",
             area: $area,
             category: $category,
             slug: $slug,
-            title: $this->requiredString($meta, 'title', $path),
-            description: $this->requiredString($meta, 'description', $path),
-            order: $this->requiredInt($meta, 'order', $path),
-            related: array_values((array) ($meta['related'] ?? [])),
+            title: $meta->title,
+            description: $meta->description,
+            order: $meta->order,
+            related: $meta->related,
             body: $body,
-            updated: $this->parseUpdated($meta['updated'] ?? null),
+            updated: $meta->updated,
+            feature: $meta->feature,
+            source: $source,
         );
     }
 
-    /** @param array<string, mixed> $meta */
-    private function category(string $area, string $category, array $meta, string $body, string $relative): DocCategory
+    private function category(string $area, string $category, DocFrontMatter $meta, string $body, ?string $source): DocCategory
     {
         return new DocCategory(
             path: "{$area}/{$category}",
             area: $area,
-            title: $this->requiredString($meta, 'title', $relative),
-            description: $this->requiredString($meta, 'description', $relative),
-            order: $this->requiredInt($meta, 'order', $relative),
+            title: $meta->title,
+            description: $meta->description,
+            order: $meta->order,
             body: $body,
-            feature: $this->optionalFeature($meta, $relative),
+            feature: $meta->feature,
+            source: $source,
         );
     }
 
     /**
-     * A hash of every content file's name and modification time. An edit,
-     * addition, or removal changes the hash, so a stale cached manifest is
-     * detected by comparing signatures rather than by a separate bust signal.
+     * A hash of every content file's name and modification time, plus every
+     * resolved fact. An edit, addition, removal, or changed fact value changes
+     * the hash, so a stale cached manifest is detected by comparing signatures
+     * rather than by a separate bust signal.
      */
-    private function signature(string $root): string
+    private function signature(string $root, string $locale): string
     {
         $fileList = collect($this->files($root))
             ->map(fn (SplFileInfo $file): string => $file->getPathname().':'.$file->getMTime())
             ->implode('|');
 
-        return hash('sha256', $root.'|'.$fileList);
+        $facts = Locales::within($locale, fn (): string => $this->facts->signature());
+
+        return hash('sha256', self::MANIFEST_VERSION.'|'.$root.'|'.$fileList.'|'.$facts);
     }
 
-    /**
-     * An unquoted YAML date resolves to a Unix timestamp, not a string, so
-     * the front matter's `updated:` has to be accepted in both shapes.
-     */
-    private function parseUpdated(mixed $value): ?CarbonImmutable
+    // Taken before fact expansion, so a changed fact value never stales a translation.
+    public static function sourceHash(string $raw, string $path): string
     {
-        if ($value instanceof \DateTimeInterface) {
-            return CarbonImmutable::instance($value);
-        }
-
-        if (is_int($value)) {
-            return CarbonImmutable::createFromTimestamp($value);
-        }
-
-        if (is_string($value) && $value !== '') {
-            return CarbonImmutable::parse($value);
-        }
-
-        return null;
+        return self::hashBody(self::splitFrontMatter($raw, $path)[1]);
     }
 
-    /** @return array{0: array<string, mixed>, 1: string} */
-    private function parseFrontMatter(string $raw, string $path): array
+    /** @return array{0: string, 1: string} */
+    public static function splitFrontMatter(string $raw, string $path): array
     {
         throw_unless(str_starts_with($raw, "---\n"), RuntimeException::class, "Content file [{$path}.md] is missing its front-matter block.");
 
@@ -297,48 +331,19 @@ final readonly class DocsRepository
 
         [$yaml, $body] = explode("\n---\n", $remainder, 2);
 
-        /** @var array<string, mixed> $meta */
-        $meta = (array) Yaml::parse($yaml);
-
-        return [$meta, ltrim($body)];
+        return [$yaml, ltrim($body)];
     }
 
-    /**
-     * @param  array<string, mixed>  $meta
-     * @return class-string|null
-     */
-    private function optionalFeature(array $meta, string $path): ?string
+    private static function hashBody(string $body): string
     {
-        $name = $meta['feature'] ?? null;
-
-        if ($name === null) {
-            return null;
-        }
-
-        $feature = is_string($name) ? "App\\Features\\{$name}" : '';
-
-        throw_unless(class_exists($feature), RuntimeException::class, "Content file [{$path}.md] gates on an unknown feature.");
-
-        return $feature;
+        return substr(hash('sha256', $body), 0, 12);
     }
 
-    /** @param array<string, mixed> $meta */
-    private function requiredString(array $meta, string $key, string $path): string
+    /** @return array{0: DocFrontMatter, 1: string} */
+    private function parseFrontMatter(string $raw, string $path): array
     {
-        $value = $meta[$key] ?? null;
+        [$yaml, $body] = self::splitFrontMatter($raw, $path);
 
-        throw_if(! is_string($value) || $value === '', RuntimeException::class, "Content file [{$path}.md] is missing required front-matter key \"{$key}\".");
-
-        return $value;
-    }
-
-    /** @param array<string, mixed> $meta */
-    private function requiredInt(array $meta, string $key, string $path): int
-    {
-        $value = $meta[$key] ?? null;
-
-        throw_unless(is_int($value), RuntimeException::class, "Content file [{$path}.md] is missing required front-matter key \"{$key}\".");
-
-        return $value;
+        return [DocFrontMatter::fromYaml((array) Yaml::parse($yaml), $path), $body];
     }
 }

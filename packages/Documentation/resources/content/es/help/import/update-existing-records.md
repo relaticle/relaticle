@@ -1,70 +1,59 @@
 ---
 title: Actualice registros con una importación
-description: Relacione filas por ID, correo, teléfono o dominio para actualizar registros en su lugar en vez de crear duplicados.
+description: Una fila que coincide por ID del registro, correo, teléfono o dominio actualiza ese registro en lugar de agregar una copia. Las notas siempre son nuevas.
 order: 3
-updated: "2026-08-13"
-related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
+updated: "2026-12-04"
+related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
+source: 0301a74420b0
 ---
 
-Cuando una columna del CSV identifica de forma única un registro (un ID, un
-correo electrónico, un dominio), el asistente de importación relaciona las filas
-con sus datos existentes y actualiza esos registros en lugar de duplicarlos.
-Usted elige el método de coincidencia al asignar las columnas, y la vista previa
-muestra exactamente qué se creará y qué se actualizará antes de que algo cambie.
+Una importación actualiza un registro en lugar de agregar una copia cuando una fila coincide con él: personas por ID del registro, correo o teléfono, empresas por ID del registro o dominio, y oportunidades y tareas por ID del registro. Antes de **Iniciar importación**, el resumen muestra cuántos registros se crearán y cuántos se actualizarán.
 
-## Métodos de coincidencia
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-| Método | Comportamiento | Disponible para |
-|--------|----------|---------------|
-| **ID del registro** | Actualiza ese registro exacto. Omite la fila si no encuentra el ID | Todos los tipos de registro |
-| **Dominio** | Busca la empresa existente por dominio, o crea una nueva | Empresas |
-| **Correo electrónico** | Busca la persona existente por correo electrónico, o crea una nueva | Personas |
-| **Teléfono** | Busca la persona existente por teléfono, o crea una nueva | Personas |
-| **Nombre** | Siempre crea un registro nuevo, porque los nombres no son únicos | Empresas, Personas |
+::::steps
+1. Ponga una columna de coincidencia en el archivo: una columna `ID` de una exportación, o los correos de las personas o los dominios de las empresas.
+2. Cargue el archivo. En **Asignar**, compruebe que la columna esté asignada a **ID del registro**, **Correos electrónicos**, **Número de teléfono** o **Dominios**.
+3. En **Revisar**, corrija u omita los valores que la importación marca y haga clic en **Continuar**.
+4. Lea el resumen. Si muestra una actualización, significa que una fila encontró su registro. Haga clic en **Iniciar importación** y luego en **Iniciar importación** para confirmar.
+::::
 
-El paso de vista previa etiqueta entonces cada fila:
+Si hay varias columnas de coincidencia asignadas, la importación usa solo la primera de ID del registro, correo, dominio y teléfono para todas las filas. Un archivo sin columna de coincidencia para su tipo de registro abre **Evite crear registros duplicados** al hacer clic en **Continuar** en **Asignar**. Haga clic en **Volver** para asignar una, o en **Continuar sin asignar** para agregar cada fila como nueva.
 
-- Coincide con un registro existente → **Actualizar**
-- Sin coincidencia, o coincidencia por Nombre → **Crear nuevo**
-- Un ID de registro que no existe → **Omitir**
+## Qué cambia una actualización
 
-Si no asigna ninguna columna que permita coincidencias, el asistente le avisa
-que todas las filas se crearán como nuevas. Puede volver y asignar una, o
-continuar de todos modos.
+| En el archivo | Qué pasa con el registro |
+|---|---|
+| Un valor en una columna asignada | Reemplaza el valor guardado |
+| Una celda vacía en una columna asignada | Vacía ese atributo. El nombre, el título y los vínculos conservan su valor |
+| Una columna que no asignó, o un valor que omitió en **Revisar** | Deja el valor guardado como está |
+| Correos, dominios u opciones de selección múltiple nuevos | Se suman a los que ya tiene el registro |
+| Dos filas que coinciden con el mismo registro | La fila posterior actualiza lo que escribió la anterior |
+| Un ID del registro que no coincide con ningún registro | La fila se omite. El **Historial de importaciones** la cuenta en **Omitidos** |
 
-## Cómo se comportan las actualizaciones
+## Actualice desde una exportación
 
-- **Las celdas en blanco se ignoran.** Una celda vacía del CSV conserva el valor
-  existente. Incluya solo las columnas que quiera cambiar.
-- **Los campos de varios valores se combinan.** Los correos electrónicos, los
-  teléfonos, las etiquetas y los valores de selección múltiple se suman a lo que
-  ya tiene el registro, no lo reemplazan.
-- **Los duplicados dentro del archivo se fusionan.** Si dos filas corresponden al
-  mismo registro (por ejemplo, el mismo correo dos veces), la segunda fila
-  actualiza el resultado de la primera en lugar de crear un duplicado.
+La coincidencia más segura es el ID del registro, porque no hay dos registros con el mismo.
 
-## Actualice por ID del registro
-
-Para actualizaciones precisas, parta de una exportación:
-
-1. **Exporte** los registros que quiere cambiar. El archivo incluye una columna
-   `id`.
-2. **Edite** el CSV y deje intacta la columna `id`.
-3. **Vuelva a importar**. Las filas con un ID válido actualizan esos registros
-   exactos.
+1. Exporte la lista, como en [Exporte sus registros a CSV o Excel](/es/help/records/export-your-data). El archivo tiene una columna `ID`.
+2. Cambie los valores, borre las filas que no va a cambiar y deje `ID` como está.
+3. Importe el archivo. `ID` se asigna solo a **ID del registro**.
 
 ```
-id,name,custom_fields_industry
-01KCCFMZ52QWZSQZWVG0AP704V,Acme Corporation,Software
-01KCCFN1A8XVQR4ZFWB3KC5M7P,TechStart Inc,Hardware
+ID,Name,Email,Job Title
+01m912vg8j39v9w3t9sx8ff1t3,Karim Atiyeh,karim.atiyeh@ramp.com,
 ```
 
-## Cree y actualice en un mismo archivo
+Esta fila agregó `karim.atiyeh@ramp.com` junto al primer correo de Karim y vació su cargo. Si alguna fila del archivo tiene `ID`, una fila con `ID` vacío se omite. Importe los registros nuevos en un archivo aparte.
 
-Las filas con ID actualizan. Las filas con el ID en blanco crean:
+## Límites y lo que no puede hacer
 
-```
-id,name
-01KCCFMZ52QWZSQZWVG0AP704V,Update This Company
-,New Company (blank ID = create new)
-```
+| Límite | Detalle |
+|---|---|
+| Oportunidades y tareas | Coinciden solo por ID del registro |
+| Notas | Nunca se actualizan. Cada fila agrega una nota, aunque haya una columna `ID` |
+| Registros eliminados | No se encuentran. Una fila cuyo ID del registro pertenece a un registro eliminado se omite. Una fila cuyo correo, teléfono o dominio pertenece a uno agrega un registro nuevo |
+| Deshacer | No es posible. Importe primero unas pocas filas y revíselas |
+| Correos y dominios de otros registros | Cada correo y cada dominio pertenece a un registro. Una fila que coincide con un registro por ID pero lleva un correo o dominio de otro registro falla y aparece en **Descargar filas fallidas** |

@@ -62,6 +62,7 @@ use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -298,7 +299,7 @@ final class AppServiceProvider extends ServiceProvider
         // Connectors are long-lived but must not be immortal: a user who revokes one from
         // the Access Tokens page should not be outlived by a year-long bearer token.
         Passport::tokensExpireIn(now()->addDays(30));
-        Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         $this->configureConsentScreen();
 
@@ -546,11 +547,11 @@ final class AppServiceProvider extends ServiceProvider
         };
     }
 
-    private function planThroughput(?Authenticatable $user): int
+    private function plan(?Authenticatable $user): Plan
     {
         $plan = $user instanceof User ? $user->currentWorkspace?->plan : null;
 
-        return ($plan ?? Plan::default())->throughputMultiplier();
+        return $plan ?? Plan::default();
     }
 
     /** @return list<Limit> */
@@ -561,16 +562,16 @@ final class AppServiceProvider extends ServiceProvider
         $tokenId = $this->rateLimitTokenId($user?->currentAccessToken());
         $workspaceId = $user?->currentWorkspace?->getKey();
         $key = $tokenId ?: $request->ip();
-        $throughput = $this->planThroughput($user);
+        $perMinute = $this->plan($user)->apiLimits();
 
         $limits = [
-            Limit::perMinute(600 * $throughput)->by('workspace:'.($workspaceId ?? $request->ip())),
+            Limit::perMinute($perMinute['workspace'])->by('workspace:'.($workspaceId ?? $request->ip())),
         ];
 
         if (RequestAbility::isRead($request)) {
-            $limits[] = Limit::perMinute(300 * $throughput)->by("token:{$key}:read");
+            $limits[] = Limit::perMinute($perMinute['read'])->by("token:{$key}:read");
         } else {
-            $limits[] = Limit::perMinute(60 * $throughput)->by("token:{$key}:write");
+            $limits[] = Limit::perMinute($perMinute['write'])->by("token:{$key}:write");
         }
 
         return $limits;
@@ -583,7 +584,7 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', function (Request $request): Limit {
             $user = $request->user();
 
-            return Limit::perMinute(120 * $this->planThroughput($user))->by($user?->getAuthIdentifier() ?: $request->ip());
+            return Limit::perMinute($this->plan($user)->mcpLimit())->by($user?->getAuthIdentifier() ?: $request->ip());
         });
 
         RateLimiter::for(
@@ -635,7 +636,7 @@ final class AppServiceProvider extends ServiceProvider
 
                 return response()->json([
                     'error' => 'rate_limited',
-                    'message' => "You're sending messages quickly. You can send again in {$seconds} seconds.",
+                    'message' => __("You're sending messages quickly. You can send again in :seconds seconds.", ['seconds' => $seconds]),
                     'retry_after_seconds' => $seconds,
                     'plan' => $workspace->plan->value,
                 ], 429, $headers);

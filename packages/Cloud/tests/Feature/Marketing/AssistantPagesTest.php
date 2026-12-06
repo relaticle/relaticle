@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Features\Billing as BillingFeature;
+use App\Features\Documentation;
 use App\Models\Workspace;
-use Illuminate\Support\Js;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Marketing\Enums\ConnectableAssistant;
 use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
@@ -34,16 +34,28 @@ it('renders an assistant page with its structured data', function (ConnectableAs
         ->and($html)->toContain('<link rel="canonical" href="'.route("assistants.{$assistant->value}").'"');
 })->with(ConnectableAssistant::cases());
 
-it('gives Claude the MCP server address to paste as a custom connector', function (): void {
-    $this->get('/crm-for-claude')->assertOk()->assertSee(url()->getMcpUrl());
-});
+it('leaves the setup steps to the help article it links', function (ConnectableAssistant $assistant): void {
+    $html = $this->get("/crm-for-{$assistant->value}")->assertOk()->getContent();
 
-it('offers a copy control for the MCP server address on the Claude page only', function (): void {
-    $claude = $this->get('/crm-for-claude')->assertOk()->getContent();
-    $chatGpt = $this->get('/crm-for-chatgpt')->assertOk()->getContent();
+    expect($html)->toContain('href="'.route('help.show', ['category' => 'ai-assistant', 'slug' => 'connect-claude-or-chatgpt']).'"')
+        ->and($html)->not->toContain('navigator.clipboard.writeText')
+        ->and($html)->not->toContain(AssistantPagesController::CHATGPT_PLUGIN_URL);
+})->with(ConnectableAssistant::cases());
 
-    expect($claude)->toContain('navigator.clipboard.writeText('.Js::from(url()->getMcpUrl()).')')
-        ->and($chatGpt)->not->toContain('navigator.clipboard.writeText');
+it('points the hero setup button at the help article', function (ConnectableAssistant $assistant): void {
+    $button = (new Crawler($this->get("/crm-for-{$assistant->value}")->assertOk()->getContent()))->filter('[data-setup-guide]');
+
+    expect($button)->toHaveCount(1)
+        ->and($button->attr('href'))->toBe(route('help.show', ['category' => 'ai-assistant', 'slug' => 'connect-claude-or-chatgpt']));
+})->with(ConnectableAssistant::cases());
+
+it('hides the hero setup button while the help articles are off', function (): void {
+    Feature::deactivate(Documentation::class);
+
+    $html = $this->get('/crm-for-claude')->assertOk()->getContent();
+
+    expect((new Crawler($html))->filter('[data-setup-guide]'))->toHaveCount(0)
+        ->and($html)->not->toContain('connect-claude-or-chatgpt');
 });
 
 it('shows an example exchange built from the default pipeline stages', function (string $assistant): void {
@@ -55,13 +67,6 @@ it('shows an example exchange built from the default pipeline stages', function 
             __('enums/custom-fields.opportunity.stage.options.negotiation_review'),
         );
 })->with(['claude', 'chatgpt']);
-
-it('sends ChatGPT users to the plugin and tells them to mention it', function (): void {
-    $html = $this->get('/crm-for-chatgpt')->assertOk()->getContent();
-
-    expect($html)->toContain('https://chatgpt.com/plugins/')
-        ->and(assistantPageText($html))->toContain('@Relaticle');
-});
 
 it('links each assistant page to the other, the setup guide and pricing from its own copy', function (): void {
     $html = $this->get('/crm-for-claude')->assertOk()->getContent();

@@ -6,6 +6,7 @@
 /node_modules
 /public/build
 /public/hot
+/public/pagefind
 /public/storage
 /public/sitemap.xml
 /storage/*.key

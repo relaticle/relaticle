@@ -1,24 +1,18 @@
 <?php
 
 declare(strict_types=1);
+use App\Support\Markdown\ClearLetterlessFenceLanguage;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use League\CommonMark\Extension\Table\TableExtension;
+use Phiki\Adapters\CommonMark\PhikiExtension;
 use Spatie\LaravelMarkdown\MarkdownRenderer;
 
 return [
     'code_highlighting' => [
-        /*
-         * To highlight code, we'll use Shiki under the hood. Make sure it's installed.
-         *
-         * More info: https://spatie.be/docs/laravel-markdown/v1/installation-setup
-         */
-        'enabled' => true,
+        // Shiki runs a Node process per code block and silently skips highlighting without Node.
+        // PhikiExtension below highlights in PHP instead.
+        'enabled' => false,
 
-        /*
-         * The name of or path to a Shiki theme
-         *
-         * More info: https://github.com/shikijs/shiki/blob/main/docs/themes.md
-         */
         'theme' => 'github-dark',
     ],
 
@@ -57,6 +51,10 @@ return [
             'title' => 'Permalink',
             'symbol' => '',
             'aria_hidden' => true,
+        ],
+
+        'phiki' => [
+            'theme' => ['light' => 'github-light', 'dark' => 'github-dark'],
         ],
     ],
 
@@ -97,6 +95,8 @@ return [
     'extensions' => [
         HeadingPermalinkExtension::class,
         TableExtension::class,
+        ClearLetterlessFenceLanguage::class,
+        PhikiExtension::class,
     ],
 
     /*

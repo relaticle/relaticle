@@ -1,10 +1,17 @@
 ---
 title: Atributos personalizados
-description: Adapte cada tipo de registro a su proceso con sus propios atributos y sus opciones.
+description: Agregue sus propios atributos a empresas, personas, oportunidades, tareas y notas, elija sus ajustes y edite las opciones de una selección.
 order: 5
+source: eacae58ceed6
 ---
 
-Las empresas, personas, oportunidades, tareas y notas tienen cada una un
-conjunto de atributos que usted controla. Agregue los suyos, elija dónde
-aparecen y edite las opciones de las selecciones, incluidas las propias etapas
-del pipeline y los estados de las tareas.
+Un atributo personalizado guarda un valor que no tiene lugar propio en Relaticle, en empresas, personas, oportunidades, tareas o notas. Lo agrega en **Configuración del espacio de trabajo**, **Atributos personalizados**, y aparece en cada formulario, página y lista de su tipo de registro.
+
+Para el primero, empiece con [Use atributos personalizados](/es/help/getting-started/use-custom-fields).
+
+| Página | Léala cuando |
+|---|---|
+| [Tipos de atributo que puede agregar](/es/help/custom-fields/field-types-you-can-add) | Está eligiendo un tipo, que no podrá cambiar después |
+| [Agregar, editar, desactivar y eliminar atributos](/es/help/custom-fields/add-and-manage-fields) | Va a agregar, renombrar, reordenar o quitar un atributo |
+| [Controlar dónde aparece un atributo](/es/help/custom-fields/control-where-a-field-appears) | Quiere saber dónde aparece un atributo o qué columnas ve en una lista |
+| [Editar las opciones de un atributo de selección](/es/help/custom-fields/edit-the-options-in-a-select-field) | Va a cambiar las etapas del pipeline, los estados de las tareas u otras opciones |

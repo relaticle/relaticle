@@ -1,59 +1,52 @@
 ---
 title: Control where an attribute appears
-description: Every active attribute shows on forms, record pages, lists, exports and Rela. Each list's View settings choose the columns it shows.
+description: Every active attribute shows on forms, record pages, lists, exports and Rela. A list's View settings choose which of its columns show.
 order: 3
-updated: "2026-12-05"
-related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
+updated: "2026-12-06"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
 ---
 
-An active attribute appears everywhere its record type does. That means the
-create and edit forms, the record page, the list, exports, and Rela. No setting
-on the attribute hides it from one of those places. To take an attribute out of
-all of them, deactivate it on the **Custom attributes** page. Its values are
-kept.
+An active attribute shows everywhere its record type does: the create and edit forms, the record page, the list, exports and Rela, the built-in AI assistant. No setting on the attribute hides it from one of those places.
+
+To hide a column, use the list's **View settings**. To take an attribute out of every place, **Deactivate** it under **Workspace Settings**, **Custom attributes**, which keeps its values.
 
 ## Choose the columns a list shows
 
-Each list chooses its own columns. Until you change it, a list shows a column
-for every active attribute.
-
+::::steps
 1. Open the list, such as **Companies**.
-2. Click **View settings** in the toolbar.
+2. Click **View settings** above it.
 3. Drag a column to move it, or open its menu and pick **Hide from view**.
 4. Pick **Add attribute to view** to bring a hidden attribute back as a column.
+::::
 
-Your column choices are yours alone, and an open saved view keeps them. Hiding a
-column changes only the list. The form and the record page still show the
-attribute. See
-[Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters)
-for saved views.
-
-## Filters and sorting
-
-- **Filters** need no setting. You can filter a list by most attributes from the
-  filter row above it. Long text, Rich editor, and Color picker attributes have no
-  filter, and neither does an older encrypted attribute. See
-  [Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters).
-- **Search** needs no setting. Rela and the MCP server match the values of
-  Text, Long text, Email, Phone number, Link, Domain, and Color picker attributes. They
-  skip choice, record, Rich editor, number, date, and currency attributes. The
-  sidebar search matches names and titles.
-- **Sorting** works on text, number, currency, and date columns. Multi-value
-  and contact-type columns (emails, phones, links) don't sort.
+Until you change it, a list shows a column for every active attribute. Your column choices are yours alone, and an open saved view keeps them. Hiding a column changes only the list: the form and the record page still show the attribute.
 
 ## Settings by type
 
-The attribute form shows only the settings its type supports.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-| Setting | Types | What it does |
-|---------|-------|--------------|
-| Color the options | Select, Multi-select, Tags | Gives each option a colour, shown as badges in lists and on the board |
-| Allow multiple values | Email, Phone number, Link, Domain, Record | Lets one record hold several values |
-| Maximum values | Email, Phone number, Link, Domain | Caps the values one record can hold, up to 20. It appears once **Allow multiple values** is on |
-| Unique per record type | Text, Long text, Number, Email, Phone number, Link | No two records of this type can share a value. This is how Domains and Emails prevent duplicates |
+The attribute form under **Custom attributes** shows only the settings its type supports.
 
-On system attributes, you can't change **Unique per record type**. No attribute
-can be made required, so a record always saves with its attributes left empty.
+| Setting | Offered for | What it does |
+|---|---|---|
+| Color the options | Select, Multi-select, Tags | Gives each option a color, shown on its badges, and on board columns for a Select |
+| Allow multiple values | Email, Phone number, Link, Record | Lets one record hold several values |
+| Maximum values | Email, Phone number, Link | Caps the values one record holds, up to 20. It appears once **Allow multiple values** is on |
+| Unique per record type | Text, Long text, Number, Email, Phone number, Link | Refuses a value another record of the type already holds, with a message such as `The value "DE811569869" is already assigned to another record.` |
 
-New attributes are never encrypted. An attribute that was encrypted before
-stays encrypted, and it can't be filtered or sorted.
+The **Offered for** column lists the types you can add. The built-in **Domains** on companies also allows multiple values, and its **Unique per record type** is on and locked, so no two companies share a domain.
+
+## Filters and sorting
+
+Filtering and sorting need no setting. A list can be filtered by any attribute except Long text, Rich editor and Color picker attributes, older encrypted ones and deactivated ones. It can be sorted by the same attributes, except Email, Phone number, Link, Multi-select, Checkbox list, Tags and Record attributes and **Domains**. [Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters) shows how.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Scope | Column choices in **View settings** are yours alone. The attribute itself shows for everyone in the workspace |
+| Hiding from one place | Not possible. Deactivate the attribute to take it off forms, record pages, lists, exports and Rela |
+| Required attributes | No attribute can be made required, so a record always saves with its attributes empty |
+| Encryption | New attributes are never encrypted. One encrypted before stays encrypted, and it can't be filtered or sorted |

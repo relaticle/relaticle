@@ -1,21 +1,20 @@
 ---
 title: Erste Schritte
-description: "Einrichtungsschritte für Ihren Relaticle-Arbeitsbereich und seine fünf Eintragstypen: Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen."
+description: Richten Sie einen Arbeitsbereich in fünf Schritten ein. Unternehmen anlegen, Personen hinzufügen, Verkaufschance verfolgen, importieren, Team einladen.
 order: 1
+source: 89456a6a6ebc
 ---
 
-Neu bei Relaticle? Beginnen Sie hier, um Ihre ersten Einträge anzulegen und Ihr
-Team in den Arbeitsbereich zu holen.
+Richten Sie einen Arbeitsbereich in fünf Schritten ein: ein Unternehmen erstellen, die dort tätigen Personen hinzufügen, eine Verkaufschance verfolgen, Ihre vorhandenen Einträge importieren und Ihr Team einladen. Jeder neue Eintrag braucht nur einen Namen, bei einer Aufgabe oder Notiz einen Titel, und alles andere kann warten.
 
-Relaticle ordnet Ihre Kundendaten in fünf verbundenen Eintragstypen:
+Relaticle kennt fünf Eintragstypen, die miteinander verknüpft sind:
 
-| Eintragstyp | Zweck | Beispiel |
-|--------|---------|---------|
-| **Unternehmen** | Organisationen, mit denen Sie arbeiten | Acme Corporation |
-| **Personen** | Die Einzelpersonen, mit denen Sie arbeiten | John Doe, CEO bei Acme |
-| **Verkaufschancen** | Laufende Verkaufsprojekte in Ihrer Pipeline | Q1-Unternehmensvertrag |
-| **Aufgaben** | Zu erledigende Schritte | Angebot nachfassen |
-| **Notizen** | Informationen, die Sie festhalten möchten | Gesprächsnotizen aus einem Telefonat |
+| Eintragstyp | Was er enthält | Beispiel |
+|---|---|---|
+| **Unternehmen** | Unternehmen, an die Sie verkaufen oder mit denen Sie arbeiten | Airbnb |
+| **Personen** | Die Menschen, mit denen Sie sprechen, meist bei einem Unternehmen | Brian Chesky, CEO bei Airbnb |
+| **Verkaufschancen** | Laufende Verkäufe, jeder in einer Phase Ihrer Pipeline | Airbnb Host Analytics Platform |
+| **Aufgaben** | Zu erledigende Dinge, mit einer zuständigen Person und einem Fälligkeitsdatum | Angebot zur Verlängerung senden |
+| **Notizen** | Was Sie festhalten möchten | Notizen zum ersten Gespräch |
 
-Personen gehören zu Unternehmen, Verkaufschancen verknüpfen Unternehmen und
-Personen, und Aufgaben und Notizen lassen sich an jeden Eintrag anhängen.
+Eine Person gehört zu einem Unternehmen. Eine Verkaufschance ist mit einem Unternehmen und einem Ansprechpartner verknüpft, und Aufgaben und Notizen hängen an einem beliebigen Unternehmen, einer Person oder einer Verkaufschance.

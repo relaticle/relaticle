@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Documentation\Http\Controllers;
 
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,16 @@ final readonly class OpenApiSpecController
     private const string SPEC_PATH = 'scribe/openapi.yaml';
 
     private const string JSON_CACHE_KEY = 'documentation.openapi-json';
+
+    public static function specExists(): bool
+    {
+        return self::disk()->exists(self::SPEC_PATH);
+    }
+
+    public static function specYaml(): ?string
+    {
+        return self::disk()->get(self::SPEC_PATH);
+    }
 
     public function json(): Response
     {
@@ -31,11 +42,16 @@ final readonly class OpenApiSpecController
 
     private function spec(): string
     {
-        $spec = Storage::disk('local')->get(self::SPEC_PATH);
+        $spec = self::specYaml();
 
         abort_if($spec === null, 404);
 
         return $spec;
+    }
+
+    private static function disk(): Filesystem
+    {
+        return Storage::disk('local');
     }
 
     private function toJson(string $yaml): string

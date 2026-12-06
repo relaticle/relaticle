@@ -8,6 +8,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Services\EmailTemplateRenderService;
 
@@ -20,12 +21,12 @@ final class EmailTemplateForm
                 TextInput::make('name')
                     ->label(__('filament/resources/email-template.fields.name.label'))
                     ->required()
-                    ->maxLength(100),
+                    ->maxLength(EmailTemplate::NAME_MAX_LENGTH),
 
                 TextInput::make('subject')
                     ->label(__('filament/resources/email-template.fields.subject.label'))
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(Email::SUBJECT_MAX_LENGTH),
 
                 RichEditor::make('body_html')
                     ->label(__('filament/resources/email-template.fields.body_html.label'))

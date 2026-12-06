@@ -259,17 +259,21 @@ return [
         'unknown' => 'Unknown',
         'owner' => [
             'label' => 'Owner',
+            'plural' => 'owners',
         ],
         'admin' => [
             'label' => 'Admin',
+            'plural' => 'admins',
             'description' => 'Manages members, custom attributes, and email settings. Can delete records permanently',
         ],
         'member' => [
             'label' => 'Member',
+            'plural' => 'members',
             'description' => 'Creates and edits records, and deletes them to trash',
         ],
         'viewer' => [
             'label' => 'Viewer',
+            'plural' => 'viewers',
             'description' => 'Reads everything and changes nothing',
         ],
     ],

@@ -102,6 +102,8 @@ use Relaticle\EmailIntegration\Support\EmailHtmlSanitizer;
 ])]
 final class Email extends Model
 {
+    public const int SUBJECT_MAX_LENGTH = 255;
+
     /**
      * @use HasFactory<EmailFactory>
      */

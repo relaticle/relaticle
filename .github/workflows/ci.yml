@@ -371,6 +371,14 @@ jobs:
       - name: Build assets
         run: pnpm run build
 
+      # The index follows the feature flags phpunit.ci.xml sets, so search finds the pages the tests serve.
+      - name: Build the docs search index
+        env:
+          RELATICLE_FEATURE_EMAIL_INTEGRATION: true
+        run: |
+          php artisan docs:search-records
+          node packages/Cloud/bin/build-docs-search.mjs public/pagefind
+
       - name: Install Playwright
         run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
         if: steps.playwright-cache.outputs.cache-hit != 'true'
