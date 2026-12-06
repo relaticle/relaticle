@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f31c4145ac7ca34e57a26b504fab24c1",
+    "content-hash": "8a34fd293bfd62f5822394a0fd18d546",
     "packages": [
         {
             "name": "andreiio/blade-remix-icon",
@@ -10612,106 +10612,6 @@
             },
             "time": "2026-08-14T16:14:55+00:00",
             "published-time": "2026-08-17T12:19:34+00:00"
-        },
-        {
-            "name": "relaticle/custom-fields",
-            "version": "v3.18.5",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/relaticle/custom-fields.git",
-                "reference": "755081510f6b7402d4431d1a3609e0059468a1ec"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/relaticle/custom-fields/zipball/755081510f6b7402d4431d1a3609e0059468a1ec",
-                "reference": "755081510f6b7402d4431d1a3609e0059468a1ec",
-                "shasum": ""
-            },
-            "require": {
-                "filament/filament": "^5.0",
-                "kirschbaum-development/eloquent-power-joins": "^4.0",
-                "manukminasyan/blade-mdi": "^1.0",
-                "php": "^8.3",
-                "propaganistas/laravel-phone": "^6.0",
-                "spatie/laravel-data": "^4.0.0",
-                "spatie/laravel-package-tools": "^1.15.0"
-            },
-            "require-dev": {
-                "larastan/larastan": "^3.0",
-                "laravel/pint": "^1.0",
-                "nunomaduro/collision": "^8.1",
-                "orchestra/testbench": "^10.0|^11.0",
-                "pestphp/pest": "^4.0|^5.0",
-                "pestphp/pest-plugin-arch": "^4.0|^5.0",
-                "pestphp/pest-plugin-laravel": "^4.0|^5.0",
-                "pestphp/pest-plugin-type-coverage": "^4.0|^5.0",
-                "phpstan/phpstan-deprecation-rules": "^2.0",
-                "phpstan/phpstan-phpunit": "^2.0",
-                "rector/rector": "2.8.4",
-                "spatie/laravel-ray": "^1.26"
-            },
-            "bin": [
-                "bin/custom-fields-upgrade"
-            ],
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "aliases": {
-                        "CustomFields": "Relaticle\\CustomFields\\Facades\\CustomFields"
-                    },
-                    "providers": [
-                        "Relaticle\\CustomFields\\CustomFieldsServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Relaticle\\CustomFields\\": "src/",
-                    "Relaticle\\CustomFields\\Database\\Factories\\": "database/factories/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "AGPL-3.0"
-            ],
-            "authors": [
-                {
-                    "name": "manukminasyan",
-                    "email": "manuk.minasyan1@gmail.com",
-                    "role": "Engineer"
-                }
-            ],
-            "description": "User Defined Custom Fields for Laravel Filament",
-            "homepage": "https://github.com/relaticle/custom-fields",
-            "keywords": [
-                "Forms",
-                "Relaticle",
-                "admin-panel",
-                "conditional-fields",
-                "csv-export",
-                "csv-import",
-                "custom-fields",
-                "dynamic-fields",
-                "eloquent",
-                "encrypted-fields",
-                "field-builder",
-                "filament",
-                "filamentphp",
-                "form-builder",
-                "form-fields",
-                "laravel",
-                "laravel-package",
-                "manukminasyan",
-                "multi-tenancy",
-                "no-migration",
-                "validation"
-            ],
-            "support": {
-                "issues": "https://github.com/relaticle/custom-fields/issues",
-                "source": "https://github.com/relaticle/custom-fields"
-            },
-            "time": "2026-11-20T19:03:11+00:00",
-            "published-time": "2026-11-20T21:22:42+00:00"
         },
         {
             "name": "relaticle/flowforge",

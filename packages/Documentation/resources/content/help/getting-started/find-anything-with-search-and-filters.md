@@ -2,7 +2,7 @@
 title: Find anything with search and filters
 description: Press ⌘K to search every record by its name or title, or use Filter above a list to narrow it by an attribute. A saved view keeps your filters.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
 ---
 
@@ -58,6 +58,6 @@ The switcher lists your views, with the built-in ones among them: **All companie
 | Limit | Detail |
 |---|---|
 | What search reads | Names and titles only. An email address, a domain or a note's body finds nothing. Filter the list on that attribute instead |
-| Attributes you can't filter | Textarea, Rich Editor and Color Picker attributes, encrypted attributes and deactivated ones. An attribute doesn't need **Visible in List** to be filtered |
+| Attributes you can't filter | Long text, Rich editor and Color picker attributes, older encrypted attributes and deactivated ones. A column you hid can still be filtered |
 | Combining filters | Chips combine with AND. For OR and NOT, use the `filter` object the REST API, the MCP server and Rela, the built-in AI assistant, accept. [The MCP reference](/developers/mcp/reference) has the grammar |
 | Views | A view is yours alone. Your teammates keep their own |

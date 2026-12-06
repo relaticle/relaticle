@@ -7,8 +7,8 @@ namespace App\Onboarding;
 use App\Enums\CustomFieldType;
 use App\Models\CustomFieldOption;
 use Carbon\CarbonImmutable;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Exceptions\FieldTypeNotOptionableException;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Exceptions\FieldTypeNotOptionableException;
 
 final readonly class FieldOptionRows
 {

@@ -2,9 +2,9 @@
 title: Auto-héberger Relaticle avec Docker Compose
 description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et un fichier .env. Le guide couvre aussi les mises à jour, sauvegardes, proxys et plateformes.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 39d826d90c80
+source: 65d59d21ccbc
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -106,6 +106,7 @@ Transmises par `compose.yml`, sauf `PASSKEYS_USER_HANDLE_SECRET`.
 - `REQUIRE_EMAIL_VERIFICATION` (`true`) : `false` permet de se connecter sans vérifier son e-mail, pour une installation qui n'envoie pas encore d'e-mails. `make:filament-user` vérifie l'utilisateur qu'il crée. Sans vérification, quiconque atteint la page de connexion peut créer un compte fonctionnel. Gardez-la active, sauf si le panneau est sur un réseau privé.
 - `LOG_CHANNEL` (`stderr`) : la destination des journaux. `stderr` convient à Docker.
 - `LOG_LEVEL` (`warning`) : le niveau minimal des journaux. `debug` aide à diagnostiquer un problème.
+- `RELATICLE_UPDATE_CHECK` (`true`) : la vérification quotidienne des mises à jour, transmise au conteneur `scheduler`. `false` la désactive, comme l'explique [Vérification des mises à jour](#vérification-des-mises-à-jour).
 
 ### E-mail
 
@@ -414,6 +415,16 @@ Laissez `RELATICLE_CLOUD` hors de l'environnement. Il charge `packages/Cloud`, l
 Le conteneur `app` applique les migrations en attente et reconstruit ses caches avant de servir le trafic : vous ne lancez aucune autre commande.
 
 Un `compose.yml` téléchargé avant octobre 2026 n'a pas de conteneur `reverb`, et ses réponses de chat apparaissent quelques secondes après leur enregistrement. Téléchargez à nouveau le fichier pour obtenir la diffusion en direct, puis lancez `docker compose up -d`. Reportez d'abord vos modifications de l'ancien fichier dans `compose.override.yml`. Le fichier récent transmet aussi les variables des fournisseurs d'IA. Ses conteneurs partagent un cache Redis, ce qui permet au bouton Arrêter du chat d'atteindre le worker.
+
+## Vérification des mises à jour
+
+Une fois par jour, le conteneur `scheduler` envoie à relaticle.com un identifiant aléatoire créé pour cette installation et la version qu'elle exécute. Rien d'autre ne quitte le serveur : aucun enregistrement, aucune donnée de membre ou d'espace de travail, aucun nom d'hôte. La vérification des mises à jour n'enregistre aucune adresse IP.
+
+La réponse indique la dernière version et la plus ancienne version sans faille connue. Quand votre installation n'est pas à jour, le tableau de bord **Instance** du panneau d'administration système affiche un avis avec un lien vers les [étapes de mise à jour](#mettre-à-jour). L'avis passe au rouge quand la version installée a une faille connue.
+
+Pour désactiver la vérification, définissez `RELATICLE_UPDATE_CHECK=false` dans `.env`. Un `compose.yml` téléchargé avant décembre 2026 ne transmet pas cette variable au conteneur `scheduler`. Ajoutez `RELATICLE_UPDATE_CHECK: "false"` dans l'`environment` de ce service dans `compose.override.yml`, ou téléchargez à nouveau le fichier comme le montre le [Démarrage rapide](#démarrage-rapide).
+
+Seules les images construites à partir d'une version publiée envoient la vérification. Une installation manuelle n'a pas de version définie et n'en envoie donc jamais.
 
 ## Sauvegarder et restaurer
 

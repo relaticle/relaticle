@@ -6,7 +6,6 @@ use App\ActivityLog\AppEventRenderer;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\MergedActivityRenderer;
@@ -20,26 +19,14 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'company',
-        'code' => 'general',
-        'name' => 'General',
-        'type' => 'section',
-        'sort_order' => 0,
-        'active' => true,
-    ]);
-
     CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'company',
         'code' => 'lead_source',
         'name' => 'Lead source',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $this->company = Company::factory()->for($this->workspace)->create();

@@ -13,7 +13,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Models\Import;
 

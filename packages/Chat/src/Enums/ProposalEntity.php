@@ -180,9 +180,12 @@ enum ProposalEntity: string
             self::Email => __('Send email'),
             self::EmailDraftDelete => trans_choice('Delete draft|Delete :count drafts', $count, ['count' => $count]),
             self::SampleData => __('Remove sample data'),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomField => $operation === PendingActionOperation::Delete
-                ? __('Delete :count :entities', ['count' => $count, 'entities' => $this->plural($count)])
-                : __('Approve'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomField => match (true) {
+                $operation === PendingActionOperation::Delete && $count > 1 => __('Delete :count :entities', ['count' => $count, 'entities' => $this->plural($count)]),
+                $operation === PendingActionOperation::Delete => __('Delete :entity', ['entity' => $this->inlineName()]),
+                $operation === PendingActionOperation::Update => __('Update :entity', ['entity' => $this->inlineName()]),
+                default => __('Create :entity', ['entity' => $this->inlineName()]),
+            },
             self::EmailDraft => __('Approve'),
             self::EmailDraftSend, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::WebAccess => $this->action($operation, $count),
         };

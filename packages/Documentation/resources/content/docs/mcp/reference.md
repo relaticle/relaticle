@@ -2,7 +2,7 @@
 title: Call MCP tools and filter records
 description: Every tool of the Relaticle MCP server, the filter language its list tools read, its schema resources, its CRM Overview prompt and its rate limits.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
 ---
 
@@ -131,7 +131,7 @@ Native fields take the operators of the field type they match. `$is_empty` takes
 
 Email and link fields also take a `domain` sub-field with `$in` and `$not_in`. It matches the domain of each value, so `{"domain": {"$in": ["canva.com"]}}` finds every address at `canva.com`. A domain is a bare host. A path, user or port is an error.
 
-Text area, rich text and color fields take no filter. Neither does an encrypted or inactive field.
+Long text, rich text and color fields take no filter. Neither does an older encrypted or inactive field.
 
 ### How values match
 

@@ -2,9 +2,9 @@
 title: Appeler les outils MCP et filtrer
 description: Tous les outils du MCP server de Relaticle, le langage de filtre de ses listes, ses ressources de schéma, son prompt CRM Overview et ses limites de débit.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 6f506773b198
+source: e2386031877f
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -132,7 +132,7 @@ Les champs natifs acceptent les opérateurs du type de champ auquel ils correspo
 
 Les champs e-mail et lien acceptent aussi un sous-champ `domain` avec `$in` et `$not_in`. Il compare le domaine de chaque valeur, donc `{"domain": {"$in": ["canva.com"]}}` trouve toutes les adresses de `canva.com`. Un domaine est un simple hôte. Un chemin, un utilisateur ou un port est une erreur.
 
-Les champs zone de texte, texte enrichi et couleur n'acceptent aucun filtre. Les champs chiffrés ou inactifs non plus.
+Les champs texte long, texte enrichi et couleur n'acceptent aucun filtre. Les anciens champs chiffrés ou les champs inactifs non plus.
 
 ### Comment les valeurs correspondent
 

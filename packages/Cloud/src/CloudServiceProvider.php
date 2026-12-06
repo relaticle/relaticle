@@ -121,6 +121,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/comparisons.php', 'comparisons');
         $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');
         $this->mergeConfigFrom(__DIR__.'/../config/marketing.php', 'marketing');
+        $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
 
         $this->configureBlog();
 
@@ -140,6 +141,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->configureAnalytics();
         $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
+        $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
         $this->registerMarketingRoutes();
         $this->registerDocsRoutes();
 
@@ -424,7 +426,7 @@ final class CloudServiceProvider extends ServiceProvider
 
     private function registerCommunityCounts(): void
     {
-        View::composer(['cloud::components.layout.community-links', 'cloud::marketing.home.partials.hero', 'cloud::marketing.home.partials.community', 'cloud::marketing.press', 'cloud::marketing.self-hosted', 'cloud::marketing.pricing'], static function (ViewContract $view): void {
+        View::composer(['cloud::components.layout.community-links', 'cloud::marketing.home.partials.hero', 'cloud::marketing.home.partials.community', 'cloud::marketing.press', 'cloud::marketing.about', 'cloud::marketing.self-hosted', 'cloud::marketing.pricing'], static function (ViewContract $view): void {
             $gitHubService = resolve(GitHubService::class);
 
             $view->with([

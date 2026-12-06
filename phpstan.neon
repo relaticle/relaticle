@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - phpstan-method-length.php
+    - phpstan-baseline.neon
 
 parametersSchema:
     methodLength: structure([
@@ -19,11 +20,11 @@ parameters:
         - packages/Cloud/database/migrations
 
     ignoreErrors:
-        # Custom field model type covariance - App\Models\CustomField* extends Relaticle\CustomFields\Models\CustomField*
+        # Custom field model type covariance - App\Models\CustomField* extends Relaticle\CustomAttributes\Models\CustomField*
         # Runtime model swapping is configured in AppServiceProvider but PHPStan doesn't know about it
         -
             identifier: argument.type
-            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomFields\\Models\\CustomField)(Option|Value|Section)?#'
+            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value)?#'
 
         # Base ValidateSignature has untyped variadic ...$args that PHPStan infers as array|null
         -
@@ -88,11 +89,12 @@ parameters:
         - routes
 
     excludePaths:
-        # Deferred (measured 2026-06-12: 306 errors, of which 213 i18n, by design: the
-        # internal sysadmin panel is English-only; 92 type issues, 67 of them one
-        # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
-        - packages/SystemAdmin
-        - packages/Cloud/tests (?)
+        analyseAndScan:
+            # Deferred (measured 2026-06-12: 306 errors, of which 213 i18n, by design: the
+            # internal sysadmin panel is English-only; 92 type issues, 67 of them one
+            # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
+            - packages/SystemAdmin
+            - packages/Cloud/tests (?)
 
     configDirectories:
         - config
@@ -126,12 +128,16 @@ services:
                 - Relaticle\Cloud\Billing\Livewire
                 - Relaticle\Cloud\Docs\Http
                 - Relaticle\Cloud\Marketing\Http
+                - Relaticle\Cloud\SelfHosted\Http
                 - App\Queries
                 - Relaticle\Chat\Queries
                 - Relaticle\Cloud\Billing\Queries
                 - Relaticle\Cloud\Docs\Queries
                 - Relaticle\Documentation\Queries
+                - Relaticle\Cloud\SelfHosted\Queries
                 - Relaticle\EmailIntegration\Queries
+                - Relaticle\CustomAttributes\Livewire
+                - Relaticle\CustomAttributes\Filament
         tags:
             - phpstan.rules.rule
     -

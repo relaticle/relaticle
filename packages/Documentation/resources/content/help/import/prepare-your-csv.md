@@ -2,7 +2,7 @@
 title: Prepare your CSV file
 description: Save a UTF-8 CSV with column names in the first row and one record per row, and name each column after the attribute it fills.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
 ---
 
@@ -22,12 +22,12 @@ Save the file as CSV UTF-8 with the column names in the first row and one record
 | Text, Link | The value as it should read | `Head of Product` |
 | Number, Currency | Digits with no currency symbol and no thousands separator | `24000.50` |
 | Date | `YYYY-MM-DD`. Day-first or month-first dates also work once you choose **European** or **American** on **Review** | `2027-02-15` |
-| Date and Time | `YYYY-MM-DD HH:MM:SS`, read in your own time zone | `2027-01-10 09:00:00` |
+| Date and time | `YYYY-MM-DD HH:MM:SS`, read in your own time zone | `2027-01-10 09:00:00` |
 | Email, Domains | One or more values, separated by commas | `karim@ramp.com, k@ramp.com` |
-| Phone Number | The number as it should read | `+1 212 555 0101` |
-| Select, Radio, Toggle Buttons | One option label, in any letter case | `Qualification` |
-| Multi Select, Checkbox List | Option labels, separated by commas | `Referral, Event` |
-| Tags Input | Tags separated by commas. A new tag joins the list | `enterprise, renewal` |
+| Phone number | The number as it should read | `+1 212 555 0101` |
+| Select, Radio, Toggle buttons | One option label, in any letter case | `Qualification` |
+| Multi-select, Checkbox list | Option labels, separated by commas | `Referral, Event` |
+| Tags | Tags separated by commas. A new tag joins the list | `enterprise, renewal` |
 | Checkbox, Toggle | `true`, `false`, `yes`, `no`, `1` or `0` | `yes` |
 
 Quote a value that holds a comma: `"Acme, Inc."`. A cell left empty leaves that attribute empty on a new record.

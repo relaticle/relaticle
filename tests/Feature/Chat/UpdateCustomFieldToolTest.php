@@ -17,9 +17,9 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomField\UpdateCustomFieldTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(UpdateCustomFieldTool::class, UpdateCustomField::class, CustomFieldSettingsSchema::class, CustomFieldDefinitionValidator::class);
 
@@ -273,7 +273,7 @@ it('proposes toggling active status and applies it on approval', function (): vo
 
     TenantContextService::setTenantId($this->workspace->getKey());
     $refreshed = CustomField::query()
-        ->withoutGlobalScope(CustomFieldsActivableScope::class)
+        ->withoutGlobalScope(ActivableScope::class)
         ->find($this->field->getKey());
 
     expect($refreshed->active)->toBeFalse();
@@ -350,11 +350,11 @@ it('proposes removing cents from a system currency field and applies it on appro
         ->and($amount->name)->toBe('Amount');
 });
 
-it('applies a list visibility setting on a regular field', function (): void {
+it('applies a uniqueness setting on a regular field', function (): void {
     $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
         'entity_type' => 'company',
         'code' => $this->field->code,
-        'settings' => ['visible_in_list' => false],
+        'settings' => ['unique_per_entity_type' => true],
     ]]]));
 
     $pending = PendingAction::query()->where('conversation_id', $this->convId)->latest('id')->firstOrFail();
@@ -363,8 +363,29 @@ it('applies a list visibility setting on a regular field', function (): void {
 
     resolve(PendingActionService::class)->approve($pending, $this->owner);
 
-    expect($this->field->fresh()->settings->visible_in_list)->toBeFalse();
+    expect($this->field->fresh()->settings->unique_per_entity_type)->toBeTrue();
 });
+
+it('colors the options of a :dataset attribute, as the panel toggle does', function (string $type): void {
+    $field = CustomField::factory()->create([
+        config('custom-fields.database.column_names.tenant_foreign_key') => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'name' => 'Segments',
+        'type' => $type,
+        'system_defined' => false,
+        'active' => true,
+    ]);
+
+    makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
+        'entity_type' => 'company',
+        'code' => $field->code,
+        'settings' => ['enable_option_colors' => true],
+    ]]]));
+
+    resolve(PendingActionService::class)->approve(PendingAction::query()->where('conversation_id', $this->convId)->sole(), $this->owner);
+
+    expect($field->fresh()->settings->enable_option_colors)->toBeTrue();
+})->with(['select', 'multi-select', 'tags-input']);
 
 it('refuses a setting that does not apply to the field type and names the ones that do', function (): void {
     $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
@@ -374,8 +395,23 @@ it('refuses a setting that does not apply to the field type and names the ones t
     ]]]));
 
     expect($result)->toContain('decimal_places')
-        ->and($result)->toContain('visible_in_list')
+        ->and($result)->toContain('unique_per_entity_type')
         ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
+});
+
+it('says a field takes no settings when a retired one is asked of a field type with none left', function (): void {
+    $this->field->update(['type' => 'date']);
+
+    $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
+        'entity_type' => 'company',
+        'code' => $this->field->code,
+        'settings' => ['visible_in_list' => false],
+    ]]]));
+
+    expect($result)->toContain('does not accept: visible_in_list')
+        ->toContain('It takes no settings.')
+        ->not->toContain('It accepts: .')
+        ->not->toContain('max_values');
 });
 
 it('refuses settings the panel locks once a field exists', function (): void {
@@ -389,20 +425,23 @@ it('refuses settings the panel locks once a field exists', function (): void {
         ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
 });
 
-it('refuses the retired searchable setting on a :dataset field', function (bool $encrypted): void {
+it('refuses the retired :dataset setting', function (string $key, mixed $value, bool $encrypted): void {
     $this->field->update(['settings' => new CustomFieldSettingsData(encrypted: $encrypted)]);
 
     $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
         'entity_type' => 'company',
         'code' => $this->field->code,
-        'settings' => ['searchable' => true],
+        'settings' => [$key => $value],
     ]]]));
 
-    expect($result)->toContain('does not accept: searchable')
+    expect($result)->toContain("does not accept: {$key}")
         ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
 })->with([
-    'plain' => false,
-    'encrypted' => true,
+    'searchable on a plain field' => ['searchable', true, false],
+    'searchable on an encrypted field' => ['searchable', true, true],
+    'visible_in_list' => ['visible_in_list', false, false],
+    'visible_in_view' => ['visible_in_view', false, false],
+    'list_toggleable_hidden' => ['list_toggleable_hidden', true, false],
 ]);
 
 it('keeps a stored searchable value when another setting changes', function (): void {
@@ -411,7 +450,7 @@ it('keeps a stored searchable value when another setting changes', function (): 
     $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
         'entity_type' => 'company',
         'code' => $this->field->code,
-        'settings' => ['visible_in_list' => false],
+        'settings' => ['unique_per_entity_type' => true],
     ]]]));
 
     $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
@@ -420,7 +459,7 @@ it('keeps a stored searchable value when another setting changes', function (): 
     $settings = $this->field->fresh()->settings;
 
     expect($result)->toContain('pending_action')
-        ->and($settings->visible_in_list)->toBeFalse()
+        ->and($settings->unique_per_entity_type)->toBeTrue()
         ->and($settings->searchable)->toBeTrue();
 });
 
@@ -450,8 +489,7 @@ it('refuses a setting value the panel does not offer', function (string $type, a
     'a lowercase currency code' => ['currency', ['currency_code' => 'usd'], 'currency_code'],
     'more than twenty values' => ['email', ['allow_multiple' => true, 'max_values' => 21], 'max_values'],
     'option colours on a text field' => ['text', ['enable_option_colors' => true], 'enable_option_colors'],
-    'an unknown description position' => ['text', ['description' => 'Shown to the team', 'description_position' => 'middle'], 'description_position'],
-    'a description position with the description cleared' => ['text', ['description' => null, 'description_position' => 'below'], 'description_position'],
+    'a description, which no attribute shows' => ['text', ['description' => 'Shown to the team'], 'description'],
 ]);
 
 it('refuses a uniqueness change on a system field', function (): void {
@@ -550,31 +588,6 @@ it('re-validates settings at approval time', function (): void {
 
     expect(fn () => resolve(UpdateCustomField::class)->execute($this->owner, $amount, ['settings' => ['encrypted' => true]]))
         ->toThrow(ValidationException::class);
-});
-
-it('leaves the currency settings unwritten when only a shared setting changes', function (): void {
-    $budget = CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $this->workspace->getKey(),
-        'entity_type' => 'company',
-        'name' => 'Budget',
-        'type' => 'currency',
-        'system_defined' => false,
-        'active' => true,
-        'settings' => new CustomFieldSettingsData,
-    ]);
-
-    makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
-        'entity_type' => 'company',
-        'code' => $budget->code,
-        'settings' => ['visible_in_list' => false],
-    ]]]));
-
-    $pending = PendingAction::query()->where('conversation_id', $this->convId)->latest('id')->firstOrFail();
-
-    resolve(PendingActionService::class)->approve($pending, $this->owner);
-
-    expect($budget->fresh()->settings->visible_in_list)->toBeFalse()
-        ->and($budget->fresh()->settings->additional)->toBe([]);
 });
 
 it('lets an admin remove cents from a currency field on approval', function (): void {

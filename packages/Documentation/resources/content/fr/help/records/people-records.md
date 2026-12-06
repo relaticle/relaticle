@@ -4,7 +4,7 @@ description: Un enregistrement de personne garde les e-mails, le téléphone, le
 order: 2
 updated: "2026-12-04"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 14c046db46ac
+source: 3004dae22051
 ---
 
 Un enregistrement de personne contient des informations sur quelqu'un avec qui vous travaillez : jusqu'à {{ fact:records.max_emails }} adresses e-mail par défaut, un téléphone, un poste, un profil LinkedIn et son entreprise. Cliquez sur **Personnes** dans la barre latérale, puis sur un nom pour ouvrir sa page, où **Modifier** change ses détails et où les onglets contiennent ses tâches, notes et historique.

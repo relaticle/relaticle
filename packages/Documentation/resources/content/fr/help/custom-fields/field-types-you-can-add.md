@@ -2,9 +2,9 @@
 title: Types d'attributs disponibles
 description: Ajoutez des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le type reste fixe.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
-source: 960acd0e3d87
+source: 369c9f3b1f81
 ---
 
 Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le **Type** choisi décide comment les valeurs sont saisies, affichées, filtrées et triées, et il ne peut plus changer une fois l'attribut enregistré.
@@ -14,7 +14,7 @@ Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, li
 | Type | À utiliser pour |
 |---|---|
 | Texte | Une valeur courte sur une ligne, comme une région ou un numéro de TVA |
-| Zone de texte | Quelques lignes de texte brut |
+| Texte long | Quelques lignes de texte brut |
 | Éditeur de texte enrichi | Du texte mis en forme, avec titres et listes |
 | Nombre | Un nombre simple, comme un effectif ou un score |
 | Devise | Un montant dans une devise. **Paramètres de devise** fixent la **Devise**, l'**Affichage** en symbole ou en code et le **Nombre de décimales** |
@@ -36,7 +36,7 @@ Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, li
 
 ## Choix
 
-Chacun de ces types, sauf Saisie de tags, demande au moins une option avant que **Soumettre** l'enregistre. [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field) explique comment les changer ensuite.
+Chacun de ces types, sauf Étiquettes, demande au moins une option avant que **Créer** l'enregistre. [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field) explique comment les changer ensuite.
 
 | Type | À utiliser pour |
 |---|---|
@@ -45,7 +45,7 @@ Chacun de ces types, sauf Saisie de tags, demande au moins une option avant que 
 | Boutons radio | Un choix, avec toutes les options visibles à la fois |
 | Boutons à bascule | Un choix, affiché comme une rangée de boutons |
 | Liste de cases à cocher | Plusieurs cases dans une liste fixe |
-| Saisie de tags | Des tags saisis librement, vos options étant proposées en suggestions |
+| Étiquettes | Des tags saisis librement, vos options étant proposées en suggestions |
 
 ## Oui ou non, couleur et liens vers des enregistrements
 
@@ -63,6 +63,6 @@ Chacun de ces types, sauf Saisie de tags, demande au moins une option avant que 
 | Changer de type | Impossible une fois l'attribut enregistré. Ajoutez plutôt un nouvel attribut du bon type |
 | Domaine | Seul l'attribut intégré **Domaines** des entreprises a ce type. Vous ne pouvez pas en ajouter |
 | Plusieurs valeurs par enregistrement | Seuls E-mail, Numéro de téléphone, Lien et Enregistrement proposent **Autoriser plusieurs valeurs** |
-| Filtrage | Les attributs Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur ne se filtrent pas, pas plus qu'un attribut chiffré |
-| Tri | Les attributs E-mail, Numéro de téléphone, Lien, Sélection multiple, Liste de cases à cocher, Saisie de tags et Enregistrement ne se trient pas, ni **Domaines**, ni ce qui ne se filtre pas |
+| Filtrage | Les attributs Texte long, Éditeur de texte enrichi et Sélecteur de couleur ne se filtrent pas, pas plus qu'un ancien attribut chiffré |
+| Tri | Les attributs E-mail, Numéro de téléphone, Lien, Sélection multiple, Liste de cases à cocher, Étiquettes et Enregistrement ne se trient pas, ni **Domaines**, ni ce qui ne se filtre pas |
 | Téléversement de fichier | Aucun type ne stocke de fichiers |

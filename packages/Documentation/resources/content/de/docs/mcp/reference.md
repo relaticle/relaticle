@@ -2,9 +2,9 @@
 title: MCP-Tools aufrufen und Einträge filtern
 description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner Listen-Tools, seine Schema-Ressourcen, sein Prompt CRM Overview und seine Ratenlimits.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 6f506773b198
+source: e2386031877f
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -132,7 +132,7 @@ Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empt
 
 E-Mail- und Link-Felder nehmen außerdem ein Unterfeld `domain` mit `$in` und `$not_in`. Es gleicht die Domain jedes Werts ab, sodass `{"domain": {"$in": ["canva.com"]}}` jede Adresse bei `canva.com` findet. Eine Domain ist ein reiner Host. Ein Pfad, Benutzer oder Port ist ein Fehler.
 
-Felder vom Typ Mehrzeiliger Text, Rich-Text und Farbe nehmen keinen Filter. Ein verschlüsseltes oder inaktives Feld ebenso wenig.
+Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein älteres verschlüsseltes oder ein inaktives Feld ebenso wenig.
 
 ### Wie Werte abgeglichen werden
 

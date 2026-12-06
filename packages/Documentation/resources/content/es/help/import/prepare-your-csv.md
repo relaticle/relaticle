@@ -2,9 +2,9 @@
 title: Prepare su archivo CSV
 description: Guarde un CSV en UTF-8 con los nombres de columna en la primera fila y un registro por fila, y nombre cada columna como el atributo que llena.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 17842c21dd90
+source: d164fbc2a4b4
 ---
 
 Guarde el archivo como CSV UTF-8, con los nombres de columna en la primera fila y un registro por fila, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}. Nombre cada columna como el atributo que llena, para que la importación la asigne sola.
@@ -28,7 +28,7 @@ Guarde el archivo como CSV UTF-8, con los nombres de columna en la primera fila 
 | Número de teléfono | El número tal como debe leerse | `+1 212 555 0101` |
 | Selección, Opciones excluyentes, Botones de alternancia | Una etiqueta de opción, sin distinguir mayúsculas de minúsculas | `Qualification` |
 | Selección múltiple, Lista de casillas | Etiquetas de opción, separadas por comas | `Referral, Event` |
-| Campo de etiquetas | Etiquetas separadas por comas. Una etiqueta nueva se agrega a la lista | `enterprise, renewal` |
+| Etiquetas | Etiquetas separadas por comas. Una etiqueta nueva se agrega a la lista | `enterprise, renewal` |
 | Casilla, Interruptor | `true`, `false`, `yes`, `no`, `1` o `0` | `yes` |
 
 Ponga entre comillas un valor que contenga una coma: `"Acme, Inc."`. Una celda vacía deja ese atributo vacío en un registro nuevo.

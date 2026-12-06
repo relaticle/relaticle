@@ -236,8 +236,9 @@ await comp2.call("callMountedAction");
 php artisan tinker --execute '$c = \App\Models\Company::where("name", "br-rel-test")->first(); echo $c ? "found:".$c->id : "missing";'
 ```
 
-Tenant-scoped query? Set context first:
-`\Relaticle\CustomFields\Services\TenantContextService::setTenantId($teamId);`
+Workspace-scoped query? Wrap it, or the scope returns no rows:
+`resolve(\App\Support\CurrentWorkspace::class)->within($workspaceId, fn () => ...);`
+It binds the custom-fields tenant too.
 Never use tinker or DB writes to fix or fake a result. An on-screen error is a finding.
 
 ## 8. Screenshots

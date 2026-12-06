@@ -33,6 +33,7 @@ function pageStructurePaths(): array
         ['/self-hosted', true],
         ['/security', true],
         ['/press', true],
+        ['/about', true],
         ['/contact', true],
         ['/email-and-calendar', true],
         ['/developers', false],

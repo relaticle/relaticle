@@ -488,7 +488,7 @@ it('renders a single (non-batch) proposal without a stepper', function (): void 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->assertSee('Solo Inc')
-        ->assertSeeText('Approve')
+        ->assertSeeText('Create company')
         ->assertSeeText('Discard')
         ->assertSeeHtml('data-proposal-shortcut');
 });
@@ -528,6 +528,24 @@ it('words a delete as the count it deletes and gives it no shortcut', function (
         ->assertDontSeeHtml('<kbd');
 });
 
+it('shows a row warning without the shortcut until that row is left out', function (): void {
+    $action = ProposalCardFixture::proposal($this->user,
+        ['_batch' => true, 'records' => [['name' => 'Acme'], ['name' => 'Globex']]],
+        ['title' => 'Create Companies', 'summary' => 'Create 2 companies', 'items' => [
+            ['summary' => 'Create company "Acme"', 'fields' => [['label' => 'Name', 'value' => 'Acme']]],
+            ['summary' => 'Create company "Globex"', 'fields' => [['label' => 'Name', 'value' => 'Globex']], 'warning' => 'Removes 3 options from Stage for good.'],
+        ]],
+    );
+
+    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
+        ->assertSee('Removes 3 options from Stage for good.')
+        ->assertDontSeeHtml('data-proposal-shortcut')
+        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
+        ->assertDontSee('Removes 3 options from Stage for good.')
+        ->assertSeeHtml('data-proposal-shortcut');
+});
+
 it('deletes nothing when the shortcut event reaches a single delete card', function (): void {
     $task = Task::factory()->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => [$task->getKey()]]));
@@ -554,7 +572,7 @@ it('stacks an old and new value that are longer than 28 characters together', fu
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->assertSeeHtml('flex min-w-0 gap-x-1.5 gap-y-0.5 flex-col')
-        ->assertSeeText('Approve');
+        ->assertSeeText('Update company');
 });
 
 function proposeOpportunityUpdate(User $user, array $records): PendingAction

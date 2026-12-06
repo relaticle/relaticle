@@ -6,10 +6,10 @@ namespace App\Filament\CustomFields;
 
 use Filament\Tables\Columns\Column as BaseColumn;
 use Filament\Tables\Columns\TextColumn;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Filament\Integration\Components\Tables\Columns\DateTimeColumn as BaseDateTimeColumn;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\DateTimeColumn as BaseDateTimeColumn;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\CustomField;
 
 /**
  * The package column formats the value itself and hands Filament a finished string,

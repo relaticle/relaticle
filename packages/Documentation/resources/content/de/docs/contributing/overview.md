@@ -2,9 +2,9 @@
 title: Code zu Relaticle beitragen
 description: Richten Sie Relaticle mit PostgreSQL und Redis lokal ein. Prüfen Sie Ihre Änderung und öffnen Sie einen Pull Request, den CI vollständig testet.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
-source: ed7d1218fe66
+source: 80d7e95d34e9
 ---
 
 Klonen Sie das Repository, führen Sie `composer app-install` aus und wählen Sie PostgreSQL, dann starten Sie die App mit `composer dev` unter `http://localhost:8000/app`. Führen Sie vor dem Push `composer test:affected` für die Tests aus, die Ihre Änderung berührt, und überlassen Sie die vollständige Testsuite der CI in Ihrem Pull Request.
@@ -86,7 +86,7 @@ Relaticle ist ein modularer Monolith. Das CRM liegt in `app/`, und jedes eigenst
 
 Geschäftsvorgänge sind Action-Klassen in `app/Actions/<Domain>/`, und jede hat eine `execute()`-Methode. Wiederverwendbare Lesezugriffe sind Query-Klassen in `app/Queries/`. Controller, Filament-Klassen, Livewire-Komponenten und MCP-Tools rufen sie auf und enthalten keine Geschäftslogik. Ein einfaches Filament-Formular zum Erstellen oder Bearbeiten ohne Seiteneffekte ist die Ausnahme. PHPStan meldet jeden anderen Eloquent-Schreibzugriff in diesen Klassen als Fehler. Ausgenommen sind ältere Dateien, die `phpstan.neon` aufführt.
 
-`packages/Cloud` wird nur mit `RELATICLE_CLOUD=true` geladen, und die Tests schalten es ein. Benutzerdefinierte Attribute kommen aus dem separaten Paket `relaticle/custom-fields`.
+`packages/Cloud` wird nur mit `RELATICLE_CLOUD=true` geladen, und die Tests schalten es ein. Benutzerdefinierte Attribute liegen in `packages/CustomAttributes`.
 
 ## Ihre Änderung prüfen
 

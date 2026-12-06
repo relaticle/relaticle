@@ -2,7 +2,7 @@
 title: Contribute code to Relaticle
 description: Set up Relaticle on your machine with PostgreSQL and Redis. Then run the checks your change needs and open a pull request that CI tests in full.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -85,7 +85,7 @@ Relaticle is a modular monolith. The CRM is in `app/`, and each self-contained s
 
 Business operations are action classes in `app/Actions/<Domain>/`, and each has one `execute()` method. Reusable reads are query classes in `app/Queries/`. Controllers, Filament classes, Livewire components and MCP tools call them and keep no business logic. A plain Filament create or edit form with no side effects is the exception. PHPStan fails any other Eloquent write in those classes, apart from older files that `phpstan.neon` lists.
 
-`packages/Cloud` loads only when `RELATICLE_CLOUD=true`, and the tests turn it on. Custom attributes come from the separate `relaticle/custom-fields` package.
+`packages/Cloud` loads only when `RELATICLE_CLOUD=true`, and the tests turn it on. Custom attributes live in `packages/CustomAttributes`.
 
 ## Check your change
 

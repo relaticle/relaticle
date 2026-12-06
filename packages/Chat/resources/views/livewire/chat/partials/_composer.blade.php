@@ -9,7 +9,7 @@
         <div
             x-show="hasPendingProposal"
             x-effect="syncActiveProposal()"
-            x-init="$watch('hasPendingProposal', (pending) => { if (pending) $nextTick(() => $el.focus()) })"
+            x-init="$watch('hasPendingProposal', (pending) => { if (pending) $nextTick(() => $el.focus({ preventScroll: true })) })"
             tabindex="-1"
             role="group"
             :aria-label="hasPendingProposal ? @js(__('Proposal awaiting your decision')) : null"

@@ -32,6 +32,7 @@ dataset('public paths', [
     '/',
     '/pricing',
     '/press',
+    '/about',
     '/ai',
     '/ai-native-crm',
     '/crm-for-cleaning-business',
@@ -78,6 +79,7 @@ it('keeps every English URL unchanged', function (): void {
     $expected = [
         'pricing' => '/pricing',
         'press' => '/press',
+        'about' => '/about',
         'ai' => '/ai',
         'aiNativeCrm' => '/ai-native-crm',
         'crmForCleaningBusiness' => '/crm-for-cleaning-business',

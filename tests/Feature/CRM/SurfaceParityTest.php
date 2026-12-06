@@ -436,7 +436,6 @@ it('publishes filter examples the list query accepts on every surface', function
         'type' => 'select',
         'lookup_type' => 'company',
         'sort_order' => 0,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

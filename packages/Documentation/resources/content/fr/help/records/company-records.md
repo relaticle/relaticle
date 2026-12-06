@@ -4,7 +4,7 @@ description: Un enregistrement d'entreprise contient une entreprise, son respons
 order: 1
 updated: "2026-12-04"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: 197e6ea2c9aa
+source: 86d71f62a8e6
 ---
 
 Un enregistrement d'entreprise contient une entreprise à qui vous vendez ou avec qui vous travaillez : son responsable, jusqu'à {{ fact:records.max_domains }} domaines par défaut, son LinkedIn, et toutes les personnes, tâches et notes liées. Pour modifier ses détails, ouvrez-la depuis **Entreprises** dans la barre latérale et cliquez sur **Modifier**.

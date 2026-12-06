@@ -65,12 +65,6 @@
                             ? trans_choice(':count change|:count changes', $totalRecordCount, ['count' => $totalRecordCount])
                             : __(':count of :total changes', ['count' => $approvableRecordCount, 'total' => $totalRecordCount]) }}
                     </p>
-
-                    @if ($approvableRecordCount === $totalRecordCount)
-                        <span class="hidden shrink-0 text-[length:var(--text-micro)] text-gray-400 sm:inline dark:text-gray-500">
-                            {{ __('Hover a line to leave it out') }}
-                        </span>
-                    @endif
                 </div>
             @endif
 
@@ -112,7 +106,7 @@
                     @disabled($editingFieldCode !== null)
                     @if ($editingFieldCode !== null) title="{{ __('Finish editing the field first') }}" @endif
                     @class([
-                        'inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:disabled:hover:bg-transparent',
+                        'inline-flex h-8 items-center max-sm:h-10 rounded-md px-2.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:disabled:hover:bg-transparent',
                         'opacity-50' => $editingFieldCode !== null,
                     ])
                 >
@@ -134,7 +128,7 @@
                     @disabled($primaryBlocked)
                     @if ($primaryBlocked) title="{{ $primaryBlockedHint }}" @endif
                     @class([
-                        'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
+                        'inline-flex h-8 items-center max-sm:h-10 gap-1.5 rounded-md px-2.5 text-xs font-medium shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
                         'bg-red-600 text-white hover:bg-red-500 focus-visible:outline-red-500' => $isDestructive,
                         'bg-primary-600 text-white hover:bg-primary-500 focus-visible:outline-primary-500' => ! $isDestructive,
                         'opacity-50' => $primaryBlocked,

@@ -23,4 +23,12 @@ enum OptionColor: string
     {
         return __('colors.option.'.strtolower($this->name));
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function options(): array
+    {
+        return collect(self::cases())->mapWithKeys(fn (self $color): array => [$color->value => $color->label()])->all();
+    }
 }

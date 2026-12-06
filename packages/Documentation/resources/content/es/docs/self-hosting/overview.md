@@ -2,9 +2,9 @@
 title: Autoalojar Relaticle con Docker Compose
 description: Ejecute Relaticle en su propio servidor con Docker Compose y un archivo .env. La guía también cubre actualizaciones, respaldos, proxies y plataformas.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 39d826d90c80
+source: 65d59d21ccbc
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -106,6 +106,7 @@ Las pasa `compose.yml`, salvo `PASSKEYS_USER_HANDLE_SECRET`.
 - `REQUIRE_EMAIL_VERIFICATION` (`true`): `false` permite iniciar sesión sin verificar el correo, para una instalación que aún no envía correo. `make:filament-user` verifica al usuario que crea. Sin verificación, cualquiera que llegue a la página de inicio de sesión puede crear una cuenta que funcione. Manténgala activa salvo que el panel esté en una red privada.
 - `LOG_CHANNEL` (`stderr`): adónde van los registros. `stderr` es adecuado para Docker.
 - `LOG_LEVEL` (`warning`): el nivel mínimo de registro. `debug` ayuda al investigar un problema.
+- `RELATICLE_UPDATE_CHECK` (`true`): la comprobación diaria de actualizaciones, que se pasa al contenedor `scheduler`. `false` la desactiva, como explica [Comprobación de actualizaciones](#comprobación-de-actualizaciones).
 
 ### Correo
 
@@ -414,6 +415,16 @@ Deje `RELATICLE_CLOUD` fuera del entorno. Carga `packages/Cloud`, el código pro
 El contenedor `app` ejecuta las migraciones pendientes y reconstruye sus cachés antes de atender tráfico, así que usted no necesita ejecutar ningún otro comando.
 
 Un `compose.yml` descargado antes de octubre de 2026 no tiene contenedor `reverb`, y sus respuestas del chat aparecen unos segundos después de guardarse. Descargue de nuevo el archivo para tener transmisión en vivo y luego ejecute `docker compose up -d`. Antes, pase a `compose.override.yml` los cambios que hizo en el archivo anterior. El archivo nuevo también pasa las variables de los proveedores de IA. Sus contenedores comparten una caché de Redis, lo que permite que el botón Detener del chat llegue al worker.
+
+## Comprobación de actualizaciones
+
+Una vez al día, el contenedor `scheduler` envía a relaticle.com un ID aleatorio creado para esta instalación y la versión que ejecuta. Nada más sale del servidor: ni registros, ni datos de miembros o espacios de trabajo, ni el nombre del host. La comprobación de actualizaciones no guarda ninguna dirección IP.
+
+La respuesta indica la versión más reciente y la más antigua sin vulnerabilidades conocidas. Cuando su instalación está desactualizada, el panel **Instance** de la administración del sistema muestra un aviso con un enlace a los [pasos de actualización](#actualizar). El aviso se vuelve rojo cuando la versión instalada tiene una vulnerabilidad conocida.
+
+Para desactivar la comprobación, defina `RELATICLE_UPDATE_CHECK=false` en `.env`. Un `compose.yml` descargado antes de diciembre de 2026 no pasa esa variable al contenedor `scheduler`. Agregue `RELATICLE_UPDATE_CHECK: "false"` en el `environment` de ese servicio dentro de `compose.override.yml`, o vuelva a descargar el archivo como muestra el [Inicio rápido](#inicio-rápido).
+
+Solo las imágenes creadas a partir de una versión publicada envían la comprobación. Una instalación manual no tiene versión definida, así que nunca la envía.
 
 ## Respaldar y restaurar
 

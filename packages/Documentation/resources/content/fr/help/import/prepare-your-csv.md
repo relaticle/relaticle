@@ -2,9 +2,9 @@
 title: Préparer votre fichier CSV
 description: Enregistrez un CSV UTF-8, noms de colonnes en première ligne et un enregistrement par ligne, et nommez chaque colonne comme l'attribut qu'elle remplit.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 17842c21dd90
+source: d164fbc2a4b4
 ---
 
 Enregistrez le fichier au format CSV UTF-8, avec les noms de colonnes en première ligne et un enregistrement par ligne, jusqu'à {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }}. Nommez chaque colonne comme l'attribut qu'elle remplit, pour que l'import l'associe tout seul.
@@ -28,7 +28,7 @@ Enregistrez le fichier au format CSV UTF-8, avec les noms de colonnes en premiè
 | Numéro de téléphone | Le numéro tel qu'il doit s'afficher | `+1 212 555 0101` |
 | Liste déroulante, Boutons radio, Boutons à bascule | Le libellé d'une option, quelle que soit la casse | `Qualification` |
 | Sélection multiple, Liste de cases à cocher | Des libellés d'options, séparés par des virgules | `Referral, Event` |
-| Saisie de tags | Des tags séparés par des virgules. Un nouveau tag s'ajoute à la liste | `enterprise, renewal` |
+| Étiquettes | Des tags séparés par des virgules. Un nouveau tag s'ajoute à la liste | `enterprise, renewal` |
 | Case à cocher, Interrupteur | `true`, `false`, `yes`, `no`, `1` ou `0` | `yes` |
 
 Mettez entre guillemets une valeur qui contient une virgule : `"Acme, Inc."`. Une cellule vide laisse cet attribut vide sur un nouvel enregistrement.

@@ -2,9 +2,9 @@
 title: CSV-Datei vorbereiten
 description: Speichern Sie eine UTF-8-CSV mit Spaltennamen in der ersten Zeile und einem Eintrag pro Zeile, und benennen Sie jede Spalte nach ihrem Attribut.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: 17842c21dd90
+source: d164fbc2a4b4
 ---
 
 Speichern Sie die Datei als CSV UTF-8, mit den Spaltennamen in der ersten Zeile und einem Eintrag pro Zeile, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Benennen Sie jede Spalte nach dem Attribut, das sie füllt, damit der Import sie selbst zuordnet.
@@ -28,7 +28,7 @@ Speichern Sie die Datei als CSV UTF-8, mit den Spaltennamen in der ersten Zeile 
 | Telefonnummer | Die Nummer so, wie sie lauten soll | `+1 212 555 0101` |
 | Auswahl, Optionsfeld, Umschaltflächen | Der Name einer Option, Groß- und Kleinschreibung egal | `Qualification` |
 | Mehrfachauswahl, Checkbox-Liste | Namen von Optionen, durch Kommas getrennt | `Referral, Event` |
-| Tag-Eingabe | Tags, durch Kommas getrennt. Ein neues Tag kommt in die Liste | `enterprise, renewal` |
+| Tags | Tags, durch Kommas getrennt. Ein neues Tag kommt in die Liste | `enterprise, renewal` |
 | Checkbox, Schalter | `true`, `false`, `yes`, `no`, `1` oder `0` | `yes` |
 
 Setzen Sie einen Wert mit Komma in Anführungszeichen: `"Acme, Inc."`. Eine leere Zelle lässt das Attribut bei einem neuen Eintrag leer.

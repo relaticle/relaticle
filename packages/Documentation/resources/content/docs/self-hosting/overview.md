@@ -2,7 +2,7 @@
 title: Self-host Relaticle with Docker Compose
 description: Run Relaticle on your own server with Docker Compose and one .env file. The guide also covers upgrades, backups, proxies and hosting platforms.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -105,6 +105,7 @@ Passed by `compose.yml`, except `PASSKEYS_USER_HANDLE_SECRET`.
 - `REQUIRE_EMAIL_VERIFICATION` (`true`): `false` lets users sign in without verifying their email, for an install without mail yet. `make:filament-user` verifies the user it creates. With verification off, anyone who can reach the sign-in page can create a working account. Keep it on unless the panel is on a private network.
 - `LOG_CHANNEL` (`stderr`): where logs go. `stderr` suits Docker.
 - `LOG_LEVEL` (`warning`): the minimum log level. `debug` helps while troubleshooting.
+- `RELATICLE_UPDATE_CHECK` (`true`): the daily update check, passed to the `scheduler` container. `false` turns it off, as [Update check](#update-check) describes.
 
 ### Mail
 
@@ -413,6 +414,16 @@ Leave `RELATICLE_CLOUD` out of the environment. It loads `packages/Cloud`, relat
 The `app` container runs pending migrations and rebuilds its caches before it serves traffic, so you run no other command.
 
 A `compose.yml` downloaded before October 2026 has no `reverb` container, and its chat replies appear a few seconds after they are saved. Download the file again to get live streaming, then run `docker compose up -d`. Copy any edits you made to the old file into `compose.override.yml` first. The newer file also passes the AI provider variables. Its containers share one Redis cache, which lets the chat's Stop button reach the worker.
+
+## Update check
+
+Once a day, the `scheduler` container sends relaticle.com a random ID created for this install and the version it runs. Nothing else leaves the server: no records, no member or workspace data, no hostname. The update check stores no IP address.
+
+The reply names the newest release and the oldest release with no known vulnerability. When your install is behind, the **Instance** dashboard in the system admin panel shows a notice that links to the [upgrade steps](#upgrade). The notice turns red when the installed version has a known vulnerability.
+
+To turn the check off, set `RELATICLE_UPDATE_CHECK=false` in `.env`. A `compose.yml` downloaded before December 2026 does not pass that variable to the `scheduler` container. Add `RELATICLE_UPDATE_CHECK: "false"` under that service's `environment` in `compose.override.yml`, or download the file again as [Quick start](#quick-start) shows.
+
+Only images built from a release send the check. A manual install has no version set, so it never sends one.
 
 ## Back up and restore
 

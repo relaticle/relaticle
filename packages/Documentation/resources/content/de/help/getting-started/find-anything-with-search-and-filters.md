@@ -2,9 +2,9 @@
 title: Mit Suche und Filtern alles finden
 description: Drücken Sie ⌘K, um jeden Eintrag nach Name oder Titel zu suchen, oder grenzen Sie eine Liste mit Filter nach einem Attribut ein. Eine Ansicht speichert Filter.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 2417025dced0
+source: e6de3592dde9
 ---
 
 Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suchen**, um einen Eintrag über seinen Namen oder Titel zu finden. Um stattdessen eine Liste einzugrenzen, klicken Sie darüber auf **Filter** und wählen ein Attribut und eine Bedingung.
@@ -59,6 +59,6 @@ Die Auswahl listet Ihre Ansichten, darunter die mitgelieferten: **Alle Unternehm
 | Grenze | Details |
 |---|---|
 | Was die Suche liest | Nur Namen und Titel. Eine E-Mail-Adresse, eine Domain oder der Text einer Notiz findet nichts. Filtern Sie stattdessen die Liste nach diesem Attribut |
-| Attribute ohne Filter | Attribute vom Typ Mehrzeiliger Text, Rich-Text-Editor und Farbwähler, verschlüsselte und deaktivierte Attribute. Ein Attribut braucht **In der Liste sichtbar** nicht, um gefiltert zu werden |
+| Attribute ohne Filter | Attribute vom Typ Langer Text, Rich-Text-Editor und Farbwähler, ältere verschlüsselte und deaktivierte Attribute. Eine ausgeblendete Spalte lässt sich trotzdem filtern |
 | Filter kombinieren | Chips werden mit UND verknüpft. Für ODER und NICHT nutzen Sie das `filter`-Objekt, das die REST-API, der MCP-Server und Rela, der integrierte KI-Assistent, annehmen. [MCP-Tools aufrufen und Einträge filtern](/de/developers/mcp/reference) beschreibt die Syntax |
 | Ansichten | Eine Ansicht gehört nur Ihnen. Ihr Team behält seine eigenen |

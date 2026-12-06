@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Tools\CustomField\Concerns;
 
 use App\Models\CustomField;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 trait ResolvesOwnedCustomField
 {
@@ -18,12 +18,12 @@ trait ResolvesOwnedCustomField
      */
     private function resolveOwnedCustomField(int|string $workspaceId, string $entityType, string $code): ?BaseCustomField
     {
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {
             return CustomField::query()
-                ->withoutGlobalScope(CustomFieldsActivableScope::class)
+                ->withoutGlobalScope(ActivableScope::class)
                 ->where('tenant_id', $workspaceId)
                 ->where('entity_type', $entityType)
                 ->where('code', $code)

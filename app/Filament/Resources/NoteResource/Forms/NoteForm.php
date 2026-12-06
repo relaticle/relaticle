@@ -9,7 +9,7 @@ use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Models\Note;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class NoteForm
 {

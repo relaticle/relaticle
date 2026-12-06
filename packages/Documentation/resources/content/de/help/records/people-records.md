@@ -4,7 +4,7 @@ description: Ein Personeneintrag hält E-Mail-Adressen, Telefon, Position und Un
 order: 2
 updated: "2026-12-04"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 14c046db46ac
+source: 3004dae22051
 ---
 
 Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten: standardmäßig bis zu {{ fact:records.max_emails }} E-Mail-Adressen, eine Telefonnummer, Position, LinkedIn und das Unternehmen der Person. Klicken Sie in der Seitenleiste auf **Personen** und dann auf einen Namen, um ihre Seite zu öffnen, wo **Bearbeiten** ihre Details ändert und die Tabs ihre Aufgaben, Notizen und ihren Verlauf zeigen.

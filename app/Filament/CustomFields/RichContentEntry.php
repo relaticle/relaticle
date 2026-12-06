@@ -8,9 +8,9 @@ use App\Support\Media\RichContentAttachments;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Infolists\Components\TextEntry;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Filament\Integration\Base\AbstractInfolistEntry;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\CustomField;
 
 final class RichContentEntry extends AbstractInfolistEntry
 {

@@ -38,14 +38,6 @@ enum PeopleField: string
         };
     }
 
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::JOB_TITLE, self::EMAILS => false,
-            default => true,
-        };
-    }
-
     public function isSystemDefined(): bool
     {
         return match ($this) {

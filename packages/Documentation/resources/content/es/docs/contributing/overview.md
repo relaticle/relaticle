@@ -2,9 +2,9 @@
 title: Contribuir código a Relaticle
 description: Prepare Relaticle en su equipo con PostgreSQL y Redis. Luego ejecute las comprobaciones de su cambio y abra un pull request que CI prueba por completo.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
-source: ed7d1218fe66
+source: 80d7e95d34e9
 ---
 
 Clone el repositorio, ejecute `composer app-install` y elija PostgreSQL, luego inicie la app con `composer dev` en `http://localhost:8000/app`. Antes de hacer push, ejecute `composer test:affected` para las pruebas afectadas por su cambio, y deje que CI ejecute la suite completa en su pull request.
@@ -86,7 +86,7 @@ Relaticle es un monolito modular. El CRM está en `app/`, y cada subsistema inde
 
 Las operaciones de negocio son clases action en `app/Actions/<Domain>/`, y cada una tiene un método `execute()`. Las lecturas reutilizables son clases query en `app/Queries/`. Los controladores, las clases de Filament, los componentes de Livewire y las herramientas MCP las llaman y no contienen lógica de negocio. Un formulario simple de Filament para crear o editar sin efectos secundarios es la excepción. PHPStan falla con cualquier otra escritura de Eloquent en esas clases, salvo los archivos antiguos que enumera `phpstan.neon`.
 
-`packages/Cloud` se carga solo con `RELATICLE_CLOUD=true`, y las pruebas lo activan. Los atributos personalizados vienen del paquete independiente `relaticle/custom-fields`.
+`packages/Cloud` se carga solo con `RELATICLE_CLOUD=true`, y las pruebas lo activan. Los atributos personalizados están en `packages/CustomAttributes`.
 
 ## Comprobar su cambio
 

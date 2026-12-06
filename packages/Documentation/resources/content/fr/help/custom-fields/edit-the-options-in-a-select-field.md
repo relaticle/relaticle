@@ -2,12 +2,12 @@
 title: Modifier les options d'un attribut de sélection
 description: Renommez, réordonnez, colorez, ajoutez ou retirez les choix d'une liste, y compris les étapes et les statuts des tâches, dans ses réglages ou sur le board.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
-source: e339a53daf88
+source: d90b064d9702
 ---
 
-Choisissez **Modifier** dans le menu de la ligne de l'attribut, sous **Paramètres de l'espace de travail**, **Attributs personnalisés**, changez ses options et cliquez sur **Soumettre**, et les formulaires, les filtres et les boards utilisent les nouvelles options. Les enregistrements conservent une option renommée, tandis que ceux qui utilisaient une option retirée n'affichent plus de valeur.
+Choisissez **Modifier** dans le menu de la ligne de l'attribut, sous **Paramètres de l'espace de travail**, **Attributs personnalisés**, changez ses options et cliquez sur **Sauvegarder les modifications**, et les formulaires, les filtres et les boards utilisent les nouvelles options. Les enregistrements conservent une option renommée, et une option retirée est effacée des enregistrements qui l'utilisaient.
 
 :::who
 {{ fact:roles.can.fields.manage }}
@@ -20,7 +20,7 @@ Choisissez **Modifier** dans le menu de la ligne de l'attribut, sous **Paramètr
 4. Modifiez le nom d'une option pour la renommer, ou cliquez sur **Ajouter une option** pour en ajouter une.
 5. Faites glisser les flèches au début d'une ligne pour réordonner, ou cliquez sur la corbeille à sa fin pour retirer l'option.
 6. Avec **Activer les couleurs des options** activé, choisissez la couleur de chaque option dans la case à côté de son nom.
-7. Cliquez sur **Soumettre**.
+7. Cliquez sur **Sauvegarder les modifications**.
 ::::
 
 ![Les options de Stage dans le formulaire Edit attribute, chaque étape avec sa poignée, sa case de couleur, son nom et sa corbeille, et Add Option en dessous](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
@@ -39,7 +39,7 @@ Avant la suppression, le board indique combien d'enregistrements perdront leur �
 |---|---|
 | Noms des options | Doivent différer au sein d'un attribut, sans tenir compte des majuscules |
 | Au moins une option | Liste déroulante, Sélection multiple, Boutons radio, Boutons à bascule et Liste de cases à cocher en gardent une. Le board refuse de supprimer la dernière étape, ou la dernière encore visible |
-| Le statut terminé | Le board et Rela, l'assistant IA intégré, refusent de renommer ou de retirer le statut qui marque une tâche comme terminée. **Modifier** sous **Attributs personnalisés** ne le refuse pas, alors gardez-y le nom Terminé |
-| Options par attribut | **Créer un attribut**, le board et Rela s'arrêtent à {{ fact:attributes.max_options }}. **Modifier** sous **Attributs personnalisés** n'a pas de plafond |
-| Retirer une option dans les réglages | Les enregistrements qui l'utilisaient n'affichent plus de valeur, et leur formulaire de modification demande une autre option avant d'enregistrer |
-| Couleurs | Seulement les attributs Liste déroulante et Saisie de tags avec **Activer les couleurs des options** activé |
+| Le statut terminé | La page des paramètres, le board et Rela, l'assistant IA intégré, refusent de renommer ou de retirer le statut qui marque une tâche comme terminée |
+| Options par attribut | Jusqu'à {{ fact:attributes.max_options }}, sur la page des paramètres, sur le board et dans Rela |
+| Retirer une option dans les réglages | L'efface de chaque enregistrement qui l'utilisait, sans annulation |
+| Couleurs | Seulement les attributs Liste déroulante, Sélection multiple et Étiquettes avec **Activer les couleurs des options** activé |

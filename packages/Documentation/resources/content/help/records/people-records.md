@@ -2,7 +2,7 @@
 title: Work with people records
 description: A person record keeps the emails, phone, job title and company of someone you work with, and its page gathers their tasks, notes and changes.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
 ---
 
@@ -43,7 +43,7 @@ The page has the same header as a company: **Edit**, the **Actions** button (thr
 | Limit | Detail |
 |---|---|
 | Name | Required |
-| Emails | Up to {{ fact:records.max_emails }} per person unless **Maximum Values** on the attribute is changed. Each address belongs to one person: one that another person has is refused with "already assigned to another record" |
+| Emails | Up to {{ fact:records.max_emails }} per person unless **Maximum values** on the attribute is changed. Each address belongs to one person: one that another person has is refused with "already assigned to another record" |
 | Deleting **Emails** | **Emails** is a **System** attribute: you can edit it under **Custom attributes** but not delete it. **Phone Number**, **Job Title** and **LinkedIn** can be deactivated |
 | Company | One company per person |
 | Phone Number | One number per person |

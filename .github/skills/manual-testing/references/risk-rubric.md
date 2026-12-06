@@ -40,7 +40,7 @@ Any path match in the diff forces **Impact = 5**, regardless of the anchor. Run 
 | `app/Filament/Resources/**Policy*` | Filament-level role enforcement |
 | `Sanctum`, `Fortify`, `Socialite` | Auth subsystems |
 | Password / login / 2FA / email-verification paths | Auth surface |
-| `relaticle/custom-fields` integration code | 22-field-type engine |
+| `packages/CustomAttributes/**` | 22-field-type engine |
 
 ## Risk-score → action gates
 

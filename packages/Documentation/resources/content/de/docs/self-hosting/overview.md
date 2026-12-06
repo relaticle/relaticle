@@ -2,9 +2,9 @@
 title: Relaticle mit Docker Compose selbst hosten
 description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf Ihrem eigenen Server. Dazu Updates, Sicherungen, Proxys und Hosting-Plattformen.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 39d826d90c80
+source: 65d59d21ccbc
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -106,6 +106,7 @@ Von der `compose.yml` übergeben, außer `PASSKEYS_USER_HANDLE_SECRET`.
 - `REQUIRE_EMAIL_VERIFICATION` (`true`): `false` erlaubt die Anmeldung ohne bestätigte E-Mail-Adresse, für eine Installation noch ohne E-Mail-Versand. `make:filament-user` bestätigt den Benutzer, den es anlegt. Ohne Bestätigung kann jeder, der die Anmeldeseite erreicht, ein funktionierendes Konto anlegen. Lassen Sie sie also an, außer das Panel liegt in einem privaten Netzwerk.
 - `LOG_CHANNEL` (`stderr`): das Ziel der Logs. `stderr` passt zu Docker.
 - `LOG_LEVEL` (`warning`): die niedrigste Log-Stufe. `debug` hilft bei der Fehlersuche.
+- `RELATICLE_UPDATE_CHECK` (`true`): die tägliche Update-Prüfung, an den Container `scheduler` übergeben. `false` schaltet sie ab, wie [Update-Prüfung](#update-prüfung) beschreibt.
 
 ### E-Mail
 
@@ -414,6 +415,16 @@ Lassen Sie `RELATICLE_CLOUD` aus der Umgebung heraus. Es lädt `packages/Cloud`,
 Der Container `app` führt ausstehende Migrationen aus und baut seine Caches neu auf, bevor er Anfragen bedient. Sie führen also keinen weiteren Befehl aus.
 
 Eine vor Oktober 2026 heruntergeladene `compose.yml` hat keinen Container `reverb`, und ihre Chat-Antworten erscheinen einige Sekunden nach dem Speichern. Laden Sie die Datei erneut herunter, um Live-Streaming zu erhalten, und führen Sie dann `docker compose up -d` aus. Übertragen Sie vorher Ihre Änderungen an der alten Datei in die `compose.override.yml`. Die neuere Datei übergibt auch die Variablen der KI-Anbieter. Ihre Container teilen einen Redis-Cache, sodass die Stopp-Schaltfläche des Chats den Worker erreicht.
+
+## Update-Prüfung
+
+Einmal am Tag sendet der Container `scheduler` an relaticle.com eine zufällige ID, die für diese Installation erzeugt wurde, und die laufende Version. Sonst verlässt nichts den Server: keine Einträge, keine Daten von Mitgliedern oder Arbeitsbereichen, kein Hostname. Die Update-Prüfung speichert keine IP-Adresse.
+
+Die Antwort nennt das neueste Release und das älteste Release ohne bekannte Sicherheitslücke. Ist Ihre Installation nicht aktuell, zeigt das Dashboard **Instance** im Systemadministrationsbereich einen Hinweis mit einem Link zu den [Schritten für das Update](#aktualisieren). Der Hinweis wird rot, wenn die installierte Version eine bekannte Sicherheitslücke hat.
+
+Um die Prüfung abzuschalten, setzen Sie `RELATICLE_UPDATE_CHECK=false` in der `.env`. Eine `compose.yml`, die vor Dezember 2026 heruntergeladen wurde, gibt diese Variable nicht an den Container `scheduler` weiter. Ergänzen Sie `RELATICLE_UPDATE_CHECK: "false"` in der `compose.override.yml` unter `environment` dieses Dienstes, oder laden Sie die Datei neu herunter, wie der [Schnellstart](#schnellstart) zeigt.
+
+Nur Images, die aus einem Release gebaut wurden, senden die Prüfung. Eine manuelle Installation hat keine Version gesetzt und sendet daher nie eine.
 
 ## Sichern und wiederherstellen
 

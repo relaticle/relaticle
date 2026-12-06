@@ -2,9 +2,9 @@
 title: Llamar a herramientas MCP y filtrar registros
 description: Las herramientas del MCP server de Relaticle, el lenguaje de filtros de sus listas, sus recursos de esquema, su prompt CRM Overview y sus límites.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 6f506773b198
+source: e2386031877f
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -132,7 +132,7 @@ Los campos nativos aceptan los operadores del tipo de campo con el que coinciden
 
 Los campos de correo y de enlace también aceptan un subcampo `domain` con `$in` y `$not_in`. Coincide con el dominio de cada valor, así que `{"domain": {"$in": ["canva.com"]}}` encuentra todas las direcciones de `canva.com`. Un dominio es un host simple. Una ruta, un usuario o un puerto es un error.
 
-Los campos de área de texto, texto enriquecido y color no aceptan filtro. Tampoco un campo cifrado o inactivo.
+Los campos de texto largo, texto enriquecido y color no aceptan filtro. Tampoco un campo cifrado antiguo o inactivo.
 
 ### Cómo coinciden los valores
 

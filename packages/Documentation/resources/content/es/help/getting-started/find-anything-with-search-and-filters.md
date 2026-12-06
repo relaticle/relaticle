@@ -2,9 +2,9 @@
 title: Encuentre todo con búsqueda y filtros
 description: Pulse ⌘K para buscar cualquier registro por su nombre o título, o use Filtrar sobre una lista para acotarla por un atributo. Una vista guarda sus filtros.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 2417025dced0
+source: e6de3592dde9
 ---
 
 Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para encontrar cualquier registro por su nombre o título. Para acotar una lista, haga clic en **Filtrar** sobre ella y elija un atributo y una condición.
@@ -59,6 +59,6 @@ El selector lista sus vistas, incluidas las predeterminadas: **Lista completa de
 | Límite | Detalle |
 |---|---|
 | Qué lee la búsqueda | Solo nombres y títulos. Una dirección de correo, un dominio o el texto de una nota no encuentran nada. Filtre la lista por ese atributo |
-| Atributos que no se pueden filtrar | Los atributos de Área de texto, Editor de texto enriquecido y Selector de color, los cifrados y los desactivados. Un atributo no necesita **Visible en la lista** para filtrarse |
+| Atributos que no se pueden filtrar | Los atributos de Texto largo, Editor de texto enriquecido y Selector de color, los cifrados antiguos y los desactivados. Una columna oculta se puede filtrar igual |
 | Combinar filtros | Los chips se combinan con Y. Para O y NO, use el objeto `filter` que aceptan la API REST, el MCP server y Rela, el asistente de IA integrado. [Llamar a herramientas MCP y filtrar registros](/es/developers/mcp/reference) describe la sintaxis |
 | Vistas | Una vista es solo suya. Su equipo conserva las suyas |

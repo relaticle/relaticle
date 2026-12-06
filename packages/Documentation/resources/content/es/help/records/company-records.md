@@ -4,7 +4,7 @@ description: Un registro de empresa contiene una empresa, su responsable y sus d
 order: 1
 updated: "2026-12-04"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: 197e6ea2c9aa
+source: 86d71f62a8e6
 ---
 
 Un registro de empresa contiene una empresa a la que vende o con la que trabaja: su responsable, hasta {{ fact:records.max_domains }} dominios de forma predeterminada, su LinkedIn y cada persona, tarea y nota vinculada a ella. Para cambiar sus detalles, ábrala desde **Empresas** en la barra lateral y haga clic en **Editar**.

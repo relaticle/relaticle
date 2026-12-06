@@ -2,9 +2,9 @@
 title: Tout trouver avec la recherche et les filtres
 description: Appuyez sur ⌘K pour chercher un enregistrement par son nom ou son titre, ou sur Filtrer pour réduire une liste par attribut. Une vue garde vos filtres.
 order: 7
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 2417025dced0
+source: e6de3592dde9
 ---
 
 Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Rechercher** dans la barre latérale pour trouver un enregistrement par son nom ou son titre. Pour réduire une liste, cliquez plutôt sur **Filtrer** au-dessus et choisissez un attribut et une condition.
@@ -59,6 +59,6 @@ Le sélecteur liste vos vues, dont les vues intégrées : **Toutes les entrepris
 | Limite | Détail |
 |---|---|
 | Ce que lit la recherche | Les noms et les titres seulement. Une adresse e-mail, un domaine ou le texte d'une note ne trouvent rien. Filtrez plutôt la liste sur cet attribut |
-| Attributs non filtrables | Les attributs Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur, les attributs chiffrés et ceux désactivés. Un attribut n'a pas besoin de **Visible dans la liste** pour être filtré |
+| Attributs non filtrables | Les attributs Texte long, Éditeur de texte enrichi et Sélecteur de couleur, les anciens attributs chiffrés et ceux désactivés. Une colonne masquée se filtre quand même |
 | Combiner les filtres | Les puces se combinent avec ET. Pour OU et NON, utilisez l'objet `filter` qu'acceptent l'API REST, le MCP server et Rela, l'assistant IA intégré. [Appeler les outils MCP et filtrer](/fr/developers/mcp/reference) en donne la syntaxe |
 | Vues | Une vue n'appartient qu'à vous. Votre équipe garde les siennes |

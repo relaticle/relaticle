@@ -2,9 +2,9 @@
 title: Attributtypen, die Sie hinzufügen können
 description: Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise anlegen. Der Typ bleibt fest.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
-source: 960acd0e3d87
+source: 369c9f3b1f81
 ---
 
 Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise auf Einträge anlegen. Der **Typ**, den Sie wählen, bestimmt, wie Werte eingegeben, angezeigt, gefiltert und sortiert werden, und lässt sich nach dem Speichern nicht mehr ändern.
@@ -14,7 +14,7 @@ Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum
 | Typ | Wofür |
 |---|---|
 | Text | Einen kurzen einzeiligen Wert, etwa eine Region oder eine USt-IdNr. |
-| Mehrzeiliger Text | Einige Zeilen unformatierten Textes |
+| Langer Text | Einige Zeilen unformatierten Textes |
 | Rich-Text-Editor | Formatierten Text mit Überschriften und Listen |
 | Zahl | Eine einfache Zahl, etwa die Mitarbeiterzahl oder eine Bewertung |
 | Währung | Einen Betrag in einer Währung. **Währungseinstellungen** legen **Währung**, die **Anzeige** als Symbol oder Code und die **Dezimalstellen** fest |
@@ -36,7 +36,7 @@ Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum
 
 ## Auswahl
 
-Jeder dieser Typen außer Tag-Eingabe braucht mindestens eine Option, bevor **Absenden** ihn speichert. [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field) erklärt, wie Sie sie später ändern.
+Jeder dieser Typen außer Tags braucht mindestens eine Option, bevor **Erstellen** ihn speichert. [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field) erklärt, wie Sie sie später ändern.
 
 | Typ | Wofür |
 |---|---|
@@ -45,7 +45,7 @@ Jeder dieser Typen außer Tag-Eingabe braucht mindestens eine Option, bevor **Ab
 | Optionsfeld | Eine Option, wobei alle Optionen gleichzeitig sichtbar sind |
 | Umschaltflächen | Eine Option, als Reihe von Schaltflächen angezeigt |
 | Checkbox-Liste | Mehrere Häkchen aus einer festen Liste |
-| Tag-Eingabe | Frei eingegebene Tags, wobei Ihre Optionen als Vorschläge erscheinen |
+| Tags | Frei eingegebene Tags, wobei Ihre Optionen als Vorschläge erscheinen |
 
 ## Ja oder Nein, Farbe und Verweise auf Einträge
 
@@ -63,6 +63,6 @@ Jeder dieser Typen außer Tag-Eingabe braucht mindestens eine Option, bevor **Ab
 | Typ ändern | Nach dem Speichern nicht möglich. Legen Sie stattdessen ein neues Attribut mit dem richtigen Typ an |
 | Domain | Nur das eingebaute Attribut **Domains** bei Unternehmen hat diesen Typ. Sie können keines hinzufügen |
 | Mehrere Werte pro Eintrag | Nur E-Mail, Telefonnummer, Link und Eintrag bieten **Mehrere Werte zulassen** |
-| Filtern | Attribute vom Typ Mehrzeiliger Text, Rich-Text-Editor und Farbwähler lassen sich nicht filtern, verschlüsselte Attribute ebenso wenig |
-| Sortieren | Attribute vom Typ E-Mail, Telefonnummer, Link, Mehrfachauswahl, Checkbox-Liste, Tag-Eingabe und Eintrag lassen sich nicht sortieren, ebenso wenig **Domains** und alles, was sich nicht filtern lässt |
+| Filtern | Attribute vom Typ Langer Text, Rich-Text-Editor und Farbwähler lassen sich nicht filtern, ältere verschlüsselte Attribute ebenso wenig |
+| Sortieren | Attribute vom Typ E-Mail, Telefonnummer, Link, Mehrfachauswahl, Checkbox-Liste, Tags und Eintrag lassen sich nicht sortieren, ebenso wenig **Domains** und alles, was sich nicht filtern lässt |
 | Datei-Uploads | Kein Typ speichert Dateien |

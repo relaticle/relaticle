@@ -55,7 +55,7 @@ use Relaticle\Chat\Support\ProposalOwnership;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\ProposalProgress;
 use Relaticle\Chat\Support\RecordReferenceResolver;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\EmailIntegration\Actions\CancelAssistantEmail;
 use Relaticle\EmailIntegration\Actions\DeleteAssistantEmailDraft;
 use Relaticle\EmailIntegration\Actions\RescheduleAssistantEmail;
@@ -1119,7 +1119,7 @@ final readonly class PendingActionService
 
         // The activable scope hides deactivated fields, which a proposal must still reach.
         return CustomField::query()
-            ->withoutGlobalScope(CustomFieldsActivableScope::class)
+            ->withoutGlobalScope(ActivableScope::class)
             ->where((string) config('custom-fields.database.column_names.tenant_foreign_key', 'tenant_id'), $pendingAction->workspace_id);
     }
 

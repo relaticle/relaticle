@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Actions\Task\NotifyTaskAssignees;
+use App\Enums\CustomFields\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Filament\CustomFields\RichEditorFieldType;
+use App\Filament\CustomFields\RichTextColumn;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\RichEditor\ChecklistPlugin;
@@ -43,6 +45,7 @@ mutates(
     ChecklistPlugin::class,
     TaskItem::class,
     RichEditorFieldType::class,
+    RichTextColumn::class,
 );
 
 beforeEach(function () {
@@ -55,6 +58,15 @@ beforeEach(function () {
 it('can render the index page', function (): void {
     livewire(ManageTasks::class)
         ->assertOk();
+});
+
+it('shows each block of a rich-text description as its own segment in the list cell', function (): void {
+    $description = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
+    $task = Task::factory()->for($this->workspace, 'workspace')->create();
+    $task->saveCustomFieldValue($description, '<h2>Agenda</h2><p>Walk the buying team</p><ul><li><p>Pricing</p></li><li><p>Timeline</p></li></ul>');
+
+    livewire(ManageTasks::class)
+        ->assertTableColumnStateSet('custom_fields.description', 'Agenda · Walk the buying team · Pricing · Timeline', $task);
 });
 
 it('describes an empty list in one line', function (): void {
@@ -665,7 +677,6 @@ it('keeps the checklist and the document canvas out of a custom rich-text field 
         'code' => 'agenda',
         'name' => 'Agenda',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

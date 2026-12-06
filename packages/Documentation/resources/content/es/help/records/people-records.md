@@ -4,7 +4,7 @@ description: Un registro de persona guarda los correos, el teléfono, el cargo y
 order: 2
 updated: "2026-12-04"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 14c046db46ac
+source: 3004dae22051
 ---
 
 Un registro de persona contiene información sobre alguien con quien trabaja: hasta {{ fact:records.max_emails }} correos de forma predeterminada, un teléfono, el cargo, LinkedIn y su empresa. Haga clic en **Personas** en la barra lateral y en un nombre para abrir su página, donde **Editar** cambia sus detalles y las pestañas contienen sus tareas, notas e historial.

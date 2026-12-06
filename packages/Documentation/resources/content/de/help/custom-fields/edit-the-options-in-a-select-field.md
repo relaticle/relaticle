@@ -2,12 +2,12 @@
 title: Optionen eines Auswahl-Attributs bearbeiten
 description: Benennen Sie Optionen einer Auswahl um, ordnen, färben, ergänzen oder entfernen Sie sie, auch Phasen und Aufgabenstatus, in den Einstellungen oder im Board.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
-source: e339a53daf88
+source: d90b064d9702
 ---
 
-Wählen Sie **Bearbeiten** im Zeilenmenü des Attributs unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute**, ändern Sie seine Optionen und klicken Sie auf **Absenden**, dann verwenden Formulare, Filter und Boards die neuen Optionen. Einträge behalten eine umbenannte Option, während Einträge mit einer entfernten Option keinen Wert mehr zeigen.
+Wählen Sie **Bearbeiten** im Zeilenmenü des Attributs unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute**, ändern Sie seine Optionen und klicken Sie auf **Speichern**, dann verwenden Formulare, Filter und Boards die neuen Optionen. Einträge behalten eine umbenannte Option, und eine entfernte Option wird bei den Einträgen gelöscht, die sie hatten.
 
 :::who
 {{ fact:roles.can.fields.manage }}
@@ -20,7 +20,7 @@ Wählen Sie **Bearbeiten** im Zeilenmenü des Attributs unter **Einstellungen de
 4. Überschreiben Sie den Namen einer Option, um sie umzubenennen, oder klicken Sie auf **Option hinzufügen**, um eine zu ergänzen.
 5. Ziehen Sie die Pfeile am Anfang einer Zeile, um neu zu ordnen, oder klicken Sie auf den Papierkorb am Ende, um die Option zu entfernen.
 6. Ist **Farboptionen aktivieren** an, wählen Sie die Farbe jeder Option im Feld neben ihrem Namen.
-7. Klicken Sie auf **Absenden**.
+7. Klicken Sie auf **Speichern**.
 ::::
 
 ![Die Optionen von Stage im Formular Edit attribute, jede Phase mit Griff zum Ordnen, Farbfeld, Name und Papierkorb, darunter Add Option](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
@@ -39,7 +39,7 @@ Vor dem Löschen nennt das Board, wie viele Einträge ihre Phase verlieren, etwa
 |---|---|
 | Namen der Optionen | Müssen sich innerhalb eines Attributs unterscheiden, ohne Rücksicht auf Groß- und Kleinschreibung |
 | Mindestens eine Option | Auswahl, Mehrfachauswahl, Optionsfeld, Umschaltflächen und Checkbox-Liste behalten eine. Das Board lehnt das Löschen der letzten Phase ab, ebenso der letzten noch sichtbaren |
-| Der Erledigt-Status | Das Board und Rela, der integrierte KI-Assistent, lehnen es ab, den Aufgabenstatus umzubenennen oder zu entfernen, der eine Aufgabe als erledigt markiert. **Bearbeiten** unter **Benutzerdefinierte Attribute** tut das nicht, behalten Sie dort also den Namen Erledigt |
-| Optionen pro Attribut | **Neues Attribut erstellen**, das Board und Rela stoppen bei {{ fact:attributes.max_options }}. **Bearbeiten** unter **Benutzerdefinierte Attribute** hat keine Obergrenze |
-| Option in den Einstellungen entfernen | Einträge, die sie hatten, zeigen keinen Wert, und ihr Bearbeitungsformular verlangt vor dem Speichern eine andere Option |
-| Farben | Nur bei Attributen vom Typ Auswahl und Tag-Eingabe mit **Farboptionen aktivieren** |
+| Der Erledigt-Status | Die Einstellungsseite, das Board und Rela, der integrierte KI-Assistent, lehnen es ab, den Aufgabenstatus umzubenennen oder zu entfernen, der eine Aufgabe als erledigt markiert |
+| Optionen pro Attribut | Bis zu {{ fact:attributes.max_options }}, auf der Einstellungsseite, im Board und bei Rela |
+| Option in den Einstellungen entfernen | Löscht sie bei jedem Eintrag, der sie hatte, ohne Rückgängig |
+| Farben | Nur bei Attributen vom Typ Auswahl, Mehrfachauswahl und Tags mit **Farboptionen aktivieren** |

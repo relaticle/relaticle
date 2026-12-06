@@ -103,6 +103,7 @@ final readonly class MarketingNavigation
             ]),
             new NavItem(__('Compare'), children: $this->comparisonItems()),
             new NavItem(__('Company'), children: [
+                new NavItem(__('About'), LocalizedUrl::route('about')),
                 new NavItem(__('Contact'), LocalizedUrl::route('contact')),
                 new NavItem(__('Security'), LocalizedUrl::route('security')),
                 new NavItem(__('Press kit'), LocalizedUrl::route('press')),
