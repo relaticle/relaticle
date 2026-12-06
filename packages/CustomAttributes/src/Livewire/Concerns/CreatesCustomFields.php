@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Livewire\Concerns;
 
+use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
@@ -45,8 +46,8 @@ trait CreatesCustomFields
 
         unset($data['options']);
 
-        $customField = CustomFields::newCustomFieldModel()->create($data);
-
-        $customField->options()->createMany($options);
+        DB::transaction(function () use ($data, $options): void {
+            CustomFields::newCustomFieldModel()->create($data)->options()->createMany($options);
+        });
     }
 }

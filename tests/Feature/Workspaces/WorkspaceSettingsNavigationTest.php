@@ -14,6 +14,7 @@ use App\Filament\Pages\Workspace\CustomFields;
 use App\Filament\Pages\Workspace\Members;
 use App\Models\Company;
 use App\Models\CustomField;
+use App\Models\CustomFieldOption;
 use App\Models\CustomFieldValue;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -724,4 +725,26 @@ test('the custom fields form refuses a duplicate name on its own record type wha
     expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Region')->count())->toBe(1)
         ->and($other->fresh()->name)->toBe('Territory')
         ->and($person->fresh()->name)->toBe('Nickname');
+});
+
+test('the custom fields form refuses an option name longer than the column holds', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm(['type' => 'select', 'name' => 'Tier', 'options' => [['name' => str_repeat('a', 300)]]])
+        ->callMountedAction()
+        ->assertHasActionErrors();
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tier')->exists())->toBeFalse();
+});
+
+test('the custom fields form saves no attribute when one of its options fails to save', function (): void {
+    CustomFieldOption::creating(fn (): never => throw new RuntimeException('option write failed'));
+
+    expect(fn (): Testable => livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->fillForm(['type' => 'select', 'name' => 'Tier', 'options' => [['name' => 'Gold']]])
+        ->callMountedAction())
+        ->toThrow(RuntimeException::class, 'option write failed');
+
+    expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tier')->exists())->toBeFalse();
 });

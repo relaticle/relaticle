@@ -86,6 +86,7 @@ final class FieldForm implements FormInterface
             ->schema([
                 TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->rules([
                         fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                             if (blank($value)) {
