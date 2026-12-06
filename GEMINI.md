@@ -39,8 +39,9 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   extends it: subclass models, register field types, configure it in `config/custom-fields.php`
 - Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
-- `packages/CustomAttributes` is excluded from PHPStan until its 382 findings are worked off. Its
-  translations live in its own `resources/lang`, under the `custom-fields::` namespace
+- `packages/CustomAttributes` is excluded from PHPStan until its 208 findings (measured
+  2026-12-06) are worked off. Its translations live in its own `resources/lang`, under the
+  `custom-fields::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)

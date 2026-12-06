@@ -95,7 +95,8 @@ parameters:
             - packages/SystemAdmin
             - packages/Cloud/tests (?)
         analyse:
-            # Moved in from relaticle/custom-fields with 382 findings; the app still reads its types.
+            # Moved in from relaticle/custom-fields (measured 2026-12-06: 208 findings, of which 99
+            # missingType.iterableValue and 20 missingType.generics); the app still reads its types.
             - packages/CustomAttributes
 
     configDirectories:
