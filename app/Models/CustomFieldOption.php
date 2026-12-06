@@ -65,7 +65,7 @@ final class CustomFieldOption extends BaseCustomFieldOption
 
     public function beforeActivityLogged(Activity $activity, string $eventName): void
     {
-        if (! $this->customField?->settings?->encrypted) {
+        if (! $this->loadMissing('customField')->customField?->settings?->encrypted) {
             return;
         }
 

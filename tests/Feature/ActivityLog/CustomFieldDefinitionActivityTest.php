@@ -115,3 +115,12 @@ it('never writes the plaintext name of an option on an encrypted field', functio
         ->and(Activity::withoutGlobalScopes()->where('subject_type', 'custom_field_option')->latest('id')->firstOrFail()->attribute_changes['attributes']['name'])
         ->toBe(ActivityValue::REDACTED);
 });
+
+it('logs a settings change on options loaded together without lazy loading their field', function (): void {
+    $options = collect(['Inbound', 'Outbound'])
+        ->map(fn (string $name, int $order): CustomFieldOption => $this->field->options()->create(['name' => $name, 'sort_order' => $order, 'tenant_id' => $this->workspace->getKey()]));
+
+    CustomFieldOption::query()->whereKey($options->pluck('id')->all())->get()->each->update(['settings' => ['celebrate' => true]]);
+
+    expect(Activity::withoutGlobalScopes()->where('subject_type', 'custom_field_option')->where('event', 'updated')->count())->toBe(2);
+});
