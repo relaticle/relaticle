@@ -14,18 +14,10 @@ return [
     ],
     'field' => [
         'form' => [
-            'entity_type' => 'Tipo de registro',
             'type' => 'Tipo',
             'name' => 'Nombre',
-            'name_helper_text' => 'La etiqueta del atributo que se muestra en tablas y formularios.',
-            'code' => 'Código',
-            'code_helper_text' => 'Código único para identificar este atributo en todo el recurso.',
             'description' => 'Descripción',
             'description_position' => 'Posición de la descripción',
-            'description_position_options' => [
-                'below' => 'Debajo del atributo',
-                'above' => 'Encima del atributo',
-            ],
             'searchable' => 'Con búsqueda',
             'visible_in_list' => 'Visible en la lista',
             'list_toggleable_hidden' => 'Oculto con opción de mostrar',
@@ -47,7 +39,6 @@ return [
             'search_placeholder' => 'Buscar atributos...',
             'type_search_prompt' => 'Buscar tipos de atributo...',
             'type_no_results' => 'No se encontraron tipos de atributo',
-            'system_defined_cannot_delete' => 'Los atributos definidos por el sistema no se pueden eliminar.',
             'allow_multiple' => 'Permitir varios valores',
             'allow_multiple_help' => 'Si está activado, se pueden introducir varios valores para este atributo.',
             'max_values' => 'Máximo de valores',
@@ -58,7 +49,6 @@ return [
         'actions' => [
             'activate' => 'Activar',
             'deactivate' => 'Desactivar',
-            'duplicate' => 'Duplicar',
             'edit_modal_heading' => 'Editar atributo',
             'delete_modal_heading' => '¿Eliminar ":name"?',
             'delete_modal_description' => '{0} Ningún registro tiene un valor para este atributo. Esta acción no se puede deshacer.|{1} 1 registro tiene un valor para este atributo. El valor se elimina con él y esta acción no se puede deshacer.|[2,*] :count registros tienen un valor para este atributo. Sus valores se eliminan con él y esta acción no se puede deshacer.',
@@ -77,19 +67,14 @@ return [
         'fields_no_sections' => [
             'heading' => 'Aún no hay atributos personalizados',
             'description' => 'Haga clic en el botón de abajo para agregar su primer atributo personalizado.',
-            'icon' => 'heroicon-o-squares-plus',
         ],
         'search_no_results' => [
             'heading' => 'No hay atributos que coincidan',
             'description' => 'Ningún atributo coincide con su búsqueda.',
-            'icon' => 'heroicon-m-magnifying-glass',
         ],
     ],
     'common' => [
         'inactive' => 'Inactivos',
-        'active_fields' => 'Atributos activos',
-        'inactive_fields' => 'Atributos inactivos',
-        'system_defined' => 'Definido por el sistema',
         'constraints' => 'Restricciones',
         'properties' => 'Propiedades',
         'unique' => 'Único',

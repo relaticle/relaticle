@@ -14,18 +14,10 @@ return [
     ],
     'field' => [
         'form' => [
-            'entity_type' => 'Record type',
             'type' => 'Type',
             'name' => 'Name',
-            'name_helper_text' => 'The attribute\'s label shown in tables and forms.',
-            'code' => 'Code',
-            'code_helper_text' => 'Unique code to identify this attribute throughout the resource.',
             'description' => 'Description',
             'description_position' => 'Description position',
-            'description_position_options' => [
-                'below' => 'Below attribute',
-                'above' => 'Above attribute',
-            ],
             'searchable' => 'Searchable',
             'visible_in_list' => 'Visible in List',
             'list_toggleable_hidden' => 'Toggleable Hidden',
@@ -47,7 +39,6 @@ return [
             'search_placeholder' => 'Search attributes...',
             'type_search_prompt' => 'Search attribute types...',
             'type_no_results' => 'No attribute types found',
-            'system_defined_cannot_delete' => 'System-defined attributes cannot be deleted.',
             'allow_multiple' => 'Allow multiple values',
             'allow_multiple_help' => 'When enabled, users can enter multiple values for this attribute.',
             'max_values' => 'Maximum values',
@@ -58,7 +49,6 @@ return [
         'actions' => [
             'activate' => 'Activate',
             'deactivate' => 'Deactivate',
-            'duplicate' => 'Duplicate',
             'edit_modal_heading' => 'Edit attribute',
             'delete_modal_heading' => 'Delete ":name"?',
             'delete_modal_description' => '{0} No record holds a value for this attribute. Deleting it cannot be undone.|{1} 1 record holds a value for this attribute. The value is deleted with it, and this cannot be undone.|[2,*] :count records hold a value for this attribute. Their values are deleted with it, and this cannot be undone.',
@@ -77,19 +67,14 @@ return [
         'fields_no_sections' => [
             'heading' => 'No custom attributes yet',
             'description' => 'Click the button below to add your first custom attribute.',
-            'icon' => 'heroicon-o-squares-plus',
         ],
         'search_no_results' => [
             'heading' => 'No matching attributes',
             'description' => 'No attributes match your search criteria.',
-            'icon' => 'heroicon-m-magnifying-glass',
         ],
     ],
     'common' => [
         'inactive' => 'Inactive',
-        'active_fields' => 'Active attributes',
-        'inactive_fields' => 'Inactive attributes',
-        'system_defined' => 'System-defined',
         'constraints' => 'Constraints',
         'properties' => 'Properties',
         'unique' => 'Unique',

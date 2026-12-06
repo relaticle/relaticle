@@ -14,18 +14,10 @@ return [
     ],
     'field' => [
         'form' => [
-            'entity_type' => 'Eintragstyp',
             'type' => 'Typ',
             'name' => 'Name',
-            'name_helper_text' => 'Die Bezeichnung des Attributs in Tabellen und Formularen.',
-            'code' => 'Code',
-            'code_helper_text' => 'Eindeutiger Code, der dieses Attribut in der gesamten Ressource identifiziert.',
             'description' => 'Beschreibung',
             'description_position' => 'Position der Beschreibung',
-            'description_position_options' => [
-                'below' => 'Unter dem Attribut',
-                'above' => 'Über dem Attribut',
-            ],
             'searchable' => 'Durchsuchbar',
             'visible_in_list' => 'In der Liste sichtbar',
             'list_toggleable_hidden' => 'Ein- und ausblendbar, standardmäßig ausgeblendet',
@@ -47,7 +39,6 @@ return [
             'search_placeholder' => 'Attribute suchen ...',
             'type_search_prompt' => 'Attributtypen suchen ...',
             'type_no_results' => 'Keine Attributtypen gefunden',
-            'system_defined_cannot_delete' => 'Systemdefinierte Attribute können nicht gelöscht werden.',
             'allow_multiple' => 'Mehrere Werte zulassen',
             'allow_multiple_help' => 'Wenn aktiviert, können Mitglieder mehrere Werte für dieses Attribut eingeben.',
             'max_values' => 'Maximale Anzahl an Werten',
@@ -58,7 +49,6 @@ return [
         'actions' => [
             'activate' => 'Aktivieren',
             'deactivate' => 'Deaktivieren',
-            'duplicate' => 'Duplizieren',
             'edit_modal_heading' => 'Attribut bearbeiten',
             'delete_modal_heading' => '„:name“ löschen?',
             'delete_modal_description' => '{0} Kein Datensatz hat einen Wert für dieses Attribut. Das Löschen kann nicht rückgängig gemacht werden.|{1} 1 Datensatz hat einen Wert für dieses Attribut. Der Wert wird mitgelöscht, und das kann nicht rückgängig gemacht werden.|[2,*] :count Datensätze haben einen Wert für dieses Attribut. Ihre Werte werden mitgelöscht, und das kann nicht rückgängig gemacht werden.',
@@ -77,19 +67,14 @@ return [
         'fields_no_sections' => [
             'heading' => 'Noch keine benutzerdefinierten Attribute',
             'description' => 'Klicken Sie auf die Schaltfläche unten, um Ihr erstes benutzerdefiniertes Attribut hinzuzufügen.',
-            'icon' => 'heroicon-o-squares-plus',
         ],
         'search_no_results' => [
             'heading' => 'Keine passenden Attribute',
             'description' => 'Keine Attribute entsprechen Ihren Suchkriterien.',
-            'icon' => 'heroicon-m-magnifying-glass',
         ],
     ],
     'common' => [
         'inactive' => 'Inaktiv',
-        'active_fields' => 'Aktive Attribute',
-        'inactive_fields' => 'Inaktive Attribute',
-        'system_defined' => 'Systemdefiniert',
         'constraints' => 'Einschränkungen',
         'properties' => 'Eigenschaften',
         'unique' => 'Eindeutig',

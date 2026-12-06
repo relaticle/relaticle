@@ -14,18 +14,10 @@ return [
     ],
     'field' => [
         'form' => [
-            'entity_type' => 'Type d\'enregistrement',
             'type' => 'Type',
             'name' => 'Nom',
-            'name_helper_text' => 'Le libellé de l\'attribut affiché dans les tableaux et les formulaires.',
-            'code' => 'Code',
-            'code_helper_text' => 'Code unique qui identifie cet attribut dans toute la ressource.',
             'description' => 'Description',
             'description_position' => 'Position de la description',
-            'description_position_options' => [
-                'below' => 'Sous l\'attribut',
-                'above' => 'Au-dessus de l\'attribut',
-            ],
             'searchable' => 'Recherchable',
             'visible_in_list' => 'Visible dans la liste',
             'list_toggleable_hidden' => 'Masqué par défaut, affichable',
@@ -47,7 +39,6 @@ return [
             'search_placeholder' => 'Rechercher des attributs...',
             'type_search_prompt' => 'Rechercher des types d\'attribut...',
             'type_no_results' => 'Aucun type d\'attribut trouvé',
-            'system_defined_cannot_delete' => 'Les attributs définis par le système ne peuvent pas être supprimés.',
             'allow_multiple' => 'Autoriser plusieurs valeurs',
             'allow_multiple_help' => 'Lorsque cette option est activée, vous pouvez saisir plusieurs valeurs pour cet attribut.',
             'max_values' => 'Nombre maximal de valeurs',
@@ -58,7 +49,6 @@ return [
         'actions' => [
             'activate' => 'Activer',
             'deactivate' => 'Désactiver',
-            'duplicate' => 'Dupliquer',
             'edit_modal_heading' => 'Modifier l\'attribut',
             'delete_modal_heading' => 'Supprimer « :name » ?',
             'delete_modal_description' => '{0} Aucun enregistrement n\'a de valeur pour cet attribut. Cette action est irréversible.|{1} 1 enregistrement a une valeur pour cet attribut. Cette valeur est supprimée avec lui, et cette action est irréversible.|[2,*] :count enregistrements ont une valeur pour cet attribut. Leurs valeurs sont supprimées avec lui, et cette action est irréversible.',
@@ -77,19 +67,14 @@ return [
         'fields_no_sections' => [
             'heading' => 'Aucun attribut personnalisé pour le moment',
             'description' => 'Cliquez sur le bouton ci-dessous pour ajouter votre premier attribut personnalisé.',
-            'icon' => 'heroicon-o-squares-plus',
         ],
         'search_no_results' => [
             'heading' => 'Aucun attribut correspondant',
             'description' => 'Aucun attribut ne correspond à votre recherche.',
-            'icon' => 'heroicon-m-magnifying-glass',
         ],
     ],
     'common' => [
         'inactive' => 'Inactifs',
-        'active_fields' => 'Attributs actifs',
-        'inactive_fields' => 'Attributs inactifs',
-        'system_defined' => 'Défini par le système',
         'constraints' => 'Contraintes',
         'properties' => 'Propriétés',
         'unique' => 'Unique',
