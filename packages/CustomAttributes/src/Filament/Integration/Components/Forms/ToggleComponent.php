@@ -13,8 +13,6 @@ final readonly class ToggleComponent extends AbstractFormComponent
     public function create(CustomField $customField): Toggle
     {
         return Toggle::make($customField->getFieldName())
-            ->onColor('success')
-            ->offColor('danger')
             ->inline(false);
     }
 }

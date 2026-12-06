@@ -18,7 +18,10 @@ final class IconColumn extends AbstractTableColumn
 
     public function make(CustomField $customField): BaseIconColumn
     {
-        $column = BaseIconColumn::make($customField->getFieldName())->boolean();
+        $column = BaseIconColumn::make($customField->getFieldName())
+            ->boolean()
+            ->trueColor('primary')
+            ->falseColor('gray');
 
         $this->configureLabel($column, $customField);
         $this->configureSortable($column, $customField);

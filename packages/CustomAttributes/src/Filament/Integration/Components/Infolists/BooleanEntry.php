@@ -14,6 +14,8 @@ final class BooleanEntry extends AbstractInfolistEntry
     {
         return BaseIconEntry::make($customField->getFieldName())
             ->boolean()
+            ->trueColor('primary')
+            ->falseColor('gray')
             ->label($customField->name)
             ->state(fn (mixed $record): bool => (bool) $record->getCustomFieldValue($customField));
     }
