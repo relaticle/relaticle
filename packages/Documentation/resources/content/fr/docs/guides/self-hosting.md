@@ -586,7 +586,7 @@ L'image met désormais en cache dans Redis par défaut, si bien que les conteneu
 
 ## Vérification des mises à jour
 
-Une fois par jour, le conteneur du planificateur envoie à relaticle.com un identifiant aléatoire créé pour cette installation et la version qu'elle exécute. Rien d'autre ne quitte le serveur : aucun enregistrement, aucune donnée d'utilisateur ou d'espace de travail, aucun nom d'hôte. relaticle.com ne conserve pas votre adresse IP.
+Une fois par jour, le conteneur du planificateur envoie à relaticle.com un identifiant aléatoire créé pour cette installation et la version qu'elle exécute. Rien d'autre ne quitte le serveur : aucun enregistrement, aucune donnée d'utilisateur ou d'espace de travail, aucun nom d'hôte. La vérification des mises à jour n'enregistre aucune adresse IP.
 
 La réponse indique la dernière version et la plus ancienne version sans faille connue. Quand cette installation n'est pas à jour, l'**Instance dashboard** du panneau d'administration système affiche un avis avec un lien vers les étapes de mise à niveau. L'avis passe au rouge quand la version installée a une faille connue.
 

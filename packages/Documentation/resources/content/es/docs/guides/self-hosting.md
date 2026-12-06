@@ -586,7 +586,7 @@ La imagen ahora usa Redis como caché de forma predeterminada, de modo que los c
 
 ## Comprobación de actualizaciones
 
-Una vez al día, el contenedor del programador envía a relaticle.com un ID aleatorio creado para esta instalación y la versión que ejecuta. Nada más sale del servidor: ni registros, ni datos de usuarios o espacios de trabajo, ni el nombre del host. relaticle.com no guarda tu dirección IP.
+Una vez al día, el contenedor del programador envía a relaticle.com un ID aleatorio creado para esta instalación y la versión que ejecuta. Nada más sale del servidor: ni registros, ni datos de usuarios o espacios de trabajo, ni el nombre del host. La comprobación de actualizaciones no guarda ninguna dirección IP.
 
 La respuesta indica la versión más reciente y la más antigua sin vulnerabilidades conocidas. Cuando esta instalación está desactualizada, el **Instance dashboard** del panel de administración del sistema muestra un aviso con un enlace a los pasos de actualización. El aviso se vuelve rojo cuando la versión instalada tiene una vulnerabilidad conocida.
 

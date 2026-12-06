@@ -628,7 +628,7 @@ The image now caches in Redis by default, so the web, Horizon and scheduler cont
 
 ## Update Check
 
-Once a day, the scheduler container sends relaticle.com a random ID created for this install and the version it runs. Nothing else leaves the server: no records, no user or workspace data, no hostname. relaticle.com does not store your IP address.
+Once a day, the scheduler container sends relaticle.com a random ID created for this install and the version it runs. Nothing else leaves the server: no records, no user or workspace data, no hostname. The update check saves no IP address.
 
 The reply names the newest release and the oldest release with no known vulnerability. When this install is behind, the **Instance dashboard** in the system admin panel shows a notice that links to the upgrade steps. The notice turns red when the installed version has a known vulnerability.
 

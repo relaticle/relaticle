@@ -586,7 +586,7 @@ Das Image cached jetzt standardmäßig in Redis, sodass die Container für Web, 
 
 ## Update-Prüfung
 
-Einmal am Tag sendet der Scheduler-Container an relaticle.com eine zufällige ID, die für diese Installation erzeugt wurde, und die laufende Version. Sonst verlässt nichts den Server: keine Datensätze, keine Nutzer- oder Arbeitsbereichsdaten, kein Hostname. relaticle.com speichert Ihre IP-Adresse nicht.
+Einmal am Tag sendet der Scheduler-Container an relaticle.com eine zufällige ID, die für diese Installation erzeugt wurde, und die laufende Version. Sonst verlässt nichts den Server: keine Datensätze, keine Nutzer- oder Arbeitsbereichsdaten, kein Hostname. Die Update-Prüfung speichert keine IP-Adresse.
 
 Die Antwort nennt das neueste Release und das älteste Release ohne bekannte Sicherheitslücke. Ist diese Installation nicht aktuell, zeigt das **Instance dashboard** im Systemadministrationsbereich einen Hinweis mit einem Link zu den Schritten für das Update. Der Hinweis wird rot, wenn die installierte Version eine bekannte Sicherheitslücke hat.
 
