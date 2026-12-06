@@ -28,7 +28,8 @@ final class TaskForm
             ->components([
                 TextInput::make('title')
                     ->label(__('filament/resources/task.fields.title.label'))
-                    ->required(),
+                    ->required()
+                    ->maxLength(255),
                 self::customFieldRow(array_values(array_diff($propertyCodes, $excludeFields))),
                 Grid::make(['default' => 1, 'sm' => 3])
                     ->schema([

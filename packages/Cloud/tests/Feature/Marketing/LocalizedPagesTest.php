@@ -397,7 +397,7 @@ it('validates the German contact form in German whatever the profile language is
         ->from('/de/contact')
         ->post('/de/contact', contactSubmission(['email' => 'not-an-email']))
         ->assertRedirect('/de/contact')
-        ->assertSessionHasErrors(['email' => 'E-Mail-Adresse muss eine gültige E-Mail-Adresse sein.']);
+        ->assertSessionHasErrors(['email' => 'Das Feld E-Mail-Adresse muss eine gültige E-Mail-Adresse sein.']);
 
     $form = (string) $this->get('/de/contact')->getContent();
 

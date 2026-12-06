@@ -461,6 +461,16 @@ it('validates title is required on create', function (): void {
         ->assertHasActionErrors(['title' => 'required']);
 });
 
+it('refuses a title longer than the column holds', function (): void {
+    livewire(ManageTasks::class)
+        ->callAction('create', data: [
+            'title' => str_repeat('a', 256),
+        ])
+        ->assertHasActionErrors(['title' => 'max']);
+
+    expect(Task::query()->count())->toBe(0);
+});
+
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ManageTasks::class)
         ->assertTableFilterExists($filter);
@@ -667,7 +677,8 @@ it('offers the checklist in the task description slash menu', function (): void 
 
     expect($item)->not->toBeNull()
         ->and($item['shortcut'])->toBe('[ ]')
-        ->and($item['group'])->toBe('Lists');
+        ->and($item['group'])->toBe('Lists')
+        ->and($menu['maxDocSize'])->toBe(200_000);
 });
 
 it('keeps the checklist and the document canvas out of a custom rich-text field on a task', function (): void {

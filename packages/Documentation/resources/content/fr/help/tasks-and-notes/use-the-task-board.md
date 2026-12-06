@@ -4,7 +4,7 @@ description: Au départ, le board a une colonne par Statut. Glissez la carte d'u
 order: 2
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 42456e148c21
+source: 8389ee7dcc0c
 ---
 
 Le board des tâches commence avec une colonne par **Statut**, et faire glisser une carte vers une autre colonne change le statut de la tâche. Pour l'ouvrir, cliquez sur **Tâches** dans la barre latérale et choisissez **Board** dans le sélecteur de vue.

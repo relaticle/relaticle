@@ -2,9 +2,9 @@
 title: Corrija errores de importación
 description: Qué significa cada carga rechazada y cada valor marcado, cómo corregirlo u omitirlo en Revisar y cómo descargar las filas que fallaron.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 1f6ec5c004c2
+source: 97462c6cbaee
 ---
 
 Corrija u omita cada valor que la importación marca en **Revisar** antes de hacer clic en **Iniciar importación**, porque un valor que sigue marcado no se importa. Las filas que fallan durante la importación vuelven como CSV en **Descargar filas fallidas**, para que las corrija e importe solo esas filas.
@@ -50,7 +50,8 @@ Un valor marcado lleva un signo de advertencia, y su columna tiene un punto en l
 | El campo Correos electrónicos no es un correo válido. | Corrija la dirección u omítala |
 | Formato de número no válido. Se esperaba: Punto | Quite letras y símbolos de moneda. Si el archivo escribe `24,50`, ponga **Separador decimal** en **Coma** |
 | Opción no válida. Debe ser una de: ... | Elija una de las opciones de la lista, o agregue primero la opción al atributo y vuelva a cargar el archivo |
-| Formato de fecha no válido. Se esperaba: Estándar ISO | Ponga **Formato de fecha** en **Europeo** (día primero) o **Estadounidense** (mes primero). Corrija en el archivo las fechas que sigan marcadas |
+| Formato de fecha no válido. Se esperaba: Estándar ISO | Ponga **Formato de fecha** en **Europeo** (día primero) o **Estadounidense** (mes primero). Luego corrija cada fecha que siga marcada |
+| Este atributo admite como máximo 5 valores. | La celda tiene más valores que el **Máximo de valores** del atributo. Omítala, quite los valores sobrantes en el archivo o suba el máximo en **Atributos personalizados**, y vuelva a cargar |
 | Sin coincidencias en Empresa para 'ramp.com' (buscado por ID del registro) | La columna tiene dominios, no IDs. Vuelva con **Volver** a **Asignar** y elija **Dominio** en **Buscar coincidencias por** |
 | El valor debe ser verdadero o falso (se aceptan: true, false, 1, 0, yes, no). | Escriba `true`, `false`, `yes`, `no`, `1` o `0` |
 
@@ -72,6 +73,6 @@ Una fecha como `03/04/2027` se lee como 3 de abril con **Europeo** y como 4 de m
 |---|---|
 | Deshacer | No es posible. Importe primero unas pocas filas y revíselas |
 | Valores marcados que se dejan así | No se importan, sin error. Un registro nuevo deja el atributo vacío, una actualización conserva el valor guardado, y un Nombre o Título marcado hace fallar una fila nueva |
-| Fechas corregidas | En una columna con **Europeo** o **Estadounidense**, una fecha corregida en **Revisar** falla al importar. Corrija esas fechas en el archivo |
+| Fechas corregidas | Una fecha corregida en **Revisar** se importa con cualquier **Formato de fecha** |
 | Archivo | Hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}. Vea [Prepare su archivo CSV](/es/help/import/prepare-your-csv) |
 | Historial | El **Historial de importaciones** lista cada importación con sus filas totales, creadas, actualizadas, omitidas y fallidas |

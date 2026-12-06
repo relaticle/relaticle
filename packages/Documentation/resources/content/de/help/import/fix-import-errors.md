@@ -2,9 +2,9 @@
 title: Importfehler beheben
 description: Was jeder abgelehnte Upload und jeder markierte Wert bedeutet, wie Sie ihn unter Prüfen korrigieren oder überspringen und fehlgeschlagene Zeilen laden.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 1f6ec5c004c2
+source: 97462c6cbaee
 ---
 
 Korrigieren oder überspringen Sie jeden Wert, den der Import unter **Prüfen** markiert, bevor Sie auf **Import starten** klicken, denn ein noch markierter Wert wird nicht importiert. Zeilen, die beim Import fehlschlagen, erhalten Sie als CSV unter **Fehlgeschlagene Zeilen herunterladen** zurück, damit Sie sie korrigieren und nur diese Zeilen importieren.
@@ -50,7 +50,8 @@ Ein markierter Wert trägt ein Warnzeichen, und seine Spalte hat in der Liste li
 | Eine E-Mail-Adresse wird als ungültig gemeldet | Korrigieren Sie die Adresse oder überspringen Sie sie |
 | Ungültiges Zahlenformat. Erwartet: Punkt | Entfernen Sie Buchstaben und Währungszeichen. Schreibt die Datei `24,50`, stellen Sie **Dezimaltrennzeichen** auf **Komma** |
 | Ungültige Auswahl. Erlaubt sind: ... | Wählen Sie eine der genannten Optionen, oder legen Sie die Option zuerst im Attribut an und laden Sie erneut hoch |
-| Ungültiges Datumsformat. Erwartet: ISO-Standard | Stellen Sie **Datumsformat** auf **Europäisch** (Tag zuerst) oder **Amerikanisch** (Monat zuerst). Korrigieren Sie Daten, die dann noch markiert sind, in der Datei |
+| Ungültiges Datumsformat. Erwartet: ISO-Standard | Stellen Sie **Datumsformat** auf **Europäisch** (Tag zuerst) oder **Amerikanisch** (Monat zuerst). Korrigieren Sie dann jedes Datum, das noch markiert ist |
+| Dieses Attribut nimmt höchstens 5 Werte auf. | Die Zelle hat mehr Werte als **Maximale Anzahl an Werten** des Attributs. Überspringen Sie sie, entfernen Sie die überzähligen Werte in der Datei oder erhöhen Sie das Maximum unter **Benutzerdefinierte Attribute**, und laden Sie erneut hoch |
 | Kein Treffer für Unternehmen mit 'ramp.com' im Feld Eintrags-ID | Die Spalte enthält Domains, keine IDs. Gehen Sie mit **Zurück** zu **Zuordnen** und wählen Sie unter **Abgleichen nach** die **Domain** |
 | Der Wert muss true oder false sein (zulässig: true, false, 1, 0, yes, no). | Schreiben Sie `true`, `false`, `yes`, `no`, `1` oder `0` |
 
@@ -72,6 +73,6 @@ Ein Datum wie `03/04/2027` steht unter **Europäisch** für den 3. April und unt
 |---|---|
 | Rückgängig machen | Nicht möglich. Importieren Sie zuerst ein paar Zeilen und prüfen Sie sie |
 | Markierte Werte, die so bleiben | Werden nicht importiert, und es erscheint keine Fehlermeldung. Ein neuer Eintrag lässt das Attribut leer, eine Aktualisierung behält den gespeicherten Wert, und ein markierter Name oder Titel lässt eine neue Zeile fehlschlagen |
-| Korrigierte Datumswerte | In einer Spalte mit **Europäisch** oder **Amerikanisch** schlägt ein unter **Prüfen** korrigiertes Datum beim Import fehl. Korrigieren Sie solche Daten stattdessen in der Datei |
+| Korrigierte Datumswerte | Ein unter **Prüfen** korrigiertes Datum wird bei jedem **Datumsformat** importiert |
 | Datei | Bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Siehe [CSV-Datei vorbereiten](/de/help/import/prepare-your-csv) |
 | Verlauf | Der **Importverlauf** listet jeden Lauf mit Gesamtzahl, erstellten, aktualisierten, übersprungenen und fehlgeschlagenen Zeilen |

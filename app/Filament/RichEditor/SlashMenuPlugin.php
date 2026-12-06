@@ -18,6 +18,10 @@ use function Filament\Support\generate_icon_html;
 
 final class SlashMenuPlugin implements RichContentPlugin
 {
+    // Livewire rejects a request body over its payload cap (config/livewire.php) before any
+    // validation runs, so the editor holds a document under this many ProseMirror positions.
+    public const int MAX_DOCUMENT_SIZE = 200_000;
+
     // List only shortcuts verified to fire: there is no code-fence input rule.
     /** @var array<string, array{group: string, shortcut?: string, icon?: string, optional?: bool}> */
     private const array ITEMS = [
@@ -77,6 +81,7 @@ final class SlashMenuPlugin implements RichContentPlugin
                 'noResults' => __('filament/rich-editor.slash_menu.no_results'),
                 'placeholder' => __('filament/rich-editor.placeholder'),
                 'limitReached' => __('filament/rich-editor.limit_reached'),
+                'maxDocSize' => self::MAX_DOCUMENT_SIZE,
             ])),
         ];
     }

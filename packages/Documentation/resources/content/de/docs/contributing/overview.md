@@ -4,16 +4,16 @@ description: Richten Sie Relaticle mit PostgreSQL und Redis lokal ein. Prüfen S
 order: 4
 updated: "2026-12-06"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
-source: 80d7e95d34e9
+source: 73a7aee3ea06
 ---
 
-Klonen Sie das Repository, führen Sie `composer app-install` aus und wählen Sie PostgreSQL, dann starten Sie die App mit `composer dev` unter `http://localhost:8000/app`. Führen Sie vor dem Push `composer test:affected` für die Tests aus, die Ihre Änderung berührt, und überlassen Sie die vollständige Testsuite der CI in Ihrem Pull Request.
+Klonen Sie das Repository, führen Sie `composer app-install` aus, dann starten Sie die App mit `composer dev` unter `http://localhost:8000/app`. Führen Sie vor dem Push `composer test:affected` für die Tests aus, die Ihre Änderung berührt, und überlassen Sie die vollständige Testsuite der CI in Ihrem Pull Request.
 
 Relaticle ist eine Laravel-13-App auf PHP 8.5, mit Filament 5, Livewire 4 und PostgreSQL. `AGENTS.md` im Stammverzeichnis des Repositorys enthält die Regeln des Projekts. Die Architekturtests in `tests/Arch` und PHPStan setzen viele davon durch.
 
 ## Voraussetzungen
 
-- PHP 8.5 mit den Erweiterungen `intl`, `pdo_pgsql`, `redis`, `gd`, `bcmath`, `mbstring` und `xml`. Das Installationsprogramm bricht außerdem ab, wenn `pdo_sqlite` fehlt.
+- PHP 8.5 mit den Erweiterungen `intl`, `pdo_pgsql`, `redis`, `gd`, `bcmath`, `mbstring` und `xml`.
 - PostgreSQL 17 oder neuer.
 - Redis. Der Cache und der Horizon-Queue-Worker nutzen es.
 - Node.js 22.22 oder neuer, mit pnpm.
@@ -46,15 +46,15 @@ Relaticle ist eine Laravel-13-App auf PHP 8.5, mit Filament 5, Livewire 4 und Po
    cp .env.example .env
    ```
 
-   Sie verbindet sich als `postgres` auf `127.0.0.1:5432` mit der Datenbank `relaticle`. Ändern Sie `DB_USERNAME` und `DB_PASSWORD`, wenn Ihre PostgreSQL-Zugangsdaten abweichen. Setzen Sie dann `QUEUE_CONNECTION=redis`, denn `composer dev` startet Horizon, und Horizon liest nur Redis-Queues. Mit `database` bleiben Jobs in der Queue, etwa Importe und Benachrichtigungen, in der Tabelle `jobs` liegen und laufen nie.
+   Sie verbindet sich als `postgres` auf `127.0.0.1:5432` mit der Datenbank `relaticle`. Ändern Sie `DB_USERNAME` und `DB_PASSWORD`, wenn Ihre PostgreSQL-Zugangsdaten abweichen. Sie setzt bereits `QUEUE_CONNECTION=redis`, denn `composer dev` startet Horizon, und Horizon liest nur Redis-Queues. Mit `database` bleiben Jobs in der Queue, etwa Importe und Benachrichtigungen, in der Tabelle `jobs` liegen und laufen nie.
 
-4. Führen Sie das Installationsprogramm aus und wählen Sie **PostgreSQL**, wenn es nach der Datenbank fragt:
+4. Führen Sie das Installationsprogramm aus:
 
    ```bash
    composer app-install
    ```
 
-   Es installiert die Composer- und pnpm-Pakete, erzeugt den App-Schlüssel, führt die Migrationen aus, baut das Frontend und verlinkt den Speicher. Beantworten Sie **Install demo data?** mit Ja, um Beispieleinträge und Test-Logins zu erhalten. SQLite ist die Voreinstellung des Installationsprogramms, und die Migrationen schlagen damit fehl.
+   Es installiert die Composer- und pnpm-Pakete, erzeugt den App-Schlüssel, führt die Migrationen aus, baut das Frontend und verlinkt den Speicher. Beantworten Sie **Install demo data?** mit Ja, um Beispieleinträge und Test-Logins zu erhalten.
 
 5. Starten Sie die App:
 
@@ -62,7 +62,7 @@ Relaticle ist eine Laravel-13-App auf PHP 8.5, mit Filament 5, Livewire 4 und Po
    composer dev
    ```
 
-   Das startet den Webserver, den Horizon-Queue-Worker, die Log-Ausgabe und Vite zusammen. Wenn einer davon stoppt, stoppen alle vier.
+   Das startet den Webserver, den Horizon-Queue-Worker, die Log-Ausgabe, Vite und Reverb zusammen. Wenn einer davon stoppt, stoppen alle fünf.
 
 6. Öffnen Sie `http://localhost:8000/app`. Mit Demodaten melden Sie sich als `owner@relaticle.test` mit dem Passwort `password` an.
 ::::
@@ -162,7 +162,7 @@ Ein Pull Request folgt außerdem diesen Regeln, und CI prüft die meisten davon:
 
 ### `composer dev` stoppt sofort
 
-`composer dev` stoppt alle vier Prozesse, wenn einer fehlschlägt. Scrollen Sie zum ersten Fehler und prüfen Sie, ob PostgreSQL und Redis laufen.
+`composer dev` stoppt alle fünf Prozesse, wenn einer fehlschlägt. Scrollen Sie zum ersten Fehler und prüfen Sie, ob PostgreSQL und Redis laufen.
 
 ### Die Queue führt alten Code aus
 
@@ -180,7 +180,7 @@ Führen Sie `gh auth login` aus. Der Befehl lädt die Test-Baseline über die Gi
 
 | Grenze | Detail |
 |---|---|
-| Datenbank | Nur PostgreSQL. Das Installationsprogramm bietet SQLite als Voreinstellung an, und die Migrationen schlagen damit fehl |
+| Datenbank | Nur PostgreSQL |
 | Vollständige Testsuite | Läuft in CI bei jedem Push in einen Pull Request, nie lokal zur Bestätigung eines Pushs |
 | `composer test:affected` | Braucht die angemeldete GitHub CLI und `origin` auf `relaticle/relaticle`. Es bricht ab über 60 Testdateien |
 | WebKit-Browsertests | CI überspringt sie bei Pull Requests, führen Sie sie also für eine geänderte Seite selbst aus |

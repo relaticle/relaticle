@@ -2,7 +2,7 @@
 title: Send one email to many people
 description: Select people or companies, click Send email, and write one message. Each person gets a separate copy, with merge tags filled in for them.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/connect-your-google-account, help/records/people-records]
 ---
 
@@ -36,7 +36,7 @@ A mass email waits in your outbox and leaves as the send limits allow, so a larg
 | Who gets it | Each person's first email address, once per address. People without one are skipped, and "Some recipients skipped" says how many |
 | Nobody to send to | "No valid recipients" appears when none of the selected people has an email address |
 | Send rate | {{ fact:email.default_hourly_limit }} an hour and {{ fact:email.default_daily_limit }} a day per account unless you set your own |
-| Size of one send | Up to {{ fact:email.max_queued }} of your emails can wait in the outbox at once. A mass email that would pass that isn't queued at all |
+| Size of one send | Up to {{ fact:email.max_queued }} of your emails can wait in the outbox at once. A mass email that would pass that isn't queued at all, and "Could not queue the email" says why |
 | Attachments | The same for every copy. Each file up to {{ fact:email.max_attachment_size }}, all together up to {{ fact:email.max_attachments_total }}. A Microsoft mailbox allows less, see [Connect your Microsoft account](/help/email-and-calendar/connect-your-microsoft-account#limits-and-what-it-cant-do) |
 | Subject | Required, up to {{ fact:email.subject_max_length }} characters |
 | **Template name** | Up to {{ fact:email.template_name_max_length }} characters |

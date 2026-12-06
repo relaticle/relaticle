@@ -2,7 +2,7 @@
 title: Use your email with an AI assistant
 description: Rela, the built-in AI assistant, and Claude or ChatGPT can read the email you can see, save drafts and send it. You approve or can cancel each send.
 order: 9
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
 ---
 
@@ -55,6 +55,6 @@ Your own drafts and the email you have waiting to send appear too. A teammate's 
 | Hold | At least {{ fact:email.assistant_hold_minutes }} minutes for Claude, ChatGPT or another connected assistant. Rela has none, because you approve each email on its card |
 | Waiting emails | The assistants you connect share an allowance of {{ fact:mcp.email_max_due }} of your emails due in the next {{ fact:mcp.email_due_window_hours }} hours. Past that, the assistant is told to wait |
 | Role changes | If you become a Viewer before a held email is due, it isn't sent |
-| Turning it off | **Revoke** a connector, or delete the token. Email it still held isn't sent: it waits in **Outbox** under **Failed**, and **Retry** sends it as you. Unticking a token's email boxes only stops new requests, so cancel anything it already queued in **Outbox** |
+| Turning it off | **Revoke** a connector, or delete the token. Email it still held isn't sent: it waits in **Outbox** under **Failed**, and **Retry** sends it as you. Unticking a token's **Send email** box also stops email it already queued: that email fails with a reason instead of sending |
 
 Email text comes from outside senders, and an assistant acts on what it reads. Give sending only to an assistant you trust, and cancel anything you didn't ask for.

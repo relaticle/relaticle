@@ -34,10 +34,6 @@ it('completes installation without demo data and system admin', function (): voi
         '--force' => true,
         '--env-file' => $tempEnv,
     ])
-        ->expectsChoice('Which database would you like to use?', 'sqlite', [
-            'sqlite' => 'SQLite (Recommended for local development)',
-            'pgsql' => 'PostgreSQL (Recommended for production)',
-        ])
         ->expectsConfirmation('Install demo data?', 'no')
         ->expectsConfirmation('Create system administrator account?', 'no')
         ->expectsOutputToContain('Starting installation process')
@@ -48,8 +44,7 @@ it('completes installation without demo data and system admin', function (): voi
         ->expectsOutputToContain('Documentation: '.DocUrl::area(DocUrl::DOCS))
         ->assertSuccessful();
 
-    // Verify .env was modified in temp file
-    expect(File::get($tempEnv))->toContain('DB_CONNECTION=sqlite');
+    expect(File::get($tempEnv))->toContain('DB_CONNECTION=pgsql')->not->toContain('sqlite');
 
     Process::assertRan('composer install --no-interaction --prefer-dist --optimize-autoloader');
     Process::assertRan('pnpm install --frozen-lockfile --silent');
@@ -67,10 +62,6 @@ it('completes installation with demo data but no system admin', function (): voi
         '--force' => true,
         '--env-file' => $tempEnv,
     ])
-        ->expectsChoice('Which database would you like to use?', 'sqlite', [
-            'sqlite' => 'SQLite (Recommended for local development)',
-            'pgsql' => 'PostgreSQL (Recommended for production)',
-        ])
         ->expectsConfirmation('Install demo data?', 'yes')
         ->expectsConfirmation('Create system administrator account?', 'no')
         ->expectsOutputToContain('Starting installation process')
@@ -91,10 +82,6 @@ it('creates system administrator when requested', function (): void {
         '--force' => true,
         '--env-file' => $tempEnv,
     ])
-        ->expectsChoice('Which database would you like to use?', 'sqlite', [
-            'sqlite' => 'SQLite (Recommended for local development)',
-            'pgsql' => 'PostgreSQL (Recommended for production)',
-        ])
         ->expectsConfirmation('Install demo data?', 'no')
         ->expectsConfirmation('Create system administrator account?', 'yes')
         ->expectsQuestion('System Administrator name', 'Test Admin')
@@ -129,10 +116,6 @@ it('skips system admin creation if one already exists', function (): void {
         '--force' => true,
         '--env-file' => $tempEnv,
     ])
-        ->expectsChoice('Which database would you like to use?', 'sqlite', [
-            'sqlite' => 'SQLite (Recommended for local development)',
-            'pgsql' => 'PostgreSQL (Recommended for production)',
-        ])
         ->expectsConfirmation('Install demo data?', 'no')
         ->expectsConfirmation('Create system administrator account?', 'yes')
         ->expectsConfirmation('Do you want to create another one?', 'no')

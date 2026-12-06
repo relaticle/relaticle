@@ -34,6 +34,7 @@ use App\Models\Workspace;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 beforeEach(function () {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -455,6 +456,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
             'type' => 'link',
             'sort_order' => 3,
             'active' => true,
+            'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),
         ]);
 
         CustomField::factory()->create([

@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
@@ -40,14 +41,19 @@ final class UpdateWorkspaceName extends BaseLivewireComponent
 
     public function form(Schema $schema): Schema
     {
+        $canManage = Gate::check('update', $this->workspace);
+
         return $schema
             ->schema([
                 Section::make(__('workspaces.sections.update_workspace_name.title'))
                     ->aside()
-                    ->description(__('workspaces.sections.update_workspace_name.description'))
+                    ->description($canManage
+                        ? __('workspaces.sections.update_workspace_name.description')
+                        : __('workspaces.sections.update_workspace_name.read_only'))
                     ->schema([
                         TextInput::make('name')
                             ->label(__('workspaces.form.workspace_name.label'))
+                            ->disabled(! $canManage)
                             ->string()
                             ->maxLength(255)
                             ->required()
@@ -62,7 +68,14 @@ final class UpdateWorkspaceName extends BaseLivewireComponent
                         TextInput::make('slug')
                             ->label(__('workspaces.form.workspace_slug.label'))
                             ->prefix(WorkspaceUrlPrefix::get())
-                            ->helperText(__('workspaces.form.workspace_slug.helper_text'))
+                            ->helperText(function () use ($canManage): ?string {
+                                if (! $canManage) {
+                                    return null;
+                                }
+
+                                return __('workspaces.form.workspace_slug.helper_text');
+                            })
+                            ->disabled(! $canManage)
                             ->string()
                             ->maxLength(255)
                             ->required()
@@ -77,7 +90,7 @@ final class UpdateWorkspaceName extends BaseLivewireComponent
                             Action::make('save')
                                 ->label(__('workspaces.actions.save'))
                                 ->action(fn () => $this->updateWorkspaceName($this->workspace)),
-                        ])->alignEnd(),
+                        ])->alignEnd()->visible($canManage),
                     ]),
             ])
             ->statePath('data');

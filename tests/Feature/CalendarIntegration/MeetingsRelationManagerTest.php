@@ -12,8 +12,10 @@ use App\Models\CustomField;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Tables\Columns\TextColumn;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
 use Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationManager;
@@ -61,6 +63,21 @@ it('shows meetings linked to this person only', function (): void {
     ])
         ->assertCanSeeTableRecords([$linked])
         ->assertCanNotSeeTableRecords([$other]);
+});
+
+it('labels the status column in the user language', function (): void {
+    Locales::apply('fr');
+    $person = People::factory()->for($this->workspace)->create();
+    $meeting = Meeting::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'connected_account_id' => $this->account->id,
+    ]);
+    $meeting->people()->attach($person, ['link_source' => 'manual']);
+
+    livewire(MeetingsRelationManager::class, [
+        'ownerRecord' => $person,
+        'pageClass' => ViewPeople::class,
+    ])->assertTableColumnExists('status', fn (TextColumn $column): bool => $column->getLabel() === 'Statut');
 });
 
 it('can render the meetings relation manager', function (): void {

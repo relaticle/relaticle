@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Nombre del espacio de trabajo',
             'description' => 'El nombre del espacio de trabajo y la información de su propietario.',
+            'read_only' => 'Solo el propietario del espacio de trabajo puede cambiar el nombre y la URL.',
         ],
         'update_workspace_logo' => [
             'title' => 'Logotipo del espacio de trabajo',
             'description' => 'Su logotipo aparece en el selector de espacios de trabajo, en las invitaciones y en la página de invitación.',
+            'read_only' => 'Solo el propietario del espacio de trabajo puede cambiar el logotipo.',
         ],
         'assistant' => [
             'description' => 'Elija qué puede hacer :assistant, el asistente de IA integrado, por los miembros de este espacio de trabajo.',
@@ -58,8 +60,12 @@ return [
         'delete_workspace' => [
             'title' => 'Eliminar espacio de trabajo',
             'description' => 'Programe la eliminación de este espacio de trabajo.',
-            'notice' => 'Al eliminar este espacio de trabajo, se programará su eliminación permanente después de un período de gracia de 30 días. Puede cancelar la eliminación en cualquier momento antes de que termine. Pasado el período de gracia, todos los recursos y datos se eliminarán de forma permanente.',
+            'notice' => 'Al eliminar este espacio de trabajo, se programará su eliminación permanente después de un período de gracia de :days días. Puede cancelar la eliminación en cualquier momento antes de que termine. Pasado el período de gracia, todos los recursos y datos se eliminarán de forma permanente.',
             'scheduled_notice' => 'La eliminación de este espacio de trabajo está programada para el :date.',
+        ],
+        'leave_workspace' => [
+            'title' => 'Salir del espacio de trabajo',
+            'description' => 'Perderá el acceso a este espacio de trabajo hasta que alguien vuelva a invitarle.',
         ],
     ],
 
@@ -73,6 +79,7 @@ return [
         'compare_roles_help_link' => 'Leer el detalle completo',
         'remove_workspace_member' => 'Quitar',
         'leave_workspace' => 'Salir',
+        'leave_this_workspace' => 'Salir del espacio de trabajo',
         'resend_workspace_invitation' => 'Reenviar',
         'revoke_workspace_invitation' => 'Revocar',
         'delete_workspace' => 'Eliminar espacio de trabajo',
@@ -146,7 +153,7 @@ return [
             'mailbox_notice' => ':name pierde el acceso a este espacio de trabajo. Cualquier buzón que haya conectado aquí se desconectará y su correo electrónico quedará oculto para todos.',
         ],
         'delete_workspace' => [
-            'notice' => 'Se programará la eliminación del espacio de trabajo. Tendrá 30 días para cancelarla antes de que todos los datos se eliminen de forma permanente.',
+            'notice' => 'Se programará la eliminación del espacio de trabajo. Tendrá :days días para cancelarla antes de que todos los datos se eliminen de forma permanente.',
         ],
         'cancel_deletion' => [
             'heading' => '¿Cancelar la eliminación del espacio de trabajo?',

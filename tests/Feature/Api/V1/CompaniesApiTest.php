@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\LegacyCompanyDomains;
@@ -840,6 +841,7 @@ describe('custom fields', function (): void {
             'type' => 'email',
             'sort_order' => 1,
             'active' => true,
+            'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),
         ]);
 
         $this->postJson('/api/v1/companies', [

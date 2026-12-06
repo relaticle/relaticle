@@ -6,13 +6,13 @@ updated: "2026-12-06"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
 ---
 
-Clone the repository, run `composer app-install` and choose PostgreSQL, then start the app with `composer dev` at `http://localhost:8000/app`. Before you push, run `composer test:affected` for the tests your change reaches, and let CI run the full suite on your pull request.
+Clone the repository, run `composer app-install`, then start the app with `composer dev` at `http://localhost:8000/app`. Before you push, run `composer test:affected` for the tests your change reaches, and let CI run the full suite on your pull request.
 
 Relaticle is a Laravel 13 app on PHP 8.5, with Filament 5, Livewire 4 and PostgreSQL. `AGENTS.md` at the repository root holds the project's rules. The architecture tests in `tests/Arch` and PHPStan enforce many of them.
 
 ## Requirements
 
-- PHP 8.5 with the `intl`, `pdo_pgsql`, `redis`, `gd`, `bcmath`, `mbstring` and `xml` extensions. The installer also stops when `pdo_sqlite` is missing.
+- PHP 8.5 with the `intl`, `pdo_pgsql`, `redis`, `gd`, `bcmath`, `mbstring` and `xml` extensions.
 - PostgreSQL 17 or newer.
 - Redis. The cache and the Horizon queue worker use it.
 - Node.js 22.22 or newer, with pnpm.
@@ -45,15 +45,15 @@ Relaticle is a Laravel 13 app on PHP 8.5, with Filament 5, Livewire 4 and Postgr
    cp .env.example .env
    ```
 
-   It connects to the `relaticle` database as `postgres` on `127.0.0.1:5432`. Change `DB_USERNAME` and `DB_PASSWORD` if your PostgreSQL user differs. Then set `QUEUE_CONNECTION=redis`, because `composer dev` runs Horizon, which reads only Redis queues. With `database`, queued jobs such as imports and notifications wait in the `jobs` table and never run.
+   It connects to the `relaticle` database as `postgres` on `127.0.0.1:5432`. Change `DB_USERNAME` and `DB_PASSWORD` if your PostgreSQL user differs. It already sets `QUEUE_CONNECTION=redis`, because `composer dev` runs Horizon, which reads only Redis queues. With `database`, queued jobs such as imports and notifications wait in the `jobs` table and never run.
 
-4. Run the installer, and pick **PostgreSQL** when it asks which database to use:
+4. Run the installer:
 
    ```bash
    composer app-install
    ```
 
-   It installs the Composer and pnpm packages, generates the app key, runs the migrations, builds the frontend and links storage. Answer yes to **Install demo data?** for sample records and test logins. SQLite is the installer's default, and the migrations fail on it.
+   It installs the Composer and pnpm packages, generates the app key, runs the migrations, builds the frontend and links storage. Answer yes to **Install demo data?** for sample records and test logins.
 
 5. Start the app:
 
@@ -61,7 +61,7 @@ Relaticle is a Laravel 13 app on PHP 8.5, with Filament 5, Livewire 4 and Postgr
    composer dev
    ```
 
-   This runs the web server, the Horizon queue worker, the log tail and Vite together. When one of them stops, all four stop.
+   This runs the web server, the Horizon queue worker, the log tail, Vite and Reverb together. When one of them stops, all five stop.
 
 6. Open `http://localhost:8000/app`. With demo data, sign in as `owner@relaticle.test` with the password `password`.
 ::::
@@ -161,7 +161,7 @@ A pull request also follows these rules, and CI checks most of them:
 
 ### `composer dev` stops right away
 
-`composer dev` stops all four processes when one fails. Scroll to the first error, and check that PostgreSQL and Redis are running.
+`composer dev` stops all five processes when one fails. Scroll to the first error, and check that PostgreSQL and Redis are running.
 
 ### The queue runs old code
 
@@ -179,7 +179,7 @@ Run `gh auth login`. The command downloads the test baseline through the GitHub 
 
 | Limit | Detail |
 |---|---|
-| Database | PostgreSQL only. The installer offers SQLite by default, and the migrations fail on it |
+| Database | PostgreSQL only |
 | Full test suite | Runs in CI on every push to a pull request, never locally to confirm a push |
 | `composer test:affected` | Needs the GitHub CLI signed in and `origin` on `relaticle/relaticle`. It refuses past 60 test files |
 | WebKit browser tests | CI skips them on pull requests, so run them yourself for a page you changed |

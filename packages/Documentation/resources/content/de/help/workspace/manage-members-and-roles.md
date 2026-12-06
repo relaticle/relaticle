@@ -2,9 +2,9 @@
 title: Mitglieder und Rollen verwalten
 description: Inhaber und Administratoren verwalten Einladungen, Rollen und Mitglieder unter Mitglieder. Jeder außer dem Inhaber ist Administrator, Mitglied oder Betrachter.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: b0c0d0b8c80d
+source: 972d10c56a05
 ---
 
 Inhaber und Administratoren laden Mitglieder ein, ändern Rollen und entfernen Mitglieder im Tab **Mitglieder** der **Einstellungen des Arbeitsbereichs**, mit bis zu {{ fact:members.max_invites }} E-Mail-Adressen auf einmal. Nur der Inhaber kann jemanden zum Administrator machen, die Rolle eines Administrators ändern oder einen anderen Administrator entfernen.
@@ -41,7 +41,7 @@ Ein Administrator kann die Rolle von Mitgliedern und Betrachtern zwischen diesen
 
 ## Einen Arbeitsbereich verlassen
 
-Ein Administrator, der nicht Inhaber ist, tritt mit **Verlassen** im Menü seiner eigenen Zeile aus. Mitglieder und Betrachter können den Tab **Mitglieder** nicht öffnen, deshalb bitten sie einen Inhaber oder Administrator, sie zu entfernen.
+Jeder außer dem Inhaber kann austreten. Öffnen Sie **Einstellungen des Arbeitsbereichs**, bleiben Sie auf **Allgemein** und klicken Sie im Abschnitt **Arbeitsbereich verlassen** ganz unten auf **Arbeitsbereich verlassen**. Ein Administrator kann auch **Verlassen** im Menü seiner eigenen Zeile unter **Mitglieder** nutzen. Auf **Allgemein** sehen Administratoren, Mitglieder und Betrachter Name, URL und Logo des Arbeitsbereichs, können sie aber nicht ändern.
 
 ## Grenzen und was nicht geht
 

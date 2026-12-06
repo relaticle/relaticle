@@ -236,6 +236,14 @@ it('validates name is required on create', function (): void {
         ->assertHasActionErrors(['name' => 'required']);
 });
 
+it('refuses a name longer than the column holds', function (): void {
+    livewire(ListCompanies::class)
+        ->callAction('create', data: [
+            'name' => str_repeat('a', 256),
+        ])
+        ->assertHasActionErrors(['name' => 'max']);
+});
+
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ListCompanies::class)
         ->assertTableFilterExists($filter);

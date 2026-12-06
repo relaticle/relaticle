@@ -4,7 +4,7 @@ description: Das Board zeigt anfangs je Aufgabe eine Karte und je Status eine Sp
 order: 2
 updated: "2026-12-04"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 42456e148c21
+source: 8389ee7dcc0c
 ---
 
 Das Aufgaben-Board beginnt mit einer Spalte pro **Status**, und wenn Sie eine Karte in eine andere Spalte ziehen, ändert sich der Status der Aufgabe. Zum Öffnen klicken Sie in der Seitenleiste auf **Aufgaben** und wählen im Ansichtswechsler **Board**.

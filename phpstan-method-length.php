@@ -80,7 +80,7 @@ return [
                 'Relaticle\EmailIntegration\Livewire\DraftsTable::table' => 96,
                 'Relaticle\EmailIntegration\Livewire\EmailComposer::companyTeamRecipientOptions' => 62,
                 'Relaticle\EmailIntegration\Livewire\EmailComposer::send' => 73,
-                'Relaticle\EmailIntegration\Livewire\EmailComposer::sendMass' => 88,
+                'Relaticle\EmailIntegration\Livewire\EmailComposer::sendMass' => 87,
                 'Relaticle\EmailIntegration\Services\EmailInlineImageEmbedder::embed' => 77,
                 'Relaticle\EmailIntegration\Services\EmailVisibilityService::connectionFor' => 70,
                 'Relaticle\EmailIntegration\Services\Factories\NormalizedMeetingPayloadFactory::fromCalendarEvent' => 73,

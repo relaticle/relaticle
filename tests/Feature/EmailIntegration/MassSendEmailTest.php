@@ -424,6 +424,33 @@ it('removes a mass recipient from the sidebar', function (): void {
     expect($batch->total_recipients)->toBe(1);
 });
 
+it('tells the user when a mass send would pass the outbox cap and keeps the composer open', function (): void {
+    config(['email-integration.outbox.max_queued_per_user' => 1]);
+
+    $personA = People::create(['workspace_id' => $this->workspace->id, 'name' => 'Alice', 'creator_id' => $this->user->id]);
+    $personB = People::create(['workspace_id' => $this->workspace->id, 'name' => 'Bob', 'creator_id' => $this->user->id]);
+    setPersonEmail($personA, 'alice@example.com');
+    setPersonEmail($personB, 'bob@example.com');
+
+    Livewire::test(EmailComposer::class)
+        ->dispatch('composer:open', payload: [
+            'massSend' => true,
+            'recipients' => [
+                ...massRecipientPayload($personA, 'alice@example.com'),
+                ...massRecipientPayload($personB, 'bob@example.com'),
+            ],
+        ])
+        ->set('subject', 'Over the cap')
+        ->set('bodyHtml', '<p>Hi</p>')
+        ->call('send')
+        ->assertNotified(__('filament/emails/composer.notifications.outbox_full.title'))
+        ->assertSet('isOpen', true)
+        ->assertNotDispatched('outbox:changed');
+
+    expect(EmailBatch::query()->where('workspace_id', $this->workspace->id)->exists())->toBeFalse()
+        ->and(Email::query()->where('subject', 'Over the cap')->exists())->toBeFalse();
+});
+
 it('adds all company team members from the mass send sidebar search', function (): void {
     $company = Company::create([
         'workspace_id' => $this->workspace->id,

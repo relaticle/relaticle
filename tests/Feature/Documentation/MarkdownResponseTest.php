@@ -92,6 +92,13 @@ it('keeps the json 404 for the api', function (): void {
         ->assertHeader('content-type', 'application/json');
 });
 
+it('serves no markdown 404 while markdown responses are switched off', function (): void {
+    config(['markdown-response.enabled' => false]);
+
+    expect($this->get('/no-such-page', ['Accept' => 'text/markdown'])->assertNotFound()->headers->get('content-type'))
+        ->not->toContain('text/markdown');
+});
+
 it('echoes the missing url as inert code in the markdown 404', function (string $path): void {
     $body = $this->get($path, ['Accept' => 'text/markdown'])->assertNotFound()->getContent();
 

@@ -20,6 +20,8 @@ return [
         'contact_person' => 'Point of Contact',
         'notes_count' => 'Number of Notes',
         'tasks_count' => 'Number of Tasks',
+        'person_name' => 'Name',
+        'title' => 'Title',
     ],
 
     'notifications' => [

@@ -2,7 +2,7 @@
 title: Set workspace email privacy
 description: Owners and admins block addresses and domains for everyone, or protect conversations among them from other teammates, across every mailbox at once.
 order: 6
-updated: "2026-12-05"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
 ---
 
@@ -49,7 +49,7 @@ On **Record creation**, the choice under **Automatic record creation** sets what
 
 | Limit | Detail |
 |---|---|
-| Domains you type | A value that isn't a domain is dropped, even though "Email visibility updated." still appears. Check the list after you submit |
+| Domains you type | A value that isn't a domain is refused with a message such as `"acme" is not a domain. Enter one like acme.com.` |
 | Addresses you type | Each must be a valid email address, or "The email addresses field must be a valid email address." stops the save |
 | Records never created | Your members' own email domains, free mail domains such as gmail.com for companies, and automated senders such as no-reply addresses |
 | A mode change | Affects only email and events synced afterwards. Records already created stay |
