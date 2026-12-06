@@ -10,13 +10,14 @@
     :area="DocUrl::HELP"
     :title="$pageTitle . ' - ' . config('app.name')"
     :description="$pageDescription"
+    :nav="$nav"
     :sidebar="false"
     :header-search="false"
     :markdown-url="DocUrl::area(DocUrl::HELP).'.md'">
     <div class="mx-auto max-w-5xl">
         <x-cloud::docs.agent-index :area="DocUrl::HELP" />
         <p class="text-micro font-semibold tracking-[0.08em] text-primary-600 uppercase dark:text-primary-400">
-            {{ __('Relaticle docs') }}
+            {{ $baseTitle }}
         </p>
         <h1 class="font-display mt-3 text-4xl font-bold tracking-[-0.02em] text-gray-950 sm:text-[2.75rem] dark:text-white">
             {{ __('How can we help?') }}
@@ -62,21 +63,21 @@
                 {{ __('cloud::docs.hub.browse') }}
             </h2>
 
-            <ul class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                @foreach($nav as $section)
-                    <li>
+            <ul class="mt-4 grid border-t border-[var(--surface-card-border)] sm:grid-cols-2 sm:gap-x-10">
+                @foreach($topics as $section)
+                    <li class="border-b border-[var(--surface-card-border)]">
                         <a href="{{ $section['url'] }}"
                            data-hub-category
-                           class="group flex h-full flex-col rounded-xl border border-[var(--surface-card-border)] p-5 transition-colors hover:border-gray-300 hover:bg-[var(--surface-row-hover-bg)] dark:hover:border-white/15">
-                            <span class="inline-flex size-9 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
+                           class="group flex h-full items-start gap-4 py-5">
+                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
                                 <x-cloud::docs.doc-icon :topic="$section['path']" class="size-[18px]" />
                             </span>
-                            <span class="font-display mt-4 block text-[15px] font-semibold tracking-tight text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-                                {{ $section['title'] }}
-                            </span>
-                            <span class="mt-1 block flex-1 text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $section['description'] }}</span>
-                            <span class="mt-4 block text-xs text-gray-500 dark:text-gray-400">
-                                {{ trans_choice('{1}:count article|[2,*]:count articles', count($section['links']), ['count' => count($section['links'])]) }}
+                            <span class="min-w-0 flex-1">
+                                <span class="flex items-baseline justify-between gap-3">
+                                    <span class="font-display text-[15px] font-semibold tracking-tight text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">{{ $section['title'] }}</span>
+                                    <span class="shrink-0 text-xs text-gray-500 tabular-nums dark:text-gray-400">{{ trans_choice('{1}:count article|[2,*]:count articles', count($section['links']), ['count' => count($section['links'])]) }}</span>
+                                </span>
+                                <span class="mt-1 block text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $section['description'] }}</span>
                             </span>
                         </a>
                     </li>

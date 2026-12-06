@@ -65,8 +65,6 @@ return [
         ],
         'start_here' => 'Empiece aquí',
         'start_here_intro' => 'De un espacio de trabajo vacío a un pipeline en marcha.',
-        'connect_agent' => 'Conecte un agente de IA',
-        'connect_agent_intro' => 'Consulte y actualice su CRM desde el asistente que ya usa.',
         'browse' => 'Explorar por tema',
         'building' => '¿Desarrolla sobre Relaticle?',
         'agent_prompt' => 'Configure Relaticle con su agente',

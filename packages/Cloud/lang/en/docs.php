@@ -65,8 +65,6 @@ return [
         ],
         'start_here' => 'Start here',
         'start_here_intro' => 'Go from an empty workspace to a working pipeline.',
-        'connect_agent' => 'Connect an AI agent',
-        'connect_agent_intro' => 'Read and update your CRM from the assistant you already use.',
         'browse' => 'Browse by topic',
         'building' => 'Building on Relaticle?',
         'agent_prompt' => 'Set up Relaticle with your agent',

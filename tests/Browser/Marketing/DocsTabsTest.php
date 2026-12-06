@@ -18,7 +18,7 @@ it('switches to the developer tab from the phone drawer and shows its sidebar', 
         ->assertNoAccessibilityIssues()
         ->click("{$drawer} [data-docs-tab=\"docs\"]")
         ->assertPathIs('/developers')
-        ->assertMissing('button[aria-label="Open navigation"]')
+        ->assertVisible('button[aria-label="Open navigation"]')
         ->click('[data-hub-section="paths"] [data-hub-category] >> nth=0')
         ->assertPathIs('/developers/mcp')
         ->click('button[aria-label="Open navigation"]')

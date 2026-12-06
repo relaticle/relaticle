@@ -65,8 +65,6 @@ return [
         ],
         'start_here' => 'Hier beginnen',
         'start_here_intro' => 'Vom leeren Arbeitsbereich zur laufenden Pipeline.',
-        'connect_agent' => 'KI-Agenten verbinden',
-        'connect_agent_intro' => 'Lesen und ändern Sie Ihr CRM mit dem Assistenten, den Sie bereits nutzen.',
         'browse' => 'Alle Themen',
         'building' => 'Entwickeln Sie auf Relaticle?',
         'agent_prompt' => 'Relaticle mit Ihrem Agenten einrichten',

@@ -38,6 +38,7 @@
         ],
     ] : null;
     $headerLink = 'text-[13px] font-medium text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white';
+    $drawer = $nav !== [];
     $iconButton = 'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white';
 @endphp
 
@@ -174,7 +175,7 @@
 
     <header class="sticky top-0 z-40 border-b border-gray-200/70 bg-white/85 backdrop-blur-md dark:border-white/[0.06] dark:bg-gray-950/85">
         <div class="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-2 px-4 max-[359px]:px-3 sm:gap-3 sm:px-6">
-            @if($sidebar)
+            @if($drawer)
                 <button type="button"
                         x-ref="drawerOpen"
                         x-on:click="openDrawer()"
@@ -193,7 +194,7 @@
             <a href="{{ LocalizedUrl::route('help.index') }}"
                @class([
                    'font-display block h-8 shrink-0 text-[15px] leading-8 font-semibold tracking-tight whitespace-nowrap text-gray-500 transition-colors hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:text-white',
-                   'max-sm:hidden' => $sidebar,
+                   'max-sm:hidden' => $drawer,
                ])>
                 {{ __('Docs') }}
             </a>
@@ -295,7 +296,7 @@
         </footer>
     </div>
 
-    @if($sidebar)
+    @if($drawer)
         <dialog id="docs-drawer"
                 x-ref="drawer"
                 x-on:close="sidebarOpen = false; $refs.drawerOpen.getClientRects().length > 0 ? $refs.drawerOpen.focus() : document.getElementById('docs-content').focus({ preventScroll: true })"

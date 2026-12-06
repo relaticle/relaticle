@@ -54,7 +54,9 @@ it('links every hub question and start step to a real page in every locale', fun
             'help/getting-started/add-your-first-person',
             'help/getting-started/track-a-deal-through-the-pipeline',
             'help/getting-started/import-your-existing-data',
+            'help/getting-started/use-custom-fields',
             'help/getting-started/invite-your-team',
+            'help/getting-started/find-anything-with-search-and-filters',
         ]);
 
     foreach ($questions as $question) {
@@ -133,7 +135,9 @@ it('opens the help hub with search, start here, then categories', function (): v
     expect($sections)->toBe(['search', 'start-here', 'categories'])
         ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::HELP), 'url'))
         ->and($hrefs('[data-hub-section="start-here"] ol a'))->toBe(array_map(DocUrl::page(...), $hub->startHere()))
-        ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column(app(DocsNavigation::class)->forArea(DocUrl::HELP), 'url'));
+        ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->toBe(array_column($hub->topics(), 'url'))
+        ->and($hrefs('[data-hub-section="categories"] [data-hub-category]'))->not->toContain(url('/help/getting-started'))
+        ->and($hub->topics())->toHaveCount(count(app(DocsNavigation::class)->forArea(DocUrl::HELP)) - 1);
 });
 
 it('renders the German help hub with German questions and start steps', function (): void {
@@ -267,7 +271,7 @@ it('marks the current tab and shows only that area in the sidebar', function (st
     '/developers/mcp/laravel-agent-kit',
 ]);
 
-it('renders each hub without the sidebar or the header search field, and links each target once in the page', function (string $locale, string $path): void {
+it('renders each hub without the sidebar or the header search field, with the phone drawer, and links each target once in the page', function (string $locale, string $path): void {
     $prefix = $locale === 'en' ? '' : "/{$locale}";
     $document = HTMLDocument::createFromString($this->get($prefix.$path)->assertOk()->getContent(), LIBXML_NOERROR);
     $header = $document->querySelector('header');
@@ -277,8 +281,8 @@ it('renders each hub without the sidebar or the header search field, and links e
     );
 
     expect($document->querySelector('aside'))->toBeNull()
-        ->and($document->querySelector('dialog#docs-drawer'))->toBeNull()
-        ->and($document->querySelector('button[aria-label="'.Locales::within($locale, fn (): string => __('Open navigation')).'"]'))->toBeNull()
+        ->and($document->querySelector('dialog#docs-drawer nav[aria-label="'.Locales::within($locale, fn (): string => __('Documentation navigation')).'"] details'))->not->toBeNull()
+        ->and($document->querySelector('button[aria-controls="docs-drawer"][aria-label="'.Locales::within($locale, fn (): string => __('Open navigation')).'"]'))->not->toBeNull()
         ->and($header->querySelector('[data-docs-search-field]'))->toBeNull()
         ->and($header->querySelector('nav[aria-label="'.Locales::within($locale, fn (): string => __('Documentation sections')).'"] a[aria-current="page"]'))->not->toBeNull()
         ->and($document->querySelectorAll('main [data-hub-section="search"]')->length)->toBe(1)
@@ -391,15 +395,17 @@ it('points a missing help article at the category its path names', function (): 
     expect($document->querySelector('main [data-docs-suggestion]')?->getAttribute('href'))->toBe(DocUrl::category($import));
 });
 
-it('lists one sidebar section per developer category', function (): void {
+it('lists one sidebar section per developer category, in the order of the hub paths, each linking its overview once', function (): void {
     $sections = collect(app(DocsNavigation::class)->forArea(DocUrl::DOCS));
     $html = $this->get('/developers/mcp/laravel-agent-kit')->assertOk()->getContent();
+    $sidebar = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('aside nav[aria-label="Documentation navigation"]');
 
-    expect($sections->pluck('path')->all())->toBe(['docs/self-hosting', 'docs/rest-api', 'docs/mcp', 'docs/contributing']);
+    expect($sections->pluck('path')->all())->toBe(['docs/mcp', 'docs/rest-api', 'docs/self-hosting', 'docs/contributing'])
+        ->and(array_column(app(DocsHub::class)->paths(), 'path'))->toBe($sections->pluck('path')->take(3)->all());
 
     foreach ($sections as $section) {
-        expect($html)->toContain('href="'.$section['url'].'"')
-            ->and($html)->toContain(e($section['title']));
+        expect($html)->toContain(e($section['title']))
+            ->and($sidebar->querySelectorAll('a[href="'.$section['url'].'"]')->length)->toBe(1, "{$section['path']} links its overview more than once");
     }
 });
 

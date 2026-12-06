@@ -6,7 +6,7 @@
     @foreach($nav as $section)
         @php
             $holdsCurrent = $currentPath !== null && ($currentPath === $section['path'] || in_array($currentPath, array_column($section['links'], 'path'), true));
-            $links = in_array($section['path'], array_column($section['links'], 'path'), true)
+            $links = in_array($section['url'], array_column($section['links'], 'url'), true)
                 ? $section['links']
                 : [['title' => __('Overview'), 'url' => $section['url'], 'path' => $section['path']], ...$section['links']];
         @endphp

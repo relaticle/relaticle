@@ -28,7 +28,7 @@ it('displays the developers index', function (): void {
         ->assertSee('Documentation');
 });
 
-it('opens the developers hub with search, the agent prompt, three paths, one agent block, then the api reference', function (): void {
+it('opens the developers hub with search, four paths ending in the api reference, then one agent block', function (): void {
     $document = HTMLDocument::createFromString($this->get('/developers')->assertOk()->getContent(), LIBXML_NOERROR);
     $hub = app(DocsHub::class);
     $hrefs = fn (string $selector): array => array_map(
@@ -40,36 +40,37 @@ it('opens the developers hub with search, the agent prompt, three paths, one age
         iterator_to_array($document->querySelectorAll('[data-hub-section]')),
     );
     $mcpUrl = url('/docs-mcp');
-    $prompt = (string) $document->querySelector('[data-hub-section="agent-prompt"] [data-agent-prompt]')?->textContent;
+    $prompt = (string) $document->querySelector('[data-hub-section="agents"] [data-agent-prompt]')?->textContent;
 
-    expect($sections)->toBe(['search', 'agent-prompt', 'paths', 'agents', 'api-reference'])
+    expect($sections)->toBe(['search', 'paths', 'agents'])
         ->and($hrefs('[data-hub-section="search"] a[data-hub-question]'))->toBe(array_column($hub->questions(DocUrl::DOCS), 'url'))
-        ->and($prompt)->toContain(DocUrl::llmsTxt(DocUrl::DOCS))
-        ->and($document->querySelector('[data-hub-section="agent-prompt"] button[data-copy-prompt]'))->not->toBeNull()
-        ->and($hrefs('[data-hub-section="paths"] [data-hub-category]'))->toBe([url('/developers/mcp'), url('/developers/rest-api'), url('/developers/self-hosting')])
+        ->and($hrefs('[data-hub-section="paths"] [data-hub-category]'))->toBe([url('/developers/mcp'), url('/developers/rest-api'), url('/developers/self-hosting'), app(DocsNavigation::class)->apiReference()['url']])
         ->and($hrefs('[data-hub-section="paths"] [data-hub-more] a'))->toBe([url('/developers/contributing')])
-        ->and($hrefs('[data-hub-section="agents"] a'))->toBe([
-            url('/help/ai-assistant/connect-claude-or-chatgpt'),
-            DocsMcpLinks::cursor($mcpUrl),
-        ])
+        ->and($prompt)->toContain(DocUrl::llmsTxt(DocUrl::DOCS))
+        ->and($document->querySelector('[data-hub-section="agents"] button[data-copy-prompt]'))->not->toBeNull()
+        ->and($hrefs('[data-hub-section="agents"] a'))->toBe([DocsMcpLinks::cursor($mcpUrl)])
         ->and($document->querySelector('[data-hub-section="agents"] [data-hub-action="mcp-url"]')?->getAttribute('data-copy'))->toBe($mcpUrl)
-        ->and($document->querySelector('[data-hub-section="agents"] [data-hub-action="mcp-claude-code"]')?->getAttribute('data-copy'))->toBe(DocsMcpLinks::claudeCode($mcpUrl))
-        ->and($hrefs('[data-hub-section="api-reference"] a'))->toBe([app(DocsNavigation::class)->apiReference()['url']]);
+        ->and($document->querySelector('[data-hub-section="agents"] [data-hub-action="mcp-claude-code"]')?->getAttribute('data-copy'))->toBe(DocsMcpLinks::claudeCode($mcpUrl));
 
     config()->set('documentation.mcp_url', null);
     $withoutMcp = HTMLDocument::createFromString($this->get('/developers')->assertOk()->getContent(), LIBXML_NOERROR);
 
-    expect($withoutMcp->querySelectorAll('[data-hub-section="agents"] a')->length)->toBe(1)
+    expect($withoutMcp->querySelector('[data-hub-section="agents"] [data-copy-prompt]'))->not->toBeNull()
+        ->and($withoutMcp->querySelector('[data-hub-docs-mcp]'))->toBeNull()
         ->and($withoutMcp->querySelector('[data-hub-action]'))->toBeNull();
 });
 
-it('names the API reference in the page language', function (string $path, string $title, string $description): void {
-    $this->get($path)->assertOk()->assertSee($title, false)->assertSee($description, false);
+it('names the API reference in the page language', function (string $locale, string $title): void {
+    $prefix = $locale === 'en' ? '' : "/{$locale}";
+
+    $this->get("{$prefix}/developers")->assertOk()
+        ->assertSee($title, false)
+        ->assertSee(e(Locales::within($locale, fn (): string => __('cloud::docs.api_reference.description'))), false);
 })->with([
-    ['/developers', 'API Reference', 'REST API documentation for managing CRM entities.'],
-    ['/de/developers', 'API-Referenz', 'REST-API-Dokumentation zur Verwaltung von CRM-Einträgen.'],
-    ['/es/developers', 'Referencia de la API', 'Documentación de la REST API para administrar registros del CRM.'],
-    ['/fr/developers', 'Référence de l&#039;API', 'Documentation de la REST API pour gérer les enregistrements du CRM.'],
+    ['en', 'API Reference'],
+    ['de', 'API-Referenz'],
+    ['es', 'Referencia de la API'],
+    ['fr', 'Référence de l&#039;API'],
 ]);
 
 it('displays the contributing guide', function (): void {
