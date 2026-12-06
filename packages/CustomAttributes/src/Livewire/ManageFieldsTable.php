@@ -15,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -83,6 +84,23 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->newQuery()
             ->withDeactivated()
             ->find($fieldId);
+    }
+
+    private function countRecordsHoldingAValue(string|int $fieldId): int
+    {
+        $field = $this->findField($fieldId);
+
+        if (! $field instanceof CustomField) {
+            return 0;
+        }
+
+        $column = $field->getValueColumn();
+
+        return $field->values()->getQuery()
+            ->whereNotNull($column)
+            ->when(in_array($column, ['string_value', 'text_value'], true), fn (Builder $query): Builder => $query->where($column, '!=', ''))
+            ->when($column === 'json_value', fn (Builder $query): Builder => $query->whereRaw("json_value::text not in ('[]', 'null')"))
+            ->count();
     }
 
     private function resetFieldsCache(): void
@@ -160,8 +178,13 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         return Action::make('deleteField')
             ->label(__('filament-actions::delete.single.label'))
-            ->modalHeading(__('custom-fields::custom-fields.field.actions.delete_modal_heading'))
-            ->modalDescription(__('custom-fields::custom-fields.field.actions.delete_modal_description'))
+            ->modalHeading(fn (array $arguments): string => __('custom-fields::custom-fields.field.actions.delete_modal_heading', ['name' => $this->findField($arguments['fieldId'])?->name]))
+            ->modalDescription(function (array $arguments): string {
+                $holders = $this->countRecordsHoldingAValue($arguments['fieldId']);
+
+                return trans_choice('custom-fields::custom-fields.field.actions.delete_modal_description', $holders, ['count' => Number::format($holders)]);
+            })
+            ->modalSubmitActionLabel(__('custom-fields::custom-fields.field.actions.delete_submit'))
             ->requiresConfirmation()
             ->icon('heroicon-o-trash')
             ->color('danger')

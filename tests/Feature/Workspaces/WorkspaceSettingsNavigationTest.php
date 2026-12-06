@@ -398,6 +398,45 @@ test('the fields table refuses to delete an active field that records still hold
         ->and(CustomFieldValue::query()->whereKey($value->getKey())->exists())->toBeTrue();
 });
 
+test('the delete dialog names the attribute and counts only the records that hold a value', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'type' => 'text',
+        'code' => 'retired_probe',
+        'name' => 'Retired probe',
+    ]);
+    $holdValue = fn (?string $text): CustomFieldValue => CustomFieldValue::query()->create([
+        'id' => (string) Str::ulid(),
+        'entity_type' => 'company',
+        'entity_id' => Company::factory()->recycle([$this->user, $this->workspace])->create()->getKey(),
+        'custom_field_id' => $field->getKey(),
+        'tenant_id' => $this->workspace->getKey(),
+        'text_value' => $text,
+    ]);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('deleteField', ['fieldId' => $field->getKey()])
+        ->assertMountedActionModalSee([
+            __('custom-fields::custom-fields.field.actions.delete_modal_heading', ['name' => 'Retired probe']),
+            trans_choice('custom-fields::custom-fields.field.actions.delete_modal_description', 0),
+            __('custom-fields::custom-fields.field.actions.delete_submit'),
+        ]);
+
+    $holdValue('kept');
+    $holdValue('also kept');
+    $holdValue(null);
+    $holdValue('');
+    $field->deactivate();
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('deleteField', ['fieldId' => $field->getKey()])
+        ->assertMountedActionModalSee(trans_choice('custom-fields::custom-fields.field.actions.delete_modal_description', 2, ['count' => 2]))
+        ->callMountedAction();
+
+    expect(CustomField::query()->withDeactivated()->whereKey($field->getKey())->exists())->toBeFalse();
+});
+
 test('the fields table edit form keeps a field on its record type', function (): void {
     $field = CustomField::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
