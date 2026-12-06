@@ -22,10 +22,10 @@ trait ConfiguresBadgeColors
         }
 
         return $component->badge()
-            ->color(function ($state) use ($customField): array {
+            ->color(function ($state) use ($customField): array|string {
                 $color = $customField->options->where('name', $state)->first()?->settings->color;
 
-                return Color::hex($color ?? '#000000');
+                return filled($color) ? Color::hex($color) : 'gray';
             });
     }
 
