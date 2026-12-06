@@ -37,6 +37,7 @@ return [
             ],
             'add_field' => 'Ajouter un attribut',
             'search_placeholder' => 'Rechercher des attributs...',
+            'search_label' => 'Rechercher des attributs',
             'type_search_prompt' => 'Rechercher des types d\'attribut...',
             'type_no_results' => 'Aucun type d\'attribut trouvé',
             'allow_multiple' => 'Autoriser plusieurs valeurs',
@@ -49,6 +50,7 @@ return [
         'actions' => [
             'activate' => 'Activer',
             'deactivate' => 'Désactiver',
+            'reorder' => 'Déplacer :name',
             'edit_modal_heading' => 'Modifier l\'attribut',
             'delete_modal_heading' => 'Supprimer « :name » ?',
             'delete_modal_description' => '{0} Aucun enregistrement n\'a de valeur pour cet attribut. Cette action est irréversible.|{1} 1 enregistrement a une valeur pour cet attribut. Cette valeur est supprimée avec lui, et cette action est irréversible.|[2,*] :count enregistrements ont une valeur pour cet attribut. Leurs valeurs sont supprimées avec lui, et cette action est irréversible.',
@@ -75,6 +77,7 @@ return [
     ],
     'common' => [
         'inactive' => 'Inactifs',
+        'record_types' => 'Types d\'enregistrement',
         'constraints' => 'Contraintes',
         'properties' => 'Propriétés',
         'unique' => 'Unique',

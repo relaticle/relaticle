@@ -37,6 +37,7 @@ return [
             ],
             'add_field' => 'Agregar atributo',
             'search_placeholder' => 'Buscar atributos...',
+            'search_label' => 'Buscar atributos',
             'type_search_prompt' => 'Buscar tipos de atributo...',
             'type_no_results' => 'No se encontraron tipos de atributo',
             'allow_multiple' => 'Permitir varios valores',
@@ -49,6 +50,7 @@ return [
         'actions' => [
             'activate' => 'Activar',
             'deactivate' => 'Desactivar',
+            'reorder' => 'Mover :name',
             'edit_modal_heading' => 'Editar atributo',
             'delete_modal_heading' => '¿Eliminar ":name"?',
             'delete_modal_description' => '{0} Ningún registro tiene un valor para este atributo. Esta acción no se puede deshacer.|{1} 1 registro tiene un valor para este atributo. El valor se elimina con él y esta acción no se puede deshacer.|[2,*] :count registros tienen un valor para este atributo. Sus valores se eliminan con él y esta acción no se puede deshacer.',
@@ -75,6 +77,7 @@ return [
     ],
     'common' => [
         'inactive' => 'Inactivos',
+        'record_types' => 'Tipos de registro',
         'constraints' => 'Restricciones',
         'properties' => 'Propiedades',
         'unique' => 'Único',

@@ -38,7 +38,7 @@
         </x-filament::dropdown>
 
         <div class="hidden shrink-0 min-w-48 md:block [&_.fi-badge]:ml-auto">
-            <x-filament::tabs label="Entity tabs" :vertical="true">
+            <x-filament::tabs :label="__('custom-fields::custom-fields.common.record_types')" :vertical="true">
                 @foreach ($this->entityTypes as $key => $label)
                     @php
                         $entity = \Relaticle\CustomAttributes\Facades\Entities::getEntity($key);

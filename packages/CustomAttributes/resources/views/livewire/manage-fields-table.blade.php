@@ -10,6 +10,7 @@
                 <x-filament::input
                         type="search"
                         wire:model.live.debounce.300ms="search"
+                        aria-label="{{ __('custom-fields::custom-fields.field.form.search_label') }}"
                         placeholder="{{ __('custom-fields::custom-fields.field.form.search_placeholder') }}"
                 />
             </x-filament::input.wrapper>
@@ -60,9 +61,12 @@
                         >
                             {{-- Drag Handle --}}
                             <div class="flex items-center justify-center py-3">
-                                <div x-sortable-handle
-                                     class="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <button
+                                        type="button"
+                                        x-sortable-handle
+                                        aria-label="{{ __('custom-fields::custom-fields.field.actions.reorder', ['name' => $field->name]) }}"
+                                        class="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                         <circle cx="7" cy="5" r="1.5"/>
                                         <circle cx="13" cy="5" r="1.5"/>
                                         <circle cx="7" cy="10" r="1.5"/>
@@ -70,7 +74,7 @@
                                         <circle cx="7" cy="15" r="1.5"/>
                                         <circle cx="13" cy="15" r="1.5"/>
                                     </svg>
-                                </div>
+                                </button>
                             </div>
 
                             {{-- Name --}}
@@ -141,7 +145,8 @@
                         <button
                                 type="button"
                                 x-on:click="open = !open"
-                                class="w-full grid grid-cols-[40px_1fr] items-center hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75 text-left"
+                                x-bind:aria-expanded="open ? 'true' : 'false'"
+                                class="w-full grid grid-cols-[2rem_1fr] xl:grid-cols-[2.5rem_1fr] items-center hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75 text-left"
                         >
                             <div class="flex items-center justify-center py-3">
                                 <x-filament::icon
