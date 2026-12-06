@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - phpstan-method-length.php
+    - phpstan-baseline.neon
 
 parametersSchema:
     methodLength: structure([
@@ -94,10 +95,6 @@ parameters:
             # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
             - packages/SystemAdmin
             - packages/Cloud/tests (?)
-        analyse:
-            # Moved in from relaticle/custom-fields (measured 2026-12-06: 208 findings, of which 99
-            # missingType.iterableValue and 20 missingType.generics); the app still reads its types.
-            - packages/CustomAttributes
 
     configDirectories:
         - config
@@ -135,6 +132,8 @@ services:
                 - Relaticle\Chat\Queries
                 - Relaticle\Cloud\Billing\Queries
                 - Relaticle\EmailIntegration\Queries
+                - Relaticle\CustomAttributes\Livewire
+                - Relaticle\CustomAttributes\Filament
         tags:
             - phpstan.rules.rule
     -

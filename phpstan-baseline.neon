@@ -1,0 +1,1531 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/CustomFields/RichTextColumn.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:customFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:handleCustomFields\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:saveCustomFieldsFromTemp\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:takenUniqueCustomFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(App\\Models\\Company\) and ''saveCustomFields'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Method App\\Models\\Company\:\:scopeWithCustomFieldValues\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Method App\\Models\\Company\:\:scopeWithCustomFieldValues\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, \$this\(App\\Models\\Company\)\>\) of method App\\Models\\Company\:\:customFieldValues\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, Illuminate\\Database\\Eloquent\\Model\>\) of method Relaticle\\CustomAttributes\\Models\\Contracts\\HasCustomFields\:\:customFieldValues\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Data\\CustomFieldSettingsData\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/Company.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Models\\CustomField\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Company.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:customFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:handleCustomFields\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:saveCustomFieldsFromTemp\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:takenUniqueCustomFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(App\\Models\\Note\) and ''saveCustomFields'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Method App\\Models\\Note\:\:scopeWithCustomFieldValues\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Method App\\Models\\Note\:\:scopeWithCustomFieldValues\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, \$this\(App\\Models\\Note\)\>\) of method App\\Models\\Note\:\:customFieldValues\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, Illuminate\\Database\\Eloquent\\Model\>\) of method Relaticle\\CustomAttributes\\Models\\Contracts\\HasCustomFields\:\:customFieldValues\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Data\\CustomFieldSettingsData\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/Note.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Models\\CustomField\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Note.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:customFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:handleCustomFields\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:saveCustomFieldsFromTemp\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:takenUniqueCustomFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(App\\Models\\Opportunity\) and ''saveCustomFields'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Method App\\Models\\Opportunity\:\:scopeWithCustomFieldValues\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Method App\\Models\\Opportunity\:\:scopeWithCustomFieldValues\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, \$this\(App\\Models\\Opportunity\)\>\) of method App\\Models\\Opportunity\:\:customFieldValues\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, Illuminate\\Database\\Eloquent\\Model\>\) of method Relaticle\\CustomAttributes\\Models\\Contracts\\HasCustomFields\:\:customFieldValues\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Data\\CustomFieldSettingsData\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Models\\CustomField\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Opportunity.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:customFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:handleCustomFields\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:saveCustomFieldsFromTemp\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:takenUniqueCustomFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(App\\Models\\People\) and ''saveCustomFields'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Method App\\Models\\People\:\:scopeWithCustomFieldValues\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Method App\\Models\\People\:\:scopeWithCustomFieldValues\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, \$this\(App\\Models\\People\)\>\) of method App\\Models\\People\:\:customFieldValues\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, Illuminate\\Database\\Eloquent\\Model\>\) of method Relaticle\\CustomAttributes\\Models\\Contracts\\HasCustomFields\:\:customFieldValues\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Data\\CustomFieldSettingsData\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/People.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Models\\CustomField\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/People.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:customFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:handleCustomFields\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:saveCustomFieldsFromTemp\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:takenUniqueCustomFieldValues\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(App\\Models\\Task\) and ''saveCustomFields'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Method App\\Models\\Task\:\:scopeWithCustomFieldValues\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Method App\\Models\\Task\:\:scopeWithCustomFieldValues\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, \$this\(App\\Models\\Task\)\>\) of method App\\Models\\Task\:\:customFieldValues\(\) should be compatible with return type \(Illuminate\\Database\\Eloquent\\Relations\\MorphMany\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue, Illuminate\\Database\\Eloquent\\Model\>\) of method Relaticle\\CustomAttributes\\Models\\Contracts\\HasCustomFields\:\:customFieldValues\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Data\\CustomFieldSettingsData\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/Task.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Models\\CustomField\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Task.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\Collections\\FieldTypeCollection extends generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Collections/FieldTypeCollection.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Contracts\\EntityConfigurationInterface\:\:getDiscoveryNamespaces\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Contracts/EntityConfigurationInterface.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Contracts\\EntityConfigurationInterface\:\:getDiscoveryPaths\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Contracts/EntityConfigurationInterface.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Contracts\\EntityConfigurationInterface\:\:getEntities\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Contracts/EntityConfigurationInterface.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Contracts\\EntityConfigurationInterface\:\:getExcludedModels\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Contracts/EntityConfigurationInterface.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Contracts\\EntityManagerInterface\:\:enableDiscovery\(\) has parameter \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Contracts/EntityManagerInterface.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Contracts\\EntityManagerInterface\:\:register\(\) has parameter \$entities with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Contracts/EntityManagerInterface.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\CustomFields\:\:customFieldModel\(\) should return class\-string\<Relaticle\\CustomAttributes\\Models\\CustomField\> but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/CustomFields.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\CustomFields\:\:optionModel\(\) should return class\-string\<Relaticle\\CustomAttributes\\Models\\CustomFieldOption\> but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/CustomFields.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\CustomFields\:\:valueModel\(\) should return class\-string\<Relaticle\\CustomAttributes\\Models\\CustomFieldValue\> but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/CustomFields.php
+
+		-
+			message: '#^Call to function is_a\(\) with arguments class\-string\<Relaticle\\CustomAttributes\\Filament\\Management\\Pages\\CustomFieldsManagementPage\>, ''Relaticle\\\\CustomAttributes\\\\Filament\\\\Management\\\\Pages\\\\CustomFieldsManagementPage'' and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: packages/CustomAttributes/src/CustomFieldsPlugin.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\AvatarConfiguration\:\:__set_state\(\) has parameter \$properties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/AvatarConfiguration.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\CustomFieldSettingsData\:\:__construct\(\) has parameter \$additional with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/CustomFieldSettingsData.php
+
+		-
+			message: '#^Anonymous function should return string but returns int\|string\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getKeyName\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getMorphClass\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:__construct\(\) has parameter \$features with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:__construct\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:__construct\(\) has parameter \$searchAttributes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:__set_state\(\) has parameter \$properties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:createModelInstance\(\) should return Illuminate\\Database\\Eloquent\\Model but returns object\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:getFeatures\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:getMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:getScopes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:getSearchAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:newQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\EntityConfigurationData\:\:resolveIconFromFilamentResource\(\) should return string\|null but returns int\|string\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Static call to instance method stdClass\:\:getGloballySearchableAttributes\(\)\.$#'
+			identifier: method.staticCall
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Static call to instance method stdClass\:\:getNavigationGroup\(\)\.$#'
+			identifier: method.staticCall
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Static call to instance method stdClass\:\:getRecordTitleAttribute\(\)\.$#'
+			identifier: method.staticCall
+			count: 1
+			path: packages/CustomAttributes/src/Data/EntityConfigurationData.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Data\\Settings\\CurrencyFieldSettingsData\:\:fromAdditional\(\) has parameter \$additional with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Data/Settings/CurrencyFieldSettingsData.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\EntitySystem\\EntityCollection extends generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityCollection.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityCollection\:\:toOptions\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityCollection.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:__set_state\(\) has parameter \$properties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:buildEntitiesArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:discover\(\) has parameter \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:exclude\(\) has parameter \$models with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:getDiscoveryNamespaces\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:getDiscoveryPaths\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:getEntities\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:getExcludedModels\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:include\(\) has parameter \$models with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:models\(\) has parameter \$entityModels with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:namespaces\(\) has parameter \$namespaces with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:\$discoveryNamespaces type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:\$discoveryPaths type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:\$entityModels type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\EntitySystem\\EntityConfigurator\:\:\$excludedModels type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityConfigurator.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getFillable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:__construct\(\) has parameter \$namespaces with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:__construct\(\) has parameter \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discover\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromFilamentResources\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromNamespaces\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromPaths\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:getClassesInNamespace\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:getModelSearchAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:buildEntityCache\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:enableDiscovery\(\) has parameter \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:register\(\) has parameter \$entities with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:resolveEntities\(\) has parameter \$entities with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:resolveEntities\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:\$entities type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\EntitySystem\\EntityManager\:\:\$resolvingCallbacks type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityManager.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:configure\(\) has parameter \$features with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:configure\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:configure\(\) has parameter \$searchAttributes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:configure\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:for\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:guessSearchAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityModel\:\:setSmartDefaults\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/EntitySystem/EntityModel.php
+
+		-
+			message: '#^Parameter \#1 \$fieldTypes of method Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldManager\:\:register\(\) expects array\<string, array\<int, string\>\|string\>\|Closure, array\<string, array\<int\|string, int\|string\>\|string\>\|Closure given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Facades/CustomFieldsType.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\Facades\\Entities has PHPDoc tag @method for method enableDiscovery\(\) parameter \#1 \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Facades/Entities.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\Facades\\Entities has PHPDoc tag @method for method register\(\) parameter \#1 \$entities with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Facades/Entities.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Facades\\Entities\:\:discover\(\) has parameter \$paths with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Facades/Entities.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Facades\\Entities\:\:getLookupOptions\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Facades/Entities.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Facades\\Entities\:\:getOptions\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Facades/Entities.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Facades\\Entities\:\:register\(\) has parameter \$entities with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Facades/Entities.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\FeatureSystem\\FeatureConfigurator\:\:__set_state\(\) has parameter \$properties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FeatureSystem/FeatureConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\FeatureSystem\\FeatureConfigurator\:\:\$features type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FeatureSystem/FeatureConfigurator.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/Definitions/CurrencyFieldType.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldManager\:\:\$fieldTypes \(array\<array\<string, array\<int, string\>\|string\>\|Closure\>\) does not accept non\-empty\-array\<array\<0\|1\|2\|3\|4\|5\|6\|7\|8\|9\|10\|11\|12\|13\|14\|15\|16\|17\|18\|19\|string, array\<int, string\>\|string\>\|Closure\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldManager.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:getDefaultValidationRules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:\$defaultItemValidationRules type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:\$defaultValidationRules type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldTypeConfigurator\:\:__set_state\(\) has parameter \$properties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldTypeConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldTypeConfigurator\:\:disabled\(\) has parameter \$fieldTypes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldTypeConfigurator.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldTypeConfigurator\:\:enabled\(\) has parameter \$fieldTypes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldTypeConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldTypeConfigurator\:\:\$disabledFieldTypes type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldTypeConfigurator.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldTypeConfigurator\:\:\$enabledFieldTypes type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/FieldTypeSystem/FieldTypeConfigurator.php
+
+		-
+			message: '#^Cannot call method getKey\(\) on array\<string, mixed\>\|Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Base/AbstractFormComponent.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\BaseBuilder\:\:except\(\) has parameter \$fieldCodes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/BaseBuilder.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\BaseBuilder\:\:only\(\) has parameter \$fieldCodes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/BaseBuilder.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\BaseBuilder\:\:\$except type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/BaseBuilder.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\BaseBuilder\:\:\$only type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/BaseBuilder.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Relaticle\\CustomAttributes\\Data\\FieldTypeData and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/BaseBuilder.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\ExporterBuilder\:\:columns\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/ExporterBuilder.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\FormBuilder\:\:values\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormBuilder.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\FormContainer\:\:except\(\) has parameter \$fieldCodes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormContainer.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\FormContainer\:\:generateSchema\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormContainer.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\FormContainer\:\:only\(\) has parameter \$fieldCodes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormContainer.php
+
+		-
+			message: '#^Parameter \#1 \$model of method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\BaseBuilder\:\:forModel\(\) expects Illuminate\\Database\\Eloquent\\Model\|string, array\<string, mixed\>\|Illuminate\\Database\\Eloquent\\Model\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormContainer.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\FormContainer\:\:\$except type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormContainer.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\FormContainer\:\:\$only type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/FormContainer.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Builders\\TableBuilder\:\:columns\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Builders/TableBuilder.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/CurrencyComponent.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/LinkComponent.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/LinkComponent.php
+
+		-
+			message: '#^Anonymous function should return int\|false but returns int\|string\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/RecordSelectInput/RecordSelectInputComponent.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Forms\\RecordSelectInput\\RecordSelectInputComponent\:\:applyLookupOrder\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/RecordSelectInput/RecordSelectInputComponent.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Forms\\RecordSelectInput\\RecordSelectInputComponent\:\:applyLookupOrder\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/RecordSelectInput/RecordSelectInputComponent.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Forms\\RecordSelectInput\\RecordSelectInputComponent\:\:formatRecordsForJs\(\) has parameter \$records with no value type specified in iterable type iterable\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/RecordSelectInput/RecordSelectInputComponent.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Forms\\RecordSelectInput\\RecordSelectInputComponent\:\:prepareEntityQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/RecordSelectInput/RecordSelectInputComponent.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 4
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/RecordSelectInput/RecordSelectInputComponent.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
+
+		-
+			message: '#^Anonymous function should return int\|false but returns int\|string\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/RecordEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\RecordEntry\:\:formatRecord\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/RecordEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/CurrencyColumn.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/DateTimeColumn.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/IconColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\RecordColumnView\:\:formatRecord\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/RecordColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\RecordColumnView\:\:getRecords\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/RecordColumn.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/RichTextColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/TextColumn.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Factories/AbstractComponentFactory.php
+
+		-
+			message: '#^Parameter \#1 \$class of function class_exists expects string, Closure\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Factories/AbstractComponentFactory.php
+
+		-
+			message: '#^Hardcoded user\-facing string in \-\>placeholder\(\)\: wrap in __\(\) and add a key under lang/en/\.$#'
+			identifier: app.i18n.hardcodedUserFacingString
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Factories/FieldColumnFactory.php
+
+		-
+			message: '#^Call to an undefined method object\:\:make\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Factories/FieldComponentFactory.php
+
+		-
+			message: '#^Property Relaticle\\CustomAttributes\\Filament\\Integration\\Support\\Imports\\ImportDataStorage\:\:\$storage with generic class WeakMap does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Support/Imports/ImportDataStorage.php
+
+		-
+			message: '#^Static property Relaticle\\CustomAttributes\\Filament\\Integration\\Support\\Imports\\ImportDataStorage\:\:\$storage \(WeakMap\|null\) does not accept array\<mixed, array\<mixed, mixed\>\>\|WeakMap\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Integration/Support/Imports/ImportDataStorage.php
+
+		-
+			message: '#^Access to an undefined property Relaticle\\CustomAttributes\\Filament\\Management\\Pages\\CustomFieldsManagementPage\:\:\$entityTypes\.$#'
+			identifier: property.notFound
+			count: 2
+			path: packages/CustomAttributes/src/Filament/Management/Pages/CustomFieldsManagementPage.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Management\\Pages\\CustomFieldsManagementPage\:\:entityTypes\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Management/Pages/CustomFieldsManagementPage.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Management\\Pages\\CustomFieldsManagementPage\:\:getCluster\(\) should return class\-string\<Filament\\Clusters\\Cluster\>\|null but returns string\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Management/Pages/CustomFieldsManagementPage.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Management/Schemas/FieldForm.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Filament/Management/Schemas/FieldForm.php
+
+		-
+			message: '#^Eloquent write \-\>delete\(\) in a UI/transport surface\: route writes through an action class in app/Actions \(see \.ai/guidelines/relaticle/architecture\.md\)\.$#'
+			identifier: app.architecture.eloquentWriteOutsideAction
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Eloquent write \-\>update\(\) in a UI/transport surface\: route writes through an action class in app/Actions \(see \.ai/guidelines/relaticle/architecture\.md\)\.$#'
+			identifier: app.architecture.eloquentWriteOutsideAction
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:activeFields\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, Relaticle\\CustomAttributes\\Models\\CustomField\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:getFieldsQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:inactiveFields\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, Relaticle\\CustomAttributes\\Models\\CustomField\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:mutateFieldData\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:mutateFieldData\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:storeField\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:updateFieldsOrder\(\) has parameter \$order with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Livewire/ManageFieldsTable.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: packages/CustomAttributes/src/Models/Concerns/HasFieldType.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Models\\CustomField\:\:typeData\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Models/CustomField.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Relaticle\\CustomAttributes\\Data\\FieldTypeData\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 4
+			path: packages/CustomAttributes/src/Models/CustomField.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Models\\CustomFieldOption\:\:name\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Models/CustomFieldOption.php
+
+		-
+			message: '#^Instanceof between Relaticle\\CustomAttributes\\Models\\CustomField and Relaticle\\CustomAttributes\\Models\\CustomField will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: packages/CustomAttributes/src/Models/CustomFieldValue.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\Models\\Scopes\\ActivableScope implements generic interface Illuminate\\Database\\Eloquent\\Scope but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Models/Scopes/ActivableScope.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\Models\\Scopes\\SortOrderScope implements generic interface Illuminate\\Database\\Eloquent\\Scope but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Models/Scopes/SortOrderScope.php
+
+		-
+			message: '#^Class Relaticle\\CustomAttributes\\Models\\Scopes\\TenantScope implements generic interface Illuminate\\Database\\Eloquent\\Scope but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Models/Scopes/TenantScope.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Providers\\EntityServiceProvider\:\:getEntityConfig\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Providers/EntityServiceProvider.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getKeyName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getMorphClass\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getQualifiedDeletedAtColumn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Call to an undefined method object\:\:newQueryWithoutScopes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Rules\\UniqueCustomFieldValue\:\:baseQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Rules\\UniqueCustomFieldValue\:\:fieldValuesQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Rules\\UniqueCustomFieldValue\:\:heldValues\(\) should return list\<string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: packages/CustomAttributes/src/Rules/UniqueCustomFieldValue.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Services\\Options\\ComponentOptionsExtractor\:\:extractFromClosure\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Services/Options/ComponentOptionsExtractor.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Services\\Options\\ComponentOptionsExtractor\:\:extractFromComponent\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Services/Options/ComponentOptionsExtractor.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Services\\Options\\ComponentOptionsExtractor\:\:extractFromComponentClass\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Services/Options/ComponentOptionsExtractor.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Services\\Options\\ComponentOptionsExtractor\:\:extractFromSearchableComponent\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Services/Options/ComponentOptionsExtractor.php
+
+		-
+			message: '#^Instanceof between Relaticle\\CustomAttributes\\Models\\CustomField and Relaticle\\CustomAttributes\\Models\\CustomField will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: packages/CustomAttributes/src/Services/ValueResolver/LookupPreloader.php
+
+		-
+			message: '#^Anonymous function should return int but returns int\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/CustomAttributes/src/Support/CurrencyProvider.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) has parameter \$dbConstraints with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) has parameter \$rules with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:mergeRule\(\) has parameter \$dbConstraints with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:mergeRule\(\) has parameter \$rules with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:mergeRule\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Parameter \#3 \$existingIndex of static method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) expects int, int\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
+
+		-
+			message: '#^Method Relaticle\\CustomAttributes\\Support\\Utils\:\:invokeMethodByReflection\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: packages/CustomAttributes/src/Support/Utils.php
