@@ -50,7 +50,7 @@ it('sends the instance id and version, and shows the newer release on the instan
         ->assertSee('Relaticle 3.15.0 is out')
         ->assertSee('This server runs 3.14.1.')
         ->assertDontSee('security issue')
-        ->assertSee('/developers/guides/self-hosting#upgrading', escape: false);
+        ->assertSee('/developers/self-hosting#upgrading', escape: false);
 });
 
 it('turns the notice into a security warning below the minimum safe version', function (?string $latest, string $named): void {

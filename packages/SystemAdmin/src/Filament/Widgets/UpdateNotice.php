@@ -40,7 +40,7 @@ final class UpdateNotice extends Widget
             'unsafe' => $unsafe,
             'current' => $version,
             'latest' => (string) ($unsafe && ! $settings->isBehind($version) ? $settings->minimum_safe_version : $settings->latest_version),
-            'upgradeUrl' => DocUrl::docsPage('guides/self-hosting').'#upgrading',
+            'upgradeUrl' => DocUrl::docsPage('self-hosting').'#upgrading',
         ];
     }
 }
