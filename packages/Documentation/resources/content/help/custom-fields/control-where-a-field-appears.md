@@ -26,11 +26,11 @@ this for data you capture but don't need to see day-to-day.
 ## Filters and sorting
 
 - **Filters** need no setting. You can filter a list by most attributes from the
-  filter row above it. Textarea, Rich Editor, and Color Picker attributes have no
+  filter row above it. Long text, Rich Editor, and Color Picker attributes have no
   filter, and neither does an encrypted attribute. See
   [Find anything with search and filters](/help/getting-started/find-anything-with-search-and-filters).
 - **Search** needs no setting. Rela and the MCP server match the values of
-  Text, Textarea, Email, Phone, Link, Domain, and Color Picker attributes. They
+  Text, Long text, Email, Phone, Link, Domain, and Color Picker attributes. They
   skip choice, record, Rich Editor, number, date, and currency attributes. The
   sidebar search matches names and titles.
 - **Sorting** works on text, number, currency, and date columns. Multi-value

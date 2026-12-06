@@ -1708,9 +1708,17 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             text = this.plural(receipt.moved, done.length).replace(':value', () => action.moved_to);
         }
 
+        const groups = new Map();
+        done.forEach((item) => {
+            const group = (item.fields || []).find((f) => f.group)?.group;
+            if (group) groups.set(group, (groups.get(group) ?? 0) + 1);
+        });
+
         const names = operation === 'delete'
             ? done.map((item) => this.proposalItemLabel(item, action) || item.summary).filter(Boolean).join(', ')
-            : (action.moved_total ?? '');
+            : (groups.size > 0
+                ? [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ')
+                : (action.moved_total ?? ''));
 
         return {
             key: `${action.pending_action_id}:step`,
@@ -1747,6 +1755,43 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (typeof resolvedLabel === 'string' && resolvedLabel !== '') return resolvedLabel;
 
         return action?.display?.name || this.proposalTitleValue(action?.entity_type, action?.display?.fields);
+    },
+
+    // Batch items whose results open the same page (every attribute on one record
+    // type opens that type's settings) share one link under the batch.
+    sharedRecordLinks(action) {
+        const byUrl = new Map();
+
+        (action.display?.items || []).forEach((item, index) => {
+            const url = this.itemResult(action, index)?.record?.url;
+            if (!url) return;
+
+            const entry = byUrl.get(url) ?? { url, count: 0, group: (item.fields || []).find((f) => f.group)?.group ?? '' };
+            entry.count++;
+            byUrl.set(url, entry);
+        });
+
+        return [...byUrl.values()].filter((entry) => entry.count > 1 && entry.group).map((entry) => ({
+            url: entry.url,
+            label: this.proposalTexts.sharedLink.replace(':group', () => entry.group),
+        }));
+    },
+
+    hasSharedRecordLink(action, index) {
+        const url = this.itemResult(action, index)?.record?.url;
+
+        return !!url && this.sharedRecordLinks(action).some((link) => link.url === url);
+    },
+
+    // A created item's header already shows its name. An update keeps the row, which holds a rename.
+    itemDetailFields(item, action) {
+        if (action.operation === 'update' || !window.ChatModules.recordChipIcon(action.entity_type) || !this.proposalItemLabel(item, action)) {
+            return item.fields || [];
+        }
+
+        const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
+
+        return (item.fields || []).filter((field) => !titleLabels.includes(field.label));
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the
@@ -1992,47 +2037,49 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         }
     },
 
-    // Keyboard layer. Bound via `x-on:keydown` directly on the chat root
-    // element (see chat-interface.blade.php), NOT `window`/`document`: Alpine
-    // tears the listener down with the component for free, and it only fires
-    // for a keydown whose target is inside this chat instance, so it can never
-    // hijack a key while the user is focused elsewhere in the panel (e.g. the
-    // Filament top-nav search, which already owns Cmd+K, or the sidebar's own
-    // Cmd+J side-panel toggle (both confirmed live app-wide before picking
-    // Cmd+O for the switcher; see the PR description for the full trail).
-    onChatRootKeydown(e) {
-        // The side panel renders its own chatInterface instance on every page
-        // (including this one); the switcher is a full-page-only feature, and
-        // the side panel already has its own history dropdown.
-        if (this.context !== 'conversation') return;
+    // Cmd+O and Cmd+F work anywhere on the full-page chat, bound on the window by
+    // chat-interface.blade.php. Cmd+K and Cmd+J stay Filament's and the side panel's.
+    onChatPageKeydown(e) {
+        if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
 
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
+        const key = e.key.toLowerCase();
+        if (key !== 'o' && key !== 'f') return;
+        if (!this.ownsPageShortcut(e.target)) return;
+
+        if (key === 'o') {
             e.preventDefault();
             this.switcherOpen ? this.closeSwitcher() : this.openSwitcher();
             return;
         }
 
-        // Cmd+F is taken over only while the keydown target is inside this chat
-        // instance (this listener is bound to the chat root, not window), so
-        // the browser's own find still works everywhere else on the page. Worth
-        // the trade here: native find can only see the newest page of a paged
-        // transcript, whereas this searches the whole conversation server-side.
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
-            if (this.searchOpen) {
-                e.preventDefault();
-                this.closeMessageSearch();
-                return;
-            }
-
-            // Nothing to search yet (a brand-new chat with no conversation).
-            // Fall through WITHOUT preventDefault so the browser's own find
-            // still opens, rather than swallowing the key to do nothing.
-            if (!this.canOpenMessageSearch()) return;
-
+        if (this.searchOpen) {
             e.preventDefault();
-            this.openMessageSearch();
+            this.closeMessageSearch();
             return;
         }
+
+        // A chat with nothing to search yet leaves Cmd+F to the browser's own find.
+        if (!this.canOpenMessageSearch()) return;
+
+        e.preventDefault();
+        this.openMessageSearch();
+    },
+
+    // Another dialog, menu or modal, or the side panel's own chat, keeps the key.
+    ownsPageShortcut(target) {
+        if (this.$root.contains(target)) return true;
+        if (document.querySelector('.fi-modal-open')) return false;
+
+        return !target?.closest?.('[role=dialog], [role=menu], [role=listbox], .fi-modal, [data-chat-side-panel]');
+    },
+
+    // The rest of the keyboard layer is bound on the chat root, so it only sees keys
+    // pressed inside this chat instance.
+    onChatRootKeydown(e) {
+        // The side panel renders its own chatInterface instance on every page
+        // (including this one); the switcher is a full-page-only feature, and
+        // the side panel already has its own history dropdown.
+        if (this.context !== 'conversation') return;
 
         if (e.key === 'Escape') {
             if (!this.switcherOpen && !this.searchOpen && !this.searchJumping) {

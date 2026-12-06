@@ -77,14 +77,14 @@
                     <x-lucide-paperclip class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span class="truncate" x-text="attachment?.name"></span>
                     <span x-show="attachment?.kind !== 'text'" class="shrink-0 text-gray-500 dark:text-gray-400" x-text="attachment ? (attachment.row_count === 1 ? @js(__(':count row', ['count' => 1])) : @js(__(':count rows')).replace(':count', attachment.row_count)) : ''"></span>
-                    <button type="button" x-on:click="remove()" class="-me-1 shrink-0 rounded p-0.5 transition hover:bg-gray-900/10 dark:hover:bg-white/20" aria-label="{{ __('Remove attachment') }}">
+                    <button type="button" x-on:click="remove()" class="-my-2 -me-2 inline-flex size-8 shrink-0 items-center justify-center rounded-full transition hover:bg-gray-900/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 dark:hover:bg-white/20" aria-label="{{ __('Remove attachment') }}" data-chat-attachment-remove>
                         <x-lucide-x class="h-3 w-3" aria-hidden="true" />
                     </button>
                 </div>
 
                 <div x-show="attachError" x-cloak role="alert" class="absolute bottom-full end-0 mb-2 flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
                     <span x-text="attachError"></span>
-                    <button type="button" x-on:click="attachError = null" class="-me-1 shrink-0 rounded p-0.5 transition hover:bg-red-600/10 dark:hover:bg-red-400/20" aria-label="{{ __('Dismiss') }}">
+                    <button type="button" x-on:click="attachError = null" class="-my-2 -me-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md transition hover:bg-red-600/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 dark:hover:bg-red-400/20" aria-label="{{ __('Dismiss') }}">
                         <x-lucide-x class="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                 </div>

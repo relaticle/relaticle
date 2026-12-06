@@ -15,7 +15,7 @@ type is locked once it's created.
 | Type | Best for |
 |------|----------|
 | Text | Short one-line values: a job title, a region |
-| Textarea | A few sentences without formatting |
+| Long text | A few sentences without formatting |
 | Rich Editor | Formatted content: headings, lists, tables, images. Type / to insert a block |
 | Number | Plain numerics: headcount, a score |
 | Currency | Money: deal amounts, contract values |
@@ -46,7 +46,7 @@ type is locked once it's created.
 | Checkbox List | Several ticks from a fixed list |
 | Toggle | An on/off switch, e.g. "is this an ICP company?" |
 | Toggle Buttons | One value, shown as buttons |
-| Tags Input | Free-form tags, typed and reusable |
+| Tags | Free-form tags, typed and reusable |
 
 Choice attributes carry their own option lists. See
 [Edit the options in a select attribute](/help/custom-fields/edit-the-options-in-a-select-field).

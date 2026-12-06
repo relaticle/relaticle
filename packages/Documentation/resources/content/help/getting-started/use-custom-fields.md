@@ -18,7 +18,7 @@ setup.
    **Notes**, or **Tasks**.
 3. Click **Add attribute**.
 4. Choose a **Type**: Text, Number, Currency, Date, Select, Multi Select,
-   Checkbox, Link, Tags Input, and more.
+   Checkbox, Link, Tags, and more.
 5. Type a name into **Name**.
 6. For Select-type attributes, click **Add Option** for each choice.
 7. Click **Submit**.

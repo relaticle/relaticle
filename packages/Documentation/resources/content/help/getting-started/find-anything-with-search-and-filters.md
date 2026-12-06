@@ -82,7 +82,7 @@ The view at the top is the one a page opens on when you visit it with no link at
 
 ## If you can't find a field in the filter list
 
-Every custom attribute can be filtered except Textarea, Rich Editor, and Color
+Every custom attribute can be filtered except Long text, Rich Editor, and Color
 Picker attributes. Encrypted attributes can't be filtered either, and neither
 can an attribute that's turned off. An attribute doesn't need **Visible in
 List** to be filtered. See
