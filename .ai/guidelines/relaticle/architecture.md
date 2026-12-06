@@ -87,6 +87,13 @@ repository without it.
 - Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
+- relaticle.com answers the daily update check of every self-hosted install at
+  `POST /self-hosted/update-check` (`packages/Cloud/routes/self-hosted.php`). The path and the reply
+  keys `latest_version` and `minimum_safe_version` are a contract with installs already in the
+  field, so they never change. The check carries only the instance ID and the version, and stores
+  no IP address. Usage counts were rejected because they describe the operator's business.
+  `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
+  reads for it
 
 ## Workspace scope (fails closed)
 
