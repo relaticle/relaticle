@@ -9,6 +9,8 @@ use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
 use App\Models\CustomFieldValue;
+use App\Models\Opportunity;
+use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ChecklistHtml;
@@ -370,6 +372,32 @@ it('resolves record names with a constant number of lookups, not one per row', f
 
     expect($names)->toHaveCount(12)
         ->and($large)->toBe($small);
+});
+
+it('lists records and their includes after a field holding a value is deactivated', function (): void {
+    $fields = CustomField::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'people')
+        ->whereIn('code', ['phone_number', 'job_title'])
+        ->get()
+        ->keyBy('code');
+    $person = People::factory()->create(['workspace_id' => $this->workspace->getKey()]);
+    $person->saveCustomFieldValue($fields['phone_number'], ['+14155550100']);
+    $person->saveCustomFieldValue($fields['job_title'], 'Buyer');
+    Opportunity::factory()->create(['workspace_id' => $this->workspace->getKey(), 'contact_id' => $person->getKey()]);
+
+    $fields['phone_number']->update(['active' => false]);
+
+    $this->getJson('/api/v1/people')
+        ->assertOk()
+        ->assertJsonPath('data.0.attributes.custom_fields.job_title', 'Buyer')
+        ->assertJsonMissingPath('data.0.attributes.custom_fields.phone_number');
+
+    $this->getJson('/api/v1/opportunities?include=contact')
+        ->assertOk()
+        ->assertJsonPath('included.0.attributes.custom_fields.job_title', 'Buyer')
+        ->assertJsonMissingPath('included.0.attributes.custom_fields.phone_number');
 });
 
 describe('rich editor images over rest', function (): void {
