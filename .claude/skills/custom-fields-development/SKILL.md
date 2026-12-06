@@ -119,8 +119,9 @@ CustomFields::exporter()->forModel(Company::class)->columns();
 `date-time` and `rich-editor` and adds `domain` with `CustomFieldsType::register()` in
 `AppServiceProvider`. A new type extends
 `Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType` and is registered the same way.
-Retire a type through `field_type_configuration` with `->disabled()` and keep its
-`CustomFieldType` case.
+Retire a type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` and keep its
+`CustomFieldType` case. Stored rows still need a type name and a write format when a schema
+lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent.
 
 The settings a type offers follow from its `FieldSchema`: `supportsMultiValue()` gives
 "Allow multiple values" and "Maximum values", `supportsUniqueConstraint()` gives "Unique
@@ -138,9 +139,7 @@ per record type", and select, multi-select and tags input offer "Color the optio
 | `FIELD_MULTI_VALUE` | Several values per record for types that support it |
 | `FIELD_UNIQUE_VALUE` | Unique per record type |
 | `FIELD_CODE_AUTO_GENERATE` | Generate the code from the name |
-| `FIELD_ENCRYPTION` | Still enabled, but no code reads it. A value's encryption follows the stored `settings.encrypted` |
 | `UI_TABLE_COLUMNS` | Custom fields as table columns |
-| `UI_TABLE_FILTERS` | Filtering by custom fields |
 | `UI_TOGGLEABLE_COLUMNS` | Columns a user can hide and show |
 | `SYSTEM_MULTI_TENANCY` | Tenant isolation |
 

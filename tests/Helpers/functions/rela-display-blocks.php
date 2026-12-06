@@ -5,15 +5,19 @@ declare(strict_types=1);
 use App\Actions\CustomFields\CreateCustomField;
 use App\Models\CustomField;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Relaticle\Chat\Tools\BaseReadListTool;
 
 function pushPastRelaColumnCap(User $user, string $entityType, string $code): void
 {
-    $fields = fn () => CustomField::query()
+    $fields = fn (): Builder => CustomField::query()
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', $entityType)
         ->active();
 
-    for ($filler = 1; $fields()->where('code', '!=', $code)->count() < 5; $filler++) {
+    $customFieldColumnCap = new ReflectionClassConstant(BaseReadListTool::class, 'BLOCK_COLUMN_LIMIT')->getValue() - 1;
+
+    for ($filler = 1; $fields()->where('code', '!=', $code)->count() < $customFieldColumnCap; $filler++) {
         app(CreateCustomField::class)->execute($user, [
             'entity_type' => $entityType,
             'name' => "Column filler {$filler}",
