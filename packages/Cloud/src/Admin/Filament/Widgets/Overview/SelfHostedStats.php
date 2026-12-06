@@ -45,7 +45,7 @@ final class SelfHostedStats extends StatsOverviewWidget
                 ->color('gray'),
             Stat::make(HelpLabel::make('New this week', 'Installs whose first update check was in the last 7 days.'), number_format($summary['new']))
                 ->color('gray'),
-            Stat::make(HelpLabel::make('Gone quiet', 'Installs whose last update check was 8 to 30 days ago: stopped, upgraded away from the check, or turned it off.'), number_format($summary['quiet']))
+            Stat::make(HelpLabel::make('Gone quiet', 'Installs whose last update check was 7 to 30 days ago: stopped, upgraded away from the check, or turned it off.'), number_format($summary['quiet']))
                 ->color('gray'),
         ];
 
