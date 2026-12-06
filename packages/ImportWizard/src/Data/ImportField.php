@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Data;
 
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Spatie\LaravelData\Data;
 
 /**

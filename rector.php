@@ -12,6 +12,7 @@ use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
 use RectorLaravel\Rector\Class_\AddHasFactoryToModelsRector;
 use RectorLaravel\Rector\Class_\UseForwardsCallsTraitRector;
 use RectorLaravel\Rector\ClassMethod\AddGenericBuilderToScopesRector;
+use RectorLaravel\Rector\ClassMethod\AddGenericReturnTypeToRelationsRector;
 use RectorLaravel\Rector\Coalesce\ApplyDefaultInsteadOfNullCoalesceRector;
 use RectorLaravel\Rector\Empty_\EmptyToBlankAndFilledFuncRector;
 use RectorLaravel\Rector\StaticCall\CarbonToDateFacadeRector;
@@ -67,12 +68,18 @@ return RectorConfig::configure()
         StringClassNameToClassConstantRector::class => [
             __DIR__.'/database/migrations/2026_10_22_000002_archive_email_access_request_notifications.php',
         ],
+        // `$this` in a package relation's docblock makes every App\\Models override an incompatible return type.
+        AddGenericReturnTypeToRelationsRector::class => [
+            __DIR__.'/packages/CustomAttributes/src/Models/*',
+        ],
         AddHasFactoryToModelsRector::class => [
             __DIR__.'/app/Models/PersonalAccessToken.php',
+            __DIR__.'/app/Models/CustomFieldOption.php',
             __DIR__.'/app/Models/ActivityLog/Activity.php',
             __DIR__.'/app/Models/Passport/*',
             __DIR__.'/app/Models/Pivots/*',
             __DIR__.'/packages/ImportWizard/src/Models/*',
+            __DIR__.'/packages/CustomAttributes/src/Models/*',
             __DIR__.'/packages/Cloud/src/Analytics/Models/Acquisition.php',
             __DIR__.'/packages/Cloud/src/SelfHosted/Models/SelfHostedPing.php',
         ],

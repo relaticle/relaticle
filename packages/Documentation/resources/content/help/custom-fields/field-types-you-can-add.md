@@ -2,7 +2,7 @@
 title: Attribute types you can add
 description: Every attribute type available for your records, from plain text to currency, rich editors, and record links.
 order: 1
-updated: "2026-09-12"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
 ---
 
@@ -16,7 +16,7 @@ type is locked once it's created.
 |------|----------|
 | Text | Short one-line values: a job title, a region |
 | Long text | A few sentences without formatting |
-| Rich Editor | Formatted content: headings, lists, tables, images. Type / to insert a block |
+| Rich editor | Formatted content: headings, lists, tables, images. Type / to insert a block |
 | Number | Plain numerics: headcount, a score |
 | Currency | Money: deal amounts, contract values |
 
@@ -25,7 +25,7 @@ type is locked once it's created.
 | Type | Best for |
 |------|----------|
 | Email | Validated email addresses |
-| Phone Number | Phone numbers |
+| Phone number | Phone numbers |
 | Link | URLs: websites, LinkedIn profiles |
 
 ## Dates
@@ -33,19 +33,19 @@ type is locked once it's created.
 | Type | Best for |
 |------|----------|
 | Date | A day: close date, renewal date |
-| Date and Time | A moment: a demo call, a deadline |
+| Date and time | A moment: a demo call, a deadline |
 
 ## Choices
 
 | Type | Best for |
 |------|----------|
 | Select | One value from a list: stage, tier, industry |
-| Multi Select | Several values from a list |
+| Multi-select | Several values from a list |
 | Radio | One value, all options visible at once |
 | Checkbox | A single yes/no tick |
-| Checkbox List | Several ticks from a fixed list |
+| Checkbox list | Several ticks from a fixed list |
 | Toggle | An on/off switch, e.g. "is this an ICP company?" |
-| Toggle Buttons | One value, shown as buttons |
+| Toggle buttons | One value, shown as buttons |
 | Tags | Free-form tags, typed and reusable |
 
 Choice attributes carry their own option lists. See
@@ -55,7 +55,7 @@ Choice attributes carry their own option lists. See
 
 | Type | Best for |
 |------|----------|
-| Color Picker | A colour value |
+| Color picker | A colour value |
 | Record | A link to another record: relate a company to a company, a person to an opportunity |
 
 Email, Link, and a few other types can also hold **multiple values** per

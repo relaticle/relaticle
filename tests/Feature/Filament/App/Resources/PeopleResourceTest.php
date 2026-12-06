@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\CustomFields\CompanyField;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
@@ -10,11 +11,13 @@ use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManag
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 mutates(PeopleResource::class);
 
@@ -42,6 +45,36 @@ it('can render the view page', function (): void {
     livewire(ViewPeople::class, ['record' => $record->getKey()])
         ->assertOk();
 });
+
+it('links every email and phone number, in international format, and a link without its scheme', function (string $page): void {
+    $record = People::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_fields' => [
+            'emails' => ['brian@airbnb.com', 'brian.chesky@gmail.com'],
+            'phone_number' => ['+14155550100', '+442071838750'],
+            'linkedin' => ['https://www.linkedin.com/in/brianchesky', 'airbnb.com/brian'],
+        ],
+    ]);
+
+    DB::table('custom_field_values')
+        ->where('entity_id', $record->getKey())
+        ->whereIn('custom_field_id', DB::table('custom_fields')->where('code', 'emails')->select('id'))
+        ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
+
+    livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+        ->assertDontSeeHtml('href="mailto:"')
+        ->assertSeeHtml('href="https://airbnb.com/brian"')
+        ->assertSeeHtml('href="mailto:brian@airbnb.com"')
+        ->assertSeeHtml('href="mailto:brian.chesky@gmail.com"')
+        ->assertSeeHtml('href="tel:+442071838750"')
+        ->assertSeeHtml('href="tel:+14155550100"')
+        ->assertSee('+1 415-555-0100')
+        ->assertDontSee('>+14155550100<', escape: false)
+        ->assertSeeHtml('href="https://www.linkedin.com/in/brianchesky"')
+        ->assertSeeHtml('>linkedin.com/in/brianchesky</a>');
+})->with([
+    'list' => ListPeople::class,
+    'record page' => ViewPeople::class,
+]);
 
 it('registers the emails and meetings relation managers on the person view page', function (): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create();
@@ -75,6 +108,80 @@ it('exposes the expected table columns', function (): void {
     foreach (['created_at', 'updated_at', 'deleted_at'] as $column) {
         $table->assertCanNotRenderTableColumn($column);
     }
+});
+
+it('renders record attribute titles without a query per row', function (): void {
+    CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'record',
+        'lookup_type' => 'task',
+        'code' => 'next_task',
+        'name' => 'Next task',
+    ]);
+
+    $renderQueryCount = function (int $rows): int {
+        foreach (range(People::query()->count() + 1, $rows) as $row) {
+            $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => "Follow-up {$row}"]);
+            People::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_fields' => ['next_task' => $task->getKey()],
+            ]);
+        }
+
+        livewire(ListPeople::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        livewire(ListPeople::class)->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
+
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
+});
+
+it('renders linked company logos without a query per row', function (): void {
+    config()->set('services.brandfetch.client_id', 'test-client');
+    Model::preventLazyLoading();
+
+    CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'record',
+        'lookup_type' => 'company',
+        'code' => 'referred_by',
+        'name' => 'Referred by',
+    ]);
+
+    $renderQueryCount = function (int $rows): int {
+        foreach (range(People::query()->count() + 1, $rows) as $row) {
+            $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_fields' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
+            ]);
+            People::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_fields' => ['referred_by' => $company->getKey()],
+            ]);
+        }
+
+        livewire(ListPeople::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        livewire(ListPeople::class)->assertSee([
+            'https://cdn.brandfetch.io/domain/referrer-1.com/',
+            "https://cdn.brandfetch.io/domain/referrer-{$rows}.com/",
+        ]);
+
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
 });
 
 it('can sort `:dataset` column', function (string $column): void {

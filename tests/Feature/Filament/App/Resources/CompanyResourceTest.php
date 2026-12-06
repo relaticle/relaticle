@@ -17,7 +17,7 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Component;
 use Filament\Tables\Columns\Column;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 mutates(CompanyResource::class);
 
@@ -287,7 +287,6 @@ it('adds a newly typed tags-input value to the option list when editing a compan
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData,
     ]);
     $cf->options()->forceCreate([
@@ -324,7 +323,6 @@ it('keeps the slash menu but not the document canvas on a rich-editor field adde
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData,
     ]);
 
@@ -350,7 +348,6 @@ it('renders a select option name as text on the create form when option colours 
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData(enable_option_colors: true),
     ]);
 
@@ -392,7 +389,6 @@ it('heads every column but the record name with an icon and an escaped label', f
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData,
     ]);
 

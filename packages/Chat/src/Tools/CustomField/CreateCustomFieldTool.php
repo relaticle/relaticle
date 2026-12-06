@@ -24,9 +24,9 @@ use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
 use Relaticle\Chat\Tools\Concerns\ReportsSkippedRecords;
 use Relaticle\Chat\Tools\Concerns\RequiresWorkspaceCapability;
 use Relaticle\Chat\Tools\Concerns\WithConversationContext;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Facades\Entities;
-use Relaticle\CustomFields\Support\CodeGenerator;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Support\CodeGenerator;
 
 final class CreateCustomFieldTool implements Tool
 {
@@ -72,7 +72,7 @@ final class CreateCustomFieldTool implements Tool
                     'lookup_type' => $schema->string()
                         ->description("Required for a record field, and only there: the record type it links to. One of: {$lookupTypes}."),
                     'settings' => $schema->object()
-                        ->description('Optional settings, with the names UpdateCustomFieldTool accepts. A currency field takes currency_code (ISO 4217, such as EUR), display_type (symbol or code) and decimal_places (0, 2, 3 or 4), for example {"currency_code": "EUR"}. Any field takes {"visible_in_list": false} to hide its column. Omit for the defaults: a currency field starts in USD.'),
+                        ->description('Optional settings, with the names UpdateCustomFieldTool accepts. A currency field takes currency_code (ISO 4217, such as EUR), display_type (symbol or code) and decimal_places (0, 2, 3 or 4), for example {"currency_code": "EUR"}. Omit for the defaults: a currency field starts in USD.'),
                 ]))
                 ->required()
                 ->description(

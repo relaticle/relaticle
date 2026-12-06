@@ -2,7 +2,7 @@
 title: Enregistrements d'entreprises
 description: Ce que contient une entreprise, du responsable et des domaines au logo récupéré automatiquement et aux onglets personnes, tâches et notes.
 order: 1
-updated: "2026-11-12"
+updated: "2026-12-05"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
 ---
 
@@ -33,7 +33,7 @@ conserve.
 ## La page de l'enregistrement
 
 Ouvrez une entreprise pour voir ses détails à gauche (logo, nom, responsable,
-créateur, tous les champs visibles) ainsi que ces onglets :
+créateur, tous les attributs personnalisés) ainsi que ces onglets :
 
 | Onglet | Ce que vous pouvez faire |
 |-----|-----------------|
@@ -58,7 +58,8 @@ l'enregistrement**.
 
 **Entreprises** dans la barre latérale liste toutes les entreprises, avec des
 colonnes triables pour le responsable, le créateur et les dates, plus une colonne
-pour chaque attribut personnalisé marqué visible dans les listes. Filtrez par
+pour chaque attribut personnalisé. Les **Paramètres de la vue** choisissent
+lesquelles de ces colonnes la liste affiche. Filtrez par
 **Source de création** (l'application, un import, l'API ou Rela, selon ce qui a
 créé l'enregistrement) ou affichez les **Enregistrements supprimés** pour
 [en restaurer un](/fr/help/records/restore-deleted-records). Les boutons de

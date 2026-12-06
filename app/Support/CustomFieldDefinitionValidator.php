@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Actions\CustomFields\CreateCustomField;
 use App\Enums\CrmEntity;
+use App\Enums\OptionColor;
 use App\Models\CustomField;
 use App\Models\User;
 use Closure;
@@ -16,9 +17,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Data\FieldTypeData;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Facades\Entities;
+use Relaticle\CustomAttributes\Data\FieldTypeData;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\Entities;
 
 /**
  * The single rule set for custom-field definitions written outside a Filament form.
@@ -64,8 +65,9 @@ final readonly class CustomFieldDefinitionValidator
             )],
             'code' => ['nullable', 'string', 'max:50', 'alpha_dash', self::uniqueDefinition('code', $tenantId, $entityType)],
             'lookup_type' => ['nullable', $requiresLookupType ? 'required' : 'prohibited', 'string', Rule::in($lookupTypes)],
-            'options' => ['nullable', self::expectsOptions($type) ? 'required' : 'prohibited', 'array', "max:{$maxOptions}"],
+            'options' => ['nullable', self::optionsRule($type), 'array', "max:{$maxOptions}"],
             'options.*.name' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
+            'options.*.color' => ['nullable', 'string', Rule::enum(OptionColor::class)],
             'settings' => ['nullable', 'array'],
         ], [
             'entity_type.in' => 'Invalid entity type ":input". Must be one of: '.implode(', ', CrmEntity::morphAliases()).'.',
@@ -81,6 +83,7 @@ final readonly class CustomFieldDefinitionValidator
             'options.required' => "Field type \"{$type}\" requires at least one option.",
             'options.prohibited' => "Field type \"{$type}\" does not support options.",
             'options.max' => "Too many options. At most {$maxOptions} per field.",
+            'options.*.color.enum' => __('An option color must be one of the palette colors.'),
             'settings.array' => 'Pass `settings` as an object of setting names to values.',
         ] + self::optionNameMessages())->validate();
 
@@ -196,13 +199,14 @@ final readonly class CustomFieldDefinitionValidator
         $unsupported = array_diff(array_keys($settings), array_keys($settingRules));
 
         if ($unsupported !== []) {
+            $accepted = match (true) {
+                $settingRules === [] => 'It takes no settings.',
+                isset($settingRules['allow_multiple']) => sprintf('It accepts: %s. max_values only applies alongside allow_multiple set to true in the same call.', implode(', ', array_keys($settingRules))),
+                default => sprintf('It accepts: %s.', implode(', ', array_keys($settingRules))),
+            };
+
             throw ValidationException::withMessages([
-                'settings' => sprintf(
-                    'A %s field does not accept: %s. It accepts: %s. Some settings only apply alongside another in the same call: max_values needs allow_multiple set to true, and list_toggleable_hidden needs visible_in_list set to true.',
-                    $field->type,
-                    implode(', ', $unsupported),
-                    implode(', ', array_keys($settingRules)),
-                ),
+                'settings' => sprintf('A %s field does not accept: %s. %s', $field->type, implode(', ', $unsupported), $accepted),
             ]);
         }
 
@@ -321,6 +325,7 @@ final readonly class CustomFieldDefinitionValidator
             $data['options'] = array_values(array_map(
                 static fn (mixed $option): array => [
                     'name' => trim(is_array($option) ? (string) ($option['name'] ?? '') : (string) $option),
+                    ...(is_array($option) && filled($option['color'] ?? null) ? ['color' => $option['color']] : []),
                 ],
                 $data['options'],
             ));
@@ -329,9 +334,17 @@ final readonly class CustomFieldDefinitionValidator
         return $data;
     }
 
-    private static function expectsOptions(string $type): bool
+    private static function optionsRule(string $type): string
     {
-        return in_array($type, CreateCustomField::CHOICE_TYPES, true);
+        if (in_array($type, CreateCustomField::CHOICE_TYPES, true)) {
+            return 'required';
+        }
+
+        $fieldType = CustomFieldsType::getFieldType($type);
+
+        return $fieldType?->dataType->isChoiceField() === true && ! $fieldType->withoutUserOptions && ! $fieldType->requiresLookupType
+            ? 'nullable'
+            : 'prohibited';
     }
 
     public static function maxFields(): int

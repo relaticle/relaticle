@@ -2,7 +2,7 @@
 title: Unternehmenseinträge
 description: Was zu einem Unternehmen gehört, vom Verantwortlichen und den Domains bis zum automatisch geholten Logo und den Tabs für Personen, Aufgaben und Notizen.
 order: 1
-updated: "2026-11-12"
+updated: "2026-12-05"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
 ---
 
@@ -32,7 +32,8 @@ kein Logo, holt Relaticle das Icon der Website im Hintergrund und behält es.
 ## Die Eintragsseite
 
 Öffnen Sie ein Unternehmen, um links seine Details zu sehen (Logo, Name,
-Verantwortlicher, Ersteller, jedes sichtbare Feld) sowie diese Tabs:
+Verantwortlicher, Ersteller, jedes benutzerdefinierte Attribut) sowie diese
+Tabs:
 
 | Tab | Was Sie tun können |
 |-----|-----------------|
@@ -58,7 +59,8 @@ löschen**.
 
 **Unternehmen** in der Seitenleiste listet jedes Unternehmen mit sortierbaren
 Spalten für Verantwortlichen, Ersteller und Datumsangaben, dazu eine Spalte für
-jedes benutzerdefinierte Attribut, das in Listen sichtbar ist. Filtern Sie nach
+jedes benutzerdefinierte Attribut. Die **Ansichtseinstellungen** wählen, welche
+dieser Spalten die Liste zeigt. Filtern Sie nach
 **Erstellungsquelle** (die App, ein Import, die API oder Rela, je nachdem, was
 den Eintrag erstellt hat) oder zeigen Sie **Gelöschte Einträge** an, um
 [einen wiederherzustellen](/de/help/records/restore-deleted-records). Die

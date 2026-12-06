@@ -8,7 +8,7 @@ use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\CustomField;
 use App\Models\User;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
 pest()->group('webkit');

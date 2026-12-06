@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class SetCustomFieldOptions
 {
@@ -40,7 +40,7 @@ final readonly class SetCustomFieldOptions
 
         abort_unless((string) $field->tenant_id === (string) $workspaceId, 404);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {

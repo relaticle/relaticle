@@ -8,7 +8,8 @@ use App\Models\CustomField;
 use App\Models\Note;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -20,6 +21,7 @@ beforeEach(function (): void {
     Storage::fake('public');
     $this->workspace = User::factory()->withPersonalWorkspace()->create()->personalWorkspace();
     $this->body = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'note')
         ->where('code', 'body')

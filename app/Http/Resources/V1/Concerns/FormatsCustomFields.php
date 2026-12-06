@@ -16,8 +16,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\JsonApi\JsonApiRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Models\CustomField;
-use Relaticle\CustomFields\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
 
 trait FormatsCustomFields
 {

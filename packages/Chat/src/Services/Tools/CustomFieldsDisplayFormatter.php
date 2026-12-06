@@ -17,10 +17,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 final readonly class CustomFieldsDisplayFormatter
 {
@@ -40,7 +41,7 @@ final readonly class CustomFieldsDisplayFormatter
         }
 
         $workspaceId = $user->currentWorkspace->getKey();
-        $fields = $definitions ?? CustomField::query()
+        $fields = $definitions ?? CustomField::query()->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', $entityType)
             ->active()

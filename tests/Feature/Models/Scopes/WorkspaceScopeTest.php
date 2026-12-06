@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 use App\Data\ListQuery;
 use App\Enums\CrmEntity;
+use App\Enums\CustomFields\CompanyField;
 use App\Models\Company;
+use App\Models\CustomField;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(WorkspaceScope::class, CurrentWorkspace::class);
+mutates(WorkspaceScope::class, CurrentWorkspace::class, TenantScope::class, TenantContextService::class);
 
 it('returns no records when no workspace is bound', function (): void {
     $user = User::factory()->withWorkspace()->create();
@@ -162,3 +166,44 @@ it('lists the acting user\'s companies whatever workspace is bound', function ()
 
     expect(collect($page->items())->pluck('id')->all())->toBe([$company->id]);
 });
+
+it('reads custom attributes of no workspace when none is bound, and an explicit tenant before the bound workspace', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $otherUser = User::factory()->withWorkspace()->create();
+    CustomField::factory()->create(['tenant_id' => $otherUser->currentWorkspace->getKey(), 'entity_type' => 'company']);
+    $countIn = fn (User $owner): int => CustomField::query()->withoutGlobalScopes()->where('tenant_id', $owner->currentWorkspace->getKey())->count();
+    $currentWorkspace = resolve(CurrentWorkspace::class);
+    $currentWorkspace->forget();
+
+    $unbound = CustomField::query()->count();
+    $currentWorkspace->set($user->currentWorkspace);
+    $bound = CustomField::query()->count();
+    $explicit = TenantContextService::withTenant($otherUser->currentWorkspace->getKey(), fn (): int => CustomField::query()->count());
+    $afterExplicit = CustomField::query()->count();
+    $currentWorkspace->forget();
+    $currentWorkspace->readAcrossWorkspaces();
+
+    expect($unbound)->toBe(0)
+        ->and($bound)->toBe($countIn($user))
+        ->and($explicit)->toBe($countIn($otherUser))
+        ->and($afterExplicit)->toBe($countIn($user))
+        ->and(CustomField::query()->count())->toBe(CustomField::query()->withoutGlobalScopes()->count())
+        ->and($countIn($user))->toBeGreaterThan(0)->not->toBe($countIn($otherUser));
+});
+
+it('saves and reads a record\'s own custom attributes whatever workspace is bound', function (?string $bound): void {
+    $user = User::factory()->withWorkspace()->create();
+    $otherUser = User::factory()->withWorkspace()->create();
+    $currentWorkspace = resolve(CurrentWorkspace::class);
+    $bound === 'other' ? $currentWorkspace->set($otherUser->currentWorkspace) : $currentWorkspace->forget();
+
+    $company = Company::factory()->create([
+        'workspace_id' => $user->currentWorkspace->id,
+        'account_owner_id' => $user->id,
+        'custom_fields' => [CompanyField::DOMAINS->value => ['example.com']],
+    ]);
+    $domains = CustomField::query()->withoutGlobalScopes()->where('tenant_id', $user->currentWorkspace->id)->where('code', CompanyField::DOMAINS->value)->sole();
+
+    expect($company->fresh()->load('customFieldValues.customField')->getCustomFieldValue($domains))->toBe(['example.com'])
+        ->and($company->customFieldValues()->with('customField')->get()->pluck('customField.tenant_id')->unique()->all())->toBe([$user->currentWorkspace->id]);
+})->with(['nothing bound' => null, 'another workspace bound' => 'other']);

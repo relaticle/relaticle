@@ -14,7 +14,7 @@ use App\Models\SavedView;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 beforeEach(function (): void {

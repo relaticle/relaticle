@@ -9,7 +9,6 @@ use App\Enums\OptionColor;
 use App\Models\CustomFieldOption;
 use App\Support\ChecklistHtml;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\Enums\CustomFieldWidth;
 
 enum TaskField: string
 {
@@ -80,32 +79,6 @@ enum TaskField: string
         return match ($this) {
             self::STATUS, self::PRIORITY => true,
             default => false,
-        };
-    }
-
-    /**
-     * Get whether the field is hidden in list toggle
-     *
-     * @return bool True if the field can be hidden in list view
-     */
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::STATUS, self::PRIORITY, self::DUE_DATE => false,
-            default => true,
-        };
-    }
-
-    /**
-     * Get the field width
-     *
-     * @return CustomFieldWidth The width of the field or null for default width
-     */
-    public function getWidth(): CustomFieldWidth
-    {
-        return match ($this) {
-            self::STATUS, self::PRIORITY => CustomFieldWidth::_50,
-            default => CustomFieldWidth::_100,
         };
     }
 

@@ -2,7 +2,7 @@
 title: Tout trouver avec la recherche et les filtres
 description: Cherchez dans les enregistrements Relaticle et filtrez les listes d'entreprises, de personnes, d'opportunités, de tâches et de notes.
 order: 7
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
 ---
 
@@ -104,9 +104,8 @@ désigne.
 ## Si un champ manque dans la liste des filtres
 
 Tout attribut personnalisé peut être filtré, sauf les attributs Texte long,
-Éditeur de texte enrichi et Sélecteur de couleur. Les attributs chiffrés ne
-peuvent pas être filtrés non plus, ni un attribut désactivé. Un attribut n'a
-pas besoin de **Visible dans la liste** pour être filtré. Consultez
+Éditeur de texte enrichi et Sélecteur de couleur. Un attribut désactivé ne peut
+pas être filtré non plus, ni un ancien attribut chiffré. Consultez
 [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields)
 pour tous les réglages d'un attribut.
 

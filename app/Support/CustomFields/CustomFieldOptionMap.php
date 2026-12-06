@@ -8,7 +8,7 @@ use App\Enums\CustomFieldType;
 use App\Models\CustomField;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
 final readonly class CustomFieldOptionMap
 {

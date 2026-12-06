@@ -40,7 +40,7 @@ final class UpdateCustomFieldTool implements Tool
 
     public function description(): string
     {
-        return 'Propose renaming a custom attribute (custom field), toggling its active status, or changing its settings (decimal places, currency, currency display, list and view visibility, option colors, multiple values, uniqueness). Owners and admins only. System-defined fields keep their name and cannot be deactivated, but their settings can change and an inactive one can be reactivated. Call ListCustomFieldsTool first: it returns each field\'s current settings and which ones it accepts. Returns a proposal for user approval.';
+        return 'Propose renaming a custom attribute (custom field), toggling its active status, or changing its settings (decimal places, currency, currency display, option colors, multiple values, uniqueness). Owners and admins only. System-defined fields keep their name and cannot be deactivated, but their settings can change and an inactive one can be reactivated. Call ListCustomFieldsTool first: it returns each field\'s current settings and which ones it accepts. Returns a proposal for user approval.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -59,7 +59,7 @@ final class UpdateCustomFieldTool implements Tool
                     'active' => $schema->boolean()
                         ->description('Set to false to deactivate the field, or true to reactivate it.'),
                     'settings' => $schema->object()
-                        ->description('Settings to change, keyed by the names ListCustomFieldsTool returns under `settings` for this field, for example {"decimal_places": 0} to drop cents from a currency field or {"visible_in_list": false} to hide a column. Only the keys that field accepts are allowed.'),
+                        ->description('Settings to change, keyed by the names ListCustomFieldsTool returns under `settings` for this field, for example {"decimal_places": 0} to drop cents from a currency field. Only the keys that field accepts are allowed. No setting hides a field: each member shows or hides list columns in their own view, under View settings.'),
                 ]))
                 ->required()
                 ->description(

@@ -2,7 +2,7 @@
 title: Utiliser des attributs personnalisés
 description: Ajoutez, modifiez ou réutilisez les attributs qui capturent les données suivies par votre équipe.
 order: 5
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/getting-started/import-your-existing-data]
 ---
 
@@ -23,7 +23,7 @@ autre réglage.
 5. Saisissez un nom dans **Nom**.
 6. Pour les attributs de type Liste déroulante, cliquez sur **Ajouter une
    option** pour chaque choix.
-7. Cliquez sur **Valider**.
+7. Cliquez sur **Créer**.
 
 ![La page Attributs personnalisés pour les opportunités, listant Montant, Date de clôture et Étape comme attributs Système, à côté d'un attribut Deal Source](/help-assets/getting-started/use-custom-fields-1.png)
 
@@ -34,12 +34,19 @@ ou modifié.
 
 ## Réglages d'un attribut
 
-Chaque attribut a des interrupteurs **Visible dans la liste**, **Visible dans
-la vue détaillée**, **Masqué par défaut, affichable** et **Chiffré**, plus, pour
-les attributs à choix unique, **Activer les couleurs des options** ou **Unique
-par type d'enregistrement**. La plupart des attributs peuvent aussi être filtrés
-depuis la rangée de filtres au-dessus de la liste du type d'enregistrement.
-Consultez
+Un attribut ne propose que les paramètres que son type prend en charge. Les
+attributs Liste déroulante, Sélection multiple et Étiquettes ont **Activer
+les couleurs des options**. Les attributs E-mail, Numéro de téléphone, Lien et
+Enregistrement ont **Autoriser plusieurs valeurs**. La plupart des types texte,
+nombre et contact peuvent être **Unique par type d'enregistrement**.
+
+Chaque attribut actif apparaît dans les formulaires, les pages
+d'enregistrement, les listes et les exports. Les **Paramètres de la vue** de
+chaque liste choisissent les colonnes qu'elle affiche. Voir
+[Contrôler où apparaît un attribut](/fr/help/custom-fields/control-where-a-field-appears).
+
+La plupart des attributs peuvent aussi être filtrés depuis la rangée de filtres
+au-dessus de la liste du type d'enregistrement. Consultez
 [Tout trouver avec la recherche et les filtres](/fr/help/getting-started/find-anything-with-search-and-filters).
 
 ## Si un attribut est marqué Système, vous pouvez le modifier mais pas le supprimer

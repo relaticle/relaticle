@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomField;
 
@@ -30,19 +30,10 @@ beforeEach(function (): void {
     $this->workspace = $this->user->personalWorkspace();
 });
 
-/**
- * @param  array<string, mixed>  $validationRules
- */
-function createCompanyCustomField(string $workspaceId, string $code, string $type, array $validationRules = [], bool $unique = false): CustomField
+function createCompanyCustomField(string $workspaceId, string $code, string $type, bool $unique = false): CustomField
 {
     return CustomField::forceCreate([
         'tenant_id' => $workspaceId,
-        'custom_field_section_id' => CustomField::query()
-            ->withoutGlobalScopes()
-            ->where('tenant_id', $workspaceId)
-            ->where('entity_type', 'company')
-            ->firstOrFail()
-            ->custom_field_section_id,
         'entity_type' => 'company',
         'code' => $code,
         'name' => ucfirst($code),
@@ -50,7 +41,6 @@ function createCompanyCustomField(string $workspaceId, string $code, string $typ
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => $validationRules,
         'settings' => new CustomFieldSettingsData(unique_per_entity_type: $unique),
     ]);
 }
@@ -510,28 +500,6 @@ it('rejects a unique single-choice match field rather than silently creating a d
     ])
         ->assertUnprocessable()
         ->assertInvalid(['match.field']);
-});
-
-it('updates a matched company when a required custom field is omitted', function (): void {
-    createCompanyCustomField($this->workspace->id, 'industry', 'text', ['required' => true]);
-
-    Sanctum::actingAs($this->user);
-
-    $created = $this->postJson('/api/v1/companies/upsert', [
-        'match' => ['field' => 'domains', 'value' => 'acme.com'],
-        'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com'], 'industry' => 'Shipping'],
-    ])->assertCreated();
-
-    $response = $this->postJson('/api/v1/companies/upsert', [
-        'match' => ['field' => 'domains', 'value' => 'acme.com'],
-        'name' => 'Acme Corporation',
-    ]);
-
-    $response->assertOk();
-
-    expect($response->json('data.id'))->toBe($created->json('data.id'))
-        ->and($response->json('data.attributes.custom_fields.industry'))->toBe('Shipping');
 });
 
 it('does not let the upsert route shadow the show route', function (): void {

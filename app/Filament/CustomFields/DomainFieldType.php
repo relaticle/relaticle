@@ -6,13 +6,13 @@ namespace App\Filament\CustomFields;
 
 use App\Enums\CustomFieldType;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\FieldTypeSystem\BaseFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\Definitions\LinkFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomFields\Filament\Integration\Components\Forms\LinkComponent;
-use Relaticle\CustomFields\Filament\Integration\Components\Infolists\LinkEntry;
-use Relaticle\CustomFields\Filament\Integration\Components\Tables\Columns\LinkColumn;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\LinkFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\LinkComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\LinkEntry;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\LinkColumn;
+use Relaticle\CustomAttributes\Models\CustomField;
 
 final class DomainFieldType extends BaseFieldType
 {

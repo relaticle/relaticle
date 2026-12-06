@@ -462,6 +462,7 @@ final readonly class CustomFieldOptionPlan
     {
         return CustomFieldOption::query()
             ->where('custom_field_id', $field->getKey())
+            ->orderBy('sort_order')
             ->get()
             ->toBase()
             ->keyBy(fn (CustomFieldOption $option): string => (string) $option->getKey());

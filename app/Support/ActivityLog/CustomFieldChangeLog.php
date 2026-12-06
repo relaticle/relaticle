@@ -7,10 +7,10 @@ namespace App\Support\ActivityLog;
 use App\Support\CustomFields\CanonicalValue;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomField;
-use Relaticle\CustomFields\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
 
 final readonly class CustomFieldChangeLog
 {

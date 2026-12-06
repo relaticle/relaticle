@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
 
 final class StageOptionSettings extends CustomFieldOptionSettingsData
 {

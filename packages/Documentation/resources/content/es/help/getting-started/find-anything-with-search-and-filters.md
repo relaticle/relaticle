@@ -2,7 +2,7 @@
 title: Encuentre todo con búsqueda y filtros
 description: Aprenda a buscar registros en Relaticle y a filtrar listas de empresas, personas, oportunidades, tareas y notas.
 order: 7
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
 ---
 
@@ -97,8 +97,7 @@ lo que señala.
 
 Se puede filtrar por todos los atributos personalizados, salvo los de tipo Área
 de texto, Editor de texto enriquecido y Selector de color. Tampoco se pueden
-filtrar los atributos cifrados ni los que están desactivados. Un atributo no
-necesita **Visible en la lista** para poder filtrarse. Consulte
+filtrar los atributos desactivados ni los atributos antiguos cifrados. Consulte
 [Use atributos personalizados](/es/help/getting-started/use-custom-fields) para
 conocer todos los ajustes de un atributo.
 

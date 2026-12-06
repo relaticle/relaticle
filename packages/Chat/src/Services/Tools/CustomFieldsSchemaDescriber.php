@@ -10,7 +10,7 @@ use App\Models\CustomField;
 use App\Models\Workspace;
 use App\Support\CustomFields\WorkspaceCustomFields;
 use Relaticle\Chat\Support\PromptText;
-use Relaticle\CustomFields\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
 
 final readonly class CustomFieldsSchemaDescriber
 {
@@ -46,8 +46,7 @@ final readonly class CustomFieldsSchemaDescriber
         $lines[] = '';
         $lines[] = 'Only include codes you want to set. Omit fields you do not want to change. '
             .'To clear a value, pass null (for a multi-value field, null or []). '
-            .'If a field is required the write is rejected with a validation error naming it, '
-            .'so never claim a field cannot be cleared without attempting it.';
+            .'Never claim a field cannot be cleared without attempting it.';
 
         if ($inactiveFields->isNotEmpty()) {
             $lines[] = '';

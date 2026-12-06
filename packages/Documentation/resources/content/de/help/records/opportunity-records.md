@@ -2,7 +2,7 @@
 title: Verkaufschancen-Einträge
 description: Verkaufschancen mit Betrag, Abschlussdatum und Phase, verknüpft mit einem Unternehmen und einer Person, in der Liste oder auf dem Board.
 order: 3
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
 ---
 
@@ -76,7 +76,7 @@ das Board zu verlassen. In der Liste steht dieselbe Schaltfläche neben dem Name
 ## Die Eintragsseite
 
 Die Seite einer Verkaufschance verknüpft ihr Unternehmen und ihren
-Ansprechpartner und listet jedes sichtbare Feld. Sie öffnet sich mit der
+Ansprechpartner und listet jedes benutzerdefinierte Attribut. Sie öffnet sich mit der
 **Übersicht**: oben Phase, Betrag und Abschlussdatum, darunter die letzte
 Aktivität, Notizen und offene Aufgaben. Die Tabs **Aktivität**, **Aufgaben** und
 **Notizen** folgen. Aufgaben und Notizen lassen sich hier vorverknüpft erstellen

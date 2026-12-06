@@ -1,7 +1,15 @@
 {
     "preset": "laravel",
     "notPath": [
-        "app/Models/PersonalAccessToken.php"
+        "app/Models/PersonalAccessToken.php",
+        "packages/CustomAttributes/src/Data/CustomFieldOptionSettingsData.php",
+        "packages/CustomAttributes/src/FieldTypeSystem/Definitions/DateFieldType.php",
+        "packages/CustomAttributes/src/FieldTypeSystem/Definitions/DateTimeFieldType.php",
+        "packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/DateTimeColumn.php",
+        "packages/CustomAttributes/src/Filament/Management/Pages/CustomFieldsManagementPage.php",
+        "packages/CustomAttributes/src/Models/CustomField.php",
+        "packages/CustomAttributes/src/Models/CustomFieldOption.php",
+        "packages/CustomAttributes/src/Models/CustomFieldValue.php"
     ],
     "rules": {
         "declare_strict_types": true,

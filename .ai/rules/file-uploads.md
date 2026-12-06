@@ -30,9 +30,8 @@ and outbound email compose/template images on `EmailAttachment::DISK`.
   `custom_properties` JSON path. There is deliberately no `media.custom_field_id`:
   an attachment belongs to the record, not to one field.
 - There is no `file-upload` custom field type. Rich-editor attachments and the
-  MCP upload tools are the only ways a user file reaches a record; the type is
-  listed in `->disabled()` in `config/custom-fields.php` so the package's own
-  version never resolves either.
+  MCP upload tools are the only ways a user file reaches a record; `packages/CustomAttributes`
+  registers no definition for it, so the type never resolves.
 - Every upload lands in the workspace's `pending-uploads` collection first
   (`App\Actions\Upload\StorePendingUpload`); `logo` collections are written
   directly. `App\Support\Media\UploadClaims` claims a pending row into the

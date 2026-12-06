@@ -2,7 +2,7 @@
 title: Editar las opciones de un atributo de selección
 description: Renombre, reordene, agregue o coloree las opciones de cualquier selección, incluidas las etapas del pipeline y los estados de las tareas.
 order: 4
-updated: "2026-08-13"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
 ---
 
@@ -39,4 +39,4 @@ una opción "Contrato enviado", se agrega una columna.
 Si el atributo tiene activada la opción **Activar colores en las opciones** (Etapa
 la tiene por defecto), cada opción recibe una muestra de color, que se usa en las
 insignias de las listas y en las tarjetas del tablero. Defina los colores en el
-mismo editor de Opciones.
+mismo editor de Opciones, con la misma paleta que ofrece el tablero.

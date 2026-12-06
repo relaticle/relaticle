@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Crm\CrmSummaryQuery;
 use App\Services\Notifications\DigestService;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomFieldOptionPlan;
 use App\Support\Locales;
 use Illuminate\Support\Facades\DB;
@@ -264,6 +265,7 @@ it('completes a task with the earliest done option when a field has two', functi
 
 it('names the workspace done option when it refuses to rename it', function (): void {
     [, $workspace] = wlGermanWorkspace();
+    resolve(CurrentWorkspace::class)->set($workspace);
     $field = CustomField::withoutGlobalScopes()->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'status')->sole()->load('options');
 
     $options = $field->options->sortBy('sort_order')->map(fn (CustomFieldOption $option): array => [
