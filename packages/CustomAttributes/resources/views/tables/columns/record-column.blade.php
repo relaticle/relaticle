@@ -45,12 +45,12 @@
                         class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                     >
                         @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
-                        <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate max-w-[120px]">{{ $record['name'] }}</span>
+                        <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 max-w-30 truncate">{{ $record['name'] }}</span>
                     </a>
                 @else
                     <span class="inline-flex items-center gap-2 py-0.5 px-1 shrink-0">
                         @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
-                        <span class="text-sm text-gray-950 dark:text-white truncate max-w-[120px]">{{ $record['name'] }}</span>
+                        <span class="text-sm text-gray-950 dark:text-white max-w-30 truncate">{{ $record['name'] }}</span>
                     </span>
                 @endif
             @endforeach
@@ -71,13 +71,13 @@
                 role="menu"
                 :id="$id('panel')"
                 aria-label="{{ __('custom-fields::custom-fields.values.all_records') }}"
-                class="absolute z-50 w-[220px] rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                class="absolute z-50 w-56 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
             >
-                <div class="py-1 max-h-[280px] overflow-y-auto">
+                <div class="max-h-menu-max overflow-y-auto">
                     @foreach ($records as $record)
                         <div
                             role="menuitem"
-                            class="px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                            class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
                         >
                             @if ($record['url'])
                                 <a

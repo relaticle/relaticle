@@ -46,6 +46,25 @@ it('can render the view page', function (): void {
         ->assertOk();
 });
 
+it('shows a phone number in international format and a link without its scheme', function (string $page): void {
+    $record = People::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_fields' => [
+            'phone_number' => ['+14155550100'],
+            'linkedin' => ['https://www.linkedin.com/in/brianchesky'],
+        ],
+    ]);
+
+    livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+        ->assertSeeHtml('href="tel:+14155550100"')
+        ->assertSee('+1 415-555-0100')
+        ->assertDontSee('>+14155550100<', escape: false)
+        ->assertSeeHtml('href="https://www.linkedin.com/in/brianchesky"')
+        ->assertSeeHtml('>linkedin.com/in/brianchesky</a>');
+})->with([
+    'list' => ListPeople::class,
+    'record page' => ViewPeople::class,
+]);
+
 it('registers the emails and meetings relation managers on the person view page', function (): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create();
 

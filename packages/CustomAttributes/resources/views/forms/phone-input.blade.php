@@ -444,11 +444,11 @@
                             x-transition:enter-start="opacity-0"
                             x-transition:leave-end="opacity-0"
                             x-ref="countryPanelSingle"
-                            class="absolute z-50 w-64 rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                            class="absolute z-50 w-64 rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
                         >
                             <div class="border-b border-gray-100 dark:border-gray-800">
                                 <div class="relative">
-                                    <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
+                                    <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-menu-icon text-gray-400" aria-hidden="true" />
                                     <input
                                         type="text"
                                         role="searchbox"
@@ -485,15 +485,11 @@
                                             x-on:click.stop="selectCountry(0, code)"
                                             x-on:mouseenter="highlightedIndex = optIndex"
                                             x-on:focus="highlightedIndex = optIndex"
-                                            class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus:outline-none"
-                                            :class="{
-                                                'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400': state[0]?.country === code,
-                                                'bg-gray-100 dark:bg-gray-800': highlightedIndex === optIndex && state[0]?.country !== code,
-                                                'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5': state[0]?.country !== code && highlightedIndex !== optIndex
-                                            }"
+                                            class="flex min-h-menu-row w-full items-center gap-2 rounded-menu-item px-2 py-1.5 text-left text-sm text-gray-700 transition-colors focus:outline-none dark:text-gray-300"
+                                            :class="highlightedIndex === optIndex ? 'bg-gray-100 dark:bg-white/5' : 'hover:bg-gray-50 dark:hover:bg-white/5'"
                                         >
                                             <span x-text="label" class="truncate"></span>
-                                            <x-filament::icon icon="lucide-check" x-show="state[0]?.country === code" class="ml-auto size-4 shrink-0 text-primary-600 dark:text-primary-400" x-cloak aria-hidden="true" />
+                                            <x-filament::icon icon="lucide-check" x-show="state[0]?.country === code" class="fi-menu-check" x-cloak aria-hidden="true" />
                                         </button>
                                     </li>
                                 </template>
@@ -534,7 +530,7 @@
                         aria-haspopup="dialog"
                         :aria-controls="$id('panel')"
                         aria-label="{{ __('custom-fields::custom-fields.phone.manage_phone_numbers') }}"
-                        class="flex w-full min-h-[2.25rem] items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 rounded-lg"
+                        class="flex w-full min-h-9 items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 rounded-lg"
                     >
                         <div class="flex flex-1 items-center gap-x-3 overflow-hidden">
                             <template x-if="!hasValues">
@@ -545,7 +541,7 @@
                                     <a
                                         :href="getTelLink(entry)"
                                         x-on:click.stop
-                                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 truncate max-w-[120px]"
+                                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-30 truncate"
                                         x-text="formatDisplay(entry)"
                                     ></a>
                                     <button
@@ -586,21 +582,21 @@
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-fields::custom-fields.phone.edit_phone_numbers') }}"
-                        class="absolute z-50 w-full rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                        class="absolute z-50 w-full rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
                     >
                         <div wire:ignore>
                             <div
                                 x-show="filledEntries.length > 0"
                                 x-sortable
                                 x-on:end.stop="reorderEntries($event)"
-                                class="max-h-[280px] overflow-y-auto rounded-t-lg [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-thumb]:bg-gray-600"
+                                class="max-h-menu-max overflow-y-auto rounded-t-menu [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-thumb]:bg-gray-600"
                                 role="list"
                                 aria-label="{{ __('custom-fields::custom-fields.phone.phone_numbers_list') }}"
                             >
                                 <template x-for="(entry, index) in filledEntries" :key="`${entry.number}-${index}`">
                                     <div
                                         :x-sortable-item="index"
-                                        class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-lg last:rounded-b-lg transition-colors"
+                                        class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         role="listitem"
                                     >
                                         {{-- Drag Handle --}}
@@ -689,11 +685,11 @@
                                         x-transition:enter-start="opacity-0"
                                         x-transition:leave-end="opacity-0"
                                         x-ref="countryPanelNew"
-                                        class="absolute z-50 w-64 rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                                        class="absolute z-50 w-64 rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
                                     >
                                         <div class="border-b border-gray-100 dark:border-gray-800">
                                             <div class="relative">
-                                                <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
+                                                <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-menu-icon text-gray-400" aria-hidden="true" />
                                                 <input
                                                     type="text"
                                                     role="searchbox"
@@ -730,15 +726,11 @@
                                                         x-on:click.stop="selectCountry('new', code)"
                                                         x-on:mouseenter="highlightedIndex = optIndex"
                                                         x-on:focus="highlightedIndex = optIndex"
-                                                        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus:outline-none"
-                                                        :class="{
-                                                            'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400': newEntry.country === code,
-                                                            'bg-gray-100 dark:bg-gray-800': highlightedIndex === optIndex && newEntry.country !== code,
-                                                            'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5': newEntry.country !== code && highlightedIndex !== optIndex
-                                                        }"
+                                                        class="flex min-h-menu-row w-full items-center gap-2 rounded-menu-item px-2 py-1.5 text-left text-sm text-gray-700 transition-colors focus:outline-none dark:text-gray-300"
+                                                        :class="highlightedIndex === optIndex ? 'bg-gray-100 dark:bg-white/5' : 'hover:bg-gray-50 dark:hover:bg-white/5'"
                                                     >
                                                         <span x-text="label" class="truncate"></span>
-                                                        <x-filament::icon icon="lucide-check" x-show="newEntry.country === code" class="ml-auto size-4 shrink-0 text-primary-600 dark:text-primary-400" x-cloak aria-hidden="true" />
+                                                        <x-filament::icon icon="lucide-check" x-show="newEntry.country === code" class="fi-menu-check" x-cloak aria-hidden="true" />
                                                     </button>
                                                 </li>
                                             </template>

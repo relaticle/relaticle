@@ -19,7 +19,7 @@
      * Get a display-friendly version of the URL (without protocol)
      */
     $getDisplayUrl = function (string $url): string {
-        return preg_replace('#^https?://#', '', $url);
+        return preg_replace('#^(https?://)?(www\.)?#i', '', $url);
     };
 @endphp
 
@@ -72,15 +72,15 @@
     <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
     @if (filled($entries))
-        <div class="inline-flex items-center gap-x-3 text-left">
+        <div class="inline-flex max-w-full items-center gap-x-3 text-left">
             @foreach ($visibleEntries as $index => $entry)
-                <div class="group/value relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors shrink-0">
+                <div class="group/value relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors min-w-0">
                     <a
                         href="{{ $getFullUrl($entry) }}"
                         target="_blank"
                         rel="noopener noreferrer"
                         x-on:click.stop
-                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 truncate max-w-[200px]"
+                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-full truncate"
                         title="{{ $entry }}"
                     >{{ $getDisplayUrl($entry) }}</a>
                     <button
@@ -120,21 +120,21 @@
                     role="menu"
                     :id="$id('panel')"
                     aria-label="{{ __('custom-fields::custom-fields.values.all_links') }}"
-                    class="absolute z-50 w-[220px] rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                    class="absolute z-50 w-56 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
             >
-                <div class="py-1 max-h-[280px] overflow-y-auto overflow-x-auto">
+                <div class="max-h-menu-max overflow-y-auto overflow-x-auto">
                     @foreach ($entries as $index => $entry)
                         <div
                                 role="menuitem"
-                                class="flex items-center px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                                class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
                         >
-                            <div class="group/value relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <div class="group/value relative inline-flex min-w-0 items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                                 <a
                                         href="{{ $getFullUrl($entry) }}"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         x-on:click.stop
-                                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 truncate max-w-[200px]"
+                                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-full truncate"
                                         title="{{ $entry }}"
                                 >{{ $getDisplayUrl($entry) }}</a>
                                 <button
@@ -145,13 +145,13 @@
                                 >
                                     <x-filament::icon icon="lucide-copy"
                                             x-show="copiedIndex !== {{ $index }}"
-                                            class="size-4 text-primary-500"
+                                            class="size-menu-icon text-primary-500"
                                             aria-hidden="true"
                                     />
                                     <x-filament::icon icon="lucide-check"
                                             x-show="copiedIndex === {{ $index }}"
                                             x-cloak
-                                            class="size-4 text-green-500"
+                                            class="size-menu-icon text-green-500"
                                             aria-hidden="true"
                                     />
                                 </button>

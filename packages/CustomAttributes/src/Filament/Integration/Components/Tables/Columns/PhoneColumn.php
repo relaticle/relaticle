@@ -65,7 +65,7 @@ final class PhoneColumn extends AbstractTableColumn
             return [
                 'country' => $parsed['country'],
                 'number' => $parsed['number'],
-                'display' => $this->phoneService->displayText($entry),
+                'display' => $this->phoneService->formatForDisplay($entry),
                 'tel' => $this->phoneService->dialNumber($entry),
             ];
         }

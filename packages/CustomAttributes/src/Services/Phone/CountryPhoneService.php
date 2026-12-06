@@ -193,11 +193,6 @@ final class CountryPhoneService
         return $this->getPhoneUtil()->isPossibleNumber($parsed) ? $this->canonical($parsed) : $trimmed;
     }
 
-    public function displayText(string $stored): string
-    {
-        return str_contains($stored, ';') ? $this->formatForDisplay($stored) : $stored;
-    }
-
     public function dialNumber(string $stored): string
     {
         return (string) preg_replace('/[^0-9+]/', '', Str::before($stored, ';'));

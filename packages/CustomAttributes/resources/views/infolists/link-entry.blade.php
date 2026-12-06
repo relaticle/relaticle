@@ -16,7 +16,7 @@
      * Get a display-friendly version of the URL (without protocol)
      */
     $getDisplayUrl = function (string $url): string {
-        return preg_replace('#^https?://#', '', $url);
+        return preg_replace('#^(https?://)?(www\.)?#i', '', $url);
     };
 @endphp
 
@@ -52,7 +52,7 @@
                         href="{{ $getFullUrl($entry) }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 truncate max-w-[250px]"
+                        class="text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-full truncate"
                         title="{{ $entry }}"
                     >{{ $getDisplayUrl($entry) }}</a>
                     <button

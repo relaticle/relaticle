@@ -8,7 +8,7 @@
         if (is_string($entry) && !empty($entry)) {
             // String format - just the phone number
             $phoneService = resolve(\Relaticle\CustomAttributes\Services\Phone\CountryPhoneService::class);
-            return ['display' => $phoneService->displayText($entry), 'tel' => $phoneService->dialNumber($entry)];
+            return ['display' => $phoneService->formatForDisplay($entry), 'tel' => $phoneService->dialNumber($entry)];
         } elseif (is_array($entry) && !empty($entry['number'])) {
             // Object format with country and number
             $country = $entry['country'] ?? 'US';
@@ -55,7 +55,7 @@
             <div class="group relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors max-w-full">
                 <a
                     href="tel:{{ $entry['tel'] }}"
-                    class="text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 truncate max-w-[250px]"
+                    class="text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-full truncate"
                     title="{{ $entry['display'] }}"
                 >
                     {{ $entry['display'] }}

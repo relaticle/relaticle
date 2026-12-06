@@ -454,7 +454,7 @@
                     aria-haspopup="listbox"
                     :aria-controls="$id('panel')"
                     :aria-activedescendant="activeDescendant"
-                    class="flex w-full min-h-[2.25rem] items-center gap-2 py-1.5 px-3 text-left focus:outline-none rounded"
+                    class="flex min-h-9 w-full items-center gap-2 py-1.5 px-3 text-left focus:outline-none rounded"
                 >
                     {{-- Selected Record or Placeholder --}}
                     <template x-if="hasValues && selectedRecords[0]">
@@ -522,7 +522,7 @@
                         aria-haspopup="listbox"
                         :aria-controls="$id('panel')"
                         :aria-activedescendant="activeDescendant"
-                        class="flex w-full min-h-[2.25rem] items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none rounded"
+                        class="flex min-h-9 w-full items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none rounded"
                     >
                         {{-- Content area --}}
                         <div class="flex flex-1 items-center gap-1.5 flex-wrap overflow-hidden">
@@ -555,7 +555,7 @@
                                             </span>
                                         </template>
                                     @endif
-                                    <span x-text="record.label" class="truncate max-w-[100px]"></span>
+                                    <span x-text="record.label" class="max-w-25 truncate"></span>
                                     <button
                                         type="button"
                                         x-on:click.stop="removeRecord(record.id)"
@@ -597,15 +597,15 @@
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
             aria-label="{{ __('custom-fields::custom-fields.values.select_records') }}"
-            class="absolute z-50 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+            class="absolute z-50 flex max-h-menu-max w-full flex-col overflow-hidden rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
         >
             {{-- Search Input --}}
             <div class="flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800">
                 <template x-if="!isSearching">
-                    <x-filament::icon icon="lucide-search" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
+                    <x-filament::icon icon="lucide-search" class="size-menu-icon text-gray-400 shrink-0" aria-hidden="true" />
                 </template>
                 <template x-if="isSearching">
-                    <x-filament::loading-indicator class="size-4 text-gray-400 shrink-0" />
+                    <x-filament::loading-indicator class="size-menu-icon text-gray-400 shrink-0" />
                 </template>
                 <input
                     type="text"
@@ -621,7 +621,7 @@
             </div>
 
             {{-- Options List --}}
-            <div x-ref="optionsList" class="max-h-[280px] overflow-y-auto">
+            <div x-ref="optionsList" class="min-h-0 flex-1 overflow-y-auto p-1">
                 <template x-if="sortedOptions.length === 0 && !isSearching && emptyStateMessage">
                     <div class="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                         <span x-text="emptyStateMessage"></span>
@@ -638,7 +638,7 @@
                         role="option"
                         :aria-selected="isSelected(record.id) ? 'true' : 'false'"
                         :data-highlighted="activeIndex === index ? '' : undefined"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                        class="flex min-h-menu-row w-full items-center gap-2 rounded-menu-item px-2 py-1.5 text-left transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                         :class="activeIndex === index
                             ? 'bg-gray-100 dark:bg-gray-800'
                             : 'hover:bg-gray-50 dark:hover:bg-white/5'"
@@ -690,7 +690,7 @@
 
                         {{-- Check icon for single-select --}}
                         <template x-if="!allowMultiple && isSelected(record.id)">
-                            <x-filament::icon icon="lucide-check" class="size-4 text-primary-600 dark:text-primary-400 shrink-0" aria-hidden="true" />
+                            <x-filament::icon icon="lucide-check" class="fi-menu-check" aria-hidden="true" />
                         </template>
                     </button>
                 </template>

@@ -205,7 +205,7 @@
                         :aria-expanded="isOpen() ? 'true' : 'false'"
                         aria-haspopup="dialog"
                         :aria-controls="$id('panel')"
-                        class="flex w-full min-h-[2.25rem] items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none rounded"
+                        class="flex w-full min-h-9 items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none rounded"
                     >
                         {{-- Content area (empty state or values) --}}
                         <div class="flex flex-1 items-center gap-x-3 overflow-hidden">
@@ -222,7 +222,7 @@
                                     <a
                                         :href="'mailto:' + value"
                                         x-on:click.stop
-                                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 truncate max-w-[120px]"
+                                        class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-30 truncate"
                                         x-text="value"
                                     ></a>
                                     <button
@@ -272,7 +272,7 @@
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-fields::custom-fields.values.manage') }}"
-                        class="absolute z-50 w-full rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                        class="absolute z-50 w-full rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
                     >
                         {{-- Existing Values List --}}
                         <div wire:ignore>
@@ -280,12 +280,12 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
-                                    class="max-h-[280px] overflow-y-auto overflow-x-auto rounded-t-lg"
+                                    class="max-h-menu-max overflow-y-auto overflow-x-auto rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
                                             :x-sortable-item="index"
-                                            class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-lg last:rounded-b-lg transition-colors"
+                                            class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         >
                                             {{-- Drag Handle --}}
                                             <div x-sortable-handle class="shrink-0 cursor-grab active:cursor-grabbing" x-show="state.length > 1">

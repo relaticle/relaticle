@@ -101,13 +101,13 @@
                 role="menu"
                 :id="$id('panel')"
                 aria-label="{{ __('custom-fields::custom-fields.values.all_emails') }}"
-                class="absolute z-50 w-[260px] rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                class="absolute z-50 w-64 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
             >
-                <div class="py-1 max-h-[280px] overflow-y-auto">
+                <div class="max-h-menu-max overflow-y-auto">
                     @foreach ($entries as $index => $entry)
                         <div
                             role="menuitem"
-                            class="px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                            class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
                         >
                             <div class="group/value relative min-w-0 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                                 <a
@@ -123,13 +123,13 @@
                                 >
                                     <x-filament::icon icon="lucide-copy"
                                         x-show="copiedIndex !== {{ $index }}"
-                                        class="size-4 text-primary-500"
+                                        class="size-menu-icon text-primary-500"
                                         aria-hidden="true"
                                     />
                                     <x-filament::icon icon="lucide-check"
                                         x-show="copiedIndex === {{ $index }}"
                                         x-cloak
-                                        class="size-4 text-green-500"
+                                        class="size-menu-icon text-green-500"
                                         aria-hidden="true"
                                     />
                                 </button>
