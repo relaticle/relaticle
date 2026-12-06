@@ -46,15 +46,19 @@ it('can render the view page', function (): void {
         ->assertOk();
 });
 
-it('shows a phone number in international format and a link without its scheme', function (string $page): void {
+it('links every email and phone number, in international format, and a link without its scheme', function (string $page): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create([
         'custom_fields' => [
-            'phone_number' => ['+14155550100'],
+            'emails' => ['brian@airbnb.com', 'brian.chesky@gmail.com'],
+            'phone_number' => ['+14155550100', '+442071838750'],
             'linkedin' => ['https://www.linkedin.com/in/brianchesky'],
         ],
     ]);
 
     livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+        ->assertSeeHtml('href="mailto:brian@airbnb.com"')
+        ->assertSeeHtml('href="mailto:brian.chesky@gmail.com"')
+        ->assertSeeHtml('href="tel:+442071838750"')
         ->assertSeeHtml('href="tel:+14155550100"')
         ->assertSee('+1 415-555-0100')
         ->assertDontSee('>+14155550100<', escape: false)

@@ -7,14 +7,15 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Colu
 use Filament\Tables\Columns\TextColumn as BaseTextColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
+use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresLinkedValues;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 final class PhoneColumn extends AbstractTableColumn
 {
     use ConfiguresColumnLabel;
+    use ConfiguresLinkedValues;
     use ConfiguresSearchable;
 
     public function __construct(
@@ -23,30 +24,23 @@ final class PhoneColumn extends AbstractTableColumn
 
     public function make(CustomField $customField): BaseTextColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName())
-            ->view('custom-fields::tables.columns.phone-column');
+        $column = BaseTextColumn::make($customField->getFieldName())->width('180px');
 
         $this->configureLabel($column, $customField);
         $this->configureSearchable($column, $customField);
 
-        $column
-            ->width('180px')
-            ->disabledClick()
-            ->sortable(false)
-            ->getStateUsing(function (HasCustomFields $record) use ($customField): array {
-                $value = $record->getCustomFieldValue($customField);
+        return $this->configureLinkedValues(
+            $column,
+            $customField,
+            __('custom-fields::custom-fields.values.all_phones'),
+            function (mixed $phone): ?array {
+                $entry = $this->normalizeEntry($phone);
 
-                if (! is_array($value)) {
-                    $value = filled($value) ? [$value] : [];
-                }
-
-                return array_map(
-                    $this->normalizeEntry(...),
-                    $value
-                );
-            });
-
-        return $column;
+                return $entry['display'] === ''
+                    ? null
+                    : ['href' => 'tel:'.$entry['tel'], 'label' => $entry['display'], 'copy' => $entry['display'], 'external' => false];
+            },
+        );
     }
 
     /**
