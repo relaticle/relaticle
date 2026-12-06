@@ -4,7 +4,7 @@ description: Ajoutez un attribut sous Attributs personnalisés. Désactivez-le p
 order: 2
 updated: "2026-12-06"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: 4f84413b7520
+source: 7297251f3937
 ---
 
 Ajoutez un attribut dans **Paramètres de l'espace de travail**, **Attributs personnalisés** avec **Ajouter un attribut** et un nom de {{ fact:attributes.max_name_length }} caractères au plus, puis changez-le avec **Modifier** dans le menu de sa ligne. Pour le retirer sur cette page, choisissez d'abord **Désactiver**, qui garde ses valeurs, puis **Supprimer** dans le groupe **Inactifs**, qui efface chaque valeur pour de bon.
@@ -39,7 +39,9 @@ Vous pouvez aussi demander à Rela de supprimer un attribut, et chaque étape at
 
 ## Attributs système
 
-Un badge **Système** marque **E-mails** sur les personnes, **Domaines** sur les entreprises, **Montant**, **Date de clôture** et **Étape** sur les opportunités, **Statut** et **Priorité** sur les tâches, et **Contenu** sur les notes. Le menu de leur ligne ne propose que **Modifier**, où vous pouvez changer leurs réglages et les options d'une sélection comme **Étape**.
+Un badge **Système** marque **E-mails** sur les personnes, **Domaines** sur les entreprises, **Montant**, **Date de clôture** et **Étape** sur les opportunités, **Statut** et **Priorité** sur les tâches, et **Contenu** sur les notes. Le menu de leur ligne ne propose que **Modifier**, où vous pouvez changer leurs réglages et les options d'une sélection comme **Étape**. Vous ne pouvez ni les renommer, ni les désactiver, ni les supprimer.
+
+Tout autre attribut propose aussi **Désactiver**, et vous pouvez le renommer. C'est aussi le cas des attributs fournis avec Relaticle, comme **Poste**, **Numéro de téléphone** et **LinkedIn** sur les personnes et **ICP** sur les entreprises.
 
 ## Limites et ce qui n'est pas possible
 

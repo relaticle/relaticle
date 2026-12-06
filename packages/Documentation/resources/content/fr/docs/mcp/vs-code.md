@@ -2,9 +2,9 @@
 title: Ajouter Relaticle à VS Code
 description: Ajoutez le MCP server de Relaticle à VS Code pour Copilot, avec un en-tête qui lit votre jeton d'accès personnel depuis une variable d'environnement.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
-source: 22547f403835
+source: ac23ef066227
 ---
 
 Dans VS Code, lancez **MCP: Add Server**, choisissez **HTTP**, saisissez `{{ fact:mcp.url }}` et enregistrez dans **Copilot Global**, puis ajoutez un en-tête `Authorization` qui lit un jeton d'accès personnel depuis votre environnement. Copilot peut ensuite utiliser les outils de Relaticle dans tout projet que vous ouvrez sur cette machine.
@@ -12,7 +12,7 @@ Dans VS Code, lancez **MCP: Add Server**, choisissez **HTTP**, saisissez `{{ fac
 ## Ajouter le serveur
 
 ::::steps
-1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton d'accès personnel](/fr/developers/mcp#créer-un-jeton-daccès-personnel), avec les autorisations dont l'agent a besoin.
+1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton), avec les autorisations dont l'agent a besoin.
 2. Placez-le dans une variable d'environnement sur la machine qui exécute VS Code, par exemple dans le profil de votre shell :
 
    ```bash

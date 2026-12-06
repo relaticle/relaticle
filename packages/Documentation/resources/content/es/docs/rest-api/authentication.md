@@ -2,9 +2,9 @@
 title: Autenticar solicitudes a la API REST
 description: Envíe un token de acceso personal como token Bearer en cada solicitud a la API REST. El token llega a un espacio de trabajo, con los permisos que marcó.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/rest-api/overview, docs/rest-api/errors, docs/mcp/any-mcp-client]
-source: a1c7dafe4067
+source: 4a64ad316940
 ---
 
 Envíe un token de acceso personal en cada solicitud a la API REST como `Authorization: Bearer YOUR_TOKEN`. El token llega al único espacio de trabajo que eligió al crearlo, y solo a los endpoints que sus permisos permiten.
@@ -15,11 +15,13 @@ Cada miembro de un espacio de trabajo puede crear un token para él, y el token 
 
 ## Crear un token
 
+El mismo token sirve para la API REST y el [servidor MCP](/es/developers/mcp).
+
 ::::steps
 1. En Relaticle, abra el menú de su avatar y seleccione **Tokens de acceso**.
 2. En **Crear token de acceso**, escriba un **Nombre del token** y elija el **Espacio de trabajo**.
 3. Elija un **Vencimiento**. El valor predeterminado es **180 días**, y también se ofrece **Sin vencimiento**.
-4. En **Permisos**, deje marcado **Leer** y marque **Crear**, **Actualizar** o **Eliminar** según las escrituras que haga su integración.
+4. En **Permisos**, deje marcado **Leer** y marque **Crear**, **Actualizar** o **Eliminar** según las escrituras que haga su integración. Marque **Leer correo**, **Redactar borradores de correo** o **Enviar correo** solo para un agente MCP que administre correo.
 5. Haga clic en **Crear** y copie el token de la ventana **Token de acceso**. Relaticle lo muestra una sola vez.
 ::::
 

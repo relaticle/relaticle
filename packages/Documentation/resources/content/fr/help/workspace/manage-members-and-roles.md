@@ -4,7 +4,7 @@ description: Propriétaire et administrateurs gèrent invitations, rôles et ret
 order: 1
 updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: 972d10c56a05
+source: 26d8ab44cdc2
 ---
 
 Le propriétaire et les administrateurs invitent des membres, changent les rôles et retirent des membres dans l'onglet **Membres** des **Paramètres de l'espace de travail**, avec jusqu'à {{ fact:members.max_invites }} adresses e-mail à la fois. Seul le propriétaire peut nommer quelqu'un administrateur, changer le rôle d'un administrateur ou retirer un autre administrateur.
@@ -13,13 +13,7 @@ Le propriétaire et les administrateurs invitent des membres, changent les rôle
 {{ fact:roles.can.members.manage }}
 :::
 
-::::steps
-1. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et sur l'onglet **Membres**.
-2. Cliquez sur **Inviter des membres de l'espace de travail**.
-3. Collez les adresses dans **Adresses e-mail**, séparées par une virgule, une espace ou un saut de ligne.
-4. Choisissez dans **Inviter en tant que** le rôle que recevront tous les invités. **Comparer les rôles**, à côté, ouvre le tableau ci-dessous.
-5. Cliquez sur **Envoyer les invitations**.
-::::
+Pour inviter des personnes, suivez les étapes d'[Inviter votre équipe](/fr/help/getting-started/invite-your-team).
 
 ## Les quatre rôles
 
@@ -47,10 +41,5 @@ Tout le monde sauf le propriétaire peut quitter l'espace. Ouvrez **Paramètres 
 
 | Limite | Détail |
 |---|---|
-| Adresses par invitation | Jusqu'à {{ fact:members.max_invites }}. Au-delà, le message « Vous pouvez inviter jusqu'à {{ fact:members.max_invites }} membres à la fois. » apparaît |
-| Invitations par personne | {{ fact:members.invites_per_window }} toutes les {{ fact:members.invite_window_seconds }} secondes, et {{ fact:members.sender_invites_per_hour }} par heure tous espaces de travail confondus. Au-delà, « Trop d'invitations envoyées » apparaît avec le délai d'attente |
-| Invitations par espace de travail | {{ fact:members.workspace_invites_per_hour }} par heure et {{ fact:members.workspace_invites_per_day }} par jour, tous expéditeurs confondus |
-| Validité d'une invitation | {{ fact:members.invitation_expiry_days }} jours |
-| Invitations répétées | Une adresse qui a une invitation non expirée, ou qui est déjà dans l'espace de travail, est refusée |
-| Espace de travail dont la suppression est programmée | Aucune invitation tant que la suppression n'est pas annulée |
+| Invitations | [Inviter votre équipe](/fr/help/getting-started/invite-your-team#limites-et-ce-qui-nest-pas-possible) liste les limites d'envoi |
 | Propriétaire | Ne peut pas être retiré, ne peut pas quitter l'espace et n'a pas de rôle à changer |

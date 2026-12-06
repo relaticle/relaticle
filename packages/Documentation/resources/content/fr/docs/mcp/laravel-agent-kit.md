@@ -2,9 +2,9 @@
 title: Créer un agent CRM avec Laravel Agent Kit
 description: Créez avec Laravel Agent Kit un agent commercial pour Slack ou Telegram qui lit Relaticle via le MCP server et demande votre accord avant chaque changement.
 order: 6
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: a17e645eb6cc
+source: 57ccb58c2772
 ---
 
 Créez une application avec [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit), connectez son client MCP à Relaticle avec un jeton d'accès personnel, et appelez `requireApproval()` sur chaque outil qui écrit. L'agent répond alors à vos questions à partir de vos enregistrements Relaticle dans Slack, Telegram ou votre terminal, et vous demande votre accord avant de modifier un enregistrement.
@@ -39,18 +39,11 @@ OPENAI_API_KEY=sk-your-key
 
 ## Créer un jeton d'accès
 
-L'agent se connecte à Relaticle avec un jeton d'accès personnel. Un jeton donne accès à un seul espace de travail. Créez-le donc pour l'espace où l'agent doit travailler.
-
-::::steps
-1. Dans Relaticle, ouvrez **Jetons d'accès** depuis le menu de votre avatar.
-2. Sous **Créer un jeton d'accès**, saisissez un **Nom du jeton** et choisissez l'**Espace de travail**.
-3. Sous **Autorisations**, cochez **Lire**, **Créer** et **Mettre à jour**. Laissez **Supprimer** et les autorisations d'e-mail décochées.
-4. Cliquez sur **Créer** et copiez le jeton depuis la fenêtre **Jeton d'accès**. Relaticle ne l'affiche qu'une fois.
-::::
+L'agent se connecte à Relaticle avec un jeton d'accès personnel. Un jeton donne accès à un seul espace de travail. Créez-le donc pour l'espace où l'agent doit travailler, comme le décrit [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton). Sous **Autorisations**, cochez **Lire**, **Créer** et **Mettre à jour**, et laissez **Supprimer** et les autorisations d'e-mail décochées.
 
 Sur un nouveau jeton, seule l'option **Lire** est cochée. Un agent doté d'un jeton en lecture seule peut toujours répondre aux questions. Chaque écriture qu'il tente renvoie `Invalid ability provided.`
 
-L'agent agit en tant que membre ayant créé le jeton, avec le rôle de ce membre. Le jeton expire selon l'**Expiration** choisie, **180 jours** par défaut.
+L'agent agit en tant que membre ayant créé le jeton, avec le rôle de ce membre.
 
 Ajoutez le jeton dans `.env` :
 

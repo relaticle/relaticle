@@ -4,7 +4,7 @@ description: Agregue un atributo en Atributos personalizados. Desactívelo para 
 order: 2
 updated: "2026-12-06"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: 4f84413b7520
+source: 7297251f3937
 ---
 
 Agregue un atributo en **Configuración del espacio de trabajo**, **Atributos personalizados** con **Agregar atributo** y un nombre de hasta {{ fact:attributes.max_name_length }} caracteres, y cámbielo con **Editar** en el menú de su fila. Para quitarlo allí, elija primero **Desactivar**, lo que conserva sus valores, y luego **Eliminar** en el grupo **Inactivos**, lo que borra cada valor para siempre.
@@ -39,7 +39,9 @@ También puede pedir a Rela que elimine un atributo, y cada paso espera su aprob
 
 ## Atributos del sistema
 
-La insignia **Sistema** marca **Correos electrónicos** en las personas, **Dominios** en las empresas, **Monto**, **Fecha de cierre** y **Etapa** en las oportunidades, **Estado** y **Prioridad** en las tareas, y **Contenido** en las notas. El menú de su fila solo ofrece **Editar**, donde puede cambiar sus ajustes y las opciones de una selección como **Etapa**.
+La insignia **Sistema** marca **Correos electrónicos** en las personas, **Dominios** en las empresas, **Monto**, **Fecha de cierre** y **Etapa** en las oportunidades, **Estado** y **Prioridad** en las tareas, y **Contenido** en las notas. El menú de su fila solo ofrece **Editar**, donde puede cambiar sus ajustes y las opciones de una selección como **Etapa**. No puede cambiarles el nombre, desactivarlos ni eliminarlos.
+
+Cualquier otro atributo también ofrece **Desactivar**, y puede cambiarle el nombre. Eso incluye atributos que trae Relaticle, como **Cargo**, **Número de teléfono** y **LinkedIn** en las personas e **ICP** en las empresas.
 
 ## Límites y lo que no puede hacer
 

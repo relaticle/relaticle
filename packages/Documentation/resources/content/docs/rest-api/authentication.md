@@ -2,7 +2,7 @@
 title: Authenticate REST API requests
 description: Send a personal access token as a bearer token on every REST API request. The token reaches one workspace, with the permissions you ticked.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/rest-api/overview, docs/rest-api/errors, docs/mcp/any-mcp-client]
 ---
 
@@ -14,11 +14,13 @@ Every member of a workspace can create a token for it, and the token acts with t
 
 ## Create a token
 
+The same token works for the REST API and the [MCP server](/developers/mcp).
+
 ::::steps
 1. In Relaticle, open your avatar menu and select **Access Tokens**.
 2. Under **Create Access Token**, enter a **Token Name** and choose the **Workspace**.
 3. Pick an **Expiration**. The default is **180 Days**, and **No Expiration** is also offered.
-4. Under **Permissions**, keep **Read** and tick **Create**, **Update** or **Delete** for the writes your integration makes.
+4. Under **Permissions**, keep **Read** and tick **Create**, **Update** or **Delete** for the writes your integration makes. Tick **Read email**, **Draft email** or **Send email** only for an MCP agent that handles email.
 5. Click **Create**, then copy the token from the **Access Token** window. Relaticle shows it once.
 ::::
 

@@ -4,7 +4,7 @@ description: Un atributo personalizado guarda un valor sin lugar propio, como el
 order: 5
 updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: ecc896cf2b74
+source: d8900caaa166
 ---
 
 Un atributo personalizado guarda un valor sin lugar propio en Relaticle, como el origen de un lead, y aparece en los formularios de ese tipo de registro al guardarlo. En **Configuración del espacio de trabajo**, **Atributos personalizados**, elija el tipo de registro, haga clic en **Agregar atributo**, elija un **Tipo**, escriba un **Nombre** y haga clic en **Crear**.
@@ -28,16 +28,6 @@ El atributo aparece de inmediato en los formularios, las páginas y las listas d
 
 ![El formulario Create Opportunity con el nuevo atributo Lead Source justo debajo de Stage](/help-assets/getting-started/use-custom-fields-2.png)
 
-## Ajustes
-
-Un atributo ofrece solo los ajustes que admite su tipo: **Activar colores en las opciones** en Selección, Selección múltiple y Etiquetas, **Permitir varios valores** en Correo electrónico, Número de teléfono, Enlace y Registro, y **Único por tipo de registro** en la mayoría de los tipos de texto, número y contacto. Ningún ajuste oculta un atributo. La **Configuración de la vista** de cada lista elige sus columnas. [Controlar dónde aparece un atributo](/es/help/custom-fields/control-where-a-field-appears) explica ambas cosas.
-
-## Atributos del sistema
-
-La insignia **Sistema** marca **Correos electrónicos** en las personas, **Dominios** en las empresas, **Monto**, **Fecha de cierre** y **Etapa** en las oportunidades, **Estado** y **Prioridad** en las tareas, y **Contenido** en las notas. El menú de su fila solo ofrece **Editar**, donde puede cambiar sus ajustes y las opciones de una selección como **Etapa**. No puede cambiarles el nombre, desactivarlos ni eliminarlos.
-
-Cualquier otro atributo también ofrece **Desactivar**, y puede cambiarle el nombre. Eso incluye atributos que trae Relaticle, como **Cargo**, **Número de teléfono** y **LinkedIn** en las personas e **ICP** en las empresas.
-
 ## Límites y lo que no puede hacer
 
 | Límite | Detalle |
@@ -46,4 +36,6 @@ Cualquier otro atributo también ofrece **Desactivar**, y puede cambiarle el nom
 | Tipos de opciones | Necesitan al menos una opción antes de que **Crear** los guarde |
 | Filtrar | Todo atributo se puede filtrar, salvo los de Texto largo, Editor de texto enriquecido y Selector de color, los cifrados antiguos y los desactivados |
 | Quitar | Desactive primero el atributo. **Eliminar** aparece solo cuando está desactivado, y borra cada valor guardado. Consulte [Agregar, editar, desactivar y eliminar atributos](/es/help/custom-fields/add-and-manage-fields) |
+| Ajustes | Cada tipo ofrece los suyos. [Controlar dónde aparece un atributo](/es/help/custom-fields/control-where-a-field-appears) los lista |
+| Atributos del sistema | No se pueden quitar. [Agregar, editar, desactivar y eliminar atributos](/es/help/custom-fields/add-and-manage-fields#atributos-del-sistema) los lista |
 | Tipos | [Tipos de atributo que puede agregar](/es/help/custom-fields/field-types-you-can-add) los lista todos |

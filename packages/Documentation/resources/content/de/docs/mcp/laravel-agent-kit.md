@@ -2,9 +2,9 @@
 title: CRM-Agent mit Laravel Agent Kit bauen
 description: Bauen Sie mit Laravel Agent Kit einen Vertriebsagenten für Slack oder Telegram, der Relaticle über den MCP-Server liest und vor jeder Änderung fragt.
 order: 6
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: a17e645eb6cc
+source: 57ccb58c2772
 ---
 
 Erstellen Sie mit [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit) eine Anwendung, verbinden Sie ihren MCP-Client mit einem persönlichen Zugriffstoken mit Relaticle und rufen Sie `requireApproval()` für jedes schreibende Tool auf. Der Agent beantwortet dann Ihre Fragen aus Ihren Relaticle-Einträgen in Slack, Telegram oder Ihrem Terminal und fragt Sie, bevor er einen Eintrag ändert.
@@ -39,18 +39,11 @@ OPENAI_API_KEY=sk-your-key
 
 ## Zugriffstoken erstellen
 
-Der Agent meldet sich mit einem persönlichen Zugriffstoken bei Relaticle an. Ein Token erreicht einen Arbeitsbereich. Erstellen Sie es also für den Arbeitsbereich, in dem der Agent arbeiten soll.
-
-::::steps
-1. Öffnen Sie in Relaticle über Ihr Avatar-Menü **Zugriffstoken**.
-2. Geben Sie unter **Zugriffstoken erstellen** einen **Tokennamen** ein und wählen Sie den **Arbeitsbereich**.
-3. Aktivieren Sie unter **Berechtigungen** die Optionen **Lesen**, **Erstellen** und **Aktualisieren**. Lassen Sie **Löschen** und die E-Mail-Berechtigungen aus.
-4. Klicken Sie auf **Erstellen** und kopieren Sie das Token aus dem Fenster **Zugriffstoken**. Relaticle zeigt es nur einmal an.
-::::
+Der Agent meldet sich mit einem persönlichen Zugriffstoken bei Relaticle an. Ein Token erreicht einen Arbeitsbereich. Erstellen Sie es also für den Arbeitsbereich, in dem der Agent arbeiten soll, wie [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschreibt. Aktivieren Sie unter **Berechtigungen** die Optionen **Lesen**, **Erstellen** und **Aktualisieren**. Lassen Sie **Löschen** und die E-Mail-Berechtigungen aus.
 
 Bei einem neuen Token ist nur **Lesen** aktiviert. Ein Agent mit einem reinen Lese-Token kann weiterhin Fragen beantworten. Jeder Schreibversuch liefert `Invalid ability provided.`
 
-Der Agent arbeitet als das Mitglied, das das Token erstellt hat, mit der Rolle dieses Mitglieds. Das Token läuft nach dem gewählten **Ablauf** ab. Die Standardeinstellung ist **180 Tage**.
+Der Agent arbeitet als das Mitglied, das das Token erstellt hat, mit der Rolle dieses Mitglieds.
 
 Tragen Sie das Token in `.env` ein:
 

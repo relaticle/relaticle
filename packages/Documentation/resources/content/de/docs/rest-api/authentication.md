@@ -2,9 +2,9 @@
 title: REST-API-Anfragen authentifizieren
 description: Senden Sie bei jeder REST-API-Anfrage ein persönliches Zugriffstoken als Bearer-Token. Es erreicht einen Arbeitsbereich, mit den aktivierten Berechtigungen.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/rest-api/overview, docs/rest-api/errors, docs/mcp/any-mcp-client]
-source: a1c7dafe4067
+source: 4a64ad316940
 ---
 
 Senden Sie bei jeder REST-API-Anfrage ein persönliches Zugriffstoken als `Authorization: Bearer YOUR_TOKEN`. Das Token erreicht den einen Arbeitsbereich, den Sie beim Erstellen gewählt haben, und nur die Endpunkte, die seine Berechtigungen erlauben.
@@ -15,11 +15,13 @@ Jedes Mitglied eines Arbeitsbereichs kann ein Token für ihn erstellen, und das 
 
 ## Ein Token erstellen
 
+Dasselbe Token funktioniert für die REST API und den [MCP-Server](/de/developers/mcp).
+
 ::::steps
 1. Öffnen Sie in Relaticle Ihr Avatar-Menü und wählen Sie **Zugriffstoken**.
 2. Geben Sie unter **Zugriffstoken erstellen** einen Namen im Feld **Tokenname** ein und wählen Sie den **Arbeitsbereich**.
 3. Wählen Sie einen **Ablauf**. Standard ist **180 Tage**, und **Kein Ablauf** steht ebenfalls zur Wahl.
-4. Lassen Sie unter **Berechtigungen** **Lesen** aktiviert und aktivieren Sie **Erstellen**, **Aktualisieren** oder **Löschen** für die Schreibzugriffe Ihrer Integration.
+4. Lassen Sie unter **Berechtigungen** **Lesen** aktiviert und aktivieren Sie **Erstellen**, **Aktualisieren** oder **Löschen** für die Schreibzugriffe Ihrer Integration. Aktivieren Sie **E-Mails lesen**, **E-Mails entwerfen** oder **E-Mails senden** nur für einen MCP-Agenten, der E-Mails bearbeitet.
 5. Klicken Sie auf **Erstellen** und kopieren Sie das Token aus dem Fenster **Zugriffstoken**. Relaticle zeigt es nur einmal an.
 ::::
 

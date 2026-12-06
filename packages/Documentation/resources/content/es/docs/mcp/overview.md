@@ -2,9 +2,9 @@
 title: Conectar un agente de IA al MCP server
 description: Con el MCP server de Relaticle, un agente de IA lee y cambia los registros de un espacio de trabajo, con la pantalla de consentimiento o un token.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: e732ee3c004a
+source: 4abdabea92fa
 ---
 
 El MCP server de Relaticle en `{{ fact:mcp.url }}` permite que un agente de IA busque, cree, actualice y elimine empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Claude, ChatGPT y Claude Code pueden iniciar sesión en la pantalla de consentimiento de Relaticle, y un cliente que envía un encabezado se conecta con un token de acceso personal.
@@ -36,15 +36,7 @@ Las escrituras se aplican en cuanto llegan. La tarjeta de aprobación pertenece 
 
 ## Crear un token de acceso personal
 
-Un token llega a un espacio de trabajo y actúa como usted, con su rol en ese espacio de trabajo y los permisos que marque.
-
-::::steps
-1. En Relaticle, abra el menú de su avatar y seleccione **Tokens de acceso**.
-2. En **Crear token de acceso**, escriba un **Nombre del token** y elija el **Espacio de trabajo**.
-3. Elija un **Vencimiento**. El predeterminado es **180 días**, y también se ofrece **Sin vencimiento**.
-4. En **Permisos**, deje **Leer** marcado y marque **Crear**, **Actualizar** o **Eliminar** según lo que deba cambiar el agente. Marque **Leer correo**, **Redactar borradores de correo** o **Enviar correo** solo para un agente que administre correo.
-5. Haga clic en **Crear** y copie el token de la ventana **Token de acceso**. Relaticle lo muestra una sola vez.
-::::
+Un token llega a un espacio de trabajo y actúa como usted, con su rol en ese espacio de trabajo y los permisos que marque. Créelo como describe [Crear un token](/es/developers/rest-api/authentication#crear-un-token), y marque los permisos de correo solo para un agente que administre correo.
 
 El cliente envía el token como `Authorization: Bearer YOUR_TOKEN` en cada solicitud. Un token sin permisos de correo no ve las herramientas de correo, y una herramienta para la que el token no tiene permiso devuelve `Invalid ability provided.` La [referencia](/es/developers/mcp/reference) enumera cada herramienta.
 

@@ -2,7 +2,7 @@
 title: Connect an AI agent to the MCP server
 description: The Relaticle MCP server lets AI agents read and change the records in one workspace. Agents sign in through the consent screen or use an access token.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
 ---
 
@@ -35,15 +35,7 @@ Writes apply as soon as they arrive. The approval card belongs to Rela, the buil
 
 ## Create a personal access token
 
-A token reaches one workspace and acts as you, with your role in that workspace and the permissions you tick.
-
-::::steps
-1. In Relaticle, open your avatar menu and select **Access Tokens**.
-2. Under **Create Access Token**, enter a **Token Name** and choose the **Workspace**.
-3. Pick an **Expiration**. The default is **180 Days**, and **No Expiration** is also offered.
-4. Under **Permissions**, keep **Read** and tick **Create**, **Update** or **Delete** for what the agent should change. Tick **Read email**, **Draft email** or **Send email** only for an agent that handles email.
-5. Click **Create**, then copy the token from the **Access Token** window. Relaticle shows it once.
-::::
+A token reaches one workspace and acts as you, with your role in that workspace and the permissions you tick. Create one as [Create a token](/developers/rest-api/authentication#create-a-token) describes, and tick the email permissions only for an agent that handles email.
 
 The client sends the token as `Authorization: Bearer YOUR_TOKEN` on every request. A token without email permissions doesn't see the email tools, and a tool the token lacks the permission for returns `Invalid ability provided.` The [reference](/developers/mcp/reference) lists every tool.
 

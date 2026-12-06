@@ -2,9 +2,9 @@
 title: Connecter un agent IA au MCP server
 description: Le MCP server de Relaticle permet aux agents IA de lire et modifier les enregistrements d'un espace de travail, via l'écran de consentement ou un jeton.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: e732ee3c004a
+source: 4abdabea92fa
 ---
 
 Le MCP server de Relaticle, à `{{ fact:mcp.url }}`, permet à un agent IA de rechercher, créer, mettre à jour et supprimer les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Claude, ChatGPT et Claude Code peuvent se connecter sur l'écran de consentement de Relaticle, et un client capable d'envoyer un en-tête se connecte avec un jeton d'accès personnel.
@@ -36,15 +36,7 @@ Les écritures s'appliquent dès leur arrivée. La carte d'approbation appartien
 
 ## Créer un jeton d'accès personnel
 
-Un jeton donne accès à un espace de travail et agit en votre nom, avec votre rôle dans cet espace de travail et les autorisations que vous cochez.
-
-::::steps
-1. Dans Relaticle, ouvrez le menu de votre avatar et sélectionnez **Jetons d'accès**.
-2. Sous **Créer un jeton d'accès**, saisissez un **Nom du jeton** et choisissez l'**Espace de travail**.
-3. Choisissez une **Expiration**. La valeur par défaut est **180 jours**, et **Sans expiration** est aussi proposé.
-4. Sous **Autorisations**, laissez **Lire** coché et cochez **Créer**, **Mettre à jour** ou **Supprimer** selon ce que l'agent doit modifier. Cochez **Lire les e-mails**, **Rédiger des brouillons d'e-mail** ou **Envoyer des e-mails** uniquement pour un agent qui gère les e-mails.
-5. Cliquez sur **Créer**, puis copiez le jeton depuis la fenêtre **Jeton d'accès**. Relaticle ne l'affiche qu'une fois.
-::::
+Un jeton donne accès à un espace de travail et agit en votre nom, avec votre rôle dans cet espace de travail et les autorisations que vous cochez. Créez-le comme le décrit [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton), et cochez les autorisations d'e-mail uniquement pour un agent qui gère les e-mails.
 
 Le client envoie le jeton sous la forme `Authorization: Bearer YOUR_TOKEN` à chaque requête. Un jeton sans autorisations d'e-mail ne voit pas les outils d'e-mail, et un outil pour lequel le jeton n'a pas l'autorisation renvoie `Invalid ability provided.` La [référence](/fr/developers/mcp/reference) liste chaque outil.
 

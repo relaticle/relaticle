@@ -2,7 +2,7 @@
 title: Add Relaticle to Cursor
 description: Add the Relaticle MCP server to Cursor in .cursor/mcp.json with a header that reads your personal access token from an environment variable.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/vs-code]
 ---
 
@@ -11,7 +11,7 @@ Add Relaticle to `.cursor/mcp.json` with the URL `{{ fact:mcp.url }}` and an `Au
 ## Add the server
 
 ::::steps
-1. Create a token for the workspace, as [Create a personal access token](/developers/mcp#create-a-personal-access-token) describes, with the permissions the agent needs.
+1. Create a token for the workspace, as [Create a token](/developers/rest-api/authentication#create-a-token) describes, with the permissions the agent needs.
 2. Put it in an environment variable in your shell profile, so Cursor can read it:
 
    ```bash

@@ -2,7 +2,7 @@
 title: Add Relaticle to any MCP client with a token
 description: Connect any MCP client to Relaticle over Streamable HTTP by sending a personal access token as a bearer token, then test the connection with curl.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
 ---
 
@@ -20,7 +20,7 @@ Point the client at `{{ fact:mcp.url }}` over Streamable HTTP and send a persona
 ## Connect and test
 
 ::::steps
-1. Create a token for the workspace, as [Create a personal access token](/developers/mcp#create-a-personal-access-token) describes, with the permissions the agent needs.
+1. Create a token for the workspace, as [Create a token](/developers/rest-api/authentication#create-a-token) describes, with the permissions the agent needs.
 2. Enter the URL and the header in your client's MCP settings. Keep the token in an environment variable or the client's secret store, not in a shared file.
 3. Test the token from a terminal. This request lists the tools it can reach:
 

@@ -2,9 +2,9 @@
 title: Crear un agente de CRM con Laravel Agent Kit
 description: Cree con Laravel Agent Kit un agente de ventas para Slack o Telegram que lee Relaticle a través del MCP server y pide aprobación antes de cada cambio.
 order: 6
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
-source: a17e645eb6cc
+source: 57ccb58c2772
 ---
 
 Cree una aplicación con [Laravel Agent Kit](https://laravel.com/php/docs/agent-kit), conecte su cliente MCP a Relaticle con un token de acceso personal y llame a `requireApproval()` en cada herramienta que escribe. El agente responde entonces sus preguntas a partir de sus registros de Relaticle en Slack, Telegram o su terminal, y le pregunta antes de cambiar un registro.
@@ -39,18 +39,11 @@ OPENAI_API_KEY=sk-your-key
 
 ## Crear un token de acceso
 
-El agente inicia sesión en Relaticle con un token de acceso personal. Un token llega a un espacio de trabajo, así que créelo para el espacio donde debe trabajar el agente.
-
-::::steps
-1. En Relaticle, abra **Tokens de acceso** desde el menú de su avatar.
-2. En **Crear token de acceso**, escriba un **Nombre del token** y elija el **Espacio de trabajo**.
-3. En **Permisos**, marque **Leer**, **Crear** y **Actualizar**. Deje sin marcar **Eliminar** y los permisos de correo.
-4. Haga clic en **Crear** y copie el token de la ventana **Token de acceso**. Relaticle lo muestra una sola vez.
-::::
+El agente inicia sesión en Relaticle con un token de acceso personal. Un token llega a un espacio de trabajo, así que créelo para el espacio donde debe trabajar el agente, como describe [Crear un token](/es/developers/rest-api/authentication#crear-un-token). En **Permisos**, marque **Leer**, **Crear** y **Actualizar**, y deje sin marcar **Eliminar** y los permisos de correo.
 
 Un token nuevo solo tiene marcado **Leer**. Un agente con un token de solo lectura todavía puede responder preguntas. Cada escritura que intenta devuelve `Invalid ability provided.`
 
-El agente trabaja como el miembro que creó el token, con el rol de ese miembro. El token vence según el **Vencimiento** que elija, **180 días** de forma predeterminada.
+El agente trabaja como el miembro que creó el token, con el rol de ese miembro.
 
 Agregue el token a `.env`:
 

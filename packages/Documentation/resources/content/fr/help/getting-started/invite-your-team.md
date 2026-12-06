@@ -2,9 +2,9 @@
 title: Inviter votre équipe
 description: Invitez votre équipe depuis Paramètres de l'espace de travail, Membres. Chaque personne reçoit le même rôle et un lien d'invitation par e-mail.
 order: 6
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: f0392210e3a7
+source: 76246fe48888
 ---
 
 Une invitation envoie par e-mail un lien, valable {{ fact:members.invitation_expiry_days }} jours, pour rejoindre votre espace de travail. Dans **Paramètres de l'espace de travail**, **Membres**, cliquez sur **Inviter des membres de l'espace de travail**, saisissez jusqu'à {{ fact:members.max_invites }} adresses e-mail, choisissez un rôle sous **Inviter en tant que** et cliquez sur **Envoyer les invitations**.
@@ -23,17 +23,19 @@ Une invitation envoie par e-mail un lien, valable {{ fact:members.invitation_exp
 
 ![La fenêtre Invite workspace members avec deux adresses dans Email addresses et Member choisi sous Invite as](/help-assets/getting-started/invite-your-team-1.png)
 
-Chaque invitation apparaît dans la liste **Membres** comme **Invitation en attente**, avec le temps restant avant son expiration. Le menu **Actions** de sa ligne propose **Renvoyer**, qui envoie un nouveau lien, et **Révoquer**.
+Chaque invitation apparaît ensuite dans la liste **Membres** comme **Invitation en attente**. [Invitations](/fr/help/workspace/manage-members-and-roles#invitations) explique comment la renvoyer ou la révoquer.
 
 ## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|
 | Adresses par envoi | {{ fact:members.max_invites }}. Au-delà, l'envoi est refusé avec « Vous pouvez inviter jusqu'à {{ fact:members.max_invites }} membres à la fois. » |
-| Rythme d'envoi | Une fois que vous avez envoyé {{ fact:members.invites_per_window }} invitations en {{ fact:members.invite_window_seconds }} secondes, les suivantes sont refusées avec « Trop d'invitations envoyées » jusqu'à la fin de ce délai |
+| Invitations par personne | {{ fact:members.invites_per_window }} toutes les {{ fact:members.invite_window_seconds }} secondes, et {{ fact:members.sender_invites_per_hour }} par heure tous espaces de travail confondus. Au-delà, « Trop d'invitations envoyées » apparaît avec le délai d'attente |
+| Invitations par espace de travail | {{ fact:members.workspace_invites_per_hour }} par heure et {{ fact:members.workspace_invites_per_day }} par jour, tous expéditeurs confondus |
 | Rôle | Un seul rôle pour toutes les adresses d'un envoi. Faites un second envoi pour un autre rôle |
 | Inviter un administrateur | {{ fact:roles.can.members.promote_admin }} Un administrateur ne voit que **Membre** et **Lecteur** sous **Inviter en tant que** |
 | Expiration | {{ fact:members.invitation_expiry_days }} jours. Ensuite le lien ne fonctionne plus, et **Renvoyer** en envoie un nouveau |
-| Membres existants | Une adresse qui est déjà membre ou déjà invitée est refusée |
+| Invitations répétées | Une adresse qui a une invitation non expirée, ou qui est déjà dans l'espace de travail, est refusée |
+| Espace de travail dont la suppression est programmée | Aucune invitation tant que la suppression n'est pas annulée |
 | Mauvaise adresse | Cliquez sur **Révoquer** et envoyez une nouvelle invitation. Un lien révoqué ne permet plus de rejoindre |
 | Changer un rôle plus tard | Voir [Gérer les membres et les rôles](/fr/help/workspace/manage-members-and-roles) |

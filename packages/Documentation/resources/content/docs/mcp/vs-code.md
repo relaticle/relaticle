@@ -2,7 +2,7 @@
 title: Add Relaticle to VS Code
 description: Add the Relaticle MCP server to VS Code for Copilot, with a header that reads your personal access token from an environment variable on your machine.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
 ---
 
@@ -11,7 +11,7 @@ In VS Code, run **MCP: Add Server**, choose **HTTP**, enter `{{ fact:mcp.url }}`
 ## Add the server
 
 ::::steps
-1. Create a token for the workspace, as [Create a personal access token](/developers/mcp#create-a-personal-access-token) describes, with the permissions the agent needs.
+1. Create a token for the workspace, as [Create a token](/developers/rest-api/authentication#create-a-token) describes, with the permissions the agent needs.
 2. Put it in an environment variable on the machine that runs VS Code, for example in your shell profile:
 
    ```bash

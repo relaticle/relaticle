@@ -2,9 +2,9 @@
 title: Relaticle per Token zu MCP-Clients hinzufügen
 description: Verbinden Sie jeden MCP-Client über Streamable HTTP mit Relaticle, indem Sie ein Zugriffstoken als Bearer-Token senden, und testen Sie die Verbindung mit curl.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: a95393f8eb15
+source: c46c807d8283
 ---
 
 Richten Sie den Client über Streamable HTTP auf `{{ fact:mcp.url }}` aus und senden Sie bei jeder Anfrage ein persönliches Zugriffstoken als `Authorization: Bearer YOUR_TOKEN`. Das Token erreicht den einen Arbeitsbereich, den Sie beim Erstellen gewählt haben, mit den Berechtigungen, die Sie aktiviert haben.
@@ -21,7 +21,7 @@ Richten Sie den Client über Streamable HTTP auf `{{ fact:mcp.url }}` aus und se
 ## Verbinden und testen
 
 ::::steps
-1. Erstellen Sie ein Token für den Arbeitsbereich, wie [Persönliches Zugriffstoken erstellen](/de/developers/mcp#persönliches-zugriffstoken-erstellen) beschreibt, mit den Berechtigungen, die der Agent braucht.
+1. Erstellen Sie ein Token für den Arbeitsbereich, wie [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschreibt, mit den Berechtigungen, die der Agent braucht.
 2. Tragen Sie URL und Header in die MCP-Einstellungen Ihres Clients ein. Bewahren Sie das Token in einer Umgebungsvariable oder im Geheimnisspeicher des Clients auf, nicht in einer geteilten Datei.
 3. Testen Sie das Token im Terminal. Diese Anfrage listet die Tools, die es erreicht:
 

@@ -2,7 +2,7 @@
 title: Add Relaticle to Claude Code
 description: Add the Relaticle MCP server to Claude Code with one command, then sign in on the consent screen or pass a personal access token in a header.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
 ---
 
@@ -33,7 +33,7 @@ You can also sign in from `/mcp` inside a Claude Code session. Claude Code store
 ## Use a personal access token
 
 ::::steps
-1. Create a token for the workspace, as [Create a personal access token](/developers/mcp#create-a-personal-access-token) describes, with the permissions the agent needs.
+1. Create a token for the workspace, as [Create a token](/developers/rest-api/authentication#create-a-token) describes, with the permissions the agent needs.
 2. Put it in an environment variable, for example in your shell profile:
 
    ```bash

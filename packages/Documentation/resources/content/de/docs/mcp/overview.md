@@ -2,9 +2,9 @@
 title: KI-Agenten mit dem MCP-Server verbinden
 description: Mit dem MCP-Server von Relaticle lesen und ändern KI-Agenten die Einträge eines Arbeitsbereichs. Sie melden sich per Zustimmungsbildschirm oder Token an.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: e732ee3c004a
+source: 4abdabea92fa
 ---
 
 Über den MCP-Server von Relaticle unter `{{ fact:mcp.url }}` sucht, erstellt, aktualisiert und löscht ein KI-Agent die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Claude, ChatGPT und Claude Code können sich auf dem Zustimmungsbildschirm von Relaticle anmelden, und ein Client, der einen Header senden kann, verbindet sich mit einem persönlichen Zugriffstoken.
@@ -36,15 +36,7 @@ Schreibvorgänge gelten, sobald sie ankommen. Die Genehmigungskarte gehört zu R
 
 ## Persönliches Zugriffstoken erstellen
 
-Ein Token erreicht einen Arbeitsbereich und handelt als Sie, mit Ihrer Rolle in diesem Arbeitsbereich und den Berechtigungen, die Sie aktivieren.
-
-::::steps
-1. Öffnen Sie in Relaticle Ihr Avatar-Menü und wählen Sie **Zugriffstoken**.
-2. Geben Sie unter **Zugriffstoken erstellen** einen **Tokennamen** ein und wählen Sie den **Arbeitsbereich**.
-3. Wählen Sie einen **Ablauf**. Standard ist **180 Tage**, und **Kein Ablauf** steht ebenfalls zur Wahl.
-4. Lassen Sie unter **Berechtigungen** **Lesen** aktiviert und aktivieren Sie **Erstellen**, **Aktualisieren** oder **Löschen** für das, was der Agent ändern soll. Aktivieren Sie **E-Mails lesen**, **E-Mails entwerfen** oder **E-Mails senden** nur für einen Agenten, der E-Mails bearbeitet.
-5. Klicken Sie auf **Erstellen** und kopieren Sie das Token aus dem Fenster **Zugriffstoken**. Relaticle zeigt es nur einmal an.
-::::
+Ein Token erreicht einen Arbeitsbereich und handelt als Sie, mit Ihrer Rolle in diesem Arbeitsbereich und den Berechtigungen, die Sie aktivieren. Erstellen Sie es, wie [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschreibt, und aktivieren Sie die E-Mail-Berechtigungen nur für einen Agenten, der E-Mails bearbeitet.
 
 Der Client sendet das Token bei jeder Anfrage als `Authorization: Bearer YOUR_TOKEN`. Ein Token ohne E-Mail-Berechtigungen sieht die E-Mail-Tools nicht, und ein Tool, für das dem Token die Berechtigung fehlt, liefert `Invalid ability provided.` Die [Referenz](/de/developers/mcp/reference) führt jedes Tool auf.
 
