@@ -3,6 +3,10 @@
     x-on:keydown="onChatRootKeydown($event)"
     x-on:chat:focus-editor.window="if ($event.detail?.context === @js($context ?? 'conversation')) localEditor()?.focus()"
     x-on:chat:editor-arrow-up.window="if ($event.detail?.context === @js($context ?? 'conversation')) maybeEditLastUserMessage()"
+    @if (($context ?? 'conversation') === 'conversation')
+        x-on:chat:open-switcher.window="openSwitcher()"
+        x-on:chat:open-search.window="openMessageSearch()"
+    @endif
     x-on:chat:context-updated.window="
         pageContext = ($event.detail.type && $event.detail.id) ? { type: $event.detail.type, id: $event.detail.id } : null;
         pageContextLabel = $event.detail.label ?? null;

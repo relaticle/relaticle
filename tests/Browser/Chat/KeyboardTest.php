@@ -107,6 +107,27 @@ it('opens the switcher on Cmd/Ctrl+O, filters as you type, and Enter navigates t
     $page->assertMissing(KEYBOARD_TEST_SWITCHER);
 });
 
+it('opens the switcher and search from the topbar buttons beside the title', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationA = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'Alpha planning thread', $conversationA);
+    keyboardTestInsertMessage($conversationA, $user, 'user', 'Alpha seed message');
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationA)
+        ->assertSourceHas('Alpha seed message');
+
+    $page->click('[data-page-heading] [data-chat-open-switcher]');
+    $page->assertVisible(KEYBOARD_TEST_SWITCHER);
+    $page->assertSeeIn(KEYBOARD_TEST_SWITCHER, 'Alpha planning thread');
+    $page->keys(KEYBOARD_TEST_SWITCHER.' input[type="search"]', 'Escape');
+    $page->assertMissing(KEYBOARD_TEST_SWITCHER);
+
+    $page->click('[data-page-heading] [data-chat-open-search]');
+    $page->assertVisible(KEYBOARD_TEST_MESSAGE_SEARCH);
+    $page->assertNoJavaScriptErrors();
+});
+
 it('closes the switcher on Esc without navigating', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
