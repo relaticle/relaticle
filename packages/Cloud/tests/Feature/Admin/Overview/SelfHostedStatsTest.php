@@ -30,7 +30,7 @@ function pingsFrom(string $instance, array $pings): void
     }
 }
 
-it('counts active, new and quiet installs and the version each one runs now', function (): void {
+it('counts every install, the active, new and quiet ones, and the version each one runs now', function (): void {
     pingsFrom('00000000-0000-4000-8000-000000000001', ['2026-10-01' => '3.4.9', '2026-11-28' => '3.14.0', '2026-12-05' => '3.14.2']);
     pingsFrom('00000000-0000-4000-8000-000000000002', ['2026-11-30' => '3.14.1']);
     pingsFrom('00000000-0000-4000-8000-000000000003', ['2026-12-06' => '3.14.2']);
@@ -39,6 +39,7 @@ it('counts active, new and quiet installs and the version each one runs now', fu
     pingsFrom('00000000-0000-4000-8000-000000000006', ['2026-11-05' => '3.9.0']);
 
     expect((new SelfHostedInstallsQuery)->summary(today()))->toBe([
+        'ever' => 6,
         'active_before' => 2,
         'new' => 2,
         'quiet' => 2,
@@ -62,7 +63,7 @@ it('shows the installs on an unsafe version only once a safe floor is set', func
     $html = livewire(SelfHostedStats::class)->assertSee('On an unsafe version')->html();
     preg_match_all('/fi-wi-stats-overview-stat-value">\s*(\S+)\s*</', $html, $values);
 
-    expect($values[1])->toBe(['3', '3', '3', '0', '1']);
+    expect($values[1])->toBe(['3', '3', '3', '3', '0', '1']);
 
     expect(livewire(Overview::class)->instance()->getVisibleWidgets())->toContain(SelfHostedStats::class);
 });

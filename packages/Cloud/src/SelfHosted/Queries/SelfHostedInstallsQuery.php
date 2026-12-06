@@ -12,13 +12,14 @@ use Relaticle\Cloud\SelfHosted\Models\SelfHostedPing;
 final readonly class SelfHostedInstallsQuery
 {
     /**
-     * @return array{active_before: int, new: int, quiet: int, versions: array<string, int>}
+     * @return array{ever: int, active_before: int, new: int, quiet: int, versions: array<string, int>}
      */
     public function summary(CarbonImmutable $today): array
     {
         $weekStart = $today->subDays(6)->toDateString();
 
         return [
+            'ever' => SelfHostedPing::query()->distinct()->count('instance_id'),
             'active_before' => SelfHostedPing::query()
                 ->whereBetween('date', [$today->subDays(13)->toDateString(), $today->subDays(7)->toDateString()])
                 ->distinct()

@@ -25,7 +25,7 @@ final class SelfHostedStats extends StatsOverviewWidget
      */
     protected function getStats(): array
     {
-        /** @var array{active_before: int, new: int, quiet: int, versions: array<string, int>} $summary */
+        /** @var array{ever: int, active_before: int, new: int, quiet: int, versions: array<string, int>} $summary */
         $summary = (new OverviewCache)->remember('self-hosted', fn (): array => (new SelfHostedInstallsQuery)->summary(today()));
         $active = array_sum($summary['versions']);
         $change = $active - $summary['active_before'];
@@ -39,6 +39,8 @@ final class SelfHostedStats extends StatsOverviewWidget
                     $change < 0 => 'lucide-trending-down',
                     default => 'lucide-minus',
                 })
+                ->color('gray'),
+            Stat::make(HelpLabel::make('Unique installs ever', 'Every install that has sent at least one update check, active or not. A reinstall on a fresh database counts as a new install.'), number_format($summary['ever']))
                 ->color('gray'),
             Stat::make(HelpLabel::make('Versions in use', 'The version each active install reported last, newest first.'), (string) count($summary['versions']))
                 ->description($summary['versions'] === [] ? 'No active installs' : implode(', ', Arr::map($summary['versions'], fn (int $installs, string $version): string => "{$version}: {$installs}")))
