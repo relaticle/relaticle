@@ -53,15 +53,18 @@ it('sends the instance id and version, and shows the newer release on the instan
         ->assertSee('/developers/guides/self-hosting#upgrading', escape: false);
 });
 
-it('turns the notice into a security warning below the minimum safe version', function (): void {
-    replyWith('3.15.0', '3.14.2');
+it('turns the notice into a security warning below the minimum safe version', function (?string $latest, string $named): void {
+    replyWith($latest, '3.14.2');
 
     $this->artisan('instance:check-for-updates')->assertSuccessful();
 
     livewire(UpdateNotice::class)
-        ->assertSee('Relaticle 3.15.0 fixes a security issue')
+        ->assertSee("Relaticle {$named} fixes a security issue")
         ->assertSee('This server runs 3.14.1. Upgrade soon to get the fix.');
-});
+})->with([
+    'newest release known' => ['3.15.0', '3.15.0'],
+    'newest release unknown' => [null, '3.14.2'],
+]);
 
 it('shows nothing when the install is current or runs a build that is not a release', function (string $version): void {
     replyWith('3.15.0', '3.14.2');
