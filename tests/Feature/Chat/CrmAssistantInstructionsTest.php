@@ -1119,6 +1119,7 @@ it('does not offer retired settings among the field settings it can change', fun
     expect(resolve(CrmAssistant::class)->staticInstructions())
         ->toContain('currency display, option colors')
         ->toContain('choose them in View settings on that list')
+        ->toContain('No attribute can be made required or encrypted, so say so plainly.')
         ->not->toContain('view visibility')
         ->not->toContain('hide this column');
 });
