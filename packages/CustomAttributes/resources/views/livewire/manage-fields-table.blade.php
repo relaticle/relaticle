@@ -123,13 +123,13 @@
                     @endforeach
                 </div>
 
-                {{-- Archived Section (Collapsible inside table) --}}
+                {{-- Inactive Section (Collapsible inside table) --}}
                 @if($this->inactiveFields->count())
                     <div
                             x-data="{ open: {{ filled($search) ? 'true' : 'false' }} }"
                             x-init="$watch('$wire.search', value => open = value.length > 0)"
                             class="border-t border-gray-200 dark:border-white/10">
-                        {{-- Archived Header Row --}}
+                        {{-- Inactive Header Row --}}
                         <button
                                 type="button"
                                 x-on:click="open = !open"
@@ -143,12 +143,12 @@
                                 />
                             </div>
                             <div class="px-3 py-3 text-sm font-medium text-gray-500 dark:text-gray-400">
-                                {{ __('custom-fields::custom-fields.common.archived') }}
+                                {{ __('custom-fields::custom-fields.common.inactive') }}
                                 <span class="text-gray-400 dark:text-gray-500">({{ $this->inactiveFields->count() }})</span>
                             </div>
                         </button>
 
-                        {{-- Archived Fields --}}
+                        {{-- Inactive Fields --}}
                         <div x-show="open" x-collapse class="divide-y divide-gray-200 dark:divide-white/10">
                             @foreach($this->inactiveFields as $field)
                                 <div

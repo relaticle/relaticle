@@ -92,7 +92,6 @@ return [
         'properties' => 'Eigenschaften',
         'unique' => 'Eindeutig',
         'system' => 'System',
-        'archived' => 'Archiviert',
         'add' => 'Hinzufügen',
         'click_to_add' => 'Zum Hinzufügen klicken',
         'searching' => 'Suche läuft ...',

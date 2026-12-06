@@ -92,7 +92,6 @@ return [
         'properties' => 'Properties',
         'unique' => 'Unique',
         'system' => 'System',
-        'archived' => 'Archived',
         'add' => 'Add',
         'click_to_add' => 'Click to add',
         'searching' => 'Searching...',

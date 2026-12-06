@@ -84,7 +84,7 @@ return [
         ],
     ],
     'common' => [
-        'inactive' => 'Inactivo',
+        'inactive' => 'Inactivos',
         'active_fields' => 'Atributos activos',
         'inactive_fields' => 'Atributos inactivos',
         'system_defined' => 'Definido por el sistema',
@@ -92,7 +92,6 @@ return [
         'properties' => 'Propiedades',
         'unique' => 'Único',
         'system' => 'Sistema',
-        'archived' => 'Archivado',
         'add' => 'Agregar',
         'click_to_add' => 'Haga clic para agregar',
         'searching' => 'Buscando...',

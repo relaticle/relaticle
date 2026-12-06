@@ -1,5 +1,5 @@
 ---
-title: Ajouter, modifier et archiver des attributs
+title: Ajouter, modifier et désactiver des attributs
 description: Créez des attributs sur la page Attributs personnalisés, réordonnez-les, retirez-les sans risque et comprenez les attributs système.
 order: 2
 updated: "2026-12-05"
@@ -44,15 +44,15 @@ ajuster ses paramètres, tout sauf le type. Faites glisser la poignée au début
 chaque ligne pour réordonner les attributs. Les formulaires et les pages
 d'enregistrement suivent l'ordre que vous définissez.
 
-## Archiver plutôt que supprimer
+## Désactiver plutôt que supprimer
 
-**Désactiver** déplace un attribut dans le groupe repliable **Archivé** en bas du
+**Désactiver** déplace un attribut dans le groupe repliable **Inactifs** en bas du
 tableau. Il disparaît des formulaires et des listes, mais toutes les valeurs
 enregistrées sont conservées. **Activer** rétablit aussitôt l'attribut et ses
 données. C'est la façon sûre de retirer un attribut dont vous pourriez avoir de
 nouveau besoin, et de masquer un attribut à Rela.
 
-**Supprimer** n'est disponible que sur un attribut déjà archivé, et il est
+**Supprimer** n'est disponible que sur un attribut déjà inactif, et il est
 destructeur : l'attribut, ses options et **toutes les valeurs enregistrées sur
 vos enregistrements** sont supprimés définitivement. Relaticle vous demande
 d'abord de confirmer.
@@ -63,7 +63,7 @@ Les attributs portant un badge **Système** sont ceux sur lesquels Relaticle
 lui-même s'appuie : les e-mails d'une personne, les domaines d'une entreprise,
 le montant, la date de clôture et l'étape d'une opportunité, le statut et la
 priorité d'une tâche, le corps d'une note. Vous ne pouvez ni les renommer, ni
-changer leur type, ni les archiver, ni les supprimer, mais vous pouvez toujours
+changer leur type, ni les désactiver, ni les supprimer, mais vous pouvez toujours
 modifier leurs paramètres et, pour les listes déroulantes parmi eux, leurs
 options :
 [renommez vos étapes de pipeline](/fr/help/custom-fields/edit-the-options-in-a-select-field)
