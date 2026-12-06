@@ -91,6 +91,7 @@ it('lists inactive custom fields and their option labels', function (): void {
             ->has('items', 1)
             ->where('items.0.code', 'stage')
             ->where('items.0.active', false)
+            ->where('items.0.required', false)
             ->where('items.0.options.0.id', $option->getKey())
             ->where('items.0.options.0.label', $option->name)
             ->where('has_more', false)
