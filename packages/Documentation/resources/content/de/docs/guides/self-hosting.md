@@ -2,7 +2,7 @@
 title: Self-Hosting-Leitfaden
 description: Anleitung zur Bereitstellung von Relaticle mit Docker Compose, Coolify, Dokploy und Laravel Cloud, samt Einrichtung von PostgreSQL, Redis und Ollama.
 order: 1
-updated: "2026-10-31"
+updated: "2026-12-06"
 ---
 
 Stellen Sie Relaticle auf Ihrer eigenen Infrastruktur bereit, mit Docker oder manuell.
@@ -140,6 +140,7 @@ Ist der Websocket nicht erreichbar, funktioniert der Chat trotzdem. Jede Antwort
 | `MICROSOFT_CLIENT_SECRET` | Client-Secret von Microsoft Entra ID. |
 | `SENTRY_LARAVEL_DSN` | Sentry-DSN für die Fehlerverfolgung. |
 | `FATHOM_ANALYTICS_SITE_ID` | Site-ID von Fathom Analytics. |
+| `RELATICLE_UPDATE_CHECK` | Auf `false` setzen, um die tägliche Update-Prüfung zu beenden. Siehe [Update-Prüfung](#update-prüfung). |
 
 ### Rechtliche Hinweise und Hilfelinks
 
@@ -580,6 +581,18 @@ Kopieren Sie vorher alle Änderungen, die Sie an der alten Datei vorgenommen hab
 Das Image cached jetzt standardmäßig in Redis, sodass die Container für Web, Horizon und Scheduler einen gemeinsamen Cache nutzen. Die alte Datei gab nur dem Web-Container Redis, und die Stopp-Schaltfläche des Chats erreichte den Worker nie. Ein Stack, der `CACHE_STORE` selbst setzt, behält seinen eigenen Wert.
 
 **Hinweis**: Lesen Sie vor dem Update die [Release Notes](https://github.com/Relaticle/relaticle/releases). Dort werden Breaking Changes dokumentiert.
+
+---
+
+## Update-Prüfung
+
+Einmal am Tag sendet der Scheduler-Container an relaticle.com eine zufällige ID, die für diese Installation erzeugt wurde, und die laufende Version. Sonst verlässt nichts den Server: keine Datensätze, keine Nutzer- oder Arbeitsbereichsdaten, kein Hostname. relaticle.com speichert Ihre IP-Adresse nicht.
+
+Die Antwort nennt das neueste Release und das älteste Release ohne bekannte Sicherheitslücke. Ist diese Installation nicht aktuell, zeigt das **Instance dashboard** im Systemadministrationsbereich einen Hinweis mit einem Link zu den Schritten für das Update. Der Hinweis wird rot, wenn die installierte Version eine bekannte Sicherheitslücke hat.
+
+Um die Prüfung abzuschalten, setzen Sie `RELATICLE_UPDATE_CHECK=false` in der `.env`. Eine `compose.yml`, die vor Dezember 2026 heruntergeladen wurde, gibt diese Variable nicht an den Scheduler weiter. Ergänzen Sie `RELATICLE_UPDATE_CHECK: "false"` unter `environment` des Scheduler-Dienstes, oder laden Sie die Datei wie oben gezeigt neu herunter.
+
+Nur Images, die aus einem Release gebaut wurden, senden die Prüfung. Eine manuelle Installation hat keine Version gesetzt und sendet daher nie eine.
 
 ---
 

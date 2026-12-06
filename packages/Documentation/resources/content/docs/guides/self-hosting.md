@@ -2,7 +2,7 @@
 title: Self-Hosting Guide
 description: Get Docker Compose, Coolify, Dokploy, Laravel Cloud and Selfhost.dev deployment steps for Relaticle, with PostgreSQL, Redis and Ollama setup.
 order: 1
-updated: "2026-11-23"
+updated: "2026-12-06"
 ---
 
 Deploy Relaticle on your own infrastructure with Docker or manually.
@@ -140,6 +140,7 @@ When the websocket is unreachable, the chat still works. Each reply appears a fe
 | `MICROSOFT_CLIENT_SECRET` | Microsoft Entra ID client secret. |
 | `SENTRY_LARAVEL_DSN` | Sentry DSN for error tracking. |
 | `FATHOM_ANALYTICS_SITE_ID` | Fathom Analytics site ID. |
+| `RELATICLE_UPDATE_CHECK` | Set to `false` to stop the daily update check. See [Update Check](#update-check). |
 
 ### Legal and help links
 
@@ -622,6 +623,18 @@ Copy any edits you made to the old file first. The new file passes the AI provid
 The image now caches in Redis by default, so the web, Horizon and scheduler containers share one cache. The old file gave only the web container Redis, and the chat's Stop button never reached the worker. A stack that sets `CACHE_STORE` itself keeps its own value.
 
 **Note**: Check the [release notes](https://github.com/Relaticle/relaticle/releases) before upgrading. Breaking changes will be documented there.
+
+---
+
+## Update Check
+
+Once a day, the scheduler container sends relaticle.com a random ID created for this install and the version it runs. Nothing else leaves the server: no records, no user or workspace data, no hostname. relaticle.com does not store your IP address.
+
+The reply names the newest release and the oldest release with no known vulnerability. When this install is behind, the **Instance dashboard** in the system admin panel shows a notice that links to the upgrade steps. The notice turns red when the installed version has a known vulnerability.
+
+To turn the check off, set `RELATICLE_UPDATE_CHECK=false` in `.env`. A `compose.yml` downloaded before December 2026 does not pass that variable to the scheduler. Add `RELATICLE_UPDATE_CHECK: "false"` under the scheduler service's `environment`, or download the file again as shown above.
+
+Only images built from a release send the check. A manual install has no version set, so it never sends one.
 
 ---
 

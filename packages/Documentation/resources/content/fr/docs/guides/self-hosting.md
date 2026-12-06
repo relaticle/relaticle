@@ -2,7 +2,7 @@
 title: Guide d'auto-hébergement
 description: Déployez Relaticle avec Docker Compose, Coolify, Dokploy ou Laravel Cloud, avec la configuration de PostgreSQL, de Redis et d'Ollama.
 order: 1
-updated: "2026-10-31"
+updated: "2026-12-06"
 ---
 
 Déployez Relaticle sur votre propre infrastructure, avec Docker ou manuellement.
@@ -140,6 +140,7 @@ Quand le websocket est injoignable, le chat fonctionne toujours. Chaque réponse
 | `MICROSOFT_CLIENT_SECRET` | Secret client Microsoft Entra ID. |
 | `SENTRY_LARAVEL_DSN` | DSN Sentry pour le suivi des erreurs. |
 | `FATHOM_ANALYTICS_SITE_ID` | ID de site Fathom Analytics. |
+| `RELATICLE_UPDATE_CHECK` | Mettez `false` pour arrêter la vérification quotidienne des mises à jour. Voir [Vérification des mises à jour](#vérification-des-mises-à-jour). |
 
 ### Liens juridiques et d'aide
 
@@ -580,6 +581,18 @@ Copiez d'abord les modifications que vous avez faites dans l'ancien fichier. Le 
 L'image met désormais en cache dans Redis par défaut, si bien que les conteneurs web, Horizon et scheduler partagent un seul cache. L'ancien fichier ne donnait Redis qu'au conteneur web, et le bouton Stop du chat n'atteignait jamais le worker. Une stack qui définit elle-même `CACHE_STORE` garde sa propre valeur.
 
 **Remarque** : consultez les [notes de version](https://github.com/Relaticle/relaticle/releases) avant de mettre à niveau. Les changements incompatibles y sont documentés.
+
+---
+
+## Vérification des mises à jour
+
+Une fois par jour, le conteneur du planificateur envoie à relaticle.com un identifiant aléatoire créé pour cette installation et la version qu'elle exécute. Rien d'autre ne quitte le serveur : aucun enregistrement, aucune donnée d'utilisateur ou d'espace de travail, aucun nom d'hôte. relaticle.com ne conserve pas votre adresse IP.
+
+La réponse indique la dernière version et la plus ancienne version sans faille connue. Quand cette installation n'est pas à jour, l'**Instance dashboard** du panneau d'administration système affiche un avis avec un lien vers les étapes de mise à niveau. L'avis passe au rouge quand la version installée a une faille connue.
+
+Pour désactiver la vérification, définissez `RELATICLE_UPDATE_CHECK=false` dans `.env`. Un `compose.yml` téléchargé avant décembre 2026 ne transmet pas cette variable au planificateur. Ajoutez `RELATICLE_UPDATE_CHECK: "false"` dans l'`environment` du service scheduler, ou téléchargez à nouveau le fichier comme indiqué plus haut.
+
+Seules les images construites à partir d'une version publiée envoient la vérification. Une installation manuelle n'a pas de version définie et n'en envoie donc jamais.
 
 ---
 
