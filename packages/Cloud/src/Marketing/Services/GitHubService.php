@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Number;
+use Relaticle\SystemAdmin\Settings\InstanceSettings;
 
 final readonly class GitHubService
 {
@@ -65,7 +66,7 @@ final readonly class GitHubService
 
                 $version = ltrim((string) $response->json('tag_name', ''), 'v');
 
-                if ($response->successful() && preg_match('/^\d+\.\d+\.\d+$/', $version) === 1) {
+                if ($response->successful() && InstanceSettings::isRelease($version)) {
                     Cache::forever($lastGoodKey, $version);
 
                     return $version;

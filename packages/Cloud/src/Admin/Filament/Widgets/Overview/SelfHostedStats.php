@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 use Relaticle\Cloud\Admin\Metrics\OverviewCache;
 use Relaticle\Cloud\SelfHosted\Queries\SelfHostedInstallsQuery;
 use Relaticle\SystemAdmin\Filament\Support\HelpLabel;
+use Relaticle\SystemAdmin\Settings\InstanceSettings;
 
 final class SelfHostedStats extends StatsOverviewWidget
 {
@@ -49,7 +50,7 @@ final class SelfHostedStats extends StatsOverviewWidget
         ];
 
         if (is_string($minimumSafe) && $minimumSafe !== '') {
-            $unsafe = array_sum(Arr::where($summary['versions'], fn (int $installs, string $version): bool => preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 && version_compare($version, $minimumSafe, '<')));
+            $unsafe = array_sum(Arr::where($summary['versions'], fn (int $installs, string $version): bool => InstanceSettings::isRelease($version) && version_compare($version, $minimumSafe, '<')));
 
             $stats[] = Stat::make(HelpLabel::make('On an unsafe version', "Active installs below {$minimumSafe}, the oldest release without a known vulnerability. Red when any install is below it."), number_format($unsafe))
                 ->description("{$unsafe} of {$active} active installs run a release below {$minimumSafe}")
