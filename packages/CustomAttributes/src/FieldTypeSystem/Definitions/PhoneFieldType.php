@@ -23,7 +23,7 @@ final class PhoneFieldType extends BaseFieldType
         return FieldSchema::multiChoice()
             ->key('phone')
             ->label(__('custom-fields::custom-fields.field_types.phone'))
-            ->icon('heroicon-o-phone')
+            ->icon('lucide-phone')
             ->formComponent(PhoneComponent::class)
             ->tableColumn(PhoneColumn::class)
             ->infolistEntry(PhoneEntry::class)

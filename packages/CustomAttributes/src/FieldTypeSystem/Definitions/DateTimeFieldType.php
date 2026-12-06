@@ -17,7 +17,7 @@ class DateTimeFieldType extends BaseFieldType
         return FieldSchema::dateTime()
             ->key('date-time')
             ->label(__('custom-fields::custom-fields.field_types.date_time'))
-            ->icon('mdi-calendar-clock')
+            ->icon('lucide-clock')
             ->formComponent(DateTimeComponent::class)
             ->tableColumn(DateTimeColumn::class)
             ->infolistEntry(DateTimeEntry::class)

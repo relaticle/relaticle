@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use App\Support\IconPath;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
 /**
  * ABOUTME: Maps to the field types available in packages/CustomAttributes (Relaticle\CustomAttributes)
@@ -64,30 +65,7 @@ enum CustomFieldType: string
     /** The icon shown before the field's label, matching the native detail rows. */
     public function icon(): string
     {
-        return match ($this) {
-            self::TEXT => 'lucide-text-align-start',
-            self::NUMBER => 'lucide-hash',
-            self::EMAIL => 'lucide-mail',
-            self::PHONE => 'lucide-phone',
-            self::LINK => 'lucide-globe',
-            self::DOMAIN => 'lucide-globe',
-            self::TEXTAREA => 'lucide-file-text',
-            self::CHECKBOX => 'lucide-circle-check',
-            self::CHECKBOX_LIST => 'lucide-list',
-            self::RADIO => 'lucide-circle-dot',
-            self::RICH_EDITOR => 'lucide-square-pen',
-            self::TAGS_INPUT => 'lucide-tag',
-            self::COLOR_PICKER => 'lucide-swatch-book',
-            self::TOGGLE => 'lucide-sliders-horizontal',
-            self::TOGGLE_BUTTONS => 'lucide-columns-3',
-            self::CURRENCY => 'lucide-banknote',
-            self::DATE => 'lucide-calendar',
-            self::DATE_TIME => 'lucide-clock',
-            self::SELECT => 'lucide-chevrons-up-down',
-            self::MULTI_SELECT => 'lucide-list-ordered',
-            self::FILE_UPLOAD => 'lucide-paperclip',
-            self::RECORD => 'lucide-link',
-        };
+        return CustomFieldsType::getFieldType($this->value)->icon ?? 'lucide-paperclip';
     }
 
     public function iconPath(): string

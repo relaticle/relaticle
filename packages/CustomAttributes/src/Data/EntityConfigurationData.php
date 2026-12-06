@@ -28,7 +28,7 @@ final class EntityConfigurationData extends Data
         public string $alias,
         public string $labelSingular,
         public string $labelPlural,
-        public mixed $icon = 'heroicon-o-document',
+        public mixed $icon = 'lucide-file-text',
         public string $primaryAttribute = 'id',
         public array $searchAttributes = [],
         public ?string $resourceClass = null,
@@ -120,7 +120,7 @@ final class EntityConfigurationData extends Data
             }
 
             // If icon is already set to something other than default, return it
-            if (is_string($icon) && $icon !== 'heroicon-o-document') {
+            if (is_string($icon) && $icon !== 'lucide-file-text') {
                 return $icon;
             }
 
@@ -130,7 +130,7 @@ final class EntityConfigurationData extends Data
                 return $resolvedIcon;
             }
 
-            return 'heroicon-o-document';
+            return 'lucide-file-text';
         });
     }
 
@@ -273,7 +273,7 @@ final class EntityConfigurationData extends Data
             alias: $model->getMorphClass(),
             labelSingular: $resource::getModelLabel(),
             labelPlural: $resource::getBreadcrumb() ?? $resource::getPluralModelLabel() ?? $resource::getModelLabel().'s',
-            icon: $resource::getNavigationIcon() ?? 'heroicon-o-document',
+            icon: $resource::getNavigationIcon() ?? 'lucide-file-text',
             primaryAttribute: method_exists($resource, 'getRecordTitleAttribute')
                 ? ($resource::getRecordTitleAttribute() ?? $model->getKeyName())
                 : $model->getKeyName(),
@@ -300,7 +300,7 @@ final class EntityConfigurationData extends Data
             alias: $properties['alias'],
             labelSingular: $properties['labelSingular'],
             labelPlural: $properties['labelPlural'],
-            icon: $properties['icon'] ?? 'heroicon-o-document',
+            icon: $properties['icon'] ?? 'lucide-file-text',
             primaryAttribute: $properties['primaryAttribute'] ?? 'id',
             searchAttributes: $properties['searchAttributes'] ?? [],
             resourceClass: $properties['resourceClass'] ?? null,

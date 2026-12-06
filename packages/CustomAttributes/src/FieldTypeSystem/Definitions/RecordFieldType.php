@@ -17,7 +17,7 @@ final class RecordFieldType extends BaseFieldType
         return FieldSchema::multiChoice()
             ->key('record')
             ->label(__('custom-fields::custom-fields.field_types.record'))
-            ->icon('heroicon-o-link')
+            ->icon('lucide-link')
             ->formComponent(RecordSelectComponent::class)
             ->tableColumn(RecordColumn::class)
             ->infolistEntry(RecordEntry::class)

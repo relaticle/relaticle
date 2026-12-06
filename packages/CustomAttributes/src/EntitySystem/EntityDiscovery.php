@@ -242,7 +242,7 @@ final class EntityDiscovery
             return $modelClass::$customFieldsIcon;
         }
 
-        return 'heroicon-o-document';
+        return 'lucide-file-text';
     }
 
     /**

@@ -18,7 +18,7 @@ final class LinkFieldType extends BaseFieldType
         return FieldSchema::multiChoice()
             ->key('link')
             ->label(__('custom-fields::custom-fields.field_types.link'))
-            ->icon('mdi-link')
+            ->icon('lucide-globe')
             ->formComponent(LinkComponent::class)
             ->tableColumn(LinkColumn::class)
             ->infolistEntry(LinkEntry::class)

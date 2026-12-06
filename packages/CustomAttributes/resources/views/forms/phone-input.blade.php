@@ -433,7 +433,7 @@
                             class="flex items-center gap-1 py-1.5 pl-3 pr-1.5 text-sm text-gray-950 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed rounded-l-lg w-23"
                         >
                             <span x-text="getCountryLabel(state[0]?.country)" class="font-medium text-xs"></span>
-                            <x-filament::icon icon="heroicon-m-chevron-down" class="size-3.5 text-gray-400" x-bind:class="{ 'rotate-180': activeCountryDropdown === 0 }" aria-hidden="true" />
+                            <x-filament::icon icon="lucide-chevron-down" class="size-3.5 text-gray-400" x-bind:class="{ 'rotate-180': activeCountryDropdown === 0 }" aria-hidden="true" />
                         </button>
 
                         {{-- Country Dropdown --}}
@@ -448,7 +448,7 @@
                         >
                             <div class="border-b border-gray-100 dark:border-gray-800">
                                 <div class="relative">
-                                    <x-filament::icon icon="heroicon-m-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
+                                    <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
                                     <input
                                         type="text"
                                         role="searchbox"
@@ -493,7 +493,7 @@
                                             }"
                                         >
                                             <span x-text="label" class="truncate"></span>
-                                            <x-filament::icon icon="heroicon-m-check" x-show="state[0]?.country === code" class="ml-auto size-4 shrink-0 text-primary-600 dark:text-primary-400" x-cloak aria-hidden="true" />
+                                            <x-filament::icon icon="lucide-check" x-show="state[0]?.country === code" class="ml-auto size-4 shrink-0 text-primary-600 dark:text-primary-400" x-cloak aria-hidden="true" />
                                         </button>
                                     </li>
                                 </template>
@@ -553,12 +553,12 @@
                                         x-on:click.stop="copyToClipboard(formatDisplay(entry), 'trigger-' + index)"
                                         class="absolute right-0 opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700"
                                     >
-                                        <x-filament::icon icon="heroicon-m-clipboard-document"
+                                        <x-filament::icon icon="lucide-copy"
                                             x-show="copiedIndex !== 'trigger-' + index"
                                             class="size-3.5 text-primary-500"
                                             aria-hidden="true"
                                         />
-                                        <x-filament::icon icon="heroicon-m-check"
+                                        <x-filament::icon icon="lucide-check"
                                             x-show="copiedIndex === 'trigger-' + index"
                                             x-cloak
                                             class="size-3.5 text-green-500"
@@ -573,7 +573,7 @@
                                 </span>
                             </template>
                         </div>
-                        <x-filament::icon icon="heroicon-m-chevron-down" class="size-4 text-gray-400 dark:text-gray-500 shrink-0 transition-transform duration-200" x-bind:class="{ 'rotate-180': isOpen }" aria-hidden="true" />
+                        <x-filament::icon icon="lucide-chevron-down" class="size-4 text-gray-400 dark:text-gray-500 shrink-0 transition-transform duration-200" x-bind:class="{ 'rotate-180': isOpen }" aria-hidden="true" />
                     </button>
 
                     {{-- Popover Panel --}}
@@ -627,12 +627,12 @@
                                                 x-on:click.stop="copyToClipboard(formatDisplay(entry), index)"
                                                 class="absolute right-0 opacity-0 group-hover/value:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700"
                                             >
-                                                <x-filament::icon icon="heroicon-m-clipboard-document"
+                                                <x-filament::icon icon="lucide-copy"
                                                     x-show="copiedIndex !== index"
                                                     class="size-4 text-primary-500"
                                                     aria-hidden="true"
                                                 />
-                                                <x-filament::icon icon="heroicon-m-check"
+                                                <x-filament::icon icon="lucide-check"
                                                     x-show="copiedIndex === index"
                                                     x-cloak
                                                     class="size-4 text-green-500"
@@ -650,7 +650,7 @@
                                             aria-label="{{ __('custom-fields::custom-fields.phone.remove_phone_number') }}"
                                             class="opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0 rounded p-1 text-gray-400 hover:text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-500/10 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                         >
-                                            <x-filament::icon icon="heroicon-m-trash" class="size-4" aria-hidden="true" />
+                                            <x-filament::icon icon="lucide-trash" class="size-4" aria-hidden="true" />
                                         </button>
                                     </div>
                                 </template>
@@ -678,7 +678,7 @@
                                         class="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <span x-text="getCountryLabel(newEntry.country)"></span>
-                                        <x-filament::icon icon="heroicon-m-chevron-down" class="size-3 text-gray-400" x-bind:class="{ 'rotate-180': activeCountryDropdown === 'new' }" aria-hidden="true" />
+                                        <x-filament::icon icon="lucide-chevron-down" class="size-3 text-gray-400" x-bind:class="{ 'rotate-180': activeCountryDropdown === 'new' }" aria-hidden="true" />
                                     </button>
 
                                     {{-- Country Dropdown --}}
@@ -693,7 +693,7 @@
                                     >
                                         <div class="border-b border-gray-100 dark:border-gray-800">
                                             <div class="relative">
-                                                <x-filament::icon icon="heroicon-m-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
+                                                <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
                                                 <input
                                                     type="text"
                                                     role="searchbox"
@@ -738,7 +738,7 @@
                                                         }"
                                                     >
                                                         <span x-text="label" class="truncate"></span>
-                                                        <x-filament::icon icon="heroicon-m-check" x-show="newEntry.country === code" class="ml-auto size-4 shrink-0 text-primary-600 dark:text-primary-400" x-cloak aria-hidden="true" />
+                                                        <x-filament::icon icon="lucide-check" x-show="newEntry.country === code" class="ml-auto size-4 shrink-0 text-primary-600 dark:text-primary-400" x-cloak aria-hidden="true" />
                                                     </button>
                                                 </li>
                                             </template>
@@ -771,7 +771,7 @@
                                     class="shrink-0 rounded p-1 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     aria-label="{{ $addLabel }}"
                                 >
-                                    <x-filament::icon icon="heroicon-m-arrow-right" class="size-4" aria-hidden="true" />
+                                    <x-filament::icon icon="lucide-arrow-right" class="size-4" aria-hidden="true" />
                                 </button>
                             </div>
                         </template>

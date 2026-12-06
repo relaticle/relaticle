@@ -21,7 +21,7 @@ final class MultiSelectFieldType extends BaseFieldType
         return FieldSchema::multiChoice()
             ->key('multi-select')
             ->label(__('custom-fields::custom-fields.field_types.multi_select'))
-            ->icon('mdi-form-dropdown')
+            ->icon('lucide-list-ordered')
             ->formComponent(MultiSelectComponent::class)
             ->tableColumn(MultiChoiceColumn::class)
             ->infolistEntry(MultiChoiceEntry::class)

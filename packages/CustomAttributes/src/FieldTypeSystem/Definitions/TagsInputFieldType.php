@@ -21,7 +21,7 @@ final class TagsInputFieldType extends BaseFieldType
         return FieldSchema::multiChoice()
             ->key('tags-input')
             ->label(__('custom-fields::custom-fields.field_types.tags_input'))
-            ->icon('mdi-tag-multiple')
+            ->icon('lucide-tag')
             ->formComponent(TagsInputComponent::class)
             ->tableColumn(MultiChoiceColumn::class)
             ->searchable(false)

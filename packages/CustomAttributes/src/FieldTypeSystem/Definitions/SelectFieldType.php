@@ -17,7 +17,7 @@ final class SelectFieldType extends BaseFieldType
         return FieldSchema::singleChoice()
             ->key('select')
             ->label(__('custom-fields::custom-fields.field_types.select'))
-            ->icon('mdi-form-select')
+            ->icon('lucide-chevrons-up-down')
             ->formComponent(SelectComponent::class)
             ->tableColumn(SingleChoiceColumn::class)
             ->infolistEntry(SingleChoiceEntry::class)

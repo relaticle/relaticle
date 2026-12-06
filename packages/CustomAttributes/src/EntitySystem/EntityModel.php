@@ -35,7 +35,7 @@ final class EntityModel
         ?string $alias = null,
         ?string $labelSingular = null,
         ?string $labelPlural = null,
-        string $icon = 'heroicon-o-document',
+        string $icon = 'lucide-file-text',
         string $primaryAttribute = 'id',
         array $searchAttributes = [],
         ?string $resourceClass = null,
@@ -111,7 +111,7 @@ final class EntityModel
             'alias' => null, // Resolved lazily by EntityConfigurator
             'labelSingular' => $labelSingular,
             'labelPlural' => Str::plural($labelSingular),
-            'icon' => 'heroicon-o-document', // Resolved lazily from Filament resource in EntityConfigurationData::getIcon()
+            'icon' => 'lucide-file-text', // Resolved lazily from Filament resource in EntityConfigurationData::getIcon()
             'primaryAttribute' => $primaryAttribute,
             'searchAttributes' => self::guessSearchAttributes($primaryAttribute),
             'resourceClass' => null,

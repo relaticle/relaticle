@@ -21,7 +21,7 @@ final class TextareaFieldType extends BaseFieldType
         return FieldSchema::text()
             ->key('textarea')
             ->label(__('custom-fields::custom-fields.field_types.textarea'))
-            ->icon('mdi-form-textarea')
+            ->icon('lucide-file-text')
             ->formComponent(TextareaFormComponent::class)
             ->tableColumn(TextColumn::class)
             ->infolistEntry(TextEntry::class)

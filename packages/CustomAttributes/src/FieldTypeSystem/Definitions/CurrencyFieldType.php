@@ -24,7 +24,7 @@ final class CurrencyFieldType extends BaseFieldType
         return FieldSchema::float()
             ->key('currency')
             ->label(__('custom-fields::custom-fields.field_types.currency'))
-            ->icon('mdi-currency-usd')
+            ->icon('lucide-banknote')
             ->formComponent(CurrencyComponent::class)
             ->tableColumn(CurrencyColumn::class)
             ->infolistEntry(CurrencyEntry::class)

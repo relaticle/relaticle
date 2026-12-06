@@ -21,7 +21,7 @@ final class CheckboxFieldType extends BaseFieldType
         return FieldSchema::boolean()
             ->key('checkbox')
             ->label(__('custom-fields::custom-fields.field_types.checkbox'))
-            ->icon('mdi-checkbox-marked')
+            ->icon('lucide-circle-check')
             ->formComponent(CheckboxComponent::class)
             ->tableColumn(IconColumn::class)
             ->infolistEntry(BooleanEntry::class)

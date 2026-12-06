@@ -21,7 +21,7 @@ final class ToggleButtonsFieldType extends BaseFieldType
         return FieldSchema::singleChoice()
             ->key('toggle-buttons')
             ->label(__('custom-fields::custom-fields.field_types.toggle_buttons'))
-            ->icon('mdi-toggle-switch-off-outline')
+            ->icon('lucide-columns-3')
             ->formComponent(ToggleButtonsComponent::class)
             ->tableColumn(SingleChoiceColumn::class)
             ->infolistEntry(SingleChoiceEntry::class)

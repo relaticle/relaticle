@@ -21,7 +21,7 @@ final class ToggleFieldType extends BaseFieldType
         return FieldSchema::boolean()
             ->key('toggle')
             ->label(__('custom-fields::custom-fields.field_types.toggle'))
-            ->icon('mdi-toggle-switch')
+            ->icon('lucide-sliders-horizontal')
             ->formComponent(ToggleComponent::class)
             ->tableColumn(IconColumn::class)
             ->infolistEntry(BooleanEntry::class)

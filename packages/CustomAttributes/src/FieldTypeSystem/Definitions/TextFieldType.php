@@ -21,7 +21,7 @@ final class TextFieldType extends BaseFieldType
         return FieldSchema::text()
             ->key('text')
             ->label(__('custom-fields::custom-fields.field_types.text'))
-            ->icon('mdi-form-textbox')
+            ->icon('lucide-text-align-start')
             ->formComponent(TextInputComponent::class)
             ->tableColumn(TextColumn::class)
             ->infolistEntry(TextEntry::class)
