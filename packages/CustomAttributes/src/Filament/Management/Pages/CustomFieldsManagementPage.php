@@ -32,10 +32,7 @@ class CustomFieldsManagementPage extends Page
 
     public function mount(): void
     {
-        if (blank($this->currentEntityType)) {
-            $firstEntity = Entities::globallyManaged()->sortedByPriority()->first();
-            $this->setCurrentEntityType($firstEntity?->getAlias() ?? '');
-        }
+        $this->setCurrentEntityType($this->currentEntityType);
     }
 
     #[Computed]
@@ -82,7 +79,14 @@ class CustomFieldsManagementPage extends Page
 
     public function setCurrentEntityType(?string $entityType): void
     {
-        $this->currentEntityType = $entityType;
+        $this->currentEntityType = $entityType !== null && $this->entityTypes->has($entityType)
+            ? $entityType
+            : $this->entityTypes->keys()->first();
+    }
+
+    public function updatedCurrentEntityType(?string $entityType): void
+    {
+        $this->setCurrentEntityType($entityType);
     }
 
     #[Override]

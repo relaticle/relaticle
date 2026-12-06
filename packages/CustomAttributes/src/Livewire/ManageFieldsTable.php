@@ -16,9 +16,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm;
 use Relaticle\CustomAttributes\Livewire\Concerns\AuthorizesFieldManagement;
 use Relaticle\CustomAttributes\Livewire\Concerns\CreatesCustomFields;
@@ -37,9 +40,18 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     use InteractsWithActions;
     use InteractsWithForms;
 
+    #[Locked]
     public string $entityType;
 
     public string $search = '';
+
+    public function mount(): void
+    {
+        abort_unless(
+            Entities::globallyManaged()->contains(fn (EntityConfigurationData $entity): bool => $entity->getAlias() === $this->entityType),
+            404,
+        );
+    }
 
     /** @return Collection<int, CustomField> */
     #[Computed]

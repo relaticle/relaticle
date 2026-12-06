@@ -26,6 +26,7 @@ use Filament\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\Cloud\Billing\StripeBilling;
@@ -651,4 +652,24 @@ test('the custom fields form saves an option color on a multi-select attribute',
 
     expect($field->settings->enable_option_colors)->toBeTrue()
         ->and($field->options->sole()->settings->color)->toBe('#22c55e');
+});
+
+test('the fields table refuses a record type it does not manage', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'not_an_entity'])->assertNotFound();
+
+    expect(fn (): Testable => livewire(ManageFieldsTable::class, ['entityType' => 'company'])->set('entityType', 'not_an_entity'))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+});
+
+test('the custom attributes page falls back to the first record type for an unknown one', function (): void {
+    $page = Livewire::withQueryParams(['currentEntityType' => 'not_an_entity'])->test(CustomFields::class);
+    $first = $page->instance()->entityTypes()->keys()->first();
+
+    $page->assertSet('currentEntityType', $first)
+        ->call('setCurrentEntityType', 'people')
+        ->assertSet('currentEntityType', 'people')
+        ->call('setCurrentEntityType', 'not_an_entity')
+        ->assertSet('currentEntityType', $first)
+        ->set('currentEntityType', 'not_an_entity')
+        ->assertSet('currentEntityType', $first);
 });
