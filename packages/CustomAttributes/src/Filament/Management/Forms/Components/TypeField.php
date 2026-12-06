@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Management\Forms\Components;
 
 use Filament\Forms\Components\Select;
-use Illuminate\Support\Facades\Cache;
 use Relaticle\CustomAttributes\Collections\FieldTypeCollection;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
@@ -72,25 +71,13 @@ final class TypeField extends Select
      */
     public function getHtmlOption(FieldTypeData $data): string
     {
-        $cacheKey = 'custom-fields-type-field-view-'.$data->key;
+        /** @var view-string $viewName */
+        $viewName = 'custom-fields::filament.forms.type-field';
 
-        return Cache::remember(
-            key: $cacheKey,
-            ttl: 60,
-            callback: function () use ($data): string {
-                /** @var view-string $viewName */
-                $viewName = 'custom-fields::filament.forms.type-field';
-
-                return (string) view($viewName)
-                    ->with([
-                        'label' => $data->label,
-                        'value' => $data->key,
-                        'icon' => $data->icon,
-                        'selected' => $this->getState(),
-                    ])
-                    ->render();
-            }
-        );
+        return view($viewName, [
+            'label' => $data->label,
+            'icon' => $data->icon,
+        ])->render();
     }
 
     private function selectableTypes(): FieldTypeCollection

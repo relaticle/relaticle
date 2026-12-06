@@ -32,6 +32,8 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
 use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
@@ -747,4 +749,24 @@ test('the custom fields form saves no attribute when one of its options fails to
         ->toThrow(RuntimeException::class, 'option write failed');
 
     expect(CustomField::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Tier')->exists())->toBeFalse();
+});
+
+test('the custom fields type picker labels each type in the language of the render', function (): void {
+    $typeOptions = fn (): string => implode(' ', livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->instance()
+        ->getSchema('mountedActionSchema0')
+        ->getComponent('type')
+        ->getOptions());
+
+    Locales::apply('de');
+
+    expect($typeOptions())->toContain('>Datum</span>');
+
+    Locales::apply('en');
+    CustomFieldsType::clearResolvedInstance(FieldManager::class);
+
+    expect($typeOptions())
+        ->toContain('>'.__('custom-fields::custom-fields.field_types.date').'</span>')
+        ->not->toContain('Datum');
 });
