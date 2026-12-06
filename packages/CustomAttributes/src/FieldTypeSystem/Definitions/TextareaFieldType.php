@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TextareaFor
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\TextEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\TextColumn;
 
-/**
- * ABOUTME: Field type definition for Textarea fields
- * ABOUTME: Provides Textarea functionality with appropriate validation rules
- */
 final class TextareaFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

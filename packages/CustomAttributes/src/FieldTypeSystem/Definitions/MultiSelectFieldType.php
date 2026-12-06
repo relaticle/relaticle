@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\MultiSelect
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
 
-/**
- * ABOUTME: Field type definition for Multi Select fields
- * ABOUTME: Provides Multi Select functionality with appropriate validation rules
- */
 final class MultiSelectFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

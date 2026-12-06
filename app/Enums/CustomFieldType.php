@@ -7,10 +7,6 @@ namespace App\Enums;
 use App\Support\IconPath;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
-/**
- * ABOUTME: Maps to the field types available in packages/CustomAttributes (Relaticle\CustomAttributes)
- * ABOUTME: Provides type-safe references to custom field types for maintainability
- */
 enum CustomFieldType: string
 {
     case TEXT = 'text';

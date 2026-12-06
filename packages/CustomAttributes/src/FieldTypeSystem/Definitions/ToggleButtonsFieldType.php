@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\ToggleButto
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\SingleChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\SingleChoiceColumn;
 
-/**
- * ABOUTME: Field type definition for Toggle Buttons fields
- * ABOUTME: Provides Toggle Buttons functionality with appropriate validation rules
- */
 final class ToggleButtonsFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

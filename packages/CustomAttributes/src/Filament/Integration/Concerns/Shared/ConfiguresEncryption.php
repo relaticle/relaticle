@@ -6,10 +6,6 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared;
 
 use Relaticle\CustomAttributes\Models\CustomField;
 
-/**
- * ABOUTME: Trait providing encryption handling for components.
- * ABOUTME: Standardizes how components check and handle encrypted fields.
- */
 trait ConfiguresEncryption
 {
     /**

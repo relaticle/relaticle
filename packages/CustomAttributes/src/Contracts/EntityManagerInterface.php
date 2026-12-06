@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Contract for the entity manager that handles registration and retrieval
-// ABOUTME: Defines the public API for entity management operations
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Contracts;

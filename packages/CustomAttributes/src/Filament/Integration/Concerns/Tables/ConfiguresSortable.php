@@ -9,10 +9,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared\ConfiguresEncryption;
 use Relaticle\CustomAttributes\Models\CustomField;
 
-/**
- * ABOUTME: Trait providing sortable configuration for table columns.
- * ABOUTME: Extracts common sortable query logic used across multiple column types.
- */
 trait ConfiguresSortable
 {
     use ConfiguresEncryption;

@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\ToggleCompo
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\BooleanEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\IconColumn;
 
-/**
- * ABOUTME: Field type definition for Toggle fields
- * ABOUTME: Provides Toggle functionality with appropriate validation rules
- */
 final class ToggleFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TagsInputCo
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
 
-/**
- * ABOUTME: Field type definition for Tags Input fields
- * ABOUTME: Provides Tags Input functionality with appropriate validation rules
- */
 final class TagsInputFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

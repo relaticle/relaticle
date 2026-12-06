@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Custom collection class for querying and filtering entity configurations
-// ABOUTME: Provides specialized methods for finding entities by various criteria
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\EntitySystem;

@@ -11,11 +11,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\PhoneEn
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\PhoneColumn;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
-/**
- * ABOUTME: Field type definition for phone number input fields
- * ABOUTME: Provides specialized phone input with country selector and E.164 formatting
- * ABOUTME: Supports multiple phone numbers like email field
- */
 final class PhoneFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

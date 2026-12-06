@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-// ABOUTME: Builder for creating Filament export columns from custom fields
-// ABOUTME: Handles CSV/Excel export generation
-
 namespace Relaticle\CustomAttributes\Filament\Integration\Builders;
 
 use Illuminate\Contracts\Container\BindingResolutionException;

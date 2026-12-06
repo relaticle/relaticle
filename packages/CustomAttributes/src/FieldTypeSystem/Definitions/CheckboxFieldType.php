@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\CheckboxCom
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\BooleanEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\IconColumn;
 
-/**
- * ABOUTME: Field type definition for Checkbox fields
- * ABOUTME: Provides Checkbox functionality with appropriate validation rules
- */
 final class CheckboxFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\NumberCompo
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\TextEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\TextColumn;
 
-/**
- * ABOUTME: Field type definition for numeric input fields
- * ABOUTME: Provides number input functionality with validation for min/max values
- */
 final class NumberFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

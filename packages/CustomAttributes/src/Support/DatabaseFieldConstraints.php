@@ -7,10 +7,6 @@ namespace Relaticle\CustomAttributes\Support;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-/**
- * ABOUTME: Handles database field constraints and converts them to validation rules
- * ABOUTME: Ensures user input respects database column limitations across different database drivers
- */
 final class DatabaseFieldConstraints
 {
     /**

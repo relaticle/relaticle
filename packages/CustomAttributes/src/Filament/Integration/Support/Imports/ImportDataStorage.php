@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-// ABOUTME: Manages temporary storage of custom field data during imports using WeakMap
-// ABOUTME: Provides automatic memory cleanup and prevents SQL errors during import
-
 namespace Relaticle\CustomAttributes\Filament\Integration\Support\Imports;
 
 use Illuminate\Database\Eloquent\Model;

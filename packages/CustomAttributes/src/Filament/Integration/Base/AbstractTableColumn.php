@@ -8,10 +8,6 @@ use Filament\Tables\Columns\Column as BaseColumn;
 use Relaticle\CustomAttributes\Contracts\TableColumnInterface;
 use Relaticle\CustomAttributes\Models\CustomField;
 
-/**
- * ABOUTME: Abstract base class for table column components providing common structure.
- * ABOUTME: Eliminates duplication across column classes by providing a consistent pattern.
- */
 abstract class AbstractTableColumn implements TableColumnInterface
 {
     /**

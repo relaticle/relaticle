@@ -7,10 +7,6 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables;
 use Filament\Tables\Columns\Column;
 use Relaticle\CustomAttributes\Models\CustomField;
 
-/**
- * ABOUTME: Trait providing label configuration for table columns.
- * ABOUTME: Ensures consistent label handling across all column types.
- */
 trait ConfiguresColumnLabel
 {
     /**

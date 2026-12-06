@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RichEditorC
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\HtmlEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RichTextColumn;
 
-/**
- * ABOUTME: Field type definition for Rich Editor fields
- * ABOUTME: Provides Rich Editor functionality with appropriate validation rules
- */
 final class RichEditorFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

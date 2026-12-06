@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RadioCompon
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\SingleChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\SingleChoiceColumn;
 
-/**
- * ABOUTME: Field type definition for Radio fields
- * ABOUTME: Provides Radio functionality with appropriate validation rules
- */
 final class RadioFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

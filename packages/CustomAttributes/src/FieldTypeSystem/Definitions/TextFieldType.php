@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TextInputCo
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\TextEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\TextColumn;
 
-/**
- * ABOUTME: Field type definition for standard text input fields
- * ABOUTME: Provides text input functionality with validation rules like min/max length
- */
 final class TextFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

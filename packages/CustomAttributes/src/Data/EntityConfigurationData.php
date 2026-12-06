@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Data Transfer Object for entity configuration using Laravel Data
-// ABOUTME: Provides type-safe configuration with validation and transformation
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Data;

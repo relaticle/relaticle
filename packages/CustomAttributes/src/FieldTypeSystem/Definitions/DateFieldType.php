@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\DateCompone
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\DateTimeEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\DateTimeColumn;
 
-/**
- * ABOUTME: Field type definition for Date fields
- * ABOUTME: Provides Date functionality with appropriate validation rules
- */
 class DateFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

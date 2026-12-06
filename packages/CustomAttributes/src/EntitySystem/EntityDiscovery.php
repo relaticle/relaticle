@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Handles automatic discovery of entities from various sources
-// ABOUTME: Discovers from Filament Resources, models with HasCustomFields, and configured paths
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\EntitySystem;

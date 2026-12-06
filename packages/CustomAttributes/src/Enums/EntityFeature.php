@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Enum defining available features for entity configurations
-// ABOUTME: Replaces string constants with type-safe enum values
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Enums;

@@ -8,10 +8,6 @@ use Filament\Actions\Exports\ExportColumn;
 use Relaticle\CustomAttributes\Contracts\ValueResolvers;
 use Relaticle\CustomAttributes\Models\CustomField;
 
-/**
- * ABOUTME: Factory for creating Filament export columns from custom fields.
- * ABOUTME: Handles value resolution and formatting for CSV/Excel exports.
- */
 final readonly class ExportColumnFactory
 {
     public function __construct(

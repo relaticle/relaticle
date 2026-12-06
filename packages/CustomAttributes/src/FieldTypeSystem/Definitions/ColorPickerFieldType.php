@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\ColorPicker
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\ColorEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\ColorColumn;
 
-/**
- * ABOUTME: Field type definition for Color Picker fields
- * ABOUTME: Provides Color Picker functionality with appropriate validation rules
- */
 final class ColorPickerFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema

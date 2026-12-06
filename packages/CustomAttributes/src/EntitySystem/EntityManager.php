@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Central registry for managing all entities in the custom fields system
-// ABOUTME: Handles registration, discovery, caching, and retrieval of entity configurations
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\EntitySystem;

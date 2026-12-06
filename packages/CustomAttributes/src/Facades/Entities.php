@@ -1,8 +1,5 @@
 <?php
 
-// ABOUTME: Facade for accessing the entity management system with a clean API
-// ABOUTME: Provides static access to entity registration and retrieval methods
-
 declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Facades;

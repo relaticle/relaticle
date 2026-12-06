@@ -10,10 +10,6 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\CheckboxLis
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
 
-/**
- * ABOUTME: Field type definition for Checkbox List fields
- * ABOUTME: Provides Checkbox List functionality with appropriate validation rules
- */
 final class CheckboxListFieldType extends BaseFieldType
 {
     public function configure(): FieldSchema
