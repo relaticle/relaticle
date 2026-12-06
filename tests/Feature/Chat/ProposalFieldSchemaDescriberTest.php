@@ -8,6 +8,7 @@ use App\Models\User;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Services\Tools\ProposalFieldSchemaDescriber;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 mutates(ProposalFieldSchemaDescriber::class);
 
@@ -64,6 +65,7 @@ it('describes company core name and account_owner_id select with member options'
 
 it('describes a company custom link field with kind link and a raw array value', function (): void {
     $linkedin = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'linkedin')
@@ -106,6 +108,7 @@ it('describes the company domains field with kind link and a raw array value', f
 
 it('describes a task single-choice status field with options and the raw id value', function (): void {
     $status = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'status')

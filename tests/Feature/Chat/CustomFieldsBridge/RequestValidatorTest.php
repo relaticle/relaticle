@@ -8,6 +8,7 @@ use App\Models\CustomField;
 use App\Models\User;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\Tools\CustomFieldsRequestValidator;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -27,6 +28,7 @@ it('translates single-choice labels into option IDs', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $statusField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -46,6 +48,7 @@ it('translates multi-choice labels into an array of option IDs', function (): vo
     $workspaceId = $user->currentWorkspace->getKey();
 
     $field = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->create([
             'code' => 'test_multi',
             'name' => 'Test Multi',
@@ -80,6 +83,7 @@ it('rejects a write naming a deactivated custom field code', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'priority')
@@ -137,6 +141,7 @@ it('passes null through for a multi-choice field so the value can be cleared', f
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $multi = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'company')
         ->whereIn('type', ['multi-select', 'tags-input'])

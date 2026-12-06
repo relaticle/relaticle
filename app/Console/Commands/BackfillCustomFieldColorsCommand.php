@@ -14,6 +14,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 #[Description('Backfill colors for existing custom field options (Task status/priority and Opportunity stages)')]
 #[Signature('custom-fields:backfill-colors
@@ -36,7 +37,7 @@ final class BackfillCustomFieldColorsCommand extends Command
         }
 
         // Get fields to update
-        $query = CustomField::with('options')
+        $query = CustomField::query()->withoutGlobalScope(TenantScope::class)->with('options')
             ->whereIn('name', ['Status', 'Priority', 'Stage'])
             ->whereIn('entity_type', [Task::class, Opportunity::class])
             ->where('type', 'select');

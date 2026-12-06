@@ -95,7 +95,7 @@ class CustomField extends Model
     public function values(): HasMany
     {
         /** @var HasMany<CustomFieldValue, self> */
-        return $this->hasMany(CustomFields::valueModel());
+        return $this->hasMany(CustomFields::valueModel())->withoutGlobalScope(TenantScope::class);
     }
 
     /**
@@ -105,6 +105,7 @@ class CustomField extends Model
     {
         /** @var HasMany<CustomFieldOption, self> */
         return $this->hasMany(CustomFields::optionModel())
+            ->withoutGlobalScope(TenantScope::class)
             ->with('customField')
             ->orderBy('sort_order');
     }

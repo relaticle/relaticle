@@ -102,7 +102,7 @@ class CustomFieldValue extends Model
     public function customField(): BelongsTo
     {
         /** @var BelongsTo<CustomField, self> */
-        return $this->belongsTo(CustomFields::customFieldModel());
+        return $this->belongsTo(CustomFields::customFieldModel())->withoutGlobalScope(TenantScope::class);
     }
 
     /**

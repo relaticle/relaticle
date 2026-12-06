@@ -24,13 +24,16 @@ final class TenantScope implements Scope
 
         $tenantId = TenantContextService::getCurrentTenantId();
 
-        if ($tenantId === null) {
+        if ($tenantId !== null) {
+            $builder->where(config('custom-fields.database.column_names.tenant_foreign_key'), $tenantId);
+
             return;
         }
 
-        $builder->where(
-            config('custom-fields.database.column_names.tenant_foreign_key'),
-            $tenantId
-        );
+        if (TenantContextService::readsAcrossTenants()) {
+            return;
+        }
+
+        $builder->whereRaw('1 = 0');
     }
 }

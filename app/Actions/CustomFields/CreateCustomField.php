@@ -38,7 +38,7 @@ final readonly class CreateCustomField
         );
 
         $workspaceId = $user->currentWorkspace->getKey();
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {

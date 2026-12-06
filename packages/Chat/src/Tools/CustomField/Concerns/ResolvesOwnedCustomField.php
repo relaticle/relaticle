@@ -18,7 +18,7 @@ trait ResolvesOwnedCustomField
      */
     private function resolveOwnedCustomField(int|string $workspaceId, string $entityType, string $code): ?BaseCustomField
     {
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {

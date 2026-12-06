@@ -26,6 +26,7 @@ use Relaticle\Chat\Tools\Note\ListNotesTool;
 use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\FilterDescription;
 
@@ -89,6 +90,7 @@ it('returns a stable, sorted listing so the description is cache-friendly', func
 it('returns an empty marker when the entity has no custom fields for the tenant', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->delete();
@@ -103,6 +105,7 @@ it('lists a deactivated field separately from the settable codes', function (): 
     $user = User::factory()->withPersonalWorkspace()->create();
 
     CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'priority')

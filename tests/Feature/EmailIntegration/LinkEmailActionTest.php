@@ -11,6 +11,7 @@ use App\Models\CustomFieldValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Events\QueryExecuted;
@@ -900,6 +901,7 @@ it('writes only its own workspace fields on an auto-created company when no tena
     Bus::fake([FetchFaviconForCompany::class]);
     User::factory()->withWorkspace()->create();
     Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     $company = app(AutoCreateCompanyAction::class)->execute('brandnewcorp.com', $this->workspace->id);
 

@@ -12,6 +12,7 @@ use Relaticle\Chat\Support\WorkspaceMembersContext;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * Produces the structured, editable field schema for a single create-proposal
@@ -80,6 +81,7 @@ final readonly class ProposalFieldSchemaDescriber
         $customFields = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
 
         $fields = CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $user->currentWorkspace->getKey())
             ->where('entity_type', $entity->value)
             ->active()

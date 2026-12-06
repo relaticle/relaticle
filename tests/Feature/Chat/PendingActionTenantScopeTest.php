@@ -23,8 +23,8 @@ beforeEach(function (): void {
  * Regression for the chat-approve cross-tenant custom-field write (and the 504 it
  * caused at scale).
  *
- * When approve() runs there may be no resolvable tenant context, so the custom-fields
- * TenantScope no-ops and saveCustomFields() iterates EVERY tenant's field definitions.
+ * When approve() runs there may be no resolvable tenant context. TenantScope then reads no
+ * field definitions, and saveCustomFields() would save nothing (it once read EVERY tenant's).
  * PendingActionService::approve() sets the tenant context from the action's workspace before
  * executing.
  *

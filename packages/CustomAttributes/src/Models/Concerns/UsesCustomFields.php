@@ -18,6 +18,7 @@ use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\QueryBuilders\CustomFieldQueryBuilder;
 use Relaticle\CustomAttributes\Rules\UniqueCustomFieldValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -171,7 +172,12 @@ trait UsesCustomFields
      */
     public function customFields(): CustomFieldQueryBuilder
     {
-        return CustomFields::newCustomFieldModel()->query()->forEntity($this::class);
+        $query = CustomFields::newCustomFieldModel()->query()->forEntity($this::class);
+        $tenantId = TenantContextService::entityTenantId($this);
+
+        return $tenantId === null ? $query : $query
+            ->withoutGlobalScope(TenantScope::class)
+            ->where(config('custom-fields.database.column_names.tenant_foreign_key'), $tenantId);
     }
 
     /**
@@ -179,7 +185,7 @@ trait UsesCustomFields
      */
     public function customFieldValues(): MorphMany
     {
-        return $this->morphMany(CustomFields::valueModel(), 'entity');
+        return $this->morphMany(CustomFields::valueModel(), 'entity')->withoutGlobalScope(TenantScope::class);
     }
 
     protected function scopeWithCustomFieldValues(Builder $query): Builder

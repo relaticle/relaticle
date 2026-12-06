@@ -101,6 +101,14 @@ Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceSc
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
 
+`CustomField`, `CustomFieldOption` and `CustomFieldValue` carry the package's `TenantScope`, which
+fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
+then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+`customField`, `values`, `customFieldValues`) drop the scope, because the foreign key already pins
+the workspace, and a record saves against its own workspace's definitions
+(`CustomFields::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
+
 | The code runs | The workspace comes from |
 |---|---|
 | in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |

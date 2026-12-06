@@ -12,6 +12,7 @@ use App\Support\Locales;
 use App\Support\PlainText;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(CustomFieldsDisplayFormatter::class, PlainText::class);
@@ -24,6 +25,7 @@ it('formats a single-choice field with the option label, not the id', function (
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspaceId = $user->currentWorkspace->getKey();
     $statusField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -77,6 +79,7 @@ it('formats a currency field in its currency, as the panel shows it', function (
 it('formats a currency field shown by code with its code and decimals', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $amount = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'amount')
@@ -96,6 +99,7 @@ it('includes the old value for updates with a current value on the model', funct
     $task = Task::factory()->for($workspace)->create(['title' => 'T']);
 
     $descField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'description')
@@ -120,6 +124,7 @@ it('shows a ticked checklist item on the proposal card', function (): void {
     $item = fn (string $checked): string => '<ul data-type="taskList"><li data-checked="'.$checked.'" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Call Bob</p></div></li></ul>';
 
     $descField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'description')
@@ -165,6 +170,7 @@ it('renders the old value of a multi-value field as its members, not raw json', 
     $company = Company::factory()->for($workspace)->create(['name' => 'Acme']);
 
     $domains = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'domains')

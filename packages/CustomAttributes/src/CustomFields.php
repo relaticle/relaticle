@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes;
 
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
@@ -209,5 +210,25 @@ final class CustomFields
     public static function resolveTenantUsing(Closure $callback): void
     {
         TenantContextService::setTenantResolver($callback);
+    }
+
+    /**
+     * Declare when a query with no tenant bound reads every tenant instead of none.
+     *
+     * @param  Closure(): bool  $callback
+     */
+    public static function readAcrossTenantsWhen(Closure $callback): void
+    {
+        TenantContextService::readAcrossTenantsWhen($callback);
+    }
+
+    /**
+     * Pin a record's own custom field definitions to its tenant, so saving them never depends on the bound tenant.
+     *
+     * @param  Closure(Model): (int|string|null)  $callback
+     */
+    public static function resolveEntityTenantUsing(Closure $callback): void
+    {
+        TenantContextService::resolveEntityTenantUsing($callback);
     }
 }

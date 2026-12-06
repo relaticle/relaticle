@@ -40,7 +40,7 @@ final readonly class SetCustomFieldOptions
 
         abort_unless((string) $field->tenant_id === (string) $workspaceId, 404);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {

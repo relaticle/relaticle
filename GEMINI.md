@@ -104,6 +104,14 @@ Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceSc
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
 
+`CustomField`, `CustomFieldOption` and `CustomFieldValue` carry the package's `TenantScope`, which
+fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
+then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+`customField`, `values`, `customFieldValues`) drop the scope, because the foreign key already pins
+the workspace, and a record saves against its own workspace's definitions
+(`CustomFields::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
+
 | The code runs | The workspace comes from |
 |---|---|
 | in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |
@@ -658,7 +666,7 @@ is the exception that admits the code could not.
 - Tenant context for the custom-fields package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
 - In Filament, the package's own `SetTenantContextMiddleware` handles tenant context. No action-level code is needed there either
 - `CustomFieldValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
-- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `saveCustomFields` iterates every tenant (gateway timeouts + cross-tenant writes). Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
+- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomFields` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
 - Writing null/empty for a custom field is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
 - Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
 - Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_field_section_id` and `validation_rules` columns and the `custom_field_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does

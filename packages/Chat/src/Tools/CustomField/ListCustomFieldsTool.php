@@ -42,7 +42,7 @@ final class ListCustomFieldsTool implements Tool
             ? $request['entity_type']
             : null;
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {

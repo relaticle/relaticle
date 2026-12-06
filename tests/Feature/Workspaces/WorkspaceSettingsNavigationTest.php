@@ -22,6 +22,7 @@ use App\Models\Opportunity;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -964,6 +965,7 @@ test('the custom attributes page counts only the bound workspace and nothing whe
     expect(array_sum($page->entityFieldCounts()))->toBe($own);
 
     Filament::setTenant(null, isQuiet: true);
+    resolve(CurrentWorkspace::class)->forget();
 
     expect($page->entityFieldCounts())->toBe([]);
 });

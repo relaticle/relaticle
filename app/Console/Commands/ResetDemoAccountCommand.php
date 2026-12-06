@@ -111,7 +111,7 @@ final class ResetDemoAccountCommand extends Command
         $user->forceFill(['current_workspace_id' => $workspace->getKey()])->save();
         $user->setRelation('currentWorkspace', $workspace);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspace->getKey());
 
         // Records are created through the same actions the app uses, and those stamp

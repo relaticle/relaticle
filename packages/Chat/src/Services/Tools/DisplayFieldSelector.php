@@ -6,13 +6,14 @@ namespace Relaticle\Chat\Services\Tools;
 
 use App\Models\CustomField;
 use App\Models\Workspace;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * Which custom fields represent an entity in a chat display block: every active
  * field, in the workspace's own `sort_order`, as the Filament list and record page show them.
  *
- * The workspace is always passed explicitly. This runs inside the queued chat job,
- * where no Filament tenant is bound and the package's TenantScope contributes nothing.
+ * The workspace is always passed explicitly, so the read filters by it instead of
+ * whatever TenantScope finds bound in the queued chat job.
  */
 final readonly class DisplayFieldSelector
 {
@@ -23,6 +24,7 @@ final readonly class DisplayFieldSelector
     {
         /** @var list<CustomField> $fields */
         $fields = CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', $entityType)
             ->active()

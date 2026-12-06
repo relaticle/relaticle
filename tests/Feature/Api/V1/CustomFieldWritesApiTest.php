@@ -25,6 +25,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
     $this->status = CustomField::query()
+        ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -375,6 +376,7 @@ describe('rich editor images over rest', function (): void {
     beforeEach(function (): void {
         Storage::fake('local');
         $this->body = CustomField::query()
+            ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->getKey())
             ->where('entity_type', 'note')
             ->where('code', 'body')

@@ -33,6 +33,7 @@ use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
 use Relaticle\Chat\Support\LongTextForModel;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Concerns\LocalisesDatetimes;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Spatie\QueryBuilder\Exceptions\InvalidQuery;
 
 abstract class BaseReadListTool implements Tool
@@ -686,6 +687,7 @@ abstract class BaseReadListTool implements Tool
         }
 
         $fields = CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', $entityType)
             ->active()

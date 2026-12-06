@@ -6,6 +6,7 @@ namespace Relaticle\CustomAttributes\Services;
 
 use Closure;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Context;
 
 final class TenantContextService
@@ -18,6 +19,12 @@ final class TenantContextService
      * @var Closure(): (int|string|null)|null
      */
     private static ?Closure $tenantResolver = null;
+
+    /** @var Closure(): bool|null */
+    private static ?Closure $readsAcrossTenants = null;
+
+    /** @var Closure(Model): (int|string|null)|null */
+    private static ?Closure $entityTenantResolver = null;
 
     /**
      * Set the tenant ID in the context.
@@ -43,32 +50,65 @@ final class TenantContextService
     }
 
     /**
-     * Get the current tenant ID from custom resolver, context, or Filament.
-     * This works in both web requests and queue jobs.
+     * Declare when an unbound query reads every tenant. Without it, TenantScope returns no rows.
      *
-     * Resolution order:
-     * 1. Custom resolver (if registered)
-     * 2. Laravel Context (works in queues)
-     * 3. Filament tenant (works in web requests)
-     * 4. null (no tenant)
+     * @param  Closure(): bool  $callback
+     */
+    public static function readAcrossTenantsWhen(Closure $callback): void
+    {
+        self::$readsAcrossTenants = $callback;
+    }
+
+    public static function readsAcrossTenants(): bool
+    {
+        return self::$readsAcrossTenants instanceof Closure && (self::$readsAcrossTenants)();
+    }
+
+    /**
+     * @param  Closure(Model): (int|string|null)  $callback
+     */
+    public static function resolveEntityTenantUsing(Closure $callback): void
+    {
+        self::$entityTenantResolver = $callback;
+    }
+
+    /**
+     * The tenant a record with custom fields belongs to, whatever tenant is bound.
+     */
+    public static function entityTenantId(Model $entity): null|int|string
+    {
+        return self::$entityTenantResolver instanceof Closure ? (self::$entityTenantResolver)($entity) : null;
+    }
+
+    /**
+     * The tenant set through setTenantId(), without the resolver or Filament fallbacks. Save and restore this one.
+     */
+    public static function explicitTenantId(): null|int|string
+    {
+        return Context::getHidden(self::TENANT_ID_KEY);
+    }
+
+    /**
+     * Resolution order: an explicit tenant in Laravel Context (which queued jobs carry),
+     * then the custom resolver, then the Filament tenant.
      */
     public static function getCurrentTenantId(): null|int|string
     {
-        // First priority: custom resolver
+        $explicitTenantId = self::explicitTenantId();
+
+        if ($explicitTenantId !== null) {
+            return $explicitTenantId;
+        }
+
         if (self::$tenantResolver instanceof Closure) {
-            return (self::$tenantResolver)();
+            $resolvedTenantId = (self::$tenantResolver)();
+
+            if ($resolvedTenantId !== null) {
+                return $resolvedTenantId;
+            }
         }
 
-        // Second priority: Laravel Context (works in queues)
-        $contextTenantId = Context::getHidden(self::TENANT_ID_KEY);
-        if ($contextTenantId !== null) {
-            return $contextTenantId;
-        }
-
-        // Third priority: Filament tenant (works in web requests)
-        $filamentTenant = Filament::getTenant();
-
-        return $filamentTenant?->getKey();
+        return Filament::getTenant()?->getKey();
     }
 
     /**
@@ -88,7 +128,7 @@ final class TenantContextService
      */
     public static function withTenant(null|int|string $tenantId, callable $callback): mixed
     {
-        $originalTenantId = self::getCurrentTenantId();
+        $originalTenantId = self::explicitTenantId();
 
         try {
             self::setTenantId($tenantId);
