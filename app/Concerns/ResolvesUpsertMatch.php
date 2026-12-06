@@ -17,8 +17,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Symfony\Component\HttpFoundation\Response;
 
 trait ResolvesUpsertMatch

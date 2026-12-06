@@ -2,7 +2,7 @@
 title: Guía de autoalojamiento
 description: Obtenga los pasos de despliegue de Relaticle con Docker Compose, Coolify, Dokploy y Laravel Cloud, con la configuración de PostgreSQL, Redis y Ollama.
 order: 1
-updated: "2026-10-31"
+updated: "2026-12-06"
 ---
 
 Despliegue Relaticle en su propia infraestructura, con Docker o de forma manual.
@@ -140,6 +140,7 @@ Cuando el websocket no está disponible, el chat sigue funcionando. Cada respues
 | `MICROSOFT_CLIENT_SECRET` | Secreto de cliente de Microsoft Entra ID. |
 | `SENTRY_LARAVEL_DSN` | DSN de Sentry para el seguimiento de errores. |
 | `FATHOM_ANALYTICS_SITE_ID` | ID de sitio de Fathom Analytics. |
+| `RELATICLE_UPDATE_CHECK` | Ponlo en `false` para detener la comprobación diaria de actualizaciones. Consulta [Comprobación de actualizaciones](#comprobación-de-actualizaciones). |
 
 ### Enlaces legales y de ayuda
 
@@ -580,6 +581,18 @@ Copie primero las ediciones que haya hecho al archivo anterior. El archivo nuevo
 La imagen ahora usa Redis como caché de forma predeterminada, de modo que los contenedores web, Horizon y programador comparten una sola caché. El archivo anterior daba Redis solo al contenedor web, y el botón Detener del chat nunca llegaba al worker. Una pila que define `CACHE_STORE` por su cuenta conserva su propio valor.
 
 **Nota**: Revise las [notas de la versión](https://github.com/Relaticle/relaticle/releases) antes de actualizar. Los cambios incompatibles se documentarán allí.
+
+---
+
+## Comprobación de actualizaciones
+
+Una vez al día, el contenedor del programador envía a relaticle.com un ID aleatorio creado para esta instalación y la versión que ejecuta. Nada más sale del servidor: ni registros, ni datos de usuarios o espacios de trabajo, ni el nombre del host. La comprobación de actualizaciones no guarda ninguna dirección IP.
+
+La respuesta indica la versión más reciente y la más antigua sin vulnerabilidades conocidas. Cuando esta instalación está desactualizada, el **Instance dashboard** del panel de administración del sistema muestra un aviso con un enlace a los pasos de actualización. El aviso se vuelve rojo cuando la versión instalada tiene una vulnerabilidad conocida.
+
+Para desactivar la comprobación, define `RELATICLE_UPDATE_CHECK=false` en `.env`. Un `compose.yml` descargado antes de diciembre de 2026 no pasa esa variable al programador. Añade `RELATICLE_UPDATE_CHECK: "false"` en el `environment` del servicio scheduler, o vuelve a descargar el archivo como se indica arriba.
+
+Solo las imágenes creadas a partir de una versión publicada envían la comprobación. Una instalación manual no tiene versión definida, así que nunca la envía.
 
 ---
 

@@ -15,7 +15,7 @@ use App\Models\Opportunity;
 use App\Models\SavedView;
 use App\Models\Task;
 use App\Models\User;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
 pest()->group('webkit');

@@ -26,7 +26,8 @@ use Relaticle\Chat\Tools\Note\ListNotesTool;
 use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\FilterDescription;
 
 mutates(CustomFieldsSchemaDescriber::class, CustomFieldsFilterDescriber::class, WorkspaceCustomFields::class);
@@ -89,6 +90,7 @@ it('returns a stable, sorted listing so the description is cache-friendly', func
 it('returns an empty marker when the entity has no custom fields for the tenant', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->delete();
@@ -103,6 +105,7 @@ it('lists a deactivated field separately from the settable codes', function (): 
     $user = User::factory()->withPersonalWorkspace()->create();
 
     CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'priority')
@@ -130,7 +133,6 @@ it('describes a record field as record ids and a multi-select field as option la
             'type' => $type,
             'lookup_type' => $lookup,
             'sort_order' => 60,
-            'validation_rules' => [],
             'active' => true,
             'system_defined' => false,
         ]);
@@ -181,7 +183,6 @@ it('describes a custom field created after the schema was first read', function 
         'name' => 'Effort',
         'type' => 'number',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -206,7 +207,6 @@ it('shows a field and an option added mid-request on the list tool and on a rela
         'name' => 'Segment',
         'type' => 'select',
         'sort_order' => 0,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -232,7 +232,6 @@ it('keeps a custom field name and option label on one line of the filter descrip
         'name' => "Outcome{$forgery}",
         'type' => 'select',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -256,7 +255,6 @@ it('keeps markup and an over-long option label out of the filter examples', func
         'name' => 'Tier',
         'type' => 'select',
         'sort_order' => -1,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

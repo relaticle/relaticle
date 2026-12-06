@@ -1,39 +1,45 @@
 ---
 title: Contrôler où apparaît un attribut
-description: Les paramètres d'un attribut décident de sa place dans les listes et les pages d'enregistrement, et de la façon dont il se filtre et se trie.
+description: Chaque attribut actif apparaît dans les formulaires, les pages d'enregistrement, les listes, les exports et Rela. Chaque liste choisit ses colonnes.
 order: 3
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/find-anything-with-search-and-filters]
 ---
 
-Chaque attribut a une section **Paramètres** qui contrôle où il apparaît et
-comment il se comporte. Ouvrez l'attribut depuis la page **Attributs
-personnalisés** pour les modifier. Les changements s'appliquent aussitôt à tout
-l'espace de travail.
+Un attribut actif apparaît partout où apparaît son type d'enregistrement. Cela
+comprend les formulaires de création et de modification, la page de
+l'enregistrement, la liste, les exports et Rela. Aucun paramètre de l'attribut
+ne le masque à l'un de ces endroits. Pour retirer un attribut de tous ces
+endroits, désactivez-le sur la page **Attributs personnalisés**. Ses valeurs
+sont conservées.
 
-![La section Paramètres du formulaire de modification d'un attribut, avec les interrupteurs Visible dans la liste, Visible dans la vue détaillée, Masqué par défaut, affichable, Chiffré et Activer les couleurs des options](/help-assets/custom-fields/control-where-a-field-appears-1.png)
+## Choisir les colonnes d'une liste
 
-## Visibilité
+Chaque liste choisit ses propres colonnes. Tant que vous ne la modifiez pas, une
+liste affiche une colonne pour chaque attribut actif.
 
-| Paramètre | Ce qu'il fait |
-|---------|--------------|
-| Visible dans la liste | Ajoute l'attribut comme colonne sur la page de liste du type d'enregistrement |
-| Visible dans la vue détaillée | Affiche l'attribut sur la page de détail de l'enregistrement |
-| Masqué par défaut, affichable | Garde la colonne de liste disponible mais masquée jusqu'à ce que quelqu'un l'ajoute depuis **Paramètres de la vue**, sous **Ajouter un attribut à la vue** |
+1. Ouvrez la liste, par exemple **Entreprises**.
+2. Cliquez sur **Paramètres de la vue** dans la barre d'outils.
+3. Faites glisser une colonne pour la déplacer, ou ouvrez son menu et choisissez
+   **Masquer de la vue**.
+4. Choisissez **Ajouter un attribut à la vue** pour réafficher un attribut
+   masqué en colonne.
 
-Un attribut désactivé aux deux endroits existe toujours dans le formulaire de
-création et de modification. Utilisez cela pour des données que vous saisissez
-mais que vous n'avez pas besoin de voir au quotidien.
+Vos choix de colonnes n'appartiennent qu'à vous, et une vue enregistrée ouverte
+les conserve. Masquer une colonne ne change que la liste. Le formulaire et la
+page de l'enregistrement affichent toujours l'attribut. Voir
+[Tout trouver avec la recherche et les filtres](/fr/help/getting-started/find-anything-with-search-and-filters)
+pour les vues enregistrées.
 
 ## Filtres et tri
 
 - **Les filtres** ne demandent aucun réglage. Vous pouvez filtrer une liste par
   la plupart des attributs depuis la rangée de filtres au-dessus. Les attributs
-  Zone de texte, Éditeur de texte enrichi et Sélecteur de couleur n'ont pas de
-  filtre, pas plus qu'un attribut chiffré. Voir
+  Texte long, Éditeur de texte enrichi et Sélecteur de couleur n'ont pas de
+  filtre, pas plus qu'un ancien attribut chiffré. Voir
   [Tout trouver avec la recherche et les filtres](/fr/help/getting-started/find-anything-with-search-and-filters).
 - **La recherche** ne demande aucun réglage. Rela et le MCP server comparent les
-  valeurs des attributs Texte, Zone de texte, E-mail, Numéro de téléphone, Lien,
+  valeurs des attributs Texte, Texte long, E-mail, Numéro de téléphone, Lien,
   Domaine et Sélecteur de couleur. Ils ignorent les attributs de choix,
   d'enregistrement, Éditeur de texte enrichi, nombre, date et devise. La
   recherche de la barre latérale compare les noms et les titres.
@@ -41,11 +47,21 @@ mais que vous n'avez pas besoin de voir au quotidien.
   date. Les colonnes à valeurs multiples et de type contact (e-mails,
   téléphones, liens) ne se trient pas.
 
-## Forme des données
+## Paramètres selon le type
 
-| Paramètre | Ce qu'il fait |
-|---------|--------------|
-| Autoriser plusieurs valeurs | Permet à un enregistrement de contenir plusieurs valeurs (avec un plafond que vous fixez, jusqu'à 20) |
-| Unique par type d'enregistrement | Deux enregistrements de ce type ne peuvent pas partager une valeur. C'est ainsi que les domaines et les e-mails évitent les doublons |
-| Chiffré | Stocke les valeurs chiffrées au repos. Les attributs chiffrés ne peuvent pas être triés |
-| Activer les couleurs des options | Pour les attributs Liste déroulante et Saisie de tags. Donne une couleur à chaque option, affichée sous forme de badges dans les listes et sur le board |
+Le formulaire d'un attribut n'affiche que les paramètres que son type prend en
+charge.
+
+| Paramètre | Types | Ce qu'il fait |
+|-----------|-------|---------------|
+| Activer les couleurs des options | Liste déroulante, Sélection multiple, Étiquettes | Donne une couleur à chaque option, affichée sous forme de badges dans les listes et sur le board |
+| Autoriser plusieurs valeurs | E-mail, Numéro de téléphone, Lien, Domaine, Enregistrement | Permet à un enregistrement de contenir plusieurs valeurs |
+| Nombre maximal de valeurs | E-mail, Numéro de téléphone, Lien, Domaine | Plafonne les valeurs d'un enregistrement, jusqu'à 20. Apparaît dès que **Autoriser plusieurs valeurs** est activé |
+| Unique par type d'enregistrement | Texte, Texte long, Nombre, E-mail, Numéro de téléphone, Lien | Deux enregistrements de ce type ne peuvent pas partager une valeur. C'est ainsi que les domaines et les e-mails évitent les doublons |
+
+Sur les attributs Système, vous ne pouvez pas modifier **Unique par type
+d'enregistrement**. Aucun attribut ne peut être rendu obligatoire. Un
+enregistrement s'enregistre donc toujours, même si ses attributs sont vides.
+
+Les nouveaux attributs ne sont jamais chiffrés. Un attribut déjà chiffré le
+reste, et il ne peut être ni filtré ni trié.

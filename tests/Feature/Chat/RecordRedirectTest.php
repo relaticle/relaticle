@@ -28,7 +28,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\ProposalPlanService;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(RecordRedirectController::class);
 

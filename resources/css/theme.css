@@ -85,7 +85,7 @@
 .dark {
     --surface-card-bg: rgb(255 255 255 / 0.02);
     --surface-canvas-bg: transparent;                      /* dark canvas: blocks lift on gray-900 already */
-    --surface-block-bg: rgb(17 24 39);                     /* gray-900 */
+    --surface-block-bg: var(--color-gray-900);             /* the panel's zinc, not Tailwind's blue gray */
     --surface-block-border: rgb(255 255 255 / 0.1);        /* white/10 */
     --surface-card-border: rgb(255 255 255 / 0.06);
     --surface-shell-bg: rgb(255 255 255 / 0.015);

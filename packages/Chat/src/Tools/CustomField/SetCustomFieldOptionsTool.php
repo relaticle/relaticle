@@ -152,7 +152,7 @@ final class SetCustomFieldOptionsTool implements Tool
             $items[] = [
                 'title' => __('Change Field Options'),
                 'summary' => __('Change options of ":field"', ['field' => $field->name]),
-                'fields' => $plan->displayRows(),
+                ...$plan->display(),
             ];
         }
 

@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Relaticle\OnboardSeed\Contracts\ModelSeederInterface;
 use Spatie\EloquentSortable\SortableTrait;
@@ -61,6 +62,7 @@ abstract class BaseModelSeeder implements ModelSeederInterface
         }
 
         return CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->with('options')
             ->whereTenantId($this->workspaceId)
             ->forEntity($this->modelClass)

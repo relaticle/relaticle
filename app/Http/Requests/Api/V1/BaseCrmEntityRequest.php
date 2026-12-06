@@ -52,7 +52,6 @@ abstract class BaseCrmEntityRequest extends FormRequest
         return array_merge($this->entityRules($user), new ValidCustomFields(
             $user->currentWorkspace->getKey(),
             $this->entity()->value,
-            isUpdate: $record instanceof Model,
             ignoreEntityId: $record?->getKey(),
         )->toRules($this->input('custom_fields')));
     }

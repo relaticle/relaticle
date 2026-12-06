@@ -41,7 +41,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Components\CardFlex;
 use Relaticle\Flowforge\Grouping;

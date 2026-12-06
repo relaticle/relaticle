@@ -2,7 +2,7 @@
 title: Optionen eines Auswahl-Attributs bearbeiten
 description: Benennen Sie die Auswahlmöglichkeiten jedes Auswahl-Attributs um, ordnen Sie sie neu, ergänzen oder färben Sie sie, auch Pipeline-Phasen und Aufgabenstatus.
 order: 4
-updated: "2026-08-13"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
 ---
 
@@ -43,4 +43,4 @@ hinzu, entsteht eine Spalte.
 Ist bei dem Attribut **Farboptionen aktivieren** eingeschaltet (bei Phase
 standardmäßig der Fall), bekommt jede Option eine Farbfläche, die für die
 Abzeichen in Listen und auf Board-Karten genutzt wird. Legen Sie die Farben im
-selben Optionen-Editor fest.
+selben Optionen-Editor fest, aus derselben Palette, die auch das Board anbietet.

@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Get Task')]
-#[Description('Get a single task by ID with full details and relationships.')]
+#[Description('Read one task by id with all its fields, including status and due date. Use include to add its assignees and the records it is linked to.')]
 final class GetTaskTool extends BaseShowTool
 {
     use OperatesOnCrmEntity;

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Support;
 
 use Illuminate\Support\Facades\Validator;
-use Relaticle\CustomFields\Contracts\FieldTypeDefinitionInterface;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\FieldTypeSystem\BaseFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\FieldManager;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\Contracts\FieldTypeDefinitionInterface;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
+use Relaticle\CustomAttributes\Models\CustomField;
 use Relaticle\ImportWizard\Data\InferenceResult;
 
 /**

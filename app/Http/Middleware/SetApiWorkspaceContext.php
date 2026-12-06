@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\TransientToken as PassportTransientToken;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

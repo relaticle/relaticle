@@ -44,7 +44,7 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -333,24 +333,6 @@ it('lists notes on the :dataset page by title and creation date only', function 
     'person' => [People::class, ViewPeople::class, PeopleNotesRelationManager::class],
     'opportunity' => [Opportunity::class, ViewOpportunity::class, OpportunityNotesRelationManager::class],
 ]);
-
-it('shows a related list field even when its list column is hidden by default', function (): void {
-    CustomField::query()
-        ->where('tenant_id', $this->workspace->getKey())
-        ->where('entity_type', 'people')
-        ->where('code', 'job_title')
-        ->firstOrFail()
-        ->update(['settings->list_toggleable_hidden' => true]);
-
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    People::factory()->recycle([$this->user, $this->workspace])->create([
-        'company_id' => $company->getKey(),
-        'custom_fields' => ['job_title' => 'Head of Partnerships'],
-    ]);
-
-    livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
-        ->assertSee('Head of Partnerships');
-});
 
 it('offers no column picker on the :dataset page tabs', function (string $model, string $page, string $relationManager): void {
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();

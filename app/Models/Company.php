@@ -36,8 +36,9 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
-use Relaticle\CustomFields\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\EmailIntegration\Models\Concerns\HasEmails;
 use Relaticle\EmailIntegration\Models\Concerns\HasMeetings;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -144,6 +145,7 @@ final class Company extends Model implements HasAvatar, HasCustomFields, HasMedi
     public function domainValue(): MorphOne
     {
         return $this->morphOne(CustomFieldValue::class, 'entity')
+            ->withoutGlobalScope(TenantScope::class)
             ->whereHas('customField', fn (Builder $field): Builder => $field->where('code', CompanyField::DOMAINS->value))
             ->with('customField');
     }

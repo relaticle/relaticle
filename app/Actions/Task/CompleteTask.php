@@ -9,7 +9,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldOption;
 use App\Models\Task;
 use App\Models\User;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class CompleteTask
 {
@@ -21,7 +21,7 @@ final readonly class CompleteTask
         // against the ambient tenant context, so pin it to the task's own workspace:
         // a caller holding a task from another of the user's workspaces must not get
         // a foreign status field id written onto it.
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($task->workspace_id);
 
         try {

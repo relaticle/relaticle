@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Tools\AggregateCrmTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(AggregateCrmTool::class, OpportunityAggregatesQuery::class);

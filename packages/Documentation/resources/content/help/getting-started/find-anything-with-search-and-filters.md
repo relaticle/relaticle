@@ -2,7 +2,7 @@
 title: Find anything with search and filters
 description: Find instructions for searching Relaticle records and filtering lists of companies, people, opportunities, tasks and notes.
 order: 7
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
 ---
 
@@ -82,10 +82,9 @@ The view at the top is the one a page opens on when you visit it with no link at
 
 ## If you can't find a field in the filter list
 
-Every custom attribute can be filtered except Textarea, Rich Editor, and Color
-Picker attributes. Encrypted attributes can't be filtered either, and neither
-can an attribute that's turned off. An attribute doesn't need **Visible in
-List** to be filtered. See
+Every custom attribute can be filtered except Long text, Rich editor, and Color
+picker attributes. An attribute that's turned off can't be filtered either,
+and neither can an older encrypted attribute. See
 [Use custom attributes](/help/getting-started/use-custom-fields) for every
 attribute setting.
 

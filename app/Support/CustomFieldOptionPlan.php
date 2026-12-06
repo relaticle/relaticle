@@ -222,7 +222,7 @@ final readonly class CustomFieldOptionPlan
         $errors = [...$errors, ...array_filter([self::moveCapError($moves, $cleared)])];
 
         if (self::isTaskStatus($field) && ! self::keepsDone($current, $targets)) {
-            $errors[] = self::doneLockedMessage($current);
+            $errors[] = __('The task Status option ":name" marks a task complete, so it cannot be renamed or removed.', ['name' => TaskField::doneOption($current)?->name]);
         }
 
         if ($removals === [] && self::sameList($field, $current, $targets)) {
@@ -323,15 +323,34 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
+     * @return array{fields: list<array{label: string, value?: string, old?: string, new?: string}>, changes: string, warning?: string}
+     */
+    public function display(): array
+    {
+        $display = ['fields' => $this->displayRows(), 'changes' => $this->changeSummary()];
+
+        if ($this->removals !== []) {
+            $display['warning'] = trans_choice(
+                'Removes :count option from :field for good.|Removes :count options from :field for good.',
+                count($this->removals),
+                ['count' => count($this->removals), 'field' => $this->field->name],
+            );
+        }
+
+        return $display;
+    }
+
+    /**
      * @return list<array{label: string, value?: string, old?: string, new?: string}>
      */
-    public function displayRows(): array
+    private function displayRows(): array
     {
+        $added = [];
         $rows = [];
 
         foreach ($this->targets as $target) {
             if (! $target['option'] instanceof CustomFieldOption) {
-                $rows[] = ['label' => __('Added'), 'value' => $target['name']];
+                $added[] = $target['name'];
 
                 if ($target['color'] !== null) {
                     $rows[] = ['label' => __('Color'), 'value' => $this->colorRow($target['name'], $target['color'])];
@@ -357,16 +376,48 @@ final readonly class CustomFieldOptionPlan
             }
         }
 
-        foreach ($this->removals as $removal) {
-            $rows[] = [
-                'label' => __('Removed'),
-                'value' => $this->removalText($removal),
-            ];
+        if ($added !== []) {
+            array_unshift($rows, ['label' => __('Added'), 'value' => implode(', ', $added)]);
         }
 
-        $rows[] = ['label' => __('New order'), 'value' => implode(', ', array_column($this->targets, 'name'))];
+        if ($this->removals !== []) {
+            $rows[] = ['label' => __('Removed'), 'value' => implode(', ', array_map($this->removalText(...), $this->removals))];
+        }
+
+        $order = array_column($this->targets, 'name');
+
+        if ($order !== $added) {
+            $rows[] = ['label' => __('New order'), 'value' => implode(', ', $order)];
+        }
 
         return $rows;
+    }
+
+    private function changeSummary(): string
+    {
+        $counts = ['added' => 0, 'renamed' => 0, 'changed' => 0];
+
+        foreach ($this->targets as $target) {
+            $key = match (true) {
+                ! $target['option'] instanceof CustomFieldOption => 'added',
+                $target['option']->name !== $target['name'] => 'renamed',
+                ($target['color'] !== null && ($this->enablesColors || self::recolors($target))) || self::changesCelebration($target) => 'changed',
+                default => null,
+            };
+
+            if ($key !== null) {
+                $counts[$key]++;
+            }
+        }
+
+        $parts = collect([
+            $counts['added'] > 0 ? __(':count added', ['count' => $counts['added']]) : null,
+            $counts['renamed'] > 0 ? __(':count renamed', ['count' => $counts['renamed']]) : null,
+            $counts['changed'] > 0 ? __(':count changed', ['count' => $counts['changed']]) : null,
+            $this->removals !== [] ? __(':count removed', ['count' => count($this->removals)]) : null,
+        ])->filter();
+
+        return $parts->isEmpty() ? __('Reordered') : $parts->implode(', ');
     }
 
     /**
@@ -411,6 +462,7 @@ final readonly class CustomFieldOptionPlan
     {
         return CustomFieldOption::query()
             ->where('custom_field_id', $field->getKey())
+            ->orderBy('sort_order')
             ->get()
             ->toBase()
             ->keyBy(fn (CustomFieldOption $option): string => (string) $option->getKey());
@@ -546,30 +598,6 @@ final readonly class CustomFieldOptionPlan
         }
 
         return null;
-    }
-
-    /**
-     * @param  array<string, string>  $namesById  the name each kept option will carry, keyed by option id
-     *
-     * @throws ValidationException
-     */
-    public static function assertKeepsDone(CustomField $field, array $namesById): void
-    {
-        $done = self::isTaskStatus($field) ? TaskField::doneOption($field->options) : null;
-
-        if (! $done instanceof CustomFieldOption || TaskField::isDone($namesById[(string) $done->getKey()] ?? '')) {
-            return;
-        }
-
-        throw ValidationException::withMessages(['options' => self::doneLockedMessage($field->options)]);
-    }
-
-    /**
-     * @param  Collection<array-key, CustomFieldOption>  $current
-     */
-    private static function doneLockedMessage(Collection $current): string
-    {
-        return __('The task Status option ":name" marks a task complete, so it cannot be renamed or removed.', ['name' => TaskField::doneOption($current)?->name]);
     }
 
     public static function locksOption(CustomField $field, string $optionId): bool

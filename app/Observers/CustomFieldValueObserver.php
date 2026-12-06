@@ -9,7 +9,7 @@ use App\Models\CustomFieldValue;
 use App\Support\ActivityLog\CustomFieldChangeLog;
 use App\Support\Media\UploadClaims;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomField;
 
 final readonly class CustomFieldValueObserver
 {

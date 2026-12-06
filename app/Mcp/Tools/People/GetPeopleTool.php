@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Get Person')]
-#[Description('Get a single person by ID with full details and relationships.')]
+#[Description('Read one person (contact) by id with all their fields. Use include to add their company, tasks and notes.')]
 final class GetPeopleTool extends BaseShowTool
 {
     use OperatesOnCrmEntity;

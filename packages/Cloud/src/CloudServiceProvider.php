@@ -101,6 +101,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/comparisons.php', 'comparisons');
         $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');
         $this->mergeConfigFrom(__DIR__.'/../config/marketing.php', 'marketing');
+        $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
 
         $this->configureBlog();
 
@@ -120,6 +121,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->configureAnalytics();
         $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
+        $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
         $this->registerMarketingRoutes();
         $this->registerDocsRoutes();
 

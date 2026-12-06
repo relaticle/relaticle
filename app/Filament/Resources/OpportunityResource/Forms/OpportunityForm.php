@@ -7,7 +7,7 @@ namespace App\Filament\Resources\OpportunityResource\Forms;
 use App\Filament\Components\Forms\RecordSelect;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class OpportunityForm
 {

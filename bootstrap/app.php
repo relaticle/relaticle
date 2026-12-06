@@ -384,6 +384,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('app:purge-scheduled-deletions')->daily()->withoutOverlapping()->onOneServer();
         $schedule->command('notifications:send-task-digest')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('notifications:send-setup-nudge')->hourly()->withoutOverlapping()->onOneServer();
+        $schedule->command('instance:check-for-updates')->dailyAt('04:17')->withoutOverlapping()->onOneServer();
 
         if (Feature::for(null)->active(EmailIntegration::class)) {
             $schedule->command('email:incremental-sync')

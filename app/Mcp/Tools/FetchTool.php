@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('fetch')]
 #[Title('Fetch CRM Record')]
-#[Description('Fetch a single CRM record by its canonical URL. Pair with the search tool for ChatGPT Company Knowledge citations.')]
+#[Description('Read one CRM record in full from its canonical URL, as returned by search or copied from the Relaticle app. Use it to open a search result, and for ChatGPT Company Knowledge citations.')]
 final class FetchTool extends Tool
 {
     use ChecksTokenAbility;

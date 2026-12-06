@@ -11,8 +11,7 @@ use App\Models\Opportunity;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Facades\Entities;
-use Relaticle\CustomFields\Services\Visibility\BackendVisibilityService;
+use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class ApplyStagePreset
 {
@@ -54,7 +53,5 @@ final readonly class ApplyStagePreset
 
         // Builder writes fire no option events, and those are what clear the schema caches.
         $stage->touch();
-
-        BackendVisibilityService::clearCache($entityType);
     }
 }

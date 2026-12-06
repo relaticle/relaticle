@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Actions\CustomFields\ClearOptionValues;
 use App\Data\StageOptionSettings;
 use App\Models\ActivityLog\Activity;
 use App\Support\ActivityLog\ActivityValue;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Models\CustomFieldOption as BaseCustomFieldOption;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Models\Scopes\SortOrderScope;
-use Relaticle\CustomFields\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Models\CustomFieldOption as BaseCustomFieldOption;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -52,13 +51,6 @@ final class CustomFieldOption extends BaseCustomFieldOption
                 $option->settings = StageOptionSettings::from([...$settings->toArray(), 'celebrate' => $celebrate]);
             }
         });
-
-        // The settings page deletes options through the package's repeater, which never reaches SetCustomFieldOptions.
-        self::deleting(function (self $option): void {
-            if ($option->customField instanceof CustomField) {
-                resolve(ClearOptionValues::class)->execute($option->customField, $option);
-            }
-        });
     }
 
     public function celebrates(): ?bool
@@ -68,12 +60,12 @@ final class CustomFieldOption extends BaseCustomFieldOption
 
     public function customField(): BelongsTo
     {
-        return parent::customField()->withoutGlobalScope(CustomFieldsActivableScope::class);
+        return parent::customField()->withoutGlobalScope(ActivableScope::class);
     }
 
     public function beforeActivityLogged(Activity $activity, string $eventName): void
     {
-        if (! $this->customField?->settings?->encrypted) {
+        if (! $this->loadMissing('customField')->customField?->settings?->encrypted) {
             return;
         }
 

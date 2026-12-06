@@ -29,7 +29,7 @@ final class MediaLookup
             }
 
             foreach ($model->getRelation('customFieldValues') as $fieldValue) {
-                if (! $fieldValue instanceof CustomFieldValue || ! $fieldValue->relationLoaded('customField')) {
+                if (! $fieldValue instanceof CustomFieldValue || ! isset($fieldValue->getRelations()['customField'])) {
                     continue;
                 }
 

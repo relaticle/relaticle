@@ -1,8 +1,8 @@
 ---
-title: Attribute hinzufügen, bearbeiten, archivieren
+title: Attribute hinzufügen, bearbeiten, deaktivieren
 description: Erstellen Sie Attribute auf der Seite Benutzerdefinierte Attribute, ordnen Sie sie neu, legen Sie sie sicher still und verstehen Sie Systemattribute.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
@@ -28,13 +28,15 @@ durchsuchen können.
 4. Geben Sie dem Attribut einen Namen (Namen müssen pro Eintragstyp eindeutig
    sein).
 5. Fügen Sie bei Auswahltypen die **Optionen** hinzu.
-6. Passen Sie die Schalter unter **Einstellungen** an (wo das Attribut
-   erscheint, ob es verschlüsselt ist) und speichern Sie.
+6. Schalten Sie die Einstellungen ein, die der Typ anbietet, zum Beispiel
+   **Farboptionen aktivieren** oder **Eindeutig pro Eintragstyp**. Klicken Sie
+   dann auf **Erstellen**.
 
 Das Attribut erscheint sofort für alle im Arbeitsbereich im Formular des
-Eintrags, auf der Seite des Eintrags und, falls Sie es aktiviert haben, in der
-Listenansicht. Rela und der CSV-Import können es ebenfalls sofort nutzen, ohne
-weitere Einrichtung.
+Eintrags und auf der Seite des Eintrags. Jede Liste kann es als Spalte zeigen,
+gewählt in den **Ansichtseinstellungen** dieser Liste. Rela, Exporte und der
+CSV-Import können es ebenfalls sofort nutzen, ohne weitere Einrichtung. Siehe
+[Steuern, wo ein Attribut erscheint](/de/help/custom-fields/control-where-a-field-appears).
 
 ## Bearbeiten und neu ordnen
 
@@ -43,16 +45,16 @@ zu ändern oder seine Einstellungen anzupassen, also alles außer dem Typ.
 Ziehen Sie den Griff am Anfang jeder Zeile, um Attribute neu zu ordnen.
 Formulare und Seiten von Einträgen folgen der Reihenfolge, die Sie festlegen.
 
-## Archivieren statt löschen
+## Deaktivieren statt löschen
 
 **Deaktivieren** verschiebt ein Attribut in die einklappbare Gruppe
-**Archiviert** am Ende der Tabelle. Es verschwindet aus Formularen und Listen,
+**Inaktiv** am Ende der Tabelle. Es verschwindet aus Formularen und Listen,
 aber jeder gespeicherte Wert bleibt erhalten. **Aktivieren** bringt das
 Attribut samt seinen Daten sofort zurück. So legen Sie ein Attribut sicher
 still, das Sie vielleicht wieder brauchen, und so blenden Sie ein Attribut vor
 Rela aus.
 
-**Löschen** ist nur bei einem Attribut möglich, das bereits archiviert ist,
+**Löschen** ist nur bei einem Attribut möglich, das bereits inaktiv ist,
 und es ist endgültig: Das Attribut, seine Optionen und **alle in Ihren
 Einträgen gespeicherten Werte** werden dauerhaft entfernt. Relaticle bittet
 Sie vorher um Bestätigung.
@@ -63,7 +65,7 @@ Attribute mit einem Abzeichen **System** sind die, auf die sich Relaticle
 selbst stützt: die E-Mail-Adressen einer Person, die Domains eines
 Unternehmens, Betrag, Abschlussdatum und Phase einer Verkaufschance, Status und
 Priorität einer Aufgabe, der Inhalt einer Notiz. Sie können sie nicht
-umbenennen, nicht ihren Typ ändern, nicht archivieren und nicht löschen. Ihre
+umbenennen, nicht ihren Typ ändern, nicht deaktivieren und nicht löschen. Ihre
 Einstellungen können Sie aber weiter bearbeiten, und bei den Auswahl-Attributen
 darunter auch deren Optionen:
 [Benennen Sie Ihre Pipeline-Phasen](/de/help/custom-fields/edit-the-options-in-a-select-field)

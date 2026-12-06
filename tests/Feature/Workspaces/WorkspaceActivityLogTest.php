@@ -7,7 +7,6 @@ use App\Filament\Pages\Workspace\ActivityLog;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -22,7 +21,7 @@ use Filament\Support\View\Components\BadgeComponent;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportTesting\Testable;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -671,26 +670,14 @@ test('a long rich editor body does not ship whole into every row title', functio
 
 function auditedCustomField(object $context, string $name, string $type, CustomFieldSettingsData $settings = new CustomFieldSettingsData): CustomField
 {
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $context->workspace->getKey(),
-        'entity_type' => 'opportunity',
-        'code' => 'audit_'.Str::random(6),
-        'name' => 'Audit',
-        'type' => 'section',
-        'sort_order' => 0,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $context->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'opportunity',
         'code' => Str::snake($name).'_'.Str::random(4),
         'name' => $name,
         'type' => $type,
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
         'settings' => $settings,
     ]);
 

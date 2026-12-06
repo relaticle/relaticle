@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Relaticle\Chat\Settings\ChatSettings;
+use Relaticle\SystemAdmin\Settings\InstanceSettings;
 
 return [
 
@@ -25,6 +26,7 @@ return [
 
     'settings' => [
         ChatSettings::class,
+        InstanceSettings::class,
     ],
 
 ];

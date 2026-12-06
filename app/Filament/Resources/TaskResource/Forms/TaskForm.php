@@ -10,7 +10,7 @@ use App\Filament\Components\Forms\WorkspaceMemberSelect;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class TaskForm
 {

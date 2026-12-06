@@ -7,7 +7,7 @@ namespace App\Support;
 use App\Models\Workspace;
 use Closure;
 use Illuminate\Support\Facades\Context;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class CurrentWorkspace
 {
@@ -71,7 +71,7 @@ final class CurrentWorkspace
         $this->set($workspace);
 
         try {
-            // Unbound, the custom-fields TenantScope no-ops and spans every tenant.
+            // An explicit custom-fields tenant in Context outranks the bound workspace, so pin both.
             return TenantContextService::withTenant($workspace->getKey(), $callback);
         } finally {
             $previousWorkspace instanceof Workspace ? $this->set($previousWorkspace) : $this->forget();

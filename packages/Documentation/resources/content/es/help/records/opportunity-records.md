@@ -2,7 +2,7 @@
 title: Registros de oportunidad
 description: Oportunidades con monto, fecha de cierre y etapa, vinculadas con una empresa y una persona, en una lista o en el tablero.
 order: 3
-updated: "2026-11-13"
+updated: "2026-12-05"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
 ---
 
@@ -70,7 +70,7 @@ salir del tablero. En la lista, el mismo botón está junto al nombre.
 ## La página del registro
 
 La página de una oportunidad vincula su empresa y su persona de contacto, y
-muestra todos los campos visibles. Se abre en **Resumen**: la etapa, el monto y la
+muestra todos los atributos personalizados. Se abre en **Resumen**: la etapa, el monto y la
 fecha de cierre arriba, y luego la actividad, las notas y las tareas abiertas más
 recientes. Siguen las pestañas **Actividad**, **Tareas** y **Notas**. Las tareas y
 las notas se pueden crear aquí ya vinculadas, o vincular si ya existen.

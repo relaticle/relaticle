@@ -77,7 +77,6 @@ function companyBriefField(string $workspaceId): CustomField
         'code' => 'brief',
         'name' => 'Brief',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

@@ -7,15 +7,14 @@ namespace App\Rules;
 use App\Enums\CustomFieldType;
 use App\Models\CustomField;
 use Closure;
-use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Translation\PotentiallyTranslatedString;
 use Illuminate\Validation\Rule;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Services\ValidationService;
 
 final readonly class ValidCustomFields implements ValidationRule
 {
@@ -28,7 +27,6 @@ final readonly class ValidCustomFields implements ValidationRule
     public function __construct(
         private string $tenantId,
         private string $entityType,
-        private bool $isUpdate = false,
         private string|int|null $ignoreEntityId = null,
         private ?Collection $definitions = null,
     ) {}
@@ -161,36 +159,21 @@ final readonly class ValidCustomFields implements ValidationRule
      */
     private function resolveCustomFields(array $submittedCodes): EloquentCollection
     {
+        if ($submittedCodes === []) {
+            return new EloquentCollection;
+        }
+
         if ($this->definitions instanceof Collection) {
             return $this->loadedCustomFields($this->definitions, $submittedCodes);
         }
 
-        $baseQuery = CustomField::query()
+        return CustomField::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->tenantId)
             ->where('entity_type', $this->entityType)
             ->active()
-            ->with('options');
-
-        if ($this->isUpdate) {
-            if ($submittedCodes === []) {
-                return new EloquentCollection;
-            }
-
-            return $baseQuery->whereIn('code', $submittedCodes)->get();
-        }
-
-        if ($submittedCodes === []) {
-            return $baseQuery
-                ->where('validation_rules->required', true)
-                ->get();
-        }
-
-        return $baseQuery
-            ->where(function (Builder $query) use ($submittedCodes): void {
-                $query->whereIn('code', $submittedCodes)
-                    ->orWhere('validation_rules->required', true);
-            })
+            ->with('options')
+            ->whereIn('code', $submittedCodes)
             ->get();
     }
 
@@ -201,10 +184,8 @@ final readonly class ValidCustomFields implements ValidationRule
      */
     private function loadedCustomFields(Collection $definitions, array $submittedCodes): EloquentCollection
     {
-        $required = fn (CustomField $field): bool => collect($field->validation_rules)->get('required') === true;
-
         return new EloquentCollection($definitions
-            ->filter(fn (CustomField $field): bool => in_array($field->code, $submittedCodes, true) || (! $this->isUpdate && $required($field)))
+            ->filter(fn (CustomField $field): bool => in_array($field->code, $submittedCodes, true))
             ->values()
             ->all());
     }

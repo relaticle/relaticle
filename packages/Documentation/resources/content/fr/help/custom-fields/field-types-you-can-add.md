@@ -15,7 +15,7 @@ soin, car le type d'un attribut est verrouillé une fois l'attribut créé.
 | Type | Idéal pour |
 |------|----------|
 | Texte | Valeurs courtes sur une ligne : un intitulé de poste, une région |
-| Zone de texte | Quelques phrases sans mise en forme |
+| Texte long | Quelques phrases sans mise en forme |
 | Éditeur de texte enrichi | Contenu mis en forme : titres, listes, tableaux, images. Tapez / pour insérer un bloc |
 | Nombre | Valeurs numériques simples : effectif, un score |
 | Devise | Argent : montants d'opportunités, valeurs de contrats |
@@ -46,7 +46,7 @@ soin, car le type d'un attribut est verrouillé une fois l'attribut créé.
 | Liste de cases à cocher | Plusieurs coches dans une liste fixe |
 | Interrupteur | Un interrupteur activé/désactivé, par exemple « est-ce une entreprise du profil client idéal ? » |
 | Boutons à bascule | Une valeur, affichée sous forme de boutons |
-| Saisie de tags | Tags libres, saisis et réutilisables |
+| Étiquettes | Tags libres, saisis et réutilisables |
 
 Les attributs de choix portent leurs propres listes d'options. Voir
 [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field).

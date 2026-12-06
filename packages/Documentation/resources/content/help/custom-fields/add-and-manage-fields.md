@@ -1,8 +1,8 @@
 ---
-title: Add, edit, and archive attributes
+title: Add, edit, and deactivate attributes
 description: Create attributes on the Custom attributes page, reorder them, retire them safely, and understand system attributes.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-05"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
@@ -26,12 +26,14 @@ table you can search with **Search attributes...**.
    first.
 4. Name it (names must be unique per record type).
 5. For choice types, add the **Options**.
-6. Adjust the **Settings** toggles (where the attribute shows up, whether it's
-   encrypted) and save.
+6. Turn on any setting the type offers, such as **Color the options** or
+   **Unique per record type**, then click **Create**.
 
-The attribute appears on the record form, the record page, and (if you enabled
-it) the list view immediately, for everyone in the workspace. It's also
-instantly usable by Rela and the CSV import, with no extra setup.
+The attribute appears on the record form and the record page immediately, for
+everyone in the workspace. Every list can show it as a column, chosen in that
+list's **View settings**. It's also instantly usable by Rela, exports and the
+CSV import, with no extra setup. See
+[Control where an attribute appears](/help/custom-fields/control-where-a-field-appears).
 
 ## Edit and reorder
 
@@ -39,15 +41,15 @@ Click an attribute's row to rename it, change its options, or adjust its setting
 everything except the type. Drag the handle at the start of each row to
 reorder attributes; forms and record pages follow the order you set.
 
-## Archive instead of deleting
+## Deactivate instead of deleting
 
-**Deactivate** moves an attribute to the collapsible **Archived** group at the
+**Deactivate** moves an attribute to the collapsible **Inactive** group at the
 bottom of the table. It disappears from forms and lists, but every stored
 value is kept. **Activate** brings the attribute and its data straight back.
 This is the safe way to retire an attribute you might need again, and the way to
 hide an attribute from Rela.
 
-**Delete** is only available on an attribute that is already archived, and it is
+**Delete** is only available on an attribute that is already inactive, and it is
 destructive: the attribute, its options, and **all values stored on your
 records** are removed permanently. Relaticle asks you to confirm first.
 
@@ -56,7 +58,7 @@ records** are removed permanently. Relaticle asks you to confirm first.
 Attributes with a **System** badge are the ones Relaticle itself relies on: a
 person's Emails, a company's Domains, an opportunity's Amount, Close Date and
 Stage, a task's Status and Priority, a note's Body. You can't rename, retype,
-archive, or delete them, but you can still edit their settings, and for the
+deactivate, or delete them, but you can still edit their settings, and for the
 selects among them, their options:
 [rename your pipeline stages](/help/custom-fields/edit-the-options-in-a-select-field)
 any time.

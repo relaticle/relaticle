@@ -6,7 +6,7 @@ namespace App\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
 
 /**
  * Merges partial custom_fields with existing values before update.

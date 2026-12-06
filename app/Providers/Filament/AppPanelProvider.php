@@ -7,6 +7,7 @@ namespace App\Providers\Filament;
 use App\ActivityLog\AppEventPalette;
 use App\ActivityLog\AppEventRenderer;
 use App\Enums\AccentColor;
+use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
@@ -100,9 +101,9 @@ use Laravel\Jetstream\Features;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\ActivityLogPlugin;
-use Relaticle\CustomFields\CustomFields as CustomFieldsConfig;
-use Relaticle\CustomFields\CustomFieldsPlugin;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\CustomFields as CustomFieldsConfig;
+use Relaticle\CustomAttributes\CustomFieldsPlugin;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Throwable;
 
@@ -262,6 +263,19 @@ final class AppPanelProvider extends PanelProvider
         $onePage = (int) $table->getDefaultPaginationPageOption();
 
         return [$onePage, $onePage * 2, $onePage * 4];
+    }
+
+    private function customFieldsPlugin(): CustomFieldsPlugin
+    {
+        return CustomFieldsPlugin::make()
+            ->authorize(function (): bool {
+                $user = auth()->user();
+
+                return $user instanceof User
+                    && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
+            })
+            ->managementPage(CustomFields::class)
+            ->optionColors(OptionColor::options(...));
     }
 
     /**
@@ -587,14 +601,7 @@ final class AppPanelProvider extends PanelProvider
             ])
             ->tenantMiddleware($this->tenantMiddlewareStack(), isPersistent: true)
             ->plugins([
-                CustomFieldsPlugin::make()
-                    ->authorize(function (): bool {
-                        $user = auth()->user();
-
-                        return $user instanceof User
-                            && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
-                    })
-                    ->managementPage(CustomFields::class),
+                $this->customFieldsPlugin(),
                 ActivityLogPlugin::make()
                     ->renderers(array_fill_keys(
                         array_column(AppEventPalette::cases(), 'value'),

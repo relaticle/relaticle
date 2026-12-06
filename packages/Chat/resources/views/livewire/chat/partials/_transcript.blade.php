@@ -25,18 +25,17 @@
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">
                     {{ __('What do you need to know?') }}
                 </h3>
-                {{-- Both surfaces keep the empty state to the greeting. The side
-                     panel is bound to a record that already frames what to ask,
-                     and the full-page chat sits directly above its own composer. --}}
-                @if (($context ?? 'conversation') === 'side-panel')
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('Ask about this record, or anything else in your CRM.') }}
-                    </p>
-                @else
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        {{ __("Ask about a deal, a person, or what's overdue.") }}
-                    </p>
-                @endif
+                {{-- The side panel names the record only while one is open, and the page can change under it. --}}
+                @php
+                    $recordGreeting = __('Ask about this record, or anything else in your CRM.');
+                    $generalGreeting = __("Ask about a deal, a person, or what's overdue.");
+                    $isSidePanel = ($context ?? 'conversation') === 'side-panel';
+                @endphp
+                <p
+                    class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+                    data-chat-empty-greeting
+                    @if ($isSidePanel) x-text="pageContext ? @js($recordGreeting) : @js($generalGreeting)" @endif
+                >{{ $isSidePanel && filled($pageContextType) && filled($pageContextId) ? $recordGreeting : $generalGreeting }}</p>
             </div>
         </div>
     </template>
@@ -88,7 +87,7 @@
                     type="button"
                     x-on:click="loadEarlier()"
                     :disabled="loadingEarlier"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait dark:text-gray-300 dark:hover:bg-white/5"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] px-3 text-xs font-medium max-sm:h-10 text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait dark:text-gray-300 dark:hover:bg-white/5"
                 >
                     <x-lucide-refresh-cw x-show="loadingEarlier" x-cloak class="h-3 w-3 motion-safe:animate-spin" aria-hidden="true" />
                     <span x-text="loadingEarlier ? @js(__('Loading earlier messages…')) : @js(__('Load earlier messages'))"></span>
@@ -416,7 +415,7 @@
                                     data-retry-button
                                     x-show="msg.retryable && !isStreaming && !rateLimit && canRetryTurn(index)"
                                     x-on:click="retryTurn(msg)"
-                                    class="rounded-md bg-amber-600 px-2 py-1 text-xs font-medium text-white transition hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
+                                    class="inline-flex h-8 shrink-0 items-center rounded-md bg-amber-600 px-2.5 text-xs font-medium text-white max-sm:h-10 transition hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
                                 >
                                     {{ __('Retry') }}
                                 </button>
@@ -425,7 +424,7 @@
                                     data-retry-on-auto-button
                                     x-show="msg.retryOnAuto && msg.retryable && !isStreaming && !rateLimit && canRetryTurn(index)"
                                     x-on:click="selectModel('auto'); retryTurn(msg)"
-                                    class="shrink-0 whitespace-nowrap rounded-md border border-amber-600 px-2 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:border-amber-400 dark:text-amber-200 dark:hover:bg-amber-900/40"
+                                    class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-amber-600 px-2.5 text-xs font-medium max-sm:h-10 text-amber-800 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:border-amber-400 dark:text-amber-200 dark:hover:bg-amber-900/40"
                                 >
                                     {{ __('Retry on Auto') }}
                                 </button>

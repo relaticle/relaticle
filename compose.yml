@@ -195,6 +195,7 @@ services:
       MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Relaticle}
+      RELATICLE_UPDATE_CHECK: ${RELATICLE_UPDATE_CHECK:-true}
       # Disable automations for scheduler container
       AUTORUN_ENABLED: "false"
     volumes:

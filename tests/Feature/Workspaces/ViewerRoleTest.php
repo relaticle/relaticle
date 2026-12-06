@@ -21,6 +21,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 mutates(User::class);
 
@@ -152,6 +153,8 @@ test('viewer is read-only through the API too', function (): void {
 
 test('viewer cannot move a task card across board columns', function (): void {
     $statusField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
+        ->where('tenant_id', $this->workspace->getKey())
         ->forEntity(Task::class)
         ->where('code', TaskField::STATUS)
         ->first();

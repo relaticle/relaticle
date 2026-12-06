@@ -13,10 +13,11 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
-use Relaticle\CustomFields\Models\Scopes\SortOrderScope;
-use Relaticle\CustomFields\Models\Scopes\TenantScope;
-use Relaticle\CustomFields\Observers\CustomFieldObserver;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Observers\CustomFieldObserver;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -27,6 +28,9 @@ use Spatie\Activitylog\Support\LogOptions;
 #[ObservedBy(CustomFieldObserver::class)]
 final class CustomField extends BaseCustomField
 {
+    /** @use HasFactory<CustomFieldFactory> */
+    use HasFactory;
+
     use HasUlids;
     use LogsActivity;
 

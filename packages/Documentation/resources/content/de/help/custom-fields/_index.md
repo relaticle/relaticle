@@ -1,6 +1,6 @@
 ---
 title: Benutzerdefinierte Attribute
-description: Gestalten Sie jeden Eintragstyp nach Ihrem Prozess mit eigenen Attributen, Optionen und Sichtbarkeitsregeln.
+description: Gestalten Sie jeden Eintragstyp nach Ihrem Prozess mit eigenen Attributen und deren Optionen.
 order: 5
 ---
 

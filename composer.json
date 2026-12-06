@@ -43,10 +43,10 @@
         "mallardduck/blade-lucide-icons": "^2.0",
         "manukminasyan/blade-mdi": "^1.0",
         "propaganistas/laravel-disposable-email": "^3.0",
+        "propaganistas/laravel-phone": "^6.1",
         "ralphjsmit/laravel-filament-seo": "^2.2",
         "ralphjsmit/laravel-seo": "^1.8",
         "relaticle/activity-log": "^1.2",
-        "relaticle/custom-fields": "^3.18.5",
         "relaticle/flowforge": "^4.4.0",
         "relaticle/ink": "^2.7.3",
         "sentry/sentry-laravel": "^4.13",
@@ -108,6 +108,7 @@
             "Relaticle\\ImportWizard\\": "packages/ImportWizard/src",
             "Relaticle\\EmailIntegration\\": "packages/EmailIntegration/src",
             "Relaticle\\Cloud\\": "packages/Cloud/src",
+            "Relaticle\\CustomAttributes\\": "packages/CustomAttributes/src",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }
