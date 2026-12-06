@@ -6,31 +6,14 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 
 use Filament\Forms\Components\Radio;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\ConfiguresColorOptions;
 use Relaticle\CustomAttributes\Models\CustomField;
 
 final readonly class RadioComponent extends AbstractFormComponent
 {
-    use ConfiguresColorOptions;
-
     public function create(CustomField $customField): Radio
     {
-        $options = $this->getCustomFieldOptions($customField);
-
-        $field = Radio::make($customField->getFieldName())
+        return Radio::make($customField->getFieldName())
             ->inline(false)
-            ->options($options);
-
-        if ($this->hasColorOptionsEnabled($customField)) {
-            $coloredOptions = $this->getColoredOptions($customField);
-
-            if ($coloredOptions !== []) {
-                $field->descriptions(
-                    $this->getColorDescriptions(array_keys($coloredOptions), $customField)
-                );
-            }
-        }
-
-        return $field;
+            ->options($this->getCustomFieldOptions($customField));
     }
 }
