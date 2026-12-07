@@ -24,8 +24,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Relaticle\ActivityLog\Concerns\InteractsWithTimeline;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
 use Relaticle\ActivityLog\Timeline\TimelineBuilder;
-use Relaticle\CustomFields\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\MediaLibrary\HasMedia;
@@ -54,6 +54,8 @@ final class Note extends Model implements HasCustomFields, HasMedia, HasTimeline
     use LogsActivity;
     use SoftDeletes;
     use UsesCustomFields;
+
+    public const int TITLE_MAX_LENGTH = 255;
 
     /**
      * The attributes that should be cast.

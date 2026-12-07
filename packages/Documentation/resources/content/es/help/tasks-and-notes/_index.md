@@ -1,9 +1,14 @@
 ---
 title: Tareas y notas
-description: Dé seguimiento al trabajo y al contexto de sus registros con tareas asignables en un tablero y notas que se adjuntan en cualquier parte.
+description: Las tareas siguen pendientes con asignados, vencimientos y un tablero. Las notas guardan actas vinculadas a empresas, personas y oportunidades.
 order: 7
+source: 07b1e8b1a5f3
 ---
 
-Las tareas llevan los seguimientos, con estados, prioridades, fechas de
-vencimiento y asignados. Las notas llevan el contexto. Ambas se adjuntan a las
-empresas, personas y oportunidades de las que tratan.
+Una tarea permite dar seguimiento a un pendiente y puede llevar un estado, una prioridad, una fecha de vencimiento y los miembros asignados. Una nota guarda el contexto en texto con formato, y ambas se vinculan a las empresas, personas y oportunidades de las que tratan.
+
+| Tarea | Artículo |
+|---|---|
+| Agregar un pendiente y dárselo a un miembro | [Cree y asigne una tarea](/es/help/tasks-and-notes/work-with-tasks) |
+| Mover tareas entre estados y ver quién se encarga de qué | [Use el tablero de tareas](/es/help/tasks-and-notes/use-the-task-board) |
+| Escribir notas de reunión sobre una empresa, persona u oportunidad | [Tome notas en sus registros](/es/help/tasks-and-notes/take-notes-on-your-records) |

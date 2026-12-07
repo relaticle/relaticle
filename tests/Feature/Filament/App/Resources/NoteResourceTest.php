@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomFields\CreateCustomField;
 use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
@@ -409,7 +410,12 @@ it('shows the note body on a card as plain text', function (): void {
         'title' => 'Call recap',
         'custom_fields' => ['body' => '<p>Agreed on <strong>pricing</strong>.</p><p>Follow up Friday.</p>'],
     ]);
-    Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Empty note']);
+    $retired = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
+    Note::factory()->recycle([$this->user, $this->workspace])->create([
+        'title' => 'Empty note',
+        'custom_fields' => [$retired->code => 'Webinar'],
+    ]);
+    $retired->update(['active' => false]);
 
     openCards()
         ->assertSee('Agreed on pricing. Follow up Friday.')

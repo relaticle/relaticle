@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
+use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Ink\Models\Post;
 use Spatie\Crawler\Faking\FakeHandler;
 
@@ -81,7 +82,7 @@ it('adds help urls to the sitemap with lastmod from front matter', function (): 
     expect($xml)->toContain('<loc>'.route('help.index').'</loc>')
         ->and($xml)->toContain('<loc>'.route('help.category', ['category' => 'getting-started']).'</loc>')
         ->and($xml)->toContain('<loc>'.route('help.show', ['category' => 'getting-started', 'slug' => 'create-your-first-company']).'</loc>')
-        ->and($xml)->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-08-12#s');
+        ->and($xml)->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s');
 });
 
 it('stamps lastmod onto urls the crawler already found', function (): void {
@@ -100,7 +101,7 @@ it('stamps lastmod onto urls the crawler already found', function (): void {
     $this->artisan('app:generate-sitemap')->assertSuccessful();
 
     expect(Storage::disk('public')->get('sitemap.xml'))
-        ->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-08-12#s');
+        ->toMatch('#getting-started/create-your-first-company</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s');
 });
 
 it('adds developer guide urls with lastmod from front matter', function (): void {
@@ -111,11 +112,30 @@ it('adds developer guide urls with lastmod from front matter', function (): void
     expect($xml)->toContain('<loc>'.route('documentation.index').'</loc>')
         ->and($xml)->toContain('<loc>'.route('aiNativeCrm').'</loc>')
         ->and($xml)->toContain('<loc>'.route('crmForCleaningBusiness').'</loc>')
+        ->and($xml)->toContain('<loc>'.route('about').'</loc>')
         ->and($xml)->toContain('<loc>'.route('assistants.claude').'</loc>')
         ->and($xml)->toContain('<loc>'.route('assistants.chatgpt').'</loc>')
         ->and($xml)->toContain('<loc>'.route('security').'</loc>')
-        ->and($xml)->toMatch('#developers/self-hosting</loc>(?:(?!</url>).)*?<lastmod>2026-10-31#s')
-        ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>2026-11-09#s');
+        ->and($xml)->toMatch('#developers/self-hosting</loc>(?:(?!</url>).)*?<lastmod>2026-12-06#s')
+        ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>'.app(DocsRepository::class)->find('docs/mcp/overview')->updated->toDateString().'#s');
+});
+
+it('lists a developer page under its category with its language alternates and no retired url', function (): void {
+    $this->artisan('app:generate-sitemap')->assertSuccessful();
+
+    $xml = Storage::disk('public')->get('sitemap.xml');
+    $page = 'developers/mcp/laravel-agent-kit';
+
+    preg_match('#<url>\s*<loc>'.preg_quote(url('/es/'.$page), '#').'</loc>.*?</url>#s', $xml, $entry);
+
+    foreach (['en' => '', 'de' => '/de', 'es' => '/es', 'fr' => '/fr', 'x-default' => ''] as $hreflang => $prefix) {
+        expect($entry[0])->toContain('hreflang="'.$hreflang.'" href="'.url($prefix.'/'.$page).'"');
+    }
+
+    expect($xml)->toMatch('#developers/mcp/laravel-agent-kit</loc>(?:(?!</url>).)*?<lastmod>'.app(DocsRepository::class)->find('docs/mcp/laravel-agent-kit')->updated->toDateString().'#s')
+        ->and($xml)->not->toContain('/developers/laravel-agent-kit<')
+        ->and($xml)->not->toContain('/overview<')
+        ->and($xml)->not->toContain('/developers/guides');
 });
 
 it('omits lastmod for a help page with no updated front matter', function (): void {

@@ -56,7 +56,7 @@ abstract class BaseListTool extends Tool
             'filter' => $schema->object()->description(EntityFilters::grammar($this->entity()).' '.CustomFieldSchema::filterGuide(resolve(GetCrmSchemaTool::class)->name()).' Example: '.CustomFieldFilterSchema::json(EntityFilters::example($this->entity())).'.'),
             'sort' => $schema->object()->description('Sort by field. Properties: field (string), direction (asc|desc).'),
             'include' => $schema->array()->items($schema->string())->description('Singular relationships or relationship counts to expand. Use a show tool for to-many records.'),
-            'per_page' => $schema->integer()->description('Results per page (default 15, max 25).')->default(15),
+            'per_page' => $schema->integer()->description('Results per page (default '.ListQuery::DEFAULT_PER_PAGE.', max '.self::MAX_PER_PAGE.').')->default(ListQuery::DEFAULT_PER_PAGE),
             'page' => $schema->integer()->description('Page number (max '.number_format(ListQuery::MAX_PAGE).').')->default(1),
         ];
     }
@@ -190,7 +190,7 @@ abstract class BaseListTool extends Tool
             filter: FilterTree::trimmed($request->get('filter')),
             sort: $this->sortExpression($request->get('sort')),
             include: $validated['include'] ?? null,
-            perPage: (int) ($validated['per_page'] ?? 15),
+            perPage: (int) ($validated['per_page'] ?? ListQuery::DEFAULT_PER_PAGE),
             page: (int) ($validated['page'] ?? 1),
             viewerZone: ViewerZone::lenient($user->effectiveTimezone()),
         );

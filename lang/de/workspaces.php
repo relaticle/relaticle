@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Name des Arbeitsbereichs',
             'description' => 'Der Name des Arbeitsbereichs und Angaben zum Inhaber.',
+            'read_only' => 'Nur der Inhaber des Arbeitsbereichs kann Namen und URL ändern.',
         ],
         'update_workspace_logo' => [
             'title' => 'Logo des Arbeitsbereichs',
             'description' => 'Ihr Logo erscheint in der Arbeitsbereich-Auswahl, in Einladungen und auf der Einladungsseite.',
+            'read_only' => 'Nur der Inhaber des Arbeitsbereichs kann das Logo ändern.',
         ],
         'assistant' => [
             'description' => 'Legen Sie fest, was :assistant, der integrierte KI-Assistent, für die Mitglieder dieses Arbeitsbereichs tun darf.',
@@ -58,8 +60,12 @@ return [
         'delete_workspace' => [
             'title' => 'Arbeitsbereich löschen',
             'description' => 'Diesen Arbeitsbereich zur Löschung vormerken.',
-            'notice' => 'Wenn Sie diesen Arbeitsbereich löschen, wird er nach einer Frist von 30 Tagen endgültig entfernt. Bis dahin können Sie die Löschung jederzeit abbrechen. Nach Ablauf der Frist werden alle Ressourcen und Daten endgültig gelöscht.',
+            'notice' => 'Wenn Sie diesen Arbeitsbereich löschen, wird er nach einer Frist von :days Tagen endgültig entfernt. Bis dahin können Sie die Löschung jederzeit abbrechen. Nach Ablauf der Frist werden alle Ressourcen und Daten endgültig gelöscht.',
             'scheduled_notice' => 'Dieser Arbeitsbereich ist zur Löschung am :date vorgemerkt.',
+        ],
+        'leave_workspace' => [
+            'title' => 'Arbeitsbereich verlassen',
+            'description' => 'Sie verlieren den Zugriff auf diesen Arbeitsbereich, bis Sie jemand erneut einlädt.',
         ],
     ],
 
@@ -73,6 +79,7 @@ return [
         'compare_roles_help_link' => 'Vollständige Übersicht lesen',
         'remove_workspace_member' => 'Entfernen',
         'leave_workspace' => 'Verlassen',
+        'leave_this_workspace' => 'Arbeitsbereich verlassen',
         'resend_workspace_invitation' => 'Erneut senden',
         'revoke_workspace_invitation' => 'Widerrufen',
         'delete_workspace' => 'Arbeitsbereich löschen',
@@ -146,7 +153,7 @@ return [
             'mailbox_notice' => ':name verliert den Zugriff auf diesen Arbeitsbereich. Jedes hier verbundene Postfach wird getrennt, und seine E-Mails werden für alle ausgeblendet.',
         ],
         'delete_workspace' => [
-            'notice' => 'Der Arbeitsbereich wird zur Löschung vorgemerkt. Sie haben 30 Tage Zeit, die Löschung abzubrechen, bevor alle Daten endgültig entfernt werden.',
+            'notice' => 'Der Arbeitsbereich wird zur Löschung vorgemerkt. Sie haben :days Tage Zeit, die Löschung abzubrechen, bevor alle Daten endgültig entfernt werden.',
         ],
         'cancel_deletion' => [
             'heading' => 'Löschung des Arbeitsbereichs abbrechen?',
@@ -259,17 +266,21 @@ return [
         'unknown' => 'Unbekannt',
         'owner' => [
             'label' => 'Inhaber',
+            'plural' => 'Inhaber',
         ],
         'admin' => [
             'label' => 'Administrator',
+            'plural' => 'Administratoren',
             'description' => 'Verwaltet Mitglieder, benutzerdefinierte Attribute und E-Mail-Einstellungen. Kann Einträge endgültig löschen',
         ],
         'member' => [
             'label' => 'Mitglied',
+            'plural' => 'Mitglieder',
             'description' => 'Erstellt und bearbeitet Einträge und verschiebt sie in den Papierkorb',
         ],
         'viewer' => [
             'label' => 'Betrachter',
+            'plural' => 'Betrachter',
             'description' => 'Liest alles und ändert nichts',
         ],
     ],

@@ -20,6 +20,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
 use Knuckles\Scribe\Attributes\BodyParam;
+use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Response;
 use Knuckles\Scribe\Attributes\ResponseFromApiResource;
 
@@ -30,6 +31,7 @@ use Knuckles\Scribe\Attributes\ResponseFromApiResource;
  */
 final readonly class PeopleController
 {
+    #[Endpoint('List people')]
     #[ResponseFromApiResource(PeopleResource::class, People::class, collection: true, paginate: 15)]
     public function index(IndexRequest $request, PeopleQuery $query, #[CurrentUser] User $user): AnonymousResourceCollection
     {
@@ -38,6 +40,7 @@ final readonly class PeopleController
         );
     }
 
+    #[Endpoint('Create a person')]
     #[ResponseFromApiResource(PeopleResource::class, People::class, status: 201)]
     #[BodyParam('name', 'string', required: true, example: 'Jane Smith')]
     #[BodyParam('company_id', 'string', required: false, example: null)]
@@ -50,6 +53,7 @@ final readonly class PeopleController
             ->setStatusCode(201);
     }
 
+    #[Endpoint('Get a person')]
     #[ResponseFromApiResource(PeopleResource::class, People::class)]
     public function show(People $person): PeopleResource
     {
@@ -60,6 +64,7 @@ final readonly class PeopleController
         return new PeopleResource($person);
     }
 
+    #[Endpoint('Update a person')]
     #[ResponseFromApiResource(PeopleResource::class, People::class)]
     #[BodyParam('name', 'string', required: false, example: 'Jane Smith')]
     #[BodyParam('company_id', 'string', required: false, example: null)]
@@ -70,6 +75,7 @@ final readonly class PeopleController
         return new PeopleResource($person);
     }
 
+    #[Endpoint('Delete a person')]
     #[Response(status: 204)]
     public function destroy(People $person, DeletePeople $action, #[CurrentUser] User $user): HttpResponse
     {

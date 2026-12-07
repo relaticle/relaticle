@@ -6,9 +6,10 @@ namespace App\Filament\Resources\NoteResource\Forms;
 
 use App\Enums\CustomFields\NoteField;
 use App\Filament\Components\Forms\LinkedRecordsSelect;
+use App\Models\Note;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class NoteForm
 {
@@ -23,7 +24,7 @@ final class NoteForm
             ->components([
                 TextInput::make('title')
                     ->label(__('filament/resources/note.fields.title.label'))
-                    ->rules(['max:255'])
+                    ->rules(['max:'.Note::TITLE_MAX_LENGTH])
                     ->required(),
                 LinkedRecordsSelect::make('relations')->withoutRelations($excludeFields),
                 CustomFields::form()->only([NoteField::BODY->value])->build(),

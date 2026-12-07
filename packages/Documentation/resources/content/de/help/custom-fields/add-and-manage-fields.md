@@ -1,70 +1,54 @@
 ---
-title: Attribute hinzufügen, bearbeiten, archivieren
-description: Erstellen Sie Attribute auf der Seite Benutzerdefinierte Attribute, ordnen Sie sie neu, legen Sie sie sicher still und verstehen Sie Systemattribute.
+title: Attribute anlegen, ändern, deaktivieren, löschen
+description: Legen Sie Attribute unter Benutzerdefinierte Attribute an. Deaktivieren behält ein Attribut mit seinen Werten, danach löschen Sie es unter Inaktiv.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-06"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
+source: 7297251f3937
 ---
 
-Attribute verwalten Sie auf der Seite **Benutzerdefinierte Attribute**:
-Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs und
-wählen Sie **Benutzerdefinierte Attribute**. Nur der Inhaber des
-Arbeitsbereichs und die Administratoren sehen diese Seite. Alle anderen nutzen
-die Attribute, Inhaber und Administratoren gestalten sie.
+Legen Sie ein Attribut unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** mit **Attribut hinzufügen** und einem Namen von bis zu {{ fact:attributes.max_name_length }} Zeichen an, und ändern Sie es mit **Bearbeiten** im Menü seiner Zeile. Zum Entfernen wählen Sie dort zuerst **Deaktivieren**, was seine Werte behält, und dann **Löschen** in der Gruppe **Inaktiv**, was jeden Wert endgültig entfernt.
 
-Die Seite zeigt einen Tab pro Eintragstyp (Unternehmen, Personen,
-Verkaufschancen, Aufgaben, Notizen) mit einem Zähler und die Attribute des
-gewählten Typs in einer Tabelle, die Sie mit **Attribute suchen ...**
-durchsuchen können.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-![Die Seite Benutzerdefinierte Attribute im Tab Verkaufschancen mit Betrag, Abschlussdatum und Phase mit System-Abzeichen sowie einem eigenen Attribut Deal Source](/help-assets/custom-fields/add-and-manage-fields-1.png)
+::::steps
+1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs** und den Tab **Benutzerdefinierte Attribute**.
+2. Wählen Sie links den Eintragstyp, etwa **Unternehmen** oder **Verkaufschancen**.
+3. Klicken Sie auf **Attribut hinzufügen**, wählen Sie einen **Typ** und geben Sie unter **Name** einen Namen ein.
+4. Bei einem Auswahltyp klicken Sie für jede Option einmal auf **Option hinzufügen** und benennen sie.
+5. Schalten Sie jede Einstellung ein, die der Typ anbietet, etwa **Farboptionen aktivieren**, und klicken Sie auf **Erstellen**.
+::::
 
-## Ein Attribut hinzufügen
+![Der Tab Custom attributes für Unternehmen mit Domains als System und Unique markiert, danach LinkedIn, ICP, Customer Tier und VAT Number](/help-assets/custom-fields/add-and-manage-fields-1.png)
 
-1. Wählen Sie den Tab des Eintragstyps.
-2. Klicken Sie auf **Attribut hinzufügen**.
-3. Wählen Sie den **Typ**. Er ist dauerhaft, prüfen Sie also zuerst
-   [Attributtypen, die Sie hinzufügen können](/de/help/custom-fields/field-types-you-can-add).
-4. Geben Sie dem Attribut einen Namen (Namen müssen pro Eintragstyp eindeutig
-   sein).
-5. Fügen Sie bei Auswahltypen die **Optionen** hinzu.
-6. Passen Sie die Schalter unter **Einstellungen** an (wo das Attribut
-   erscheint, ob es verschlüsselt ist) und speichern Sie.
-
-Das Attribut erscheint sofort für alle im Arbeitsbereich im Formular des
-Eintrags, auf der Seite des Eintrags und, falls Sie es aktiviert haben, in der
-Listenansicht. Rela und der CSV-Import können es ebenfalls sofort nutzen, ohne
-weitere Einrichtung.
+Das Attribut erscheint sofort in den Formularen, auf den Seiten und in den Listen dieses Eintragstyps, für alle im Arbeitsbereich. In einer Liste oder auf einem Board können Sie auch über **Ansichtseinstellungen**, **Attribut zur Ansicht hinzufügen**, **Neues Attribut erstellen** eines mit weniger Einstellungen anlegen.
 
 ## Bearbeiten und neu ordnen
 
-Klicken Sie auf die Zeile eines Attributs, um es umzubenennen, seine Optionen
-zu ändern oder seine Einstellungen anzupassen, also alles außer dem Typ.
-Ziehen Sie den Griff am Anfang jeder Zeile, um Attribute neu zu ordnen.
-Formulare und Seiten von Einträgen folgen der Reihenfolge, die Sie festlegen.
+Wählen Sie **Bearbeiten** im Menü einer Zeile, um **Attribut bearbeiten** zu öffnen, und klicken Sie dann auf **Speichern**. Sie können den Namen (außer bei einem Systemattribut), die Einstellungen und die Optionen ändern, aber nicht den **Typ**. Ziehen Sie eine Zeile an ihrem Griff, um die Attribute neu zu ordnen. Formulare und Seiten von Einträgen folgen dieser Reihenfolge.
 
-## Archivieren statt löschen
+## Deaktivieren und löschen
 
-**Deaktivieren** verschiebt ein Attribut in die einklappbare Gruppe
-**Archiviert** am Ende der Tabelle. Es verschwindet aus Formularen und Listen,
-aber jeder gespeicherte Wert bleibt erhalten. **Aktivieren** bringt das
-Attribut samt seinen Daten sofort zurück. So legen Sie ein Attribut sicher
-still, das Sie vielleicht wieder brauchen, und so blenden Sie ein Attribut vor
-Rela aus.
+**Deaktivieren** verschiebt ein Attribut in die Gruppe **Inaktiv** am Ende der Tabelle. Es verschwindet aus Formularen, Seiten von Einträgen, Listen, Filtern und bei Rela, dem integrierten KI-Assistenten, und jeder gespeicherte Wert bleibt erhalten. **Aktivieren** im selben Menü holt es mit seinen Werten zurück.
 
-**Löschen** ist nur bei einem Attribut möglich, das bereits archiviert ist,
-und es ist endgültig: Das Attribut, seine Optionen und **alle in Ihren
-Einträgen gespeicherten Werte** werden dauerhaft entfernt. Relaticle bittet
-Sie vorher um Bestätigung.
+**Löschen** erscheint nur im Menü eines inaktiven Attributs. Der Dialog zählt die Einträge, die einen Wert dafür haben. Sobald Sie auf **Attribut löschen** klicken, sind das Attribut, seine Optionen und jeder Wert, den Einträge dafür hatten, weg, und nichts holt sie zurück.
+
+Sie können auch Rela bitten, ein Attribut zu löschen, und jeder Schritt wartet auf Freigabe. {{ fact:roles.can.fields.manage }} Rela lehnt ein Systemattribut ab und ebenso ein aktives Attribut, für das Einträge noch Werte haben. Für ein solches schlägt Rela zuerst das Deaktivieren vor, dann das Löschen. Ein aktives Attribut, für das kein Eintrag einen Wert hat, kann Rela sofort löschen.
 
 ## Systemattribute
 
-Attribute mit einem Abzeichen **System** sind die, auf die sich Relaticle
-selbst stützt: die E-Mail-Adressen einer Person, die Domains eines
-Unternehmens, Betrag, Abschlussdatum und Phase einer Verkaufschance, Status und
-Priorität einer Aufgabe, der Inhalt einer Notiz. Sie können sie nicht
-umbenennen, nicht ihren Typ ändern, nicht archivieren und nicht löschen. Ihre
-Einstellungen können Sie aber weiter bearbeiten, und bei den Auswahl-Attributen
-darunter auch deren Optionen:
-[Benennen Sie Ihre Pipeline-Phasen](/de/help/custom-fields/edit-the-options-in-a-select-field)
-jederzeit um.
+Ein **System**-Abzeichen tragen **E-Mail-Adressen** bei Personen, **Domains** bei Unternehmen, **Betrag**, **Abschlussdatum** und **Phase** bei Verkaufschancen, **Status** und **Priorität** bei Aufgaben sowie **Inhalt** bei Notizen. Ihr Zeilenmenü bietet nur **Bearbeiten**, wo Sie ihre Einstellungen und die Optionen einer Auswahl wie **Phase** ändern können. Umbenennen, deaktivieren oder löschen können Sie sie nicht.
+
+Jedes andere Attribut bietet zusätzlich **Deaktivieren**, und Sie können es umbenennen. Das gilt auch für Attribute, die Relaticle mitbringt, etwa **Position**, **Telefonnummer** und **LinkedIn** bei Personen und **ICP** bei Unternehmen.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Namen | Bis zu {{ fact:attributes.max_name_length }} Zeichen. Ein Name, den dieser Eintragstyp schon verwendet, wird abgelehnt, auch in anderer Groß- und Kleinschreibung |
+| Typ | Nach dem Speichern fest |
+| Attribute pro Eintragstyp | {{ fact:attributes.max_per_record_type }}, inaktive und Systemattribute mitgezählt |
+| Löschen | Auf der Einstellungsseite nur aus der Gruppe **Inaktiv**. Immer endgültig, ohne Rückgängig |
+| Systemattribute | Lassen sich nicht umbenennen, im Typ ändern, deaktivieren oder löschen |

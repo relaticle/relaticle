@@ -29,6 +29,10 @@ it('redirects both legacy documentation generations straight to their final urls
     ['/docs/self-hosting', '/developers/self-hosting'],
     ['/docs/mcp', '/developers/mcp'],
     ['/docs/api', '/developers/api'],
+    ['/documentation/laravel-agent-kit', '/developers/mcp/laravel-agent-kit'],
+    ['/docs/laravel-agent-kit', '/developers/mcp/laravel-agent-kit'],
+    ['/documentation/rest-api', '/developers/rest-api'],
+    ['/docs/contributing', '/developers/contributing'],
 ]);
 
 it('redirects unknown legacy doc slugs to the developers index', function (string $legacy): void {
@@ -38,6 +42,8 @@ it('redirects unknown legacy doc slugs to the developers index', function (strin
 })->with([
     '/documentation/some-removed-page',
     '/docs/some-removed-page',
+    '/docs/guides',
+    '/docs/overview',
 ]);
 
 it('redirects the bare legacy documentation urls to the developers index', function (string $legacy): void {

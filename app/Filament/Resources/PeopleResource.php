@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 
@@ -76,7 +76,8 @@ final class PeopleResource extends Resource
                                     ->model(Company::class)
                                     ->schema(fn (Schema $schema): Schema => $schema->components([
                                         TextInput::make('name')
-                                            ->required(),
+                                            ->required()
+                                            ->maxLength(255),
                                         WorkspaceMemberSelect::make('account_owner_id')
                                             ->model(Company::class)
                                             ->relationship('accountOwner', 'name')

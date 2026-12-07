@@ -22,7 +22,7 @@
             ['credits' => $freeCredits]
         );
 
-    $mcpDocsUrl = LocalizedUrl::route('documentation.show', ['type' => 'mcp']);
+    $mcpDocsUrl = LocalizedUrl::route('documentation.show', ['category' => 'mcp']);
 
     $checks = [
         [
@@ -37,7 +37,7 @@
             __('Your custom attributes, option lists, and relations are where the real data lives. An assistant that only sees the defaults is guessing.'),
             __('Every active custom attribute is readable and settable by the assistant and by agents, with option labels shown as text, not raw IDs.'),
             __('Custom attributes over MCP'),
-            $mcpDocsUrl.'#schema-resources',
+            LocalizedUrl::route('documentation.page', ['category' => 'mcp', 'slug' => 'reference']).'#schema-resources',
         ],
         [
             __('Does the in-app assistant ask first?'),

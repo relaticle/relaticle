@@ -1,0 +1,267 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\CustomAttributes\Livewire;
+
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm;
+use Relaticle\CustomAttributes\Livewire\Concerns\AuthorizesFieldManagement;
+use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+
+/**
+ * Livewire component for managing custom fields in a flat table layout.
+ *
+ * Shows ALL fields for the entity type with search, reordering, and inline editing.
+ */
+final class ManageFieldsTable extends Component implements HasActions, HasForms
+{
+    use AuthorizesFieldManagement;
+    use InteractsWithActions;
+    use InteractsWithForms;
+
+    #[Locked]
+    public string $entityType;
+
+    public string $search = '';
+
+    public function mount(): void
+    {
+        abort_unless(
+            Entities::globallyManaged()->contains(fn (EntityConfigurationData $entity): bool => $entity->getAlias() === $this->entityType),
+            404,
+        );
+    }
+
+    /** @return Collection<int, CustomField> */
+    #[Computed]
+    public function activeFields(): Collection
+    {
+        return $this->getFieldsQuery()->where('active', true)->get();
+    }
+
+    /** @return Collection<int, CustomField> */
+    #[Computed]
+    public function inactiveFields(): Collection
+    {
+        return $this->getFieldsQuery()->where('active', false)->get();
+    }
+
+    private function getFieldsQuery(): Builder
+    {
+        return CustomFields::newCustomFieldModel()
+            ->newQuery()
+            ->withDeactivated()
+            ->where('entity_type', $this->entityType)
+            ->when($this->search, fn (Builder $q, string $s): Builder => $q->where('name', 'like', sprintf('%%%s%%', $s)))
+            ->orderBy('sort_order');
+    }
+
+    private function findField(string|int $fieldId): ?CustomField
+    {
+        return CustomFields::newCustomFieldModel()
+            ->newQuery()
+            ->withDeactivated()
+            ->find($fieldId);
+    }
+
+    private function countRecordsHoldingAValue(string|int $fieldId): int
+    {
+        $field = $this->findField($fieldId);
+
+        if (! $field instanceof CustomField) {
+            return 0;
+        }
+
+        $column = $field->getValueColumn();
+
+        return $field->values()->getQuery()
+            ->whereNotNull($column)
+            ->when(in_array($column, ['string_value', 'text_value'], true), fn (Builder $query): Builder => $query->where($column, '!=', ''))
+            ->when($column === 'json_value', fn (Builder $query): Builder => $query->whereRaw("json_value::text not in ('[]', 'null')"))
+            ->count();
+    }
+
+    private function writer(): FieldWriter
+    {
+        return resolve(FieldWriter::class);
+    }
+
+    private function writeForm(Schema $schema, Closure $write): void
+    {
+        try {
+            $write();
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(Arr::mapWithKeys(
+                $exception->errors(),
+                fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages],
+            ));
+        }
+    }
+
+    /**
+     * @param  Closure(CustomField): void  $write
+     */
+    private function writeOrNotify(string|int $fieldId, Closure $write): bool
+    {
+        $field = $this->findField($fieldId);
+
+        if (! $field instanceof CustomField) {
+            return false;
+        }
+
+        try {
+            $write($field);
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title(Arr::first(Arr::flatten($exception->errors())))->send();
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function resetFieldsCache(): void
+    {
+        unset($this->activeFields, $this->inactiveFields);
+    }
+
+    public function updateFieldsOrder(array $order): void
+    {
+        foreach ($order as $index => $id) {
+            CustomFields::newCustomFieldModel()
+                ->where('id', $id)
+                ->update(['sort_order' => $index]);
+        }
+
+        $this->resetFieldsCache();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetFieldsCache();
+        $this->dispatch('fields-search-updated', searching: filled($this->search));
+    }
+
+    public function editFieldAction(): Action
+    {
+        return Action::make('editField')
+            ->label(__('filament-actions::edit.single.label'))
+            ->modalHeading(__('custom-fields::custom-fields.field.actions.edit_modal_heading'))
+            ->icon('lucide-square-pen')
+            ->model(CustomFields::customFieldModel())
+            ->record(fn (array $arguments): ?CustomField => $this->findField($arguments['fieldId']))
+            ->schema(FieldForm::schema())
+            ->fillForm(fn (CustomField $record): array => [
+                ...$record->toArray(),
+                'options' => $record->options->map(fn (CustomFieldOption $option): array => [
+                    'id' => (string) $option->getKey(),
+                    'was' => $option->name,
+                    'name' => $option->name,
+                    'settings' => ['color' => $option->settings->color],
+                ])->all(),
+            ])
+            ->action(function (array $data, CustomField $record, Schema $schema): void {
+                $this->writeForm($schema, fn () => $this->writer()->update($record, $data));
+                $this->resetFieldsCache();
+            })
+            ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
+            ->databaseTransaction()
+            ->modalWidth(Width::ThreeExtraLarge);
+    }
+
+    public function activateFieldAction(): Action
+    {
+        return Action::make('activateField')
+            ->label(__('custom-fields::custom-fields.field.actions.activate'))
+            ->icon('lucide-archive-restore')
+            ->action(function (array $arguments): void {
+                $this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->setActive($field, true));
+                $this->resetFieldsCache();
+            });
+    }
+
+    public function deactivateFieldAction(): Action
+    {
+        return Action::make('deactivateField')
+            ->label(__('custom-fields::custom-fields.field.actions.deactivate'))
+            ->icon('lucide-archive')
+            ->action(function (array $arguments): void {
+                $this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->setActive($field, false));
+                $this->resetFieldsCache();
+            });
+    }
+
+    public function deleteFieldAction(): Action
+    {
+        return Action::make('deleteField')
+            ->label(__('filament-actions::delete.single.label'))
+            ->modalHeading(fn (array $arguments): string => __('custom-fields::custom-fields.field.actions.delete_modal_heading', ['name' => $this->findField($arguments['fieldId'])?->name]))
+            ->modalDescription(function (array $arguments): string {
+                $holders = $this->countRecordsHoldingAValue($arguments['fieldId']);
+
+                return trans_choice('custom-fields::custom-fields.field.actions.delete_modal_description', $holders, ['count' => Number::format($holders)]);
+            })
+            ->modalSubmitActionLabel(__('custom-fields::custom-fields.field.actions.delete_submit'))
+            ->requiresConfirmation()
+            ->icon('lucide-trash')
+            ->color('danger')
+            ->action(function (array $arguments): void {
+                if ($this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->delete($field))) {
+                    $this->dispatch('fields-changed');
+                }
+
+                $this->resetFieldsCache();
+            });
+    }
+
+    #[On(['field-created', 'field-deleted', 'fields-reordered'])]
+    public function refreshFields(): void
+    {
+        $this->resetFieldsCache();
+    }
+
+    public function createFieldAction(): Action
+    {
+        return Action::make('createField')
+            ->label(__('custom-fields::custom-fields.field.form.add_field'))
+            ->icon('lucide-plus')
+            ->model(CustomFields::customFieldModel())
+            ->schema(FieldForm::schema())
+            ->action(function (array $data, Schema $schema): void {
+                $this->writeForm($schema, fn () => $this->writer()->create($this->entityType, $data));
+                $this->resetFieldsCache();
+                $this->dispatch('fields-changed');
+            })
+            ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))
+            ->modalWidth(Width::ThreeExtraLarge);
+    }
+
+    public function render(): View
+    {
+        return view('custom-fields::livewire.manage-fields-table');
+    }
+}

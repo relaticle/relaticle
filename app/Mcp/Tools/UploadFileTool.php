@@ -30,7 +30,7 @@ final class UploadFileTool extends Tool
     use ChecksTokenAbility;
     use HasExplicitToolAnnotations;
 
-    private const int UPLOADS_PER_HOUR = 60;
+    public const int UPLOADS_PER_HOUR = 60;
 
     protected function destructiveHint(): bool
     {

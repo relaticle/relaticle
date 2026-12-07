@@ -3,6 +3,11 @@
     x-on:keydown="onChatRootKeydown($event)"
     x-on:chat:focus-editor.window="if ($event.detail?.context === @js($context ?? 'conversation')) localEditor()?.focus()"
     x-on:chat:editor-arrow-up.window="if ($event.detail?.context === @js($context ?? 'conversation')) maybeEditLastUserMessage()"
+    @if (($context ?? 'conversation') === 'conversation')
+        x-on:keydown.window="onChatPageKeydown($event)"
+        x-on:chat:open-switcher.window="openSwitcher()"
+        x-on:chat:open-search.window="openMessageSearch()"
+    @endif
     x-on:chat:context-updated.window="
         pageContext = ($event.detail.type && $event.detail.id) ? { type: $event.detail.type, id: $event.detail.id } : null;
         pageContextLabel = $event.detail.label ?? null;
@@ -106,6 +111,8 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'proposeAgain' => __('Propose again'),
             'proposeAgainPrompt' => __('Propose again: :summary'),
             'leftOut' => __('(:fields left out)'),
+            'groupCount' => __(':count on :group'),
+            'sharedLink' => __('View attributes on :group'),
         ]),
     }),
     ...window.ChatModules.sendModule({

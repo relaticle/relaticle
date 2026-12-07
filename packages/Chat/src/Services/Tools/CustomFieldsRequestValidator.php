@@ -24,13 +24,11 @@ final readonly class CustomFieldsRequestValidator
      * @param  string|int|null  $ignoreEntityId  the record being updated, excluded from unique-value checks
      * @param  Collection<string, CustomField>|null  $definitions
      */
-    public function validate(User $user, string $entityType, mixed $rawCustomFields, bool $isUpdate = true, string|int|null $ignoreEntityId = null, ?ViewerZone $viewerZone = null, ?Collection $definitions = null): CustomFieldsValidationResult
+    public function validate(User $user, string $entityType, mixed $rawCustomFields, string|int|null $ignoreEntityId = null, ?ViewerZone $viewerZone = null, ?Collection $definitions = null): CustomFieldsValidationResult
     {
         $rawCustomFields = is_array($rawCustomFields) ? $rawCustomFields : [];
 
-        // An update touches only the submitted codes; a create must also satisfy
-        // every required field, so it runs the rules even with an empty payload.
-        if ($rawCustomFields === [] && $isUpdate) {
+        if ($rawCustomFields === []) {
             return new CustomFieldsValidationResult(cleanFields: [], error: null);
         }
 
@@ -45,7 +43,7 @@ final readonly class CustomFieldsRequestValidator
             );
         }
 
-        $rules = new ValidCustomFields($workspaceId, $entityType, isUpdate: $isUpdate, ignoreEntityId: $ignoreEntityId, definitions: $definitions)
+        $rules = new ValidCustomFields($workspaceId, $entityType, ignoreEntityId: $ignoreEntityId, definitions: $definitions)
             ->toRules($clean);
 
         $validator = Validator::make(['custom_fields' => $clean], $rules);

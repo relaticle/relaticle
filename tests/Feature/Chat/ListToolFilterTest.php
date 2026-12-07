@@ -28,8 +28,7 @@ use Relaticle\Chat\Tools\Note\ListNotesTool;
 use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\WorkspaceCustomField;
 
 mutates(BaseReadListTool::class);
@@ -796,14 +795,6 @@ it('shows the operator example when a bare value is given', function (): void {
     expect($result['error'])->toContain('takes an operator object, for example {"$eq": ...}.');
 });
 
-function hideLinkedinFromPeopleList(User $user): void
-{
-    $field = WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), 'people', 'linkedin');
-
-    $field->settings = CustomFieldSettingsData::from(['visible_in_list' => false, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
-    $field->save();
-}
-
 /**
  * @param  array<string, mixed>  $filter
  * @return list<string>
@@ -823,7 +814,7 @@ function peopleListColumnKeys(User $user, array $filter): array
 it('shows a filtered custom field as a column wherever the filter places it', function (array $filter): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    hideLinkedinFromPeopleList($user);
+    pushPastRelaColumnCap($user, 'people', 'linkedin');
 
     expect(peopleListColumnKeys($user, $filter))->toContain('linkedin');
 })->with([
@@ -837,7 +828,7 @@ it('shows a filtered custom field as a column wherever the filter places it', fu
 it('leaves a column out when the filtered code belongs to a related record', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    hideLinkedinFromPeopleList($user);
+    pushPastRelaColumnCap($user, 'people', 'linkedin');
 
     $filter = ['$or' => [['company' => ['custom_fields' => ['linkedin' => ['$is_empty' => false]]]], ['custom_fields' => ['job_title' => ['$is_empty' => false]]]]];
 

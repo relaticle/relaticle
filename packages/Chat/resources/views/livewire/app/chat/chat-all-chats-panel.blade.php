@@ -190,7 +190,7 @@
                                     class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200 dark:hover:bg-white/5"
                                 >
                                     <x-lucide-message-square class="h-4 w-4 text-gray-400" />
-                                    <span data-title title="{{ $rawTitle }}" class="truncate pe-16">{{ $displayTitle }}</span>
+                                    <span data-title title="{{ $rawTitle }}" class="truncate pe-20">{{ $displayTitle }}</span>
                                 </a>
                             </template>
 
@@ -219,7 +219,7 @@
                                 x-show="!editing"
                                 aria-label="{{ __('Rename chat') }}"
                                 title="{{ __('Rename chat') }}"
-                                class="absolute inset-y-0 end-9 my-auto flex h-6 w-6 items-center justify-center rounded-md text-gray-400 opacity-0 transition hover:bg-gray-100 hover:text-primary-600 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 group-hover/chat-item:opacity-100 dark:hover:bg-white/5 dark:hover:text-primary-400"
+                                class="absolute inset-y-0 end-12 my-auto flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-primary-400"
                             >
                                 <x-lucide-square-pen class="h-4 w-4" />
                             </button>
@@ -231,7 +231,7 @@
                                 x-show="!editing"
                                 aria-label="{{ __('Delete chat') }}"
                                 title="{{ __('Delete chat') }}"
-                                class="absolute inset-y-0 end-3 my-auto flex h-6 w-6 items-center justify-center rounded-md text-gray-400 opacity-0 transition hover:bg-gray-100 hover:text-danger-600 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 group-hover/chat-item:opacity-100 dark:hover:bg-white/5 dark:hover:text-danger-400"
+                                class="absolute inset-y-0 end-3 my-auto flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-danger-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-danger-400"
                             >
                                 <x-lucide-trash class="h-4 w-4" />
                             </button>

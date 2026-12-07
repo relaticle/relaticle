@@ -32,15 +32,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Exceptions\UniqueCustomFieldValueTaken;
-use Relaticle\CustomFields\Filament\Integration\Support\Imports\ImportDataStorage;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Models\CustomFieldValue;
-use Relaticle\CustomFields\Rules\UniqueCustomFieldValue;
-use Relaticle\CustomFields\Services\TenantContextService;
-use Relaticle\CustomFields\Support\SafeValueConverter;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Exceptions\UniqueCustomFieldValueTaken;
+use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Rules\UniqueCustomFieldValue;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\CustomAttributes\Support\SafeValueConverter;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\ImportField;
@@ -463,7 +463,7 @@ final class ExecuteImportJob implements ShouldQueue
                 $batchableData = array_intersect_key($storedCustomFieldData, $customFieldDefs->all());
                 $remainingData = array_diff_key($storedCustomFieldData, $batchableData);
 
-                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $customFieldFormatMap, $isCreate);
+                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $this->formatMapForRow($customFieldFormatMap, $row), $isCreate);
 
                 if ($remainingData !== []) {
                     ImportDataStorage::setMultiple($record, $remainingData);
@@ -1049,6 +1049,19 @@ final class ExecuteImportJob implements ShouldQueue
                 Str::after($m->target, self::CUSTOM_FIELD_PREFIX) => $m,
             ])
             ->all();
+    }
+
+    /**
+     * Review's date picker writes corrections in ISO, whatever format the column's own cells use.
+     *
+     * @param  array<string, ColumnData>  $formatMap
+     * @return array<string, ColumnData>
+     */
+    private function formatMapForRow(array $formatMap, ImportRow $row): array
+    {
+        return array_map(fn (ColumnData $column): ColumnData => $column->dateFormat instanceof DateFormat && $row->corrections?->has($column->source)
+            ? new ColumnData($column->source, $column->target, $column->entityLink, DateFormat::ISO, $column->numberFormat)
+            : $column, $formatMap);
     }
 
     /**

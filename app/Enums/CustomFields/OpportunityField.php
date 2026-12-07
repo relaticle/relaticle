@@ -54,9 +54,4 @@ enum OpportunityField: string
             self::STAGE => __('enums/custom-fields.opportunity.stage.name'),
         };
     }
-
-    public function isListToggleableHidden(): bool
-    {
-        return false;
-    }
 }

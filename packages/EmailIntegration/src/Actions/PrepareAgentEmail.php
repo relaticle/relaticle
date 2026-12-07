@@ -13,12 +13,15 @@ use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailPriority;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Queries\VisibleEmailsQuery;
 use Relaticle\EmailIntegration\Support\AgentEmailBody;
 
 final readonly class PrepareAgentEmail
 {
     public const int MAX_RECIPIENTS = 20;
+
+    public const int MAX_BODY_LENGTH = 50000;
 
     public const string RECIPIENT_LIMIT_MESSAGE = 'An email can go to at most '.self::MAX_RECIPIENTS.' recipients in total across to, cc and bcc.';
 
@@ -30,8 +33,8 @@ final readonly class PrepareAgentEmail
         'cc.*' => ['required', 'string', 'email', 'max:255'],
         'bcc' => ['sometimes', 'array', 'list', 'max:'.self::MAX_RECIPIENTS],
         'bcc.*' => ['required', 'string', 'email', 'max:255'],
-        'subject' => ['required', 'string', 'max:255'],
-        'body' => ['required', 'string', 'max:50000'],
+        'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
+        'body' => ['required', 'string', 'max:'.self::MAX_BODY_LENGTH],
         'include_signature' => ['sometimes', 'boolean'],
         'in_reply_to_email_id' => ['sometimes', 'string', 'max:64'],
         'scheduled_for' => ['sometimes', 'date', 'after:now'],

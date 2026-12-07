@@ -9,6 +9,7 @@ use App\Enums\OnboardingUseCase;
 use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Models\User;
+use Database\Seeders\Showcase\ShowcaseFixture;
 use Illuminate\Support\Collection;
 
 /**
@@ -48,6 +49,24 @@ final class PersonaCatalog
                     ['email' => 'admin@'.self::DOMAIN, 'role' => WorkspaceRole::Admin->value],
                     ['email' => 'member@'.self::DOMAIN, 'role' => WorkspaceRole::Member->value],
                 ],
+            ),
+
+            new Persona(
+                slug: 'showcase',
+                email: 'marcus@getnorthwind.com',
+                name: 'Marcus Reid',
+                workspace: 'Northwind',
+                purpose: 'A lived-in sales team with logos, avatars, synced email and meetings. Help center screenshots come from here.',
+                expect: BillingStatus::Grandfathered,
+                // Pro's mailbox allowance, without a Stripe subscription, keeps the connect buttons on screen.
+                workspaceAttributes: ['hosted_free_grandfathered_at' => '-1 year', 'plan' => Plan::Pro],
+                // The sales use case brings the stage preset; the fixture replaces its sample records.
+                useCase: OnboardingUseCase::Sales,
+                members: [
+                    ['email' => 'sofia@getnorthwind.com', 'role' => WorkspaceRole::Admin->value, 'name' => 'Sofia Alvarez'],
+                    ['email' => 'jonas@getnorthwind.com', 'role' => WorkspaceRole::Member->value, 'name' => 'Jonas Weber'],
+                ],
+                fixture: ShowcaseFixture::class,
             ),
 
             new Persona(
@@ -152,6 +171,19 @@ final class PersonaCatalog
         $emails = User::query()->whereIn('email', self::all()->pluck('email'))->pluck('email');
 
         return self::all()->filter(fn (Persona $persona): bool => $emails->contains($persona->email))->values();
+    }
+
+    /**
+     * @return Collection<string, WorkspaceRole>
+     */
+    public static function seededMembers(): Collection
+    {
+        $members = self::all()->flatMap(fn (Persona $persona): array => $persona->members);
+        $emails = User::query()->whereIn('email', $members->pluck('email'))->pluck('email');
+
+        return $members
+            ->filter(fn (array $member): bool => $emails->contains($member['email']))
+            ->mapWithKeys(fn (array $member): array => [$member['email'] => WorkspaceRole::from($member['role'])]);
     }
 
     /**

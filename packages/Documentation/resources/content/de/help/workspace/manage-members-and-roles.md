@@ -1,86 +1,45 @@
 ---
 title: Mitglieder und Rollen verwalten
-description: Was die Rollen Inhaber, Administrator, Mitglied und Betrachter jeweils dürfen, dazu Einladungen per E-Mail und das Entfernen von Mitgliedern.
+description: Inhaber und Administratoren verwalten Einladungen, Rollen und Mitglieder unter Mitglieder. Jeder außer dem Inhaber ist Administrator, Mitglied oder Betrachter.
 order: 1
-updated: "2026-11-19"
+updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
+source: 26d8ab44cdc2
 ---
 
-Mitglieder verwalten Sie unter **Einstellungen des Arbeitsbereichs**. Klicken Sie oben
-in der Seitenleiste auf den Namen Ihres Arbeitsbereichs und dann auf den Tab
-**Mitglieder**. Einladungen, Rollen und Entfernungen finden Sie alle dort.
-**Mitglieder einladen** versendet die Einladungen. **Mitglieder** darunter listet
-alle mit Zugriff auf, ob sie beigetreten sind oder nicht.
+Inhaber und Administratoren laden Mitglieder ein, ändern Rollen und entfernen Mitglieder im Tab **Mitglieder** der **Einstellungen des Arbeitsbereichs**, mit bis zu {{ fact:members.max_invites }} E-Mail-Adressen auf einmal. Nur der Inhaber kann jemanden zum Administrator machen, die Rolle eines Administrators ändern oder einen anderen Administrator entfernen.
 
-## Eine aktuelle Änderung bei den Rollen
+:::who
+{{ fact:roles.can.members.manage }}
+:::
 
-Die Rolle Editor heißt jetzt Mitglied.
-Administratoren können jetzt benutzerdefinierte Attribute verwalten, was früher nur
-der Inhaber konnte. Prüfen Sie Ihre Liste **Mitglieder**, wenn Sie die Administratorrolle
-früher vergeben haben. Betrachter können keine Daten mehr exportieren. Geben Sie daher
-jedem, der weiterhin Exporte braucht, die Rolle Mitglied. Ein Betrachter kann
-Einträge weiterhin über ein Zugriffstoken für die API oder den MCP-Server lesen.
+Wie Sie Personen einladen, beschreibt [Ihr Team einladen](/de/help/getting-started/invite-your-team).
 
 ## Die vier Rollen
 
-| | Inhaber | Administrator | Mitglied | Betrachter |
-|---|---|---|---|---|
-| Einträge ansehen | Ja | Ja | Ja | Ja |
-| Einträge erstellen | Ja | Ja | Ja | Nein |
-| Einträge aktualisieren | Ja | Ja | Ja | Nein |
-| Einträge löschen und wiederherstellen | Ja | Ja | Ja | Nein |
-| Einträge endgültig löschen | Ja | Ja | Nein | Nein |
-| Daten importieren | Ja | Ja | Ja | Nein |
-| Daten exportieren | Ja | Ja | Ja | Nein |
-| Mitglieder einladen, entfernen und ihre Rollen ändern | Ja | Ja | Nein | Nein |
-| Jemanden zum Administrator befördern | Ja | Nein | Nein | Nein |
-| Benutzerdefinierte Attribute verwalten | Ja | Ja | Nein | Nein |
-| E-Mail-Einstellungen des Arbeitsbereichs verwalten | Ja | Ja | Nein | Nein |
-| E-Mails über einen KI-Assistenten senden | Ja | Ja | Ja | Nein |
-| Abrechnung verwalten | Ja | Nein | Nein | Nein |
-| Arbeitsbereich umbenennen oder löschen | Ja | Nein | Nein | Nein |
-| Aktivitätsprotokoll ansehen | Ja | Ja | Nein | Nein |
+{{ fact:roles.matrix }}
 
-Administratoren verwalten neben der Arbeit mit Einträgen auch Mitglieder,
-benutzerdefinierte Attribute und die E-Mail-Einstellungen des Arbeitsbereichs.
-Einiges bleibt allein beim **Inhaber des Arbeitsbereichs**, unabhängig von der Rolle
-anderer: jemanden *zum* Administrator befördern, den Arbeitsbereich umbenennen oder
-löschen und die Abrechnung.
-
-Der Inhaber ist keine Rolle, die Sie vergeben. Wer den Arbeitsbereich besitzt,
-erscheint immer mit einem Badge **Inhaber**, hat keine Rolle, die sich ändern ließe,
-und kann den Arbeitsbereich weder verlassen noch daraus entfernt werden.
-
-Überall, wo Sie eine Rolle wählen, in **Mitglieder einladen** oder **Rolle ändern**,
-steht **Rollen vergleichen** neben der Auswahl. Es öffnet diese
-Tabelle in der App, und sie stimmt immer mit dem überein, was jede Rolle tatsächlich
-darf.
+Jeder außer dem Inhaber hat genau eine Rolle: Administrator, Mitglied oder Betrachter. Inhaber ist keine Rolle, die Sie vergeben. Wem der Arbeitsbereich gehört, trägt in der Liste das Abzeichen **Inhaber**, hat keine Rolle, die sich ändern lässt, und kann weder austreten noch entfernt werden. Abrechnung, Umbenennen und Löschen des Arbeitsbereichs sowie das Ernennen von Administratoren bleiben beim Inhaber.
 
 ## Einladungen
 
-Klicken Sie auf **Mitglieder einladen**, um bis zu 10 Einladungen auf einmal zu
-versenden. Fügen Sie die E-Mail-Adressen getrennt durch Komma, Leerzeichen oder
-Zeilenumbruch ein, wählen Sie die Rolle, mit der alle beitreten, und senden Sie ab.
+Eine Einladung erscheint sofort oben in der Liste **Mitglieder**, markiert mit **Einladung ausstehend**, mit der Rolle, die sie vergibt, und der verbleibenden Zeit. Sie gilt {{ fact:members.invitation_expiry_days }} Tage und zeigt danach **Einladung abgelaufen**. Das Menü der Zeile bietet **Erneut senden**, das eine neue E-Mail schickt und die Gültigkeit neu startet, und **Widerrufen**, das die Einladung zurückzieht.
 
-Eine eingeladene Person erscheint sofort in der Liste **Mitglieder**, über allen, die
-angenommen haben, markiert mit **Einladung ausstehend**, mit der Rolle, die sie
-erhält, und der verbleibenden Gültigkeit der Einladung. Das Aktionsmenü bietet:
+![Die Liste Mitglieder mit einer eingeladenen E-Mail-Adresse, markiert als Einladung ausstehend, über den Mitgliedern, die schon beigetreten sind](/help-assets/workspace/manage-members-and-roles-1.png)
 
-- **Erneut senden** verschickt die E-Mail noch einmal.
-- **Widerrufen** zieht die Einladung zurück.
+## Eine Rolle ändern oder jemanden entfernen
 
-Eine Einladung gilt 48 Stunden. Danach steht in der Zeile **Einladung abgelaufen**,
-und **Erneut senden** stellt eine neue aus.
+Das Menü am Ende der Zeile eines Mitglieds bietet **Rolle ändern**, das zwischen Administrator, Mitglied und Betrachter wechselt, und **Entfernen**, das den Zugang entzieht. Die Einträge, die die Person angelegt hat, bleiben im Arbeitsbereich. Suchen Sie in der Liste nach Name oder E-Mail-Adresse, um jemanden in einer langen Liste zu finden.
 
-![Die Liste Mitglieder mit einer eingeladenen E-Mail-Adresse, markiert als Einladung ausstehend, über den Personen, die beigetreten sind](/help-assets/workspace/manage-members-and-roles-1.png)
+Ein Administrator kann die Rolle von Mitgliedern und Betrachtern zwischen diesen beiden ändern und sie entfernen. Nur der Inhaber macht jemanden zum Administrator, ändert die Rolle eines Administrators oder entfernt einen anderen Administrator.
 
-## Mitglieder ändern und entfernen
+## Einen Arbeitsbereich verlassen
 
-Die Rolle jeder Person steht neben ihrem Namen, und das Aktionsmenü am Zeilenende
-ändert sie. **Rolle ändern** wechselt zwischen Administrator, Mitglied und
-Betrachter. **Entfernen** nimmt ein Mitglied aus dem Arbeitsbereich: Seine Einträge
-bleiben, es verliert den Zugriff. Jedes Mitglied außer dem Inhaber kann den
-Arbeitsbereich selbst **Verlassen**. Der Inhaber hat keine Aktion **Verlassen**.
+Jeder außer dem Inhaber kann austreten. Öffnen Sie **Einstellungen des Arbeitsbereichs**, bleiben Sie auf **Allgemein** und klicken Sie im Abschnitt **Arbeitsbereich verlassen** ganz unten auf **Arbeitsbereich verlassen**. Ein Administrator kann auch **Verlassen** im Menü seiner eigenen Zeile unter **Mitglieder** nutzen. Auf **Allgemein** sehen Administratoren, Mitglieder und Betrachter Name, URL und Logo des Arbeitsbereichs, können sie aber nicht ändern.
 
-Die Liste lässt sich nach Name oder E-Mail-Adresse durchsuchen, damit auch eine lange
-Mitgliederliste handhabbar bleibt.
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Einladungen | [Ihr Team einladen](/de/help/getting-started/invite-your-team#grenzen-und-was-nicht-geht) nennt die Grenzen für das Senden |
+| Inhaber | Kann nicht entfernt werden, nicht austreten und hat keine Rolle, die sich ändern lässt |

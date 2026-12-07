@@ -10,9 +10,9 @@ use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Facades\CustomFields;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Services\ValidationService;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Data\ImportFieldCollection;
@@ -193,14 +193,14 @@ abstract class BaseImporter implements ImporterContract
             return ImportField::make("custom_fields_{$customField->code}")
                 ->label($customField->name)
                 ->guess($this->buildCustomFieldGuesses($customField->code, $customField->name))
-                ->required($validationService->isRequired($customField))
                 ->rules($importRules)
                 ->asCustomField()
                 ->type($customField->typeData->dataType)
                 ->icon(CustomFieldType::tryFrom($customField->type)?->icon())
                 ->sortOrder($customField->sort_order)
                 ->acceptsArbitraryValues($customField->typeData->acceptsArbitraryValues)
-                ->options($options);
+                ->options($options)
+                ->maxValues($customField->maxValues());
         });
 
         return new ImportFieldCollection($fields->all());

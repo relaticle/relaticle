@@ -6,7 +6,7 @@ namespace Tests\Helpers;
 
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
@@ -143,7 +143,6 @@ final class ImportExecutionFixture
             'sort_order' => 1,
             'active' => true,
             'system_defined' => false,
-            'validation_rules' => [],
             'settings' => new CustomFieldSettingsData,
         ]);
 

@@ -170,6 +170,15 @@ it('allows remote https images so an email body can show its own', function (): 
         ->and($policy)->not->toMatch('/(script|connect|frame)-src [^;]*\\bhttps:(?= |;)/');
 });
 
+it('allows blob workers so the file upload can draw an image preview', function (): void {
+    config()->set('app.csp.mode', 'enforce');
+
+    $policy = (string) $this->get('/app/login')->headers->get('Content-Security-Policy');
+
+    expect($policy)->toContain("worker-src 'self' blob:;")
+        ->and($policy)->not->toMatch('/script-src [^;]*\\bblob:/');
+});
+
 it('enforces frame-ancestors on the login page and the consent screen in every mode', function (string $mode): void {
     config()->set('app.csp.mode', $mode);
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -387,10 +396,11 @@ it('adds no content security policy to a json response', function (): void {
     $this->getJson('/up')->assertHeaderMissing('Content-Security-Policy');
 });
 
-it('allows the scalar cdn and fonts on the api reference only', function (): void {
+it('allows the scalar cdn and fonts on scribe\'s own api reference page only', function (): void {
     config()->set('app.csp.mode', 'enforce');
+    Route::view('/_test/scribe-view', 'scribe.index')->middleware('web');
 
-    $docs = $this->get('/developers/api')->headers->get('Content-Security-Policy');
+    $docs = $this->get('/_test/scribe-view')->headers->get('Content-Security-Policy');
     $login = $this->get('/app/login')->headers->get('Content-Security-Policy');
 
     expect($docs)
@@ -399,6 +409,17 @@ it('allows the scalar cdn and fonts on the api reference only', function (): voi
         ->and($login)
         ->not->toContain('cdn.jsdelivr.net')
         ->not->toContain('fonts.scalar.com');
+});
+
+it('keeps the cdn off an api reference page that bundles it but still allows try it requests', function (): void {
+    config()->set('app.csp.mode', 'enforce');
+    config()->set('scribe.base_url', 'https://api.example.com');
+    Route::middleware('web')->get('/_test/bundled-reference', fn (): string => '<html></html>')->name('scribe');
+
+    expect($this->get('/_test/bundled-reference')->headers->get('Content-Security-Policy'))
+        ->not->toContain('cdn.jsdelivr.net')
+        ->not->toContain('fonts.scalar.com')
+        ->toContain("connect-src 'self' https://cdn.usefathom.com https://api.example.com");
 });
 
 it('lets the api reference send test requests to a dedicated api host', function (): void {

@@ -9,10 +9,10 @@ use App\Models\CustomField;
 use App\Models\User;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * Produces the structured, editable field schema for a single create-proposal
@@ -81,6 +81,7 @@ final readonly class ProposalFieldSchemaDescriber
         $customFields = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
 
         $fields = CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $user->currentWorkspace->getKey())
             ->where('entity_type', $entity->value)
             ->active()
@@ -108,7 +109,7 @@ final readonly class ProposalFieldSchemaDescriber
                 'label' => $field->name,
                 'kind' => $kind,
                 'value' => $customFields[$field->code] ?? null,
-                'required' => $this->isRequired($field),
+                'required' => false,
             ];
 
             if (in_array($kind, ['select', 'multiselect'], true)) {
@@ -151,18 +152,5 @@ final readonly class ProposalFieldSchemaDescriber
             FieldDataType::STRING => 'text',
             default => null,
         };
-    }
-
-    /**
-     * Delegated to the custom-fields package rather than re-derived here.
-     * `validation_rules` casts to a key-value collection (`['required' => true]`),
-     * so the old `['name' => 'required']` scan matched nothing and marked every
-     * field optional. The dock then built its schema without ->required(), and a
-     * cleared value was refused at the action layer after the card called it
-     * optional. Commit 5e43ca287 fixed the same predicate on the MCP path.
-     */
-    private function isRequired(CustomField $field): bool
-    {
-        return resolve(ValidationService::class)->isRequired($field);
     }
 }

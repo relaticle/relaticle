@@ -10,6 +10,7 @@ use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
+use App\Filament\CustomFields\ActionsFieldWriter;
 use App\Filament\CustomFields\DateFieldType;
 use App\Filament\CustomFields\DateTimeFieldType;
 use App\Filament\CustomFields\DomainFieldType;
@@ -25,7 +26,6 @@ use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\CustomFieldValue;
 use App\Models\Export;
 use App\Models\Passport\AuthCode as McpAuthCode;
@@ -50,7 +50,6 @@ use App\Support\CustomFields\CustomFieldSchemaCache;
 use App\Support\CustomFields\RecordNameResolver;
 use App\Support\CustomFields\RestoreConflictMessage;
 use App\Support\CustomFields\WorkspaceCustomFields;
-use App\Support\CustomFieldSettingsSchema;
 use App\Support\Http\RequestAbility;
 use App\Support\Impersonation\ImpersonationSessionHandler;
 use App\Support\Impersonation\Impersonator;
@@ -63,6 +62,7 @@ use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -73,7 +73,6 @@ use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Toggle;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
@@ -119,8 +118,9 @@ use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Facades\Timeline;
 use Relaticle\Chat\Support\ChatTelemetry;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
@@ -217,6 +217,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
         $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
+        $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
         $this->callAfterResolving('redis', function (RedisManager $redis): void {
             $redis->extend('phpredis', fn (): RetryingPhpRedisConnector => new RetryingPhpRedisConnector);
         });
@@ -298,7 +299,7 @@ final class AppServiceProvider extends ServiceProvider
         // Connectors are long-lived but must not be immortal: a user who revokes one from
         // the Access Tokens page should not be outlived by a year-long bearer token.
         Passport::tokensExpireIn(now()->addDays(30));
-        Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         $this->configureConsentScreen();
 
@@ -546,11 +547,11 @@ final class AppServiceProvider extends ServiceProvider
         };
     }
 
-    private function planThroughput(?Authenticatable $user): int
+    private function plan(?Authenticatable $user): Plan
     {
         $plan = $user instanceof User ? $user->currentWorkspace?->plan : null;
 
-        return ($plan ?? Plan::default())->throughputMultiplier();
+        return $plan ?? Plan::default();
     }
 
     /** @return list<Limit> */
@@ -561,16 +562,16 @@ final class AppServiceProvider extends ServiceProvider
         $tokenId = $this->rateLimitTokenId($user?->currentAccessToken());
         $workspaceId = $user?->currentWorkspace?->getKey();
         $key = $tokenId ?: $request->ip();
-        $throughput = $this->planThroughput($user);
+        $perMinute = $this->plan($user)->apiLimits();
 
         $limits = [
-            Limit::perMinute(600 * $throughput)->by('workspace:'.($workspaceId ?? $request->ip())),
+            Limit::perMinute($perMinute['workspace'])->by('workspace:'.($workspaceId ?? $request->ip())),
         ];
 
         if (RequestAbility::isRead($request)) {
-            $limits[] = Limit::perMinute(300 * $throughput)->by("token:{$key}:read");
+            $limits[] = Limit::perMinute($perMinute['read'])->by("token:{$key}:read");
         } else {
-            $limits[] = Limit::perMinute(60 * $throughput)->by("token:{$key}:write");
+            $limits[] = Limit::perMinute($perMinute['write'])->by("token:{$key}:write");
         }
 
         return $limits;
@@ -583,7 +584,7 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', function (Request $request): Limit {
             $user = $request->user();
 
-            return Limit::perMinute(120 * $this->planThroughput($user))->by($user?->getAuthIdentifier() ?: $request->ip());
+            return Limit::perMinute($this->plan($user)->mcpLimit())->by($user?->getAuthIdentifier() ?: $request->ip());
         });
 
         RateLimiter::for(
@@ -635,7 +636,7 @@ final class AppServiceProvider extends ServiceProvider
 
                 return response()->json([
                     'error' => 'rate_limited',
-                    'message' => "You're sending messages quickly. You can send again in {$seconds} seconds.",
+                    'message' => __("You're sending messages quickly. You can send again in :seconds seconds.", ['seconds' => $seconds]),
                     'retry_after_seconds' => $seconds,
                     'plan' => $workspace->plan->value,
                 ], 429, $headers);
@@ -700,9 +701,11 @@ final class AppServiceProvider extends ServiceProvider
 
         // Use custom models for custom-fields package
         CustomFields::useCustomFieldModel(CustomField::class);
-        CustomFields::useSectionModel(CustomFieldSection::class);
         CustomFields::useOptionModel(CustomFieldOption::class);
         CustomFields::useValueModel(CustomFieldValue::class);
+        CustomFields::resolveTenantUsing(fn (): ?string => resolve(CurrentWorkspace::class)->get()?->getKey());
+        CustomFields::readAcrossTenantsWhen(fn (): bool => resolve(CurrentWorkspace::class)->readsAcrossWorkspaces());
+        CustomFields::resolveEntityTenantUsing(fn (Model $entity): mixed => $entity->getAttribute('workspace_id'));
 
         // Replaces the package's definitions so custom-field dates read the same as the
         // native columns beside them: `date-time` swaps the table column, which otherwise
@@ -720,14 +723,6 @@ final class AppServiceProvider extends ServiceProvider
         ]);
 
         $this->configureCustomFieldSchemaInvalidation();
-        $this->hideRetiredCustomFieldSettings();
-    }
-
-    private function hideRetiredCustomFieldSettings(): void
-    {
-        $retired = array_map(fn (string $key): string => 'settings.'.$key, CustomFieldSettingsSchema::RETIRED);
-
-        Toggle::configureUsing(fn (Toggle $toggle): Toggle => in_array($toggle->getName(), $retired, true) ? $toggle->hidden() : $toggle);
     }
 
     /**

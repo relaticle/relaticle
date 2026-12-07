@@ -1,4 +1,5 @@
 @php
+    use App\Models\Workspace;
     use Illuminate\Support\Str;
 
     /** @var \App\Filament\Components\Forms\WorkspaceLogoUpload $field */
@@ -9,8 +10,18 @@
     $acceptedFileTypes = $field->getAcceptedFileTypes() ?? [];
     $maxKilobytes = $field->getMaxSize();
     $allowedLabels = collect($acceptedFileTypes)->map(fn (string $type): string => Str::upper(Str::after($type, '/')))->join(', ');
+    $workspace = $field->getRecord();
 @endphp
 
+@if ($isDisabled && $workspace instanceof Workspace)
+<div id="{{ $id }}" class="flex items-center gap-4">
+    <img
+        src="{{ $workspace->getFilamentAvatarUrl() }}"
+        alt="{{ $field->getLabel() }}"
+        class="size-16 shrink-0 rounded-xl object-cover"
+    />
+</div>
+@else
 <div
     id="{{ $id }}"
     role="group"
@@ -189,3 +200,4 @@
         @disabled($isDisabled)
     />
 </div>
+@endif

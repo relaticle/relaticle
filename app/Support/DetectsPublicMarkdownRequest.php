@@ -25,7 +25,9 @@ final class DetectsPublicMarkdownRequest extends DetectsMarkdownRequest
 
     public function __invoke(Request $request): ?DetectionMethod
     {
-        if ($this->isAccessGated($request)) {
+        // A HEAD response reaches the middleware with its body stripped, and the cache key
+        // ignores the method, so converting it would cache an empty page for every GET.
+        if (! $request->isMethod('GET') || $this->isAccessGated($request)) {
             return null;
         }
 

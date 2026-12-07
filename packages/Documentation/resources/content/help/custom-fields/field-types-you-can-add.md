@@ -1,63 +1,67 @@
 ---
 title: Attribute types you can add
-description: Every attribute type available for your records, from plain text to currency, rich editors, and record links.
+description: Add text, number, currency, email, phone, link, date, choice, yes or no, color and record link attributes. The type can't be changed after saving.
 order: 1
-updated: "2026-09-12"
-related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
+updated: "2026-12-06"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
 ---
 
-When you add an attribute you pick its type, and the type decides how the attribute is
-entered, displayed, filtered, and validated. Choose carefully, because an attribute's
-type is locked once it's created.
+You can add text, number, currency, email, phone, link, date, choice, yes or no, color and record link attributes. The **Type** you pick decides how values are entered, shown, filtered and sorted, and it can't be changed after you save the attribute.
 
 ## Text and numbers
 
-| Type | Best for |
-|------|----------|
-| Text | Short one-line values: a job title, a region |
-| Textarea | A few sentences without formatting |
-| Rich Editor | Formatted content: headings, lists, tables, images. Type / to insert a block |
-| Number | Plain numerics: headcount, a score |
-| Currency | Money: deal amounts, contract values |
+| Type | Use it for |
+|---|---|
+| Text | A short one-line value, such as a region or a VAT number |
+| Long text | A few lines of plain text |
+| Rich editor | Formatted text with headings and lists |
+| Number | A plain number, such as headcount or a score |
+| Currency | An amount in one currency. **Currency Settings** set the **Currency**, the **Display** as symbol or code, and the **Decimal Places** |
 
-## Contact and web
+## Email, phone and web
 
-| Type | Best for |
-|------|----------|
-| Email | Validated email addresses |
-| Phone Number | Phone numbers |
-| Link | URLs: websites, LinkedIn profiles |
+| Type | Use it for |
+|---|---|
+| Email | Email addresses, checked for a valid format |
+| Phone number | Phone numbers |
+| Link | Web addresses, such as a website or a LinkedIn profile |
 
 ## Dates
 
-| Type | Best for |
-|------|----------|
-| Date | A day: close date, renewal date |
-| Date and Time | A moment: a demo call, a deadline |
+| Type | Use it for |
+|---|---|
+| Date | A day, such as a renewal date |
+| Date and time | A day and a time, such as a demo call |
 
 ## Choices
 
-| Type | Best for |
-|------|----------|
-| Select | One value from a list: stage, tier, industry |
-| Multi Select | Several values from a list |
-| Radio | One value, all options visible at once |
-| Checkbox | A single yes/no tick |
-| Checkbox List | Several ticks from a fixed list |
-| Toggle | An on/off switch, e.g. "is this an ICP company?" |
-| Toggle Buttons | One value, shown as buttons |
-| Tags Input | Free-form tags, typed and reusable |
+Each of these except Tags needs at least one option before **Create** saves it. [Edit the options in a select attribute](/help/custom-fields/edit-the-options-in-a-select-field) covers changing them later.
 
-Choice attributes carry their own option lists. See
-[Edit the options in a select attribute](/help/custom-fields/edit-the-options-in-a-select-field).
+| Type | Use it for |
+|---|---|
+| Select | One choice from a list, such as a tier or an industry |
+| Multi-select | Several choices from a list |
+| Radio | One choice, with every option visible at once |
+| Toggle buttons | One choice, shown as a row of buttons |
+| Checkbox list | Several ticks from a fixed list |
+| Tags | Tags typed freely, with the options you add offered as suggestions |
 
-## Special
+## Yes or no, color and links to records
 
-| Type | Best for |
-|------|----------|
-| Color Picker | A colour value |
-| Record | A link to another record: relate a company to a company, a person to an opportunity |
+| Type | Use it for |
+|---|---|
+| Checkbox | A single tick |
+| Toggle | An on and off switch, such as an ICP flag on companies |
+| Color picker | A color value |
+| Record | A link to another record. **Lookup Type** sets which record type it points to |
 
-Email, Link, and a few other types can also hold **multiple values** per
-record when you enable it in the attribute's settings. That's how the built-in
-Emails attribute stores several addresses for one person.
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Changing the type | Not possible once the attribute is saved. Add a new attribute with the right type instead |
+| Domain | Only the built-in **Domains** on companies has this type. You can't add one |
+| Several values per record | Only Email, Phone number, Link and Record offer **Allow multiple values** |
+| Filtering | Long text, Rich editor and Color picker attributes can't be filtered, and neither can an older encrypted attribute |
+| Sorting | Email, Phone number, Link, Multi-select, Checkbox list, Tags and Record attributes can't be sorted, nor can **Domains** or anything that can't be filtered |
+| File uploads | No type stores files |

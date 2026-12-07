@@ -7,5 +7,5 @@
 @source '../../../../app/Filament';
 @source '../../../../resources/views/filament';
 @source '../../../../packages/SystemAdmin/resources/views';
-@source '../../../../vendor/relaticle/custom-fields/resources';
-@source '../../../../vendor/relaticle/custom-fields/src';
+@source '../../../../packages/CustomAttributes/resources';
+@source '../../../../packages/CustomAttributes/src';

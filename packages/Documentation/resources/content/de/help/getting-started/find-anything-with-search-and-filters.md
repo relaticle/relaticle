@@ -1,113 +1,64 @@
 ---
 title: Mit Suche und Filtern alles finden
-description: So durchsuchen Sie Relaticle-Einträge und filtern Listen mit Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen.
+description: Drücken Sie ⌘K, um jeden Eintrag nach Name oder Titel zu suchen, oder grenzen Sie eine Liste mit Filter nach einem Attribut ein. Eine Ansicht speichert Filter.
 order: 7
-updated: "2026-11-13"
-related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
+updated: "2026-12-06"
+related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+source: e6de3592dde9
 ---
 
-Drücken Sie **⌘K** oder klicken Sie auf das Suchfeld in der Seitenleiste, um
-alle Einträge auf einmal zu durchsuchen. Mit der Filterzeile über jeder Liste
-grenzen Sie ein, was Sie bereits vor sich haben.
+Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suchen**, um einen Eintrag über seinen Namen oder Titel zu finden. Um stattdessen eine Liste einzugrenzen, klicken Sie darüber auf **Filter** und wählen ein Attribut und eine Bedingung.
 
-1. Klicken Sie oben in der Seitenleiste auf das Suchfeld oder drücken Sie
-   **⌘K**.
-2. Geben Sie einen beliebigen Teil eines Namens ein. Die Ergebnisse erscheinen
-   nach Eintragstyp gruppiert: **Unternehmen**, **Verkaufschancen** und weitere.
+::::steps
+1. Drücken Sie **⌘K** oder klicken Sie in der Seitenleiste auf **Suchen**.
+2. Geben Sie einen beliebigen Teil eines Namens ein. Die Ergebnisse erscheinen nach Eintragstyp gruppiert, etwa **Unternehmen**, **Personen** und **Verkaufschancen**.
 3. Klicken Sie auf ein Ergebnis, um es zu öffnen.
+::::
 
-![Das Dropdown der globalen Suche mit Ergebnissen für „Acme“, gruppiert unter Unternehmen und Verkaufschancen](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
-
-## Einen Eintrag in einer Liste finden
-
-Die Listen (Unternehmen, Personen, Verkaufschancen, Aufgaben, Notizen) haben
-kein Suchfeld. Um einen Eintrag in einer Liste nach Namen zu finden, fügen Sie
-einen Filter auf das Feld für Name oder Titel hinzu und wählen die Bedingung
-**enthält**. Die Filterzeile über der Tabelle zeigt ihn an, und Sie können ihn
-dort wieder entfernen.
+![Die Suche in der Seitenleiste mit der Eingabe Lin und Ergebnissen unter Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) und People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Eine Liste filtern
 
-1. Klicken Sie in der Zeile über der Tabelle auf **Filter**. Sobald ein Filter
-   gesetzt ist, erscheint stattdessen **+**.
-2. Wählen Sie ein Feld. Tippen Sie, um die Liste der Felder einzugrenzen.
-3. Wählen Sie eine Bedingung, zum Beispiel **enthält**, **ist eines von** oder
-   **in den letzten**.
-4. Geben Sie einen Wert ein oder wählen Sie einen aus. Die Liste aktualisiert
-   sich, sobald der Filter vollständig ist.
+::::steps
+1. Öffnen Sie eine Liste, etwa **Verkaufschancen**, und klicken Sie in der Zeile darüber auf **Filter**. Sobald ein Filter gesetzt ist, zeigt die Schaltfläche **+**.
+2. Wählen Sie ein Attribut. Tippen Sie, um die Liste der Attribute einzugrenzen.
+3. Wählen Sie eine Bedingung, etwa **ist eines von**, **in den nächsten** oder **größer als**.
+4. Geben Sie einen Wert ein oder wählen Sie ihn aus. Die Liste aktualisiert sich, sobald der Filter vollständig ist.
+::::
 
-![Die Filterzeile über der Liste der Verkaufschancen mit drei Chips: Phase ist eines von Verhandlung/Prüfung, Abschlussdatum in den nächsten 30 Tagen und Betrag größer als 10.000,00 $](/help-assets/getting-started/find-anything-with-search-and-filters-2.png)
+![Die Filterzeile über der Liste Opportunities mit drei Chips: Stage is any of Qualification, Proposal/Price Quote, Close Date in the next 60 days und Amount greater than $16,000.00](/help-assets/getting-started/find-anything-with-search-and-filters-2.png)
 
-Jeder Filter erscheint als Chip in der Zeile. Klicken Sie auf sein Feld, seine
-Bedingung oder seinen Wert, um ihn zu ändern. Wenn Sie ein anderes Feld wählen,
-bleibt der Chip erhalten, seine Bedingung und sein Wert werden aber geleert. Um
-ihn zu entfernen, klicken Sie auf dem Chip auf **⋮** und dann auf **Filter
-entfernen**. Ein Eintrag muss zu jedem Chip passen, damit er in der Liste
-bleibt. Wenn die Filter alle Einträge ausblenden, klicken Sie auf **Filter
-zurücksetzen**.
+Jeder Filter erscheint als Chip. Klicken Sie auf sein Attribut, seine Bedingung oder seinen Wert, um ihn zu ändern, oder klicken Sie auf **⋮** am Chip und dann auf **Filter entfernen**. Ein Eintrag muss jeden Chip erfüllen, um in der Liste zu bleiben. Wenn die Filter alle Einträge ausblenden, klicken Sie auf **Filter zurücksetzen**.
 
-Die Zeile bleibt einzeilig. Scrollen Sie sie seitlich, wenn sie mehr Chips
-enthält, als hineinpassen.
+Die Listen **Unternehmen**, **Personen**, **Verkaufschancen** und **Aufgaben** sowie die Ansicht **Alle Notizen** haben kein Suchfeld. Um dort einen Eintrag über seinen Namen zu finden, filtern Sie **Name** (bei Aufgaben und Notizen **Titel**) mit **enthält**. Die Ansicht **Karten** bei Notizen und die Tabs **Personen**, **Aufgaben** und **Notizen** eines Eintrags haben dagegen ein Feld **Suche**.
 
-## Datumsangaben relativ halten
+## Datumswerte, die relativ bleiben
 
-Wählen Sie **in den letzten**, **in den nächsten** oder **liegt**, um nach einem
-Zeitraum zu filtern, etwa den letzten 30 Tagen oder diesem Monat. Eine
-gespeicherte Ansicht hält den Zeitraum relativ, sodass er mit dem Kalender
-wandert. **Heute** funktioniert genauso.
+Wählen Sie **in den letzten**, **in den nächsten** oder **liegt**, um nach einem Zeitraum zu filtern, etwa den nächsten 60 Tagen oder diesem Monat, in Tagen, Wochen, Monaten, Quartalen oder Jahren. Eine gespeicherte Ansicht behält den Zeitraum relativ, sodass er mit dem Kalender mitläuft. **Heute** funktioniert genauso.
 
-Ein Feld, das Mitglieder enthält, zeigt Sie zuerst an, mit Ihrem Namen gefolgt
-von **(ich)**.
+Ein Attribut, das Mitglieder enthält, listet Sie zuerst auf, als Ihren Namen gefolgt von **(ich)**.
 
-## Gelöschte Einträge anzeigen
+## Gelöschte Einträge
 
-**Gelöschte Einträge** steht am Ende der Feldliste. Sein Chip zeigt gelöschte
-Einträge zusammen mit den übrigen (**eingeschlossen**) oder allein (**nur**).
-Klicken Sie auf den zweiten Teil des Chips, um umzuschalten. Sie sehen ihn nur,
-wenn Sie gelöschte Einträge sehen dürfen.
+**Gelöschte Einträge** steht ganz unten in der Liste der Attribute. Sein Chip zeigt gelöschte Einträge zusammen mit den übrigen (**eingeschlossen**) oder allein (**nur**). Klicken Sie auf den zweiten Teil des Chips, um umzuschalten. Sie sehen ihn nur, wenn Sie gelöschte Einträge sehen dürfen.
 
-## Eine Liste sortieren und gruppieren
+## Sortieren und gruppieren
 
-Klicken Sie auf **Sortieren** und suchen Sie die Spalte, nach der die Liste
-geordnet werden soll. Klicken Sie auf **Sortierung hinzufügen**, um Gleichstände
-mit einer weiteren Spalte aufzulösen, und ziehen Sie eine Zeile an ihrem Griff,
-um zu ändern, welche Sortierung zuerst gilt. Jede Zeile wechselt zwischen
-aufsteigend und absteigend, und ihr X entfernt sie. Die Schaltfläche zeigt
-**Sortiert nach** und die erste Spalte, dazu eine Anzahl, wenn weitere folgen.
+Klicken Sie auf **Sortieren** und wählen Sie die Spalte, nach der die Liste sortiert wird. **Sortierung hinzufügen** entscheidet Gleichstände mit einer weiteren Spalte, und Sie ziehen eine Zeile an ihrem Griff, um die Reihenfolge der Sortierungen zu ändern. Jede Zeile schaltet zwischen aufsteigend und absteigend um, und ihr X entfernt sie.
 
-Bei Aufgaben gruppiert **Gruppieren** die Liste nach Status oder Priorität.
+Unter **Aufgaben** gruppiert **Gruppieren** die Liste nach Status oder Priorität.
 
-Eine gespeicherte Ansicht gehört nur Ihnen und speichert sich selbst. Ändern Sie
-bei geöffneter Ansicht einen Filter, eine Sortierung, eine Gruppierung, eine
-Spalte oder einen Spaltennamen, übernimmt die Ansicht die Änderung. Um aus dem
-aktuellen Bildschirminhalt eine weitere Ansicht zu beginnen, öffnen Sie die
-Ansichtsauswahl und wählen **Neue Ansicht erstellen**.
+## Gespeicherte Ansichten
 
-Die Auswahl führt Ihre Ansichten in einer Reihenfolge auf. Die eingebaute
-Tabelle ist eine der Zeilen, etwa **Alle Unternehmen**. Verkaufschancen bringen
-zusätzlich **Pipeline** mit, Aufgaben **Board** und Notizen **Karten**. Die
-Suche oben grenzt die Liste nach Namen ein.
+Eine Ansicht speichert sich selbst. Ändern Sie einen Filter, eine Sortierung, eine Gruppierung, eine Spalte oder einen Spaltennamen, während eine Ansicht offen ist, und die Ansicht behält die Änderung. Um aus dem Angezeigten eine weitere Ansicht zu beginnen, öffnen Sie die Ansichtsauswahl, etwa **Alle Verkaufschancen**, und wählen **Neue Ansicht erstellen**.
 
-Ziehen Sie eine Zeile, um sie zu verschieben. Auf einem Touchscreen genügt dafür
-langes Drücken. Das Menü jeder Zeile bietet außerdem **Nach oben** und **Nach
-unten**, die sich per Tastatur bedienen lassen. Während Sie in der Suche tippen,
-sind Ziehen und Verschieben ausgeschaltet.
+Die Auswahl listet Ihre Ansichten, darunter die mitgelieferten: **Alle Unternehmen** und ähnliche, dazu **Pipeline** unter Verkaufschancen, **Board** unter Aufgaben und **Karten** unter Notizen. Ziehen Sie eine Zeile, um die Liste neu zu ordnen, oder nutzen Sie **Nach oben** und **Nach unten** in ihrem Menü. Die oberste Ansicht ist die, mit der eine Seite öffnet, wenn Sie aus der Seitenleiste kommen.
 
-Die oberste Ansicht ist die, mit der sich eine Seite öffnet, wenn Sie sie ohne
-Link aufrufen, etwa über die Seitenleiste. Steht ein Board oder die Kartenansicht
-ganz oben, öffnet sich die Seite damit. Ein Link, der etwas Bestimmtes benennt,
-etwa einen Filter, einen Eintrag oder **Alle Unternehmen**, öffnet das, worauf er
-verweist.
+## Grenzen und was nicht geht
 
-## Wenn Sie ein Feld in der Filterliste nicht finden
-
-Jedes benutzerdefinierte Attribut lässt sich filtern, außer Attribute vom Typ
-Mehrzeiliger Text, Rich-Text-Editor und Farbwähler. Verschlüsselte Attribute
-lassen sich ebenfalls nicht filtern, ebenso wenig ein ausgeschaltetes Attribut.
-Ein Attribut braucht **In der Liste sichtbar** nicht, um gefiltert zu werden.
-Alle Attributeinstellungen finden Sie unter
-[Benutzerdefinierte Attribute verwenden](/de/help/getting-started/use-custom-fields).
-
-## Über die API, den MCP-Server oder Rela filtern
-
-Die Filterzeile ist ein Weg, eine Liste einzugrenzen. Die REST-API, der MCP-Server und Rela, der integrierte KI-Assistent, verwenden stattdessen ein `filter`-Objekt. Es filtert nach nativen Feldern und benutzerdefinierten Attributen, verknüpft Bedingungen mit AND, OR und NOT und folgt Verknüpfungen zwischen Einträgen. Die vollständige Grammatik steht im [MCP-Leitfaden](/de/developers/mcp).
+| Grenze | Details |
+|---|---|
+| Was die Suche liest | Nur Namen und Titel. Eine E-Mail-Adresse, eine Domain oder der Text einer Notiz findet nichts. Filtern Sie stattdessen die Liste nach diesem Attribut |
+| Attribute ohne Filter | Attribute vom Typ Langer Text, Rich-Text-Editor und Farbwähler, ältere verschlüsselte und deaktivierte Attribute. Eine ausgeblendete Spalte lässt sich trotzdem filtern |
+| Filter kombinieren | Chips werden mit UND verknüpft. Für ODER und NICHT nutzen Sie das `filter`-Objekt, das die REST-API, der MCP-Server und Rela, der integrierte KI-Assistent, annehmen. [MCP-Tools aufrufen und Einträge filtern](/de/developers/mcp/reference) beschreibt die Syntax |
+| Ansichten | Eine Ansicht gehört nur Ihnen. Ihr Team behält seine eigenen |

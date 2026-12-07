@@ -11,7 +11,6 @@ use App\Http\Controllers\Api\V1\OpportunitiesController;
 use App\Http\Resources\V1\OpportunityResource;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
@@ -45,26 +44,14 @@ beforeEach(function () {
 
 function customFieldForOpportunities(Workspace $workspace, string $code, string $name, string $type): CustomField
 {
-    $section = CustomFieldSection::create([
-        'tenant_id' => $workspace->id,
-        'entity_type' => 'opportunity',
-        'name' => $name,
-        'code' => "{$code}_section",
-        'type' => 'section',
-        'sort_order' => 99,
-        'active' => true,
-    ]);
-
     return CustomField::create([
         'tenant_id' => $workspace->id,
-        'custom_field_section_id' => $section->id,
         'entity_type' => 'opportunity',
         'code' => $code,
         'name' => $name,
         'type' => $type,
         'sort_order' => 99,
         'active' => true,
-        'validation_rules' => [],
     ]);
 }
 
@@ -948,26 +935,14 @@ describe('input validation', function (): void {
     it('accepts null to clear a date custom field', function (): void {
         Sanctum::actingAs($this->user);
 
-        $section = CustomFieldSection::factory()->create([
-            'tenant_id' => $this->workspace->id,
-            'entity_type' => 'opportunity',
-            'name' => 'Date Fields',
-            'code' => 'date_fields_test',
-            'type' => 'section',
-            'sort_order' => 99,
-            'active' => true,
-        ]);
-
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'opportunity',
             'code' => 'target_close_date',
             'name' => 'Target Close Date',
             'type' => 'date',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
@@ -983,26 +958,14 @@ describe('input validation', function (): void {
     it('accepts null to clear a datetime custom field', function (): void {
         Sanctum::actingAs($this->user);
 
-        $section = CustomFieldSection::factory()->create([
-            'tenant_id' => $this->workspace->id,
-            'entity_type' => 'opportunity',
-            'name' => 'Timestamps',
-            'code' => 'timestamps',
-            'type' => 'section',
-            'sort_order' => 2,
-            'active' => true,
-        ]);
-
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $section->id,
             'entity_type' => 'opportunity',
             'code' => 'last_contacted_at',
             'name' => 'Last Contacted At',
             'type' => 'date-time',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();

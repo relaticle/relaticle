@@ -33,8 +33,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomField;
@@ -45,6 +45,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
     $this->status = CustomField::query()
+        ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -119,7 +120,6 @@ it('rejects a nested value in a multi-select field', function (): void {
         'name' => 'Markets',
         'type' => 'multi-select',
         'sort_order' => 50,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -139,7 +139,6 @@ it('updates a multi-select field from mixed labels and ids', function (): void {
         'name' => 'Markets',
         'type' => 'multi-select',
         'sort_order' => 50,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -181,14 +180,12 @@ it('clears a date or date-time field sent a blank string instead of storing the 
     $field = WorkspaceCustomField::byCode($this->workspace->getKey(), 'task', 'due_date');
     $field = $code === 'due_date' ? $field : CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $field->custom_field_section_id,
         'entity_type' => 'task',
         'code' => $code,
         'name' => 'Starts on',
         'type' => 'date',
         'sort_order' => 99,
         'active' => true,
-        'validation_rules' => [],
         'settings' => $field->settings,
     ]);
     $task = Task::factory()->create(['workspace_id' => $this->workspace->getKey()]);
@@ -214,7 +211,6 @@ it('clears a multi-select field sent an empty string', function (): void {
         'name' => 'Markets',
         'type' => 'multi-select',
         'sort_order' => 50,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -298,7 +294,6 @@ it('rejects a record id from another workspace', function (): void {
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -320,7 +315,6 @@ it('accepts a record id from the caller workspace', function (): void {
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -342,7 +336,6 @@ it('rejects a soft-deleted record id from the caller workspace', function (): vo
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -364,7 +357,6 @@ it('rejects a nested value in a record field', function (): void {
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -384,7 +376,6 @@ it('returns record values as id and name pairs', function (): void {
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -407,7 +398,6 @@ it('lists tasks with record names in one workspace-scoped query per lookup type'
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -433,7 +423,6 @@ it('reads a foreign-workspace record value as a null name', function (): void {
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -459,7 +448,6 @@ it('resolves a record field with several own-workspace ids in one workspace-scop
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -486,7 +474,6 @@ it('resolves a dangling record reference without one query per row', function ()
         'type' => 'record',
         'lookup_type' => 'company',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -513,7 +500,6 @@ it('rejects a record field whose lookup type is not a CRM entity', function (): 
         'type' => 'record',
         'lookup_type' => 'workspace',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -534,7 +520,6 @@ it('sets then clears a value for every writable custom field type', function (st
         'type' => $type,
         'lookup_type' => $type === 'record' ? 'company' : null,
         'sort_order' => 70,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -695,7 +680,6 @@ function domainProbeField(Workspace $workspace): CustomField
         'name' => 'Probe domains',
         'type' => 'domain',
         'sort_order' => 70,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => true,
         'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),

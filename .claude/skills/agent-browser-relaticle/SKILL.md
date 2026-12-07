@@ -26,14 +26,14 @@ php artisan tinker --execute 'echo json_encode([
 - sysadmin  = `https://{sysadmin_domain}` if set, else `{base}/{sysadmin_path}`
 - **Routing mode is per-checkout. Derive it, and never carry it over from another
   workspace.** Both modes are live in the wild:
-  - Conductor workspace `bamako`, `APP_PANEL_DOMAIN`/`SYSADMIN_DOMAIN` empty →
+  - Worktree `bamako`, `APP_PANEL_DOMAIN`/`SYSADMIN_DOMAIN` empty →
     path-routed: `https://bamako.test/app`, `https://bamako.test/sysadmin`
     (verified: 2026-08-12).
   - A checkout with the `*_DOMAIN` envs set → domain-routed, e.g.
     `https://app.relaticle.test`, `https://sysadmin.relaticle.test`
     (verified: 2026-06-12).
 
-  Each Conductor workspace is served by Herd under its own `https://<workspace>.test`,
+  Each worktree is served by Herd under its own `https://<folder>.test`,
   so the host changes too. Run the `tinker` block above every run and use what it
   returns.
 - Login entry points are Filament-registered routes; ground truth:
@@ -236,8 +236,9 @@ await comp2.call("callMountedAction");
 php artisan tinker --execute '$c = \App\Models\Company::where("name", "br-rel-test")->first(); echo $c ? "found:".$c->id : "missing";'
 ```
 
-Tenant-scoped query? Set context first:
-`\Relaticle\CustomFields\Services\TenantContextService::setTenantId($teamId);`
+Workspace-scoped query? Wrap it, or the scope returns no rows:
+`resolve(\App\Support\CurrentWorkspace::class)->within($workspaceId, fn () => ...);`
+It binds the custom-fields tenant too.
 Never use tinker or DB writes to fix or fake a result. An on-screen error is a finding.
 
 ## 8. Screenshots

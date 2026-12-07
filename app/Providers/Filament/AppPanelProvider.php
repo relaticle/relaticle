@@ -6,8 +6,8 @@ namespace App\Providers\Filament;
 
 use App\ActivityLog\AppEventPalette;
 use App\ActivityLog\AppEventRenderer;
-use App\Contracts\Billing;
 use App\Enums\AccentColor;
+use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
@@ -64,6 +64,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -101,9 +102,9 @@ use Laravel\Jetstream\Features;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\ActivityLogPlugin;
-use Relaticle\CustomFields\CustomFields as CustomFieldsConfig;
-use Relaticle\CustomFields\CustomFieldsPlugin;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\CustomFields as CustomFieldsConfig;
+use Relaticle\CustomAttributes\CustomFieldsPlugin;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Throwable;
 
@@ -274,6 +275,19 @@ final class AppPanelProvider extends PanelProvider
         $onePage = (int) $table->getDefaultPaginationPageOption();
 
         return [$onePage, $onePage * 2, $onePage * 4];
+    }
+
+    private function customFieldsPlugin(): CustomFieldsPlugin
+    {
+        return CustomFieldsPlugin::make()
+            ->authorize(function (): bool {
+                $user = auth()->user();
+
+                return $user instanceof User
+                    && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
+            })
+            ->managementPage(CustomFields::class)
+            ->optionColors(OptionColor::options(...));
     }
 
     /**
@@ -471,11 +485,13 @@ final class AppPanelProvider extends PanelProvider
             );
     }
 
-    private function billingUrl(): ?string
+    private function linkFirstWorkspaceSettingsTab(Action $action): Action
     {
-        $workspace = Filament::getTenant();
+        $url = collect(EditWorkspace::workspaceSettingsTabs())
+            ->first(fn (NavigationItem $tab): bool => $tab->isVisible())
+            ?->getUrl();
 
-        return $workspace instanceof Workspace ? resolve(Billing::class)->url($workspace) : null;
+        return $action->url($url)->visible($url !== null);
     }
 
     private function inviteMembersModal(): string
@@ -597,14 +613,7 @@ final class AppPanelProvider extends PanelProvider
             ])
             ->tenantMiddleware($this->tenantMiddlewareStack(), isPersistent: true)
             ->plugins([
-                CustomFieldsPlugin::make()
-                    ->authorize(function (): bool {
-                        $user = auth()->user();
-
-                        return $user instanceof User
-                            && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
-                    })
-                    ->managementPage(CustomFields::class),
+                $this->customFieldsPlugin(),
                 ActivityLogPlugin::make()
                     ->renderers(array_fill_keys(
                         array_column(AppEventPalette::cases(), 'value'),
@@ -718,6 +727,13 @@ final class AppPanelProvider extends PanelProvider
             [],
         ]);
 
+        $this->registerTenancy($panel);
+
+        return $panel;
+    }
+
+    private function registerTenancy(Panel $panel): void
+    {
         $panel
             ->tenant(Workspace::class, slugAttribute: 'slug', ownershipRelationship: 'workspace')
             ->tenantRegistration(CreateWorkspace::class)
@@ -726,15 +742,14 @@ final class AppPanelProvider extends PanelProvider
             // workspace switcher, next to Workspace Settings (sort -2), instead
             // of stranding it below the workspace list.
             ->tenantMenuItems([
+                'profile' => $this->linkFirstWorkspaceSettingsTab(...),
                 Action::make('billing')
                     ->label(fn (): string => __('billing.title'))
                     ->icon('lucide-credit-card')
                     ->sort(-1)
-                    ->url(fn (): ?string => $this->billingUrl())
-                    ->visible(fn (): bool => $this->billingUrl() !== null),
+                    ->url(fn (): ?string => EditWorkspace::workspaceBillingUrl())
+                    ->visible(fn (): bool => EditWorkspace::workspaceBillingUrl() !== null),
             ]);
-
-        return $panel;
     }
 
     /**

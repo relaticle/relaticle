@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\App\Workspaces\Concerns;
 
 use App\Enums\WorkspaceRole;
+use App\Models\WorkspaceInvitation;
 use App\Support\Workspaces\RoleOptions;
 use Closure;
 use Filament\Actions\Action;
@@ -48,8 +49,8 @@ trait InvitesWorkspaceMembers
                             return;
                         }
 
-                        if (count($emails) > self::MAX_INVITES_PER_SUBMISSION) {
-                            $fail(__('workspaces.validation.too_many_invites', ['max' => self::MAX_INVITES_PER_SUBMISSION]));
+                        if (count($emails) > WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION) {
+                            $fail(__('workspaces.validation.too_many_invites', ['max' => WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION]));
                         }
                     }),
                 Select::make('role')

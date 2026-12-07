@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Workspace Name',
             'description' => 'The workspace\'s name and owner information.',
+            'read_only' => 'Only the workspace owner can change the name and URL.',
         ],
         'update_workspace_logo' => [
             'title' => 'Workspace Logo',
             'description' => 'Your logo appears in the workspace switcher, on invitations, and on the invitation page.',
+            'read_only' => 'Only the workspace owner can change the logo.',
         ],
         'assistant' => [
             'description' => 'Choose what :assistant, the built-in AI assistant, may do for members of this workspace.',
@@ -58,8 +60,12 @@ return [
         'delete_workspace' => [
             'title' => 'Delete Workspace',
             'description' => 'Schedule this workspace for deletion.',
-            'notice' => 'Deleting this workspace will schedule it for permanent removal after a 30-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
+            'notice' => 'Deleting this workspace will schedule it for permanent removal after a :days-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
             'scheduled_notice' => 'This workspace is scheduled for deletion on :date.',
+        ],
+        'leave_workspace' => [
+            'title' => 'Leave Workspace',
+            'description' => 'You lose access to this workspace until someone invites you back.',
         ],
     ],
 
@@ -73,6 +79,7 @@ return [
         'compare_roles_help_link' => 'Read the full breakdown',
         'remove_workspace_member' => 'Remove',
         'leave_workspace' => 'Leave',
+        'leave_this_workspace' => 'Leave workspace',
         'resend_workspace_invitation' => 'Resend',
         'revoke_workspace_invitation' => 'Revoke',
         'delete_workspace' => 'Delete Workspace',
@@ -146,7 +153,7 @@ return [
             'mailbox_notice' => ':name loses access to this workspace. Any mailbox they connected here is disconnected, and its email is hidden from everyone.',
         ],
         'delete_workspace' => [
-            'notice' => 'This will schedule the workspace for deletion. You will have 30 days to cancel before all data is permanently removed.',
+            'notice' => 'This will schedule the workspace for deletion. You will have :days days to cancel before all data is permanently removed.',
         ],
         'cancel_deletion' => [
             'heading' => 'Cancel workspace deletion?',
@@ -259,17 +266,21 @@ return [
         'unknown' => 'Unknown',
         'owner' => [
             'label' => 'Owner',
+            'plural' => 'owners',
         ],
         'admin' => [
             'label' => 'Admin',
+            'plural' => 'admins',
             'description' => 'Manages members, custom attributes, and email settings. Can delete records permanently',
         ],
         'member' => [
             'label' => 'Member',
+            'plural' => 'members',
             'description' => 'Creates and edits records, and deletes them to trash',
         ],
         'viewer' => [
             'label' => 'Viewer',
+            'plural' => 'viewers',
             'description' => 'Reads everything and changes nothing',
         ],
     ],

@@ -1,67 +1,58 @@
 ---
 title: Update existing records with an import
-description: Match rows by ID, email, phone, or domain to update records in place instead of creating duplicates.
+description: An import updates a record instead of adding a copy when a row matches it by Record ID, email, phone or domain. Notes are always added new.
 order: 3
-updated: "2026-08-13"
-related: [help/import/what-each-record-type-needs, help/import/fix-import-errors]
+updated: "2026-12-04"
+related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
 ---
 
-When a CSV column uniquely identifies a record (an ID, an email, a domain),
-the import wizard matches rows to your existing data and updates those records
-instead of duplicating them. You choose the match method while mapping
-columns, and the preview shows exactly what will be created versus updated
-before anything changes.
+An import updates a record instead of adding a copy when a row matches it: people by Record ID, email or phone, companies by Record ID or domain, and opportunities and tasks by Record ID. Before **Start Import**, the summary shows how many records will be created and how many will be updated.
 
-## Match methods
+:::who
+{{ fact:roles.can.data.import }}
+:::
 
-| Method | Behaviour | Available for |
-|--------|----------|---------------|
-| **Record ID** | Updates that exact record; skips the row if the ID isn't found | All record types |
-| **Domain** | Finds the existing company by domain, or creates a new one | Companies |
-| **Email** | Finds the existing person by email, or creates a new one | People |
-| **Phone** | Finds the existing person by phone, or creates a new one | People |
-| **Name** | Always creates a new record; names aren't unique | Companies, People |
+::::steps
+1. Put a matching column in the file: an `ID` column from an export, or the people's emails or the companies' domains.
+2. Upload the file. On **Map**, check that the column maps to **Record ID**, **Emails**, **Phone Number** or **Domains**.
+3. On **Review**, correct or skip the values the import flags, then click **Continue**.
+4. Read the summary. "1 will be updated" means a row found its record. Click **Start Import**, then **Start import**.
+::::
 
-The preview step then labels every row:
+When several matching columns are mapped, the import uses only the first of Record ID, email, domain and phone, for every row. A file with no matching column for its record type opens **Avoid creating duplicate records** when you click **Continue** on **Map**. Click **Go Back** to map one, or **Continue without mapping** to add every row as new.
 
-- Matched to an existing record → **Update**
-- No match, or matched by Name → **Create new**
-- A Record ID that doesn't exist → **Skip**
+## What an update changes
 
-If you don't map any matchable column, the wizard warns you that every row
-will be created as new. You can go back and map one, or continue anyway.
+| In the file | What happens to the record |
+|---|---|
+| A value in a mapped column | Replaces the stored value |
+| An empty cell in a mapped column | Clears that attribute. Name, Title and links keep their value |
+| A column you did not map, or a value you skipped on **Review** | Leaves the stored value as it is |
+| New emails, domains or multi-select options | Joins the ones the record already has |
+| Two rows that match the same record | The later row updates what the earlier row wrote |
+| A Record ID that matches no record | Skips the row. **Import History** counts it under **Skipped** |
 
-## How updates behave
+## Update from an export
 
-- **Blank cells are ignored.** An empty CSV cell preserves the existing value
-  Include only the columns you want to change.
-- **Multi-value fields merge.** Emails, phone numbers, tags, and multi-select
-  values are added to what's already on the record, not replaced.
-- **Duplicates within the file collapse.** If two rows resolve to the same
-  record (say, the same email twice), the second row updates the first's
-  result instead of creating a duplicate.
+The surest match is the Record ID, because no two records share one.
 
-## Update by Record ID
-
-For precise updates, start from an export:
-
-1. **Export** the records you want to change. The file includes an `id`
-   column.
-2. **Edit** the CSV, keeping the `id` column intact.
-3. **Re-import**. Rows with a valid ID update those exact records.
+1. Export the list, as in [Export your records to CSV or Excel](/help/records/export-your-data). The file has an `ID` column.
+2. Change the values, delete the rows you are not changing, and keep `ID` as it is.
+3. Import the file. `ID` maps to **Record ID** on its own.
 
 ```
-id,name,custom_fields_industry
-01KCCFMZ52QWZSQZWVG0AP704V,Acme Corporation,Software
-01KCCFN1A8XVQR4ZFWB3KC5M7P,TechStart Inc,Hardware
+ID,Name,Email,Job Title
+01m912vg8j39v9w3t9sx8ff1t3,Karim Atiyeh,karim.atiyeh@ramp.com,
 ```
 
-## Create and update in one file
+This row added `karim.atiyeh@ramp.com` beside Karim's first email and cleared his Job Title. When any row in the file has an `ID`, a row with an empty `ID` is skipped. Import new records in a separate file.
 
-Rows with an ID update; rows with a blank ID create:
+## Limits and what it can't do
 
-```
-id,name
-01KCCFMZ52QWZSQZWVG0AP704V,Update This Company
-,New Company (blank ID = create new)
-```
+| Limit | Detail |
+|---|---|
+| Opportunities and tasks | Match by Record ID only |
+| Notes | Never updated. Every row adds a note, even with an `ID` column |
+| Deleted records | Not found. A row whose Record ID belongs to a deleted record is skipped. A row whose email, phone or domain belongs to one adds a new record |
+| Undo | None. Import a few rows first and check them |
+| Emails and domains on other records | Each email and domain belongs to one record. A row that matches one record by ID but carries an email or domain another record holds fails, and is listed under **Download Failed Rows** |

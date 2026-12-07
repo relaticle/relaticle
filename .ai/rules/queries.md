@@ -67,9 +67,11 @@ for a scope written as a query class.
 ## The shape of a query class
 
 - It is `final readonly`.
-- It takes the acting `User`. `EntitiesByFieldValueQuery` is the one exception. It takes a
+- It takes the acting `User`, with four exceptions. `EntitiesByFieldValueQuery` takes a
   `CustomField` and bounds both of its subqueries by that field's `tenant_id`, so its caller
-  must resolve the field inside the acting workspace.
+  must resolve the field inside the acting workspace. `DocsSearchQuery` and Cloud's
+  `DocMarkdownQuery` and `DocsSignalsQuery` take no user, because docs are public content with
+  no tenant, so no user bounds the read.
 - It reads no ambient user, request or workspace, because chat tools run in queued jobs. The
   `ArchTest` tests "takes the acting user and reads no ambient user, request or workspace" fail
   `auth()`, `request()`, the `Auth` and `Request` facades, an injected `Request`, `Filament` and
@@ -137,7 +139,7 @@ Never write a filter name, an operator or a limit by hand in a tool description.
 the filter names the list query accepts for each entity" and "states every filter limit
 from the constants on every surface".
 
-The MCP guide is the exception. `packages/Documentation/resources/content/docs/guides/mcp.md`
+The MCP guide is the exception. `packages/Documentation/resources/content/docs/mcp/overview.md`
 lists the names, the operators and the limits by hand.
 `tests/Feature/Documentation/McpGuideFilterParityTest.php` fails when its names table, an
 operator list in its operator table, or a limit drifts from the registry. No test reads which

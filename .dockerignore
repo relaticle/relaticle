@@ -17,6 +17,7 @@
 # Build artifacts
 /public/build
 /public/hot
+/public/pagefind
 /public/storage
 
 # Local environment files

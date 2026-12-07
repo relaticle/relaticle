@@ -1,55 +1,44 @@
 ---
 title: Envíe un correo a muchas personas
-description: Seleccione personas o empresas, escriba un mensaje con variables de combinación y Relaticle envía un correo separado a cada destinatario.
+description: Seleccione personas o empresas, haga clic en Enviar correo y escriba un mensaje. Cada persona recibe su propia copia con las variables completadas para ella.
 order: 4
-updated: "2026-11-12"
+updated: "2026-12-06"
 related: [help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/connect-your-google-account, help/records/people-records]
+source: 8987434b1d26
 ---
 
-El envío masivo escribe un solo mensaje y lo envía como un correo separado a
-cada destinatario. Nadie ve a los demás destinatarios, y las variables de
-combinación completan los datos propios de cada persona.
+Marque personas o empresas en su lista y haga clic en **Enviar correo** para escribir un mensaje que llega a cada persona como un correo aparte. Hasta {{ fact:email.max_queued }} de sus correos pueden esperar a la vez, y salen como máximo {{ fact:email.default_hourly_limit }} por hora y {{ fact:email.default_daily_limit }} por día, salvo que cambie los límites.
 
-## Envíe a una selección
-
-1. Abra la lista de **Personas** o de **Empresas**.
+::::steps
+1. Abra **Personas** o **Empresas**.
 2. Marque los registros a los que quiere llegar.
-3. Haga clic en **Enviar correo** en la barra que aparece al pie de la lista.
-4. El editor se abre como **Nuevo envío masivo** con los destinatarios en la
-   lista. **Agregar destinatarios** agrega más.
-5. Escriba el asunto y el mensaje. **Insertar variable** agrega una variable de
-   combinación, como el nombre completo o la empresa.
-6. Haga clic en **Enviar correos electrónicos**. El botón muestra cuántos saldrán.
+3. Haga clic en **Enviar correo** en la barra que aparece. Si elige empresas, el correo va a las personas de esas empresas.
+4. El editor se abre como **Nuevo envío masivo** con los destinatarios en la lista. **Agregar destinatarios** agrega más.
+5. Escriba el **Asunto** y el mensaje. **Insertar variable** agrega una variable como **Full name** o **Company**, que se completa para cada persona.
+6. Haga clic en **Enviar correos electrónicos**. El botón muestra cuántos saldrán, y "Envío masivo en cola" lo confirma.
+::::
 
-Los registros seleccionados sin dirección de correo se omiten, y Relaticle le
-indica cuántos son.
+Nadie ve a los demás destinatarios. **Enviar correo** aparece en la barra cuando usted tiene un buzón conectado que puede enviar.
 
-También puede comenzar desde cualquier correo nuevo. Active **Envío masivo** en
-el editor y agregue los destinatarios allí.
+También puede empezar desde cualquier correo nuevo: active **Envío masivo** en el editor y agregue los destinatarios allí.
 
 ## Reutilice un mensaje con una plantilla
 
-Escriba el mensaje una vez y luego haga clic en **Usar plantilla** y en
-**Guardar como plantilla** en el editor. Marque **Compartir con el espacio de
-trabajo** para que todos puedan usarla.
+Escriba el mensaje y haga clic en **Usar plantilla** y **Guardar como plantilla** en el editor. Escriba un **Nombre de la plantilla** y active **Compartir con el espacio de trabajo** para que todos puedan usarla. **Plantillas** en **Correos** las enumera, y **Nueva plantilla** permite crear una desde cero.
 
-Las plantillas aparecen en **Correos**, en la pestaña **Plantillas**. Haga clic
-en **Nueva plantilla** para escribir una desde cero.
+## Siga el envío
 
-## Qué tan rápido sale un envío masivo
+Un envío masivo espera en su bandeja de salida y sale según lo permitan los límites de envío, así que uno grande puede tardar horas. Abra **Correos** y luego **Bandeja de salida** para seguirlo. Seleccione correos y haga clic en **Cancelar seleccionados** para detener lo que aún no salió. Para cambiar los límites, haga clic en el buzón en **Configuración del espacio de trabajo**, **Correo electrónico y calendario**, y defínalos en **General**. Un límite en blanco usa el valor predeterminado.
 
-Cada cuenta conectada tiene un **Límite de envíos por hora** y un **Límite de
-envíos por día**. Un envío masivo entra en su bandeja de salida y sale según lo
-permitan esos límites, así que un envío grande puede tardar horas.
+## Límites y lo que no puede hacer
 
-- Siga el avance en la página **Correos**, en **Bandeja de salida**.
-- Cancele lo que aún no salió con **Cancelar seleccionados**.
-- Cambie los límites en la configuración de la cuenta, en **General**. Haga clic
-  en la cuenta en **Configuración del espacio de trabajo**, **Correo electrónico
-  y calendario** para abrirlos. Deje un límite en blanco para usar el valor
-  predeterminado.
-
-## Si el aviso dice No hay destinatarios válidos
-
-Ninguna de las personas seleccionadas tiene una dirección de correo. Agregue una
-dirección en su campo **Correos electrónicos** y vuelva a seleccionarlas.
+| Límite | Detalle |
+|---|---|
+| Quién lo recibe | La primera dirección de correo de cada persona, una vez por dirección. Las personas sin dirección se omiten, y "Se omitieron algunos destinatarios" indica cuántas |
+| Nadie a quien enviar | "No hay destinatarios válidos" aparece cuando ninguna de las personas seleccionadas tiene dirección de correo |
+| Ritmo de envío | {{ fact:email.default_hourly_limit }} por hora y {{ fact:email.default_daily_limit }} por día por buzón, salvo que defina los suyos |
+| Tamaño de un envío | Hasta {{ fact:email.max_queued }} de sus correos pueden esperar a la vez en la bandeja de salida. Un envío masivo que superaría esa cifra no se pone en cola en absoluto, y "No se pudo poner el correo electrónico en cola" explica por qué |
+| Archivos adjuntos | Los mismos para cada copia. Cada archivo hasta {{ fact:email.max_attachment_size }}, y todos juntos hasta {{ fact:email.max_attachments_total }}. Un buzón de Microsoft permite menos, consulte [Conecte su cuenta de Microsoft](/es/help/email-and-calendar/connect-your-microsoft-account#límites-y-lo-que-no-puede-hacer) |
+| Asunto | Obligatorio, hasta {{ fact:email.subject_max_length }} caracteres |
+| **Nombre de la plantilla** | Hasta {{ fact:email.template_name_max_length }} caracteres |
+| Deshacer | Un envío masivo no se puede deshacer. Cancele en la **Bandeja de salida** lo que siga en cola |

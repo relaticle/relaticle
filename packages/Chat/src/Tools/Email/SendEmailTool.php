@@ -15,6 +15,7 @@ use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\EmailIntegration\Actions\SendAssistantEmail;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Support\AgentEmailBody;
 
@@ -69,7 +70,7 @@ final class SendEmailTool extends BaseWriteCreateTool
             'to' => $schema->array()->items($schema->string())->description('Recipient email addresses. At most '.PrepareAgentEmail::MAX_RECIPIENTS.' recipients in total across to, cc and bcc.')->required(),
             'cc' => $schema->array()->items($schema->string())->description('CC email addresses.'),
             'bcc' => $schema->array()->items($schema->string())->description('BCC email addresses.'),
-            'subject' => $schema->string()->description('Subject line, up to 255 characters.')->required(),
+            'subject' => $schema->string()->description('Subject line, up to '.Email::SUBJECT_MAX_LENGTH.' characters.')->required(),
             'body' => $schema->string()->description('The message as plain text or markdown. Raw HTML is escaped.')->required(),
             'include_signature' => $schema->boolean()->description('Add the mailbox default signature.')->default(true),
             'in_reply_to_email_id' => $schema->string()->description('ID of the email this replies to, so it threads.'),

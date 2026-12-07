@@ -7,11 +7,17 @@
      */
     $icon = match ((string) $topic) {
         'help/getting-started' => 'lucide-rocket',
-        'docs/guides' => 'lucide-code',
         'help/import' => 'lucide-upload',
-        'docs/guides/contributing' => 'lucide-git-pull-request',
-        'docs/guides/self-hosting' => 'lucide-server',
-        'docs/guides/mcp' => 'lucide-cpu',
+        'help/ai-assistant' => 'lucide-sparkles',
+        'help/email-and-calendar' => 'lucide-mail',
+        'help/custom-fields' => 'lucide-sliders-horizontal',
+        'help/records' => 'lucide-rows-3',
+        'help/tasks-and-notes' => 'lucide-list-checks',
+        'help/workspace' => 'lucide-users',
+        'docs/self-hosting' => 'lucide-server',
+        'docs/rest-api' => 'lucide-braces',
+        'docs/mcp' => 'lucide-cpu',
+        'docs/contributing' => 'lucide-git-pull-request',
         'api-reference' => 'lucide-square-terminal',
         default => 'lucide-book-open',
     };

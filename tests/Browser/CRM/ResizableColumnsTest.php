@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\CrmEntity;
 use App\Filament\Tables\Concerns\HasResizableColumns;
 use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
@@ -453,6 +454,8 @@ it('keeps a dragged width after signing in again', function (): void {
 });
 
 it('keeps a dragged width on a column that sets its own width, and the actions column gives up the space', function (): void {
+    hideListColumns($this->user, $this->workspace, CrmEntity::People, 'custom_fields.phone_number', 'custom_fields.linkedin');
+
     $actionsWidth = '(() => Math.round(document.querySelector("thead th:is(.fi-ta-actions-header-cell, :has(> .fi-ta-add-column))").getBoundingClientRect().width))()';
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1920, 900)

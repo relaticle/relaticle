@@ -7,18 +7,29 @@ use App\Models\User;
 
 mutates(CustomFields::class);
 
-it('stacks the entity tabs above the fields and keeps the name column readable on a phone', function (): void {
+it('picks the record type from a menu above the fields and keeps the name column and row menus on a phone screen', function (): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $tabsAboveFields = '(() => { const tabs = [...document.querySelectorAll(".fi-page-content .fi-tabs")].find((tabs) => tabs.getClientRects().length).getBoundingClientRect(); const table = document.querySelector(".fi-page-content .fi-ta").getBoundingClientRect(); return tabs.bottom <= table.top; })()';
+    $menuAboveFields = '(() => { const menu = document.querySelector(".fi-page-content .fi-page-sub-navigation-dropdown").getBoundingClientRect(); const table = document.querySelector(".fi-page-content .fi-ta").getBoundingClientRect(); return menu.bottom <= table.top; })()';
     $nameColumnReadable = '(() => { const header = [...document.querySelectorAll(".fi-page-content .fi-ta *")].find((element) => getComputedStyle(element).display === "grid"); return header.children[1].getBoundingClientRect().width >= 150; })()';
+    $rowMenusOnScreen = '(() => { const menus = [...document.querySelectorAll(".fi-page-content .fi-ta .fi-ac-icon-btn-group")]; return menus.length > 0 && menus.every((menu) => menu.getBoundingClientRect().right <= window.innerWidth); })()';
+    $pickPeople = '[...document.querySelectorAll(".fi-page-content .fi-page-sub-navigation-dropdown .fi-dropdown-list-item")].find((item) => item.innerText.trim() === "People").click()';
+    $menuLabel = 'document.querySelector(".fi-page-content .fi-page-sub-navigation-dropdown .fi-btn").innerText.trim()';
 
-    visitAs($user, "/app/{$workspace->slug}/workspace/custom-fields", 390, 844)
-        ->assertScript($tabsAboveFields, true)
+    $page = visitAs($user, "/app/{$workspace->slug}/workspace/custom-fields?currentEntityType=company", 390, 844)
+        ->assertScript($menuAboveFields, true)
+        ->assertScript($menuLabel, 'Companies')
         ->assertScript($nameColumnReadable, true)
-        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertScript($rowMenusOnScreen, true)
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true);
+
+    $page->script($pickPeople);
+
+    $page->wait(1.2)
+        ->assertScript($menuLabel, 'People')
+        ->assertScript('new URLSearchParams(location.search).get("currentEntityType")', 'people')
         ->assertNoJavaScriptErrors();
 });

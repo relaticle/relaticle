@@ -7,7 +7,7 @@ namespace App\Actions\Views;
 use App\Models\CustomField;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 
 final readonly class MoveBoardCard
 {

@@ -1,17 +1,18 @@
 ---
 title: Daten importieren
-description: Übernehmen Sie bestehende Daten aus CSV-Dateien in Relaticle und beheben Sie alles, was der Import-Assistent markiert.
+description: Übernehmen Sie Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen aus CSV-Dateien, aktualisieren Sie vorhandene Einträge und beheben Sie Importfehler.
 order: 2
+source: a20d3b7957bb
 ---
 
-Alles rund um das Übernehmen von Daten in Relaticle: eine CSV-Datei
-vorbereiten, die der Import-Assistent auf Anhieb akzeptiert, Zeilen mit bereits
-vorhandenen Einträgen verknüpfen und die Werte klären, die er unterwegs
-markiert.
+Ein Import legt Einträge eines Typs aus einer CSV-Datei an oder aktualisiert sie: {{ fact:import.record_types }}, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }} pro Datei. Eine Zeile, die zu einem vorhandenen Eintrag passt, aktualisiert ihn, statt eine Kopie anzulegen.
 
-Wenn Sie noch nie einen Import durchgeführt haben, beginnen Sie mit der
-Schritt-für-Schritt-Anleitung:
-[Bestehende Daten importieren](/de/help/getting-started/import-your-existing-data).
+Die einzelnen Klicks zeigt [Bestehende Daten importieren](/de/help/getting-started/import-your-existing-data).
 
-Wie Sie neue Leads übernehmen, sobald sie eintreffen, steht unter
-[Leads aus einem Webformular erfassen](/de/help/import/capture-leads-from-a-web-form).
+| Seite | Lesen Sie sie, wenn |
+|---|---|
+| [CSV-Datei vorbereiten](/de/help/import/prepare-your-csv) | Sie die Datei erstellen oder exportieren |
+| [Spalten, die jeder Eintragstyp importiert](/de/help/import/what-each-record-type-needs) | Sie Zeilen mit Unternehmen, Personen oder Mitgliedern verknüpfen wollen |
+| [Bestehende Einträge per Import aktualisieren](/de/help/import/update-existing-records) | Die Einträge schon in Relaticle sind |
+| [Importfehler beheben](/de/help/import/fix-import-errors) | Der Upload abgelehnt, ein Wert markiert wird oder eine Zeile fehlschlägt |
+| [Leads aus einem Webformular erfassen](/de/help/import/capture-leads-from-a-web-form) | Neue Leads von selbst ankommen sollen, nicht per Datei |

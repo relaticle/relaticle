@@ -23,9 +23,8 @@ use App\Onboarding\FieldOptionRows;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Facades\Entities;
-use Relaticle\CustomFields\Services\Visibility\BackendVisibilityService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class CreateWorkspaceCustomFields
 {
@@ -51,11 +50,9 @@ final readonly class CreateWorkspaceCustomFields
         $now = now();
         $fields = [];
         $options = [];
-        $entityTypes = [];
 
         foreach (self::MODEL_ENUM_MAP as $modelClass => $enumClass) {
             $entityType = Entities::getEntity($modelClass)?->getAlias() ?? $modelClass;
-            $entityTypes[] = $entityType;
 
             foreach ($enumClass::cases() as $enum) {
                 $field = $this->fieldRow($workspace, $entityType, $enum, $now);
@@ -78,10 +75,6 @@ final readonly class CreateWorkspaceCustomFields
             CustomField::query()->insert($fields);
             CustomFieldOption::query()->insert($options);
         });
-
-        foreach ($entityTypes as $entityType) {
-            BackendVisibilityService::clearCache($entityType);
-        }
     }
 
     /**
@@ -103,11 +96,9 @@ final readonly class CreateWorkspaceCustomFields
             'name' => $enum->getDisplayName(),
             'type' => $enum->getFieldType(),
             'lookup_type' => null,
-            'width' => $enum->getWidth(),
             'active' => true,
             'system_defined' => $enum->isSystemDefined(),
             'settings' => new CustomFieldSettingsData(
-                list_toggleable_hidden: $enum->isListToggleableHidden(),
                 enable_option_colors: $enum->hasColorOptions(),
                 allow_multiple: $enum->allowsMultipleValues(),
                 max_values: $enum->getMaxValues(),

@@ -6,7 +6,6 @@ namespace App\Enums\CustomFields;
 
 use App\Onboarding\OptionLabels;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Enums\CustomFieldWidth;
 
 /**
  * Trait for custom field enums to provide configuration data
@@ -61,28 +60,6 @@ trait CustomFieldTrait
     public function isSystemDefined(): bool
     {
         return true;
-    }
-
-    /**
-     * Get whether the field is hidden in list toggle
-     *
-     * Fields that aren't toggleable hidden are always shown in lists.
-     *
-     * @return bool True if the field can be hidden in list view
-     */
-    public function isListToggleableHidden(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the field width
-     *
-     * @return CustomFieldWidth The width of the field or null for default width
-     */
-    public function getWidth(): CustomFieldWidth
-    {
-        return CustomFieldWidth::_100;
     }
 
     /**
@@ -176,8 +153,6 @@ trait CustomFieldTrait
      *     name: string,
      *     type: string,
      *     systemDefined: bool,
-     *     listToggleableHidden: bool,
-     *     width: CustomFieldWidth|null,
      *     options: array<int|string, string>|null,
      *     description: string|null,
      *     optionColors: array<string, string>|null,
@@ -191,8 +166,6 @@ trait CustomFieldTrait
             'name' => $this->getDisplayName(),
             'type' => $this->getFieldType(),
             'systemDefined' => $this->isSystemDefined(),
-            'listToggleableHidden' => $this->isListToggleableHidden(),
-            'width' => $this->getWidth(),
             'options' => $this->getOptions(),
             'description' => $this->getDescription(),
             'optionColors' => $this->getOptionColors(),

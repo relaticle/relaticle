@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Get Opportunity')]
-#[Description('Get a single opportunity by ID with full details and relationships.')]
+#[Description('Read one opportunity (deal) by id with all its fields, including stage and amount. Use include to add its company, contact, tasks and notes.')]
 final class GetOpportunityTool extends BaseShowTool
 {
     use OperatesOnCrmEntity;

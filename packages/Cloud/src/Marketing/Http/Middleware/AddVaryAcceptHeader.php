@@ -8,14 +8,8 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * ProvideMarkdownResponse sets `Vary: Accept` only on the markdown variant;
- * the HTML variant of the same URL leaves without it. That is latent while
- * responses are `Cache-Control: private`, but the moment a shared cache (CDN)
- * keys on the URL alone it will replay one variant to clients that asked for
- * the other. Registered inside every content-negotiated group so the HTML
- * variant declares the negotiation too; the markdown variant already does.
- */
+// Neither ProvideMarkdownResponse's HTML variant nor DocResponder sets `Vary: Accept`, and a shared
+// cache keyed on the URL alone would then replay one variant to a client that asked for the other.
 final readonly class AddVaryAcceptHeader
 {
     public function handle(Request $request, Closure $next): mixed

@@ -1,115 +1,64 @@
 ---
 title: Tout trouver avec la recherche et les filtres
-description: Cherchez dans les enregistrements Relaticle et filtrez les listes d'entreprises, de personnes, d'opportunités, de tâches et de notes.
+description: Appuyez sur ⌘K pour chercher un enregistrement par son nom ou son titre, ou sur Filtrer pour réduire une liste par attribut. Une vue garde vos filtres.
 order: 7
-updated: "2026-11-13"
-related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
+updated: "2026-12-06"
+related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+source: e6de3592dde9
 ---
 
-Appuyez sur **⌘K**, ou cliquez sur la zone de recherche de la barre latérale,
-pour chercher dans tous les enregistrements à la fois. Utilisez la rangée de
-filtres de n'importe quelle liste pour affiner ce que vous avez déjà sous les
-yeux.
+Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Rechercher** dans la barre latérale pour trouver un enregistrement par son nom ou son titre. Pour réduire une liste, cliquez plutôt sur **Filtrer** au-dessus et choisissez un attribut et une condition.
 
-1. Cliquez sur la zone de recherche en haut de la barre latérale, ou appuyez
-   sur **⌘K**.
-2. Saisissez n'importe quelle partie d'un nom. Les résultats apparaissent
-   groupés par type d'enregistrement : **Entreprises**, **Opportunités**, etc.
+::::steps
+1. Appuyez sur **⌘K**, ou cliquez sur **Rechercher** dans la barre latérale.
+2. Saisissez une partie d'un nom. Les résultats apparaissent regroupés par type d'enregistrement, comme **Entreprises**, **Personnes** et **Opportunités**.
 3. Cliquez sur un résultat pour l'ouvrir.
+::::
 
-![Le menu de recherche globale affichant les résultats pour « Acme » groupés sous Entreprises et Opportunités](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
-
-## Trouver un enregistrement dans une liste
-
-Les listes (Entreprises, Personnes, Opportunités, Tâches, Notes) n'ont pas de
-zone de recherche. Pour trouver un enregistrement par son nom dans une liste,
-ajoutez un filtre sur son champ de nom ou de titre avec la condition
-**contient**. La rangée de filtres au-dessus du tableau l'affiche, et vous
-pouvez l'y retirer.
+![La recherche de la barre latérale avec Lin saisi, et des résultats regroupés sous Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) et People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Filtrer une liste
 
-1. Cliquez sur **Filtrer** dans la rangée au-dessus du tableau. Dès qu'un
-   filtre est défini, le bouton devient **+**.
-2. Choisissez un champ. Saisissez du texte pour réduire la liste des champs.
-3. Choisissez une condition, par exemple **contient**, **est l'un de** ou
-   **il y a moins de**.
-4. Saisissez ou choisissez une valeur. La liste se met à jour dès que le filtre
-   est complet.
+::::steps
+1. Ouvrez une liste, comme **Opportunités**, et cliquez sur **Filtrer** dans la ligne au-dessus. Une fois un filtre posé, le bouton affiche **+**.
+2. Choisissez un attribut. Saisissez du texte pour réduire la liste des attributs.
+3. Choisissez une condition, comme **est l'un de**, **dans moins de** ou **supérieur à**.
+4. Saisissez ou choisissez une valeur. La liste se met à jour dès que le filtre est complet.
+::::
 
-![La rangée de filtres au-dessus de la liste Opportunités avec trois pastilles : Étape est l'un de Négociation/Révision, Date de clôture dans moins de 30 jours, et Montant supérieur à 10 000,00 $](/help-assets/getting-started/find-anything-with-search-and-filters-2.png)
+![La ligne de filtres au-dessus de la liste Opportunities avec trois puces : Stage is any of Qualification, Proposal/Price Quote, Close Date in the next 60 days et Amount greater than $16,000.00](/help-assets/getting-started/find-anything-with-search-and-filters-2.png)
 
-Chaque filtre apparaît sous forme de pastille dans la rangée. Cliquez sur son
-champ, sa condition ou sa valeur pour le modifier. Choisir un autre champ
-conserve la pastille et efface sa condition et sa valeur. Pour la retirer,
-cliquez sur **⋮** sur la pastille, puis sur **Retirer le filtre**. Un
-enregistrement doit correspondre à chaque pastille pour rester dans la liste.
-Quand les filtres masquent tous les enregistrements, cliquez sur **Effacer les
-filtres**.
+Chaque filtre s'affiche sous forme de puce. Cliquez sur son attribut, sa condition ou sa valeur pour le modifier, ou cliquez sur **⋮** sur la puce, puis sur **Retirer le filtre**. Un enregistrement doit correspondre à toutes les puces pour rester dans la liste. Quand les filtres masquent tous les enregistrements, cliquez sur **Effacer les filtres**.
 
-La rangée reste sur une seule ligne. Faites-la défiler latéralement quand elle
-contient plus de pastilles qu'il n'en tient.
+Les listes **Entreprises**, **Personnes**, **Opportunités** et **Tâches** et la vue **Toutes les notes** n'ont pas de champ de recherche. Pour y trouver un enregistrement par son nom, filtrez sur **Nom** (**Titre** pour les tâches et les notes) avec **contient**. La vue **Cartes** des notes et les onglets **Personnes**, **Tâches** et **Notes** d'un enregistrement ont, eux, un champ **Rechercher**.
 
-## Utiliser des dates relatives
+## Des dates qui restent relatives
 
-Choisissez **il y a moins de**, **dans moins de** ou **tombe** pour filtrer par
-période, par exemple les 30 derniers jours ou ce mois-ci. Une vue enregistrée
-garde la période relative : elle suit le calendrier. **Aujourd'hui** fonctionne
-de la même façon.
+Choisissez **il y a moins de**, **dans moins de** ou **tombe** pour filtrer sur une période, comme les 60 prochains jours ou ce mois-ci, en jours, semaines, mois, trimestres ou années. Une vue enregistrée garde la période relative, qui avance donc avec le calendrier. **Aujourd'hui** fonctionne de la même façon.
 
-Un champ qui contient des membres vous place en premier, avec votre nom suivi
-de **(moi)**.
+Un attribut qui contient des membres vous affiche en premier, avec votre nom suivi de **(moi)**.
 
-## Afficher les enregistrements supprimés
+## Enregistrements supprimés
 
-**Enregistrements supprimés** se trouve en bas de la liste des champs. Sa
-pastille affiche les enregistrements supprimés avec les autres (**inclus**) ou
-seuls (**uniquement**). Cliquez sur la deuxième partie de la pastille pour
-basculer. Vous ne la voyez que si vous avez le droit de voir les
-enregistrements supprimés.
+**Enregistrements supprimés** se trouve en bas de la liste des attributs. Sa puce affiche les enregistrements supprimés avec les autres (**inclus**) ou seuls (**uniquement**). Cliquez sur la seconde partie de la puce pour basculer. Vous ne la voyez que si vous avez le droit de voir les enregistrements supprimés.
 
-## Trier et grouper une liste
+## Trier et grouper
 
-Cliquez sur **Trier** et cherchez la colonne selon laquelle ordonner la liste.
-Cliquez sur **Ajouter un tri** pour départager les égalités avec une autre
-colonne, et faites glisser une ligne par sa poignée pour changer le tri
-prioritaire. Chaque ligne bascule entre croissant et décroissant, et sa croix
-la retire. Le bouton affiche **Trié par** et la première colonne, plus un
-nombre quand d'autres suivent.
+Cliquez sur **Trier** et choisissez la colonne selon laquelle trier la liste. **Ajouter un tri** départage les égalités avec une autre colonne, et vous faites glisser une ligne par sa poignée pour changer l'ordre des tris. Chaque ligne bascule entre croissant et décroissant, et son X la retire.
 
-Dans Tâches, **Grouper** groupe la liste par statut ou par priorité.
+Sur **Tâches**, **Grouper** regroupe la liste par statut ou par priorité.
 
-Une vue enregistrée est à vous seul, et elle s'enregistre toute seule.
-Modifiez un filtre, un tri, un groupement, une colonne ou le nom d'une colonne
-pendant qu'une vue est ouverte, et la vue conserve la modification. Pour
-démarrer une autre vue à partir de ce qui est à l'écran, ouvrez le sélecteur de
-vues et choisissez **Créer une vue**.
+## Vues enregistrées
 
-Le sélecteur liste vos vues dans un seul ordre. Le tableau intégré est l'une
-des lignes, par exemple **Toutes les entreprises**. Opportunités ajoute
-**Pipeline**, Tâches ajoute **Board**, et Notes ajoute **Cartes**. La recherche
-en haut réduit la liste par nom.
+Une vue s'enregistre toute seule. Modifiez un filtre, un tri, un regroupement, une colonne ou un nom de colonne pendant qu'une vue est ouverte, et la vue garde la modification. Pour démarrer une autre vue à partir de ce qui est affiché, ouvrez le sélecteur de vues, comme **Toutes les opportunités**, et choisissez **Créer une vue**.
 
-Faites glisser une ligne pour la déplacer. Un appui long fait la même chose sur
-un écran tactile. Le menu de chaque ligne propose aussi **Monter** et
-**Descendre**, qui fonctionnent au clavier. La recherche désactive le glisser
-et le déplacement pendant que vous tapez.
+Le sélecteur liste vos vues, dont les vues intégrées : **Toutes les entreprises** et les autres, plus **Pipeline** sur Opportunités, **Board** sur Tâches et **Cartes** sur Notes. Faites glisser une ligne pour réordonner la liste, ou utilisez **Monter** et **Descendre** dans son menu. La vue du haut est celle qu'une page ouvre quand vous venez de la barre latérale.
 
-La vue en tête de liste est celle sur laquelle une page s'ouvre quand vous la
-visitez sans lien, par exemple depuis la barre latérale. Un board ou la vue
-Cartes en tête ouvre cette page. Un lien qui désigne quelque chose, comme un
-filtre, un enregistrement ou **Toutes les entreprises**, ouvre ce qu'il
-désigne.
+## Limites et ce qui n'est pas possible
 
-## Si un champ manque dans la liste des filtres
-
-Tout attribut personnalisé peut être filtré, sauf les attributs Zone de texte,
-Éditeur de texte enrichi et Sélecteur de couleur. Les attributs chiffrés ne
-peuvent pas être filtrés non plus, ni un attribut désactivé. Un attribut n'a
-pas besoin de **Visible dans la liste** pour être filtré. Consultez
-[Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields)
-pour tous les réglages d'un attribut.
-
-## Filtrer via l'API, MCP ou Rela
-
-La rangée de filtres est une façon de réduire une liste. L'API REST, le MCP server et Rela, l'assistant IA intégré, utilisent plutôt un objet `filter`. Il filtre sur les champs natifs et les attributs personnalisés, combine les conditions avec AND, OR et NOT, et suit les liens entre enregistrements. Lisez [le guide MCP](/fr/developers/mcp) pour la grammaire complète.
+| Limite | Détail |
+|---|---|
+| Ce que lit la recherche | Les noms et les titres seulement. Une adresse e-mail, un domaine ou le texte d'une note ne trouvent rien. Filtrez plutôt la liste sur cet attribut |
+| Attributs non filtrables | Les attributs Texte long, Éditeur de texte enrichi et Sélecteur de couleur, les anciens attributs chiffrés et ceux désactivés. Une colonne masquée se filtre quand même |
+| Combiner les filtres | Les puces se combinent avec ET. Pour OU et NON, utilisez l'objet `filter` qu'acceptent l'API REST, le MCP server et Rela, l'assistant IA intégré. [Appeler les outils MCP et filtrer](/fr/developers/mcp/reference) en donne la syntaxe |
+| Vues | Une vue n'appartient qu'à vous. Votre équipe garde les siennes |

@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(TaskExporter::class);
 
@@ -244,4 +244,11 @@ test('custom field dates export unshifted and without a time', function () {
     $exporter = new TaskExporter(Export::latest()->first(), ['custom_fields.kickoff_day' => 'Kickoff Day'], []);
 
     expect($exporter($task->fresh())[0])->toBe('2026-08-19');
+});
+
+test('labels its built-in columns in the reader\'s locale', function () {
+    app()->setLocale('fr');
+
+    expect(collect(TaskExporter::getColumns())->map->getLabel()->all())
+        ->toContain(__('filament/exports.columns.workspace'), __('filament/exports.columns.creator'), __('filament/exports.columns.title'), __('filament/exports.columns.creation_source'));
 });

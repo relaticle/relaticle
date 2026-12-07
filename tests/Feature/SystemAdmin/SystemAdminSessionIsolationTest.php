@@ -430,10 +430,11 @@ it('limits the staff development login link to the local environment', function 
     }
 })->with(['local', 'production']);
 
-it('allows the local login link only on development hosts', function (string $host, ?string $orbPortalDomain, bool $allowed): void {
+it('allows the local login link only on development hosts', function (string $host, array $ampEnvironment, bool $allowed): void {
     $cookies = [];
     $administrator = SystemAdministrator::factory()->create();
-    foreach (['AMP_ORB' => $orbPortalDomain === null ? null : '1', 'AMP_PORTAL_DOMAIN' => $orbPortalDomain] as $name => $value) {
+    foreach (['AMP_ORB', 'AMP_PORTAL_DOMAIN', 'AMP_ORB_SERVICE', 'PUBLIC_URL'] as $name) {
+        $value = $ampEnvironment[$name] ?? null;
         $original = [getenv($name), $_ENV[$name] ?? null, $_SERVER[$name] ?? null];
         putenv($value === null ? $name : "{$name}={$value}");
         unset($_ENV[$name], $_SERVER[$name]);
@@ -473,11 +474,14 @@ it('allows the local login link only on development hosts', function (string $ho
     $response->assertServerError();
     expect(DB::table('system_administrator_sessions')->whereNotNull('user_id')->exists())->toBeFalse();
 })->with([
-    'public host' => ['crm.example.com', null, false],
-    'development host' => ['staff.example.test', null, true],
-    'amp orb portal host' => ['t-abc-p21109.onamp.dev', 'onamp.dev', true],
-    'amp portal host outside an orb' => ['t-abc-p21109.onamp.dev', null, false],
-    'public host inside an orb' => ['crm.example.com', 'onamp.dev', false],
+    'public host' => ['crm.example.com', [], false],
+    'development host' => ['staff.example.test', [], true],
+    'amp orb portal host' => ['t-abc-p21109.onamp.dev', ['AMP_ORB' => '1', 'AMP_PORTAL_DOMAIN' => 'onamp.dev'], true],
+    'amp portal host outside an orb' => ['t-abc-p21109.onamp.dev', [], false],
+    'public host inside an orb' => ['crm.example.com', ['AMP_ORB' => '1', 'AMP_PORTAL_DOMAIN' => 'onamp.dev'], false],
+    'amp runner service portal host' => ['herd-web--abc.onamp.dev', ['AMP_ORB_SERVICE' => 'herd-web', 'PUBLIC_URL' => 'https://herd-web--abc.onamp.dev/'], true],
+    'other portal host in a runner service' => ['app--xyz.onamp.dev', ['AMP_ORB_SERVICE' => 'herd-web', 'PUBLIC_URL' => 'https://herd-web--abc.onamp.dev/'], false],
+    'portal url outside a runner service' => ['herd-web--abc.onamp.dev', ['PUBLIC_URL' => 'https://herd-web--abc.onamp.dev/'], false],
 ]);
 
 it('refuses the local login link on a spoofed development host when the app url is public', function (): void {

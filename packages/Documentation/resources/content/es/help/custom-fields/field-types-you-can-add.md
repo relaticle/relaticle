@@ -1,64 +1,68 @@
 ---
 title: Tipos de atributo que puede agregar
-description: Todos los tipos de atributo disponibles para sus registros, desde texto simple hasta moneda, editores de texto enriquecido y enlaces a registros.
+description: Puede agregar atributos de texto, número, moneda, correo, teléfono, enlace, fecha, opciones, sí o no, color y registro. El tipo no cambia tras guardar.
 order: 1
-updated: "2026-09-12"
-related: [help/custom-fields/add-and-manage-fields, help/custom-fields/edit-the-options-in-a-select-field]
+updated: "2026-12-06"
+related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
+source: 369c9f3b1f81
 ---
 
-Al agregar un atributo, usted elige su tipo, y el tipo decide cómo se ingresa, se
-muestra, se filtra y se valida el atributo. Elija con cuidado, porque el tipo de
-un atributo queda fijo una vez creado.
+Puede agregar atributos de texto, número, moneda, correo electrónico, teléfono, enlace, fecha, opciones, sí o no, color y enlace a un registro. El **Tipo** que elija decide cómo se ingresan, muestran, filtran y ordenan los valores, y no se puede cambiar después de guardar el atributo.
 
 ## Texto y números
 
-| Tipo | Ideal para |
-|------|------------|
-| Texto | Valores cortos de una línea: un cargo, una región |
-| Área de texto | Unas pocas oraciones sin formato |
-| Editor de texto enriquecido | Contenido con formato: encabezados, listas, tablas, imágenes. Escriba / para insertar un bloque |
-| Número | Valores numéricos simples: cantidad de empleados, una puntuación |
-| Moneda | Dinero: montos de oportunidades, valores de contratos |
+| Tipo | Úselo para |
+|---|---|
+| Texto | Un valor corto de una línea, como una región o un número de IVA |
+| Texto largo | Unas líneas de texto sin formato |
+| Editor de texto enriquecido | Texto con formato, títulos y listas |
+| Número | Un número simple, como la cantidad de empleados o una puntuación |
+| Moneda | Un monto en una moneda. **Ajustes de moneda** fijan la **Moneda**, la **Presentación** como símbolo o código y los **Decimales** |
 
-## Contacto y web
+## Correo, teléfono y web
 
-| Tipo | Ideal para |
-|------|------------|
-| Correo electrónico | Direcciones de correo electrónico validadas |
+| Tipo | Úselo para |
+|---|---|
+| Correo electrónico | Direcciones de correo, con el formato comprobado |
 | Número de teléfono | Números de teléfono |
-| Enlace | URL: sitios web, perfiles de LinkedIn |
+| Enlace | Direcciones web, como un sitio o un perfil de LinkedIn |
 
 ## Fechas
 
-| Tipo | Ideal para |
-|------|------------|
-| Fecha | Un día: fecha de cierre, fecha de renovación |
-| Fecha y hora | Un momento: una llamada de demostración, un plazo |
+| Tipo | Úselo para |
+|---|---|
+| Fecha | Un día, como una fecha de renovación |
+| Fecha y hora | Un día y una hora, como una demostración |
 
 ## Opciones
 
-| Tipo | Ideal para |
-|------|------------|
-| Selección | Un valor de una lista: etapa, nivel, sector |
-| Selección múltiple | Varios valores de una lista |
-| Opciones excluyentes | Un valor, con todas las opciones visibles a la vez |
-| Casilla | Una sola marca de sí o no |
+Cada uno de estos, salvo Etiquetas, necesita al menos una opción antes de que **Crear** lo guarde. [Editar las opciones de un atributo de selección](/es/help/custom-fields/edit-the-options-in-a-select-field) explica cómo cambiarlas después.
+
+| Tipo | Úselo para |
+|---|---|
+| Selección | Una opción de una lista, como un nivel o un sector |
+| Selección múltiple | Varias opciones de una lista |
+| Opciones excluyentes | Una opción, con todas visibles a la vez |
+| Botones de alternancia | Una opción, mostrada como una fila de botones |
 | Lista de casillas | Varias marcas de una lista fija |
-| Interruptor | Un interruptor de activado y desactivado, por ejemplo "¿es una empresa ICP?" |
-| Botones de alternancia | Un valor, mostrado como botones |
-| Campo de etiquetas | Etiquetas libres, que se escriben y se reutilizan |
+| Etiquetas | Etiquetas escritas libremente, con sus opciones ofrecidas como sugerencias |
 
-Los atributos de opciones tienen sus propias listas de opciones. Consulte
-[Editar las opciones de un atributo de selección](/es/help/custom-fields/edit-the-options-in-a-select-field).
+## Sí o no, color y enlaces a registros
 
-## Especiales
-
-| Tipo | Ideal para |
-|------|------------|
+| Tipo | Úselo para |
+|---|---|
+| Casilla | Una sola marca |
+| Interruptor | Un interruptor de encendido y apagado, como una marca ICP en las empresas |
 | Selector de color | Un valor de color |
-| Registro | Un enlace a otro registro: relacionar una empresa con otra empresa, una persona con una oportunidad |
+| Registro | Un enlace a otro registro. **Tipo de búsqueda** fija a qué tipo de registro apunta |
 
-Los atributos de Correo electrónico, Enlace y algunos otros tipos también pueden
-guardar **varios valores** por registro cuando lo activa en los ajustes del
-atributo. Así es como el atributo integrado Correos electrónicos guarda varias
-direcciones para una persona.
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Cambiar el tipo | No es posible después de guardar el atributo. Agregue un atributo nuevo con el tipo correcto |
+| Dominio | Solo el atributo integrado **Dominios** de las empresas tiene este tipo. No puede agregar uno |
+| Varios valores por registro | Solo Correo electrónico, Número de teléfono, Enlace y Registro ofrecen **Permitir varios valores** |
+| Filtrar | Los atributos de Texto largo, Editor de texto enriquecido y Selector de color no se pueden filtrar, y tampoco uno cifrado antiguo |
+| Ordenar | Los atributos de Correo electrónico, Número de teléfono, Enlace, Selección múltiple, Lista de casillas, Etiquetas y Registro no se pueden ordenar, ni **Dominios** ni nada que no se pueda filtrar |
+| Subida de archivos | Ningún tipo guarda archivos |

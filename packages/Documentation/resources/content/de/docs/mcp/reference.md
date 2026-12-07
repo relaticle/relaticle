@@ -1,0 +1,260 @@
+---
+title: MCP-Tools aufrufen und Einträge filtern
+description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner Listen-Tools, seine Schema-Ressourcen, sein Prompt CRM Overview und seine Ratenlimits.
+order: 7
+updated: "2026-12-06"
+related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
+source: e2386031877f
+---
+
+Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
+
+## Verfügbare Tools
+
+Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontext, entitätsübergreifende Suche, Analyse des Arbeitsbereichs, vollständiges CRUD für fünf CRM-Entitäten, Beziehungsverwaltung, Datei-Uploads, das Lesen synchronisierter E-Mails, die Verwaltung von E-Mail-Entwürfen sowie das Senden und Terminieren von E-Mails ab. Eine Verbindung ohne E-Mail-Zugriff sieht {{ fact:mcp.tool_count_without_email }} Tools.
+
+### Entitätsübergreifende Suche
+
+{{ fact:mcp.tools.discovery }}
+
+### Konto
+
+{{ fact:mcp.tools.account }}
+
+### Analyse des Arbeitsbereichs
+
+{{ fact:mcp.tools.workspace }}
+
+### Unternehmen
+
+{{ fact:mcp.tools.companies }}
+
+### Personen
+
+{{ fact:mcp.tools.people }}
+
+### Verkaufschancen
+
+{{ fact:mcp.tools.opportunities }}
+
+### Aufgaben
+
+{{ fact:mcp.tools.tasks }}
+
+### Notizen
+
+{{ fact:mcp.tools.notes }}
+
+### E-Mail
+
+Diese Tools erscheinen nur für eine Verbindung, die E-Mail-Zugriff erhalten hat. Die Lese-Tools zeigen die synchronisierten E-Mails, die ihr Benutzer sehen darf, in der Freigabestufe, die der Inhaber des Postfachs gewählt hat, dazu die eigenen Entwürfe und den Postausgang des Benutzers. Die Tools für Postfächer, Entwürfe, Senden und Postausgang arbeiten mit den eigenen Postfächern und E-Mails des Benutzers.
+
+Die beiden Lese-Tools brauchen Lesezugriff. Das Postfach-Tool erscheint für eine Verbindung, die entwerfen oder senden darf, und die drei Entwurfs-Tools für eine, die entwerfen darf. Die Tools zum Senden, Abbrechen, Neu-Terminieren und Wiederholen brauchen die Berechtigung zum Senden und eine Rolle, die über einen Assistenten senden darf. Ein terminiertes Senden erfolgt nie früher als die Haltefrist. Eine E-Mail geht an höchstens {{ fact:mcp.email_max_recipients }} Empfänger insgesamt, über An, CC und BCC zusammen. Ein Benutzer kann bis zu {{ fact:mcp.email_max_due }} Assistenten-E-Mails haben, die in den nächsten 24 Stunden versendet werden. Später eingeplante E-Mails zählen nicht zu diesem Limit.
+
+Eine eingeplante E-Mail bleibt an die Verbindung gebunden, die sie eingeplant hat. Sie wird nicht gesendet, wenn diese Verbindung bis zur Sendezeit widerrufen, gelöscht oder abgelaufen ist. Dasselbe gilt, wenn die Rolle ihres Benutzers das Senden über einen Assistenten nicht mehr erlaubt. Sie wartet dann mit dem Grund im Postausgang unter **Fehlgeschlagen**.
+
+{{ fact:mcp.tools.email }}
+
+### Dateien
+
+{{ fact:mcp.tools.files }}
+
+Uploads bleiben 24 Stunden ausstehend. Speichern Sie einen Eintrag, dessen Rich-Text-Inhalt die Datei einbettet, wird die Datei zugeordnet. Nicht zugeordnete Dateien werden gelöscht.
+
+## Einträge auflisten und schreiben
+
+Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` ist eine Liste singulärer Beziehungen oder Beziehungszähler. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
+
+`sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut, das einen Wert hält. Ein Feld, das eine Liste hält, etwa E-Mail, Telefon, Link oder Tags, lässt sich nicht sortieren.
+
+Listenantworten enthalten `page`, `per_page`, `total`, `has_more` und `next_page`. Die Tools zum Erstellen und Aktualisieren akzeptieren `custom_fields` als Schlüssel-Wert-Paare. Ein Schreibvorgang speichert eine Telefonnummer in E.164-Form, eine Domain als reinen Host und einen Zeitpunkt mit Uhrzeit als seinen UTC-Zeitpunkt. Ein Datum ohne Uhrzeit, das in ein Attribut vom Typ Datum und Uhrzeit geschrieben wird, wird als Beginn dieses Tages in der Zeitzone des Token-Benutzers gespeichert. Eine Uhrzeit ohne Offset wird weiterhin als UTC gelesen.
+
+## Einträge filtern
+
+Übergeben Sie `filter` an ein Listen-Tool, um die zurückgegebenen Einträge einzugrenzen. Ein Filter ist ein JSON-Objekt. Die [REST-API](/de/developers/rest-api) und Rela, der integrierte KI-Assistent, lesen denselben Filter.
+
+Jeder Schlüssel in einem Filter ist einer von diesen:
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `$and`, `$or`, `$not` | Logik |
+| `$eq`, `$in`, `$contains` und die übrigen Operatoren | Eine Prüfung des Feldes oder der Beziehung, in der sie stehen |
+| Ein natives Feld wie `name` oder `created_at` | Eine Bedingung für eine der eigenen Spalten des Eintrags |
+| Eine Beziehung wie `company` oder `assignees` | Eine Bedingung für verknüpfte Einträge |
+| `custom_fields` | Bedingungen für Ihre benutzerdefinierten Attribute, nach Attributcode geordnet |
+| Ein Unterfeld wie `domain` | Ein Teil eines E-Mail- oder Link-Werts |
+
+Ein Schlüssel, der mit `$` beginnt, ist ein Schlüsselwort. Jeder andere Schlüssel ist ein Name. Es gibt keine Kurzschreibweise: `{"stage": "Won"}` ist ein Fehler, ebenso ein Operator ohne sein `$`.
+
+Native Felder und Beziehungen stehen auf der obersten Ebene. Benutzerdefinierte Attribute stehen unter `custom_fields`, sodass ein benutzerdefiniertes Attribut mit dem Code `name` nie mit dem nativen `name` kollidiert.
+
+### Native Felder und Beziehungen
+
+| Entität | Filternamen |
+|---|---|
+| Unternehmen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`. Eintragsbeziehungen `people`, `opportunities`. Mitgliedsbeziehungen `creator`, `accountOwner`. |
+| Personen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`. Eintragsbeziehung `company`. Mitgliedsbeziehung `creator`. |
+| Verkaufschancen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`. Eintragsbeziehungen `company`, `contact`. Mitgliedsbeziehung `creator`. |
+| Aufgaben | Native Felder `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Eintragsbeziehungen `companies`, `people`, `opportunities`. Mitgliedsbeziehungen `creator`, `assignees`. |
+| Notizen | Native Felder `title`, `created_at`, `updated_at`, `creation_source`. Eintragsbeziehungen `companies`, `people`, `opportunities`. Mitgliedsbeziehung `creator`. |
+
+`name` und `title` nehmen die Textoperatoren. `created_at` und `updated_at` nehmen die Operatoren für Datum und Uhrzeit. Ein Datumsoperand ist `YYYY-MM-DD` oder ein ISO-8601-Zeitpunkt wie `2026-10-01T09:30:00Z`, jedes andere Format ist ein Fehler. Ein Zeitpunkt mit Offset, etwa `2026-10-01T13:00:00+05:00`, wird als derselbe Zeitpunkt in UTC gelesen. Ein Datum ohne Uhrzeit deckt bei diesen Feldern und bei einem benutzerdefinierten Feld vom Typ Datum und Uhrzeit den ganzen Tag in der Zeitzone des Token-Benutzers ab, die das Identitäts-Tool zurückgibt. `creation_source` ist eine Einzelauswahl mit den Werten `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` und `system`. `stale_days` findet Verkaufschancen nach ganzen Tagen ohne Aktivität, wie in `{"$gte": 30}`. `assigned_to_me` nimmt `{"$eq": true}`.
+
+### Bedingungen kombinieren
+
+- Schlüssel in einem Objekt werden mit UND verknüpft.
+- `$or` nimmt eine Liste von Bedingungsobjekten und liefert Einträge, die zu mindestens einem davon passen.
+- `$and` nimmt ebenfalls eine Liste. Nutzen Sie es, wenn ein Objekt zwei `$or`-Schlüssel bräuchte.
+- `$not` nimmt ein Bedingungsobjekt. Es liefert jeden Eintrag, den dieses Objekt nicht liefert, auch Einträge, bei denen das Feld leer ist.
+- Eine leere `$and`- oder `$or`-Liste, ein leeres `$not`-Objekt und ein leerer Beziehungsknoten sind Fehler. Ein leerer Filter bedeutet: kein Filter.
+
+### Über eine Beziehung filtern
+
+Ein Beziehungsknoten enthält dieselbe Filtergrammatik, angewendet auf die verknüpften Einträge. Die Namen darin gehören zur verknüpften Entität.
+
+- Eintragsbeziehungen nehmen `$in`, `$not_in` (Eintrags-IDs) und `$is_empty` oder Bedingungen für den verknüpften Eintrag.
+- Mitgliedsbeziehungen nehmen `$in`, `$not_in` (Mitglieds-IDs) und `$is_empty`. Namen und E-Mail-Adressen von Mitgliedern lassen sich nicht filtern. Wer den Arbeitsbereich verlassen hat, zählt als kein Mitglied, sodass ein Eintrag, den diese Person erstellt hat, zu `{"creator": {"$is_empty": true}}` passt.
+- Eine To-many-Beziehung passt, wenn mindestens ein verknüpfter Eintrag passt. Jede Bedingung in einem Beziehungsknoten gilt für denselben verknüpften Eintrag. Um Einträge ohne Verknüpfung zu finden, fassen Sie den Knoten in `$not`.
+- Beziehungen lassen sich höchstens 2 Ebenen tief verschachteln, etwa `company` und dann `people`.
+
+### Operatoren nach Feldtyp
+
+Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empty` nimmt `true` oder `false`.
+
+| Feldtyp | Operatoren |
+|---|---|
+| Einzelauswahl (Auswahl, Optionsfeld, Umschaltflächen), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags, Eintrag | `$has_any`, `$has_none`, `$is_empty` |
+| E-Mail, Telefon, Link, Domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Zahl, Währung, Datum, Datum und Uhrzeit | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
+| Checkbox, Schalter | `$eq`, `$is_empty` |
+
+E-Mail- und Link-Felder nehmen außerdem ein Unterfeld `domain` mit `$in` und `$not_in`. Es gleicht die Domain jedes Werts ab, sodass `{"domain": {"$in": ["canva.com"]}}` jede Adresse bei `canva.com` findet. Eine Domain ist ein reiner Host. Ein Pfad, Benutzer oder Port ist ein Fehler.
+
+Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein älteres verschlüsseltes oder ein inaktives Feld ebenso wenig.
+
+### Wie Werte abgeglichen werden
+
+- Auswahlwerte nehmen das Optionslabel oder seine ID. Ein unbekanntes Label liefert einen Fehler mit den gültigen Labels. Ein mehrdeutiges Label verlangt die Options-ID.
+- E-Mail- und Link-Werte werden ohne Beachtung der Groß- und Kleinschreibung abgeglichen. Ein Link passt außerdem mit oder ohne Schema, sodass `acme.com/team` auch `https://acme.com/team` findet.
+- Domain-Werte werden als reiner Host oder als vollständige URL abgeglichen, mit oder ohne `www.`, sodass `https://www.acme.com/about` `acme.com` findet.
+- Telefonwerte werden in jedem Format abgeglichen. Ein Telefonoperand braucht eine Landesvorwahl, etwa `+1 415 555 0100`. Ein Operand ohne Vorwahl liefert den Fehler `phone_number needs a country code, for example +1 415 555 0100.`
+- Tags passen auf den exakt gespeicherten Wert.
+- Ein Eintragsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist.
+- `$contains`, `$starts_with` und `$ends_with` ignorieren die Groß- und Kleinschreibung. Bei einem Feld mit mehreren Werten passen sie, wenn irgendein Wert passt. Sie vergleichen den Operanden, wie getippt, mit dem Wert, wie gespeichert. Eine Telefonnummer wird als `+14155550100` gespeichert, eine Durchwahl als `;ext=12` und ohne Leerzeichen, sodass `+1415` passt und `+1 415` nicht. Ein Link behält ein Schema nur, wenn eines getippt wurde, sodass `https://acme` zu `https://acme.com/team` passt und `acme` nicht. Eine Domain wird als reiner Host gespeichert, ohne Schema oder `www.`.
+- `$not_in` und `$has_none` passen auch auf Einträge, bei denen das Feld leer ist.
+- Die Verknüpfung eines Eintragsfelds mit einem gelöschten Eintrag zählt als keine Verknüpfung.
+
+### Filterlimits
+
+Ein Filter enthält höchstens 20 Bedingungen, gezählt wird jeder Operator in jeder Tiefe. Er verschachtelt `$and`, `$or` und `$not` höchstens 3 Ebenen tief und Beziehungen höchstens 2 Ebenen tief. Eine Liste enthält höchstens 100 Werte.
+
+### Beispiele
+
+Verkaufschancen im Wert von mindestens 10.000, die in Proposal/Price Quote oder Negotiation/Review stehen. Die Bedingung außerhalb von `$or` wird mit UND mit ihm verknüpft.
+
+```json
+{
+  "custom_fields": {"amount": {"$gte": 10000}},
+  "$or": [
+    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+  ]
+}
+```
+
+Verkaufschancen bei Unternehmen, bei denen der Schalter `icp` an ist. `company` ist eine Beziehung, ihr Knoten enthält also Bedingungen für das Unternehmen, auch für dessen benutzerdefinierte Attribute.
+
+```json
+{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+```
+
+Personen mit einer E-Mail-Adresse bei einer Domain. Bei einem Link-Feld funktioniert es genauso.
+
+```json
+{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+```
+
+Phasenlabels und Attributcodes gehören zu Ihrem Arbeitsbereich. Rufen Sie `get-crm-schema-tool` auf, um Ihre zu lesen.
+
+### Das Filtervokabular lesen
+
+`get-crm-schema-tool` liefert `filterable_fields` für einen Entitätstyp. Es hat drei Teile:
+
+- Jedes native Feld und jede Beziehung mit Namen, mit `type`, `operators` und einem `example`. Beziehungen ergänzen die verknüpfte `entity`. `creation_source` ergänzt seine `values`. Beziehungen, Mitgliedsbeziehungen, `stale_days` und `assigned_to_me` ergänzen einen `operand`, der angibt, was sie akzeptieren.
+- `types` ordnet jedem in Ihrem Arbeitsbereich vorhandenen Typ benutzerdefinierter Attribute seine `operators`, seine Regel `matching`, seine Regel `partial_matching`, falls er eine hat, und seine `sub_fields` zu. Ein Typ, dessen Werte Sie frei tippen, trägt außerdem ein `example`, und ein Auswahltyp trägt es am Feld.
+- `custom_fields` listet jedes filterbare benutzerdefinierte Attribut mit Code, `name` und `type` auf. Ein Auswahlfeld trägt außerdem seine `options` und ein daraus gebautes `example`.
+
+### Filterfehler
+
+Ein ungültiger Filter liefert einen Fehler, der den zu korrigierenden Teil nennt. Ein unbekannter Code eines benutzerdefinierten Attributs liefert zum Beispiel `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Ein bloßer Operator liefert `Operators start with $. Use $eq.`
+
+Die flachen Namen des früheren Filters gibt es nicht mehr. Innerhalb von `filter` liefern Schlüssel wie `search`, `created_after`, `company_id` und `assignee_ids` einen Fehler, der den Ersatz nennt, zum Beispiel `company_id was replaced. Use company (or companies) with $in.` Dieselben Namen neben `filter` gesendet liefern diesen Fehler ebenfalls.
+
+{#schema-resources}
+## Schema-Ressourcen
+
+Der Server stellt fünf Schema-Ressourcen bereit, die die Felder jeder Entität beschreiben, einschließlich der benutzerdefinierten Attribute, die Ihr Arbeitsbereich eingerichtet hat, dazu eine Zusammenfassungs-Ressource:
+
+| Ressourcen-URI | Beschreibung |
+|---|---|
+| `relaticle://schema/company` | Felder und benutzerdefinierte Attribute von Unternehmen |
+| `relaticle://schema/people` | Felder und benutzerdefinierte Attribute von Personen |
+| `relaticle://schema/opportunity` | Felder und benutzerdefinierte Attribute von Verkaufschancen |
+| `relaticle://schema/task` | Felder und benutzerdefinierte Attribute von Aufgaben |
+| `relaticle://schema/note` | Felder und benutzerdefinierte Attribute von Notizen |
+| `relaticle://summary/crm` | Anzahl der Einträge, die Pipeline nach Phase und der Status der Aufgaben |
+
+Die Unterstützung für Ressourcen unterscheidet sich je nach MCP-Client. Nutzen Sie `get-crm-schema-tool` vor dem Schreiben eines benutzerdefinierten Attributs (Custom Field), wenn Ihr Client Ressourcen nicht automatisch bereitstellt.
+
+## Prompt CRM Overview
+
+Der Server enthält einen eingebauten Prompt, `crm-overview-prompt`. Er gibt dem Agenten eine Momentaufnahme des Arbeitsbereichs: die Anzahl der Einträge je Entität sowie die zuletzt erstellten Unternehmen und Personen.
+
+## Beispiel-Prompts
+
+Probieren Sie nach dem Verbinden diese in Ihrem KI-Assistenten aus:
+
+- „Liste alle meine Unternehmen auf“
+- „Erstelle ein neues Unternehmen namens Acme Corp“
+- „Zeige mir die Personen bei Unternehmen X“
+- „Erstelle eine Aufgabe, um nächste Woche bei John nachzufassen“
+- „Gib mir einen Überblick über mein CRM“
+- „Ändere den Namen von Unternehmen X in Y“
+- „Lösche die Aufgabe mit der ID abc-123“
+
+## Fehlerbehebung
+
+### Unauthorized oder Fehler 401
+
+Das Token ist falsch, abgelaufen oder gelöscht, und der Server antwortet mit `{"message":"Unauthenticated."}`. Erstellen Sie über **Zugriffstoken** in Ihrem Avatar-Menü ein neues und tragen Sie es im Client ein.
+
+### Invalid ability provided
+
+Dem Token fehlt die Berechtigung, die das Tool braucht, etwa **Löschen** für ein Lösch-Tool. Öffnen Sie **Zugriffstoken** in Ihrem Avatar-Menü, klicken Sie in der Zeile des Tokens auf **Berechtigungen bearbeiten** (das Schloss-Symbol) und setzen Sie den Haken.
+
+### Keine Daten zurückgegeben
+
+Der MCP-Server beschränkt alle Daten auf den Arbeitsbereich, der zu Ihrem Token gehört. Stellen Sie sicher, dass das Token für den richtigen Arbeitsbereich erstellt wurde und dass der Arbeitsbereich Daten enthält.
+
+### Verbindung verweigert
+
+Prüfen Sie, ob der Client auf `{{ fact:mcp.url }}` zeigt.
+
+### Benutzerdefinierte Attribute werden nicht angezeigt
+
+Benutzerdefinierte Attribute gelten pro Arbeitsbereich. Wenn Sie sie nicht sehen, prüfen Sie, ob sie für Ihren Arbeitsbereich unter **Einstellungen > Benutzerdefinierte Attribute** eingerichtet sind. Rufen Sie dann `get-crm-schema-tool` für den Entitätstyp auf.
+
+## Limits und was nicht geht
+
+| Limit | Detail |
+|---|---|
+| Tool-Anfragen | {{ fact:mcp.limits }} pro Minute und authentifiziertem Benutzer. Bei Relaticle Cloud erhöhen Tarife mit höheren API-Limits das Limit um denselben Faktor |
+| OAuth-Anmeldeendpunkte | 20 pro Minute und IP-Adresse |
+| Einträge pro Seite | 25, und 15, wenn `per_page` fehlt |
+| Filtergröße | 20 Bedingungen, 3 Logikebenen, 2 Beziehungsebenen und 100 Werte in einer Liste |
+| E-Mail-Empfänger | {{ fact:mcp.email_max_recipients }} insgesamt über An, CC und BCC |
+| Fällige Assistenten-E-Mails | {{ fact:mcp.email_max_due }} pro Benutzer innerhalb der nächsten 24 Stunden |
+| Ausstehende Uploads | Nach 24 Stunden gelöscht, wenn kein Eintrag sie zuordnet |
+| Meetings | Nicht verfügbar |

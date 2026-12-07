@@ -924,26 +924,39 @@ describe('connect email', function (): void {
         $workspace = workspaceInSetup(User::factory()->create());
 
         livewire(SetupWorkspace::class)
-            ->call('skipMailbox')
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'));
+            ->callAction('skipMailbox')
+            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
+            ->assertDispatched('analytics-event', name: 'mailbox_skipped');
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
     });
 
-    it('records which way the owner leaves the connect step', function (): void {
+    it('stays on the connect step until the owner confirms the skip', function (): void {
+        $workspace = workspaceInSetup(User::factory()->create());
+
+        livewire(SetupWorkspace::class)
+            ->mountAction('skipMailbox')
+            ->assertMountedActionModalSee([
+                __('filament/pages/workspaces.setup_workspace.email.skip_confirm.heading'),
+                __('filament/pages/workspaces.setup_workspace.email.benefit_records'),
+            ]);
+
+        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Email);
+    });
+
+    it('records which mailbox provider the owner starts to connect', function (): void {
         workspaceInSetup(User::factory()->create());
 
         livewire(SetupWorkspace::class)
             ->assertSeeHtml("name: 'mailbox_google_started'")
-            ->assertSeeHtml("name: 'mailbox_microsoft_started'")
-            ->assertSeeHtml("name: 'mailbox_skipped'");
+            ->assertSeeHtml("name: 'mailbox_microsoft_started'");
     });
 
     it('lets the owner go back to connect from the use case while no mailbox is connected', function (): void {
         $workspace = workspaceInSetup(User::factory()->create());
 
         livewire(SetupWorkspace::class)
-            ->call('skipMailbox')
+            ->callAction('skipMailbox')
             ->assertSee(__('filament/pages/workspaces.create_workspace.actions.back'))
             ->call('backToMailbox')
             ->assertSee(__('filament/pages/workspaces.setup_workspace.email.heading'));
@@ -955,7 +968,7 @@ describe('connect email', function (): void {
         $workspace = workspaceInSetup(User::factory()->create());
 
         livewire(SetupWorkspace::class)
-            ->call('skipMailbox')
+            ->callAction('skipMailbox')
             ->call('backToMailbox')
             ->assertSuccessful()
             ->call('backToMailbox')
@@ -968,7 +981,7 @@ describe('connect email', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
 
-        livewire(SetupWorkspace::class)->call('skipMailbox');
+        livewire(SetupWorkspace::class)->callAction('skipMailbox');
 
         ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
             'user_id' => $user->getKey(),
@@ -986,7 +999,7 @@ describe('connect email', function (): void {
     it('offers no way back to connect when the feature is off', function (): void {
         $workspace = workspaceInSetup(User::factory()->create());
 
-        livewire(SetupWorkspace::class)->call('skipMailbox');
+        livewire(SetupWorkspace::class)->callAction('skipMailbox');
 
         Feature::define(EmailIntegration::class, false);
         Feature::flushCache();

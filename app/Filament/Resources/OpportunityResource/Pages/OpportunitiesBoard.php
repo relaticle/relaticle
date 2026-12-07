@@ -41,7 +41,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Components\CardFlex;
 use Relaticle\Flowforge\Grouping;
@@ -187,6 +187,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             Action::make('edit')
                 ->authorize(fn (?Opportunity $record): bool => $record instanceof Opportunity && Gate::allows('update', $record))
                 ->label(__('filament/pages/boards.opportunities.actions.edit'))
+                ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
                 ->slideOver()
                 ->modalWidth(Width::ExtraLarge)
                 ->icon('lucide-square-pen')
@@ -256,6 +257,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             ->components([
                 TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder(__('filament/pages/boards.opportunities.form.name_placeholder'))
                     ->columnSpanFull(),
                 RecordSelect::make('company_id')

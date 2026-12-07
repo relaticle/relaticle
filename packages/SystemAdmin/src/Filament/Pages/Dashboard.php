@@ -7,6 +7,7 @@ namespace Relaticle\SystemAdmin\Filament\Pages;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Widgets\WidgetConfiguration;
 use Relaticle\SystemAdmin\Filament\Widgets\InstanceStats;
+use Relaticle\SystemAdmin\Filament\Widgets\UpdateNotice;
 
 final class Dashboard extends BaseDashboard
 {
@@ -27,7 +28,7 @@ final class Dashboard extends BaseDashboard
      */
     public function getWidgets(): array
     {
-        return [InstanceStats::class];
+        return [UpdateNotice::class, InstanceStats::class];
     }
 
     public function getColumns(): int

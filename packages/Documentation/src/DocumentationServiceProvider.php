@@ -8,6 +8,9 @@ use App\Features\Documentation;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Console\StampTranslationsCommand;
+use Relaticle\Documentation\Facts\CoreFacts;
+use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Documentation\Support\DocsRepository;
 
 final class DocumentationServiceProvider extends ServiceProvider
@@ -19,6 +22,13 @@ final class DocumentationServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/documentation.php', 'documentation');
 
+        $this->app->singleton(function (): DocFacts {
+            $facts = new DocFacts;
+            CoreFacts::register($facts);
+
+            return $facts;
+        });
+
         $this->app->singleton(DocsRepository::class);
     }
 
@@ -27,6 +37,10 @@ final class DocumentationServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([StampTranslationsCommand::class]);
+        }
+
         if (! Feature::for(null)->active(Documentation::class)) {
             return;
         }

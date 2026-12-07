@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
@@ -337,6 +337,24 @@ it('validates color picker hex format', function (): void {
         ->and($validRow->hasValidationError('Color'))->toBeFalse();
 });
 
+it('flags a cell with more values than the attribute allows', function (): void {
+    $column = ColumnData::toField(source: 'Emails', target: 'custom_fields_emails');
+    $five = implode(', ', array_map(fn (int $n): string => "p{$n}@example.test", range(1, 5)));
+
+    createValidationStore($this, ['Name', 'Emails'], [
+        makeValidationRow(1, ['Name' => 'John', 'Emails' => $five.', p6@example.test']),
+        makeValidationRow(2, ['Name' => 'Jane', 'Emails' => $five]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $column,
+    ]);
+
+    (new ValidateColumnJob($this->import->id, $column))->handle();
+
+    expect($this->store->query()->where('row_number', 1)->first()->hasValidationError('Emails'))->toBeTrue()
+        ->and($this->store->query()->where('row_number', 2)->first()->hasValidationError('Emails'))->toBeFalse();
+});
+
 // --- Entity Link Format Validation Tests ---
 
 function ensureCustomFieldExists(object $context, string $code, string $type, string $entityType = 'people'): CustomField
@@ -361,7 +379,6 @@ function ensureCustomFieldExists(object $context, string $code, string $type, st
         'sort_order' => 1,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData,
     ]);
 }

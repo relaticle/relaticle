@@ -1,80 +1,63 @@
 ---
 title: Lea y responda correos en un registro
-description: Encuentre cada conversación sincronizada en una persona, empresa u oportunidad, y responda, reenvíe o redacte un correo sin salir del registro.
+description: Abra la pestaña Correos electrónicos de una empresa, persona u oportunidad para leer el correo que puede ver, y responda, reenvíe o escriba desde allí.
 order: 3
-updated: "2026-11-08"
-related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/request-access-to-an-email]
+updated: "2026-12-05"
+related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
+source: aab3b6a62347
 ---
 
-El correo sincronizado vive en el registro que involucra. Abra una persona,
-empresa u oportunidad y haga clic en su pestaña **Correos electrónicos** para
-leer la conversación y responderla. Relaticle asocia cada correo con personas
-por dirección de correo y con empresas por dominio.
+Abra una empresa, persona u oportunidad y haga clic en su pestaña **Correos electrónicos** para leer sus conversaciones sincronizadas, según el nivel de uso compartido de cada buzón. Abra un correo y haga clic en **Responder**, **Responder a todos** o **Reenviar**, o use **Redactar correo electrónico** arriba en el registro para escribir uno nuevo.
 
-## Lea una conversación
+::::steps
+1. Abra el registro y haga clic en su pestaña **Correos electrónicos**. **Buscar correos…** filtra la lista.
+2. Haga clic en una fila para abrir el correo. La vista muestra el remitente y los destinatarios, además del mensaje y los archivos adjuntos cuando su acceso lo permite.
+3. Haga clic en **Responder**, **Responder a todos** o **Reenviar**.
+4. Escriba su mensaje y haga clic en **Enviar correo electrónico**. Aparece "Correo electrónico en cola" con **Deshacer** durante {{ fact:email.undo_seconds }} segundos, y luego se envía desde su buzón según lo permitan sus límites de envío.
+::::
 
-Cada fila muestra el asunto, los participantes, la primera línea y el buzón por el que llegó, como **a través de** y un nombre. Use **Buscar correos…** para acotar la
-lista.
+![La pestaña Correos electrónicos de una persona con cuatro conversaciones, dos completamente visibles y dos del buzón de otro miembro con un botón para solicitar acceso](/help-assets/email-and-calendar/read-and-reply-to-email-1.png)
 
-Haga clic en una fila para abrir el correo. El lector muestra al remitente, a los
-destinatarios, el contenido y los archivos adjuntos.
+## Qué muestra una fila
 
-![La pestaña Correos electrónicos de una persona con cuatro conversaciones, dos completamente visibles y dos del buzón de un miembro con un botón Solicitar acceso](/help-assets/email-and-calendar/read-and-reply-to-email-1.png)
+Cada fila muestra el asunto, los participantes, la primera línea y el buzón por el que llegó, como **a través de** y un nombre. Relaticle vincula un correo a una persona cuya dirección de correo aparece en él, y a una empresa cuyo dominio aparece.
 
-Una fila del buzón de otro miembro muestra solo lo que ese miembro comparte. Un
-asunto oculto aparece como **(asunto oculto)**. Consulte
-[Solicite acceso a un correo de otro miembro](/es/help/email-and-calendar/request-access-to-an-email).
+Una fila del buzón de otro miembro muestra solo lo que ese miembro comparte. Un asunto oculto se lee **(asunto oculto)**, y **Solicitar acceso a** con su nombre le pide más. Consulte [Solicite acceso a un correo de otro miembro](/es/help/email-and-calendar/request-access-to-an-email).
 
-## Responda o reenvíe
-
-1. Abra el correo.
-2. Haga clic en **Responder**, **Responder a todos** o **Reenviar**.
-3. Escriba su mensaje y haga clic en **Enviar correo electrónico**.
-
-El lector también tiene **Uso compartido**, que define quién puede ver ese
-correo en particular, y **Resumir conversación**, que genera un resumen de la
-conversación con IA.
+En su propio correo, la vista también tiene **Uso compartido**, que define quién puede ver ese correo, y **Resumir conversación**, que escribe un resumen con IA cuando usted puede ver el mensaje.
 
 ## Escriba un correo nuevo
 
-Haga clic en **Redactar** en la pestaña **Correos electrónicos**, o en
-**Redactar correo electrónico** en la parte superior del registro. La dirección
-del registro ya está en **Para**.
+Haga clic en **Redactar** en la pestaña **Correos electrónicos**, o en **Redactar correo electrónico** en la parte superior del registro. **Para** empieza con la dirección de correo de la persona. En una empresa es una persona de esa empresa, y en una oportunidad su **Persona de contacto**. Queda vacío cuando no hay ninguna.
 
-- **De** elige la cuenta conectada desde la que se envía.
-- **CC** y **CCO** agregan esos campos.
-- La barra de herramientas da formato al texto, e **Insertar variable** agrega
-  una variable de combinación: nombre completo, empresa, número de teléfono,
-  cargo, LinkedIn o la fecha de hoy.
-- **Adjuntar archivos**, **Firma** y **Usar plantilla** están debajo del
-  mensaje.
+- **De** elige el buzón conectado desde el que se envía. **CC** y **CCO** agregan sus campos.
+- **Insertar variable** agrega una variable de combinación: **Full name**, **Company**, **Phone number**, **Job title**, **LinkedIn** o **Today's date**.
+- **Adjuntar archivos**, **Firma** y **Usar plantilla** están debajo del mensaje.
 
-Si cierra un mensaje antes de enviarlo, se guarda como borrador.
+Si cierra el editor antes de enviar, el mensaje se guarda como borrador. Sin un buzón conectado, **Redactar correo electrónico** abre **Correo electrónico y calendario** para que conecte uno.
 
 ## Agregue una firma
 
-En el editor, haga clic en **Firma** y luego en **Nueva firma**. Dele un
-nombre, escriba el contenido y marque **Usar como mi firma predeterminada**
-para agregarla a todos los correos de esa cuenta. También puede administrar las
-firmas desde la pestaña **Firmas** de la cuenta, en **Configuración del espacio
-de trabajo**.
+En el editor, haga clic en **Firma** y luego en **Nueva firma**. Escriba un **Nombre de la firma** y la **Firma**, y active **Usar como mi firma predeterminada** para agregarla a cada correo de ese buzón. La pestaña **Firmas** del buzón en **Configuración del espacio de trabajo** también las enumera y edita.
 
 ## Siga lo que envió
 
-La página **Correos** de la barra lateral muestra su propio correo saliente en
-tres pestañas.
+**Correos** en la barra lateral tiene tres pestañas para su propio correo saliente:
 
-- **Borradores**: mensajes que cerró antes de enviar. **Seguir escribiendo**
-  reabre uno.
-- **Bandeja de salida**: correo en espera de salir, dividido en **En cola**,
-  **Programados**, **Enviando**, **Fallidos** y **Enviados en las últimas 24
-  horas**. Puede cancelar un correo en cola o cambiar su hora de **Enviar el**.
-  Elija **Fallidos** para ver el correo que no se pudo entregar, con el motivo,
-  y haga clic en **Reintentar**.
-- **Plantillas**: mensajes que guardó para reutilizar.
+- **Borradores**: mensajes que cerró antes de enviar. **Seguir escribiendo** reabre uno.
+- **Bandeja de salida**: correo que espera salir, en **En cola**, **Programados**, **Enviando**, **Fallidos** y **Enviados en las últimas 24 horas**. **Cancelar** detiene un correo en cola, **Reprogramar** cambia su hora en **Enviar el**, y **Reintentar** vuelve a enviar uno fallido.
+- **Plantillas**: mensajes guardados para reutilizar.
 
-## Si Relaticle no puede enviar desde su cuenta
+Si el editor muestra "Relaticle aún no puede enviar desde este buzón.", el buzón se conectó sin permiso de envío. Haga clic en **Conceder permiso** y permítalo en Google o Microsoft.
 
-El editor muestra **Relaticle aún no puede enviar desde este buzón** cuando la
-cuenta se conectó sin permiso de envío. Haga clic en **Conceder permiso** y
-apruébelo en Google o Microsoft.
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Asunto | Obligatorio, hasta {{ fact:email.subject_max_length }} caracteres |
+| Mensaje | Obligatorio. Enviar uno vacío muestra "Escriba un mensaje antes de enviar." |
+| Archivos adjuntos | Cada archivo hasta {{ fact:email.max_attachment_size }}, y todos juntos hasta {{ fact:email.max_attachments_total }}. Un buzón de Microsoft permite menos, consulte [Conecte su cuenta de Microsoft](/es/help/email-and-calendar/connect-your-microsoft-account#límites-y-lo-que-no-puede-hacer) |
+| Deshacer | {{ fact:email.undo_seconds }} segundos después de **Enviar correo electrónico**. Después, **Cancelar** en la **Bandeja de salida** lo detiene mientras siga esperando |
+| Bandeja de salida | Hasta {{ fact:email.max_queued }} de sus correos pueden esperar a la vez, incluidos los programados. Por encima de eso, enviar muestra "No se pudo poner el correo electrónico en cola" |
+| **Nombre de la firma** | Hasta {{ fact:email.signature_name_max_length }} caracteres |
+| Correo de otro miembro | Solo con el nivel que comparte. No puede responder desde un buzón que no es suyo |

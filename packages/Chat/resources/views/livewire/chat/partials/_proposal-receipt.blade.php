@@ -20,7 +20,7 @@
                     data-propose-again
                     x-on:click="proposeAgain(group)"
                     x-text="proposalTexts.proposeAgain"
-                    class="rounded text-xs font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400"
+                    class="-my-1.5 inline-flex h-8 items-center rounded px-1 text-xs font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400"
                 ></button>
             </template>
         </div>

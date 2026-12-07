@@ -15,7 +15,7 @@ use App\Support\Media\UploadClaims;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 mutates(UploadClaims::class, CustomFieldValueObserver::class);
@@ -142,7 +142,6 @@ it('keeps releasing after the field code is renamed', function (): void {
         'code' => 'summary',
         'name' => 'Summary',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -175,7 +174,6 @@ it('keeps a second rich editor field attachments when the first field is saved',
         'code' => 'summary',
         'name' => 'Summary',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -202,7 +200,6 @@ it('keeps the company logo when a rich editor field on it is cleared', function 
         'code' => 'brief',
         'name' => 'Brief',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -226,7 +223,6 @@ it('accepts the same image in a second rich editor field on the same record', fu
         'code' => 'summary',
         'name' => 'Summary',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

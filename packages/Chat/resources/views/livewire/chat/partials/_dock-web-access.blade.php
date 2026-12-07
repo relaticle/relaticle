@@ -22,7 +22,7 @@
                 {{ __(':name wants to search the web for this.', ['name' => config('chat.assistant_name')]) }}
             </p>
             @if ($reason !== '')
-                <p class="mt-1 text-xs text-gray-400 dark:text-gray-500" data-web-access-reason>{{ $reason }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-web-access-reason>{{ $reason }}</p>
             @endif
         </div>
     </div>
@@ -39,7 +39,7 @@
         type="button"
         wire:click="rejectStep(@js($step['id']))"
         wire:loading.attr="disabled"
-        class="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+        class="inline-flex h-8 items-center max-sm:h-10 rounded-md px-2.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
     >
         {{ __('Deny') }}
     </button>
@@ -48,7 +48,7 @@
         type="button"
         wire:click="approveAlways(@js($step['id']))"
         wire:loading.attr="disabled"
-        class="inline-flex h-7 items-center rounded-md bg-white px-2.5 text-xs font-medium text-gray-700 shadow-sm ring-1 ring-inset ring-gray-200 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10"
+        class="inline-flex h-8 items-center max-sm:h-10 rounded-md bg-white px-2.5 text-xs font-medium text-gray-700 shadow-sm ring-1 ring-inset ring-gray-200 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10"
     >
         {{ __('Always allow') }}
     </button>
@@ -58,7 +58,7 @@
         wire:click="approveStep(@js($step['id']))"
         wire:loading.attr="disabled"
         data-proposal-shortcut
-        class="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary-600 px-2.5 text-xs font-medium text-white shadow-sm transition hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+        class="inline-flex h-8 items-center max-sm:h-10 gap-1.5 rounded-md bg-primary-600 px-2.5 text-xs font-medium text-white shadow-sm transition hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
     >
         <x-lucide-refresh-cw class="h-3 w-3 motion-safe:animate-spin" wire:loading wire:target="approveStep" aria-hidden="true" />
         <span>{{ __('Allow') }}</span>

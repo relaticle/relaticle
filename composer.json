@@ -42,14 +42,14 @@
         "livewire/livewire": "^4.0",
         "mallardduck/blade-lucide-icons": "^2.0",
         "manukminasyan/blade-mdi": "^1.0",
+        "phiki/phiki": "^2.2",
         "propaganistas/laravel-disposable-email": "^3.0",
+        "propaganistas/laravel-phone": "^6.1",
         "ralphjsmit/laravel-filament-seo": "^2.2",
         "ralphjsmit/laravel-seo": "^1.8",
         "relaticle/activity-log": "^1.2",
-        "relaticle/custom-fields": "^3.18.5",
         "relaticle/flowforge": "^4.4.0",
         "relaticle/ink": "^2.7.3",
-        "scalar/laravel": "^0.4.0",
         "sentry/sentry-laravel": "^4.13",
         "socialiteproviders/microsoft": "^4.10",
         "socialiteproviders/microsoft-azure": "^5.2",
@@ -109,6 +109,7 @@
             "Relaticle\\ImportWizard\\": "packages/ImportWizard/src",
             "Relaticle\\EmailIntegration\\": "packages/EmailIntegration/src",
             "Relaticle\\Cloud\\": "packages/Cloud/src",
+            "Relaticle\\CustomAttributes\\": "packages/CustomAttributes/src",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }
@@ -146,7 +147,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"bash bin/workspace-queue.sh\" \"php artisan pail --timeout=0\" \"pnpm run dev\" --names=server,queue,logs,vite --kill-others"
+            "pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74,#86efac\" \"php artisan serve\" \"bash bin/workspace-queue.sh\" \"php artisan pail --timeout=0\" \"pnpm run dev\" \"php artisan reverb:start\" --names=server,queue,logs,vite,reverb --kill-others"
         ],
         "lint": [
             "rector",

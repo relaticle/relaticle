@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\CloudServiceProvider;
+use Relaticle\Cloud\Console\Commands\ClearRenderedBlogCacheCommand;
 use Relaticle\Cloud\Marketing\Support\BlogCategoryName;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Ink\Models\Category;
@@ -16,7 +18,7 @@ use Relaticle\Ink\Models\Post;
 use Relaticle\Ink\Models\Tag;
 use Symfony\Component\DomCrawler\Crawler;
 
-mutates(CloudServiceProvider::class, BlogCategoryName::class);
+mutates(CloudServiceProvider::class, BlogCategoryName::class, ClearRenderedBlogCacheCommand::class);
 
 beforeEach(function () {
     Http::fake([
@@ -58,6 +60,20 @@ describe('Blog pages', function () {
             ->assertSee($related->title);
     });
 
+    it('renders a post again after its cached HTML is cleared', function (): void {
+        $post = Post::factory()->published()->create(['content' => 'Rendered before the deploy.']);
+        $this->get("/blog/{$post->slug}")->assertSee('Rendered before the deploy.');
+
+        DB::table('blog_posts')->where('id', $post->id)->update(['content' => 'Rendered after the deploy.']);
+        $this->get("/blog/{$post->slug}")->assertSee('Rendered before the deploy.');
+
+        $this->artisan('blog:clear-rendered-cache')->assertSuccessful();
+
+        $this->get("/blog/{$post->slug}")
+            ->assertSee('Rendered after the deploy.')
+            ->assertDontSee('Rendered before the deploy.');
+    });
+
     it('canonicalises a paginated listing to its own page', function () {
         Post::factory()->published()->count(config('ink.per_page') + 1)->create();
 
@@ -81,6 +97,15 @@ describe('Blog pages', function () {
         $this->get('/blog')
             ->assertStatus(200)
             ->assertDontSee('name="robots"', false);
+    });
+
+    it('renders a post whose code fence language has no letter', function () {
+        $post = Post::factory()->published()->create(['content' => "Intro.\n\n```123\necho 1\n```"]);
+
+        $this->get("/blog/{$post->slug}")
+            ->assertStatus(200)
+            ->assertSee('<pre tabindex="0" class="phiki github-light', false)
+            ->assertSee('echo 1');
     });
 
     it('emits exactly one canonical and one og:type on a post page', function () {

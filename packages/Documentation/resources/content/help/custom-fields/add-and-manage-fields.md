@@ -1,62 +1,53 @@
 ---
-title: Add, edit, and archive attributes
-description: Create attributes on the Custom attributes page, reorder them, retire them safely, and understand system attributes.
+title: Add, edit, deactivate and delete attributes
+description: Add an attribute under Workspace Settings, Custom attributes. Deactivate it to retire it with its values, then delete it from the Inactive group.
 order: 2
-updated: "2026-11-10"
+updated: "2026-12-06"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
 ---
 
-Attributes are managed on the **Custom attributes** page: click your workspace name at
-the top of the sidebar and choose **Custom attributes**. Only the workspace owner
-and Admins see this page. Everyone else uses the attributes; owners and Admins
-shape them.
+Add an attribute under **Workspace Settings**, **Custom attributes** with **Add attribute**, naming it in up to {{ fact:attributes.max_name_length }} characters, and change it with **Edit** in its row menu. To remove one there, **Deactivate** it first, which keeps its values, then **Delete** it from the **Inactive** group, which removes every value for good.
 
-The page shows one tab per record type (Companies, People, Opportunities,
-Tasks, Notes) with a count badge, and the attributes of the selected type in a
-table you can search with **Search attributes...**.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-![The Custom attributes page on the Opportunities tab, showing Amount, Close Date, and Stage with System badges plus a custom Deal Source attribute](/help-assets/custom-fields/add-and-manage-fields-1.png)
+::::steps
+1. Click your workspace name at the top of the sidebar, then **Workspace Settings**, then the **Custom attributes** tab.
+2. Pick the record type on the left, such as **Companies** or **Opportunities**.
+3. Click **Add attribute**, choose a **Type** and type a **Name**.
+4. For a choice type, click **Add option** once for each choice and name it.
+5. Turn on any setting the type offers, such as **Color the options**, then click **Create**.
+::::
 
-## Add an attribute
+![The Custom attributes tab for companies, listing Domains marked System and Unique, then LinkedIn, ICP, Customer Tier and VAT Number](/help-assets/custom-fields/add-and-manage-fields-1.png)
 
-1. Pick the record type's tab.
-2. Click **Add attribute**.
-3. Choose the **Type**. This is permanent, so check
-   [Attribute types you can add](/help/custom-fields/field-types-you-can-add)
-   first.
-4. Name it (names must be unique per record type).
-5. For choice types, add the **Options**.
-6. Adjust the **Settings** toggles (where the attribute shows up, whether it's
-   encrypted) and save.
-
-The attribute appears on the record form, the record page, and (if you enabled
-it) the list view immediately, for everyone in the workspace. It's also
-instantly usable by Rela and the CSV import, with no extra setup.
+The attribute appears at once on that record type's forms, record pages and lists, for everyone in the workspace. From a list or a board you can also click **View settings**, **Add attribute to view**, **Create new attribute** to add one with fewer settings.
 
 ## Edit and reorder
 
-Click an attribute's row to rename it, change its options, or adjust its settings,
-everything except the type. Drag the handle at the start of each row to
-reorder attributes; forms and record pages follow the order you set.
+Choose **Edit** in a row's menu to open **Edit attribute**, then click **Save changes**. You can change the name (except on a system attribute), the settings and the options, but not the **Type**. Drag a row by its handle to reorder the attributes, and forms and record pages follow that order.
 
-## Archive instead of deleting
+## Deactivate and delete
 
-**Deactivate** moves an attribute to the collapsible **Archived** group at the
-bottom of the table. It disappears from forms and lists, but every stored
-value is kept. **Activate** brings the attribute and its data straight back.
-This is the safe way to retire an attribute you might need again, and the way to
-hide an attribute from Rela.
+**Deactivate** moves an attribute to the **Inactive** group at the bottom of the table. It leaves forms, record pages, lists, filters and Rela, the built-in AI assistant, and every stored value is kept. **Activate** in the same menu brings it back with its values.
 
-**Delete** is only available on an attribute that is already archived, and it is
-destructive: the attribute, its options, and **all values stored on your
-records** are removed permanently. Relaticle asks you to confirm first.
+**Delete** appears only in an inactive attribute's menu. The dialog counts the records that hold a value for it. After you click **Delete attribute**, the attribute, its options and every value records held for it are gone, and nothing brings them back.
+
+You can also ask Rela to delete an attribute, and each step waits for approval. {{ fact:roles.can.fields.manage }} Rela refuses a system attribute, and an active attribute that records still hold values for. For that one it proposes deactivating first, then the delete. An active attribute no record holds a value for, Rela can delete straight away.
 
 ## System attributes
 
-Attributes with a **System** badge are the ones Relaticle itself relies on: a
-person's Emails, a company's Domains, an opportunity's Amount, Close Date and
-Stage, a task's Status and Priority, a note's Body. You can't rename, retype,
-archive, or delete them, but you can still edit their settings, and for the
-selects among them, their options:
-[rename your pipeline stages](/help/custom-fields/edit-the-options-in-a-select-field)
-any time.
+A **System** badge marks **Emails** on people, **Domains** on companies, **Amount**, **Close Date** and **Stage** on opportunities, **Status** and **Priority** on tasks, and **Body** on notes. Their row menu offers only **Edit**, where you can change their settings and the options of a select such as **Stage**. You can't rename, deactivate or delete them.
+
+Every other attribute also offers **Deactivate**, and you can rename it. That includes ones that ship with Relaticle, such as **Job Title**, **Phone Number** and **LinkedIn** on people and **ICP** on companies.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Names | Up to {{ fact:attributes.max_name_length }} characters. A name already used on that record type, in any letter case, is refused |
+| Type | Fixed once the attribute is saved |
+| Attributes per record type | {{ fact:attributes.max_per_record_type }}, counting inactive and system attributes |
+| Delete | On the settings page, only from the **Inactive** group. Always permanent, with no undo |
+| System attributes | Can't be renamed, retyped, deactivated or deleted |

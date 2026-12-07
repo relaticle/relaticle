@@ -445,7 +445,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             'to.*' => ['email'],
             'cc.*' => ['email'],
             'bcc.*' => ['email'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
         ]);
 
         $bodyHtml = $this->bodyHtmlForPersistence();
@@ -536,15 +536,19 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             );
         } catch (OutboxFull $exception) {
             $this->deleteCopiedAttachmentFiles($attachmentPaths);
-
-            Notification::make()
-                ->title(__('filament/emails/composer.notifications.outbox_full.title'))
-                ->body($exception->getMessage())
-                ->danger()
-                ->send();
+            $this->notifyOutboxFull($exception);
 
             return null;
         }
+    }
+
+    private function notifyOutboxFull(OutboxFull $exception): void
+    {
+        Notification::make()
+            ->title(__('filament/emails/composer.notifications.outbox_full.title'))
+            ->body($exception->getMessage())
+            ->danger()
+            ->send();
     }
 
     // An untouched RichEditor still holds `<p></p>`, so `required` never catches a blank
@@ -560,7 +564,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     {
         $this->validate([
             'accountId' => ['required'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
         ]);
 
         if ($this->massRecipients === []) {
@@ -571,11 +575,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $bodyHtml = $this->bodyHtmlForPersistence();
 
-        if (
-            trim(strip_tags($bodyHtml)) === ''
-            && ! str_contains($bodyHtml, 'data-id="'.SignatureBlock::ID.'"')
-            && ! str_contains($bodyHtml, '<img')
-        ) {
+        if ($this->isBlankBody($bodyHtml)) {
             $this->addError('bodyHtml', __('filament/emails/composer.validation.body_required'));
 
             return;
@@ -617,18 +617,21 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             return;
         }
 
-        resolve(SendEmailBatchAction::class)->execute(
-            user: $this->authUser(),
-            recipients: $recipients,
-            payload: [
+        try {
+            resolve(SendEmailBatchAction::class)->execute(user: $this->authUser(), recipients: $recipients, payload: [
                 'connected_account_id' => (string) $this->accountId,
                 'subject' => (string) $this->subject,
                 'body_html' => $bodyHtml,
                 'attachments' => $attachmentPaths,
                 'attachment_file_names' => $attachmentNames,
                 'attachment_attributes' => $attachmentAttributes,
-            ],
-        );
+            ]);
+        } catch (OutboxFull $exception) {
+            $this->deleteCopiedAttachmentFiles($attachmentPaths);
+            $this->notifyOutboxFull($exception);
+
+            return;
+        }
 
         if ($this->draftId !== null) {
             resolve(DeleteEmailDraftAction::class)->executeIfExists($this->authUser(), $this->draftId);
@@ -1516,7 +1519,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
                 TextInput::make('name')
                     ->label(__('filament/emails/composer.fields.signature_name'))
                     ->required()
-                    ->maxLength(100),
+                    ->maxLength(EmailSignature::NAME_MAX_LENGTH),
                 RichEditor::make('content_html')
                     ->label(__('filament/emails/composer.fields.signature_content'))
                     ->required()

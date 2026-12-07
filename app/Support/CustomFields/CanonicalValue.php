@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\CustomFields;
 
 use App\Models\CustomField;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\FieldTypeSystem\BaseFieldType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 
 final readonly class CanonicalValue
 {

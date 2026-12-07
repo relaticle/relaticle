@@ -99,7 +99,7 @@ it('hides the message box while a proposal waits and brings it back after a deci
 
     expect(lockTestVisibility($page))->toBe(['docked' => true, 'editor' => false]);
 
-    $page->assertSeeIn('[wire\:click="createCurrent"]', 'Approve')
+    $page->assertSeeIn('[wire\:click="createCurrent"]', 'Create company')
         ->click('[wire\:click="createCurrent"]')
         ->assertMissing('[data-proposal-shortcut]');
 
@@ -202,7 +202,7 @@ it('ignores Cmd+Enter on an email, a delete and a plan with a draft in the box',
     if ($case !== 'a plan with a draft in the box') {
         $label = match ($case) {
             'an email' => 'Send email',
-            'a delete' => 'Delete 1 task',
+            'a delete' => 'Delete task',
             'a plan with a delete' => 'Approve 3 changes',
         };
 

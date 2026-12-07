@@ -159,6 +159,32 @@ it('imports date custom field with European format', function (): void {
         ->and($cfv->date_value->format('Y-m-d'))->toBe('2024-05-15');
 });
 
+it('imports a date corrected on Review in ISO under a European column', function (): void {
+    $cf = ImportExecutionFixture::customField($this, 'start_date_fixed', 'date');
+
+    ImportExecutionFixture::readyStore($this, ['Name', 'Start'], [
+        ImportExecutionFixture::row(2, ['Name' => 'John', 'Start' => '31/31/2024'], [
+            'match_action' => RowMatchAction::Create->value,
+            'corrections' => json_encode(['Start' => '2024-05-15']),
+        ]),
+        ImportExecutionFixture::row(3, ['Name' => 'Jane', 'Start' => '04/05/2024'], ['match_action' => RowMatchAction::Create->value]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        new ColumnData(source: 'Start', target: "custom_fields_{$cf->code}", dateFormat: DateFormat::EUROPEAN),
+    ]);
+
+    ImportExecutionFixture::run($this);
+
+    $dateOf = fn (string $name): ?string => ImportExecutionFixture::customFieldValue(
+        $this,
+        (string) People::where('workspace_id', $this->workspace->id)->where('name', $name)->value('id'),
+        (string) $cf->id,
+    )?->date_value?->format('Y-m-d');
+
+    expect($dateOf('John'))->toBe('2024-05-15')
+        ->and($dateOf('Jane'))->toBe('2024-05-04');
+});
+
 it('imports date custom field with American format', function (): void {
     $cf = ImportExecutionFixture::customField($this, 'start_date_us', 'date');
 

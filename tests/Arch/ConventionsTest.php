@@ -173,6 +173,44 @@ function retiredRecordWordOffenders(string $root, array $directories): array
     return $offenders;
 }
 
+/**
+ * @return array<string, int>
+ */
+function quotedCopyCounts(string $root): array
+{
+    $tests = $root.'/packages/Cloud/tests/Feature/Marketing';
+
+    if (! is_dir($tests)) {
+        return [];
+    }
+
+    /** @var array<string, string> $catalogue */
+    $catalogue = json_decode((string) file_get_contents($root.'/packages/Cloud/lang/en.json'), true, flags: JSON_THROW_ON_ERROR);
+    $copy = implode("\n", array_keys($catalogue));
+
+    $counts = [];
+
+    foreach (glob($tests.'/*.php') ?: [] as $file) {
+        $literals = array_filter(
+            token_get_all((string) file_get_contents($file)),
+            fn (array|string $token): bool => is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING,
+        );
+
+        $quoted = array_filter($literals, function (array $token) use ($copy): bool {
+            $literal = trim(html_entity_decode(stripslashes(substr($token[1], 1, -1)), ENT_QUOTES));
+
+            return count(preg_split('/\s+/', $literal, -1, PREG_SPLIT_NO_EMPTY) ?: []) >= 3
+                && str_contains($copy, $literal);
+        });
+
+        if ($quoted !== []) {
+            $counts[basename($file)] = count($quoted);
+        }
+    }
+
+    return $counts;
+}
+
 it('keeps migrations forward-only (no down methods)', function (): void {
     $offenders = array_values(array_filter(
         migrationFiles(),
@@ -202,7 +240,7 @@ it('queues only commands that exist from migrations', function (): void {
     $offenders = [];
 
     foreach (migrationFiles() as $file) {
-        preg_match_all('/Artisan::queue\(\s*\'([^\']+)\'/', (string) file_get_contents($file), $matches);
+        preg_match_all('/Artisan::(?:queue|call)\(\s*\'([^\']+)\'/', (string) file_get_contents($file), $matches);
 
         foreach ($matches[1] as $name) {
             if (! in_array($name, $declared, true)) {
@@ -590,6 +628,7 @@ it('forces a conscious arch-coverage decision when a package is added', function
         [
             'Relaticle\Chat',
             'Relaticle\Cloud',
+            'Relaticle\CustomAttributes',
             'Relaticle\Documentation',
             'Relaticle\EmailIntegration',
             'Relaticle\ImportWizard',
@@ -967,9 +1006,8 @@ it('keeps the retired custom field words out of published copy', function (): vo
 
     $filesCarryingTheSynonym = [
         'lang/en/validation.php',
-        'packages/Documentation/resources/content/docs/guides/contributing.md',
-        'packages/Documentation/resources/content/docs/guides/mcp.md',
-        'packages/Documentation/resources/content/docs/guides/rest-api.md',
+        'packages/Documentation/resources/content/docs/mcp/reference.md',
+        'packages/Documentation/resources/content/docs/rest-api/overview.md',
         'resources/views/scribe/index.blade.php',
     ];
 
@@ -1015,6 +1053,71 @@ it('keeps the retired custom field words out of published copy', function (): vo
         'Offending lines: '.implode(', ', array_slice($offenders, 0, 40)),
     );
 });
+
+it('counts a quoted sentence, a concatenated piece and an entity-encoded one as quoted copy', function (): void {
+    $root = sys_get_temp_dir().'/'.uniqid('quoted-copy-', true);
+
+    mkdir("{$root}/packages/Cloud/lang", 0777, true);
+    mkdir("{$root}/packages/Cloud/tests/Feature/Marketing", 0777, true);
+
+    file_put_contents("{$root}/packages/Cloud/lang/en.json", json_encode([
+        'Pay per workspace. Never per seat.' => 'Pay per workspace. Never per seat.',
+        "It's yours to keep, always." => "It's yours to keep, always.",
+    ]));
+
+    file_put_contents("{$root}/packages/Cloud/tests/Feature/Marketing/SampleTest.php", <<<'PHP'
+        <?php
+
+        expect($html)->toContain('Pay per workspace. Never per seat.')
+            ->and($html)->toContain("Never per seat.")
+            ->and($html)->toContain('Pay per workspace. '.$plan)
+            ->and($html)->toContain('It&#039;s yours to keep')
+            ->and($html)->toContain('Pay per')
+            ->and($html)->toContain(__('cloud::billing.pro_plan.pricing_tagline'))
+            ->and($html)->toContain('A sentence of our own');
+        PHP);
+
+    $counts = quotedCopyCounts($root);
+    $withoutCloud = quotedCopyCounts(sys_get_temp_dir().'/'.uniqid('no-cloud-', true));
+
+    (new Filesystem)->deleteDirectory($root);
+
+    expect($counts)->toBe(['SampleTest.php' => 4])
+        ->and($withoutCloud)->toBe([]);
+});
+
+it('keeps marketing tests from quoting marketing copy', function (): void {
+    $listed = [
+        'ContactFormTest.php' => 3,
+        'LocalizedPagesTest.php' => 1,
+        'MarketingNavigationTest.php' => 6,
+        'PricingPageTest.php' => 63,
+        'PublicPagesTest.php' => 21,
+        'SecurityPageTest.php' => 15,
+    ];
+
+    $counts = quotedCopyCounts(dirname(__DIR__, 2));
+
+    $drift = [];
+
+    foreach (array_unique([...array_keys($listed), ...array_keys($counts)]) as $file) {
+        $found = $counts[$file] ?? 0;
+        $allowed = $listed[$file] ?? 0;
+
+        if ($found !== $allowed) {
+            $drift[] = "{$file}: {$found} quoted, {$allowed} listed";
+        }
+    }
+
+    sort($drift);
+
+    expect($drift)->toBe(
+        [],
+        'A marketing test never quotes marketing copy (.ai/guidelines/relaticle/testing.md, Rules). Assert structure, a fact from its owner, '.
+        'or an id or data- hook. A count above its entry is new quoted copy. A count below it means the entry is lowered, and a file '.
+        'at 0 leaves the list. '.implode('; ', $drift),
+    );
+})->skip(! is_dir(dirname(__DIR__, 2).'/packages/Cloud/tests'), 'The self-hosted build carries no marketing tests.');
 
 it('names the assistant one way and keeps the documented MCP tool count true', function (): void {
     $root = dirname(__DIR__, 2);
@@ -1573,7 +1676,7 @@ it('draws UI icons from Lucide, never from Heroicons', function (): void {
     $root = dirname(__DIR__, 2);
     $offenders = [];
 
-    foreach (['app', 'resources/views'] as $directory) {
+    foreach (['app', 'resources/views', 'packages'] as $directory) {
         /** @var SplFileInfo $file */
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
             if (preg_match('/Heroicon::|heroicon-/', (string) file_get_contents($file->getPathname())) === 1) {

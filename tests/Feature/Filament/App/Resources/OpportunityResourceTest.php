@@ -13,6 +13,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 mutates(OpportunityResource::class);
 
@@ -41,6 +42,67 @@ it('can render the view page', function (): void {
     livewire(ViewOpportunity::class, ['record' => $record->getKey()])
         ->assertOk();
 });
+
+it('draws an uncolored option and the overflow count as gray badges when option colors are on', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'opportunity',
+        'type' => 'multi-select',
+        'code' => 'segments',
+        'settings' => new CustomFieldSettingsData(enable_option_colors: true),
+    ]);
+
+    foreach (['Enterprise' => null, 'SMB' => null, 'Mid-market' => '#16a34a', 'Public sector' => null] as $name => $color) {
+        $field->options()->create([
+            'tenant_id' => $this->workspace->getKey(),
+            'name' => $name,
+            'sort_order' => $field->options()->count(),
+            'settings' => ['color' => $color],
+        ]);
+    }
+
+    Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_fields' => ['segments' => $field->options()->orderBy('sort_order')->pluck('id')->all()],
+    ]);
+
+    $html = livewire(ListOpportunities::class)->html();
+
+    expect($html)->toMatch('/<span class="fi-badge fi-size-sm">\s*Enterprise\s*</')
+        ->toMatch('/<span class="fi-badge fi-size-sm">\s*\+1\s*</')
+        ->toMatch('/<span class="fi-badge fi-size-sm fi-color" style="[^"]+">\s*Mid-market\s*</');
+});
+
+it('shows only the selected options of a `:dataset` attribute as badges on the record page', function (string $type): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'opportunity',
+        'type' => $type,
+        'code' => 'segments',
+        'settings' => new CustomFieldSettingsData(enable_option_colors: $type === 'multi-select'),
+    ]);
+
+    foreach (['Enterprise' => '#16a34a', 'SMB' => null, 'Mid-market' => null] as $name => $color) {
+        $field->options()->create([
+            'tenant_id' => $this->workspace->getKey(),
+            'name' => $name,
+            'sort_order' => $field->options()->count(),
+            'settings' => ['color' => $color],
+        ]);
+    }
+
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_fields' => ['segments' => $field->options()->whereIn('name', ['Enterprise', 'SMB'])->pluck('id')->all()],
+    ]);
+
+    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->html();
+
+    expect($html)->toMatch($type === 'multi-select'
+        ? '/<span class="fi-badge fi-size-sm fi-color" style="[^"]+">\s*Enterprise\s*</'
+        : '/<span class="fi-badge fi-size-sm">\s*Enterprise\s*</')
+        ->toMatch('/<span class="fi-badge fi-size-sm">\s*SMB\s*</')
+        ->not->toContain('Mid-market')
+        ->not->toContain('fi-checkbox-input');
+})->with(['multi-select', 'checkbox-list']);
 
 it('registers the meetings relation manager on the opportunity view page', function (): void {
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
@@ -219,6 +281,14 @@ it('validates name is required on create', function (): void {
             'name' => null,
         ])
         ->assertHasActionErrors(['name' => 'required']);
+});
+
+it('refuses a name longer than the column holds', function (): void {
+    livewire(ListOpportunities::class)
+        ->callAction('create', data: [
+            'name' => str_repeat('a', 256),
+        ])
+        ->assertHasActionErrors(['name' => 'max']);
 });
 
 it('has `:dataset` filter', function (string $filter): void {

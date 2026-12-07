@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\CustomFieldsController;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Models\Workspace;
 use Laravel\Sanctum\Sanctum;
@@ -14,16 +13,6 @@ mutates(CustomFieldsController::class);
 beforeEach(function () {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
-
-    $this->section = CustomFieldSection::factory()->create([
-        'tenant_id' => $this->workspace->id,
-        'entity_type' => 'company',
-        'name' => 'API Test',
-        'code' => 'api_test',
-        'type' => 'section',
-        'sort_order' => 99,
-        'active' => true,
-    ]);
 
     $this->seededCount = CustomField::query()
         ->withoutGlobalScopes()
@@ -41,16 +30,12 @@ it('can list custom fields with expected structure', function (): void {
 
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_industry',
         'name' => 'Industry',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [
-            'required' => true,
-        ],
     ]);
 
     $response = $this->getJson('/api/v1/custom-fields?per_page=100');
@@ -66,25 +51,22 @@ it('can list custom fields with expected structure', function (): void {
         ->and($field['attributes']['name'])->toBe('Industry')
         ->and($field['attributes']['type'])->toBe('text')
         ->and($field['attributes']['entity_type'])->toBe('company')
-        ->and($field['attributes']['required'])->toBeTrue()
         ->and($field['attributes'])->toHaveKeys(['code', 'name', 'type', 'entity_type', 'required', 'unique', 'created_at', 'updated_at'])
         ->and($field)->toHaveKeys(['id', 'type'])
         ->and($field['type'])->toBe('custom_fields');
 });
 
-it('returns required as false when field has no required rule', function (): void {
+it('returns required as false for every custom field', function (): void {
     Sanctum::actingAs($this->user);
 
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_notes',
         'name' => 'Notes',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $response = $this->getJson('/api/v1/custom-fields?per_page=100');
@@ -112,38 +94,24 @@ it('reports which fields are unique per entity type', function (): void {
 it('can filter by entity_type', function (): void {
     Sanctum::actingAs($this->user);
 
-    $personSection = CustomFieldSection::factory()->create([
-        'tenant_id' => $this->workspace->id,
-        'entity_type' => 'people',
-        'name' => 'API Test Person',
-        'code' => 'api_test_person',
-        'type' => 'section',
-        'sort_order' => 99,
-        'active' => true,
-    ]);
-
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_industry',
         'name' => 'Industry',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $personSection->id,
         'entity_type' => 'people',
         'code' => 'cf_birthday',
         'name' => 'Birthday',
         'type' => 'date',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $response = $this->getJson('/api/v1/custom-fields?entity_type=company&per_page=100');
@@ -164,38 +132,24 @@ it('does not return custom fields from other workspaces', function (): void {
 
     $otherWorkspace = Workspace::factory()->create();
 
-    $otherSection = CustomFieldSection::factory()->create([
-        'tenant_id' => $otherWorkspace->id,
-        'entity_type' => 'company',
-        'name' => 'Other Workspace',
-        'code' => 'other_workspace',
-        'type' => 'section',
-        'sort_order' => 1,
-        'active' => true,
-    ]);
-
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_own_field',
         'name' => 'Own Field',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     CustomField::factory()->create([
         'tenant_id' => $otherWorkspace->id,
-        'custom_field_section_id' => $otherSection->id,
         'entity_type' => 'company',
         'code' => 'cf_secret_field',
         'name' => 'Secret Field',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $response = $this->getJson('/api/v1/custom-fields?per_page=100');
@@ -212,14 +166,12 @@ it('includes options for select fields', function (): void {
 
     $field = CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_status',
         'name' => 'Status',
         'type' => 'select',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $field->options()->createMany([
@@ -246,14 +198,12 @@ it('paginates results by default', function (): void {
     foreach (range(1, 20) as $i) {
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => "cf_field_{$i}",
             'name' => "Field {$i}",
             'type' => 'text',
             'sort_order' => $i,
             'active' => true,
-            'validation_rules' => [],
         ]);
     }
 
@@ -272,14 +222,12 @@ it('respects per_page parameter', function (): void {
     foreach (range(1, 10) as $i) {
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => "cf_page_field_{$i}",
             'name' => "Page Field {$i}",
             'type' => 'text',
             'sort_order' => $i,
             'active' => true,
-            'validation_rules' => [],
         ]);
     }
 
@@ -313,14 +261,12 @@ it('supports page navigation', function (): void {
     foreach (range(1, 5) as $i) {
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => "cf_nav_field_{$i}",
             'name' => "Nav Field {$i}",
             'type' => 'text',
             'sort_order' => $i,
             'active' => true,
-            'validation_rules' => [],
         ]);
     }
 
@@ -346,26 +292,22 @@ it('excludes inactive custom fields', function (): void {
 
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_active_field',
         'name' => 'Active Field',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     CustomField::factory()->create([
         'tenant_id' => $this->workspace->id,
-        'custom_field_section_id' => $this->section->id,
         'entity_type' => 'company',
         'code' => 'cf_inactive_field',
         'name' => 'Inactive Field',
         'type' => 'text',
         'sort_order' => 2,
         'active' => false,
-        'validation_rules' => [],
     ]);
 
     $response = $this->getJson('/api/v1/custom-fields?per_page=100');

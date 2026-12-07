@@ -115,7 +115,7 @@ final class GenerateSitemapCommand extends Command
 
     private function addMarketingUrls(Sitemap $sitemap): void
     {
-        $names = ['home', 'pricing', 'press', 'ai', 'aiNativeCrm', 'crmForCleaningBusiness', 'selfHosted', 'security', 'contact', 'terms.show', 'policy.show', 'help.index', 'documentation.index'];
+        $names = ['home', 'pricing', 'press', 'about', 'ai', 'aiNativeCrm', 'crmForCleaningBusiness', 'selfHosted', 'security', 'contact', 'terms.show', 'policy.show', 'help.index', 'documentation.index'];
 
         foreach (ConnectableAssistant::cases() as $assistant) {
             $names[] = $assistant->routeName();
@@ -155,12 +155,16 @@ final class GenerateSitemapCommand extends Command
         foreach (config('app.available_locales') as $locale) {
             Locales::within($locale, function () use ($docsRepository, $locale, &$versions): void {
                 foreach ($docsRepository->categories($locale) as $category) {
-                    if ($category->area === DocUrl::HELP) {
+                    if ($category->area === DocUrl::HELP && ! $category->staleTranslation) {
                         $versions[$category->path][$locale] = [DocUrl::category($category), null];
                     }
                 }
 
                 foreach ($docsRepository->pages($locale) as $page) {
+                    if ($page->staleTranslation) {
+                        continue;
+                    }
+
                     $versions[$page->path][$locale] = [DocUrl::page($page), $page->updated];
                 }
             });

@@ -51,14 +51,6 @@ enum CompanyField: string
         };
     }
 
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::ICP, self::DOMAINS => false,
-            default => true,
-        };
-    }
-
     public function getDescription(): string
     {
         return match ($this) {

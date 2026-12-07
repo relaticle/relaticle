@@ -42,7 +42,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 use LogicException;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
 use Relaticle\Flowforge\Column;
 use Relaticle\Flowforge\Exceptions\CardMoveRejectedException;
 use Relaticle\Flowforge\Support\ColorResolver;
@@ -426,7 +426,7 @@ trait HasBoardStageOrder
      */
     protected function boardStageColors(): array
     {
-        return collect(OptionColor::cases())->mapWithKeys(fn (OptionColor $color): array => [$color->value => $color->label()])->all();
+        return OptionColor::options();
     }
 
     private function hideStageFromMenu(mixed $optionId): void

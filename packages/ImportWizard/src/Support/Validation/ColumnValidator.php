@@ -80,13 +80,20 @@ final class ColumnValidator
 
     private function validateMultiChoiceArbitrary(ColumnData $column, string $value): ?ValidationError
     {
+        $items = $this->parseCommaSeparated($value);
+        $maxValues = $column->importField->maxValues ?? null;
+
+        if ($maxValues !== null && $items->count() > $maxValues) {
+            return ValidationError::message(trans_choice('import-wizard-new::validation.too_many_values', $maxValues, ['max' => $maxValues]));
+        }
+
         $rules = $this->getPreviewRules($column);
 
         if ($rules === []) {
             return null;
         }
 
-        $errors = $this->parseCommaSeparated($value)
+        $errors = $items
             ->mapWithKeys(fn (string $item): array => [$item => $this->runValidator($item, $rules, $column->getLabel())])
             ->filter()
             ->all();
