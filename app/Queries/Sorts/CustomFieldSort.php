@@ -10,7 +10,7 @@ use App\Models\CustomFieldRelationship;
 use App\Models\CustomFieldValue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\QueryBuilders\RecordLinkQuery;
+use Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery;
 use Spatie\QueryBuilder\Sorts\Sort;
 
 /**

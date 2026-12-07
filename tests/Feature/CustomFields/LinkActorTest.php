@@ -11,9 +11,9 @@ use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(PendingActionService::class);

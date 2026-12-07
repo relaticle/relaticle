@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Chat\Support\PlanReference;
-use Relaticle\CustomFields\Data\RecordLinkPayload;
-use Relaticle\CustomFields\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Data\RecordLinkPayload;
+use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
 
 final readonly class CustomFieldsRequestValidator
 {

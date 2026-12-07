@@ -10,8 +10,8 @@ use App\Models\Workspace;
 use Closure;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\Enums\FieldCapability;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Enums\FieldCapability;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
 final class WorkspaceCustomFields
 {

@@ -22,11 +22,11 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
-use Relaticle\CustomFields\Data\FieldSlotData;
-use Relaticle\CustomFields\Data\RelationshipDefinitionData;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Services\Relationships\CreateRelationshipDefinition;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\FieldSlotData;
+use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefinition;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\ProposalCardFixture;
 
 mutates(ProposalCard::class);

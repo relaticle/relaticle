@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\CustomFields;
 
 use App\Enums\CustomFieldType;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 enum OpportunityField: string
 {

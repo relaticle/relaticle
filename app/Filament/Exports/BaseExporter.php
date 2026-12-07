@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 
 abstract class BaseExporter extends Exporter
 {

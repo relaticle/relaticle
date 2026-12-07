@@ -37,7 +37,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Column;
 use Relaticle\Flowforge\Components\CardFlex;

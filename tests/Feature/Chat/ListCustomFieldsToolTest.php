@@ -8,8 +8,8 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\CustomField\ListCustomFieldsTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(ListCustomFieldsTool::class);
 

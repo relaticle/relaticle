@@ -20,9 +20,9 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomField\SetCustomFieldOptionsTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(SetCustomFieldOptionsTool::class, SetCustomFieldOptions::class, CustomFieldOptionPlan::class);
 

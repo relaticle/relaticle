@@ -17,7 +17,7 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Component;
 use Filament\Tables\Columns\Column;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 mutates(CompanyResource::class);
 

@@ -13,11 +13,11 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Relaticle\CustomFields\Enums\FieldCapability;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
-use Relaticle\CustomFields\Models\Scopes\SortOrderScope;
-use Relaticle\CustomFields\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Enums\FieldCapability;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 

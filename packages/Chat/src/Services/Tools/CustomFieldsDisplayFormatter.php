@@ -19,15 +19,15 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Support\RecordNameResolver;
-use Relaticle\CustomFields\Data\RecordLinkPayload;
-use Relaticle\CustomFields\Enums\FieldCapability;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomFieldLink;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Models\CustomFieldRelationship;
-use Relaticle\CustomFields\Models\CustomFieldValue;
-use Relaticle\CustomFields\Services\Relationships\LinkReader;
+use Relaticle\CustomAttributes\Data\RecordLinkPayload;
+use Relaticle\CustomAttributes\Enums\FieldCapability;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomFieldLink;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 final readonly class CustomFieldsDisplayFormatter
 {

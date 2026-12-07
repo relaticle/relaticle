@@ -14,8 +14,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\PhoneSearch;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomField;
 

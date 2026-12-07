@@ -11,8 +11,8 @@ use App\Models\Opportunity;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Facades\Entities;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class ApplyStagePreset
 {

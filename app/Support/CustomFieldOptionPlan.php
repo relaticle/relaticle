@@ -11,8 +11,8 @@ use App\Models\CustomFieldValue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Rules\RequiresCompletedOption;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
 
 final readonly class CustomFieldOptionPlan
 {

@@ -8,8 +8,8 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(LogLinkChangeListener::class);

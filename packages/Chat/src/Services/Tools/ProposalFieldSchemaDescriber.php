@@ -9,10 +9,10 @@ use App\Models\CustomField;
 use App\Models\User;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
-use Relaticle\CustomFields\Enums\FieldCapability;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Enums\FieldCapability;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
 
 /**
  * Produces the structured, editable field schema for a single create-proposal

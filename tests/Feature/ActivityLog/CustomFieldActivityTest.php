@@ -11,7 +11,7 @@ use App\Support\ActivityLog\ActivityValue;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();

@@ -10,11 +10,11 @@ use App\Models\CustomField;
 use App\Models\Workspace;
 use App\Support\CustomFields\WorkspaceCustomFields;
 use Relaticle\Chat\Support\PromptText;
-use Relaticle\CustomFields\Enums\LinkSide;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Enums\LinkSide;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
 
 final readonly class CustomFieldsSchemaDescriber
 {

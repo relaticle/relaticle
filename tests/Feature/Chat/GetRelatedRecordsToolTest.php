@@ -9,8 +9,8 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\GetRelatedRecordsTool;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(GetRelatedRecordsTool::class);

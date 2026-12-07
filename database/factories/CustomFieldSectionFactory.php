@@ -7,8 +7,8 @@ namespace Database\Factories;
 use App\Models\CustomFieldSection;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Relaticle\CustomFields\Data\CustomFieldSectionSettingsData;
-use Relaticle\CustomFields\Enums\CustomFieldSectionType;
+use Relaticle\CustomAttributes\Data\CustomFieldSectionSettingsData;
+use Relaticle\CustomAttributes\Enums\CustomFieldSectionType;
 
 /**
  * @extends Factory<CustomFieldSection>

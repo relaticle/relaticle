@@ -10,7 +10,7 @@ use Filament\Events\TenantSet;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Support\Facades\Event;
-use Relaticle\CustomFields\Enums\WriteSource;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\DateFormat;
 use Relaticle\ImportWizard\Enums\ImportStatus;

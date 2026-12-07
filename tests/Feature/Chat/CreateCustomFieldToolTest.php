@@ -17,10 +17,10 @@ use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomField\CreateCustomFieldTool;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(CreateCustomFieldTool::class, CreateCustomField::class);
 

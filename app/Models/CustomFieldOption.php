@@ -9,10 +9,10 @@ use App\Support\ActivityLog\ActivityValue;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Relaticle\CustomFields\Models\CustomFieldOption as BaseCustomFieldOption;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Models\Scopes\SortOrderScope;
-use Relaticle\CustomFields\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Models\CustomFieldOption as BaseCustomFieldOption;
+use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 

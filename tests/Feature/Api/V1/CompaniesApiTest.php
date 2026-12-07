@@ -20,8 +20,8 @@ use App\Queries\Concerns\ListsEntity;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomFields\Models\CustomFieldValue;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomField;
 

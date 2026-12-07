@@ -11,8 +11,8 @@ use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(CustomFieldFilter::class, CustomFieldSort::class, CustomFieldFilterSchema::class);

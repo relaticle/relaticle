@@ -21,9 +21,9 @@ use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Facades\Entities;
+use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class CreateWorkspaceCustomFields
 {

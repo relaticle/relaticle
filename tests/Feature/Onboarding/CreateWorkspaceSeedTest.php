@@ -27,7 +27,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\OnboardSeed\OnboardSeedManager;
 
 mutates(CreateWorkspace::class, SetupWorkspace::class, RunsUseCaseStep::class, RunsInviteStep::class, CreateWorkspaceAction::class, SaveOnboardingUseCase::class, ApplyStagePreset::class, OnboardSeedManager::class, CreateWorkspaceCustomFields::class, OnboardingUseCase::class);

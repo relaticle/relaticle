@@ -45,7 +45,7 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Override;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
 use Relaticle\ImportWizard\Models\Import;

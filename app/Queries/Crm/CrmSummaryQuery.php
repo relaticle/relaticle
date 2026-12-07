@@ -23,7 +23,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 final readonly class CrmSummaryQuery
 {

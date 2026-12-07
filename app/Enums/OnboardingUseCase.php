@@ -6,7 +6,7 @@ namespace App\Enums;
 
 use App\Enums\CustomFields\OpportunityField;
 use Filament\Support\Contracts\HasLabel;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 enum OnboardingUseCase: string implements HasLabel
 {

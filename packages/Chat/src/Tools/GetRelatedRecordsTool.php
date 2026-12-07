@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\Concerns\NormalizesToolInput;
-use Relaticle\CustomFields\Data\ReachedRecord;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
-use Relaticle\CustomFields\Services\Relationships\LinkReader;
+use Relaticle\CustomAttributes\Data\ReachedRecord;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 /**
  * What a record is connected to, up to three links out, grouped by the relationship each

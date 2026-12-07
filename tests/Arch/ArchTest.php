@@ -490,12 +490,12 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
         ->expect($layer)
         ->not
         ->toUse([
-            'Relaticle\CustomFields\Models\CustomField',
-            'Relaticle\CustomFields\Models\CustomFieldLink',
-            'Relaticle\CustomFields\Models\CustomFieldOption',
-            'Relaticle\CustomFields\Models\CustomFieldRelationship',
-            'Relaticle\CustomFields\Models\CustomFieldSection',
-            'Relaticle\CustomFields\Models\CustomFieldValue',
+            'Relaticle\CustomAttributes\Models\CustomField',
+            'Relaticle\CustomAttributes\Models\CustomFieldLink',
+            'Relaticle\CustomAttributes\Models\CustomFieldOption',
+            'Relaticle\CustomAttributes\Models\CustomFieldRelationship',
+            'Relaticle\CustomAttributes\Models\CustomFieldSection',
+            'Relaticle\CustomAttributes\Models\CustomFieldValue',
         ])
         ->ignoring([
             'App\Models\CustomField',

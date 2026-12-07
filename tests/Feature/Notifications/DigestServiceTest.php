@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 mutates(DigestService::class);
 

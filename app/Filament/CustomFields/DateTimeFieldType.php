@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\CustomFields;
 
-use Relaticle\CustomFields\FieldTypeSystem\Definitions\DateTimeFieldType as BaseDateTimeFieldType;
-use Relaticle\CustomFields\FieldTypeSystem\FieldSchema;
+use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\DateTimeFieldType as BaseDateTimeFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 
 /**
  * Swaps in the timezone-aware table column and the format-consistent infolist entry, and

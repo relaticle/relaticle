@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Data;
 
 use Livewire\Wireable;
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\ImportWizard\Enums\DateFormat;
 use Relaticle\ImportWizard\Enums\NumberFormat;
 use Relaticle\ImportWizard\Importers\BaseImporter;

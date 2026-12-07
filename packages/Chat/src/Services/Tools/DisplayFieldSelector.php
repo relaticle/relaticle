@@ -6,7 +6,7 @@ namespace Relaticle\Chat\Services\Tools;
 
 use App\Models\CustomField;
 use App\Models\Workspace;
-use Relaticle\CustomFields\QueryBuilders\CustomFieldQueryBuilder;
+use Relaticle\CustomAttributes\QueryBuilders\CustomFieldQueryBuilder;
 
 /**
  * Which custom fields represent an entity in a chat display block.

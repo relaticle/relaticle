@@ -6,8 +6,8 @@ namespace App\Enums\CustomFields;
 
 use App\Enums\CustomFieldType;
 use App\Support\ChecklistHtml;
-use Relaticle\CustomFields\Enums\CustomFieldWidth;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 enum TaskField: string
 {

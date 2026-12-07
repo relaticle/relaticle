@@ -8,8 +8,8 @@ use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Models\Workspace;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 mutates(CustomFieldsController::class);
 

@@ -29,7 +29,7 @@ use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\LegacyCompanyDomains;
 
 mutates(CustomFieldInput::class);

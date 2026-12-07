@@ -14,7 +14,7 @@ use League\HTMLToMarkdown\Converter\TableConverter;
 use League\HTMLToMarkdown\HtmlConverter;
 use Relaticle\Chat\Enums\ResponseFormat;
 use Relaticle\Chat\Support\Markdown\TaskListConverter;
-use Relaticle\CustomFields\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
 
 final readonly class LongTextForModel
 {

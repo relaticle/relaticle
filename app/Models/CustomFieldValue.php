@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomFields\Models\CustomFieldValue as BaseCustomFieldValue;
-use Relaticle\CustomFields\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Models\CustomFieldValue as BaseCustomFieldValue;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 #[ObservedBy(CustomFieldValueObserver::class)]
 #[ScopedBy([TenantScope::class])]

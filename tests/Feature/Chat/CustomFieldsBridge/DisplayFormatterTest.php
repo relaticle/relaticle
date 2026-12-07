@@ -14,7 +14,7 @@ use App\Support\CurrentWorkspace;
 use App\Support\PlainText;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(CustomFieldsDisplayFormatter::class, PlainText::class);

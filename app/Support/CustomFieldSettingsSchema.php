@@ -8,15 +8,15 @@ use App\Models\CustomField;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Data\FieldTypeData;
-use Relaticle\CustomFields\Data\Settings\CurrencyFieldSettingsData;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\Enums\DescriptionPosition;
-use Relaticle\CustomFields\Enums\FieldCapability;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\FeatureSystem\FeatureManager;
-use Relaticle\CustomFields\Support\CurrencyProvider;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\FieldTypeData;
+use Relaticle\CustomAttributes\Data\Settings\CurrencyFieldSettingsData;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\DescriptionPosition;
+use Relaticle\CustomAttributes\Enums\FieldCapability;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
+use Relaticle\CustomAttributes\Support\CurrencyProvider;
 
 final readonly class CustomFieldSettingsSchema
 {

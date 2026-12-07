@@ -13,7 +13,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Translation\PotentiallyTranslatedString;
-use Relaticle\CustomFields\Data\RecordLinkPayload;
+use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 
 // The package only checks that a target exists, so this stops one workspace linking another's records by id.
 final readonly class OwnedLinkTargets implements ValidationRule

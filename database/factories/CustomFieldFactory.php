@@ -7,7 +7,7 @@ namespace Database\Factories;
 use App\Enums\CustomFieldType;
 use App\Models\CustomField;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 /**
  * @extends Factory<CustomField>

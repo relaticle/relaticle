@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\MyTasksService;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(CompleteTask::class, Dashboard::class, MyTasksService::class, NotifyTaskAssignees::class, UpdateTask::class);

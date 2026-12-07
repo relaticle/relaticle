@@ -10,14 +10,14 @@ use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
-use Relaticle\CustomFields\EntitySystem\EntityConfigurator;
-use Relaticle\CustomFields\EntitySystem\EntityModel;
-use Relaticle\CustomFields\Enums\AvatarShape;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
-use Relaticle\CustomFields\Enums\UiFlavor;
-use Relaticle\CustomFields\Enums\UiSurface;
-use Relaticle\CustomFields\FeatureSystem\FeatureConfigurator;
-use Relaticle\CustomFields\FieldTypeSystem\FieldTypeConfigurator;
+use Relaticle\CustomAttributes\EntitySystem\EntityConfigurator;
+use Relaticle\CustomAttributes\EntitySystem\EntityModel;
+use Relaticle\CustomAttributes\Enums\AvatarShape;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\UiFlavor;
+use Relaticle\CustomAttributes\Enums\UiSurface;
+use Relaticle\CustomAttributes\FeatureSystem\FeatureConfigurator;
+use Relaticle\CustomAttributes\FieldTypeSystem\FieldTypeConfigurator;
 
 return [
     /*

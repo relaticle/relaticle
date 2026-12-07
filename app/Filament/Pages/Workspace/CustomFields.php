@@ -6,7 +6,7 @@ namespace App\Filament\Pages\Workspace;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use Filament\Panel;
-use Relaticle\CustomFields\Filament\Management\Pages\CustomFieldsManagementPage;
+use Relaticle\CustomAttributes\Filament\Management\Pages\CustomFieldsManagementPage;
 
 /**
  * The packaged custom fields screen, rendered as a workspace settings tab.

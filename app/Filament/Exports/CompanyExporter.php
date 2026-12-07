@@ -7,7 +7,7 @@ namespace App\Filament\Exports;
 use App\Models\Company;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class CompanyExporter extends BaseExporter
 {

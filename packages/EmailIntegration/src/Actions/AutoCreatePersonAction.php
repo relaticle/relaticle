@@ -11,7 +11,7 @@ use App\Support\CurrentSource;
 use App\Support\Database\AdvisoryLock;
 use App\Support\EmailAddress;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
 use Relaticle\EmailIntegration\Support\EmailAddressHeaderParser;
 use Relaticle\EmailIntegration\Support\PersonEmailMatcher;
 

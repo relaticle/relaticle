@@ -9,7 +9,7 @@ use App\Models\CustomField;
 use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class UpdateCustomField
 {

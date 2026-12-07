@@ -20,7 +20,7 @@ use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Relaticle\CustomFields\QueryBuilders\RecordLinkQuery;
+use Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery;
 use Spatie\QueryBuilder\Filters\Filter;
 
 /**

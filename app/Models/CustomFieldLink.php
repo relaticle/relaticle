@@ -6,8 +6,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
-use Relaticle\CustomFields\Models\CustomFieldLink as BaseCustomFieldLink;
-use Relaticle\CustomFields\Models\Scopes\TenantScope;
+use Relaticle\CustomAttributes\Models\CustomFieldLink as BaseCustomFieldLink;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * @property string $tenant_id

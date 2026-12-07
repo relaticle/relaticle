@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Events\RelationshipLinkClosed;
-use Relaticle\CustomFields\Events\RelationshipLinkCreated;
+use Relaticle\CustomAttributes\Events\RelationshipLinkClosed;
+use Relaticle\CustomAttributes\Events\RelationshipLinkCreated;
 
 final readonly class LogLinkChangeListener
 {

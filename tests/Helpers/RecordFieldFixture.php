@@ -8,12 +8,12 @@ use App\Enums\CustomFieldType;
 use App\Models\CustomField;
 use App\Models\CustomFieldSection;
 use App\Models\Workspace;
-use Relaticle\CustomFields\Data\FieldSlotData;
-use Relaticle\CustomFields\Data\RelationshipDefinitionData;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Models\CustomFieldRelationship;
-use Relaticle\CustomFields\Services\Relationships\CreateRelationshipDefinition;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\FieldSlotData;
+use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefinition;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class RecordFieldFixture
 {

@@ -16,7 +16,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Tries;
-use Relaticle\CustomFields\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
 
 /**
  * Guards documented conventions that pest-arch and PHPStan cannot express.

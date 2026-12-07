@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomFields\Contracts\ValueResolverInterface;
+use Relaticle\CustomAttributes\Contracts\ValueResolverInterface;
 
 final class TaskResource extends Resource
 {

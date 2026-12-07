@@ -13,8 +13,8 @@ use App\Models\Task;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 #[Description('Backfill colors for existing custom field options (Task status/priority and Opportunity stages)')]
 #[Signature('custom-fields:backfill-colors

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\CustomFields;
 
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Enums\CustomFieldWidth;
-use Relaticle\CustomFields\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 /**
  * Trait for custom field enums to provide configuration data

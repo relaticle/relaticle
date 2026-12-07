@@ -9,7 +9,7 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Relaticle\Chat\Support\RecordReferenceResolver;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 it('resolves a people record reference to id, type, and url', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();

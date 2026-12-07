@@ -7,8 +7,8 @@ namespace Relaticle\OnboardSeed\Support;
 use App\Models\CustomField;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Models\CustomFieldValue;
-use Relaticle\CustomFields\Support\SafeValueConverter;
+use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Support\SafeValueConverter;
 
 final class BulkCustomFieldValueWriter
 {

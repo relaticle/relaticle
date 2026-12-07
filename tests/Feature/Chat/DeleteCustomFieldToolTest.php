@@ -20,8 +20,8 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomField\DeleteCustomFieldTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(DeleteCustomFieldTool::class, DeleteCustomField::class, CustomFieldDefinitionValidator::class);

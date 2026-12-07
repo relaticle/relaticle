@@ -10,15 +10,15 @@ use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomFields\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomFields\Data\FieldSlotData;
-use Relaticle\CustomFields\Data\RelationshipDefinitionData;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Enums\RelationshipCardinality;
-use Relaticle\CustomFields\Models\Scopes\CustomFieldsActivableScope;
-use Relaticle\CustomFields\Services\Relationships\CreateRelationshipDefinition;
-use Relaticle\CustomFields\Services\TenantContextService;
-use Relaticle\CustomFields\Support\CodeGenerator;
+use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Data\FieldSlotData;
+use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefinition;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\CustomAttributes\Support\CodeGenerator;
 
 final readonly class CreateCustomField
 {

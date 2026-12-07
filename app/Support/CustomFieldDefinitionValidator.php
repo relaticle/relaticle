@@ -16,12 +16,12 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomFields\Data\FieldTypeData;
-use Relaticle\CustomFields\Enums\FieldCapability;
-use Relaticle\CustomFields\Enums\OptionCategory;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Facades\Entities;
-use Relaticle\CustomFields\Rules\RequiresCompletedOption;
+use Relaticle\CustomAttributes\Data\FieldTypeData;
+use Relaticle\CustomAttributes\Enums\FieldCapability;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
 
 /**
  * The single rule set for custom-field definitions written outside a Filament form.
