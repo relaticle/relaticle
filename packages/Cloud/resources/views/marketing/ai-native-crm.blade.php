@@ -134,7 +134,7 @@
     :description="$description"
     :ogTitle="$title"
     :ogDescription="$description"
-    :ogImage="url('/images/open-graph-ai.jpg').'?v=2'"
+    :ogImage="url('/images/open-graph-ai.jpg').'?v=3'"
 >
     <x-cloud::marketing.hero>
         <x-slot:eyebrow>
