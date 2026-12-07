@@ -9,6 +9,14 @@
     $parent = \Illuminate\Support\Js::from($favorite->parent_id);
     $previous = $siblings->get($index - 1)?->getKey();
     $next = $siblings->get($index + 1)?->getKey();
+    $previousJs = \Illuminate\Support\Js::from($previous);
+    $nextJs = \Illuminate\Support\Js::from($next);
+    $none = \Illuminate\Support\Js::from(null);
+    // Plain items, not Blade components: a component per item rendered 90 favorites in 280 ms.
+    $menuIcons = once(fn (): array => collect(['arrow-up', 'arrow-down', 'folder-input', 'folder', 'folder-output', 'star-off'])
+        ->mapWithKeys(fn (string $icon): array => [$icon => svg("lucide-{$icon}", 'fi-icon fi-size-md')->toHtml()])
+        ->put('check', svg('lucide-check', 'fi-menu-check')->toHtml())
+        ->all());
     $icon = \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
 @endphp
 
@@ -80,56 +88,60 @@
             </button>
         </x-slot>
 
-        <x-filament::dropdown.list>
-            <x-filament::dropdown.list.item
-                icon="lucide-arrow-up"
-                :disabled="$previous === null"
-                wire:click="move({{ $key }}, {{ $parent }}, null, {{ \Illuminate\Support\Js::from($previous) }})"
-            >
-                {{ __('favorites.actions.move_up') }}
-            </x-filament::dropdown.list.item>
-            <x-filament::dropdown.list.item
-                icon="lucide-arrow-down"
-                :disabled="$next === null"
-                wire:click="move({{ $key }}, {{ $parent }}, {{ \Illuminate\Support\Js::from($next) }}, null)"
-            >
-                {{ __('favorites.actions.move_down') }}
-            </x-filament::dropdown.list.item>
+        <div class="fi-dropdown-list" role="group">
+            @foreach ([[$previous, 'arrow-up', 'move_up', $none, $previousJs], [$next, 'arrow-down', 'move_down', $nextJs, $none]] as [$neighbour, $menuIcon, $menuLabel, $after, $before])
+                <button
+                    type="button"
+                    role="menuitem"
+                    tabindex="-1"
+                    @if ($neighbour === null) aria-disabled="true" @else wire:click="move({{ $key }}, {{ $parent }}, {{ $after }}, {{ $before }})" @endif
+                    @class(['fi-dropdown-list-item', 'fi-disabled' => $neighbour === null])
+                >
+                    {!! $menuIcons[$menuIcon] !!}
+                    <span class="fi-dropdown-list-item-label">{{ __("favorites.actions.{$menuLabel}") }}</span>
+                </button>
+            @endforeach
             @if ($folders->isNotEmpty())
                 <x-filament::dropdown placement="right-start" width="fi-sidebar-favorite-folder-picker" teleport>
                     <x-slot name="trigger">
-                        <x-filament::dropdown.list.item icon="lucide-folder-input">
-                            {{ __('favorites.actions.move') }}
-                        </x-filament::dropdown.list.item>
+                        <button type="button" role="menuitem" tabindex="-1" class="fi-dropdown-list-item">
+                            {!! $menuIcons['folder-input'] !!}
+                            <span class="fi-dropdown-list-item-label">{{ __('favorites.actions.move') }}</span>
+                        </button>
                     </x-slot>
 
-                    @foreach ([collect([null]), $folders] as $choices)
-                        <x-filament::dropdown.list>
+                    @foreach ([[null], $folders] as $choices)
+                        <div class="fi-dropdown-list" role="group">
                             @foreach ($choices as $destination)
-                                @php
-                                    $choiceLabel = $destination?->name ?? __('favorites.actions.no_folder');
-                                @endphp
-                                <x-filament::dropdown.list.item
-                                    :icon="$destination ? 'lucide-folder' : 'lucide-folder-output'"
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    tabindex="-1"
                                     wire:click="move({{ $key }}, {{ \Illuminate\Support\Js::from($destination?->getKey()) }}, null, null)"
+                                    class="fi-dropdown-list-item"
                                 >
-                                    @if ($favorite->parent_id === $destination?->getKey())
-                                        <span class="flex w-full items-center gap-2"><span class="truncate">{{ $choiceLabel }}</span>{{ svg('lucide-check', 'fi-menu-check') }}</span>
-                                    @else
-                                        {{ $choiceLabel }}
-                                    @endif
-                                </x-filament::dropdown.list.item>
+                                    {!! $menuIcons[$destination ? 'folder' : 'folder-output'] !!}
+                                    <span class="fi-dropdown-list-item-label">
+                                        <span class="flex w-full items-center gap-2">
+                                            <span class="truncate">{{ $destination?->name ?? __('favorites.actions.no_folder') }}</span>
+                                            @if ($favorite->parent_id === $destination?->getKey())
+                                                {!! $menuIcons['check'] !!}
+                                            @endif
+                                        </span>
+                                    </span>
+                                </button>
                             @endforeach
-                        </x-filament::dropdown.list>
+                        </div>
                     @endforeach
                 </x-filament::dropdown>
             @endif
-        </x-filament::dropdown.list>
+        </div>
 
-        <x-filament::dropdown.list>
-            <x-filament::dropdown.list.item icon="lucide-star-off" wire:click="removeFavorite({{ $key }})">
-                {{ __('favorites.actions.remove') }}
-            </x-filament::dropdown.list.item>
-        </x-filament::dropdown.list>
+        <div class="fi-dropdown-list" role="group">
+            <button type="button" role="menuitem" tabindex="-1" wire:click="removeFavorite({{ $key }})" class="fi-dropdown-list-item">
+                {!! $menuIcons['star-off'] !!}
+                <span class="fi-dropdown-list-item-label">{{ __('favorites.actions.remove') }}</span>
+            </button>
+        </div>
     </x-filament::dropdown>
 </li>
