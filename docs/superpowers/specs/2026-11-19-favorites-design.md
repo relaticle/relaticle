@@ -11,7 +11,7 @@ order. Favorites are personal: one member, one workspace.
 
 ## Decisions (2026-11-19)
 
-Taken after a review against Attio's favorites. Each one changes the spec in #1194.
+Taken after a design review. Each one changes the spec in #1194.
 
 | # | Question | Choice |
 |---|---|---|
@@ -20,10 +20,10 @@ Taken after a review against Attio's favorites. Each one changes the spec in #11
 | 3 | The record header's "..." menu | Holds **Add to favorites**, **Move favorite to** and **Remove from favorites**, above **Copy page URL** |
 | 4 | Where **Move favorite to** shows | On a favorite, while the member has a folder. Its submenu lists **No folder**, then each folder in sidebar order, and checks the current place |
 | 5 | Where a moved favorite lands | At the end of the chosen folder, or at the end of the top level |
-| 5a | **Add to favorites** with folders | Opens a folder submenu, **No folder** first, like Attio. The header star still adds to the top level |
+| 5a | **Add to favorites** with folders | Opens a folder submenu, **No folder** first. The header star still adds to the top level |
 | 6 | The folder modal | Opens in the center of the page, not inside the sidebar |
 | 7 | The group's new-folder button | 16px, the size of the sidebar's other icons, and no taller than the group header |
-| 8 | An empty folder | Shows "No items" while open, as Attio does. The row is also the drop target, so a favorite can be dragged into an empty folder |
+| 8 | An empty folder | Shows "No items" while open. The row is also the drop target, so a favorite can be dragged into an empty folder |
 | 9 | Storage | One `favorites` table. `kind` (`record` or `folder`) says which; a folder has a `name`, a favorite has `record_type` and `record_id`, and a check constraint holds that shape. `parent_id` points at the folder |
 | 10 | Order | `position` is `decimal(20,10)`, ordered by Flowforge's `DecimalPosition`, the same scheme the boards use. A drag writes one row: the midpoint of its new neighbours, or one gap past the last sibling |
 
