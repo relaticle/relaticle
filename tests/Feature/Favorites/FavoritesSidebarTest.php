@@ -114,6 +114,14 @@ it("shows only the signed-in member's favorites in the current workspace", funct
         ->assertDontSeeHtml('fi-sidebar-group-btn');
 });
 
+it('repaints when a record page changes a favorite', function (): void {
+    $sidebar = Livewire::test(FavoritesSidebarNav::class)->assertDontSee('Acme Corp');
+
+    favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']), 1);
+
+    $sidebar->dispatch('refresh-favorites')->assertSee('Acme Corp');
+});
+
 it('removes a favorite from the sidebar', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
     $favorite = favoriteFor($this->user, $this->workspace, $company, 1);
@@ -121,7 +129,7 @@ it('removes a favorite from the sidebar', function (): void {
     Livewire::test(FavoritesSidebarNav::class)
         ->assertSeeHtml("removeFavorite('{$favorite->getKey()}')")
         ->call('removeFavorite', $favorite->getKey())
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('favorites-updated');
 
     expect(Favorite::query()->whereKey($favorite->getKey())->exists())->toBeFalse();
 });
@@ -133,7 +141,7 @@ it('removes a favorite whose record was trashed meanwhile', function (): void {
 
     Livewire::test(FavoritesSidebarNav::class)
         ->call('removeFavorite', $favorite->getKey())
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('favorites-updated');
 
     expect(Favorite::query()->whereKey($favorite->getKey())->exists())->toBeFalse();
 });
@@ -145,7 +153,7 @@ it("ignores removing another member's favorite", function (): void {
 
     Livewire::test(FavoritesSidebarNav::class)
         ->call('removeFavorite', $favorite->getKey())
-        ->assertNotDispatched('refresh-sidebar');
+        ->assertNotDispatched('favorites-updated');
 
     expect(Favorite::query()->withoutGlobalScopes()->whereKey($favorite->getKey())->exists())->toBeTrue();
 });

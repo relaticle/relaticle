@@ -39,7 +39,7 @@ final class FavoriteMenuActions
             }),
             self::folderPicker($folders, 'moveFavoriteTo', __('favorites.actions.move'), $isFavorite, fn (): ?string => self::favorite($record)?->parent_id, function (Component $livewire, ?Favorite $folder) use ($record): void {
                 resolve(MoveFavorite::class)->execute(self::member(), self::favorite($record) ?? abort(404), $folder);
-                $livewire->dispatch('refresh-sidebar');
+                $livewire->dispatch('refresh-favorites');
             }),
             Action::make('removeFavorite')
                 ->label(__('favorites.actions.remove'))
@@ -47,7 +47,7 @@ final class FavoriteMenuActions
                 ->visible($isFavorite)
                 ->action(function (Component $livewire, RemoveFavoriteRecord $removeFavoriteRecord) use ($record): void {
                     $removeFavoriteRecord->execute(self::member(), $record);
-                    $livewire->dispatch('refresh-sidebar');
+                    $livewire->dispatch('refresh-favorites');
                 }),
         ])->dropdown(false);
     }
@@ -55,7 +55,7 @@ final class FavoriteMenuActions
     private static function add(Component $livewire, Company|People|Opportunity $record, ?Favorite $folder): void
     {
         resolve(AddFavoriteRecord::class)->execute(self::member(), $record, $folder);
-        $livewire->dispatch('refresh-sidebar');
+        $livewire->dispatch('refresh-favorites');
     }
 
     /**

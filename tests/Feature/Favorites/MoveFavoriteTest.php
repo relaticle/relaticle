@@ -30,8 +30,8 @@ it('places a favorite between its new neighbours and writes only that row', func
 
     Livewire::test(FavoritesSidebarNav::class)
         ->call('move', $c->getKey(), null, $a->getKey(), $b->getKey())
-        ->assertDispatched('refresh-sidebar')
-        ->assertDispatched('favorites-updated');
+        ->assertDispatched('favorites-updated')
+        ->assertNotDispatched('refresh-sidebar');
 
     expect(favoriteOrder($this->user, $this->workspace))->toBe([$a->getKey(), $c->getKey(), $b->getKey()])
         ->and($a->fresh()->updated_at)->toEqual($a->updated_at)
@@ -82,7 +82,7 @@ it('places a favorite after its first neighbour when another tab reordered the t
 
     Livewire::test(FavoritesSidebarNav::class)
         ->call('move', $moved->getKey(), null, $b->getKey(), $a->getKey())
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('favorites-updated');
 
     expect(favoriteOrder($this->user, $this->workspace))->toBe([$a->getKey(), $b->getKey(), $moved->getKey()]);
 });

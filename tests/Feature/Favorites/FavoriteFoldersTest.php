@@ -36,8 +36,8 @@ it('creates an empty folder after the first favorite', function (): void {
     Livewire::test(FavoritesSidebarNav::class)
         ->callAction('createFolder', data: ['name' => '  Q4 renewals  '])
         ->assertHasNoFormErrors()
-        ->assertDispatched('refresh-sidebar')
         ->assertDispatched('favorites-updated')
+        ->assertNotDispatched('refresh-sidebar')
         ->assertSee('Q4 renewals');
 
     $folder = Favorite::query()->folders()->sole();
@@ -82,7 +82,7 @@ it('renames a folder', function (): void {
     Livewire::test(FavoritesSidebarNav::class)
         ->callAction(TestAction::make('renameFolder')->arguments(['folder' => $folder->getKey()]), data: ['name' => 'New'])
         ->assertHasNoFormErrors()
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('favorites-updated');
 
     expect($folder->refresh()->name)->toBe('New');
 });
@@ -95,7 +95,7 @@ it('deletes a folder and moves its favorites to the end of the top level', funct
 
     Livewire::test(FavoritesSidebarNav::class)
         ->callAction(TestAction::make('deleteFolder')->arguments(['folder' => $folder->getKey()]))
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('favorites-updated');
 
     expect(Favorite::query()->folders()->count())->toBe(0)
         ->and(favoriteOrder($this->user, $this->workspace))->toBe([$a->getKey(), $b->getKey(), $c->getKey()])

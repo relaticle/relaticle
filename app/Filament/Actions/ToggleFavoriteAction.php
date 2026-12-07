@@ -45,7 +45,7 @@ final class ToggleFavoriteAction extends Action
                     ? resolve(RemoveFavoriteRecord::class)->execute($user, $record)
                     : resolve(AddFavoriteRecord::class)->execute($user, $record);
 
-                $livewire->dispatch('refresh-sidebar');
+                $livewire->dispatch('refresh-favorites');
             });
     }
 

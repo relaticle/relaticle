@@ -76,3 +76,29 @@ it('marks the open record active in the sidebar once it is starred', function ()
         ->assertScript('document.querySelector(\'.fi-sidebar-favorites li[data-favorite-kind="record"]\')?.classList.contains("fi-active")', true)
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the favorites list mounted while folders are created back to back', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']);
+    favoriteFor($user, $workspace, $company, 1);
+
+    $componentId = 'document.querySelector(".fi-sidebar-favorites").closest("[wire\\\\:id]").getAttribute("wire:id")';
+
+    $page = visitAs($user, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900);
+    $mounted = $page->script($componentId);
+
+    foreach (['Q4 renewals', 'Key accounts'] as $name) {
+        $page->click('.fi-sidebar-favorites-new-folder-btn')
+            ->wait(0.8)
+            ->type('.fi-modal-window input[type="text"]', $name)
+            ->click('.fi-modal-window button[type="submit"]')
+            ->wait(1.2)
+            ->assertSee($name)
+            ->assertScript($componentId, $mounted);
+    }
+
+    $page->assertNoJavaScriptErrors();
+});

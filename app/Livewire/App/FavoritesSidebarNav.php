@@ -24,9 +24,8 @@ use Filament\Forms\Components\TextInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 
-// Listens to nothing, like ChatSidebarNav: nested in Filament's sidebar, its own
-// re-render never reaches the DOM, so every change dispatches `refresh-sidebar`.
 final class FavoritesSidebarNav extends BaseLivewireComponent
 {
     public function removeFavorite(string $favoriteId, RemoveFavoriteRecord $removeFavoriteRecord): void
@@ -108,9 +107,11 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
             });
     }
 
+    #[On('refresh-favorites')]
+    public function refreshFavorites(): void {}
+
     private function changed(): void
     {
-        $this->dispatch('refresh-sidebar');
         $this->dispatch('favorites-updated');
     }
 

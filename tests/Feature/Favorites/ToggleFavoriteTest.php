@@ -43,7 +43,7 @@ it('stars a :dataset from its record page', function (string $page, Closure $mak
 
     livewire($page, ['record' => $record->getKey()])
         ->callAction($this->star)
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('refresh-favorites');
 
     $favorite = Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->sole();
 
@@ -97,7 +97,7 @@ it('adds and removes a favorite from the record menu', function (): void {
         ->assertActionVisible(($this->menu)('addFavorite'))
         ->assertActionHidden(($this->menu)('removeFavorite'))
         ->callAction(($this->menu)('addFavorite'))
-        ->assertDispatched('refresh-sidebar')
+        ->assertDispatched('refresh-favorites')
         ->assertActionHidden(($this->menu)('addFavorite'))
         ->assertActionVisible(($this->menu)('removeFavorite'));
 
@@ -139,7 +139,7 @@ it('moves a favorite to the end of a folder and back to the end of the top level
 
     $page = livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->callAction(($this->menu)('moveFavoriteTo'.$folder->getKey()))
-        ->assertDispatched('refresh-sidebar');
+        ->assertDispatched('refresh-favorites');
 
     expect(favoriteOrder($this->user, $this->workspace, $folder))->toBe([$inFolder->getKey(), $favorite->getKey()]);
 
@@ -169,7 +169,7 @@ it('adds a favorite straight into a chosen folder once a folder exists', functio
         ->assertActionVisible(($this->menu)('addFavoriteToTop'))
         ->assertActionHidden(($this->menu)('moveFavoriteToTop'))
         ->callAction(($this->menu)('addFavoriteTo'.$folder->getKey()))
-        ->assertDispatched('refresh-sidebar')
+        ->assertDispatched('refresh-favorites')
         ->assertActionHidden(($this->menu)('addFavoriteToTop'))
         ->assertActionVisible(($this->menu)('moveFavoriteToTop'));
 
