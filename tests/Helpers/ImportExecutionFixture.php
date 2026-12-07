@@ -143,7 +143,6 @@ final class ImportExecutionFixture
             'sort_order' => 1,
             'active' => true,
             'system_defined' => false,
-            'validation_rules' => [],
             'settings' => new CustomFieldSettingsData,
         ]);
 

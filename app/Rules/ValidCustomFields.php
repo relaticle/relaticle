@@ -7,12 +7,11 @@ namespace App\Rules;
 use App\Models\CustomField;
 use App\Models\CustomFieldRelationship;
 use Closure;
-use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Translation\PotentiallyTranslatedString;
 use Illuminate\Validation\Rule;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
 use Relaticle\CustomAttributes\Services\ValidationService;
@@ -23,12 +22,13 @@ final readonly class ValidCustomFields implements ValidationRule
      * @param  string|int|null  $ignoreEntityId  the record being updated, excluded from
      *                                           unique-value checks so resubmitting its own
      *                                           unchanged value never reads as a collision
+     * @param  Collection<string, CustomField>|null  $definitions
      */
     public function __construct(
         private string $tenantId,
         private string $entityType,
-        private bool $isUpdate = false,
         private string|int|null $ignoreEntityId = null,
+        private ?Collection $definitions = null,
     ) {}
 
     /**
@@ -61,6 +61,16 @@ final readonly class ValidCustomFields implements ValidationRule
                     $rules["custom_fields.{$customField->code}.*"] = $itemRules;
                 }
 
+                $maxValues = $customField->maxValues();
+
+                if ($maxValues !== null) {
+                    $rules["custom_fields.{$customField->code}"][] = function (string $attribute, mixed $value, Closure $fail) use ($maxValues): void {
+                        if (is_array($value) && count($value) > $maxValues) {
+                            $fail(__('validation.max.array', ['max' => $maxValues]));
+                        }
+                    };
+                }
+
                 $this->addChoiceFieldOptionRules($customField, $rules);
                 $this->addLinkTargetRules($customField, $rules);
             }
@@ -80,7 +90,7 @@ final readonly class ValidCustomFields implements ValidationRule
             return;
         }
 
-        $knownCodes = CustomField::query()
+        $knownCodes = $this->definitions?->keys()->all() ?? CustomField::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->tenantId)
             ->where('entity_type', $this->entityType)
@@ -96,7 +106,7 @@ final readonly class ValidCustomFields implements ValidationRule
 
         $unknownList = implode(', ', $unknownKeys);
 
-        $fail("Unknown custom field keys: {$unknownList}.");
+        $fail("Unknown custom attribute (custom field) keys: {$unknownList}.");
     }
 
     /** @param  array<string, array<int, mixed>>  $rules */
@@ -133,7 +143,7 @@ final readonly class ValidCustomFields implements ValidationRule
             return;
         }
 
-        if ($fieldTypeData->supports(FieldCapability::AcceptsArbitraryValues)) {
+        if ($fieldTypeData->acceptsArbitraryValues) {
             return;
         }
 
@@ -159,33 +169,35 @@ final readonly class ValidCustomFields implements ValidationRule
      */
     private function resolveCustomFields(array $submittedCodes): EloquentCollection
     {
-        $baseQuery = CustomField::query()
+        if ($submittedCodes === []) {
+            return new EloquentCollection;
+        }
+
+        if ($this->definitions instanceof Collection) {
+            return $this->loadedCustomFields($this->definitions, $submittedCodes);
+        }
+
+        return CustomField::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->tenantId)
             ->where('entity_type', $this->entityType)
             ->active()
             ->with('options')
-            ->withRelationshipDefinition();
-
-        if ($this->isUpdate) {
-            if ($submittedCodes === []) {
-                return new EloquentCollection;
-            }
-
-            return $baseQuery->whereIn('code', $submittedCodes)->get();
-        }
-
-        if ($submittedCodes === []) {
-            return $baseQuery
-                ->where('validation_rules->required', true)
-                ->get();
-        }
-
-        return $baseQuery
-            ->where(function (Builder $query) use ($submittedCodes): void {
-                $query->whereIn('code', $submittedCodes)
-                    ->orWhere('validation_rules->required', true);
-            })
+            ->withRelationshipDefinition()
+            ->whereIn('code', $submittedCodes)
             ->get();
+    }
+
+    /**
+     * @param  Collection<string, CustomField>  $definitions
+     * @param  array<int, string>  $submittedCodes
+     * @return EloquentCollection<int, CustomField>
+     */
+    private function loadedCustomFields(Collection $definitions, array $submittedCodes): EloquentCollection
+    {
+        return new EloquentCollection($definitions
+            ->filter(fn (CustomField $field): bool => in_array($field->code, $submittedCodes, true))
+            ->values()
+            ->all());
     }
 }

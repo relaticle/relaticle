@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomFields as CustomFieldsWrites;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Facades\CustomFields;
 use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
@@ -194,7 +193,7 @@ abstract class BaseImporter implements ImporterContract
             // For multi-value arbitrary fields (email, phone), use item-level rules
             // since CSV values are strings that may be comma-separated
             $isMultiChoiceArbitrary = $customField->typeData->dataType->isMultiChoiceField()
-                && $customField->typeData->supports(FieldCapability::AcceptsArbitraryValues);
+                && $customField->typeData->acceptsArbitraryValues;
 
             $rules = $isMultiChoiceArbitrary
                 ? $validationService->getItemValidationRules($customField)
@@ -211,14 +210,14 @@ abstract class BaseImporter implements ImporterContract
             return ImportField::make("custom_fields_{$customField->code}")
                 ->label($customField->name)
                 ->guess($this->buildCustomFieldGuesses($customField->code, $customField->name))
-                ->required($customField->isRequired())
                 ->rules($importRules)
                 ->asCustomField()
                 ->type($customField->typeData->dataType)
                 ->icon(CustomFieldType::tryFrom($customField->type)?->icon())
                 ->sortOrder($customField->sort_order)
-                ->acceptsArbitraryValues($customField->typeData->supports(FieldCapability::AcceptsArbitraryValues))
-                ->options($options);
+                ->acceptsArbitraryValues($customField->typeData->acceptsArbitraryValues)
+                ->options($options)
+                ->maxValues($customField->maxValues());
         });
 
         return new ImportFieldCollection($fields->all());
@@ -227,7 +226,7 @@ abstract class BaseImporter implements ImporterContract
     private function shouldLoadOptions(CustomField $customField): bool
     {
         return $customField->typeData->dataType->isChoiceField()
-            && ! $customField->typeData->supports(FieldCapability::AcceptsArbitraryValues);
+            && ! $customField->typeData->acceptsArbitraryValues;
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\CustomFieldValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Events\QueryExecuted;
@@ -874,6 +875,8 @@ it('auto-creates a person when contact_creation_mode is All', function (): void 
 
 it('queues a logo fetch for an auto-created company', function (): void {
     Bus::fake([FetchFaviconForCompany::class]);
+    config()->set('services.logo_finder.url', 'https://logos.example.test');
+    config()->set('services.logo_finder.key', 'worker-secret');
 
     $this->workspace->update([
         'contact_creation_mode' => ContactCreationMode::All,
@@ -898,6 +901,7 @@ it('writes only its own workspace fields on an auto-created company when no tena
     Bus::fake([FetchFaviconForCompany::class]);
     User::factory()->withWorkspace()->create();
     Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     $company = app(AutoCreateCompanyAction::class)->execute('brandnewcorp.com', $this->workspace->id);
 

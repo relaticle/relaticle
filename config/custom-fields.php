@@ -14,8 +14,6 @@ use Relaticle\CustomAttributes\EntitySystem\EntityConfigurator;
 use Relaticle\CustomAttributes\EntitySystem\EntityModel;
 use Relaticle\CustomAttributes\Enums\AvatarShape;
 use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Enums\UiFlavor;
-use Relaticle\CustomAttributes\Enums\UiSurface;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureConfigurator;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldTypeConfigurator;
 
@@ -73,10 +71,7 @@ return [
     'field_type_configuration' => FieldTypeConfigurator::configure()
         // Control which field types are available globally
         ->enabled([]) // Empty = all enabled, or specify: ['text', 'email', 'select']
-        // A disabled type no longer resolves, so migrate its existing fields to another type first.
-        ->disabled(['file-upload', 'markdown-editor'])
-        ->discover(true)
-        ->cache(enabled: true, ttl: 3600),
+        ->discover(true),
 
     /*
     |--------------------------------------------------------------------------
@@ -89,50 +84,14 @@ return [
     */
     'features' => FeatureConfigurator::configure()
         ->enable(
-            CustomFieldsFeature::FIELD_ENCRYPTION,
             CustomFieldsFeature::FIELD_OPTION_COLORS,
             CustomFieldsFeature::FIELD_MULTI_VALUE,
             CustomFieldsFeature::FIELD_UNIQUE_VALUE,
             CustomFieldsFeature::FIELD_CODE_AUTO_GENERATE,
             CustomFieldsFeature::UI_TABLE_COLUMNS,
             CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS,
-            CustomFieldsFeature::UI_TABLE_FILTERS,
             CustomFieldsFeature::SYSTEM_MULTI_TENANCY,
-        )->disable(
-            // Hide the package's management page from the sidebar; reachable via the
-            // tenant dropdown's "Custom Fields" entry. The page route is still registered.
-            CustomFieldsFeature::SYSTEM_MANAGEMENT_INTERFACE,
-            CustomFieldsFeature::FIELD_CONDITIONAL_VISIBILITY,
-            CustomFieldsFeature::FIELD_VALIDATION_RULES,
-            CustomFieldsFeature::UI_FIELD_WIDTH_CONTROL,
-            CustomFieldsFeature::SYSTEM_SECTIONS,
-
-            // Off in 3.x, and an unnamed flag now takes the package default. Naming them keeps
-            // the field editor and record pages as they are: each is a product call, not a bump.
-            CustomFieldsFeature::FIELD_DESCRIPTION,
-            CustomFieldsFeature::FIELD_DESCRIPTION_POSITION,
-            CustomFieldsFeature::SECTION_CONDITIONAL_VISIBILITY,
-            CustomFieldsFeature::UI_SECTION_WIDTH_CONTROL,
-            CustomFieldsFeature::MODEL_ATTRIBUTE_CONDITIONS,
-            CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS_HIDDEN_DEFAULT,
-            CustomFieldsFeature::FIELD_OPTION_PASTE,
         ),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Resource Configuration
-    |--------------------------------------------------------------------------
-    |
-    | Customize the behavior of entity resources in Filament.
-    |
-    */
-    'resource' => [
-        'table' => [
-            'columns' => true,
-            'columns_toggleable' => true,
-            'filters' => true,
-        ],
-    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -143,74 +102,20 @@ return [
     |
     */
     'management' => [
-        'enabled' => true,
         'slug' => 'custom-fields',
         'navigation_sort' => 100,
-        'navigation_group_enabled' => true,
         'cluster' => null,
     ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Field Form
-    |--------------------------------------------------------------------------
-    |
-    | A workspace owner adding a field should answer as little as possible, so the
-    | form opens as a dialog and asks for a type, a name, and whether the field
-    | takes more than one value. Everything left out keeps its default: a new field
-    | shows in the list and on the record, option colors are on, and a field that
-    | already stores an encrypted or unique setting keeps it through an edit.
-    |
-    */
-    'field_form' => [
-        'presentation' => 'modal',
-
-        'settings' => ['allow_multiple'],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | UI Flavor
-    |--------------------------------------------------------------------------
-    |
-    | Five surfaces ship in two presentations: 'native' is the view the surface had
-    | before the 4.0 redesign, 'polished' is the redesigned one.
-    |
-    */
-    'ui' => [
-        'flavor' => UiFlavor::Polished->value,
-
-        'flavor_overrides' => [
-            // The field type stays the searchable dropdown it was in 3.x, not the 4.0 grid.
-            UiSurface::TypePicker->value => UiFlavor::Native->value,
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Multi-Tenancy
-    |--------------------------------------------------------------------------
-    |
-    | Enable multi-tenancy support with automatic tenant isolation.
-    |
-    */
-    'tenant_aware' => true,
 
     /*
     |--------------------------------------------------------------------------
     | Database Configuration
     |--------------------------------------------------------------------------
     |
-    | Configure database table names and migration paths.
+    | Configure database table names.
     |
     */
     'database' => [
-        'migrations_path' => database_path('custom-fields'),
-
-        // Every table this application owns is keyed by ULID, and the tables added in 4.0
-        // read this instead of being hand-edited after publishing.
-        'key_type' => 'ulid',
-
         'table_names' => [
             'custom_field_sections' => 'custom_field_sections',
             'custom_fields' => 'custom_fields',

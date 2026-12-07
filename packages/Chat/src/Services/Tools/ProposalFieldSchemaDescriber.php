@@ -9,10 +9,10 @@ use App\Models\CustomField;
 use App\Models\User;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * Produces the structured, editable field schema for a single create-proposal
@@ -41,7 +41,7 @@ final readonly class ProposalFieldSchemaDescriber
     private function coreFields(User $user, ProposalEntity $entity, array $record): array
     {
         $nameKey = $entity->titleKey();
-        $nameLabel = $nameKey === 'title' ? 'Title' : 'Name';
+        $nameLabel = $nameKey === 'title' ? __('Title') : __('Name');
 
         $fields = [
             [
@@ -58,7 +58,7 @@ final readonly class ProposalFieldSchemaDescriber
 
             $fields[] = [
                 'code' => 'account_owner_id',
-                'label' => 'Account Owner',
+                'label' => __('Account Owner'),
                 'kind' => 'select',
                 'value' => $owner === null ? null : (string) $owner,
                 'options' => array_map(
@@ -81,6 +81,7 @@ final readonly class ProposalFieldSchemaDescriber
         $customFields = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
 
         $fields = CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $user->currentWorkspace->getKey())
             ->where('entity_type', $entity->value)
             ->active()
@@ -108,7 +109,7 @@ final readonly class ProposalFieldSchemaDescriber
                 'label' => $field->name,
                 'kind' => $kind,
                 'value' => $customFields[$field->code] ?? null,
-                'required' => $field->isRequired(),
+                'required' => false,
             ];
 
             if (in_array($kind, ['select', 'multiselect'], true)) {
@@ -133,7 +134,7 @@ final readonly class ProposalFieldSchemaDescriber
             || $dataType === FieldDataType::FILE
             // Every field type that points at records, whether or not a definition was
             // ever created for this one: the picker behind it needs the record page.
-            || CustomFieldsType::getFieldType($field->type)?->supports(FieldCapability::RequiresRelationship) === true;
+            || CustomFieldsType::getFieldType($field->type)?->requiresRelationship === true;
     }
 
     private function kindFor(CustomField $field, ?FieldDataType $dataType): ?string

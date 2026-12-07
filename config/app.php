@@ -34,6 +34,8 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    'version' => env('APP_VERSION', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
@@ -179,6 +181,10 @@ return [
     */
 
     'locale' => env('APP_LOCALE', 'en'),
+
+    'default_locale' => env('APP_LOCALE', 'en'),
+
+    'available_locales' => ['en', 'de', 'es', 'fr'],
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

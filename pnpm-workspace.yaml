@@ -1,2 +1,5 @@
 overrides:
   '@tailwindcss/typography>postcss-selector-parser': ^7.1.6
+# vue-demi's postinstall only switches it to Vue 2; @scalar/api-reference runs on Vue 3.
+allowBuilds:
+  vue-demi: false

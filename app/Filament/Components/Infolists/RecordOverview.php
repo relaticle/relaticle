@@ -271,7 +271,7 @@ final readonly class RecordOverview
     private static function due(CarbonInterface $due): array
     {
         $local = $due->clone()->setTimezone(FilamentTimezone::get());
-        $date = $local->isoFormat($local->isCurrentYear() ? 'MMM D' : 'MMM D, YYYY');
+        $date = $local->isoFormat($local->isCurrentYear() ? __('formats.iso.date_without_year') : 'll');
 
         return match (true) {
             $local->isPast() => ['label' => $date, 'tone' => 'overdue'],
@@ -313,13 +313,13 @@ final readonly class RecordOverview
 
         $dueField = $fields->get(TaskField::DUE_DATE->value);
         $statusField = $fields->get(TaskField::STATUS->value);
-        $doneOptionId = $statusField?->options->firstWhere('name', TaskField::DONE_STATUS)?->getKey();
+        $terminalOptionIds = $statusField instanceof CustomField ? $statusField->terminalOptionIds() : [];
 
         return $record->tasks()
             ->with(['customFieldValues.customField', 'assignees'])
-            ->when($statusField instanceof CustomField && $doneOptionId !== null, fn (Builder $tasks): Builder => $tasks->whereDoesntHave(
+            ->when($statusField instanceof CustomField && $terminalOptionIds !== [], fn (Builder $tasks): Builder => $tasks->whereDoesntHave(
                 'customFieldValues',
-                fn (Builder $value): Builder => $value->whereBelongsTo($statusField)->where('string_value', $doneOptionId),
+                fn (Builder $value): Builder => $value->whereBelongsTo($statusField)->whereIn('string_value', $terminalOptionIds),
             ))
             ->when($dueField instanceof CustomField, fn (Builder $tasks): Builder => $tasks->orderBy(
                 CustomFieldValue::query()

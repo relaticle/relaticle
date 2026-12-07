@@ -11,7 +11,7 @@
     $verb = match ($step['operation']) {
         'update' => __('Update'),
         'delete' => __('Delete'),
-        default => ($step['title'] ?? '') !== '' ? \Illuminate\Support\Str::ucfirst(\Illuminate\Support\Str::lower($step['title'])) : __('Create'),
+        default => $step['createLabel'],
     };
     $lineName = $step['isBatch'] || $step['recordLabel'] === '' ? $step['summary'] : $step['recordLabel'];
     $showVerb = ! $step['isBatch'] && $step['recordLabel'] !== '';
@@ -28,7 +28,7 @@
             default => $other['recordLabel'] !== '' ? $other['recordLabel'] : $other['summary'],
         };
 
-        return ['name' => $name, 'count' => $count, 'entities' => $other === null ? '' : \Illuminate\Support\Str::plural($other['entityNoun'], $count)];
+        return ['name' => $name, 'count' => $count, 'entities' => $other === null ? '' : \Relaticle\Chat\Enums\ProposalEntity::from($other['entity_type'])->plural($count)];
     };
     $joinNames = fn (array $ids): string => \Illuminate\Support\Arr::join(
         array_map(function (string $id) use ($steps, $describeStep): string {
@@ -67,6 +67,10 @@
             }
         }
     }
+
+    $groupOf = fn (array $item): string => (string) (collect($item['fields'])->first(fn (array $field): bool => isset($field['group']))['group'] ?? '');
+    $itemGroups = $step['isBatch'] ? collect($step['items'])->groupBy($groupOf)->all() : [];
+    $showsGroups = array_keys($itemGroups) !== [''] && $itemGroups !== [];
 
     $excludableCodes = $isPlan ? [] : ($step['excludableCodes'] ?? []);
     $holdsOwnApproval = $step['needsOwnApproval'];
@@ -132,7 +136,7 @@
                     @disabled($editingFieldCode !== null)
                     @class([
                         'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60',
-                        'text-gray-400 hover:bg-gray-100 hover:text-gray-700 sm:opacity-0 sm:group-hover/line:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $isLeftOut,
+                        'text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $isLeftOut,
                         'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $isLeftOut,
                     ])
                     aria-label="{{ $isLeftOut ? __('Keep :name', ['name' => $lineName]) : __('Leave out :name', ['name' => $lineName]) }}"
@@ -162,75 +166,106 @@
             </p>
         @endif
 
+        @if (! $isOut)
+            @foreach ($step['warnings'] as $warning)
+                <p class="mb-2 me-4 ms-[3.125rem] flex items-start gap-1.5 text-xs leading-5 text-amber-700 dark:text-amber-400" data-proposal-warning>
+                    <x-lucide-triangle-alert class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{{ $warning }}</span>
+                </p>
+            @endforeach
+        @endif
+
         @if (! $isOut && ! $step['isBatch'] && isset($step['overwriteNotices'][0]))
             @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['overwriteNotices'][0], 'class' => 'mb-2 me-4 ms-[3.125rem]'])
         @endif
 
+        @if (! $isOut && ! $step['isBatch'] && isset($step['repeatNotices'][0]))
+            @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['repeatNotices'][0]['text'], 'noticeUrl' => $step['repeatNotices'][0]['url'], 'noticeKind' => 'repeat', 'class' => 'mb-2 me-4 ms-[3.125rem]'])
+        @endif
+
         @if (! $isOut)
             @if ($step['isBatch'])
-                <div class="divide-y divide-gray-100 pb-2 pe-2 ps-[3.125rem] dark:divide-white/5">
-                    @foreach ($step['items'] as $item)
-                        @php
-                            $rowIndex = $item['index'];
-                            $rowOut = in_array($rowIndex, $leftOutRowsHere, true);
-                            $linkedFrom = $linkedRows[$stepId][$rowIndex] ?? null;
-                            $rowFields = array_map(
-                                static fn (array $field): array => isset($sharedChange[$field['label'] ?? '']) ? array_diff_key($field, ['new' => true]) : $field,
-                                $item['fields'],
-                            );
-                        @endphp
+                <div class="pb-2 pe-2 ps-[3.125rem]">
+                    @foreach ($showsGroups ? $itemGroups : ['' => $step['items']] as $group => $groupItems)
+                        @if ($group !== '')
+                            <p class="pb-0.5 pt-1.5 text-xs font-medium text-gray-500 dark:text-gray-400" data-proposal-batch-group>
+                                {{ $group }} <span class="font-normal text-gray-500 dark:text-gray-400">&middot; {{ count($groupItems) }}</span>
+                            </p>
+                        @endif
 
-                        <div class="group/row py-1.5" wire:key="batch-item-{{ $stepId }}-{{ $rowIndex }}">
-                            <div class="flex items-center gap-2">
-                                <span
-                                    data-proposal-batch-row
-                                    @class([
-                                        'min-w-0 flex-1 truncate text-sm font-medium',
-                                        'text-gray-900 dark:text-white' => ! $rowOut,
-                                        'text-gray-400 line-through dark:text-gray-500' => $rowOut,
-                                    ])
-                                >{{ $item['label'] }}</span>
+                        <div class="divide-y divide-gray-100 dark:divide-white/5">
+                            @foreach ($groupItems as $item)
+                                @php
+                                    $rowIndex = $item['index'];
+                                    $rowOut = in_array($rowIndex, $leftOutRowsHere, true);
+                                    $linkedFrom = $linkedRows[$stepId][$rowIndex] ?? null;
+                                    $rowFields = array_values(array_map(
+                                        static fn (array $field): array => isset($sharedChange[$field['label'] ?? '']) ? array_diff_key($field, ['new' => true]) : $field,
+                                        array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group'])),
+                                    ));
+                                    $showsValues = ! $rowOut && ! $isDelete;
+                                @endphp
 
-                                @if ($linkedFrom !== null)
-                                    <span class="shrink-0 text-xs text-gray-400 dark:text-gray-500">{{ __('linked from :step', ['step' => $linkedFrom]) }}</span>
-                                @else
-                                    <button
-                                        type="button"
-                                        wire:click="toggleLeftOutRow(@js($stepId), {{ $rowIndex }})"
-                                        wire:loading.attr="disabled"
-                                        @disabled($editingFieldCode !== null)
-                                        @class([
-                                            'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60',
-                                            'text-gray-400 hover:bg-gray-100 hover:text-gray-700 sm:opacity-0 sm:group-hover/row:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $rowOut,
-                                            'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $rowOut,
-                                        ])
-                                        aria-label="{{ $rowOut ? __('Keep :name', ['name' => $item['label']]) : __('Leave out :name', ['name' => $item['label']]) }}"
-                                    >
-                                        @if ($rowOut)
-                                            {{ __('Keep') }}
-                                        @else
-                                            <x-lucide-x class="h-4 w-4" aria-hidden="true" />
+                                <div class="group/row" wire:key="batch-item-{{ $stepId }}-{{ $rowIndex }}">
+                                    <div class="flex min-h-8 items-center gap-x-3 max-sm:flex-wrap">
+                                        <span
+                                            data-proposal-batch-row
+                                            @class([
+                                                'min-w-0 flex-1 truncate text-sm font-medium',
+                                                'sm:w-44 sm:flex-none' => $showsValues,
+                                                'text-gray-900 dark:text-white' => ! $rowOut,
+                                                'text-gray-400 line-through dark:text-gray-500' => $rowOut,
+                                            ])
+                                        >{{ $item['label'] }}</span>
+
+                                        @if ($showsValues)
+                                            <div class="min-w-0 flex-1 py-1 text-sm max-sm:order-last max-sm:basis-full max-sm:pt-0">
+                                                @include('chat::livewire.chat.partials._dock-line-values', [
+                                                    'fields' => $rowFields,
+                                                    'stepId' => $stepId,
+                                                    'titleKey' => $step['titleKey'],
+                                                    'titleLabels' => $step['titleLabels'],
+                                                    'editableCodes' => $step['editableCodes'],
+                                                    'index' => $rowIndex,
+                                                    'skipTitle' => $skipTitle,
+                                                    'refLinks' => $step['refLinks'],
+                                                ])
+                                            </div>
                                         @endif
-                                    </button>
-                                @endif
-                            </div>
 
-                            @if (! $rowOut && isset($step['overwriteNotices'][$rowIndex]))
-                                @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['overwriteNotices'][$rowIndex], 'class' => 'my-1'])
-                            @endif
+                                        @if ($linkedFrom !== null)
+                                            <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ __('linked from :step', ['step' => $linkedFrom]) }}</span>
+                                        @else
+                                            <button
+                                                type="button"
+                                                wire:click="toggleLeftOutRow(@js($stepId), {{ $rowIndex }})"
+                                                wire:loading.attr="disabled"
+                                                @disabled($editingFieldCode !== null)
+                                                @class([
+                                                    'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60',
+                                                    'text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $rowOut,
+                                                    'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $rowOut,
+                                                ])
+                                                aria-label="{{ $rowOut ? __('Keep :name', ['name' => $item['label']]) : __('Leave out :name', ['name' => $item['label']]) }}"
+                                            >
+                                                @if ($rowOut)
+                                                    {{ __('Keep') }}
+                                                @else
+                                                    <x-lucide-x class="h-4 w-4" aria-hidden="true" />
+                                                @endif
+                                            </button>
+                                        @endif
+                                    </div>
 
-                            @if (! $rowOut && ! $isDelete)
-                                @include('chat::livewire.chat.partials._dock-line-values', [
-                                    'fields' => $rowFields,
-                                    'stepId' => $stepId,
-                                    'titleKey' => $step['titleKey'],
-                                    'titleLabel' => $step['titleLabel'],
-                                    'editableCodes' => $step['editableCodes'],
-                                    'index' => $rowIndex,
-                                    'skipTitle' => $skipTitle,
-                                    'refLinks' => $step['refLinks'],
-                                ])
-                            @endif
+                                    @if (! $rowOut && isset($step['overwriteNotices'][$rowIndex]))
+                                        @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['overwriteNotices'][$rowIndex], 'class' => 'my-1'])
+                                    @endif
+
+                                    @if (! $rowOut && isset($step['repeatNotices'][$rowIndex]))
+                                        @include('chat::livewire.chat.partials._dock-overwrite-notice', ['notice' => $step['repeatNotices'][$rowIndex]['text'], 'noticeUrl' => $step['repeatNotices'][$rowIndex]['url'], 'noticeKind' => 'repeat', 'class' => 'my-1'])
+                                    @endif
+                                </div>
+                            @endforeach
                         </div>
                     @endforeach
                 </div>
@@ -240,7 +275,7 @@
                         'fields' => $isDelete ? [] : $step['fields'],
                         'stepId' => $stepId,
                         'titleKey' => $step['titleKey'],
-                        'titleLabel' => $step['titleLabel'],
+                        'titleLabels' => $step['titleLabels'],
                         'editableCodes' => $step['editableCodes'],
                         'index' => null,
                         'skipTitle' => $skipTitle,

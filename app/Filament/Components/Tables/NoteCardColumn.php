@@ -34,7 +34,7 @@ final class NoteCardColumn extends Column
     public function getExcerpt(): string
     {
         $body = $this->note()->customFieldValues
-            ->first(fn (CustomFieldValue $value): bool => $value->customField->code === NoteField::BODY->value)
+            ->first(fn (CustomFieldValue $value): bool => isset($value->getRelations()['customField']) && $value->customField->code === NoteField::BODY->value)
             ?->getValue();
 
         return is_string($body) ? PlainText::fromHtml($body) : '';
@@ -57,7 +57,7 @@ final class NoteCardColumn extends Column
             $createdAt === null => '',
             $createdAt->isToday() => __('filament/resources/note.cards.today'),
             $createdAt->isYesterday() => __('filament/resources/note.cards.yesterday'),
-            default => $createdAt->translatedFormat('F j, Y'),
+            default => $createdAt->isoFormat('LL'),
         };
     }
 

@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\CustomAttributes\Console\Commands;
+
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Relaticle\CustomAttributes\EntitySystem\EntityManager;
+
+#[Description('Clear the cached custom fields entity registry')]
+#[Signature('custom-fields:clear-cache')]
+final class ClearCacheCommand extends Command
+{
+    public function handle(EntityManager $entityManager): int
+    {
+        $entityManager->clearCache();
+
+        $this->components->info('Custom fields entity cache cleared.');
+
+        return self::SUCCESS;
+    }
+}

@@ -27,6 +27,7 @@ final class ImportField extends Data
      * @param  int|null  $sortOrder  Display order for custom fields
      * @param  bool  $acceptsArbitraryValues  Whether field accepts arbitrary values (email, phone, tags)
      * @param  array<int, array{label: string, value: string}>|null  $options  Choice options for select fields
+     * @param  int|null  $maxValues  How many values a multi-value field (email, phone, link, domain) holds
      */
     public function __construct(
         public readonly string $key,
@@ -41,6 +42,7 @@ final class ImportField extends Data
         public readonly ?int $sortOrder = null,
         public readonly bool $acceptsArbitraryValues = false,
         public readonly ?array $options = null,
+        public readonly ?int $maxValues = null,
     ) {}
 
     /**
@@ -61,7 +63,7 @@ final class ImportField extends Data
     {
         return new self(
             key: 'id',
-            label: 'Record ID',
+            label: __('import-wizard-new::fields.record_id'),
             required: false,
             rules: ['nullable', 'ulid'],
             guesses: ['id', 'record_id', 'ulid', 'record id'],
@@ -164,6 +166,11 @@ final class ImportField extends Data
         return $this->cloneWith(['options' => $options]);
     }
 
+    public function maxValues(?int $maxValues): self
+    {
+        return $this->cloneWith(['maxValues' => $maxValues]);
+    }
+
     /**
      * Create a new instance with specified property overrides.
      *
@@ -184,6 +191,7 @@ final class ImportField extends Data
             sortOrder: $overrides['sortOrder'] ?? $this->sortOrder,
             acceptsArbitraryValues: $overrides['acceptsArbitraryValues'] ?? $this->acceptsArbitraryValues,
             options: $overrides['options'] ?? $this->options,
+            maxValues: $overrides['maxValues'] ?? $this->maxValues,
         );
     }
 

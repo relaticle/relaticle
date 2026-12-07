@@ -45,7 +45,7 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Override;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
 use Relaticle\ImportWizard\Models\Import;
@@ -373,7 +373,7 @@ final class ActivityLog extends Page implements HasTable
             $this->typeLabel($record->subject_type),
             $this->eventLabel($record->event),
             $record->causerLabel(),
-            $record->created_at?->copy()->setTimezone(FilamentTimezone::get())->toDayDateTimeString() ?? ActivityValue::EMPTY,
+            $record->created_at?->copy()->setTimezone(FilamentTimezone::get())->isoFormat('lll') ?? ActivityValue::EMPTY,
         ]);
     }
 
@@ -571,7 +571,7 @@ final class ActivityLog extends Page implements HasTable
             $model = $morphMap[$type];
 
             $subjects = $model::query()
-                ->withoutGlobalScopes([SoftDeletingScope::class, CustomFieldsActivableScope::class])
+                ->withoutGlobalScopes([SoftDeletingScope::class, ActivableScope::class])
                 ->whereKey(array_values(array_unique($ids)))
                 ->get();
 

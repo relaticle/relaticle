@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
 use App\Models\User;
+use App\Support\Locales;
 use Filament\Facades\Filament;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
@@ -29,7 +31,7 @@ function makeCsvFile(string $content, string $name = 'test.csv'): UploadedFile
 }
 
 beforeEach(function (): void {
-    Event::fake()->except([WorkspaceCreated::class]);
+    Event::fake()->except([WorkspaceCreated::class, LocaleUpdated::class]);
 
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
@@ -66,6 +68,24 @@ it('renders upload form on mount', function (): void {
         ->and($component->get('rowCount'))->toBe(0);
 });
 
+it('states the configured row limit with the grouping of the user language', function (): void {
+    Locales::apply('de');
+    config(['import-wizard.max_rows' => 12345]);
+
+    mountUploadStep($this)->assertSee('Max. 12.345 Zeilen');
+});
+
+it('words the row limit error with the grouping of the user language', function (): void {
+    Locales::apply('de');
+    config(['import-wizard.max_rows' => 1234]);
+
+    $csv = makeCsvFile("Name\n".implode("\n", array_fill(0, 1235, 'Ada'))."\n");
+
+    mountUploadStep($this)
+        ->set('uploadedFile', $csv)
+        ->assertHasErrors(['uploadedFile' => 'Maximal 1.234 Zeilen sind erlaubt.']);
+});
+
 // ─── File Parsing ───────────────────────────────────────────────────────────
 
 it('parses valid CSV and shows preview', function (): void {
@@ -95,6 +115,14 @@ it('rejects empty CSV with no headers', function (): void {
     $component->set('uploadedFile', $csv);
 
     $component->assertHasErrors(['uploadedFile' => 'CSV file is empty']);
+});
+
+it('words the empty file error in the user language', function (): void {
+    Locales::apply('de');
+
+    mountUploadStep($this)
+        ->set('uploadedFile', makeCsvFile(''))
+        ->assertHasErrors(['uploadedFile' => 'Die CSV-Datei ist leer']);
 });
 
 it('rejects CSV with headers but no data rows', function (): void {

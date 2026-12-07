@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Queries\FilterDefinition;
 use App\Support\IconPath;
+use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
-/**
- * ABOUTME: Maps to the field types available in the relaticle/custom-fields package
- * ABOUTME: Provides type-safe references to custom field types for maintainability
- */
 enum CustomFieldType: string
 {
     case TEXT = 'text';
@@ -33,8 +31,8 @@ enum CustomFieldType: string
     case SELECT = 'select';
     case STATUS = 'status';
     case MULTI_SELECT = 'multi-select';
-    // Retired through config('custom-fields.field_type_configuration')->disabled(), not
-    // deleted: stored rows still need a type name and a format when a schema lists them.
+    // Retired (packages/CustomAttributes registers no definition for it), not deleted:
+    // stored rows still need a type name and a format when a schema lists them.
     case FILE_UPLOAD = 'file-upload';
     case RECORD = 'record';
     case RELATIONSHIP = 'relationship';
@@ -66,32 +64,7 @@ enum CustomFieldType: string
     /** The icon shown before the field's label, matching the native detail rows. */
     public function icon(): string
     {
-        return match ($this) {
-            self::TEXT => 'lucide-text-align-start',
-            self::NUMBER => 'lucide-hash',
-            self::EMAIL => 'lucide-mail',
-            self::PHONE => 'lucide-phone',
-            self::LINK => 'lucide-globe',
-            self::DOMAIN => 'lucide-globe',
-            self::TEXTAREA => 'lucide-file-text',
-            self::CHECKBOX => 'lucide-circle-check',
-            self::CHECKBOX_LIST => 'lucide-list',
-            self::RADIO => 'lucide-circle-dot',
-            self::RICH_EDITOR => 'lucide-square-pen',
-            self::TAGS_INPUT => 'lucide-tag',
-            self::COLOR_PICKER => 'lucide-swatch-book',
-            self::TOGGLE => 'lucide-sliders-horizontal',
-            self::TOGGLE_BUTTONS => 'lucide-columns-3',
-            self::CURRENCY => 'lucide-banknote',
-            self::DATE => 'lucide-calendar',
-            self::DATE_TIME => 'lucide-clock',
-            self::SELECT => 'lucide-chevrons-up-down',
-            self::MULTI_SELECT => 'lucide-list-ordered',
-            self::FILE_UPLOAD => 'lucide-paperclip',
-            self::RECORD => 'lucide-link',
-            self::RELATIONSHIP => 'lucide-arrow-right-left',
-            self::STATUS => 'lucide-flag',
-        };
+        return CustomFieldsType::getFieldType($this->value)->icon ?? 'lucide-paperclip';
     }
 
     public function iconPath(): string
@@ -117,7 +90,7 @@ enum CustomFieldType: string
             self::COLOR_PICKER => '#0A80EA',
             self::DATE => '2026-09-10',
             self::DATE_TIME => '2025-01-15T10:30:00Z',
-            self::RECORD, self::RELATIONSHIP => ['01J...'],
+            self::RECORD, self::RELATIONSHIP => [FilterDefinition::SAMPLE_ID],
             self::FILE_UPLOAD => null,
         };
     }
@@ -130,7 +103,19 @@ enum CustomFieldType: string
             self::DOMAIN => 'as a bare host or a full URL, with or without www',
             self::PHONE => 'in any format, and the operand needs a country code such as +1 415 555 0100',
             self::TAGS_INPUT => 'the exact stored value',
+            self::RECORD, self::RELATIONSHIP => 'the ID of a linked record',
             self::DATE_TIME => 'a date without a time, such as 2026-10-01, as that whole day',
+            default => null,
+        };
+    }
+
+    public function partialMatching(): ?string
+    {
+        return match ($this) {
+            self::EMAIL => 'the address as stored',
+            self::PHONE => 'the stored number, such as +14155550100, with an extension as ;ext=12 and no spaces',
+            self::LINK => 'the link as it was saved, which keeps a scheme only when one was typed',
+            self::DOMAIN => 'the bare host, without a scheme or www',
             default => null,
         };
     }
@@ -142,9 +127,8 @@ enum CustomFieldType: string
             self::TEXT => ['$contains' => $this->example()],
             self::NUMBER, self::CURRENCY, self::DATE, self::DATE_TIME => ['$gte' => $this->example()],
             self::CHECKBOX, self::TOGGLE => ['$eq' => $this->example()],
-            self::EMAIL, self::PHONE, self::LINK, self::DOMAIN, self::MULTI_SELECT, self::CHECKBOX_LIST, self::TAGS_INPUT => ['$has_any' => $this->example()],
+            self::EMAIL, self::PHONE, self::LINK, self::DOMAIN, self::MULTI_SELECT, self::CHECKBOX_LIST, self::TAGS_INPUT, self::RECORD, self::RELATIONSHIP => ['$has_any' => $this->example()],
             self::SELECT, self::STATUS, self::RADIO, self::TOGGLE_BUTTONS => ['$in' => [$this->example()]],
-            self::RECORD, self::RELATIONSHIP => ['$in' => $this->example()],
             default => [],
         };
     }
@@ -168,6 +152,37 @@ enum CustomFieldType: string
             self::SELECT, self::STATUS, self::RADIO, self::TOGGLE_BUTTONS,
             self::MULTI_SELECT, self::CHECKBOX_LIST, self::TAGS_INPUT => true,
             default => false,
+        };
+    }
+
+    public function makesBoardColumns(): bool
+    {
+        return in_array($this, [self::SELECT, self::STATUS, self::RADIO, self::TOGGLE_BUTTONS], true);
+    }
+
+    public function fitsOnCard(): bool
+    {
+        return match ($this) {
+            self::TEXTAREA, self::RICH_EDITOR, self::RECORD, self::RELATIONSHIP, self::FILE_UPLOAD => false,
+            self::TEXT, self::NUMBER, self::EMAIL, self::PHONE, self::LINK, self::DOMAIN,
+            self::CHECKBOX, self::CHECKBOX_LIST, self::RADIO, self::TAGS_INPUT, self::COLOR_PICKER,
+            self::TOGGLE, self::TOGGLE_BUTTONS, self::CURRENCY, self::DATE, self::DATE_TIME,
+            self::SELECT, self::STATUS, self::MULTI_SELECT => true,
+        };
+    }
+
+    public function filterFieldKind(): ?FilterFieldKind
+    {
+        return match ($this) {
+            self::TEXT => FilterFieldKind::Text,
+            self::NUMBER, self::CURRENCY => FilterFieldKind::Number,
+            self::DATE, self::DATE_TIME => FilterFieldKind::Date,
+            self::SELECT, self::STATUS, self::RADIO, self::TOGGLE_BUTTONS => FilterFieldKind::Choice,
+            self::MULTI_SELECT, self::CHECKBOX_LIST, self::TAGS_INPUT => FilterFieldKind::MultiChoice,
+            self::CHECKBOX, self::TOGGLE => FilterFieldKind::Checkbox,
+            self::EMAIL, self::PHONE, self::LINK, self::DOMAIN => FilterFieldKind::MultiText,
+            self::RECORD, self::RELATIONSHIP => FilterFieldKind::Record,
+            self::TEXTAREA, self::RICH_EDITOR, self::COLOR_PICKER, self::FILE_UPLOAD => null,
         };
     }
 }

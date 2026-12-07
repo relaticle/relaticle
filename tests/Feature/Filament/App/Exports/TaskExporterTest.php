@@ -245,3 +245,10 @@ test('custom field dates export unshifted and without a time', function () {
 
     expect($exporter($task->fresh())[0])->toBe('2026-08-19');
 });
+
+test('labels its built-in columns in the reader\'s locale', function () {
+    app()->setLocale('fr');
+
+    expect(collect(TaskExporter::getColumns())->map->getLabel()->all())
+        ->toContain(__('filament/exports.columns.workspace'), __('filament/exports.columns.creator'), __('filament/exports.columns.title'), __('filament/exports.columns.creation_source'));
+});

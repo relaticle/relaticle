@@ -160,7 +160,7 @@ Per finding, by severity:
 
 **Auto-fix guardrails (hard rules):**
 
-- Never modifies: `app/Policies/**`, `app/Models/Concerns/BelongsToTeam*`, `database/migrations/**`, anything under `Auth\`/`Sanctum\`/`Fortify\`, `relaticle/custom-fields` package code.
+- Never modifies: `app/Policies/**`, `app/Models/Concerns/BelongsToTeam*`, `database/migrations/**`, anything under `Auth\`/`Sanctum\`/`Fortify\`, anything under `packages/CustomAttributes/**`.
 - Per-attempt diff cap: 30 changed lines.
 - Risk-tier permission ceiling overrides severity policy. At smoke tier, even High findings become "report only."
 

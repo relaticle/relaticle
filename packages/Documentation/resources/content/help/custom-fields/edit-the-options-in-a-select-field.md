@@ -1,41 +1,44 @@
 ---
-title: Edit the options in a select field
-description: Rename, reorder, add, or colour the choices in any select, including pipeline stages and task statuses.
+title: Edit the options in a select attribute
+description: Rename, reorder, recolor, add or remove the choices of a select, including pipeline stages and task statuses, from its settings or from the board.
 order: 4
-updated: "2026-08-13"
+updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
 ---
 
-The choices inside every select-style field are yours to edit, and that
-includes the two selects Relaticle ships with strong opinions about: the
-opportunity **Stage** field (your pipeline) and the task **Status** field
-(your board columns).
+Choose **Edit** in the attribute's row menu under **Workspace Settings**, **Custom attributes**, change its options and click **Save changes**, and forms, filters and boards use the new options. Renaming an option keeps each record on it, and a removed option is cleared from the records that used it.
 
-1. Click your workspace name at the top of the sidebar, then **Custom
-   Fields** (workspace owners and Admins only).
-2. Pick the record type's tab: **Opportunities** for stages, **Tasks** for
-   statuses.
-3. Open the field and edit its **Options**: rename any option in place,
-   **Add Option** for new ones, drag to reorder, or remove ones you don't
-   use.
+:::who
+{{ fact:roles.can.fields.manage }}
+:::
 
-![The Stage field's options editor, each pipeline stage with its own colour swatch, name box, drag handle, and remove button](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
+::::steps
+1. Click your workspace name at the top of the sidebar, then **Workspace Settings**, then the **Custom attributes** tab.
+2. Pick the record type: **Opportunities** for **Stage**, **Tasks** for **Status** and **Priority**.
+3. Choose **Edit** in the attribute's row menu.
+4. Type over an option's name to rename it, or click **Add option** to add one.
+5. Drag the arrows at the start of a row to reorder, or click the bin at its end to remove the option.
+6. With **Color the options** on, pick each option's color in the box beside its name.
+7. Click **Save changes**.
+::::
 
-The change lands everywhere at once: forms, list filters, and the boards,
-whose columns follow the options and their order exactly. Renaming
-"Prospecting" to "New lead" relabels the board column; adding a "Contract
-sent" option adds a column.
+![The options of Stage in the Edit attribute form, each pipeline stage with its reorder handle, color box, name and bin, and Add option below](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
 
-## What happens to existing records
+The boards build their columns from the options. A column order you set on a board, and the columns you hide there, apply on top. Renaming Prospecting to New lead relabels that column, and a new option adds a column.
 
-- **Renaming** an option keeps every record pointing at it. Records show the
-  new name immediately.
-- **Removing** an option clears it from records that used it; they'll show an
-  empty value until someone picks a new one. Check the board column is empty
-  before removing a stage.
+## Edit stages on the board
 
-## Colours
+On the opportunities board, click a column's header. Rename the stage in **Name of this stage**, choose a color, or pick **Delete stage**. **Add stage** after the last column adds one. **Collapse stage** and **Hide stage** change the board's layout and leave the options alone. The task board offers the same with status in place of stage.
 
-If the field has **Enable Color Options** on (Stage does by default), each
-option gets a colour swatch, used for the badges in lists and on board
-cards. Set colours in the same Options editor.
+Before deleting, the board says how many records will lose their stage, for example "3 opportunities will have no stage." Those records show in the **No Stage** column when it is on in **View settings**.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Option names | Must differ within one attribute, ignoring case |
+| At least one option | Select, Multi-select, Radio, Toggle buttons and Checkbox list keep one. The board refuses to delete the last stage, or the last one still visible |
+| The done status | The settings page, the board and Rela, the built-in AI assistant, refuse to rename or remove the task status that marks a task done |
+| Options per attribute | Up to {{ fact:attributes.max_options }}, on the settings page, the board and in Rela |
+| Removing an option in settings | Clears it from every record that used it, with no undo. |
+| Colors | Only Select, Multi-select and Tags attributes with **Color the options** on |

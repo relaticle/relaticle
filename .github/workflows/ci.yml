@@ -128,9 +128,9 @@ jobs:
       fail-fast: false
       matrix:
         php: [8.5]
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-    name: Tests (Shard ${{ matrix.shard }}/8)
+    name: Tests (Shard ${{ matrix.shard }}/9)
 
     services:
       postgres:
@@ -187,7 +187,7 @@ jobs:
           php artisan key:generate
           php artisan passport:keys --force --no-interaction
 
-      # The newest recording from a main run's Record Shard Timings job. The committed file is the fallback.
+      # The newest recording from this branch's last green run, then from main's. The committed file is the fallback.
       - name: Restore shard timings
         uses: actions/cache/restore@v6
         with:
@@ -198,9 +198,10 @@ jobs:
       - name: Tests
         run: composer test:pest:ci -- --log-junit junit.xml
         env:
-          SHARD: ${{ matrix.shard }}/8
+          SHARD: ${{ matrix.shard }}/9
 
       - name: Upload timings
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: junit-tests-${{ matrix.shard }}
@@ -277,25 +278,23 @@ jobs:
           rm -rf packages/Cloud
           composer dump-autoload
 
-      # Feature repeats the shards' tests with Cloud removed and takes about ten minutes, so only
-      # pushes to main run it. Pull requests and releases run Arch and Smoke.
+      # Queue candidates run Feature with Cloud removed before reaching main.
+      # Pull requests and releases keep the shorter Arch and Smoke pass.
       - name: Tests
-        run: vendor/bin/pest --compact --parallel --configuration phpunit.ci.xml --testsuite=${{ github.event_name == 'push' && 'Arch,Smoke,Feature' || 'Arch,Smoke' }} --ci --no-tia
+        run: vendor/bin/pest --compact --parallel --configuration phpunit.ci.xml --testsuite=${{ (github.event_name == 'push' || github.event_name == 'merge_group') && 'Arch,Smoke,Feature' || 'Arch,Smoke' }} --ci --no-tia
 
   browser-tests:
     runs-on: ${{ matrix.browser == 'webkit' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
         browser: [chromium]
-        # Tests tagged `pest()->group('webkit')` cover surfaces where WebKit has broken
-        # while Chromium passed: the rich editor freeze, the model picker icons.
-        include:
-          - shard: webkit
-            browser: webkit
+        # Tests tagged `pest()->group('webkit')` cover surfaces where WebKit broke while Chromium
+        # passed. Queue candidates, main pushes and releases run them; pull requests do not.
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[]' || '[{"shard":"webkit","browser":"webkit"}]') }}
 
-    name: Browser Tests (${{ matrix.browser == 'webkit' && 'WebKit' || format('Shard {0}/5', matrix.shard) }})
+    name: Browser Tests (${{ matrix.browser == 'webkit' && 'WebKit' || format('Shard {0}/8', matrix.shard) }})
 
     # A browser test that waits on an element which never appears hangs rather
     # than fails, and without a ceiling the job runs until GitHub cancels it at
@@ -372,6 +371,14 @@ jobs:
       - name: Build assets
         run: pnpm run build
 
+      # The index follows the feature flags phpunit.ci.xml sets, so search finds the pages the tests serve.
+      - name: Build the docs search index
+        env:
+          RELATICLE_FEATURE_EMAIL_INTEGRATION: true
+        run: |
+          php artisan docs:search-records
+          node packages/Cloud/bin/build-docs-search.mjs public/pagefind
+
       - name: Install Playwright
         run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -388,11 +395,11 @@ jobs:
           restore-keys: pest-timings-
 
       - name: Browser Tests
-        run: vendor/bin/pest tests/Browser/ --configuration phpunit.ci.xml ${{ matrix.browser == 'webkit' && '--group=webkit --browser safari' || format('--shard={0}/5 --parallel --processes=3', matrix.shard) }} --log-junit junit.xml
+        run: vendor/bin/pest tests/Browser/ --configuration phpunit.ci.xml ${{ matrix.browser == 'webkit' && '--group=webkit --browser safari' || format('--shard={0}/8 --parallel --processes=3', matrix.shard) }} --log-junit junit.xml
 
       # The WebKit job reruns classes the Chromium shards already time, so it records nothing.
       - name: Upload timings
-        if: matrix.browser != 'webkit'
+        if: ${{ !cancelled() && matrix.browser != 'webkit' }}
         uses: actions/upload-artifact@v7
         with:
           name: junit-browser-${{ matrix.shard }}
@@ -409,20 +416,20 @@ jobs:
             storage/logs
           if-no-files-found: ignore
 
-  # Pest refuses --update-shards with --shard, so main runs rebuild tests/.pest/shards.json from
-  # the JUnit reports of their own shards, and the next run splits by those timings.
+  # Pest refuses --update-shards with --shard, so a run rebuilds tests/.pest/shards.json from the
+  # JUnit reports of its own shards, red ones included, and the branch's next run splits by them.
   shard-timings:
     runs-on: ubuntu-latest
     name: Record Shard Timings
     needs: [tests, browser-tests]
-    if: github.event_name == 'push'
+    if: ${{ !cancelled() }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Download timings
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: junit-*
           path: junit
@@ -436,22 +443,23 @@ jobs:
           path: tests/.pest/shards.json
           key: pest-timings-${{ github.run_id }}
 
+      - name: Fail a class that outgrew its lane
+        run: php bin/shard-timings.php --over-budget
+
   # The one check branch protection requires, so resharding or renaming a job above
   # never leaves auto-merge waiting on a check that no longer reports.
   passed:
     runs-on: ubuntu-latest
     name: All Checks Passed
-    needs: [lint-and-static-analysis, type-coverage, tests, self-hosted-build, browser-tests]
+    needs: [lint-and-static-analysis, type-coverage, tests, self-hosted-build, browser-tests, shard-timings]
     if: always()
 
     steps:
       - name: Fail unless every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          for result in $RESULTS; do
-            if [[ "$result" != success ]]; then
-              echo "::error::A CI job ended with: $result"
-              exit 1
-            fi
-          done
+          if ! jq -e 'length == 6 and all(.[]; .result == "success")' <<< "$RESULTS"; then
+            echo "::error::Every required CI job must report success. Results: $RESULTS"
+            exit 1
+          fi

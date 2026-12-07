@@ -6,7 +6,6 @@ namespace Tests\Helpers;
 
 use App\Enums\CustomFieldType;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\Workspace;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
 use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
@@ -87,29 +86,16 @@ final class RecordFieldFixture
 
     private static function field(Workspace $workspace, string $entityType, string $code, string $name, string $type): CustomField
     {
-        $section = CustomFieldSection::query()->firstOrCreate([
-            'tenant_id' => $workspace->getKey(),
-            'entity_type' => $entityType,
-            'code' => 'general',
-        ], [
-            'name' => 'General',
-            'type' => 'section',
-            'sort_order' => 0,
-            'active' => true,
-        ]);
-
         TenantContextService::setTenantId($workspace->getKey());
 
         return CustomField::query()->create([
             'tenant_id' => $workspace->getKey(),
-            'custom_field_section_id' => $section->getKey(),
             'entity_type' => $entityType,
             'code' => $code,
             'name' => $name,
             'type' => $type,
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
     }
 }

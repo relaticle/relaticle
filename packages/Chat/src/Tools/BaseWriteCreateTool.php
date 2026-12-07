@@ -6,8 +6,9 @@ namespace Relaticle\Chat\Tools;
 
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
+use App\Queries\ViewerZone;
+use App\Support\CustomFields\WorkspaceCustomFields;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\PendingActionOperation;
@@ -16,7 +17,6 @@ use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
 use Relaticle\Chat\Services\Tools\CustomFieldsRequestValidator;
 use Relaticle\Chat\Services\Tools\CustomFieldsSchemaDescriber;
-use Relaticle\Chat\Services\Tools\CustomFieldsValidationResult;
 use Relaticle\Chat\Support\PendingActionEnvelope;
 use Relaticle\Chat\Tools\Concerns\GuardsRecordNames;
 use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
@@ -79,16 +79,6 @@ abstract class BaseWriteCreateTool implements Tool
         return WorkspaceCapability::RecordsCreate;
     }
 
-    private function batchVerb(): string
-    {
-        return Str::ucfirst($this->proposalEntity()->verb(PendingActionOperation::Create));
-    }
-
-    private function batchNoun(): string
-    {
-        return Str::headline($this->proposalEntity()->noun());
-    }
-
     private function missingCapabilityError(User $user): ?string
     {
         $capability = $this->requiredCapability();
@@ -102,7 +92,7 @@ abstract class BaseWriteCreateTool implements Tool
 
         $customFieldsDescription = $user instanceof User
             ? resolve(CustomFieldsSchemaDescriber::class)->describe($user->currentWorkspace, $this->entityType())
-            : 'Custom field values as key-value pairs.';
+            : 'Custom attribute (custom field) values as key-value pairs.';
 
         $recordProperties = array_merge(
             $this->entitySchema($schema),
@@ -152,6 +142,7 @@ abstract class BaseWriteCreateTool implements Tool
 
         $validator = resolve(CustomFieldsRequestValidator::class);
         $formatter = resolve(CustomFieldsDisplayFormatter::class);
+        $definitions = resolve(WorkspaceCustomFields::class)->forEntity($user->currentWorkspace, $this->entityType())->where('active', true)->keyBy('code');
 
         $actionRecords = [];
         $items = [];
@@ -177,7 +168,7 @@ abstract class BaseWriteCreateTool implements Tool
                 continue;
             }
 
-            $validation = $this->validateCustomFields($validator, $user, $record['custom_fields'] ?? null);
+            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions, conversationId: $this->resolveConversationId(), turnId: $this->resolveTurnId());
 
             if ($validation->error !== null) {
                 $skipped[] = $this->skippedRecord($record, $index, $validation->error);
@@ -206,15 +197,11 @@ abstract class BaseWriteCreateTool implements Tool
                 $data['custom_fields'] = $validation->cleanFields;
             }
 
-            $display = $this->buildRecordDisplay($record);
-            $customFieldRows = $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: null);
-            if ($customFieldRows !== []) {
-                $existingFields = $display['fields'] ?? [];
-                $display['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customFieldRows);
-            }
-
             $actionRecords[] = $data;
-            $items[] = $display;
+            $items[] = $this->withCustomFieldRows(
+                $this->buildRecordDisplay($record),
+                $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: null, definitions: $definitions),
+            );
         }
 
         if ($actionRecords === []) {
@@ -229,8 +216,8 @@ abstract class BaseWriteCreateTool implements Tool
 
         $displayData = $isBatch
             ? [
-                'title' => __(':verb :entities', ['verb' => $this->batchVerb(), 'entities' => Str::plural($this->batchNoun(), count($items))]),
-                'summary' => sprintf('%s %d %s', $this->batchVerb(), count($items), Str::plural(Str::lower($this->batchNoun()), count($items))),
+                'title' => $this->proposalEntity()->batchTitle(PendingActionOperation::Create, count($items)),
+                'summary' => $this->proposalEntity()->batchSummary(PendingActionOperation::Create, count($items)),
                 'items' => $items,
             ]
             : $items[0];
@@ -252,19 +239,19 @@ abstract class BaseWriteCreateTool implements Tool
     }
 
     /**
-     * A create carries the turn so a link may name a record an earlier step in the same
-     * plan proposed, which has no id yet.
+     * @param  array<string, mixed>  $display
+     * @param  list<array<string, mixed>>  $customFieldRows
+     * @return array<string, mixed>
      */
-    private function validateCustomFields(CustomFieldsRequestValidator $validator, User $user, mixed $customFields): CustomFieldsValidationResult
+    private function withCustomFieldRows(array $display, array $customFieldRows): array
     {
-        return $validator->validate(
-            $user,
-            $this->entityType(),
-            $customFields,
-            isUpdate: false,
-            viewerZone: $user->effectiveTimezone(),
-            conversationId: $this->resolveConversationId(),
-            turnId: $this->resolveTurnId(),
-        );
+        if ($customFieldRows === []) {
+            return $display;
+        }
+
+        $existingFields = $display['fields'] ?? [];
+        $display['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customFieldRows);
+
+        return $display;
     }
 }

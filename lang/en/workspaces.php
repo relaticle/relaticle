@@ -36,10 +36,12 @@ return [
         'update_workspace_name' => [
             'title' => 'Workspace Name',
             'description' => 'The workspace\'s name and owner information.',
+            'read_only' => 'Only the workspace owner can change the name and URL.',
         ],
         'update_workspace_logo' => [
             'title' => 'Workspace Logo',
-            'description' => 'Your logo appears in the workspace switcher, on invitations, and on the join page.',
+            'description' => 'Your logo appears in the workspace switcher, on invitations, and on the invitation page.',
+            'read_only' => 'Only the workspace owner can change the logo.',
         ],
         'assistant' => [
             'description' => 'Choose what :assistant, the built-in AI assistant, may do for members of this workspace.',
@@ -49,7 +51,7 @@ return [
         ],
         'add_workspace_member' => [
             'title' => 'Invite people',
-            'description' => 'Send an email invitation, or share a link that lets people join themselves.',
+            'description' => 'Invite people by email. Each person gets their own invitation.',
         ],
         'workspace_members' => [
             'title' => 'Members',
@@ -58,8 +60,12 @@ return [
         'delete_workspace' => [
             'title' => 'Delete Workspace',
             'description' => 'Schedule this workspace for deletion.',
-            'notice' => 'Deleting this workspace will schedule it for permanent removal after a 30-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
+            'notice' => 'Deleting this workspace will schedule it for permanent removal after a :days-day grace period. You can cancel the deletion at any time before that. After the grace period, all resources and data will be permanently deleted.',
             'scheduled_notice' => 'This workspace is scheduled for deletion on :date.',
+        ],
+        'leave_workspace' => [
+            'title' => 'Leave Workspace',
+            'description' => 'You lose access to this workspace until someone invites you back.',
         ],
     ],
 
@@ -67,17 +73,13 @@ return [
         'save' => 'Save',
         'invite_people' => 'Invite workspace members',
         'send_invitations' => 'Send invitations',
-        'invite_link' => 'Invite link',
         'close' => 'Close',
-        'copy_invite_link' => 'Copy link',
-        'rotate_invite_link' => 'Generate a new link',
-        'disable_invite_link' => 'Turn off the link',
-        'enable_invite_link' => 'Turn on the link',
         'update_workspace_role' => 'Change role',
         'compare_roles' => 'Compare roles',
         'compare_roles_help_link' => 'Read the full breakdown',
         'remove_workspace_member' => 'Remove',
         'leave_workspace' => 'Leave',
+        'leave_this_workspace' => 'Leave workspace',
         'resend_workspace_invitation' => 'Resend',
         'revoke_workspace_invitation' => 'Revoke',
         'delete_workspace' => 'Delete Workspace',
@@ -85,6 +87,12 @@ return [
     ],
 
     'notifications' => [
+        'workspace_deletion_cancelled' => [
+            'success' => 'Workspace deletion cancelled',
+        ],
+        'workspace_deletion_scheduled' => [
+            'success' => 'Workspace scheduled for deletion on :date',
+        ],
         'workspace_invitation_sent' => [
             'success' => 'Invitation sent.',
             'success_many' => ':count invitations sent.',
@@ -107,18 +115,6 @@ return [
         'role_updated' => [
             'success' => 'Role updated.',
         ],
-        'invite_link_role_updated' => [
-            'success' => 'Anyone joining with this link is now a :role.',
-        ],
-        'invite_link_rotated' => [
-            'success' => 'A new invite link was generated. The previous link no longer works.',
-        ],
-        'invite_link_disabled' => [
-            'success' => 'The workspace link is off. Invite people by email instead.',
-        ],
-        'invite_link_enabled' => [
-            'success' => 'The workspace link is on. Anyone who opens it can join.',
-        ],
         'resend_throttled' => 'Please wait :seconds seconds before resending.',
         'some_invites_failed' => [
             'title' => 'Some invitations could not be sent',
@@ -137,7 +133,6 @@ return [
         'email_already_invited' => 'This user has already been invited to the workspace.',
         'email_already_member' => 'This user already belongs to the workspace.',
         'only_owner_promotes_admins' => 'Only the workspace owner can grant the Admin role.',
-        'invite_link_role_cannot_be_admin' => 'The workspace link cannot grant the Admin role. Invite admins by email instead.',
         'no_valid_emails' => 'Enter at least one email address.',
         'too_many_invites' => 'You can invite up to :max people at a time.',
         'managed_plan_before_deleting' => 'This workspace is on a plan billed by Relaticle. Talk to us to end the plan before you delete the workspace.',
@@ -158,15 +153,7 @@ return [
             'mailbox_notice' => ':name loses access to this workspace. Any mailbox they connected here is disconnected, and its email is hidden from everyone.',
         ],
         'delete_workspace' => [
-            'notice' => 'This will schedule the workspace for deletion. You will have 30 days to cancel before all data is permanently removed.',
-        ],
-        'rotate_invite_link' => [
-            'heading' => 'Generate a new invite link?',
-            'notice' => 'The current link stops working immediately. Anyone still holding it, in a chat or an email, will not be able to join.',
-        ],
-        'disable_invite_link' => [
-            'heading' => 'Turn off the workspace link?',
-            'notice' => 'Nobody can join with the current link once it is off. Turning it back on issues a different link, so the old one stays dead.',
+            'notice' => 'This will schedule the workspace for deletion. You will have :days days to cancel before all data is permanently removed.',
         ],
         'cancel_deletion' => [
             'heading' => 'Cancel workspace deletion?',
@@ -183,7 +170,7 @@ return [
     'tabs' => [
         'general' => 'General',
         'members' => 'Members',
-        'custom_fields' => 'Custom Fields',
+        'custom_fields' => 'Custom attributes',
         'email' => 'Email and Calendar',
         'import_history' => 'Import History',
         'activity' => 'Activity',
@@ -197,6 +184,19 @@ return [
         'record_destroyed' => 'This record has been permanently deleted.',
         'yes' => 'Yes',
         'no' => 'No',
+        'outcome' => [
+            'created' => 'created :subject',
+            'deleted' => 'deleted :subject',
+            'restored' => 'restored :subject',
+            'other' => 'made a change to :subject',
+        ],
+        'subjects' => [
+            'company' => 'a company',
+            'people' => 'a person',
+            'opportunity' => 'an opportunity',
+            'task' => 'a task',
+            'note' => 'a note',
+        ],
         'columns' => [
             'created_at' => 'When',
             'causer' => 'Who',
@@ -228,8 +228,8 @@ return [
             'opportunity' => 'Opportunity',
             'task' => 'Task',
             'note' => 'Note',
-            'custom_field' => 'Custom field',
-            'custom_field_option' => 'Custom field option',
+            'custom_field' => 'Custom attribute',
+            'custom_field_option' => 'Custom attribute option',
             'import' => 'Import',
         ],
         'import_counts' => [
@@ -263,19 +263,24 @@ return [
     ],
 
     'roles' => [
+        'unknown' => 'Unknown',
         'owner' => [
             'label' => 'Owner',
+            'plural' => 'owners',
         ],
         'admin' => [
             'label' => 'Admin',
-            'description' => 'Manages members, custom fields, and email settings. Can delete records permanently',
+            'plural' => 'admins',
+            'description' => 'Manages members, custom attributes, and email settings. Can delete records permanently',
         ],
         'member' => [
             'label' => 'Member',
+            'plural' => 'members',
             'description' => 'Creates and edits records, and deletes them to trash',
         ],
         'viewer' => [
             'label' => 'Viewer',
+            'plural' => 'viewers',
             'description' => 'Reads everything and changes nothing',
         ],
     ],
@@ -297,7 +302,7 @@ return [
             'promote_admin' => ['label' => 'Promote someone to Admin'],
         ],
         'fields' => [
-            'manage' => ['label' => 'Manage custom fields'],
+            'manage' => ['label' => 'Manage custom attributes'],
         ],
         'billing' => [
             'manage' => ['label' => 'Manage billing'],
@@ -311,9 +316,6 @@ return [
         ],
         'activity' => [
             'view' => ['label' => 'View the activity log'],
-        ],
-        'layouts' => [
-            'manage' => ['label' => 'Edit and delete table layouts shared with the workspace'],
         ],
     ],
 
@@ -341,37 +343,8 @@ return [
     ],
 
     'invitation' => [
+        'joining_as' => 'Joining as',
         'members' => '{1} 1 person is already in this workspace|[2,*] :count people are already in this workspace',
-    ],
-
-    'invite_link' => [
-        'heading' => 'Invite link',
-        'description' => 'Share one link instead of typing addresses. Anyone who opens it joins this workspace.',
-        'url' => 'Workspace link',
-        'copied' => 'Link copied.',
-        'expires_in' => 'Stops working in :time. Generating a new link resets the clock.',
-        'default_role' => 'People join as',
-        'default_role_helper' => 'Saved as soon as you pick it. Admins are invited by email instead.',
-        'lapsed' => [
-            'title' => 'This link expired :time ago',
-            'notice' => 'Nobody can join with it. Generate a new link to keep inviting people.',
-        ],
-        'disabled' => [
-            'title' => 'The workspace link is off',
-            'notice' => 'Email invitations are the only way in. Turning the link on issues a new one.',
-        ],
-        'join' => [
-            'heading' => 'Join :workspace',
-            'body' => 'You will join with :role access.',
-            'joining_as' => 'Joining as',
-            'action' => 'Join workspace',
-            'decline' => 'Not now',
-        ],
-        'expired' => [
-            'heading' => 'This invite link no longer works',
-            'body' => 'It expired, was turned off, or was replaced by a new one. Ask the workspace owner to share the current link.',
-            'action' => 'Go to my workspace',
-        ],
     ],
 
     'deletion_banner' => [
@@ -379,10 +352,6 @@ return [
     ],
 
     'pending_for_user' => [
-        'heading' => 'You have been invited to join :workspace',
-        'detail_with_inviter' => ':inviter invited you with :role access.',
-        'detail' => 'You will join with :role access.',
-        'accept' => 'Join workspace',
         'decline' => 'Decline',
         'declined' => 'Invitation declined.',
     ],
@@ -391,6 +360,7 @@ return [
         'joined' => 'You have joined :workspace.',
         'already_member' => 'You are already a member of :workspace.',
         'no_longer_valid' => 'That invitation is no longer valid. It may have been revoked or it may have expired.',
+        'email_unverified' => 'Verify your email address before you join a workspace.',
         'account_deleting' => 'You cannot accept invitations while your account is scheduled for deletion.',
         'workspace_deleting' => 'This workspace is scheduled for deletion and is not accepting new members.',
         'deleting' => [

@@ -2,28 +2,53 @@
 
 declare(strict_types=1);
 
+use App\Actions\Views\PlaceBoardCard;
+use App\Actions\Views\ReorderBoardStages;
+use App\Actions\Views\SetBoardColumnCollapsed;
+use App\Actions\Views\SetBoardColumnField;
+use App\Actions\Views\SetBoardColumnVisibility;
+use App\Actions\Views\SetCardAttributes;
+use App\Data\BoardStateData;
+use App\Enums\CrmEntity;
 use App\Enums\CustomFields\TaskField;
+use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\MoveCardAction;
-use App\Filament\Resources\CompanyResource;
+use App\Filament\Concerns\HasBoardCards;
+use App\Filament\Concerns\HasBoardStageOrder;
+use App\Filament\Concerns\HasBoardViews;
+use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
+use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\CustomField;
+use App\Models\CustomFieldOption;
+use App\Models\Opportunity;
+use App\Models\SavedView;
+use App\Models\TablePreference;
 use App\Models\Task;
 use App\Models\User;
+use App\Queries\Views\BoardCardAttributesQuery;
+use App\Queries\Views\BoardColumnFieldsQuery;
 use App\Support\ChecklistHtml;
+use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Grouping;
 use Relaticle\Flowforge\Lane;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Helpers\WorkspaceCustomField;
 
-mutates(TasksBoard::class, CreateTaskAction::class, ChecklistHtml::class, MoveCardAction::class);
+mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, TasksBoard::class, CreateTaskAction::class, ChecklistHtml::class, MoveCardAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -103,7 +128,7 @@ it('shows the view switcher linking list and board views', function (): void {
 
 it('redirects the legacy board url to the resource board page', function (): void {
     $this->get(route('filament.app.tasks-board.redirect', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(TaskResource::getUrl('board'));
+        ->assertRedirect(TaskResource::getUrl('board', ['tenant' => $this->workspace]));
 });
 
 it('renders the board and the list heading when the status field has no options', function (): void {
@@ -326,8 +351,8 @@ it('rejects a card created in a status option the board does not own', function 
     $targetId = $targetKind === 'foreign' ? (string) $foreignOptionId : 'not-an-option';
 
     livewire(TasksBoard::class)
-        ->assertActionDisabled(TestAction::make('create')->arguments(['column' => $targetId]))
-        ->call('mountAction', 'create', ['column' => $targetId])
+        ->assertActionDisabled(TestAction::make('addCard')->arguments(['column' => $targetId]))
+        ->call('mountAction', 'addCard', ['column' => $targetId])
         ->set('mountedActions.0.data.title', 'Rejected task')
         ->call('callMountedAction')
         ->assertOk();
@@ -339,7 +364,7 @@ it('creates a card in a status option the board owns', function (): void {
     $inProgress = $this->statusField->options->firstWhere('name', 'In progress');
 
     livewire(TasksBoard::class)
-        ->call('mountAction', 'create', ['column' => (string) $inProgress->getKey()])
+        ->call('mountAction', 'addCard', ['column' => (string) $inProgress->getKey()])
         ->set('mountedActions.0.data.title', 'Accepted task')
         ->call('callMountedAction')
         ->assertOk();
@@ -397,6 +422,39 @@ it('buckets the due-date badge against the user calendar, not the server clock',
         ->assertDontSee('Due Today');
 });
 
+it('words the due-date badge in the language of the user', function (): void {
+    $this->travelTo(Date::parse('2026-11-18 12:00:00', 'UTC'));
+
+    $this->user->forceFill(['locale' => 'de', 'timezone' => 'UTC'])->save();
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+
+    $dueField = CustomField::query()
+        ->forEntity(Task::class)
+        ->where('code', TaskField::DUE_DATE)
+        ->first();
+
+    $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $task->saveCustomFieldValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
+    $task->saveCustomFieldValue($dueField, Date::parse('2026-11-17 10:00:00', 'UTC'));
+
+    Locales::apply('de');
+
+    livewire(TasksBoard::class)
+        ->assertSee('17. Nov 2026 (überfällig)')
+        ->assertDontSee('Overdue');
+});
+
+it('labels the add card buttons with the board\'s own add action wording', function (string $locale, string $label): void {
+    $this->user->forceFill(['locale' => $locale])->save();
+    Locales::apply($locale);
+
+    livewire(TasksBoard::class)->assertSeeHtml('aria-label="'.$label.'"');
+})->with([
+    'English' => ['en', 'Add Task'],
+    'Spanish' => ['es', 'Agregar tarea'],
+    'French' => ['fr', 'Ajouter une tâche'],
+]);
+
 it('keeps a card\'s assignees and status when only its title is edited', function (): void {
     $assignee = User::factory()->create();
     $this->workspace->users()->attach($assignee, ['role' => 'member']);
@@ -451,7 +509,7 @@ it('notifies the assignee of a task added from a board column', function (): voi
 
     livewire(TasksBoard::class)
         ->callAction(
-            TestAction::make('create')->arguments(['column' => (string) $column->getKey()]),
+            TestAction::make('addCard')->arguments(['column' => (string) $column->getKey()]),
             data: ['title' => 'Prepare the renewal deck', 'assignees' => [$assignee->id]],
         )
         ->assertHasNoActionErrors();
@@ -459,62 +517,6 @@ it('notifies the assignee of a task added from a board column', function (): voi
     expect(Task::query()->where('title', 'Prepare the renewal deck')->exists())->toBeTrue()
         ->and($assignee->notifications()->count())->toBe(1);
 });
-
-it('points the navigation link at the view the user opened last', function (): void {
-    expect(TaskResource::getNavigationUrl())->toBe(TaskResource::getUrl('index'));
-
-    livewire(TasksBoard::class)->assertOk();
-
-    expect(TaskResource::getNavigationUrl())->toBe(TaskResource::getUrl('board'));
-
-    livewire(ManageTasks::class)->assertOk();
-
-    expect(TaskResource::getNavigationUrl())->toBe(TaskResource::getUrl('index'));
-});
-
-it('falls back to the list when the remembered view no longer exists', function (): void {
-    TaskResource::rememberViewMode('timeline');
-
-    expect(TaskResource::getNavigationUrl())->toBe(TaskResource::getUrl('index'));
-});
-
-it('falls back to the list when the board the user opened last is no longer available', function (): void {
-    TaskResource::rememberViewMode('board');
-
-    $this->statusField->update(['active' => false]);
-
-    expect(TaskResource::getNavigationUrl())->toBe(TaskResource::getUrl('index'));
-});
-
-it('links the sidebar to the board on the next page after the user opens it', function (): void {
-    $this->get(TaskResource::getUrl('board'))->assertOk();
-
-    $this->get(CompanyResource::getUrl('index'))
-        ->assertOk()
-        ->assertSee('href="'.TaskResource::getUrl('board').'"', escape: false);
-});
-
-function tasksBoardChecklistHtml(): string
-{
-    return '<ul data-type="taskList">'
-        .'<li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Call Bob</p></div></li>'
-        .'<li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Send quote</p></div></li>'
-        .'</ul>';
-}
-
-function tasksBoardCardWithDescription(mixed $test, string $description): Task
-{
-    $descriptionField = CustomField::query()
-        ->forEntity(Task::class)
-        ->where('code', TaskField::DESCRIPTION)
-        ->first();
-
-    $task = Task::factory()->recycle([$test->user, $test->workspace])->create();
-    $task->saveCustomFieldValue($test->statusField, $test->statusField->options->firstWhere('name', 'To do')->getKey());
-    $task->saveCustomFieldValue($descriptionField, $description);
-
-    return $task;
-}
 
 it('shows checklist progress on a task card', function (): void {
     tasksBoardCardWithDescription($this, tasksBoardChecklistHtml());
@@ -595,4 +597,638 @@ it('reads checklist progress without a query per card', function (): void {
     }
 
     expect($countQueries())->toBe($withOneCard);
+});
+
+function taskStatusCardIds(Testable $component, string $status): array
+{
+    $option = CustomFieldOption::query()->withoutGlobalScopes()->where('name', $status)->firstOrFail();
+
+    return $component->instance()->getBoard()->getBoardRecords((string) $option->getKey())->pluck('id')->all();
+}
+
+it('narrows the cards with a rule from the bar', function (string $field): void {
+    $mate = User::factory()->create();
+    $this->workspace->users()->attach($mate->id, ['role' => 'member']);
+    $priority = CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->firstOrFail();
+
+    $keep = taskInStatus($this, 'Keep me', 'To do');
+    $drop = taskInStatus($this, 'Drop me', 'To do');
+    $keep->assignees()->attach($mate);
+    $keep->saveCustomFieldValue($priority, $priority->options->first()->getKey());
+
+    $rule = match ($field) {
+        'title' => ['field' => 'title', 'condition' => 'contains', 'value' => 'Keep'],
+        'assignees' => ['field' => 'assignees', 'condition' => 'is_any_of', 'value' => [$mate->getKey()]],
+        'custom_fields.priority' => ['field' => 'custom_fields.priority', 'condition' => 'is_not_empty'],
+    };
+
+    $component = livewire(TasksBoard::class);
+
+    expect(taskStatusCardIds($component, 'To do'))->toContain($keep->id, $drop->id);
+
+    $component->call('setFilterRules', [$rule]);
+
+    expect(taskStatusCardIds($component, 'To do'))->toBe([$keep->id]);
+})->with(['a native field' => 'title', 'a relation' => 'assignees', 'a custom attribute' => 'custom_fields.priority']);
+
+it('shows every card again when the bar is cleared', function (): void {
+    $keep = taskInStatus($this, 'Keep me', 'To do');
+    $drop = taskInStatus($this, 'Drop me', 'To do');
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => 'Keep']]);
+
+    expect($component->instance()->hasFilterBarState())->toBeTrue();
+
+    $component->call('clearFilterBar');
+
+    expect(taskStatusCardIds($component, 'To do'))->toContain($keep->id, $drop->id)
+        ->and($component->instance()->hasFilterBarState())->toBeFalse();
+});
+
+it('makes assignee lanes when view settings groups by assignee', function (): void {
+    livewire(TasksBoard::class)
+        ->call('setBoardGrouping', 'assignee')
+        ->assertSet('groupBy', 'assignee');
+});
+
+it('removes the lanes when the grouping is cleared', function (): void {
+    livewire(TasksBoard::class)
+        ->call('setBoardGrouping', 'assignee')
+        ->call('setBoardGrouping', null)
+        ->assertSet('groupBy', null);
+});
+
+it('ignores a grouping the board does not have', function (): void {
+    livewire(TasksBoard::class)
+        ->call('setBoardGrouping', 'status')
+        ->assertSet('groupBy', null);
+});
+
+it('offers the bar no deleted control and no groups, and lists the lanes in view settings', function (): void {
+    $component = livewire(TasksBoard::class);
+    $data = $component->instance()->getFilterBarData();
+
+    expect($data['deletable'])->toBeFalse()
+        ->and($data['groups'])->toBe([])
+        ->and($data['grouping'])->toBeNull();
+
+    $component->assertSeeHtml('data-board-grouping="assignee"')
+        ->assertSeeHtml('data-board-grouping="none"')
+        ->assertSee(__('filament/pages/boards.view_settings.lanes'))
+        ->assertSee(__('filament/pages/boards.view_settings.no_lanes'));
+});
+
+function tasksToSort(object $test): void
+{
+    $dueDate = WorkspaceCustomField::byCode($test->workspace->getKey(), 'task', 'due_date');
+
+    foreach ([
+        ['Bravo', Date::parse('2026-01-01'), '2026-03-03', 1000],
+        ['Charlie', Date::parse('2026-01-03'), '2026-03-01', 2000],
+        ['Alpha', Date::parse('2026-01-02'), '2026-03-02', 3000],
+    ] as [$title, $createdAt, $due, $position]) {
+        $task = taskInStatus($test, $title, 'To do');
+        $task->forceFill(['created_at' => $createdAt, 'order_column' => $position])->saveQuietly();
+        $task->saveCustomFieldValue($dueDate, $due);
+    }
+}
+
+function taskStatusTitles(Testable $component, string $status): array
+{
+    $option = CustomFieldOption::query()->withoutGlobalScopes()->where('name', $status)->firstOrFail();
+
+    return $component->instance()->getBoard()->getBoardRecords((string) $option->getKey())->pluck('title')->all();
+}
+
+it('orders the cards of a column by the sort from the bar', function (string $column, string $direction, array $expected): void {
+    tasksToSort($this);
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => $column, 'direction' => $direction]]);
+
+    expect(taskStatusTitles($component, 'To do'))->toBe($expected);
+})->with([
+    'newest first' => ['created_at', 'desc', ['Charlie', 'Alpha', 'Bravo']],
+    'title a to z' => ['title', 'asc', ['Alpha', 'Bravo', 'Charlie']],
+    'latest due date first' => ['custom_fields.due_date', 'desc', ['Bravo', 'Alpha', 'Charlie']],
+    'earliest due date first' => ['custom_fields.due_date', 'asc', ['Charlie', 'Alpha', 'Bravo']],
+]);
+
+it('keeps the hand order while no sort is set', function (): void {
+    tasksToSort($this);
+
+    $component = livewire(TasksBoard::class);
+
+    expect(taskStatusTitles($component, 'To do'))->toBe(['Bravo', 'Charlie', 'Alpha']);
+
+    $component->call('setFilterBarSorts', [['column' => 'title', 'direction' => 'asc']])->call('setFilterBarSorts', []);
+
+    expect(taskStatusTitles($component, 'To do'))->toBe(['Bravo', 'Charlie', 'Alpha'])
+        ->and($component->get('boardSort'))->toBeNull();
+});
+
+it('offers the sort fields the shared sort language allows', function (): void {
+    $keys = array_column(livewire(TasksBoard::class)->instance()->getFilterBarData()['sortable'], 'key');
+
+    expect($keys)->toContain('title', 'created_at', 'updated_at', 'custom_fields.due_date', 'custom_fields.priority')
+        ->and($keys)->not->toContain('order_column');
+});
+
+it('gives each sort field the label and icon the filter catalog gives it', function (): void {
+    $data = livewire(TasksBoard::class)->instance()->getFilterBarData();
+    $fields = collect($data['fields'])->keyBy('key');
+
+    foreach ($data['sortable'] as $sortable) {
+        expect($fields->get($sortable['key']))->not->toBeNull()
+            ->and($sortable['label'])->toBe($fields[$sortable['key']]['label'])
+            ->and($sortable['icon'])->toBe($fields[$sortable['key']]['icon']);
+    }
+});
+
+it('ignores a sort the board does not offer', function (array $sorts): void {
+    livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', $sorts)
+        ->assertSet('boardSort', null);
+})->with([
+    'a column the board does not offer' => [[['column' => 'order_column', 'direction' => 'asc']]],
+    'a direction that is not one' => [[['column' => 'title', 'direction' => 'sideways']]],
+    'not a list of sorts' => [['title']],
+]);
+
+it('reads the sort from the url and ignores a garbage one', function (): void {
+    tasksToSort($this);
+
+    $sorted = Livewire::withQueryParams(['sort' => 'created_at:desc'])->test(TasksBoard::class);
+
+    expect(taskStatusTitles($sorted, 'To do'))->toBe(['Charlie', 'Alpha', 'Bravo']);
+
+    foreach (['x;drop', 'order_column:asc', 'title:sideways', ':', 'custom_fields.gone:asc'] as $garbage) {
+        $component = Livewire::withQueryParams(['sort' => $garbage])->test(TasksBoard::class)->assertOk();
+
+        expect(taskStatusTitles($component, 'To do'))->toBe(['Bravo', 'Charlie', 'Alpha'])
+            ->and($component->instance()->getFilterBarData()['sorts'])->toBe([]);
+    }
+});
+
+/**
+ * @return array{User, User}
+ */
+function tasksInAssigneeLanes(object $test): array
+{
+    tasksToSort($test);
+    $other = User::factory()->create();
+    $test->workspace->users()->attach($other, ['role' => 'member']);
+    Task::query()->get()->each(fn (Task $task) => $task->assignees()->attach($test->user));
+    $dueDate = WorkspaceCustomField::byCode($test->workspace->getKey(), 'task', 'due_date');
+
+    foreach ([
+        ['Foxtrot', Date::parse('2026-01-04'), '2026-03-04', 1000],
+        ['Delta', Date::parse('2026-01-06'), '2026-03-06', 2000],
+        ['Echo', Date::parse('2026-01-05'), '2026-03-05', 3000],
+    ] as [$title, $createdAt, $due, $position]) {
+        $task = taskInStatus($test, $title, 'To do');
+        $task->forceFill(['created_at' => $createdAt, 'order_column' => $position])->saveQuietly();
+        $task->saveCustomFieldValue($dueDate, $due);
+        $task->assignees()->attach($other);
+    }
+
+    return [$test->user, $other];
+}
+
+function taskLaneTitles(Testable $component, User $assignee): array
+{
+    $board = $component->instance()->getBoard();
+    $lane = collect($board->getLanes($board->getActiveGrouping()))->first(fn (Lane $lane): bool => $lane->getName() === (string) $assignee->getKey());
+
+    return $board->getLaneRecords($lane, 50)->pluck('title')->all();
+}
+
+it('keeps the hand order in lane cells while no sort is set', function (): void {
+    [$first, $second] = tasksInAssigneeLanes($this);
+
+    $component = livewire(TasksBoard::class)->call('setBoardGrouping', 'assignee');
+
+    expect(taskLaneTitles($component, $first))->toBe(['Bravo', 'Charlie', 'Alpha'])
+        ->and(taskLaneTitles($component, $second))->toBe(['Foxtrot', 'Delta', 'Echo']);
+});
+
+it('orders the cards of each lane cell by the sort from the bar', function (string $column, string $direction, array $firstLane, array $secondLane): void {
+    [$first, $second] = tasksInAssigneeLanes($this);
+
+    $component = livewire(TasksBoard::class)
+        ->call('setBoardGrouping', 'assignee')
+        ->call('setFilterBarSorts', [['column' => $column, 'direction' => $direction]]);
+
+    expect(taskLaneTitles($component, $first))->toBe($firstLane)
+        ->and(taskLaneTitles($component, $second))->toBe($secondLane);
+})->with([
+    'newest first' => ['created_at', 'desc', ['Charlie', 'Alpha', 'Bravo'], ['Delta', 'Echo', 'Foxtrot']],
+    'title a to z' => ['title', 'asc', ['Alpha', 'Bravo', 'Charlie'], ['Delta', 'Echo', 'Foxtrot']],
+    'title z to a' => ['title', 'desc', ['Charlie', 'Bravo', 'Alpha'], ['Foxtrot', 'Echo', 'Delta']],
+    'latest due date first' => ['custom_fields.due_date', 'desc', ['Bravo', 'Alpha', 'Charlie'], ['Delta', 'Echo', 'Foxtrot']],
+    'earliest due date first' => ['custom_fields.due_date', 'asc', ['Charlie', 'Alpha', 'Bravo'], ['Foxtrot', 'Echo', 'Delta']],
+]);
+
+it('offers the bar a sort while lanes are shown and keeps it when lanes go away', function (): void {
+    tasksInAssigneeLanes($this);
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'title', 'direction' => 'asc']])
+        ->call('setBoardGrouping', 'assignee');
+
+    expect($component->instance()->getFilterBarData()['sortable'])->not->toBe([])
+        ->and($component->instance()->getFilterBarData()['sorts'])->toHaveCount(1)
+        ->and($component->get('boardSort'))->toBe('title:asc');
+
+    $component->call('setBoardGrouping', null);
+
+    expect(taskStatusTitles($component, 'To do'))->toBe(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot']);
+});
+
+it('moves a card to another assignee lane while sorted', function (string $status): void {
+    $this->withoutDefer();
+
+    [$first, $second] = tasksInAssigneeLanes($this);
+    $card = Task::query()->where('title', 'Bravo')->firstOrFail();
+    $column = (string) $this->statusField->options->firstWhere('name', $status)->getKey();
+
+    $component = livewire(TasksBoard::class)
+        ->call('setBoardGrouping', 'assignee')
+        ->call('setFilterBarSorts', [['column' => 'title', 'direction' => 'asc']])
+        ->call('moveCard', (string) $card->id, $column, null, null, (string) $first->id, (string) $second->id)
+        ->assertDispatched('kanban-card-moved');
+
+    expect($card->assignees()->pluck('users.id')->all())->toBe([$second->id])
+        ->and(taskLaneTitles($component, $second))->toContain('Bravo')
+        ->and(taskLaneTitles($component, $first))->not->toContain('Bravo');
+})->with(['the same status' => 'To do', 'another status' => 'In progress']);
+
+it('refuses a drop inside the same column while sorted', function (): void {
+    tasksToSort($this);
+    $card = Task::query()->where('title', 'Bravo')->firstOrFail();
+    $status = (string) $this->statusField->options->firstWhere('name', 'To do')->getKey();
+    $others = Task::query()->whereKeyNot($card->getKey())->pluck('id');
+
+    livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']])
+        ->call('moveCard', (string) $card->id, $status, (string) $others[0], (string) $others[1])
+        ->assertNotified(__('filament/pages/boards.sorted_no_reorder', ['field' => 'Created at']))
+        ->assertNotDispatched('kanban-card-moved');
+
+    expect((float) $card->fresh()->order_column)->toBe(1000.0);
+});
+
+it('drops a card between two cards of another column while sorted', function (): void {
+    tasksToSort($this);
+    $mover = taskInStatus($this, 'Mover', 'In progress');
+    $alpha = Task::query()->where('title', 'Alpha')->firstOrFail();
+    $bravo = Task::query()->where('title', 'Bravo')->firstOrFail();
+    $todo = (string) $this->statusField->options->firstWhere('name', 'To do')->getKey();
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']])
+        ->call('moveCard', (string) $mover->id, $todo, (string) $alpha->id, (string) $bravo->id)
+        ->assertDispatched('kanban-card-moved');
+
+    expect((float) $mover->fresh()->order_column)->toBeLessThan(1000.0)
+        ->and(taskStatusTitles($component->call('setFilterBarSorts', []), 'To do'))->toBe(['Mover', 'Bravo', 'Charlie', 'Alpha']);
+});
+
+it('puts a card created while sorted at the top of the hand order', function (): void {
+    tasksToSort($this);
+    Task::query()->where('title', 'Charlie')->update(['order_column' => 200000]);
+    $todo = $this->statusField->options->firstWhere('name', 'To do');
+
+    livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'title', 'direction' => 'desc']])
+        ->call('mountAction', 'addCard', ['column' => (string) $todo->getKey()])
+        ->set('mountedActions.0.data.title', 'Fresh task')
+        ->call('callMountedAction')
+        ->assertOk();
+
+    expect((float) Task::query()->where('title', 'Fresh task')->firstOrFail()->order_column)->toBeLessThan(1000.0);
+});
+
+it('leaves the hand order of a column untouched by moves made while sorted', function (): void {
+    tasksToSort($this);
+    $mover = taskInStatus($this, 'Mover', 'In progress');
+    $todo = (string) $this->statusField->options->firstWhere('name', 'To do')->getKey();
+    $positions = fn (): array => Task::query()->whereIn('title', ['Bravo', 'Charlie', 'Alpha'])->orderBy('title')->pluck('order_column', 'title')->map(fn ($value): float => (float) $value)->all();
+    $before = $positions();
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']])
+        ->call('moveCard', (string) $mover->id, $todo)
+        ->call('setFilterBarSorts', []);
+
+    expect($positions())->toBe($before)
+        ->and(taskStatusTitles($component, 'To do'))->toBe(['Mover', 'Bravo', 'Charlie', 'Alpha']);
+});
+
+it('keeps the counts right while sorted', function (string $column): void {
+    tasksToSort($this);
+    $todo = (string) $this->statusField->options->firstWhere('name', 'To do')->getKey();
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => 'Alp']])
+        ->call('setFilterBarSorts', [['column' => $column, 'direction' => 'desc']]);
+
+    $board = $component->instance()->getBoard();
+
+    expect($board->getBoardRecordCount($todo))->toBe(1)
+        ->and($board->getBatchedBoardRecordCounts()[$todo])->toBe(1)
+        ->and(taskStatusTitles($component, 'To do'))->toBe(['Alpha']);
+})->with(['a native field' => 'created_at', 'a custom attribute' => 'custom_fields.due_date']);
+
+it('keeps sorting when a garbage grouping arrives after mount', function (): void {
+    tasksToSort($this);
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']])
+        ->set('groupBy', 'status');
+
+    expect($component->instance()->getFilterBarData()['sortable'])->not->toBe([])
+        ->and(taskStatusTitles($component, 'To do'))->toBe(['Charlie', 'Alpha', 'Bravo']);
+});
+
+it('still moves a card to another status while sorted', function (): void {
+    tasksToSort($this);
+    $card = Task::query()->where('title', 'Bravo')->firstOrFail();
+    $inProgress = $this->statusField->options->firstWhere('name', 'In progress');
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']])
+        ->call('moveCard', (string) $card->id, (string) $inProgress->getKey())
+        ->assertDispatched('kanban-card-moved');
+
+    expect(taskStatusTitles($component, 'In progress'))->toBe(['Bravo']);
+});
+
+it('leaves the deleted records half of the bar inert on a board', function (): void {
+    $component = livewire(TasksBoard::class)->call('setDeletedRecordsFilter', 'only');
+
+    expect($component->instance()->getFilterBarData()['deleted'])->toBeNull()
+        ->and($component->instance()->hasFilterBarState())->toBeFalse();
+
+    $fromUrl = Livewire::withQueryParams(['filters' => ['trashed' => ['value' => '0']]])->test(TasksBoard::class);
+
+    expect($fromUrl->instance()->getFilterBarData()['deleted'])->toBeNull()
+        ->and($fromUrl->instance()->hasFilterBarState())->toBeFalse();
+});
+
+it('labels every field on the board as the list does', function (): void {
+    $board = collect(livewire(TasksBoard::class)->instance()->getFilterBarData()['fields'])->pluck('label', 'key');
+    $list = collect(livewire(ManageTasks::class)->instance()->getFilterBarData()['fields'])->pluck('label', 'key');
+
+    expect($board->all())->toEqual($list->all());
+});
+
+it('draws the bar and none of the old toolbar', function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    Filament::bootCurrentPanel();
+
+    livewire(TasksBoard::class)
+        ->assertSeeHtml('data-filter-bar')
+        ->assertDontSeeHtml('ff-grouping')
+        ->assertDontSeeHtml('fi-ta-search-field')
+        ->assertDontSeeHtml('fi-ta-filters-dropdown');
+});
+
+it('ignores a search that arrives in the url', function (): void {
+    $card = taskInStatus($this, 'Findable', 'To do');
+
+    $component = Livewire::withQueryParams(['search' => 'zzqx-no-match'])->test(TasksBoard::class);
+
+    expect(taskStatusCardIds($component, 'To do'))->toContain($card->id);
+});
+
+it('renders a board whose url carries garbage filters', function (string $query): void {
+    $this->get(TasksBoard::getUrl(['tenant' => $this->workspace]).'?'.$query)->assertSuccessful();
+})->with([
+    'trashed scalar' => 'filters[trashed]=x',
+    'whole value a string' => 'filters=x',
+    'conditions scalar' => 'filters[conditions]=x',
+    'creation source nested junk' => 'filters[creation_source][values]=x',
+]);
+
+it('turns an old assignees link into a chip', function (): void {
+    $mate = User::factory()->create();
+    $this->workspace->users()->attach($mate->id, ['role' => 'member']);
+    $keep = taskInStatus($this, 'Keep me', 'To do');
+    $drop = taskInStatus($this, 'Drop me', 'To do');
+    $keep->assignees()->attach($mate);
+
+    $component = Livewire::withQueryParams(['filters' => ['assignees' => ['values' => [$mate->getKey()]]]])->test(TasksBoard::class);
+
+    expect(array_column($component->instance()->getFilterBarData()['rules'], 'field'))->toBe(['assignees'])
+        ->and(taskStatusCardIds($component, 'To do'))->toBe([$keep->id]);
+});
+
+it('lists the statuses in the order the field settings give them by default', function (): void {
+    expect(freshTasksBoard()->instance()->getBoard()->getColumnIdentifiers())->toBe(statusIds($this->statusField));
+});
+
+it('keeps a reordered status list for the member on the same page and on a new visit', function (): void {
+    $reversed = array_reverse(statusIds($this->statusField));
+
+    $component = livewire(TasksBoard::class)->call('reorderBoardStages', $reversed);
+
+    expect($component->instance()->getBoard()->getColumnIdentifiers())->toBe($reversed)
+        ->and(freshTasksBoard()->instance()->getBoard()->getColumnIdentifiers())->toBe($reversed);
+});
+
+it('leaves another member\'s task board in the field order', function (): void {
+    $other = User::factory()->create();
+    $this->workspace->users()->attach($other, ['role' => WorkspaceRole::Member->value]);
+    $other->switchWorkspace($this->workspace);
+
+    livewire(TasksBoard::class)->call('reorderBoardStages', array_reverse(statusIds($this->statusField)));
+
+    $this->actingAs($other);
+
+    expect(freshTasksBoard()->instance()->getBoard()->getColumnIdentifiers())->toBe(statusIds($this->statusField));
+});
+
+it('never writes the status options when statuses are reordered', function (): void {
+    $before = CustomFieldOption::query()->where('custom_field_id', $this->statusField->getKey())->pluck('sort_order', 'id')->all();
+
+    livewire(TasksBoard::class)->call('reorderBoardStages', array_reverse(statusIds($this->statusField)));
+
+    expect(CustomFieldOption::query()->where('custom_field_id', $this->statusField->getKey())->pluck('sort_order', 'id')->all())->toBe($before);
+});
+
+it('stores a status order once each and rejects an opportunity stage', function (): void {
+    $order = statusIds($this->statusField);
+    $stage = CustomField::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
+
+    $state = resolve(ReorderBoardStages::class)->execute($this->user, $this->workspace, CrmEntity::Task, [$order[1], $order[1], $order[0]]);
+
+    expect($state->stageOrder)->toBe([$order[1], $order[0], $order[2]])
+        ->and(fn () => resolve(ReorderBoardStages::class)->execute($this->user, $this->workspace, CrmEntity::Task, statusIds($stage)))
+        ->toThrow(HttpException::class);
+});
+
+function taskBoardPreferenceWrites(Closure $callback): int
+{
+    $writes = 0;
+    DB::listen(function (QueryExecuted $query) use (&$writes): void {
+        if (preg_match('/^(update|insert into) "table_preferences"/', $query->sql) === 1) {
+            $writes++;
+        }
+    });
+    $callback();
+
+    return $writes;
+}
+
+it('remembers a filter and the lanes set on the plain board for the next visit', function (): void {
+    taskInStatus($this, 'Keep me', 'To do');
+    $rule = ['field' => 'title', 'condition' => 'contains', 'value' => 'Keep'];
+
+    livewire(TasksBoard::class)
+        ->call('setFilterRules', [$rule])
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']])
+        ->call('setBoardGrouping', 'assignee');
+
+    $next = freshTasksBoard();
+
+    expect($next->get('groupBy'))->toBe('assignee')
+        ->and($next->get('boardSort'))->toBe('created_at:desc')
+        ->and($next->instance()->getFilterBarData()['rules'])->toHaveCount(1)
+        ->and(TablePreference::query()->sole()->board_state->grouping)->toBe('assignee');
+});
+
+it('writes nothing for a request that changes nothing', function (): void {
+    $preference = rememberedTaskBoard($this, new BoardStateData(grouping: 'assignee'));
+    $updatedAt = $preference->updated_at;
+    $component = freshTasksBoard();
+
+    $this->travelTo(now()->addHour());
+    $writes = taskBoardPreferenceWrites(function () use ($component): void {
+        $component->call('$refresh')->call('setBoardGrouping', 'assignee')->call('setFilterBarSorts', []);
+    });
+
+    expect($writes)->toBe(0)
+        ->and($preference->refresh()->updated_at)->toEqual($updatedAt);
+});
+
+it('writes once when statuses are reordered', function (): void {
+    rememberedTaskBoard($this, new BoardStateData(grouping: 'assignee'));
+    $component = freshTasksBoard();
+
+    $writes = taskBoardPreferenceWrites(fn () => $component->call('reorderBoardStages', array_reverse(statusIds($this->statusField))));
+
+    expect($writes)->toBe(1);
+});
+
+it('keeps the filter when a sort is set', function (): void {
+    $keep = taskInStatus($this, 'Keep me', 'To do');
+    taskInStatus($this, 'Drop me', 'To do');
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => 'Keep']])
+        ->call('setFilterBarSorts', [['column' => 'created_at', 'direction' => 'desc']]);
+
+    expect($component->instance()->getFilterBarData()['rules'])->toHaveCount(1)
+        ->and(taskStatusCardIds($component, 'To do'))->toBe([$keep->id]);
+});
+
+it('opens the remembered board when the url state normalises to nothing', function (array $query): void {
+    $filters = ['conditions' => ['match' => 'all', 'rules' => [['field' => 'title', 'condition' => 'contains', 'value' => 'Keep']]], 'trashed' => ['value' => null]];
+    $preference = rememberedTaskBoard($this, new BoardStateData(filters: $filters, grouping: 'assignee', sort: 'created_at:desc'));
+    $updatedAt = $preference->updated_at;
+
+    $this->travelTo(now()->addHour());
+    $component = Livewire::withQueryParams($query)->test(TasksBoard::class);
+
+    expect($component->get('groupBy'))->toBe('assignee')
+        ->and($component->get('boardSort'))->toBe('created_at:desc')
+        ->and($component->instance()->getFilterBarData()['rules'])->toHaveCount(1)
+        ->and($preference->refresh()->updated_at)->toEqual($updatedAt);
+
+    $component->call('setFilterBarSorts', [['column' => 'title', 'direction' => 'asc']]);
+
+    $stored = TablePreference::query()->sole()->board_state;
+    expect($stored->filters)->toEqual($filters)
+        ->and($stored->grouping)->toBe('assignee')
+        ->and($stored->sort)->toBe('title:asc');
+})->with([
+    'an unknown grouping' => [['groupBy' => 'status']],
+    'a legacy filter key' => [['filters' => ['assignees' => ['values' => ['x']]]]],
+    'an empty rule list' => [['filters' => ['conditions' => ['rules' => '']]]],
+    'a garbage sort' => [['sort' => 'garbage']],
+]);
+
+it('saves the current task board as a view and opens it', function (): void {
+    $order = array_reverse(statusIds($this->statusField));
+
+    $component = livewire(TasksBoard::class)
+        ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => 'Keep']])
+        ->call('setBoardGrouping', 'assignee')
+        ->call('reorderBoardStages', $order)
+        ->callAction('saveSavedViewAs', ['name' => 'My tasks'])
+        ->assertHasNoActionErrors();
+
+    $view = SavedView::query()->withoutGlobalScopes()->sole();
+
+    expect($view->type)->toBe(SavedViewType::Board)
+        ->and($view->entity)->toBe(CrmEntity::Task)
+        ->and($view->boardState()->grouping)->toBe('assignee')
+        ->and($view->boardState()->stageOrder)->toBe($order)
+        ->and($view->boardState()->filters['conditions']['rules'][0]['value'])->toBe('Keep');
+    $component->assertSet('activeSavedViewId', $view->getKey());
+});
+
+it('opens a task board view from its link and writes nothing', function (): void {
+    $keep = taskInStatus($this, 'Keep me', 'To do');
+    taskInStatus($this, 'Drop me', 'To do');
+    $rule = ['field' => 'title', 'condition' => 'contains', 'value' => 'Keep'];
+    $view = taskBoardView($this, ['filters' => ['conditions' => ['match' => 'all', 'rules' => [$rule]], 'trashed' => ['value' => null]], 'grouping' => 'assignee']);
+    $updatedAt = $view->updated_at;
+    $this->travelTo(now()->addHour());
+
+    $component = Livewire::withQueryParams(['view' => $view->getKey()])->test(TasksBoard::class);
+    $component->call('$refresh');
+
+    expect($component->get('activeSavedViewId'))->toBe($view->getKey())
+        ->and($component->get('groupBy'))->toBe('assignee')
+        ->and(taskStatusCardIds($component, 'To do'))->toBe([$keep->id])
+        ->and($view->refresh()->updated_at)->toEqual($updatedAt)
+        ->and(TablePreference::query()->count())->toBe(0);
+});
+
+it('stores a task board change on the open view and none on the plain board', function (): void {
+    $view = taskBoardView($this, ['grouping' => 'assignee']);
+    $reversed = array_reverse(statusIds($this->statusField));
+
+    Livewire::withQueryParams(['view' => $view->getKey()])->test(TasksBoard::class)
+        ->call('setBoardGrouping', null)
+        ->call('reorderBoardStages', $reversed);
+
+    $state = $view->refresh()->boardState();
+
+    expect($state->grouping)->toBeNull()
+        ->and($state->stageOrder)->toBe($reversed)
+        ->and(TablePreference::query()->count())->toBe(0);
+});
+
+it('refuses a task board view id that is not the member\'s', function (): void {
+    $other = User::factory()->create();
+    $this->workspace->users()->attach($other, ['role' => WorkspaceRole::Member->value]);
+    $theirs = SavedView::factory()->for($other)->for($this->workspace)->create([
+        'entity' => CrmEntity::Task,
+        'type' => SavedViewType::Board,
+        'state' => new BoardStateData(grouping: 'assignee'),
+    ]);
+    $updatedAt = $theirs->updated_at;
+    $this->travelTo(now()->addHour());
+
+    $component = Livewire::withQueryParams(['view' => $theirs->getKey()])->test(TasksBoard::class)
+        ->assertNotified(__('filament/panel.tables.views.unavailable'))
+        ->call('setBoardGrouping', 'assignee');
+
+    expect($component->get('activeSavedViewId'))->toBeNull()
+        ->and($theirs->refresh()->updated_at)->toEqual($updatedAt)
+        ->and(TablePreference::query()->sole()->board_state->grouping)->toBe('assignee');
 });

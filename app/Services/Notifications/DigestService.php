@@ -24,6 +24,10 @@ use stdClass;
 
 final readonly class DigestService
 {
+    public const int SEND_HOUR = 8;
+
+    public const int ACTIVE_WITHIN_DAYS = 30;
+
     public function __construct(
         private Entitlements $entitlements,
         private CanonicalRecordUrl $urls,

@@ -15,6 +15,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -31,8 +32,14 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
-- Never use the custom-fields package models directly. Use the `App\Models\CustomField*`
+- `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
+  extends it: subclass models, register field types, configure it in `config/custom-fields.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
+- PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
+  Livewire and Filament namespaces. The findings it carried in from the old package sit in
+  `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
+  one. Its translations live in its own `resources/lang`, under the `custom-fields::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -49,7 +56,7 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
 `packages/Cloud` is the hosted business behind relaticle.com: billing behaviour and UI, the
 business half of the sysadmin panel (Overview, revenue, subscriptions, AI credits, trial and
 managed-plan actions), the marketing site, the docs and help website, and the blog: its pages,
-its authoring in the sysadmin panel and its `/mcp/blog` endpoint. Its own `LICENSE` allows
+its authoring in the sysadmin panel and its `blog:mcp` command. Its own `LICENSE` allows
 development and testing use, and production use only under an agreement. The root `LICENSE` stays
 the verbatim AGPL text, so GitHub still detects the repository as AGPL-3.0, and the README names the
 split. Plausible keeps its proprietary directory the same way. The self-hosted build is this
@@ -87,12 +94,27 @@ repository without it.
 - Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
+- relaticle.com answers the daily update check of every self-hosted install at
+  `POST /self-hosted/update-check` (`packages/Cloud/routes/self-hosted.php`). The path and the reply
+  keys `latest_version` and `minimum_safe_version` are a contract with installs already in the
+  field, so they never change. The check carries only the instance ID and the version, and stores
+  no IP address. Usage counts were rejected because they describe the operator's business.
+  `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
+  reads for it
 
 ## Workspace scope (fails closed)
 
 Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceScope`. With no
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
+
+`CustomField`, `CustomFieldOption` and `CustomFieldValue` carry the package's `TenantScope`, which
+fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
+then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+`customField`, `values`, `customFieldValues`) drop the scope, because the foreign key already pins
+the workspace, and a record saves against its own workspace's definitions
+(`CustomFields::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
 
 | The code runs | The workspace comes from |
 |---|---|
@@ -280,6 +302,7 @@ One word per business concept. The model class owns the word, and code, tests an
 | A business the workspace tracks | company (`App\Models\Company`) | account as the record's name |
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
+| A property a record carries beyond the built-in ones | custom attribute | custom field in published copy |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
@@ -304,6 +327,14 @@ use of the retired `editor` role key. It fails a bare `Contact` or `Deal` label 
 source. It fails `contacts` and `a contact` in published copy: `lang/`, `resources/views/`,
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
+
+`custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
+and `packages/CustomAttributes` code. Everywhere a person reads it, the word is `custom
+attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
+the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
+fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each
+package's `resources/` and `lang/`. The five files that test lists by name are exempt, because
+they carry the old word as a synonym or name the package.
 
 `account` names the sign-in and a connected mailbox, never a company. The company's
 "Account Owner" field keeps the word, and so does its `account_owner_id` column. No test can

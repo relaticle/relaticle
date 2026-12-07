@@ -17,8 +17,3 @@ it('offers the field types as the dropdown they were before 4.0', function (): v
         ->mountAction('createField')
         ->assertFormFieldExists('type', fn (Select $field): bool => str_contains($field->toHtml(), 'fi-fo-select-wrp'));
 });
-
-it('keeps the attribute table on the 4.0 presentation', function (): void {
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->assertSeeHtml('data-flavor="polished" data-surface="attribute-table"');
-});

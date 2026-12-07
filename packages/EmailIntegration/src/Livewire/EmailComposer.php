@@ -12,6 +12,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Services\AvatarService;
+use App\Support\Media\UploadAllowlist;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -55,8 +57,8 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
-use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
 use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
+use Relaticle\EmailIntegration\Queries\VisibleEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailTemplateRenderService;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Services\MassSendRecipientResolver;
@@ -107,6 +109,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
      * it. A forward has a source but must not thread, which is why this is separate
      * from {@see $sourceEmailId}.
      */
+    #[Locked]
     public ?string $inReplyToEmailId = null;
 
     public ?string $replyMode = null;
@@ -421,14 +424,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     {
         $user = $this->authUser();
 
-        $email = Email::query()
-            ->with(['participants', 'body', 'shares', 'attachments'])
-            ->forWorkspace($user->current_workspace_id)
-            ->withGlobalScope('visible', new VisibleEmailScope($user))
-            ->whereKey($emailId)
-            ->first();
-
-        return $email instanceof Email && $user->can('view', $email) ? $email : null;
+        return resolve(VisibleEmailsQuery::class)->replyableEmail($user, (string) $user->current_workspace_id, $emailId, ['participants', 'shares', 'body', 'attachments']);
     }
 
     public function send(): void
@@ -449,7 +445,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             'to.*' => ['email'],
             'cc.*' => ['email'],
             'bcc.*' => ['email'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
         ]);
 
         $bodyHtml = $this->bodyHtmlForPersistence();
@@ -540,15 +536,19 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             );
         } catch (OutboxFull $exception) {
             $this->deleteCopiedAttachmentFiles($attachmentPaths);
-
-            Notification::make()
-                ->title(__('filament/emails/composer.notifications.outbox_full.title'))
-                ->body($exception->getMessage())
-                ->danger()
-                ->send();
+            $this->notifyOutboxFull($exception);
 
             return null;
         }
+    }
+
+    private function notifyOutboxFull(OutboxFull $exception): void
+    {
+        Notification::make()
+            ->title(__('filament/emails/composer.notifications.outbox_full.title'))
+            ->body($exception->getMessage())
+            ->danger()
+            ->send();
     }
 
     // An untouched RichEditor still holds `<p></p>`, so `required` never catches a blank
@@ -564,7 +564,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     {
         $this->validate([
             'accountId' => ['required'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
         ]);
 
         if ($this->massRecipients === []) {
@@ -575,11 +575,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $bodyHtml = $this->bodyHtmlForPersistence();
 
-        if (
-            trim(strip_tags($bodyHtml)) === ''
-            && ! str_contains($bodyHtml, 'data-id="'.SignatureBlock::ID.'"')
-            && ! str_contains($bodyHtml, '<img')
-        ) {
+        if ($this->isBlankBody($bodyHtml)) {
             $this->addError('bodyHtml', __('filament/emails/composer.validation.body_required'));
 
             return;
@@ -621,18 +617,21 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             return;
         }
 
-        resolve(SendEmailBatchAction::class)->execute(
-            user: $this->authUser(),
-            recipients: $recipients,
-            payload: [
+        try {
+            resolve(SendEmailBatchAction::class)->execute(user: $this->authUser(), recipients: $recipients, payload: [
                 'connected_account_id' => (string) $this->accountId,
                 'subject' => (string) $this->subject,
                 'body_html' => $bodyHtml,
                 'attachments' => $attachmentPaths,
                 'attachment_file_names' => $attachmentNames,
                 'attachment_attributes' => $attachmentAttributes,
-            ],
-        );
+            ]);
+        } catch (OutboxFull $exception) {
+            $this->deleteCopiedAttachmentFiles($attachmentPaths);
+            $this->notifyOutboxFull($exception);
+
+            return;
+        }
 
         if ($this->draftId !== null) {
             resolve(DeleteEmailDraftAction::class)->executeIfExists($this->authUser(), $this->draftId);
@@ -971,16 +970,12 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $this->showBcc = ! $this->showBcc;
     }
 
-    /**
-     * Enforce the size caps as files arrive, dropping (and deleting) anything
-     * over them rather than reporting an error and leaving the file in state.
-     * An invalid attachment left in `$attachments` would still be stored and
-     * sent by {@see self::send()}, which does not re-check.
-     */
     public function updatedAttachments(): void
     {
         $kept = [];
-        $rejected = [];
+        $tooLarge = [];
+        $wrongType = [];
+        $empty = [];
         $total = array_sum(array_column($this->savedAttachments, 'size'));
 
         foreach ($this->attachments as $file) {
@@ -991,7 +986,21 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             $size = $file->getSize();
 
             if ($size > ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES || $total + $size > ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES) {
-                $rejected[] = $file->getClientOriginalName();
+                $tooLarge[] = $file->getClientOriginalName();
+                $file->delete();
+
+                continue;
+            }
+
+            if ($size === 0) {
+                $empty[] = $file->getClientOriginalName();
+                $file->delete();
+
+                continue;
+            }
+
+            if (! UploadAllowlist::isAllowedEmailAttachment($file)) {
+                $wrongType[] = $file->getClientOriginalName();
                 $file->delete();
 
                 continue;
@@ -1003,18 +1012,28 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
         $this->attachments = $kept;
 
-        if ($rejected === []) {
+        $this->notifyRejected('attachment_too_large', $tooLarge, [
+            'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES),
+            'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
+        ]);
+        $this->notifyRejected('attachment_empty', $empty);
+        $this->notifyRejected('attachment_type_not_allowed', $wrongType);
+    }
+
+    /**
+     * @param  list<string>  $files
+     * @param  array<string, string>  $replace
+     */
+    private function notifyRejected(string $key, array $files, array $replace = []): void
+    {
+        if ($files === []) {
             return;
         }
 
         Notification::make()
             ->warning()
-            ->title(__('filament/emails/composer.notifications.attachment_too_large.title'))
-            ->body(__('filament/emails/composer.notifications.attachment_too_large.body', [
-                'files' => implode(', ', $rejected),
-                'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES),
-                'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
-            ]))
+            ->title(__("filament/emails/composer.notifications.{$key}.title"))
+            ->body(__("filament/emails/composer.notifications.{$key}.body", ['files' => implode(', ', $files), ...$replace]))
             ->send();
     }
 
@@ -1500,7 +1519,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
                 TextInput::make('name')
                     ->label(__('filament/emails/composer.fields.signature_name'))
                     ->required()
-                    ->maxLength(100),
+                    ->maxLength(EmailSignature::NAME_MAX_LENGTH),
                 RichEditor::make('content_html')
                     ->label(__('filament/emails/composer.fields.signature_content'))
                     ->required()
@@ -1654,14 +1673,20 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
      */
     private function storeAttachments(): array
     {
+        $files = array_values(array_filter($this->attachments, static fn (mixed $file): bool => $file instanceof TemporaryUploadedFile));
+
+        foreach ($files as $file) {
+            if (! UploadAllowlist::isAllowedEmailAttachment($file)) {
+                throw ValidationException::withMessages([
+                    'attachments' => __('filament/emails/composer.notifications.attachment_type_not_allowed.body', ['files' => $file->getClientOriginalName()]),
+                ]);
+            }
+        }
+
         $paths = [];
         $names = [];
 
-        foreach ($this->attachments as $file) {
-            if (! $file instanceof TemporaryUploadedFile) {
-                continue;
-            }
-
+        foreach ($files as $file) {
             $path = (string) $file->store('email-attachments', EmailAttachment::DISK);
             $paths[] = $path;
             $names[$path] = $file->getClientOriginalName();

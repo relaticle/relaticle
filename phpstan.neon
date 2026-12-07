@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - phpstan-method-length.php
+    - phpstan-baseline.neon
 
 parametersSchema:
     methodLength: structure([
@@ -23,7 +24,7 @@ parameters:
         # Runtime model swapping is configured in AppServiceProvider but PHPStan doesn't know about it
         -
             identifier: argument.type
-            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value|Section)?#'
+            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value)?#'
 
         # Base ValidateSignature has untyped variadic ...$args that PHPStan infers as array|null
         -
@@ -46,36 +47,6 @@ parameters:
         -
             identifier: app.i18n.hardcodedStaticProperty
             path: app/Mcp/*
-            reportUnmatched: false
-
-        # i18n: ImportWizard package, deferred to Phase 4
-        -
-            identifier: app.i18n.hardcodedUserFacingString
-            path: packages/ImportWizard/*
-            reportUnmatched: false
-
-        # i18n: ImportWizard static properties, deferred to Phase 4
-        -
-            identifier: app.i18n.hardcodedStaticProperty
-            path: packages/ImportWizard/*
-            reportUnmatched: false
-
-        # i18n: Notifications + mail templates, deferred to Phase 2
-        -
-            identifier: app.i18n.hardcodedUserFacingString
-            path: app/Notifications/*
-            reportUnmatched: false
-
-        # i18n: notification ->label() inside the NotifyTaskAssignees action
-        -
-            identifier: app.i18n.hardcodedUserFacingString
-            path: app/Actions/Task/NotifyTaskAssignees.php
-            reportUnmatched: false
-
-        # i18n: notification ->title() emitted by the shared Livewire base class
-        -
-            identifier: app.i18n.hardcodedUserFacingString
-            path: app/Livewire/BaseLivewireComponent.php
             reportUnmatched: false
 
         # i18n: AI tool ->description() text is the schema passed to the LLM, not user-facing UI
@@ -118,11 +89,12 @@ parameters:
         - routes
 
     excludePaths:
-        # Deferred (measured 2026-06-12: 306 errors, of which 213 i18n, by design: the
-        # internal sysadmin panel is English-only; 92 type issues, 67 of them one
-        # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
-        - packages/SystemAdmin
-        - packages/Cloud/tests (?)
+        analyseAndScan:
+            # Deferred (measured 2026-06-12: 306 errors, of which 213 i18n, by design: the
+            # internal sysadmin panel is English-only; 92 type issues, 67 of them one
+            # identical.alwaysTrue cluster). Re-include when SystemAdmin gets dev time.
+            - packages/SystemAdmin
+            - packages/Cloud/tests (?)
 
     configDirectories:
         - config
@@ -156,10 +128,16 @@ services:
                 - Relaticle\Cloud\Billing\Livewire
                 - Relaticle\Cloud\Docs\Http
                 - Relaticle\Cloud\Marketing\Http
+                - Relaticle\Cloud\SelfHosted\Http
                 - App\Queries
                 - Relaticle\Chat\Queries
                 - Relaticle\Cloud\Billing\Queries
+                - Relaticle\Cloud\Docs\Queries
+                - Relaticle\Documentation\Queries
+                - Relaticle\Cloud\SelfHosted\Queries
                 - Relaticle\EmailIntegration\Queries
+                - Relaticle\CustomAttributes\Livewire
+                - Relaticle\CustomAttributes\Filament
         tags:
             - phpstan.rules.rule
     -

@@ -18,6 +18,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -34,8 +35,14 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
-- Never use the custom-fields package models directly. Use the `App\Models\CustomField*`
+- `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
+  extends it: subclass models, register field types, configure it in `config/custom-fields.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
+- PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
+  Livewire and Filament namespaces. The findings it carried in from the old package sit in
+  `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
+  one. Its translations live in its own `resources/lang`, under the `custom-fields::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -52,7 +59,7 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
 `packages/Cloud` is the hosted business behind relaticle.com: billing behaviour and UI, the
 business half of the sysadmin panel (Overview, revenue, subscriptions, AI credits, trial and
 managed-plan actions), the marketing site, the docs and help website, and the blog: its pages,
-its authoring in the sysadmin panel and its `/mcp/blog` endpoint. Its own `LICENSE` allows
+its authoring in the sysadmin panel and its `blog:mcp` command. Its own `LICENSE` allows
 development and testing use, and production use only under an agreement. The root `LICENSE` stays
 the verbatim AGPL text, so GitHub still detects the repository as AGPL-3.0, and the README names the
 split. Plausible keeps its proprietary directory the same way. The self-hosted build is this
@@ -90,12 +97,27 @@ repository without it.
 - Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
+- relaticle.com answers the daily update check of every self-hosted install at
+  `POST /self-hosted/update-check` (`packages/Cloud/routes/self-hosted.php`). The path and the reply
+  keys `latest_version` and `minimum_safe_version` are a contract with installs already in the
+  field, so they never change. The check carries only the instance ID and the version, and stores
+  no IP address. Usage counts were rejected because they describe the operator's business.
+  `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
+  reads for it
 
 ## Workspace scope (fails closed)
 
 Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceScope`. With no
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
+
+`CustomField`, `CustomFieldOption` and `CustomFieldValue` carry the package's `TenantScope`, which
+fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
+then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+`customField`, `values`, `customFieldValues`) drop the scope, because the foreign key already pins
+the workspace, and a record saves against its own workspace's definitions
+(`CustomFields::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
 
 | The code runs | The workspace comes from |
 |---|---|
@@ -283,6 +305,7 @@ One word per business concept. The model class owns the word, and code, tests an
 | A business the workspace tracks | company (`App\Models\Company`) | account as the record's name |
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
+| A property a record carries beyond the built-in ones | custom attribute | custom field in published copy |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
@@ -307,6 +330,14 @@ use of the retired `editor` role key. It fails a bare `Contact` or `Deal` label 
 source. It fails `contacts` and `a contact` in published copy: `lang/`, `resources/views/`,
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
+
+`custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
+and `packages/CustomAttributes` code. Everywhere a person reads it, the word is `custom
+attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
+the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
+fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each
+package's `resources/` and `lang/`. The five files that test lists by name are exempt, because
+they carry the old word as a synonym or name the package.
 
 `account` names the sign-in and a connected mailbox, never a company. The company's
 "Account Owner" field keeps the word, and so does its `account_owner_id` column. No test can
@@ -505,8 +536,8 @@ months two copies of the same field vocabulary drifted apart.
 ## Quality Checks
 
 The local loop is scoped to the change. GitHub CI (`.github/workflows/ci.yml`) is the
-only full run: it executes lint, rector, PHPStan, type coverage, eight test shards and
-five Browser shards on every push to a pull request. The test and Browser shards run on arm
+only full run: it executes lint, rector, PHPStan, type coverage, nine test shards and
+eight Browser shards on every push to a pull request. The test and Browser shards run on arm
 runners, and each of those jobs takes under 3 minutes when runners are free. Runs queue when
 the organization's 20 concurrent jobs are taken.
 
@@ -590,9 +621,15 @@ are under about 50. Each rule below names what fails when it is broken.
 - Code reaches the network, the shell, and a wait through `Http`, `Process`, and `Sleep`. A test
   can fake each of them, and nothing can fake the raw call. `tests/Arch/ArchTest.php` fails a
   direct Guzzle client, `curl_*`, Symfony `Process` or `HttpClient`, `sleep()`, and `usleep()`.
-- Before writing a helper, look for it in PHP, then in the framework, then in a package from
-  `composer.json`, then in this codebase. Rector's Laravel sets rewrite the hand-rolled forms
-  they know, and `composer test:refactor` fails until the rewrite is taken.
+- Before writing any code, look for the native way, and use it when one exists. Look in PHP, then
+  the framework, then a package from `composer.json`, then this codebase. This holds for every helper,
+  class, config value, middleware, script and CI step. For a package, read its docs and its `vendor/`
+  source for the switch it already ships: a config key, a middleware, a contract, an `extend()` hook.
+  Write your own code only for what nothing native expresses, and name in the PR body the native option
+  it ruled out. Sentry's `tracing.views` key and its `SentryTracesSampleRate` job middleware replaced a
+  custom traces sampler this way. Rector's Laravel sets rewrite the hand-rolled forms they know, and
+  `composer test:refactor` fails until the rewrite is taken. Rector knows only some forms, so a reviewer
+  reads for the rest.
 - A model or a job states its configuration as PHP attributes: `#[Fillable]`, `#[Table]`,
   `#[Unguarded]`, `#[Tries]`, `#[Timeout]`, `#[Backoff]`, `#[UniqueFor]`. Rector rewrites the
   property form, and `composer test:refactor` fails until the rewrite is taken. Code that needs
@@ -636,10 +673,10 @@ is the exception that admits the code could not.
 - Tenant context for the custom-fields package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
 - In Filament, the package's own `SetTenantContextMiddleware` handles tenant context. No action-level code is needed there either
 - `CustomFieldValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
-- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `saveCustomFields` iterates every tenant (gateway timeouts + cross-tenant writes). Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
+- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomFields` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
 - Writing null/empty for a custom field is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
-- Retire a field type through `config('custom-fields.field_type_configuration')->disabled()` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
-- Sections, validation rules, conditional visibility and field width are package features Relaticle does not use. `config/custom-fields.php` disables all four, so the settings form never shows them. They are never a parity gap: do not add them to a chat tool, an MCP tool or the API
+- Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
+- Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_field_section_id` and `validation_rules` columns and the `custom_field_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
 - Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomFieldDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomField` re-checks it inside the approving transaction
 
 === .ai/relaticle/testing rules ===
@@ -676,6 +713,13 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 - Never write tests that assert on source code as text (reading a Blade/PHP file
   and checking it contains a string). They break on refactors and pass on broken
   behavior. Test the rendered/runtime behavior instead.
+- A marketing test never quotes marketing copy. Every string in `packages/Cloud/lang/en.json` is a
+  sentence used as its own key, so a quoted sentence fails on every copy edit, with or without
+  `__()` around it. Assert structure through `PageStructureTest`, a fact through its owner (`Plan`,
+  `config()`, a route), and a branch through an id or a `data-` hook.
+  `tests/Arch/ConventionsTest.php` fails a quoted string of three words or more that sits inside a
+  key of that file. The test files that predate the rule are listed there with their counts, and
+  the list only shrinks.
 - Do not write tests for migrations, schema changes and backfills included. Rehearse them on
   anonymized production data instead, as the Database section of `core.md` describes.
   `tests/Arch/ConventionsTest.php` fails when a test outside `tests/Arch/` loads a migration file.
@@ -687,6 +731,10 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
   `php -d xdebug.mode=coverage vendor/bin/pest --mutate --class='App\MyClass' tests/path/`
 - Use `$this->travelTo()` in tests that depend on day-of-week or weekly intervals
   to avoid flaky boundary failures
+- A test that counts rows made today fixes its clock too. The factories stamp `created_at` one
+  minute apart, going back from now, so the 30th row belongs to yesterday until 00:30 UTC.
+  `CrmAssistantInstructionsTest` and `SetupConversationTest` failed on main every night in that
+  half hour. Start the test with `$this->travelTo('2026-11-13 10:00:00')`.
 - Match test organization to existing conventions: before creating a test file,
   search `tests/` for files covering the same class or feature and extend those
 - A negated arch expectation covers one layer: `expect($layer)->not->toUse(...)` inside a
@@ -713,7 +761,7 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
   a test reads from disk, so `PestTiaRuntime::FILES_ARCH_TESTS_READ` maps those to
   `tests/Arch`. A new test that reads a file adds its path there.
 - `pestphp/pest` installs from the `ManukMinasyan/pest` fork, branch
-  `tia-warmup-worktrees-5x`: the fork's commits rebased onto upstream `5.x`. Stock Pest
+  `tia-warmup-worktrees-5x-2`: the fork's commits rebased onto upstream `5.x`. Stock Pest
   cannot fetch a baseline inside a git worktree (pestphp/pest#1914, still open) and has no
   `trustDefaultBranch()`. Return to `^5.0` when both ship.
 - A hand-picked run over more than one file goes parallel on four processes:
@@ -732,9 +780,11 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
   a scoped run cannot, and for recording a TIA graph. TIA replays a cached pass whenever
   a test's edges are unchanged, so it cannot see time-dependent failures (`travelTo`,
   expiring tokens), `.env` edits, or dynamic dispatch it did not trace while recording.
-- Every main run's `Record Shard Timings` job rebuilds `tests/.pest/shards.json` from the
-  JUnit reports of its test and Browser shards, and the next run's shards restore that
-  recording before Pest splits the suite. A class with no recording yet is dealt round-robin.
+- Every run's `Record Shard Timings` job rebuilds `tests/.pest/shards.json` from the JUnit
+  reports of its test and Browser shards, red shards included. A cancelled run records nothing.
+  The next run restores the newest recording from its own branch, then from main, before Pest
+  splits the suite. A class with no recording yet is dealt round-robin, so a new test class is
+  placed by time from the second run of its pull request.
   `tests/.pest/shards.json` is only the fallback for a run that finds no recording, so do not
   refresh it with a local `composer test:update-shards`: a laptop's timings skew the split.
   Refresh it with `php bin/shard-timings.php <dir>` over a main run's `junit-*` artifacts.
@@ -744,6 +794,42 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
   workflow never runs it. The nightly `rela-evals.yml` workflow does, one job per model, and
   uploads `storage/evals/*.json`. Committed baselines live in `tests/Evals/baselines/`, and its
   README lists each one.
+
+## Keeping the suite fast
+
+Every job of a pull request's `Tests` run finishes in under 3 minutes. A job takes its setup,
+about 35s for a test shard and 75s for a Browser shard, plus its slowest lane. CI splits the
+suite by class over nine test shards of four processes and eight Browser shards of three, and a
+class runs in one process. One 379s class once held its shard at 451s while the other shards
+finished in 150s.
+
+- A test class stays under 130s in CI and a Browser class under 90s. A crowded shard ran one
+  class 23% slower, so the `Record Shard Timings` job fails only a class past 160s or 115s:
+  `php bin/shard-timings.php --over-budget`. Split the file. Move tests to a second file in the
+  same directory and keep every name. `FilterBarTest` became four files that way.
+- Helpers that two test files share are plain functions in `tests/Helpers/functions/`, and a
+  dataset they share sits in a `Datasets` directory beside the tests. Pest loads both at boot. A
+  function declared in two test files is a fatal error in any run that loads both.
+- A Browser test signs in with `visitAs($user, $path, $width, $height)`, which acts as the user
+  and opens the page at that size. The login form cost 0.71s a test in CI, 510s over the suite.
+  `tests/Arch/ConventionsTest.php` fails a file under `tests/Browser` that calls
+  `loginViaBrowser()`, outside `Auth`, `Onboarding` and the files that test lists.
+- The browser plugin retries every page call in one-second attempts until its 30s timeout
+  (`AwaitableWebpage::__call`). A `script()` whose promise takes over a second never finishes
+  inside an attempt, so it runs about thirty times and returns 30 seconds late. Wait in PHP, then
+  read: `$page->wait(1.2)->script($read)`. Two tests in
+  `tests/Browser/CRM/FilterBarChipTypesTest.php` ran 64s and 34s before that change and 6s and 3s
+  after. No test reads for this, so the class budget is what catches it.
+- Every dataset case of a page test mounts the page again: about 0.6s in a test shard and 3s in
+  a Browser shard. Give a case its own row when its failure needs its own name. Otherwise loop
+  inside one test. No test reads for this.
+- A static that outlives the application is reset in `Tests\TestCase::createApplication()`.
+  Livewire's back-button cache flag is the example: a component that threw left it set, and the
+  next test's response carried no-cache headers. Run the `ProposalPlanCardTest` case that refuses
+  a client-set editing target before `tests/Feature/Media/PrivateDiskTest.php` in one process,
+  and the second fails without the reset.
+- To find where a slow run went, download its `junit-*` artifacts and sum `time` per class. The
+  shard that holds the largest class is the slow one. A job's step timings show its setup.
 
 === .ai/relaticle/ui rules ===
 
@@ -759,9 +845,10 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
   reported done. Tests passing is not sufficient for UI work.
 - agent-browser and the Browser suite both drive Chromium. CI runs WebKit only
   for test files tagged `pest()->group('webkit')`, in the `Browser Tests (WebKit)`
-  job of `.github/workflows/ci.yml`. A defect that only WebKit shows passes every
-  other gate. After the Chromium pass, run the browser tests for the surfaces you
-  changed in WebKit: `php artisan test --compact <files> --browser safari`.
+  job of `.github/workflows/ci.yml`. That job runs on pushes to main and before a
+  release deploy, never on a pull request, where a defect that only WebKit shows
+  passes every gate. After the Chromium pass, run the browser tests for the surfaces
+  you changed in WebKit: `php artisan test --compact <files> --browser safari`.
   Install the engine once per machine with `pnpm exec playwright install webkit`.
 - When WebKit breaks a surface Chromium passes, tag the test file that covers it
   with `pest()->group('webkit')`, so CI keeps checking it in WebKit.
@@ -805,6 +892,23 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 - With Cloud present, the app and sysadmin panels load `packages/Cloud/resources/css/filament/{app,admin}/theme.css` in place
   of the core themes. Each imports its core theme and adds Cloud's `@source` directories. A class added to a Cloud billing view
   or sysadmin page reaches CSS only through them, and `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
+
+## Menus
+
+- Every menu in the panels draws from five tokens in `resources/css/theme.css`: `menu-row` (32px rows),
+  `menu-icon` (16px icons), `menu-max` (the 28rem height cap), `menu` (10px panel corners) and `menu-item`
+  (6px row corners). The stock Filament
+  dropdown takes them in `resources/css/filament/app/theme.css`, and the filter bar, Views and View settings use them
+  as `h-menu-row`, `size-menu-icon`, `rounded-menu` and `rounded-menu-item`.
+- A custom menu uses those utilities and never a raw height, icon size or radius. A phone sheet keeps its taller rows.
+  `tests/Browser/Panel/MenusTest.php` opens Views, View settings, the filter picker, Import / Export and a column menu,
+  and fails when a row, an icon or a corner leaves the spec. A new menu joins its dataset.
+- A menu stops at `menu-max` (28rem) or 16px above the window edge, whichever comes first, and only its list scrolls.
+  A Filament dropdown gets the room from its `size` prop. The filter bar measures it on open into `--menu-room`. The same
+  test fails a menu that runs past the window at 320px tall.
+- A menu marks its current item with `fi-menu-check`, a 16px check at the row's end, and never with a fill or a text
+  color. A fill on a row means hover or keyboard focus. The same test fails a current row that is filled, recolored or
+  missing its check in Views, the sort chooser and a column menu.
 
 ## Scripts
 
@@ -861,12 +965,21 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 
 ## Releases
 
-- Merge to main and tag only on explicit instruction, never on your own.
+- Merge to main and tag only on explicit instruction, never on your own. One standing instruction
+  exists (founder, 2026-12-02): the `relaticle-seo` skill merges its own pull request when it
+  changes only copy in existing marketing views, `competitor-facts.php` and the four
+  `packages/Cloud/lang/*.json` files, never a protected page (home, pricing, security, terms,
+  privacy) and never a test. Every check on the head commit is green first, and it merges at most
+  three a day. The skill's own gate enforces this, and no test in this repository reads for it.
+  It never tags and never starts a deploy.
 - Security fixes to dependencies come from Dependabot security updates (`.github/dependabot.yml`),
   one pull request per ecosystem group, and a person merges and releases them like any other.
   Packagist can list a Composer advisory hours or days before GitHub's advisory database. Then
   Oh Dear's `SecurityAdvisoriesCheck` (`HealthServiceProvider`) alerts first, and a person runs
   `composer update <package> -W`, which skips versions with advisories, and opens the pull request.
+- A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
+  so self-hosted installs below it show the red notice. Release notes cannot carry this, because
+  they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.
@@ -990,7 +1103,7 @@ Before relying on a package's API, confirm its installed version:
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 
@@ -1111,156 +1224,11 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 === spatie/laravel-activitylog/core rules ===
 
-# spatie/laravel-activitylog
+## Activitylog
 
-Activity logging package for Laravel. Logs model events and manual activities to a database table.
-
-## Key Concepts
-
-- **Activity**: An Eloquent model (`Spatie\Activitylog\Models\Activity`) storing log entries with subject, causer, event, attribute_changes, and properties.
-- **Subject**: The model being acted upon (polymorphic `subject_type`/`subject_id`).
-- **Causer**: The model that caused the action, typically the authenticated user (polymorphic `causer_type`/`causer_id`).
-- **LogOptions**: Fluent configuration object returned by `getActivitylogOptions()` on models using the `LogsActivity` trait.
-- **ActivityEvent**: Enum with cases `Created`, `Updated`, `Deleted`, `Restored`.
-- **`attribute_changes`** column: stores `{"attributes": {...}, "old": {...}}` for tracked model changes.
-- **`properties`** column: stores custom user data set via `withProperties()`.
-
-## Traits
-
-### `LogsActivity`
-
-Add to models to automatically log create/update/delete events. Optionally implement `getActivitylogOptions()` to configure which attributes to track (defaults to logging events without attribute changes).
-
-```php
-use Spatie\Activitylog\Models\Concerns\LogsActivity;
-use Spatie\Activitylog\Support\LogOptions;
-
-class Article extends Model
-{
-    use LogsActivity;
-
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontLogEmptyChanges();
-    }
-}
-```
-
-### `CausesActivity`
-
-Add to user/causer models. Provides `activitiesAsCauser()` relationship.
-
-### `HasActivity`
-
-Combines `LogsActivity` and `CausesActivity`. Provides `activities()`, `activitiesAsSubject()`, and `activitiesAsCauser()`.
-
-## Manual Logging
-
-```php
-activity()
-    ->performedOn($article)
-    ->causedBy($user)
-    ->event(ActivityEvent::Updated)
-    ->withProperties(['key' => 'value'])
-    ->log('Article was updated');
-```
-
-## LogOptions Methods
-
-| Method | Description |
-|--------|-------------|
-| `logFillable()` | Log all fillable attributes |
-| `logAll()` | Log all attributes |
-| `logOnly(array)` | Log specific attributes |
-| `logExcept(array)` | Exclude attributes |
-| `logOnlyDirty()` | Only log changed attributes |
-| `dontLogEmptyChanges()` | Skip logging when no tracked attributes changed |
-| `dontLogIfAttributesChangedOnly(array)` | Ignore updates that only change these attributes |
-| `useLogName(string)` | Set custom log name |
-| `setDescriptionForEvent(Closure)` | Custom description per event |
-| `useAttributeRawValues(array)` | Store raw (uncast) values |
-
-## Querying Activities
-
-```php
-use Spatie\Activitylog\Models\Activity;
-use Spatie\Activitylog\Enums\ActivityEvent;
-
-Activity::forEvent(ActivityEvent::Created)->get();
-Activity::causedBy($user)->get();
-Activity::forSubject($article)->get();
-Activity::inLog('orders')->get();
-```
-
-## Setting the causer
-
-Override the causer for a block of code:
-
-```php
-use Spatie\Activitylog\Facades\Activity;
-
-Activity::defaultCauser($admin, function () {
-    // all activities here are caused by $admin
-});
-
-// or set globally for the rest of the request
-Activity::defaultCauser($admin);
-```
-
-## Disabling Logging
-
-```php
-activity()->withoutLogging(function () {
-    // no activities logged here
-});
-```
-
-## Accessing Changes and Properties
-
-```php
-$activity = Activity::latest()->first();
-
-// Tracked model changes (set automatically by LogsActivity)
-$activity->attribute_changes; // Collection: {"attributes": {...}, "old": {...}}
-
-// Custom user data (set via withProperties)
-$activity->properties; // Collection
-$activity->getProperty('key'); // single value
-```
-
-## Custom Activity Model
-
-Set `activity_model` in `config/activitylog.php` to a class that extends `Model` and implements `Spatie\Activitylog\Contracts\Activity`. Use a custom model for custom table names or database connections.
-
-## Customizing Actions
-
-The package uses action classes (`LogActivityAction`, `CleanActivityLogAction`) that can be extended and swapped via config:
-
-```php
-// config/activitylog.php
-'actions' => [
-    'log_activity' => \App\Actions\CustomLogActivityAction::class,
-    'clean_log' => \App\Actions\CustomCleanAction::class,
-],
-```
-
-Custom action classes must extend the originals. Override protected methods (`save()`, `beforeActivityLogged()`, `resolveDescription()`, etc.) to customize behavior.
-
-## Configuration
-
-Key config options in `config/activitylog.php`:
-- `enabled`: Master on/off switch (env: `ACTIVITYLOG_ENABLED`)
-- `clean_after_days`: Days to keep records for `activitylog:clean` command
-- `default_log_name`: Default log name (string)
-- `default_auth_driver`: Auth driver for causer resolution
-- `include_soft_deleted_subjects`: Include soft-deleted subjects
-- `activity_model`: Custom Activity model class
-- `default_except_attributes`: Globally excluded attributes
-- `actions.log_activity`: Action class for logging activities
-- `actions.clean_log`: Action class for cleaning old activities
+- `spatie/laravel-activitylog` logs model events and manual activities to a database table, with subjects, causers, tracked attribute changes, and custom properties.
+- Always activate the `activitylog-development` skill when working with activity logging or any code that uses the `LogsActivity`, `CausesActivity`, or `HasActivity` traits, `LogOptions`, the `Activity` model, or the `activity()` helper.
+- If the skill is unavailable, read `vendor/spatie/laravel-activitylog/resources/boost/skills/activitylog-development/SKILL.md` before making changes.
 
 === spatie/laravel-medialibrary/core rules ===
 

@@ -10,7 +10,7 @@ This Privacy Policy explains how Relaticle ("we", "us", "our") collects, uses, a
 
 - **Account information:** Name, email address, and password (hashed)
 - **Profile data:** Avatar, workspace name, and role
-- **CRM data:** Companies, people, opportunities, tasks, notes, and custom fields you create
+- **CRM data:** Companies, people, opportunities, tasks, notes, and custom attributes you create
 - **Usage data:** Login timestamps, feature usage, and error reports
 - **Acquisition data:** An approved source and campaign category, landing-page category, and associated signup, setup, checkout, and payment milestones
 - **Technical data:** IP address, browser type, and device information
@@ -54,6 +54,7 @@ The Cloud service uses the following third-party providers:
 - **AI providers:** For AI features you use, such as the assistant and email thread summaries. They receive only the content needed to answer that request.
 - **Payments:** For Cloud plan billing. Card details go to the payment provider directly
 - **Analytics:** Fathom receives normalized page paths and intentional events. We omit query strings, raw referrer URLs, account identifiers, and CRM content
+- **Company logos:** Your browser loads a company's logo from Brandfetch's CDN, so Brandfetch receives the company domains shown on your screen. Our own logo service receives a company domain when it looks up a logo
 - **Product updates:** For the update emails described in section 2
 
 The [Security page](/security#providers) names each provider and what it receives.
@@ -75,6 +76,8 @@ We protect your data with:
 - **Active accounts:** Data is retained as long as your account is active, except paused trial workspaces (below)
 - **Acquisition attribution:** Session data follows your session lifetime. Attribution saved at signup and associated milestones remain until the account is deleted
 - **Scheduled account deletions:** Accounts and their personal data are removed after a 30-day grace period. Records in shared workspaces remain.
+- **Unverified accounts:** An account whose email address is never verified, and that holds no workspace, is deleted after 30 days
+- **Sign-up security records:** The IP address and browser used to create an account are kept for 90 days to prevent abuse. Only our administrators can see them
 - **Paused trial workspaces:** Deleted with their records after 60 days without a sign-in or a plan. We email the owner 14 days and 5 days before.
 - **Contact form submissions:** Retained for up to 12 months
 - **Server logs:** Retained for up to 90 days
@@ -124,7 +127,7 @@ Relaticle enforces workspace and token scope on every tool request.
 - Companies, people, opportunities, tasks, and notes.
 - Record identifiers and canonical record URLs.
 - Contact details.
-- Custom-field definitions, options, and values.
+- Custom attribute definitions, options, and values.
 - Relationships between records.
 - Opportunity stages and amounts.
 - Activity actors, field changes, and timestamps.

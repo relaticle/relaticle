@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Tools\CustomField;
 
 use App\Actions\CustomFields\SetCustomFieldOptions;
+use App\Enums\OptionColor;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomField;
 use App\Models\User;
@@ -39,7 +40,7 @@ final class SetCustomFieldOptionsTool implements Tool
 
     public function description(): string
     {
-        return 'Propose changing the options of existing choice fields (select, multi-select, radio, checkbox-list, toggle-buttons): rename, reorder, add and remove them in ONE proposal. Pass the complete list each field should end with, in order. An existing option you leave out is removed, so list every option that stays. Owners and admins only. Call ListCustomFieldsTool first: it returns each field\'s current options. A status field keeps at least one Completed option: renaming one keeps its category, and removing the last one is refused. Returns a proposal for user approval.';
+        return 'Propose changing the options of existing choice fields (select, multi-select, radio, checkbox-list, toggle-buttons): rename, reorder, recolor, turn board confetti on or off, add and remove them in ONE proposal. Pass the complete list each field should end with, in order. An existing option you leave out is removed, so list every option that stays. Owners and admins only. Call ListCustomFieldsTool first: it returns each field\'s current options. A status field keeps at least one Completed option: renaming one keeps its category, and removing the last one is refused. Returns a proposal for user approval.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -60,11 +61,16 @@ final class SetCustomFieldOptionsTool implements Tool
                                 ->required(),
                             'current' => $schema->string()
                                 ->description('To rename an existing option in place, its current label. Its records keep it under the new name.'),
+                            'color' => $schema->string()
+                                ->enum(array_map(static fn (OptionColor $color): string => $color->value, OptionColor::cases()))
+                                ->description('Optional color of the option, shown on boards and badges. One of: '.implode(', ', array_map(static fn (OptionColor $color): string => "{$color->name} ({$color->value})", OptionColor::cases())).'. Leave it out to keep the current color.'),
+                            'celebrate' => $schema->boolean()
+                                ->description('Optional. true makes the board fire confetti for anyone who moves a card into this stage. false turns it off. Leave it out to keep the current setting.'),
                         ]))
                         ->description('The COMPLETE option list in display order. An existing option stays when an item names it in `name` or `current`. Every other existing option is removed.')
                         ->required(),
                     'replacements' => $schema->object()
-                        ->description('For each removed option that records still use: its current label mapped to the label of an option in `options` those records move to, e.g. {"Negotiation": "Proposal"}.'),
+                        ->description('For each removed option that records still use: its current label mapped to the label of an option in `options` those records move to, e.g. {"Negotiation": "Proposal"}. Map it to null to clear those records\' value instead: {"Negotiation": null}. Use null only when the user asked for the value to be cleared.'),
                 ]))
                 ->required()
                 ->description(
@@ -123,7 +129,7 @@ final class SetCustomFieldOptionsTool implements Tool
             $field = $this->resolveOwnedCustomField($workspaceId, $entityType, $code);
 
             if (! $field instanceof CustomField) {
-                return (string) json_encode(['error' => "records[{$index}]: No custom field with code \"{$code}\" found on {$entityType}."], JSON_UNESCAPED_SLASHES);
+                return (string) json_encode(['error' => "records[{$index}]: No custom attribute (custom field) with code \"{$code}\" found on {$entityType}."], JSON_UNESCAPED_SLASHES);
             }
 
             if (in_array($field->getKey(), $fieldIds, true)) {
@@ -146,7 +152,7 @@ final class SetCustomFieldOptionsTool implements Tool
             $items[] = [
                 'title' => __('Change Field Options'),
                 'summary' => __('Change options of ":field"', ['field' => $field->name]),
-                'fields' => $plan->displayRows(),
+                ...$plan->display(),
             ];
         }
 

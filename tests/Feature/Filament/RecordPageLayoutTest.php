@@ -43,6 +43,7 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
@@ -57,6 +58,8 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
+
+    openOpportunitiesOnTheList($this->user, $this->workspace);
 });
 
 function railAction(string $name): TestAction
@@ -128,7 +131,7 @@ it('marks custom field labels with the same outline icon set as the native detai
     $iconPath = fn (string $icon): string => Str::match('/ d="([^"]+)"/', svg($icon)->contents());
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->assertSeeHtml($iconPath('lucide-flag'))
+        ->assertSeeHtml($iconPath('lucide-circle-check-big'))
         ->assertDontSeeHtml($iconPath('mdi-form-select'))
         ->assertDontSeeHtml($iconPath('mdi-calendar'));
 });
@@ -330,24 +333,6 @@ it('lists notes on the :dataset page by title and creation date only', function 
     'person' => [People::class, ViewPeople::class, PeopleNotesRelationManager::class],
     'opportunity' => [Opportunity::class, ViewOpportunity::class, OpportunityNotesRelationManager::class],
 ]);
-
-it('shows a related list field even when its list column is hidden by default', function (): void {
-    CustomField::query()
-        ->where('tenant_id', $this->workspace->getKey())
-        ->where('entity_type', 'people')
-        ->where('code', 'job_title')
-        ->firstOrFail()
-        ->update(['settings->list_toggleable_hidden' => true]);
-
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    People::factory()->recycle([$this->user, $this->workspace])->create([
-        'company_id' => $company->getKey(),
-        'custom_fields' => ['job_title' => 'Head of Partnerships'],
-    ]);
-
-    livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
-        ->assertSee('Head of Partnerships');
-});
 
 it('offers no column picker on the :dataset page tabs', function (string $model, string $page, string $relationManager): void {
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
@@ -560,7 +545,7 @@ it('names the open task due soonest as the next due task and skips a done one', 
     $task('Send the contract', now()->addDays(5));
     $task('Book the demo', now()->addDay());
     $task('Kickoff call', now()->subDay())
-        ->saveCustomFieldValue($statusField, $statusField->options->firstWhere('name', TaskField::DONE_STATUS)->getKey());
+        ->saveCustomFieldValue($statusField, $statusField->optionsInCategory(OptionCategory::Completed)->firstOrFail()->getKey());
 
     $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeInOrder([

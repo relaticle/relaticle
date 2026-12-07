@@ -33,7 +33,7 @@
             </template>
         </div>
 
-        <p class="mt-2 text-xs text-gray-400 dark:text-gray-500"
+        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400"
            x-text="@js(__(':resolved of :total resolved. Review the rest below.'))
                .replace(':resolved', String(Object.keys(action.itemResults || {}).length))
                .replace(':total', String(action.display?.items?.length ?? 0))"></p>
@@ -64,7 +64,7 @@
                 <span class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" x-text="{{ $summaryExpression }}"></span>
             </template>
         </div>
-        <p class="mt-1 text-[length:var(--text-micro)] text-gray-400 dark:text-gray-500">{{ __('Waiting for your decision below.') }}</p>
+        <p class="mt-1 text-[length:var(--text-micro)] text-gray-500 dark:text-gray-400">{{ __('Waiting for your decision below.') }}</p>
     </div>
 </template>
 
@@ -90,7 +90,7 @@
                     data-proposal-row
                     x-on:click="open = !open"
                     :aria-expanded="open ? 'true' : 'false'"
-                    :aria-label="open ? @js(__('Hide details')) : @js(__('Show details'))"
+                    :aria-label="(open ? @js(__('Hide details of :line')) : @js(__('Show details of :line'))).replace(':line', () => [line.verb, line.chip?.label ?? line.label, line.meta].filter(Boolean).join(' '))"
                     class="absolute inset-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
                 ></button>
             </template>
@@ -108,7 +108,7 @@
                      that opens nothing is a false affordance. --}}
                 <template x-if="line.chip">
                     <a
-                        class="chat-chip pointer-events-auto min-w-0"
+                        class="chat-chip pointer-events-auto min-w-0 max-w-[60%] shrink-0"
                         data-proposal-record-chip
                         data-proposal-record-link
                         :data-record-type="line.chip.type"
@@ -165,16 +165,16 @@
                         <template x-for="(item, itemIdx) in action.display.items" :key="itemIdx">
                             <div class="py-3">
                                 <div class="flex items-center justify-between gap-2">
-                                    <template x-if="window.ChatModules.recordChipIcon(action.entity_type) && proposalItemLabel(item)">
+                                    <template x-if="window.ChatModules.recordChipIcon(action.entity_type) && proposalItemLabel(item, action)">
                                         <span
                                             class="min-w-0 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white"
                                             data-proposal-record-chip
                                             :data-record-type="action.entity_type"
-                                            x-text="proposalItemLabel(item)"
+                                            x-text="proposalItemLabel(item, action)"
                                         ></span>
                                     </template>
 
-                                    <template x-if="!window.ChatModules.recordChipIcon(action.entity_type) || !proposalItemLabel(item)">
+                                    <template x-if="!window.ChatModules.recordChipIcon(action.entity_type) || !proposalItemLabel(item, action)">
                                         <div class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" x-text="item.summary"></div>
                                     </template>
 
@@ -185,7 +185,7 @@
                                     </template>
                                 </div>
                                 <div class="mt-2 divide-y divide-gray-100 border-t border-gray-100 dark:divide-white/5 dark:border-white/5">
-                                    <template x-for="(field, fieldIdx) in (item.fields || [])" :key="fieldIdx">
+                                    <template x-for="(field, fieldIdx) in itemDetailFields(item, action)" :key="fieldIdx">
                                         <div class="flex items-start justify-between gap-3 py-2" data-proposal-field-row :data-left-out="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'true' : 'false'">
                                             <div class="min-w-0 flex-1" :class="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'text-gray-400 line-through opacity-60 dark:text-gray-500' : ''">
                                                 @include('chat::livewire.chat.partials._proposal-field')
@@ -197,11 +197,20 @@
                                     </template>
                                 </div>
 
-                                <template x-if="itemResult(action, itemIdx) && itemResult(action, itemIdx).record && itemResult(action, itemIdx).record.url">
+                                <template x-if="itemResult(action, itemIdx) && itemResult(action, itemIdx).record && itemResult(action, itemIdx).record.url && !hasSharedRecordLink(action, itemIdx)">
                                     <div class="mt-1.5 text-xs">
                                         @include('chat::livewire.chat.partials._proposal-record-link', ['record' => 'itemResult(action, itemIdx).record'])
                                     </div>
                                 </template>
+                            </div>
+                        </template>
+
+                        <template x-for="link in sharedRecordLinks(action)" :key="link.url">
+                            <div class="py-2 text-xs" data-proposal-shared-link>
+                                <a :href="link.url" wire:navigate class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400">
+                                    <span x-text="link.label"></span>
+                                    <x-lucide-external-link class="h-3 w-3" aria-hidden="true" />
+                                </a>
                             </div>
                         </template>
                     </div>
@@ -214,7 +223,7 @@
 {{-- A step cancelled by a rejection above it explains itself, rather than
      reading as an unexplained line. --}}
 <template x-if="action.cancelled_by">
-    <p class="px-2 pb-1 ps-8 text-[length:var(--text-micro)] text-gray-400 dark:text-gray-500">
+    <p class="px-2 pb-1 ps-8 text-[length:var(--text-micro)] text-gray-500 dark:text-gray-400">
         {{ __('Cancelled with the step it depended on.') }}
     </p>
 </template>

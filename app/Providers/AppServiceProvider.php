@@ -10,21 +10,24 @@ use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
+use App\Filament\CustomFields\ActionsFieldWriter;
 use App\Filament\CustomFields\DateFieldType;
 use App\Filament\CustomFields\DateTimeFieldType;
 use App\Filament\CustomFields\DomainFieldType;
 use App\Filament\CustomFields\RichEditorFieldType;
 use App\Filament\Tables\ResizableColumns;
+use App\Http\Controllers\Mcp\OAuthRegisterController;
+use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
+use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ReadAcrossWorkspaces;
+use App\Http\Middleware\SetUserLocale;
 use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
-use App\Models\ActivityLog\Activity as ActivityModel;
 use App\Models\CustomField;
 use App\Models\CustomFieldLink;
 use App\Models\CustomFieldOption;
 use App\Models\CustomFieldRelationship;
-use App\Models\CustomFieldSection;
 use App\Models\CustomFieldValue;
 use App\Models\Export;
 use App\Models\Passport\AuthCode as McpAuthCode;
@@ -34,14 +37,15 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\Channels\InboxChannel;
 use App\Onboarding\ActivationSteps;
+use App\Onboarding\ContinueWithSetupChat;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Services\WorkspaceActivationFacts;
 use App\Support\ActivityLog\CurrentImport;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RequestActivityBatch;
+use App\Support\ActivityLog\StampsActivity;
 use App\Support\BrandColors;
-use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomFields\CustomFieldInput;
 use App\Support\CustomFields\CustomFieldSchemaCache;
@@ -58,17 +62,19 @@ use App\Support\Migrations\TenantMigration;
 use App\Support\PanelIcons;
 use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
+use App\Support\Redis\RetryingPhpRedisConnector;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
-use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Auth\Notifications\NoticeOfEmailChangeRequest;
 use Filament\Auth\Notifications\ResetPassword;
 use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
@@ -86,9 +92,11 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as BasePreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Notifications\Channels\DatabaseChannel;
+use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades;
 use Illuminate\Support\Facades\Config;
@@ -99,9 +107,11 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Knuckles\Scribe\Scribe;
 use Laravel\Cashier\Cashier;
+use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegisterController;
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
@@ -110,8 +120,10 @@ use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Facades\Timeline;
 use Relaticle\Chat\Support\ChatTelemetry;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
 use Relaticle\Ink\Ink;
@@ -120,7 +132,6 @@ use Relaticle\Ink\Models\Post;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 use SocialiteProviders\Microsoft\MicrosoftExtendSocialite;
-use Spatie\Activitylog\Contracts\Activity as ActivityContract;
 use Spatie\Activitylog\Support\PendingActivityLog;
 use Spatie\LaravelMarkdown\MarkdownRenderer;
 use Spatie\MailcoachMailer\Exceptions\InvalidMailerConfig;
@@ -137,8 +148,7 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Date::use(CarbonImmutable::class);
-        $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
-        $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
+        $this->registerVendorOverrides();
         $this->registerNotificationBindings();
         $this->registerSelfHostedDefaults();
 
@@ -189,6 +199,18 @@ final class AppServiceProvider extends ServiceProvider
                 renderAnchors: false,
                 extensions: [TableExtension::class],
             ));
+    }
+
+    private function registerVendorOverrides(): void
+    {
+        $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
+        $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
+        $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
+        $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
+        $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
+        $this->callAfterResolving('redis', function (RedisManager $redis): void {
+            $redis->extend('phpredis', fn (): RetryingPhpRedisConnector => new RetryingPhpRedisConnector);
+        });
     }
 
     private function registerNotificationBindings(): void
@@ -267,7 +289,7 @@ final class AppServiceProvider extends ServiceProvider
         // Connectors are long-lived but must not be immortal: a user who revokes one from
         // the Access Tokens page should not be outlived by a year-long bearer token.
         Passport::tokensExpireIn(now()->addDays(30));
-        Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         $this->configureConsentScreen();
 
@@ -275,6 +297,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureSessions();
         $this->configureModels();
         $this->configureFilament();
+        $this->configureFileUploads();
         $this->configureLivewire();
         $this->configureMacros();
         $this->configureRateLimiting();
@@ -385,35 +408,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureActivityLog(): void
     {
         // The facade resolves authentication before hostname-specific sessions are configured.
-        PendingActivityLog::beforeLogging(function (ActivityContract $activity): void {
-            if (! $activity instanceof ActivityModel) {
-                return;
-            }
-
-            if (blank($activity->getAttribute('batch_uuid'))) {
-                $activity->setAttribute('batch_uuid', $this->app->make(RequestActivityBatch::class)->id());
-            }
-
-            $import = $this->app->make(CurrentImport::class);
-
-            if ($import->id() !== null && $activity->getAttribute('subject_type') !== Relation::getMorphAlias(Import::class)) {
-                $activity->properties = ($activity->properties ?? new Collection)
-                    ->put('import_id', $import->id())
-                    ->put('import_file', $import->fileName());
-            }
-
-            $activity->properties = ($activity->properties ?? new Collection)
-                ->put(ActivityModel::SOURCE_PROPERTY, CurrentSource::get()->value);
-
-            // The causer stays the impersonated user because the record is theirs.
-            $administratorId = $this->app->make(Impersonator::class)->administratorId(request())
-                ?? Context::getHidden('impersonated_by');
-
-            if (is_string($administratorId)) {
-                $activity->properties = ($activity->properties ?? new Collection)
-                    ->put('impersonated_by', $administratorId);
-            }
-        });
+        PendingActivityLog::beforeLogging(StampsActivity::apply(...));
 
         Context::dehydrating(function (ContextRepository $context): void {
             $administratorId = $this->app->make(Impersonator::class)->administratorId(request());
@@ -527,7 +522,9 @@ final class AppServiceProvider extends ServiceProvider
         Livewire::component(Notifications::class, FilamentNotifications::class);
 
         // Livewire matches persistent middleware by class, so the panel's alias alone skips update requests.
-        Livewire::addPersistentMiddleware(ReadAcrossWorkspaces::class);
+        Livewire::addPersistentMiddleware([ReadAcrossWorkspaces::class, EnforceAbsoluteSessionLifetime::class, SetUserLocale::class]);
+
+        ImportWizard::continueUrlUsing((new ContinueWithSetupChat)(...));
     }
 
     private function rateLimitTokenId(?object $token): ?string
@@ -540,11 +537,11 @@ final class AppServiceProvider extends ServiceProvider
         };
     }
 
-    private function planThroughput(?Authenticatable $user): int
+    private function plan(?Authenticatable $user): Plan
     {
         $plan = $user instanceof User ? $user->currentWorkspace?->plan : null;
 
-        return ($plan ?? Plan::default())->throughputMultiplier();
+        return $plan ?? Plan::default();
     }
 
     /** @return list<Limit> */
@@ -555,16 +552,16 @@ final class AppServiceProvider extends ServiceProvider
         $tokenId = $this->rateLimitTokenId($user?->currentAccessToken());
         $workspaceId = $user?->currentWorkspace?->getKey();
         $key = $tokenId ?: $request->ip();
-        $throughput = $this->planThroughput($user);
+        $perMinute = $this->plan($user)->apiLimits();
 
         $limits = [
-            Limit::perMinute(600 * $throughput)->by('workspace:'.($workspaceId ?? $request->ip())),
+            Limit::perMinute($perMinute['workspace'])->by('workspace:'.($workspaceId ?? $request->ip())),
         ];
 
         if (RequestAbility::isRead($request)) {
-            $limits[] = Limit::perMinute(300 * $throughput)->by("token:{$key}:read");
+            $limits[] = Limit::perMinute($perMinute['read'])->by("token:{$key}:read");
         } else {
-            $limits[] = Limit::perMinute(60 * $throughput)->by("token:{$key}:write");
+            $limits[] = Limit::perMinute($perMinute['write'])->by("token:{$key}:write");
         }
 
         return $limits;
@@ -577,7 +574,7 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', function (Request $request): Limit {
             $user = $request->user();
 
-            return Limit::perMinute(120 * $this->planThroughput($user))->by($user?->getAuthIdentifier() ?: $request->ip());
+            return Limit::perMinute($this->plan($user)->mcpLimit())->by($user?->getAuthIdentifier() ?: $request->ip());
         });
 
         RateLimiter::for(
@@ -629,7 +626,7 @@ final class AppServiceProvider extends ServiceProvider
 
                 return response()->json([
                     'error' => 'rate_limited',
-                    'message' => "You're sending messages quickly. You can send again in {$seconds} seconds.",
+                    'message' => __("You're sending messages quickly. You can send again in :seconds seconds.", ['seconds' => $seconds]),
                     'retry_after_seconds' => $seconds,
                     'plan' => $workspace->plan->value,
                 ], 429, $headers);
@@ -694,11 +691,13 @@ final class AppServiceProvider extends ServiceProvider
 
         // Use custom models for custom-fields package
         CustomFields::useCustomFieldModel(CustomField::class);
-        CustomFields::useSectionModel(CustomFieldSection::class);
         CustomFields::useOptionModel(CustomFieldOption::class);
         CustomFields::useValueModel(CustomFieldValue::class);
         CustomFields::useRelationshipModel(CustomFieldRelationship::class);
         CustomFields::useLinkModel(CustomFieldLink::class);
+        CustomFields::resolveTenantUsing(fn (): ?string => resolve(CurrentWorkspace::class)->get()?->getKey());
+        CustomFields::readAcrossTenantsWhen(fn (): bool => resolve(CurrentWorkspace::class)->readsAcrossWorkspaces());
+        CustomFields::resolveEntityTenantUsing(fn (Model $entity): mixed => $entity->getAttribute('workspace_id'));
 
         // Replaces the package's definitions so custom-field dates read the same as the
         // native columns beside them: `date-time` swaps the table column, which otherwise
@@ -758,27 +757,16 @@ final class AppServiceProvider extends ServiceProvider
     /**
      * Configure Filament.
      */
+    private function configureFileUploads(): void
+    {
+        FileUpload::configureUsing(fn (FileUpload $upload): FileUpload => $upload->placeholder(__('Drag & Drop your files or <span class="filepond--label-action">Browse</span>')));
+    }
+
     private function configureFilament(): void
     {
         ExportColumn::configureUsing(fn (ExportColumn $column): ExportColumn => $column->preventFormulaInjection());
 
         Section::configureUsing(fn (Section $section): Section => $section->compact());
-
-        RestoreAction::configureUsing(fn (RestoreAction $action): RestoreAction => $action->before(function (RestoreAction $action, Model $record): void {
-            $conflict = resolve(RestoreConflictMessage::class)->for($record, $action->getRecordTitle(...));
-
-            if ($conflict === null) {
-                return;
-            }
-
-            Notification::make()
-                ->danger()
-                ->title(__('filament/panel.restore_blocked.title', ['record' => $action->getRecordTitle($record)]))
-                ->body(__('filament/panel.restore_blocked.fix', ['conflict' => $conflict]))
-                ->send();
-
-            $action->cancel();
-        }));
 
         RestoreBulkAction::configureUsing(fn (RestoreBulkAction $action): RestoreBulkAction => $action->before(function (RestoreBulkAction $action, Collection $records): void {
             $conflicts = $records
@@ -856,14 +844,25 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('payload-guard', resource_path('js/filament/payload-guard.js')),
             Js::make('linked-records-picker', resource_path('js/filament/linked-records-picker.js')),
             Js::make('resizable-columns', resource_path('js/filament/resizable-columns.js')),
+            Js::make('board-stage-order', resource_path('js/filament/board-stage-order.js')),
+            Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
+            Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
         ]);
 
+        View::composer(
+            ['filament-panels::components.layout.base', '*::filament-standalone'],
+            fn () => $this->registerTranslatedScriptData(),
+        );
+    }
+
+    private function registerTranslatedScriptData(): void
+    {
         FilamentAsset::registerScriptData([
             'payloadTooLarge' => __('filament/panel.payload_too_large'),
+            'boardStageOrderFailed' => __('filament/pages/boards.stage_order_failed'),
             'resizeColumnLabel' => __('filament/panel.tables.resize_column'),
             'resizeColumnHint' => __('filament/panel.tables.resize_column_hint'),
-            'columnOptionsFor' => __('filament/panel.tables.column_menu.options_for'),
             'defaultColumnWidth' => ResizableColumns::DEFAULT_COLUMN_WIDTH,
             'checklistItemLabel' => __('filament/rich-editor.checklist.item'),
             'checklistEmptyItemLabel' => __('filament/rich-editor.checklist.empty_item'),

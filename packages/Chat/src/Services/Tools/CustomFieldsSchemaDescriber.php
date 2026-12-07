@@ -33,13 +33,13 @@ final readonly class CustomFieldsSchemaDescriber
             ->sortBy([['active', 'desc'], ['code', 'asc']]);
 
         if ($fields->isEmpty()) {
-            return 'No custom fields are defined for this entity type.';
+            return 'No custom attributes (custom fields) are defined for this entity type.';
         }
 
         [$activeFields, $inactiveFields] = $fields->partition(fn (CustomField $field): bool => $field->active);
 
         $lines = [
-            'Available custom fields for this entity. Keys MUST be one of these codes. Values MUST match the documented format.',
+            'Available custom attributes (custom fields) for this entity. Keys MUST be one of these codes. Values MUST match the documented format.',
             '',
         ];
 
@@ -53,8 +53,7 @@ final readonly class CustomFieldsSchemaDescriber
         $lines[] = '';
         $lines[] = 'Only include codes you want to set. Omit fields you do not want to change. '
             .'To clear a value, pass null (for a multi-value field, null or []). '
-            .'If a field is required the write is rejected with a validation error naming it, '
-            .'so never claim a field cannot be cleared without attempting it.';
+            .'Never claim a field cannot be cleared without attempting it.';
 
         if ($inactiveFields->isNotEmpty()) {
             $lines[] = '';

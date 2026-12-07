@@ -5,15 +5,16 @@ declare(strict_types=1);
 use App\Features\OnboardSeed;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ChecklistHtml;
 use App\Support\CurrentWorkspace;
+use App\Support\Locales;
 use App\Support\PlainText;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
@@ -27,6 +28,7 @@ it('formats a single-choice field with the option label, not the id', function (
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspaceId = $user->currentWorkspace->getKey();
     $statusField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -80,6 +82,7 @@ it('formats a currency field in its currency, as the panel shows it', function (
 it('formats a currency field shown by code with its code and decimals', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $amount = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'amount')
@@ -99,6 +102,7 @@ it('includes the old value for updates with a current value on the model', funct
     $task = Task::factory()->for($workspace)->create(['title' => 'T']);
 
     $descField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'description')
@@ -123,6 +127,7 @@ it('shows a ticked checklist item on the proposal card', function (): void {
     $item = fn (string $checked): string => '<ul data-type="taskList"><li data-checked="'.$checked.'" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Call Bob</p></div></li></ul>';
 
     $descField = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'description')
@@ -168,6 +173,7 @@ it('renders the old value of a multi-value field as its members, not raw json', 
     $company = Company::factory()->for($workspace)->create(['name' => 'Acme']);
 
     $domains = CustomField::query()
+        ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'domains')
@@ -199,26 +205,14 @@ it('renders a record custom field on the proposal card as the record name, not i
     resolve(CurrentWorkspace::class)->set($user->currentWorkspace);
     $company = Company::factory()->create(['workspace_id' => $user->currentWorkspace->getKey(), 'name' => 'Globex']);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $user->currentWorkspace->getKey(),
-        'entity_type' => 'task',
-        'name' => 'Links',
-        'code' => 'links',
-        'type' => 'section',
-        'sort_order' => 98,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $user->currentWorkspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
         'type' => 'record',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     RecordFieldFixture::pointAt($field, 'company');
@@ -242,26 +236,14 @@ it('names the record on a stored record card, not its id', function (): void {
     resolve(CurrentWorkspace::class)->set($user->currentWorkspace);
     $company = Company::factory()->create(['workspace_id' => $user->currentWorkspace->getKey(), 'name' => 'Initech']);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $user->currentWorkspace->getKey(),
-        'entity_type' => 'task',
-        'name' => 'Links',
-        'code' => 'links',
-        'type' => 'section',
-        'sort_order' => 97,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $user->currentWorkspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
         'type' => 'record',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     RecordFieldFixture::pointAt($field, 'company');
@@ -315,4 +297,35 @@ it('names both sides of a paired relationship field on an update proposal, never
             'values' => ['Pied Piper'],
             'type' => 'badges',
         ]);
+});
+
+it('leaves a deleted record out of a record custom field instead of printing its id', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspaceId = $user->currentWorkspace->getKey();
+    $live = Company::factory()->create(['workspace_id' => $workspaceId, 'name' => 'Globex']);
+    $gone = Company::factory()->create(['workspace_id' => $workspaceId, 'name' => 'Gone']);
+    $gone->delete();
+
+    $field = RecordFieldFixture::record($user->currentWorkspace, 'task', 'company', 'linked_company', name: 'Linked Company');
+
+    TenantContextService::setTenantId($workspaceId);
+
+    try {
+        $format = fn (array $ids): array => resolve(CustomFieldsDisplayFormatter::class)->format($user, 'task', [$field->code => $ids], null)[0]['values'];
+
+        expect($format([$live->getKey(), $gone->getKey()]))->toBe(['Globex'])
+            ->and($format([$gone->getKey()]))->toBe([]);
+    } finally {
+        TenantContextService::setTenantId(null);
+    }
+});
+
+it('writes a boolean value in the app language', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    Locales::apply('de');
+
+    $rows = resolve(CustomFieldsDisplayFormatter::class)
+        ->format($user, 'company', cleanFields: ['icp' => true], oldModel: null);
+
+    expect($rows[0]['new'])->toBe('Ja');
 });

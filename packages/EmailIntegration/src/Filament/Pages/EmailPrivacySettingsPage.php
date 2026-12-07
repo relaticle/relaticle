@@ -9,6 +9,7 @@ use App\Features\EmailIntegration;
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Models\User;
 use App\Models\Workspace;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Toggle;
@@ -30,11 +31,13 @@ use Relaticle\EmailIntegration\Actions\UpdateWorkspaceEmailVisibilityAction;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
 use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
+use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
 final class EmailPrivacySettingsPage extends Page implements HasSchemas
 {
+    use HasEmailSettingsTrail;
     use HasWorkspaceSettingsNavigation;
     use InteractsWithSchemas;
 
@@ -76,6 +79,11 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
     public function getTitle(): string
     {
         return __('workspaces.tabs.email');
+    }
+
+    public function getHeading(): string
+    {
+        return __("filament/pages/email-privacy-settings.tabs.{$this->tab}");
     }
 
     public static function getLabel(): string
@@ -166,6 +174,13 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
                     ->schema([
                         TagsInput::make('visibility_domains')
                             ->hiddenLabel()
+                            ->nestedRecursiveRules([
+                                fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                    if (resolve(EmailVisibilityService::class)->normalizeDomainInput((string) $value) === null) {
+                                        $fail(__('filament/pages/email-privacy-settings.visibility.invalid_domain', ['domain' => (string) $value]));
+                                    }
+                                },
+                            ])
                             ->placeholder(__('filament/pages/email-privacy-settings.visibility.domains_placeholder'))
                             ->helperText(__('filament/pages/email-privacy-settings.visibility.domains_after_label')),
                         Toggle::make('visibility_include_subdomains')

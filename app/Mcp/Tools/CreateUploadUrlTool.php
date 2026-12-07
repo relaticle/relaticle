@@ -24,15 +24,15 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('create-upload-url')]
 #[Title('Create Upload URL')]
-#[Description('Get a short-lived signed URL to PUT a file body to (max 10 MB, pdf/doc/docx/xlsx/pptx/jpg/jpeg/png/gif/webp). Then call upload-file with the returned upload_id to finish. Use upload-file directly with source_url or base64 when you can.')]
+#[Description('Get a short-lived signed URL to PUT a file body to (max 10 MB, pdf/doc/docx/xlsx/pptx/jpg/jpeg/png/gif/webp). Then call upload-file with the returned upload_id to finish. Use upload-file directly with base64 when you can.')]
 final class CreateUploadUrlTool extends Tool
 {
     use ChecksTokenAbility;
     use HasExplicitToolAnnotations;
 
-    private const int EXPIRY_MINUTES = 5;
+    public const int EXPIRY_MINUTES = 5;
 
-    private const int URLS_PER_HOUR = 60;
+    public const int URLS_PER_HOUR = 60;
 
     protected function destructiveHint(): bool
     {

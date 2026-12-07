@@ -17,11 +17,12 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
+use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Facades\Entities;
 
@@ -38,7 +39,10 @@ final readonly class CreateWorkspaceCustomFields
 
     public function handle(WorkspaceCreated $event): void
     {
-        $this->seedDefaultFields($event->workspace);
+        $owner = $event->workspace->owner()->first();
+        $locale = $owner instanceof User ? $owner->effectiveLocale() : (string) config('app.default_locale');
+
+        Locales::within($locale, fn () => $this->seedDefaultFields($event->workspace));
     }
 
     private function seedDefaultFields(Workspace $workspace): void
@@ -46,11 +50,9 @@ final readonly class CreateWorkspaceCustomFields
         $now = now();
         $fields = [];
         $options = [];
-        $entityTypes = [];
 
         foreach (self::MODEL_ENUM_MAP as $modelClass => $enumClass) {
             $entityType = Entities::getEntity($modelClass)?->getAlias() ?? $modelClass;
-            $entityTypes[] = $entityType;
 
             foreach ($enumClass::cases() as $enum) {
                 $field = $this->fieldRow($workspace, $entityType, $enum, $now);
@@ -74,10 +76,6 @@ final readonly class CreateWorkspaceCustomFields
             CustomField::query()->insert($fields);
             CustomFieldOption::query()->insert($options);
         });
-
-        foreach ($entityTypes as $entityType) {
-            CustomFields::flushFieldCache($entityType);
-        }
     }
 
     /**
@@ -98,11 +96,9 @@ final readonly class CreateWorkspaceCustomFields
             'code' => $enum->value,
             'name' => $enum->getDisplayName(),
             'type' => $enum->getFieldType(),
-            'width' => $enum->getWidth(),
             'active' => true,
             'system_defined' => $enum->isSystemDefined(),
             'settings' => new CustomFieldSettingsData(
-                list_toggleable_hidden: $enum->isListToggleableHidden(),
                 enable_option_colors: $enum->hasColorOptions(),
                 allow_multiple: $enum->allowsMultipleValues(),
                 max_values: $enum->getMaxValues(),

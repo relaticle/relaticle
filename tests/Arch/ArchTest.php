@@ -179,8 +179,9 @@ arch('avoid mutation')
         'App\Support\Passport\WorkspaceBearerTokenResponse',
         // Extends the framework's DatabaseSessionHandler; PHP forbids a readonly class extending a non-readonly one.
         'App\Support\Impersonation\ImpersonationSessionHandler',
+        // Rebound over the framework's CSRF middleware to drop the readable XSRF-TOKEN cookie; PHP forbids a readonly class extending a non-readonly one.
+        'App\Http\Middleware\PreventRequestForgery',
         'App\View',
-        'App\Services\Favicon\Drivers',
         'App\Providers\Filament',
         'App\Scribe',
         ArrayExistsForWorkspace::class,
@@ -233,6 +234,8 @@ arch('avoid inheritance')
         'App\Support\Passport\WorkspaceBearerTokenResponse',
         // userId() is the framework's only hook for the id a database session row carries.
         'App\Support\Impersonation\ImpersonationSessionHandler',
+        // $addHttpCookie is the framework's only switch for the XSRF-TOKEN cookie.
+        'App\Http\Middleware\PreventRequestForgery',
     ]);
 
 // Packages are kept final by pint (final_class, repo-wide) and strict-typed by
@@ -345,9 +348,15 @@ foreach (['App\Http', 'App\Jobs', 'App\Policies', 'App\ActivityLog', 'App\Consol
         ->toUse('Relaticle\EmailIntegration');
 }
 
+arch('the custom attributes package stays below the CRM')
+    ->expect('Relaticle\CustomAttributes')
+    ->not
+    ->toUse('App');
+
 foreach ([
     'App',
     'Relaticle\Chat',
+    'Relaticle\CustomAttributes',
     'Relaticle\Documentation',
     'Relaticle\EmailIntegration',
     'Relaticle\ImportWizard',
@@ -358,6 +367,22 @@ foreach ([
         ->expect($coreLayer)
         ->not
         ->toUse('Relaticle\Cloud');
+}
+
+foreach ([
+    'App',
+    'Relaticle\Chat',
+    'Relaticle\Cloud',
+    'Relaticle\Documentation',
+    'Relaticle\EmailIntegration',
+    'Relaticle\ImportWizard',
+    'Relaticle\OnboardSeed',
+    'Relaticle\SystemAdmin',
+] as $shippedLayer) {
+    arch("{$shippedLayer} never reaches the Claude Code test gateway")
+        ->expect($shippedLayer)
+        ->not
+        ->toUse('Tests\Evals\Support\ClaudeCode');
 }
 
 arch('email integration owns its controllers, jobs, policies and timeline entries')
@@ -494,7 +519,6 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
             'Relaticle\CustomAttributes\Models\CustomFieldLink',
             'Relaticle\CustomAttributes\Models\CustomFieldOption',
             'Relaticle\CustomAttributes\Models\CustomFieldRelationship',
-            'Relaticle\CustomAttributes\Models\CustomFieldSection',
             'Relaticle\CustomAttributes\Models\CustomFieldValue',
         ])
         ->ignoring([
@@ -502,9 +526,10 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
             'App\Models\CustomFieldLink',
             'App\Models\CustomFieldOption',
             'App\Models\CustomFieldRelationship',
-            'App\Models\CustomFieldSection',
             'App\Models\CustomFieldValue',
             'App\Filament\CustomFields\DomainFieldType',
+            'App\Filament\CustomFields\RichTextColumn',
+            'App\Filament\CustomFields\ActionsFieldWriter',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
             'App\Filament\CustomFields\DateTimeColumn',

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums\CustomFields;
 
+use App\Onboarding\OptionLabels;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 /**
@@ -24,6 +24,24 @@ trait CustomFieldTrait
     public function getDisplayName(): string
     {
         return Str::title($this->name);
+    }
+
+    /**
+     * Option lang keys in sort order, each with its colour. The key is the stable identity of an option.
+     *
+     * @return array<string, string>|null
+     */
+    public function optionKeyColors(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function optionLabelsFor(string $english): array
+    {
+        return OptionLabels::inEveryLocale(array_keys($this->optionKeyColors() ?? []), $english);
     }
 
     /**
@@ -46,35 +64,15 @@ trait CustomFieldTrait
     }
 
     /**
-     * Get whether the field is hidden in list toggle
-     *
-     * Fields that aren't toggleable hidden are always shown in lists.
-     *
-     * @return bool True if the field can be hidden in list view
-     */
-    public function isListToggleableHidden(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the field width
-     *
-     * @return CustomFieldWidth The width of the field or null for default width
-     */
-    public function getWidth(): CustomFieldWidth
-    {
-        return CustomFieldWidth::_100;
-    }
-
-    /**
      * Get options for select fields
      *
      * @return array<int|string, string>|null Array of options for select/multi-select fields or null if not applicable
      */
     public function getOptions(): ?array
     {
-        return null;
+        $keys = $this->optionKeyColors();
+
+        return $keys === null ? null : array_map(fn (string $key): string => __($key), array_keys($keys));
     }
 
     /**
@@ -94,7 +92,19 @@ trait CustomFieldTrait
      */
     public function getOptionColors(): ?array
     {
-        return null;
+        $keys = $this->optionKeyColors();
+
+        if ($keys === null) {
+            return null;
+        }
+
+        $colors = [];
+
+        foreach ($keys as $key => $color) {
+            $colors[__($key)] = $color;
+        }
+
+        return $colors;
     }
 
     /** @return array<string, OptionCategory>|null */
@@ -150,8 +160,6 @@ trait CustomFieldTrait
      *     name: string,
      *     type: string,
      *     systemDefined: bool,
-     *     listToggleableHidden: bool,
-     *     width: CustomFieldWidth|null,
      *     options: array<int|string, string>|null,
      *     description: string|null,
      *     optionColors: array<string, string>|null,
@@ -165,8 +173,6 @@ trait CustomFieldTrait
             'name' => $this->getDisplayName(),
             'type' => $this->getFieldType(),
             'systemDefined' => $this->isSystemDefined(),
-            'listToggleableHidden' => $this->isListToggleableHidden(),
-            'width' => $this->getWidth(),
             'options' => $this->getOptions(),
             'description' => $this->getDescription(),
             'optionColors' => $this->getOptionColors(),

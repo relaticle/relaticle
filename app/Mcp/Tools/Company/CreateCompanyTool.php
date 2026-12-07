@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Create Company')]
-#[Description('Create a new company in the CRM. Use the crm-schema resource to discover available custom fields.')]
+#[Description('Add a company the team sells to or works with. Search first so you do not create a duplicate. Field codes and option labels differ per workspace, so call get-crm-schema-tool for companies before setting a custom attribute (custom field).')]
 final class CreateCompanyTool extends BaseCreateTool
 {
     use OperatesOnCrmEntity;

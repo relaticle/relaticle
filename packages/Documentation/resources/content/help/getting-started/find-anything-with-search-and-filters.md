@@ -1,56 +1,63 @@
 ---
 title: Find anything with search and filters
-description: Find instructions for searching Relaticle records and filtering lists of companies, people, opportunities, tasks and notes.
+description: Press ⌘K to search every record by its name or title, or use Filter above a list to narrow it by an attribute. A saved view keeps your filters.
 order: 7
-updated: "2026-10-04"
-related: [help/getting-started/use-custom-fields, help/getting-started/import-your-existing-data]
+updated: "2026-12-06"
+related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
 ---
 
-Press **⌘K** (or click the search box in the sidebar) to search across every
-record at once, or use the search and filter controls on any list to narrow
-down what's already in front of you.
+Press **⌘K** (**Ctrl K** on Windows and Linux) or click **Search** in the sidebar to find any record by its name or title. To narrow a list instead, click **Filter** above it and pick an attribute and a condition.
 
-1. Click the search box at the top of the sidebar, or press **⌘K**.
-2. Type any part of a name. Results appear grouped by record type:
-   **Companies**, **Opportunities**, and more.
+::::steps
+1. Press **⌘K**, or click **Search** in the sidebar.
+2. Type any part of a name. Results appear grouped by record type, such as **Companies**, **People** and **Opportunities**.
 3. Click a result to open it.
+::::
 
-![The global search dropdown showing results for "Acme" grouped under Companies and Opportunities](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
-
-## Search within a list
-
-Every list (Companies, People, Opportunities, Tasks, Notes) has its own
-**Search** box above the table. Typing there filters just that list, and
-shows what you searched for as a removable chip under **Active filters**.
+![The sidebar search with Lin typed in, and results grouped under Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) and People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
 
 ## Filter a list
 
-1. Click the **Filter** icon above the table.
-2. Set any of the filters shown, such as **Creation Source** and **Deleted records**.
-   Custom fields that hold choices, tags, or linked records appear here too.
-3. Click **Reset** to clear them all.
+::::steps
+1. Open a list, such as **Opportunities**, and click **Filter** in the row above it. Once a filter is set, the button shows as **+**.
+2. Pick an attribute. Type to narrow the list of attributes.
+3. Pick a condition, such as **is any of**, **in the next** or **greater than**.
+4. Enter or pick a value. The list updates once the filter is complete.
+::::
 
-![The Filters panel for Companies, showing Creation Source, Deleted records, Industry Tags, and Region Tags](/help-assets/getting-started/find-anything-with-search-and-filters-2.png)
+![The filter row above the Opportunities list with three chips: Stage is any of Qualification, Proposal/Price Quote, Close Date in the next 60 days, and Amount greater than $16,000.00](/help-assets/getting-started/find-anything-with-search-and-filters-2.png)
 
-## If you can't find a filter for a field you need
+Each filter shows as a chip. Click its attribute, condition or value to change it, or click **⋮** on the chip, then **Remove filter**. A record must match every chip to stay in the list. When the filters hide every record, click **Clear filters**.
 
-The filter panel only offers custom fields that hold a choice, tags, or a linked
-record. These are the **Select**, **Radio**, **Toggle Buttons**, **Multi Select**,
-**Checkbox List**, **Tags Input**, and **Record** types. Fields of other types,
-such as Text, Number, or Date, have no filter in the panel.
+The **Companies**, **People**, **Opportunities** and **Tasks** lists and the **All notes** view have no search box. To find a record by name in one, filter on **Name** (**Title** for tasks and notes) with **contains**. The **Cards** view of notes and a record's **People**, **Tasks** and **Notes** tabs do have a **Search** box.
 
-A field of one of those types also needs **Visible in List** turned on.
-Follow these steps to check it.
+## Dates that stay relative
 
-1. Click your workspace name at the top of the sidebar, click
-   **Workspace Settings**, then open the **Custom Fields** tab.
-2. Select the entity tab, then open the field from its **Actions** menu.
-3. Under **Settings**, turn on **Visible in List**.
-4. Save the field.
+Pick **in the past**, **in the next** or **this** to filter by a period, such as the next 60 days or this month, in days, weeks, months, quarters or years. A saved view keeps the period relative, so it moves with the calendar. **Today** works the same way.
 
-The **Searchable** setting has no effect on the filter panel. See
-[Use custom fields](/help/getting-started/use-custom-fields) for every field setting.
+An attribute that holds members lists you first, as your name followed by **(me)**.
 
-## Filter through the API, MCP or Rela
+## Deleted records
 
-The filter panel is one way to narrow a list. The REST API, the MCP server and Rela, the built-in AI assistant, use a `filter` object instead. It filters by native fields and custom fields, combines conditions with AND, OR and NOT, and follows links between records. Read [the MCP guide](/developers/mcp) for the full grammar.
+**Deleted records** sits at the bottom of the attribute list. Its chip shows deleted records with the rest (**included**) or on their own (**only**). Click the second part of the chip to switch. You see it only if you're allowed to see deleted records.
+
+## Sort and group
+
+Click **Sort** and pick the column to order the list by. **Add sort** breaks ties with another column, and you drag a row by its handle to change which sort comes first. Each row switches between ascending and descending, and its X removes it.
+
+On **Tasks**, **Group** groups the list by status or priority.
+
+## Saved views
+
+A view saves itself. Change a filter, sort, grouping, column or column name while a view is open, and the view keeps the change. To start another view from what's on screen, open the view switcher, such as **All opportunities**, and pick **Create new view**.
+
+The switcher lists your views, with the built-in ones among them: **All companies** and the like, plus **Pipeline** on Opportunities, **Board** on Tasks and **Cards** on Notes. Drag a row to reorder the list, or use **Move up** and **Move down** in its menu. The view at the top is the one a page opens on when you come from the sidebar.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| What search reads | Names and titles only. An email address, a domain or a note's body finds nothing. Filter the list on that attribute instead |
+| Attributes you can't filter | Long text, Rich editor and Color picker attributes, older encrypted attributes and deactivated ones. A column you hid can still be filtered |
+| Combining filters | Chips combine with AND. For OR and NOT, use the `filter` object the REST API, the MCP server and Rela, the built-in AI assistant, accept. [The MCP reference](/developers/mcp/reference) has the grammar |
+| Views | A view is yours alone. Your teammates keep their own |

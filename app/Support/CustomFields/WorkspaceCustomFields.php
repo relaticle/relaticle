@@ -10,7 +10,6 @@ use App\Models\Workspace;
 use Closure;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 
 final class WorkspaceCustomFields
@@ -72,13 +71,11 @@ final class WorkspaceCustomFields
             ->where('tenant_id', $tenantId)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->with(['options' => function (HasMany $query): void {
-                $query->withoutGlobalScopes();
-            }])
+            ->with(['options' => static fn (HasMany $options) => $options->withoutGlobalScopes()->where('tenant_id', $tenantId)])
             ->get();
 
         $fields
-            ->filter(static fn (CustomField $field): bool => CustomFieldsType::getFieldType($field->type)?->supports(FieldCapability::RequiresRelationship) === true)
+            ->filter(static fn (CustomField $field): bool => CustomFieldsType::getFieldType($field->type)?->requiresRelationship === true)
             ->load(['fromEndDefinition', 'toEndDefinition']);
 
         return $this->byTenant[$tenantId] = $fields;

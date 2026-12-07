@@ -26,6 +26,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Favicon\Drivers\LogoFinderDriver;
 use App\Support\CurrentSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
@@ -110,7 +111,7 @@ final class ResetDemoAccountCommand extends Command
         $user->forceFill(['current_workspace_id' => $workspace->getKey()])->save();
         $user->setRelation('currentWorkspace', $workspace);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspace->getKey());
 
         // Records are created through the same actions the app uses, and those stamp
@@ -163,6 +164,10 @@ final class ResetDemoAccountCommand extends Command
     /** @param  EloquentCollection<int, Company>  $companies */
     private function fetchCompanyLogos(EloquentCollection $companies): void
     {
+        if (! resolve(LogoFinderDriver::class)->isConfigured()) {
+            return;
+        }
+
         $companies->each(function (Company $company): void {
             dispatch(new FetchFaviconForCompany($company));
         });
@@ -172,11 +177,13 @@ final class ResetDemoAccountCommand extends Command
     {
         $attributes = [
             'name' => 'Relaticle Demo',
+            'locale' => null,
             'email_verified_at' => now(),
             'scheduled_deletion_at' => null,
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'two_factor_last_used_step' => null,
         ];
 
         if ($password !== null) {
@@ -236,6 +243,7 @@ final class ResetDemoAccountCommand extends Command
         DB::table('failed_import_rows')->where('workspace_id', $workspaceId)->delete();
         DB::table('imports')->where('workspace_id', $workspaceId)->delete();
         DB::table('exports')->where('workspace_id', $workspaceId)->delete();
+        DB::table('favorites')->where('workspace_id', $workspaceId)->delete();
         DB::table('workspace_invitations')->where('workspace_id', $workspaceId)->delete();
         Activity::query()->withoutGlobalScopes()->where('workspace_id', $workspaceId)->delete();
 

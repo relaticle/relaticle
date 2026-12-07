@@ -109,7 +109,7 @@ final readonly class RecordDetails
      */
     public static function entries(Model $record, array $nativeEntries): Collection
     {
-        $customFields = CustomFields::infolist()->withoutSections()->forModel($record);
+        $customFields = CustomFields::infolist()->forModel($record);
 
         $customFieldIcons = resolve(WorkspaceCustomFields::class)
             ->forEntity((string) $record->getAttribute('workspace_id'), $record->getMorphClass())

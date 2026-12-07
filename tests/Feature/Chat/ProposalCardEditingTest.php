@@ -56,7 +56,8 @@ it('builds the real custom-field component for the edited field, prefilled from 
 
     expect($built)->not->toBeNull('the scoped Filament custom-field component should be built into the form')
         ->and($built->isLabelHidden())->toBeTrue()
-        ->and($built->getColumnSpan('lg'))->toBe('full');
+        ->and($built->getContainer()->getColumns())->toMatchArray(['default' => 1, 'lg' => null])
+        ->and($built->getColumnSpan())->toMatchArray(['default' => 1, 'lg' => null]);
 });
 
 it('edits a date field with the browser picker, which the card scroller cannot clip', function (): void {
@@ -72,23 +73,6 @@ it('edits a date field with the browser picker, which the card scroller cannot c
 
     expect($built)->not->toBeNull()
         ->and($built->isNative())->toBeTrue();
-});
-
-it('does not throw building a field with a cross-field visibility condition (fails open under ->only())', function (): void {
-    $dependent = ProposalCardFixture::taskFieldWithVisibilityCondition($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => []]);
-
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('editField', $dependent->code)
-        ->assertSet('editingFieldCode', $dependent->code)
-        ->assertHasNoErrors();
-
-    $flat = $component->instance()->form->getFlatComponents();
-    $built = collect($flat)->first(fn (mixed $c): bool => $c instanceof Field
-        && $c->getName() === "custom_fields.{$dependent->code}");
-
-    expect($built)->not->toBeNull('the field with a sibling visibility condition should still build under ->only()');
 });
 
 it('saves an edited custom field through ProposalEditor without executing', function (): void {
@@ -260,7 +244,6 @@ it('omits deferred custom fields (file upload, record lookup) from the editable 
         'name' => 'Attachment',
         'type' => CustomFieldType::FILE_UPLOAD->value,
         'sort_order' => 90,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -268,7 +251,7 @@ it('omits deferred custom fields (file upload, record lookup) from the editable 
     // A record field resolves to a MULTI_CHOICE data type, so kindFor() would
     // otherwise admit it as a 'multiselect'. Only isDeferred()'s RECORD /
     // relationship-definition branch keeps it out. This is the row that makes the
-    // deferral load-bearing (the file-upload type is disabled in config, so it is
+    // deferral load-bearing (the file-upload type no longer resolves, so it is
     // excluded by the kindFor() fallback regardless).
     $recordField = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
@@ -277,7 +260,6 @@ it('omits deferred custom fields (file upload, record lookup) from the editable 
         'name' => 'Related Company',
         'type' => CustomFieldType::RECORD->value,
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);

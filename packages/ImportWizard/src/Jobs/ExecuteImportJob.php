@@ -33,10 +33,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
 use Relaticle\CustomAttributes\CustomFields;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Exceptions\UniqueCustomFieldValueTakenException;
+use Relaticle\CustomAttributes\Exceptions\UniqueCustomFieldValueTaken;
 use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
 use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
@@ -463,7 +462,7 @@ final class ExecuteImportJob implements ShouldQueue
                 $batchableData = array_intersect_key($storedCustomFieldData, $customFieldDefs->all());
                 $remainingData = array_diff_key($storedCustomFieldData, $batchableData);
 
-                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $customFieldFormatMap, $isCreate);
+                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $this->formatMapForRow($customFieldFormatMap, $row), $isCreate);
 
                 if ($remainingData !== []) {
                     ImportDataStorage::setMultiple($record, $remainingData);
@@ -645,7 +644,7 @@ final class ExecuteImportJob implements ShouldQueue
 
                 throw_if(
                     $this->claimedByAnotherRecord($recordId, $cf, $spellings) || $this->storedOnAnotherRecord($recordId, $cf, $spellings, $candidate),
-                    UniqueCustomFieldValueTakenException::class,
+                    UniqueCustomFieldValueTaken::class,
                     $record,
                     $cf,
                     (string) $candidate,
@@ -1058,6 +1057,19 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /**
+     * Review's date picker writes corrections in ISO, whatever format the column's own cells use.
+     *
+     * @param  array<string, ColumnData>  $formatMap
+     * @return array<string, ColumnData>
+     */
+    private function formatMapForRow(array $formatMap, ImportRow $row): array
+    {
+        return array_map(fn (ColumnData $column): ColumnData => $column->dateFormat instanceof DateFormat && $row->corrections?->has($column->source)
+            ? new ColumnData($column->source, $column->target, $column->entityLink, DateFormat::ISO, $column->numberFormat)
+            : $column, $formatMap);
+    }
+
+    /**
      * Apply format-aware conversion for date/datetime and float custom field values.
      *
      * @throws UnparsableDateException when a date column holds something that is not a date
@@ -1145,7 +1157,7 @@ final class ExecuteImportJob implements ShouldQueue
     {
         $items = array_map(trim(...), explode(',', $value));
 
-        if ($cf->typeData->supports(FieldCapability::AcceptsArbitraryValues)) {
+        if ($cf->typeData->acceptsArbitraryValues) {
             return $items;
         }
 

@@ -7,7 +7,6 @@ namespace App\Filament\Exports;
 use App\Models\Task;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
-use Illuminate\Support\Number;
 use Relaticle\CustomAttributes\Facades\CustomFields;
 
 final class TaskExporter extends BaseExporter
@@ -19,11 +18,15 @@ final class TaskExporter extends BaseExporter
         return [
             ExportColumn::make('id')
                 ->label(__('filament/exports.columns.id')),
-            ExportColumn::make('workspace.name'),
-            ExportColumn::make('creator.name'),
+            ExportColumn::make('workspace.name')
+                ->label(__('filament/exports.columns.workspace')),
+            ExportColumn::make('creator.name')
+                ->label(__('filament/exports.columns.creator')),
             ExportColumn::make('creation_source')
+                ->label(__('filament/exports.columns.creation_source'))
                 ->formatStateUsing(fn (mixed $state): string => $state->value ?? (string) $state),
-            ExportColumn::make('title'),
+            ExportColumn::make('title')
+                ->label(__('filament/exports.columns.title')),
             self::dateTimeColumn('created_at', __('filament/exports.columns.created_at')),
             self::dateTimeColumn('updated_at', __('filament/exports.columns.updated_at')),
 
@@ -33,13 +36,6 @@ final class TaskExporter extends BaseExporter
 
     public static function getCompletedNotificationBody(Export $export): string
     {
-        $successfulRows = $export->successful_rows ?? 0;
-        $body = 'Your task export has completed and '.Number::format($successfulRows).' '.str('row')->plural($successfulRows).' exported.';
-
-        if (($failedRowsCount = $export->getFailedRowsCount()) !== 0) {
-            $body .= ' '.Number::format($failedRowsCount).' '.str('row')->plural($failedRowsCount).' failed to export.';
-        }
-
-        return $body;
+        return self::completedBody($export, 'task');
     }
 }

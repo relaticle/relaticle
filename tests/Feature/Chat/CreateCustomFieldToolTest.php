@@ -6,6 +6,7 @@ use App\Actions\CustomFields\CreateCustomField;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
 use App\Models\User;
+use App\Support\Locales;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,7 @@ use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomField\CreateCustomFieldTool;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -104,7 +106,7 @@ it('executes the approved proposal and creates the field + options in the databa
 
     resolve(PendingActionService::class)->approve($pending, $this->owner);
 
-    $field = CustomField::query()->withoutGlobalScope(CustomFieldsActivableScope::class)
+    $field = CustomField::query()->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->where('name', 'Priority')
@@ -146,6 +148,37 @@ it('refuses a member with the role error and creates no proposal', function (): 
         ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
 });
 
+it('titles the card from the proposal entity in the user language', function (): void {
+    Locales::within('fr', fn (): array => proposeCustomFields($this->convId, [
+        'entity_type' => 'company',
+        'name' => 'Priority',
+        'type' => 'text',
+    ]));
+
+    $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
+
+    expect($pending->display_data['title'])->toBe("Créer l'attribut personnalisé");
+});
+
+it('keeps the role error in English for a German member', function (): void {
+    $member = User::factory()->create();
+    $member->workspaces()->attach($this->workspace, ['role' => 'member']);
+    $member->switchWorkspace($this->workspace);
+
+    Auth::guard('web')->setUser($member);
+    $this->actingAs($member);
+
+    $decoded = Locales::within('de', fn (): array => proposeCustomFields($this->convId, [
+        'entity_type' => 'company',
+        'name' => 'Priority',
+        'type' => 'select',
+        'options' => [['name' => 'High']],
+    ]));
+
+    expect($decoded['error'])->toContain('Tell them a workspace owner or admin can do it')
+        ->and($decoded['error'])->toContain('Do not link to any page');
+});
+
 it('lets an admin propose a field that lands on approval', function (): void {
     $admin = User::factory()->create();
     $admin->workspaces()->attach($this->workspace, ['role' => 'admin']);
@@ -166,7 +199,7 @@ it('lets an admin propose a field that lands on approval', function (): void {
 
     resolve(PendingActionService::class)->approve($pending, $admin);
 
-    expect(CustomField::query()->withoutGlobalScope(CustomFieldsActivableScope::class)
+    expect(CustomField::query()->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->where('name', 'Region')
@@ -201,8 +234,8 @@ it('creates a currency field that pins the default currency settings', function 
     $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
 
     expect($pending->action_data['settings'])->toEqual(['currency_code' => 'USD', 'display_type' => 'symbol', 'decimal_places' => 2])
-        ->and(array_column($pending->display_data['fields'], 'value', 'label'))->toMatchArray(['Type' => 'Currency', 'Currency' => 'USD', 'Display' => 'Symbol', 'Decimal Places' => '2'])
-        ->and($pending->display_data['summary'])->toBe('Create "Retainer" (Currency) on opportunity')
+        ->and(array_column($pending->display_data['fields'], 'value', 'label'))->toMatchArray(['Type' => 'Currency', 'Currency' => 'USD', 'Display' => 'Symbol', 'Decimal places' => '2'])
+        ->and($pending->display_data['summary'])->toBe('Create "Retainer" (Currency) on opportunities')
         ->and(collect($pending->display_data['fields'])->firstWhere('label', 'Type')['icon'])->toStartWith('M');
 
     $field = approveSoleFieldProposal($pending, $this->owner);
@@ -216,13 +249,12 @@ it('creates a currency field in the requested currency with its own decimals', f
         'entity_type' => 'opportunity',
         'name' => 'Retainer',
         'type' => 'currency',
-        'settings' => ['currency_code' => 'JPY', 'display_type' => 'code', 'visible_in_list' => false],
+        'settings' => ['currency_code' => 'JPY', 'display_type' => 'code'],
     ]);
 
     $field = approveSoleFieldProposal(PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail(), $this->owner);
 
-    expect($field->settings->additional)->toEqual(['currency_code' => 'JPY', 'display_type' => 'code', 'decimal_places' => 0])
-        ->and($field->settings->visible_in_list)->toBeFalse();
+    expect($field->settings->additional)->toEqual(['currency_code' => 'JPY', 'display_type' => 'code', 'decimal_places' => 0]);
 });
 
 it('refuses a setting the field type does not take', function (): void {
@@ -234,6 +266,18 @@ it('refuses a setting the field type does not take', function (): void {
     ]);
 
     expect($decoded['error'])->toContain('A text field does not accept: currency_code.')
+        ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
+});
+
+it('refuses the retired searchable setting', function (): void {
+    $decoded = proposeCustomFields($this->convId, [
+        'entity_type' => 'company',
+        'name' => 'Region',
+        'type' => 'text',
+        'settings' => ['searchable' => true],
+    ]);
+
+    expect($decoded['error'])->toContain('does not accept: searchable')
         ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
 });
 
@@ -434,7 +478,7 @@ it('rejects approval when a field with the same name appeared after the proposal
         ->toThrow(ValidationException::class, 'already exists');
 
     $ageFields = CustomField::query()
-        ->withoutGlobalScope(CustomFieldsActivableScope::class)
+        ->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
         ->where('name', 'Age')
@@ -571,20 +615,20 @@ it('rejects a field name that differs from an existing one only by case', functi
 it('rejects a recased duplicate at approval time, not just at proposal time', function (): void {
     $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
 
-    expect(fn () => app(CreateCustomField::class)->execute($this->owner, [
+    expect(fn () => resolve(CreateCustomField::class)->execute($this->owner, [
         'entity_type' => 'people',
         'name' => 'Renewal Date',
         'type' => 'date',
     ]))->not->toThrow(ValidationException::class);
 
-    expect(fn () => app(CreateCustomField::class)->execute($this->owner, [
+    expect(fn () => resolve(CreateCustomField::class)->execute($this->owner, [
         'entity_type' => 'people',
         'name' => 'RENEWAL DATE',
         'type' => 'date',
     ]))->toThrow(ValidationException::class, 'already exists');
 
     expect(CustomField::query()
-        ->withoutGlobalScope(CustomFieldsActivableScope::class)
+        ->withoutGlobalScope(ActivableScope::class)
         ->where($tenantKey, $this->workspace->getKey())
         ->where('entity_type', 'people')
         ->whereRaw('lower(name) = ?', ['renewal date'])
@@ -623,7 +667,7 @@ it('proposes fields across two entities as one batch approved item by item', fun
     expect($decoded['data']['_batch'])->toBeTrue()
         ->and($decoded)->not->toHaveKey('skipped_records')
         ->and($pending->action_data['records'])->toHaveCount(3)
-        ->and($pending->display_data['summary'])->toBe('Create 3 custom fields')
+        ->and($pending->display_data['summary'])->toBe('Create 3 custom attributes')
         ->and($pending->display_data['items'][2]['summary'])->toBe('Create "Tier" (Select) on people with options: Gold, Silver');
 
     $service = resolve(PendingActionService::class);
@@ -631,7 +675,7 @@ it('proposes fields across two entities as one batch approved item by item', fun
     $service->approveItem($pending->fresh(), $this->owner, 1);
     $service->approveItem($pending->fresh(), $this->owner, 2);
 
-    $created = CustomField::query()->withoutGlobalScope(CustomFieldsActivableScope::class)
+    $created = CustomField::query()->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('system_defined', false)
         ->whereIn('name', ['Priority', 'Region', 'Tier'])
@@ -639,7 +683,7 @@ it('proposes fields across two entities as one batch approved item by item', fun
         ->sortKeys()
         ->all();
 
-    $tier = CustomField::query()->withoutGlobalScope(CustomFieldsActivableScope::class)
+    $tier = CustomField::query()->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('name', 'Tier')
         ->firstOrFail();
@@ -747,14 +791,14 @@ it('skips the fields that would cross the per-entity cap', function (): void {
     expect($decoded['data']['_batch'])->toBeTrue()
         ->and(array_column($pending->action_data['records'], 'name'))->toBe(['Region', 'Industry'])
         ->and($decoded['skipped_records'])->toBe([
-            ['record' => 'Segment', 'reason' => "Cannot create more than {$cap} custom fields for entity type \"company\"."],
+            ['record' => 'Segment', 'reason' => "Cannot create more than {$cap} custom attributes for entity type \"company\"."],
         ]);
 
     $service = resolve(PendingActionService::class);
     $service->approveItem($pending, $this->owner, 0);
     $service->approveItem($pending->fresh(), $this->owner, 1);
 
-    expect(CustomField::query()->withoutGlobalScope(CustomFieldsActivableScope::class)
+    expect(CustomField::query()->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->whereIn('name', ['Region', 'Industry'])
@@ -794,7 +838,7 @@ function approveSoleFieldProposal(PendingAction $pending, User $owner): CustomFi
     TenantContextService::setTenantId($owner->currentWorkspace->getKey());
 
     return CustomField::query()
-        ->withoutGlobalScope(CustomFieldsActivableScope::class)
+        ->withoutGlobalScope(ActivableScope::class)
         ->where('tenant_id', $owner->currentWorkspace->getKey())
         ->where('name', $pending->action_data['name'])
         ->sole();

@@ -4,21 +4,13 @@ declare(strict_types=1);
 
 use App\Actions\CustomFields\CreateCustomField;
 use App\Enums\CreationSource;
-use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
 use App\Enums\FilterKind;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\BaseListTool;
 use App\Mcp\Tools\Company\ListCompaniesTool;
-use App\Mcp\Tools\Note\ListNotesTool;
-use App\Mcp\Tools\Opportunity\ListOpportunitiesTool;
 use App\Mcp\Tools\People\ListPeopleTool;
-use App\Mcp\Tools\Task\ListTasksTool;
 use App\Models\Company;
-use App\Models\Opportunity;
 use App\Models\People;
-use App\Models\Scopes\WorkspaceScope;
-use App\Models\Task;
 use App\Models\User;
 use App\Queries\CustomFieldFilterSchema;
 use App\Queries\EntityFilters;
@@ -32,11 +24,9 @@ use App\Queries\FilterTree;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomField;
-use Tests\TestCase;
 
 mutates(
     AssignedToMeFilter::class,
@@ -51,159 +41,12 @@ mutates(
     StaleDaysFilter::class,
 );
 
-const LIST_SURFACES = [
-    'companies' => [CrmEntity::Company, ListCompaniesTool::class],
-    'people' => [CrmEntity::People, ListPeopleTool::class],
-    'opportunities' => [CrmEntity::Opportunity, ListOpportunitiesTool::class],
-    'tasks' => [CrmEntity::Task, ListTasksTool::class],
-    'notes' => [CrmEntity::Note, ListNotesTool::class],
-];
-
-const COMPARISON_OPERATORS = ['$eq', '$gt', '$gte', '$lt', '$lte', '$is_empty'];
-const SINGLE_CHOICE_OPERATORS = ['$eq', '$in', '$not_in', '$is_empty'];
-const LIST_OPERATORS = ['$has_any', '$has_none', '$is_empty'];
-
-const LINK_OPERATORS = ['$eq', '$contains', '$in'];
-
-const FILTER_OPERATORS_BY_TYPE = [
-    'text' => ['$eq', '$contains', '$is_empty'],
-    'number' => COMPARISON_OPERATORS,
-    'currency' => COMPARISON_OPERATORS,
-    'date' => COMPARISON_OPERATORS,
-    'date-time' => COMPARISON_OPERATORS,
-    'checkbox' => ['$eq', '$is_empty'],
-    'toggle' => ['$eq', '$is_empty'],
-    'select' => SINGLE_CHOICE_OPERATORS,
-    'status' => SINGLE_CHOICE_OPERATORS,
-    'radio' => SINGLE_CHOICE_OPERATORS,
-    'toggle-buttons' => SINGLE_CHOICE_OPERATORS,
-    'multi-select' => LIST_OPERATORS,
-    'checkbox-list' => LIST_OPERATORS,
-    'tags-input' => LIST_OPERATORS,
-    'email' => LIST_OPERATORS,
-    'phone' => LIST_OPERATORS,
-    'link' => LIST_OPERATORS,
-    'domain' => LIST_OPERATORS,
-    'record' => LINK_OPERATORS,
-    'relationship' => LINK_OPERATORS,
-];
-
-const EVERY_FILTER_OPERATOR = ['$eq', '$contains', '$gt', '$gte', '$lt', '$lte', '$in', '$not_in', '$has_any', '$has_none', '$is_empty'];
-
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
     Sanctum::actingAs($this->user);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 });
-
-function surfaceQueryString(array $filter): string
-{
-    array_walk_recursive($filter, static function (mixed &$value): void {
-        $value = is_bool($value) ? ($value ? 'true' : 'false') : $value;
-    });
-
-    return http_build_query(['filter' => $filter]);
-}
-
-function queryStringCarries(array $filter): bool
-{
-    parse_str(surfaceQueryString($filter), $parsed);
-    array_walk_recursive($filter, static function (mixed &$value): void {
-        $value = is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
-    });
-
-    return ($parsed['filter'] ?? null) === $filter;
-}
-
-function titlesOnEverySurface(TestCase $test, User $user, string $route, array $filter): array
-{
-    [$entity, $tool] = LIST_SURFACES[$route];
-    $title = "attributes.{$entity->titleColumn()}";
-    $sorted = static fn (array $rows): array => collect($rows)->pluck($title)->sort()->values()->all();
-    $case = json_encode($filter);
-
-    $viaBody = $sorted($test->postJson("/api/v1/{$route}/query", ['filter' => $filter])->assertOk()->json('data'));
-    $viaTool = [];
-
-    RelaticleServer::actingAs($user)
-        ->tool($tool, ['filter' => $filter])
-        ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use (&$viaTool, $sorted): void {
-            $viaTool = $sorted($json->toArray()['items']);
-            $json->etc();
-        });
-
-    expect($viaTool)->toBe($viaBody, "mcp differs from the query body for {$case}");
-
-    if (queryStringCarries($filter)) {
-        $viaQuery = $sorted($test->getJson("/api/v1/{$route}?".surfaceQueryString($filter))->assertOk()->json('data'));
-
-        expect($viaQuery)->toBe($viaBody, "the query string differs from the query body for {$case}");
-    }
-
-    return $viaBody;
-}
-
-function expectTitlesOnEverySurface(TestCase $test, User $user, string $route, array $cases): void
-{
-    foreach ($cases as [$filter, $expected]) {
-        sort($expected);
-
-        expect(titlesOnEverySurface($test, $user, $route, $filter))->toBe($expected, 'wrong records for '.json_encode($filter));
-    }
-}
-
-function expectErrorOnEverySurface(TestCase $test, User $user, string $route, array $filter, string $key, string $message): void
-{
-    $test->postJson("/api/v1/{$route}/query", ['filter' => $filter])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors([$key => $message]);
-
-    RelaticleServer::actingAs($user)
-        ->tool(LIST_SURFACES[$route][1], ['filter' => $filter])
-        ->assertHasErrors($key === 'filter' ? [$message] : [$message, "{$key}: "]);
-
-    if (queryStringCarries($filter)) {
-        $test->getJson("/api/v1/{$route}?".surfaceQueryString($filter))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors([$key => $message]);
-    }
-}
-
-function unlinkedRecord(User $user, string $route, string $title, array $attributes = []): Model
-{
-    $entity = LIST_SURFACES[$route][0];
-    $unlinked = match ($entity) {
-        CrmEntity::Company => ['account_owner_id' => null],
-        CrmEntity::People => ['company_id' => null],
-        CrmEntity::Opportunity => ['company_id' => null, 'contact_id' => null],
-        default => [],
-    };
-
-    return $entity->model()::factory()
-        ->recycle([$user, $user->currentWorkspace])
-        ->create([$entity->titleColumn() => $title, ...$unlinked, ...$attributes]);
-}
-
-function linkOnRelation(Model $record, string $relation, Model $related): void
-{
-    $link = $record->{$relation}();
-
-    match (true) {
-        $link instanceof BelongsTo => $record->forceFill([$link->getForeignKeyName() => $related->getKey()])->saveQuietly(),
-        $link instanceof HasMany => $related->forceFill([$link->getForeignKeyName() => $record->getKey()])->saveQuietly(),
-        default => $link->attach($related),
-    };
-}
-
-function filterSurfaceMember(User $owner): User
-{
-    $member = User::factory()->create();
-    $owner->currentWorkspace->users()->attach($member, ['role' => 'member']);
-
-    return $member;
-}
 
 it('filters every native field of every entity alike on the api and mcp', function (string $route): void {
     $title = LIST_SURFACES[$route][0]->titleColumn();
@@ -214,6 +57,10 @@ it('filters every native field of every entity alike on the api and mcp', functi
         [[$title => ['$eq' => 'Acme Renewal']], ['Acme Renewal']],
         [[$title => ['$eq' => 'acme renewal']], []],
         [[$title => ['$contains' => 'RENEW']], ['Acme Renewal']],
+        [[$title => ['$starts_with' => 'acme']], ['Acme Renewal']],
+        [[$title => ['$starts_with' => 'Renewal']], []],
+        [[$title => ['$ends_with' => 'PILOT']], ['Globex Pilot']],
+        [[$title => ['$ends_with' => 'Globex']], []],
         [[$title => ['$is_empty' => false]], ['Acme Renewal', 'Globex Pilot', 'Initech Upsell']],
         [[$title => ['$is_empty' => true]], []],
         [['created_at' => ['$eq' => '2026-06-15']], ['Globex Pilot']],
@@ -287,14 +134,74 @@ it('reads a padded operand as its trimmed value on the api and mcp', function ()
     ]);
 });
 
+it('reads a wildcard character in a partial match as a plain character on the api and mcp', function (): void {
+    unlinkedRecord($this->user, 'companies', 'Acme');
+    unlinkedRecord($this->user, 'companies', '%off Promo');
+    unlinkedRecord($this->user, 'companies', 'Back\\slash');
+
+    expectTitlesOnEverySurface($this, $this->user, 'companies', [
+        [['name' => ['$starts_with' => '%']], ['%off Promo']],
+        [['name' => ['$ends_with' => 'm_']], []],
+        [['name' => ['$contains' => 'c_e']], []],
+        [['name' => ['$contains' => '\\']], ['Back\\slash']],
+        [['name' => ['$starts_with' => '\\']], []],
+    ]);
+});
+
+it('reads a wildcard character in a partial match on a custom text field as a plain character on the api and mcp', function (): void {
+    $field = resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'opportunity', 'name' => 'Probe', 'code' => 'probe', 'type' => 'text']);
+    unlinkedRecord($this->user, 'opportunities', 'Plain')->saveCustomFieldValue($field, 'Acme');
+    unlinkedRecord($this->user, 'opportunities', 'Marked')->saveCustomFieldValue($field, '%off\\promo');
+    $on = fn (array $condition): array => ['custom_fields' => ['probe' => $condition]];
+
+    expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
+        [$on(['$starts_with' => '%']), ['Marked']],
+        [$on(['$ends_with' => 'm_']), []],
+        [$on(['$ends_with' => '\\promo']), ['Marked']],
+        [$on(['$contains' => '\\']), ['Marked']],
+        [$on(['$starts_with' => '\\']), []],
+    ]);
+});
+
 it('rejects a blank operand on the api and mcp', function (array $filter, string $key): void {
     unlinkedRecord($this->user, 'companies', 'Acme');
 
     expectErrorOnEverySurface($this, $this->user, 'companies', $filter, $key, 'must be a non-empty string, or use $is_empty for records without a value.');
 })->with([
     'empty' => [['name' => ['$contains' => '']], 'filter.name.$contains'],
+    'blank prefix' => [['name' => ['$starts_with' => '  ']], 'filter.name.$starts_with'],
+    'blank suffix' => [['name' => ['$ends_with' => '']], 'filter.name.$ends_with'],
     'spaces' => [['name' => ['$eq' => '   ']], 'filter.name.$eq'],
 ]);
+
+it('rejects a blank operand on a list custom field on the api and mcp', function (): void {
+    unlinkedRecord($this->user, 'people', 'Ada');
+
+    expectErrorOnEverySurface($this, $this->user, 'people', ['custom_fields' => ['emails' => ['$contains' => '']]], 'filter.custom_fields.emails.$contains', 'must be a non-empty string, or use $is_empty for records without a value.');
+});
+
+it('compares a partial operand as typed against the stored phone and link on the api and mcp', function (): void {
+    foreach ([['Line', 'line', 'phone'], ['Site', 'site', 'link']] as [$name, $code, $type]) {
+        resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'opportunity', 'name' => $name, 'code' => $code, 'type' => $type]);
+    }
+    $line = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'line');
+    $site = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'site');
+    $first = unlinkedRecord($this->user, 'opportunities', 'First');
+    $first->saveCustomFieldValue($line, '+14155550100');
+    $first->saveCustomFieldValue($site, 'https://acme.com/team');
+    unlinkedRecord($this->user, 'opportunities', 'Second')->saveCustomFieldValue($site, 'globex.com');
+    $on = fn (string $code, array $condition): array => ['custom_fields' => [$code => $condition]];
+
+    expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
+        [$on('line', ['$contains' => '+1 415']), []],
+        [$on('line', ['$contains' => '+1415']), ['First']],
+        [$on('line', ['$contains' => '+1_15']), []],
+        [$on('site', ['$starts_with' => 'acme']), []],
+        [$on('site', ['$starts_with' => 'https://acme']), ['First']],
+        [$on('site', ['$starts_with' => 'globex']), ['Second']],
+        [$on('site', ['$contains' => '%']), []],
+    ]);
+});
 
 it('rejects an operator a native field does not take on the api and mcp', function (string $route, string $name, string $operator, mixed $operand): void {
     $name = $name === 'title' ? LIST_SURFACES[$route][0]->titleColumn() : $name;
@@ -322,7 +229,7 @@ it('rejects a native operand of the wrong type on the api and mcp', function (ar
     'emptiness that is not a boolean' => [['name' => ['$is_empty' => 'maybe']], 'filter.name.$is_empty', 'must be true or false'],
     'text given a list' => [['name' => ['Acme', 'Globex']], 'filter.name', '{"$eq": ...}'],
     'text given an empty object' => [['name' => []], 'filter.name', '{"$eq": ...}'],
-    'operator of another kind' => [['name' => ['$gt' => 'a']], 'filter.name.$gt', 'Use $eq, $contains, $is_empty.'],
+    'operator of another kind' => [['name' => ['$gt' => 'a']], 'filter.name.$gt', 'Use $eq, $contains, $starts_with, $ends_with, $is_empty.'],
     'enum $eq given a list' => [['creation_source' => ['$eq' => ['api', 'web']]], 'filter.creation_source.$eq', 'must be one of: web, sample, import, api, mcp, chat, mailbox'],
     'enum $eq given a comma list' => [['creation_source' => ['$eq' => 'api,web']], 'filter.creation_source.$eq', 'must be one of: web, sample, import, api, mcp, chat, mailbox'],
     'unknown enum value' => [['creation_source' => ['$eq' => 'fax']], 'filter.creation_source.$eq', 'fax is not one of: web, sample, import, api, mcp, chat, mailbox'],
@@ -578,347 +485,5 @@ it('matches a custom field condition only against its own field on the api and m
         [['custom_fields' => ['labels' => ['$has_none' => ['vip']]]], ['Other Field']],
         [['custom_fields' => ['motto' => ['$eq' => 'Ship it'], 'topics' => ['$has_any' => ['vip']]]], []],
         [['custom_fields' => ['motto' => ['$eq' => 'Ship it'], 'labels' => ['$has_any' => ['vip']]]], ['Own Field']],
-    ]);
-});
-
-it('lists stale opportunities alike on the api and mcp', function (): void {
-    $this->travelTo(now()->subDays(40));
-    unlinkedRecord($this->user, 'opportunities', 'Forty Days Quiet');
-    $this->travelTo(now()->addDays(30));
-    unlinkedRecord($this->user, 'opportunities', 'Ten Days Quiet');
-    $this->travelBack();
-    unlinkedRecord($this->user, 'opportunities', 'Active');
-
-    expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
-        [['stale_days' => ['$gte' => 30]], ['Forty Days Quiet']],
-        [['stale_days' => ['$gte' => 5]], ['Forty Days Quiet', 'Ten Days Quiet']],
-        [['stale_days' => ['$gte' => 60]], []],
-        [['stale_days' => ['$gte' => 1]], ['Forty Days Quiet', 'Ten Days Quiet']],
-        [['stale_days' => ['$gte' => 3650]], []],
-        [['stale_days' => ['$gte' => '30']], ['Forty Days Quiet']],
-        [['$not' => ['stale_days' => ['$gte' => 5]]], ['Active']],
-        [['stale_days' => ['$gte' => 5], 'name' => ['$contains' => 'Ten']], ['Ten Days Quiet']],
-    ]);
-});
-
-it('lists the tasks assigned to the caller alike on the api and mcp', function (): void {
-    $colleague = filterSurfaceMember($this->user);
-    unlinkedRecord($this->user, 'tasks', 'Mine')->assignees()->attach($this->user);
-    unlinkedRecord($this->user, 'tasks', 'Shared')->assignees()->attach([$this->user->id, $colleague->id]);
-    unlinkedRecord($this->user, 'tasks', 'Theirs')->assignees()->attach($colleague);
-    unlinkedRecord($this->user, 'tasks', 'Unassigned');
-
-    expectTitlesOnEverySurface($this, $this->user, 'tasks', [
-        [['assigned_to_me' => ['$eq' => true]], ['Mine', 'Shared']],
-        [['$not' => ['assigned_to_me' => ['$eq' => true]]], ['Theirs', 'Unassigned']],
-        [['assigned_to_me' => ['$eq' => true], 'assignees' => ['$in' => [$colleague->id]]], ['Shared']],
-        [['assigned_to_me' => ['$eq' => true], 'assignees' => ['$not_in' => [$colleague->id]]], ['Mine']],
-    ]);
-});
-
-it('rejects a computed filter outside its one shape on the api and mcp', function (string $route, array $filter, string $key, string $message): void {
-    expectErrorOnEverySurface($this, $this->user, $route, $filter, $key, $message);
-})->with([
-    'stale_days below range' => ['opportunities', ['stale_days' => ['$gte' => 0]], 'filter.stale_days', 'whole days from 1 to 3650'],
-    'stale_days above range' => ['opportunities', ['stale_days' => ['$gte' => 3651]], 'filter.stale_days', 'stale_days takes'],
-    'stale_days fraction' => ['opportunities', ['stale_days' => ['$gte' => '1.5']], 'filter.stale_days', 'stale_days takes'],
-    'stale_days other operator' => ['opportunities', ['stale_days' => ['$lte' => 30]], 'filter.stale_days', 'stale_days takes'],
-    'stale_days two operators' => ['opportunities', ['stale_days' => ['$gte' => 30, '$eq' => 30]], 'filter.stale_days', 'stale_days takes'],
-    'stale_days on another entity' => ['companies', ['stale_days' => ['$gte' => 30]], 'filter.stale_days', 'Unknown filter stale_days.'],
-    'assigned_to_me false' => ['tasks', ['assigned_to_me' => ['$eq' => false]], 'filter.assigned_to_me', '{"$eq": true}'],
-    'assigned_to_me other operator' => ['tasks', ['assigned_to_me' => ['$in' => [true]]], 'filter.assigned_to_me', 'assigned_to_me takes'],
-    'assigned_to_me on another entity' => ['notes', ['assigned_to_me' => ['$eq' => true]], 'filter.assigned_to_me', 'Unknown filter assigned_to_me.'],
-]);
-
-it('publishes exactly the operators of each custom field type', function (): void {
-    $published = [];
-
-    foreach (CustomFieldType::cases() as $type) {
-        $operators = CustomFieldFilterSchema::operatorKeys($type->value);
-
-        if ($operators !== []) {
-            $published[$type->value] = $operators;
-        }
-    }
-
-    expect($published)->toEqualCanonicalizing(FILTER_OPERATORS_BY_TYPE);
-
-    foreach (FILTER_OPERATORS_BY_TYPE as $type => $operators) {
-        expect($published[$type])->toEqualCanonicalizing($operators, "wrong operators for {$type}");
-    }
-});
-
-it('applies every operator of every custom field type alike on the api and mcp', function (string $type, array $options, mixed $low, mixed $high, array $cases, mixed $sample): void {
-    $field = $type === 'currency'
-        ? WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'amount')
-        : resolve(CreateCustomField::class)->execute($this->user, array_filter(['entity_type' => 'opportunity', 'name' => 'Probe', 'code' => 'probe', 'type' => $type, 'options' => $options]));
-    $stored = fn (mixed $value): mixed => $options === []
-        ? $value
-        : (is_array($value)
-            ? array_map(fn (string $label): string => (string) $field->options()->where('name', $label)->value('id'), $value)
-            : (string) $field->options()->where('name', $value)->value('id'));
-    unlinkedRecord($this->user, 'opportunities', 'Low')->saveCustomFieldValue($field, $stored($low));
-    unlinkedRecord($this->user, 'opportunities', 'High')->saveCustomFieldValue($field, $stored($high));
-    unlinkedRecord($this->user, 'opportunities', 'Unset');
-    $on = fn (array $condition): array => ['custom_fields' => [$field->code => $condition]];
-
-    expect(array_values(array_unique(array_merge(...array_map(static fn (array $case): array => array_keys($case[0]), $cases)))))
-        ->toEqualCanonicalizing(array_filter([...FILTER_OPERATORS_BY_TYPE[$type], in_array($type, ['email', 'link'], true) ? 'domain' : null]));
-
-    expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
-        ...array_map(fn (array $case): array => [$on($case[0]), $case[1]], $cases),
-        [$on(['$is_empty' => true]), ['Unset']],
-        [$on(['$is_empty' => false]), ['Low', 'High']],
-        [['$not' => $on(['$is_empty' => true])], ['Low', 'High']],
-    ]);
-
-    foreach (array_diff(EVERY_FILTER_OPERATOR, FILTER_OPERATORS_BY_TYPE[$type]) as $operator) {
-        expectErrorOnEverySurface($this, $this->user, 'opportunities', $on([$operator => $sample]), "filter.custom_fields.{$field->code}.{$operator}", "{$field->code} does not support {$operator}.");
-    }
-})->with([
-    'text' => ['text', [], 'Alpha Corp', 'Beta Ltd', [
-        [['$eq' => 'Alpha Corp'], ['Low']],
-        [['$contains' => 'beta'], ['High']],
-        [['$contains' => 'a'], ['Low', 'High']],
-        [['$is_empty' => false, '$contains' => 'Corp'], ['Low']],
-    ], 'x'],
-    'number' => ['number', [], 10, 50, [
-        [['$eq' => 10], ['Low']],
-        [['$gt' => 10], ['High']],
-        [['$gte' => 10], ['Low', 'High']],
-        [['$lt' => 50], ['Low']],
-        [['$lte' => 50], ['Low', 'High']],
-        [['$gt' => 10, '$lt' => 50], []],
-        [['$is_empty' => false, '$gte' => 50], ['High']],
-    ], 1],
-    'currency' => ['currency', [], 1000, 5000, [
-        [['$eq' => 1000], ['Low']],
-        [['$gt' => 1000], ['High']],
-        [['$gte' => 1000], ['Low', 'High']],
-        [['$lt' => 5000], ['Low']],
-        [['$lte' => 5000], ['Low', 'High']],
-        [['$gte' => 1000.5, '$is_empty' => false], ['High']],
-    ], 1],
-    'date' => ['date', [], '2026-01-10', '2026-06-20', [
-        [['$eq' => '2026-01-10'], ['Low']],
-        [['$gt' => '2026-01-10'], ['High']],
-        [['$gte' => '2026-01-10'], ['Low', 'High']],
-        [['$lt' => '2026-06-20'], ['Low']],
-        [['$lte' => '2026-06-20'], ['Low', 'High']],
-        [['$is_empty' => false, '$gte' => '2026-06-20'], ['High']],
-    ], '2026-01-01'],
-    'date-time' => ['date-time', [], '2026-01-10 08:00:00', '2026-06-20 18:00:00', [
-        [['$eq' => '2026-01-10T08:00:00Z'], ['Low']],
-        [['$gt' => '2026-01-10T08:00:00Z'], ['High']],
-        [['$gte' => '2026-01-10T08:00:00Z'], ['Low', 'High']],
-        [['$lt' => '2026-06-20T18:00:00Z'], ['Low']],
-        [['$lte' => '2026-06-20T18:00:00Z'], ['Low', 'High']],
-        [['$is_empty' => false, '$gte' => '2026-06-20T18:00:00Z'], ['High']],
-        [['$eq' => '2026-01-10'], ['Low']],
-        [['$gt' => '2026-01-10'], ['High']],
-        [['$gte' => '2026-01-10'], ['Low', 'High']],
-        [['$lt' => '2026-06-20'], ['Low']],
-        [['$lte' => '2026-06-20'], ['Low', 'High']],
-        [['$gte' => '2026-01-10T09:00:00Z'], ['High']],
-        [['$gte' => '2026-01-10T13:00:00+05:00'], ['Low', 'High']],
-        [['$gt' => '2026-01-10T13:00:00+05:00'], ['High']],
-        [['$eq' => '2026-01-10T03:00:00-05:00'], ['Low']],
-        [['$lte' => '2026-06-20T17:00:00Z'], ['Low']],
-    ], '2026-01-01'],
-    'checkbox' => ['checkbox', [], false, true, [
-        [['$eq' => true], ['High']],
-        [['$eq' => false], ['Low']],
-        [['$is_empty' => false, '$eq' => true], ['High']],
-    ], true],
-    'toggle' => ['toggle', [], false, true, [
-        [['$eq' => true], ['High']],
-        [['$eq' => false], ['Low']],
-        [['$is_empty' => false, '$eq' => true], ['High']],
-    ], true],
-    'select' => ['select', ['Bronze', 'Gold'], 'Bronze', 'Gold', [
-        [['$eq' => 'Bronze'], ['Low']],
-        [['$in' => ['Bronze', 'Gold']], ['Low', 'High']],
-        [['$in' => ['Gold']], ['High']],
-        [['$not_in' => ['Bronze']], ['High', 'Unset']],
-        [['$not_in' => ['Bronze'], '$is_empty' => false], ['High']],
-    ], 'Bronze'],
-    'status' => ['status', [['name' => 'Bronze', 'category' => 'unstarted'], ['name' => 'Gold', 'category' => 'completed']], 'Bronze', 'Gold', [
-        [['$eq' => 'Bronze'], ['Low']],
-        [['$in' => ['Gold']], ['High']],
-        [['$not_in' => ['Bronze']], ['High', 'Unset']],
-        [['$not_in' => ['Bronze', 'Gold'], '$is_empty' => true], ['Unset']],
-    ], 'Bronze'],
-    'radio' => ['radio', ['Bronze', 'Gold'], 'Bronze', 'Gold', [
-        [['$eq' => 'Gold'], ['High']],
-        [['$in' => ['Bronze']], ['Low']],
-        [['$not_in' => ['Gold']], ['Low', 'Unset']],
-        [['$not_in' => ['Bronze', 'Gold'], '$is_empty' => true], ['Unset']],
-    ], 'Bronze'],
-    'toggle-buttons' => ['toggle-buttons', ['Bronze', 'Gold'], 'Bronze', 'Gold', [
-        [['$eq' => 'Bronze'], ['Low']],
-        [['$in' => ['Bronze', 'Gold']], ['Low', 'High']],
-        [['$not_in' => ['Bronze']], ['High', 'Unset']],
-        [['$is_empty' => false, '$eq' => 'Gold'], ['High']],
-    ], 'Bronze'],
-    'multi-select' => ['multi-select', ['Bronze', 'Gold'], ['Bronze'], ['Bronze', 'Gold'], [
-        [['$has_any' => ['Gold']], ['High']],
-        [['$has_any' => ['Bronze']], ['Low', 'High']],
-        [['$has_none' => ['Gold']], ['Low', 'Unset']],
-        [['$has_none' => ['Bronze']], ['Unset']],
-        [['$has_none' => ['Gold'], '$is_empty' => false], ['Low']],
-    ], ['Bronze']],
-    'checkbox-list' => ['checkbox-list', ['Bronze', 'Gold'], ['Bronze'], ['Gold'], [
-        [['$has_any' => ['Bronze']], ['Low']],
-        [['$has_any' => ['Bronze', 'Gold']], ['Low', 'High']],
-        [['$has_none' => ['Bronze']], ['High', 'Unset']],
-        [['$has_none' => ['Bronze'], '$is_empty' => false], ['High']],
-    ], ['Bronze']],
-    'tags-input' => ['tags-input', [], ['vip'], ['churn-risk', 'vip'], [
-        [['$has_any' => ['churn-risk']], ['High']],
-        [['$has_any' => ['vip']], ['Low', 'High']],
-        [['$has_none' => ['churn-risk']], ['Low', 'Unset']],
-        [['$has_none' => ['vip'], '$is_empty' => true], ['Unset']],
-    ], ['vip']],
-    'email' => ['email', [], ['low@acme.com'], ['high@globex.com'], [
-        [['$has_any' => ['LOW@acme.com']], ['Low']],
-        [['$has_any' => ['low@acme.com', 'high@globex.com']], ['Low', 'High']],
-        [['$has_none' => ['low@acme.com']], ['High', 'Unset']],
-        [['domain' => ['$in' => ['acme.com']]], ['Low']],
-        [['domain' => ['$not_in' => ['acme.com']]], ['High', 'Unset']],
-        [['domain' => ['$in' => ['acme.com', 'globex.com']], '$is_empty' => false], ['Low', 'High']],
-        [['domain' => ['$in' => ['acme.com', 'globex.com']], '$has_none' => ['low@acme.com']], ['High']],
-        [['domain' => ['$in' => [' acme.com ']]], ['Low']],
-    ], ['a@acme.com']],
-    'phone' => ['phone', [], '+14155550100', '+442071838750', [
-        [['$has_any' => ['+1 415 555 0100']], ['Low']],
-        [['$has_any' => ['+14155550100', '+44 20 7183 8750']], ['Low', 'High']],
-        [['$has_none' => ['+1 (415) 555-0100']], ['High', 'Unset']],
-        [['$has_none' => ['+14155550100'], '$is_empty' => false], ['High']],
-    ], ['+14155550100']],
-    'link' => ['link', [], 'acme.com/about', 'globex.com', [
-        [['$has_any' => ['https://acme.com/about']], ['Low']],
-        [['$has_any' => ['acme.com/about', 'GLOBEX.com']], ['Low', 'High']],
-        [['$has_none' => ['acme.com/about']], ['High', 'Unset']],
-        [['domain' => ['$in' => ['acme.com']]], ['Low']],
-        [['domain' => ['$not_in' => ['acme.com']]], ['High', 'Unset']],
-        [['domain' => ['$in' => ['globex.com']], '$is_empty' => false], ['High']],
-    ], ['acme.com']],
-]);
-
-it('filters company domains by any spelling on the api and mcp', function (): void {
-    $domains = WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'domains');
-    unlinkedRecord($this->user, 'companies', 'Acme')->saveCustomFieldValue($domains, ['acme.com']);
-    unlinkedRecord($this->user, 'companies', 'Globex')->saveCustomFieldValue($domains, ['globex.com']);
-    unlinkedRecord($this->user, 'companies', 'Unset');
-    $on = fn (array $condition): array => ['custom_fields' => ['domains' => $condition]];
-
-    expectTitlesOnEverySurface($this, $this->user, 'companies', [
-        [$on(['$has_any' => ['https://www.ACME.com/about?x=1']]), ['Acme']],
-        [$on(['$has_any' => ['acme.com', 'GLOBEX.com']]), ['Acme', 'Globex']],
-        [$on(['$has_none' => ['https://acme.com/']]), ['Globex', 'Unset']],
-        [$on(['$is_empty' => true]), ['Unset']],
-        [$on(['$is_empty' => false]), ['Acme', 'Globex']],
-    ]);
-
-    expectErrorOnEverySurface($this, $this->user, 'companies', $on(['domain' => ['$in' => ['acme.com']]]), 'filter.custom_fields.domains.domain', 'domains does not support domain.');
-});
-
-it('rejects a custom field that takes no filter on the api and mcp', function (string $type): void {
-    resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Probe', 'code' => 'probe', 'type' => $type]);
-
-    expectErrorOnEverySurface($this, $this->user, 'companies', ['custom_fields' => ['probe' => ['$eq' => 'x']]], 'filter.custom_fields.probe', '"probe" is not a filterable custom field');
-})->with(['textarea', 'color-picker']);
-
-it('names the node to fix under the same key on the api and in the same words on mcp', function (string $route, array $filter, string $key, string $message): void {
-    expectErrorOnEverySurface($this, $this->user, $route, $filter, $key, $message);
-})->with([
-    'unknown custom field' => ['opportunities', ['custom_fields' => ['stagee' => ['$eq' => 'Won']]], 'filter.custom_fields.stagee', '"stagee" is not a filterable custom field'],
-    'operator of another type' => ['opportunities', ['custom_fields' => ['amount' => ['$contains' => '5']]], 'filter.custom_fields.amount.$contains', 'amount does not support $contains.'],
-    'bare custom field operator' => ['opportunities', ['custom_fields' => ['stage' => ['eq' => 'Won']]], 'filter.custom_fields.stage.eq', 'Use $eq.'],
-    'bare native operator' => ['companies', ['name' => ['contains' => 'Acme']], 'filter.name.contains', 'Use $contains.'],
-    'bare relation operator' => ['people', ['company' => ['in' => ['01J8Z4Y6T5Q2M9N3B7K1W0X8VD']]], 'filter.company.in', 'Use $in.'],
-    'shorthand value' => ['companies', ['name' => 'Acme'], 'filter.name', 'name takes an operator object'],
-    'shorthand custom field value' => ['opportunities', ['custom_fields' => ['stage' => 'Won']], 'filter.custom_fields.stage', 'stage takes an operator object'],
-    'unknown name' => ['companies', ['industry' => ['$eq' => 'x']], 'filter.industry', 'name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not'],
-    'unknown keyword' => ['companies', ['$nor' => [['name' => ['$eq' => 'x']]]], 'filter.$nor', 'Unknown filter $nor.'],
-    'unknown name on a related record' => ['people', ['company' => ['title' => ['$eq' => 'x']]], 'filter.company.title', 'Unknown filter title.'],
-    'unknown custom field on a related record' => ['people', ['company' => ['custom_fields' => ['nope' => ['$eq' => 'x']]]], 'filter.company.custom_fields.nope', '"nope" is not a filterable custom field on company'],
-    'unknown name inside a group' => ['companies', ['$or' => [['name' => ['$eq' => 'x']], ['industry' => ['$eq' => 'x']]]], 'filter.$or.1.industry', 'Unknown filter industry.'],
-    'third relation hop' => ['people', ['$or' => [['name' => ['$eq' => 'x']], ['company' => ['people' => ['company' => ['name' => ['$eq' => 'x']]]]]]], 'filter.$or.1.company.people.company', 'nest at most 2 levels'],
-    'fourth logic level' => ['companies', ['$not' => ['$or' => [['$and' => [['$not' => ['name' => ['$eq' => 'x']]]]]]]], 'filter.$not.$or.0.$and.0.$not', 'nest at most 3 levels'],
-    'twenty-one conditions' => ['companies', ['$or' => array_fill(0, 21, ['name' => ['$eq' => 'x']])], 'filter', 'A filter holds at most 20 conditions. This one has 21.'],
-    'one hundred and one enum values' => ['companies', ['creation_source' => ['$in' => array_fill(0, 101, 'api')]], 'filter.creation_source.$in', 'at most 100 values'],
-    'one hundred and one custom field values' => ['opportunities', ['custom_fields' => ['stage' => ['$in' => array_fill(0, 101, 'Won')]]], 'filter.custom_fields.stage.$in', 'stage $in takes at most 100 values'],
-    'one hundred and one relation ids' => ['people', ['company' => ['$in' => array_fill(0, 101, '01J8Z4Y6T5Q2M9N3B7K1W0X8VD')]], 'filter.company.$in', 'at most 100 values'],
-    'relation id that is not an id' => ['people', ['company' => ['$in' => ['acme']]], 'filter.company.$in', 'acme is not a record ID'],
-    'operator outside the link operators' => ['people', ['company' => ['$eq' => '01J8Z4Y6T5Q2M9N3B7K1W0X8VD']], 'filter.company.$eq', 'company does not support $eq'],
-    'condition on a member relation' => ['companies', ['creator' => ['name' => ['$eq' => 'Ana']]], 'filter.creator.name', 'creator takes $in, $not_in or $is_empty.'],
-    'empty $or' => ['companies', ['$or' => []], 'filter.$or', '$or takes a non-empty list'],
-    'empty $and' => ['companies', ['$and' => []], 'filter.$and', '$and takes a non-empty list'],
-    '$or that is not a list' => ['companies', ['$or' => ['name' => ['$eq' => 'x']]], 'filter.$or', '$or takes a non-empty list'],
-    'empty relation node' => ['people', ['company' => []], 'filter.company', 'needs at least one condition'],
-    'empty custom field node' => ['opportunities', ['custom_fields' => ['stage' => []]], 'filter.custom_fields.stage', 'needs at least one condition'],
-    'unknown name after a logic keyword' => ['companies', ['$or' => [['name' => ['$eq' => 'x']]], 'industry' => ['$eq' => 'x']], 'filter.industry', 'Unknown filter industry.'],
-    'unknown name after custom_fields' => ['companies', ['custom_fields' => ['icp' => ['$eq' => true]], 'industry' => ['$eq' => 'x']], 'filter.industry', 'Unknown filter industry.'],
-    'relation given a value' => ['people', ['company' => 'acme'], 'filter.company', '{"$in": ...}'],
-    'relation given a list' => ['people', ['company' => ['01J8Z4Y6T5Q2M9N3B7K1W0X8VD']], 'filter.company', '{"$in": ...}'],
-    'operator outside the link operators on a member relation' => ['companies', ['creator' => ['$eq' => '01J8Z4Y6T5Q2M9N3B7K1W0X8VD']], 'filter.creator.$eq', 'creator takes $in, $not_in or $is_empty.'],
-    'custom_fields without an object inside a group' => ['companies', ['$or' => [['custom_fields' => '']]], 'filter.$or.0.custom_fields', 'must be an object keyed by field code'],
-    'eleven native and ten custom conditions' => ['opportunities', ['$or' => [...array_fill(0, 11, ['name' => ['$eq' => 'x']]), ...array_fill(0, 10, ['custom_fields' => ['amount' => ['$gte' => 1]]])]], 'filter', 'A filter holds at most 20 conditions. This one has 21.'],
-    'twenty-one link conditions' => ['people', ['$or' => array_fill(0, 21, ['company' => ['$is_empty' => true]])], 'filter', 'A filter holds at most 20 conditions. This one has 21.'],
-    'twenty-one conditions on related records' => ['people', ['$or' => array_fill(0, 21, ['company' => ['name' => ['$eq' => 'x']]])], 'filter', 'A filter holds at most 20 conditions. This one has 21.'],
-    'eleven nodes of a link and a related condition' => ['people', ['$or' => array_fill(0, 11, ['company' => ['$is_empty' => false, 'name' => ['$eq' => 'x']]])], 'filter', 'A filter holds at most 20 conditions. This one has 22.'],
-    'unknown name after a native field' => ['companies', ['name' => ['$eq' => 'x'], 'industry' => ['$eq' => 'x']], 'filter.industry', 'Unknown filter industry.'],
-    'two conditions on a member relation' => ['companies', ['creator' => ['name' => ['$eq' => 'Ana'], 'email' => ['$eq' => 'ana@acme.com']]], 'filter.creator.name', 'creator takes $in, $not_in or $is_empty.'],
-    'operator outside the domain operators' => ['people', ['custom_fields' => ['emails' => ['domain' => ['$eq' => 'acme.com']]]], 'filter.custom_fields.emails.domain.$eq', 'emails.domain does not support $eq.'],
-    'national phone' => ['people', ['custom_fields' => ['phone_number' => ['$has_any' => ['415 555 0100']]]], 'filter.custom_fields.phone_number.$has_any.0', 'needs a country code'],
-    'domain with a path' => ['people', ['custom_fields' => ['emails' => ['domain' => ['$in' => ['acme.com/team']]]]], 'filter.custom_fields.emails.domain.$in', 'a list of domains such as acme.com'],
-    'unknown option label' => ['opportunities', ['custom_fields' => ['stage' => ['$eq' => 'Daydream']]], 'filter.custom_fields.stage.$eq', 'Daydream'],
-    'custom date with a space-separated time' => ['opportunities', ['custom_fields' => ['close_date' => ['$gte' => '2026-01-10 08:00:00']]], 'filter.custom_fields.close_date.$gte', 'must be a date as YYYY-MM-DD or an ISO 8601 date-time'],
-    'custom date that is relative' => ['opportunities', ['custom_fields' => ['close_date' => ['$eq' => 'tomorrow']]], 'filter.custom_fields.close_date.$eq', 'must be a date as YYYY-MM-DD or an ISO 8601 date-time'],
-    'number that is not a number' => ['opportunities', ['custom_fields' => ['amount' => ['$gte' => 'lots']]], 'filter.custom_fields.amount.$gte', 'amount'],
-]);
-
-it('names the replacement of every removed param on the api and mcp', function (string $param, string $replacement): void {
-    expectErrorOnEverySurface($this, $this->user, 'tasks', [$param => 'x'], "filter.{$param}", "{$param} was replaced. Use {$replacement}.");
-    expectErrorOnEverySurface($this, $this->user, 'tasks', ['$or' => [['title' => ['$eq' => 'x']], [$param => 'x']]], "filter.\$or.1.{$param}", "{$param} was replaced. Use {$replacement}.");
-    expectErrorOnEverySurface($this, $this->user, 'tasks', ['companies' => [$param => 'x']], "filter.companies.{$param}", "{$param} was replaced. Use {$replacement}.");
-})->with([
-    ['search', 'name or title with $contains'],
-    ['created_after', 'created_at with $gte'],
-    ['created_before', 'created_at with $lte'],
-    ['company_id', 'company (or companies) with $in'],
-    ['contact_id', 'contact with $in'],
-    ['people_id', 'people with $in'],
-    ['opportunity_id', 'opportunities with $in'],
-    ['assignee_ids', 'assignees with $in'],
-    ['notable_type', 'companies, people or opportunities with $in'],
-    ['notable_id', 'companies, people or opportunities with $in'],
-]);
-
-it('accepts a filter at each limit on the api and mcp', function (): void {
-    unlinkedRecord($this->user, 'companies', 'Acme', ['creation_source' => CreationSource::API]);
-    unlinkedRecord($this->user, 'companies', 'Globex', ['creation_source' => CreationSource::WEB]);
-    $named = ['name' => ['$eq' => 'Acme']];
-    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Renewal', 'company_id' => Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('name', 'Acme')->value('id'), 'contact_id' => null]);
-    Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call'])->opportunities()->attach($opportunity);
-
-    expectTitlesOnEverySurface($this, $this->user, 'companies', [
-        [['$or' => array_fill(0, 20, $named)], ['Acme']],
-        [['$not' => ['$or' => [['$and' => [$named]]]]], ['Globex']],
-        [['creation_source' => ['$in' => [...array_fill(0, 99, 'api'), 'web']]], ['Acme', 'Globex']],
-    ]);
-    unlinkedRecord($this->user, 'people', 'Ana', ['company_id' => Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('name', 'Acme')->value('id')]);
-    unlinkedRecord($this->user, 'opportunities', 'Pilot');
-    expectTitlesOnEverySurface($this, $this->user, 'people', [
-        [['$or' => array_fill(0, 10, ['company' => ['$is_empty' => false, 'name' => ['$eq' => 'Acme']]])], ['Ana']],
-        [['$or' => array_fill(0, 20, ['company' => ['$is_empty' => false]])], ['Ana']],
-    ]);
-    expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
-        [['$not' => ['custom_fields' => ['stage' => ['$in' => array_fill(0, 100, 'Closed Won')]]]], ['Pilot', 'Renewal']],
-        [['$or' => [...array_fill(0, 10, ['name' => ['$eq' => 'Pilot']]), ...array_fill(0, 10, ['custom_fields' => ['amount' => ['$is_empty' => true]]])]], ['Pilot', 'Renewal']],
-    ]);
-    expectTitlesOnEverySurface($this, $this->user, 'tasks', [
-        [['opportunities' => ['company' => ['name' => ['$eq' => 'Acme']]]], ['Call']],
     ]);
 });

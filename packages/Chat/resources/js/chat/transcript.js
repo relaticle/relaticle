@@ -134,7 +134,7 @@ function snapshotMessages(messages) {
     }
 }
 
-export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messageSearchUnreachableText, messageSearchStalledText, todayLabel, yesterdayLabel, feedbackDeleteConfirmText, blockTitles, blockColumnLabels, blockFooterTemplate, blockShowAllTemplate, blockShowFewerText, blockOpenUrlTemplate, attachmentRowText, attachmentRowsTemplate, feedbackCategories = null, proposalTexts = {} }) => ({
+export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messageSearchUnreachableText, messageSearchStalledText, todayLabel, yesterdayLabel, feedbackDeleteConfirmText, blockTitles, blockColumnLabels, blockFooterTemplate, blockSortTexts, blockShowAllTemplate, blockShowFewerText, blockOpenUrlTemplate, attachmentRowText, attachmentRowsTemplate, feedbackCategories, proposalTexts }) => ({
     messageSearchUrlTemplate,
     messageSearchUnreachableText,
     messageSearchStalledText,
@@ -217,6 +217,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // it. Layout changes above the anchor move both, until the reader scrolls away.
     _anchorScrollTarget: null,
     _anchorRestTop: null,
+    // Whether the anchor rests on a tall sent row's tail, decided when the row first lands.
+    _anchorOnTail: null,
     _anchorObserver: null,
 
     // Stable identity for the x-for key: server id when persisted, otherwise a
@@ -244,7 +246,33 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (!step?.prompt || this.isStreaming || this.rateLimit) return;
         this.input = step.prompt;
         this.localEditor()?.setText(step.prompt);
-        this.$nextTick(() => this.sendMessage());
+        this.$nextTick(() => {
+            // sendMessage() reads the id before its first await, so clearing it
+            // right after the call keeps a send it refused from tagging the next one.
+            this.pendingNextStepId = step.id ?? null;
+            this.sendMessage();
+            this.pendingNextStepId = null;
+        });
+    },
+
+    // Setup options carry an id, their own icon and sit under the reply.
+    // Plain suggester chips in the same conversation carry no id.
+    showsSetupButtons() {
+        return this.isSetupConversation
+            && this.nextSteps.length > 0
+            && this.nextSteps.every((step) => !!step.id);
+    },
+
+    // Only an http(s) address becomes a link: the row comes from stored meta.
+    nextStepLink(step) {
+        if (step?.kind !== 'link' || !step.url) return null;
+        try {
+            const url = new URL(step.url, window.location.href);
+            if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+            return { href: step.url, external: url.origin !== window.location.origin };
+        } catch {
+            return null;
+        }
     },
 
     // Normalizes a server-fetched message row for the transcript: stable
@@ -319,7 +347,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
         if (this.sameCalendarDay(iso, yesterday)) return yesterdayLabel;
-        return new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+        return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { month: 'long', day: 'numeric', year: 'numeric' });
     },
 
     // Per-message render decorations, keyed by position in `messages`.
@@ -428,10 +456,28 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return blockTitles[block?.type] ?? (block?.title || '');
     },
 
+    // Two tables of one record type in a reply differ only in how they were read.
+    blockSortLabel(block) {
+        const sort = block?.sort;
+        if (!sort) return '';
+
+        const descending = sort.startsWith('-');
+        const field = sort.replace(/^-/, '');
+
+        if (field === 'created_at') return descending ? blockSortTexts.newest : blockSortTexts.oldest;
+        if (field === 'updated_at') return descending ? blockSortTexts.recentlyUpdated : blockSortTexts.leastRecentlyUpdated;
+        if (field === block.core) return descending ? blockSortTexts.zToA : blockSortTexts.aToZ;
+
+        const column = (block.columns || []).find((c) => c.key === field);
+        const label = column ? this.blockColumnLabel(block, column) : field.replace(/_/g, ' ');
+
+        return (descending ? blockSortTexts.descending : blockSortTexts.ascending).replace(':column', () => label);
+    },
+
     // Only columns THIS build named are ours to translate, and the map is
-    // keyed by block type so a workspace's own custom field can share a key with
+    // keyed by block type so a workspace's own custom attribute can share a key with
     // one of ours without inheriting our label: a records_table's non-core
-    // columns are custom fields, named by the workspace in the workspace's own words,
+    // columns are custom attributes, named by the workspace in the workspace's own words,
     // while an activity table's columns are all ours.
     blockColumnLabel(block, column) {
         return blockColumnLabels[block?.type]?.[column?.key] ?? (column?.label || '');
@@ -1187,28 +1233,60 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         } catch (_) { /* clipboard blocked, silently ignore */ }
     },
 
-    // Injected translated labels (chat-interface.blade.php); defaults keep the
-    // module standalone.
-    feedbackCategories: feedbackCategories || [
-        { value: 'inaccurate', label: 'Inaccurate' },
-        { value: 'did_not_follow', label: "Didn't do what I asked" },
-        { value: 'too_slow', label: 'Too slow' },
-        { value: 'other', label: 'Other' },
-    ],
+    // Runs after sanitizing, which drops every <button> and every `target` a
+    // reply carries: the copy button and the new-tab links are ours alone.
+    decorateReply(root) {
+        root.querySelectorAll('a[href]').forEach((link) => {
+            if (new URL(link.href, window.location.href).origin === window.location.origin) return;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+        });
+
+        root.querySelectorAll('pre').forEach((pre) => {
+            if (pre.querySelector('[data-code-copy]')) return;
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.codeCopy = '';
+            button.className = 'absolute end-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500';
+            this.showCodeCopyState(button, false);
+            button.addEventListener('click', () => this.copyCode(pre, button));
+
+            pre.classList.add('relative', 'pe-10');
+            pre.append(button);
+        });
+    },
+
+    showCodeCopyState(button, copied) {
+        const label = copied ? this.codeCopy.copied : this.codeCopy.copy;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.innerHTML = copied ? this.codeCopy.copiedIcon : this.codeCopy.copyIcon;
+    },
+
+    async copyCode(pre, button) {
+        try {
+            await navigator.clipboard.writeText((pre.querySelector('code')?.innerText ?? '').trimEnd());
+            this.showCodeCopyState(button, true);
+            setTimeout(() => this.showCodeCopyState(button, false), 1500);
+        } catch (_) { /* clipboard blocked, silently ignore */ }
+    },
+
+    feedbackCategories,
 
     // Injected copy for decided proposals: outcome icons and words come from
     // ProposalOutcome, the per-entity verbs from ProposalEntity::receipts().
     proposalTexts: {
         outcomes: {},
-        head: { one: ':count change', other: ':count changes' },
-        justNow: 'just now',
-        leftOut: '(:fields left out)',
+        head: { one: '', other: '' },
+        justNow: '',
+        leftOut: '',
         localOutcomes: {},
         settleOrder: [],
-        changes: { one: ':count change', other: ':count changes' },
+        changes: { one: '', other: '' },
         receipts: {},
-        proposeAgain: 'Propose again',
-        proposeAgainPrompt: 'Propose again: :summary',
+        proposeAgain: '',
+        proposeAgainPrompt: '',
         ...proposalTexts,
     },
 
@@ -1412,8 +1490,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return this.proposalTexts.outcomes[key]?.label ?? '';
     },
 
-    fieldValue(fields, label) {
-        const field = (Array.isArray(fields) ? fields : []).find((f) => f.label === label);
+    fieldValue(fields, label, code = null) {
+        const labels = Array.isArray(label) ? label : [label];
+        const field = (Array.isArray(fields) ? fields : []).find((f) => (code && f.code === code) || labels.includes(f.label));
         return field ? String(field.new ?? field.value ?? '') : '';
     },
 
@@ -1570,7 +1649,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return [
             this.batchLine(action, items),
             ...items.flatMap((item, index) => this.isSkipped(action, index)
-                ? [this.offLine(`${action.pending_action_id}:${index}`, action.itemResults[index].outcome, this.proposalItemLabel(item) || item.summary || '', null)]
+                ? [this.offLine(`${action.pending_action_id}:${index}`, action.itemResults[index].outcome, this.proposalItemLabel(item, action) || item.summary || '', null)]
                 : []),
         ];
     },
@@ -1578,7 +1657,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     offLine(key, outcome, label, action) {
         const leads = !!this.proposalTexts.outcomes[outcome]?.leads;
         const receipt = this.proposalTexts.receipts[action?.entity_type] ?? {};
-        const text = leads && action ? (this.fieldValue(action.display?.fields, receipt.title) || label) : label;
+        const text = leads && action ? (this.fieldValue(action.display?.fields, receipt.titleLabels, receipt.titleKey) || label) : label;
 
         return {
             key,
@@ -1597,13 +1676,13 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const fields = action.display?.fields;
         const record = action.record?.url ? action.record : null;
         const target = receipt.target ? this.fieldValue(fields, receipt.target) : '';
-        const label = target || record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.title) || action.display?.summary || '';
+        const label = target || record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) || action.display?.summary || '';
         const showChip = !!record && !!label && !!window.ChatModules.recordChipIcon(action.entity_type);
         const kept = (Array.isArray(fields) ? fields : []).filter((f) => !this.isExcluded(action.excluded, f));
         const meta = [
             receipt.target
-                ? this.fieldValue(fields, receipt.title)
-                : (action.operation === 'update' ? kept.map((f) => f.label).join(', ') : ''),
+                ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey)
+                : (action.operation === 'update' ? (action.display?.changes || kept.map((f) => f.label).join(', ')) : ''),
             this.leftOutNote(action.excluded, fields),
         ].filter(Boolean).join(' ');
 
@@ -1629,9 +1708,17 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             text = this.plural(receipt.moved, done.length).replace(':value', () => action.moved_to);
         }
 
+        const groups = new Map();
+        done.forEach((item) => {
+            const group = (item.fields || []).find((f) => f.group)?.group;
+            if (group) groups.set(group, (groups.get(group) ?? 0) + 1);
+        });
+
         const names = operation === 'delete'
-            ? done.map((item) => this.proposalItemLabel(item) || item.summary).filter(Boolean).join(', ')
-            : (action.moved_total ?? '');
+            ? done.map((item) => this.proposalItemLabel(item, action) || item.summary).filter(Boolean).join(', ')
+            : (groups.size > 0
+                ? [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ')
+                : (action.moved_total ?? ''));
 
         return {
             key: `${action.pending_action_id}:step`,
@@ -1667,20 +1754,55 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const resolvedLabel = action?.record?.label;
         if (typeof resolvedLabel === 'string' && resolvedLabel !== '') return resolvedLabel;
 
-        return this.quotedSummaryTitle(action?.display?.summary);
+        return action?.display?.name || this.proposalTitleValue(action?.entity_type, action?.display?.fields);
     },
 
-    // A batch item's record identity: its display title holds the operation
-    // ("Create Task"), so the record name only exists inside the quoted summary.
-    proposalItemLabel(item) {
-        return this.quotedSummaryTitle(item?.summary);
+    // Batch items whose results open the same page (every attribute on one record
+    // type opens that type's settings) share one link under the batch.
+    sharedRecordLinks(action) {
+        const byUrl = new Map();
+
+        (action.display?.items || []).forEach((item, index) => {
+            const url = this.itemResult(action, index)?.record?.url;
+            if (!url) return;
+
+            const entry = byUrl.get(url) ?? { url, count: 0, group: (item.fields || []).find((f) => f.group)?.group ?? '' };
+            entry.count++;
+            byUrl.set(url, entry);
+        });
+
+        return [...byUrl.values()].filter((entry) => entry.count > 1 && entry.group).map((entry) => ({
+            url: entry.url,
+            label: this.proposalTexts.sharedLink.replace(':group', () => entry.group),
+        }));
     },
 
-    quotedSummaryTitle(summary) {
-        if (typeof summary !== 'string') return '';
+    hasSharedRecordLink(action, index) {
+        const url = this.itemResult(action, index)?.record?.url;
 
-        const match = summary.match(/"(.*)"/u);
-        return match?.[1] || '';
+        return !!url && this.sharedRecordLinks(action).some((link) => link.url === url);
+    },
+
+    // A created item's header already shows its name. An update keeps the row, which holds a rename.
+    itemDetailFields(item, action) {
+        if (action.operation === 'update' || !window.ChatModules.recordChipIcon(action.entity_type) || !this.proposalItemLabel(item, action)) {
+            return item.fields || [];
+        }
+
+        const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
+
+        return (item.fields || []).filter((field) => !titleLabels.includes(field.label));
+    },
+
+    // A batch item's display title holds the operation ("Create Task"), so the
+    // record name is the value of its title row.
+    proposalItemLabel(item, action) {
+        return item?.name || this.proposalTitleValue(action?.entity_type, item?.fields);
+    },
+
+    proposalTitleValue(entityType, fields) {
+        const receipt = this.proposalTexts.receipts[entityType] ?? {};
+        return this.fieldValue(fields, receipt.titleLabels ?? [], receipt.titleKey);
     },
 
     // Proposals from one assistant turn are ONE decision, so the transcript shows
@@ -1778,6 +1900,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         this.anchorKey = msg.clientKey;
         this._anchorScrollPending = true;
+        this._anchorOnTail = null;
 
         // Edit, regenerate and next-step sends render the row a tick later, so the
         // first sync that finds it scrolls: this frame's, or the observer's.
@@ -1791,6 +1914,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this._anchorScrollPending = false;
         this._anchorScrollTarget = null;
         this._anchorRestTop = null;
+        this._anchorOnTail = null;
         this.setAnchorReserve(0);
     },
 
@@ -1803,7 +1927,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     anchorScrollTop(el) {
         const scroller = this.$refs.messages;
         const rect = el.getBoundingClientRect();
-        const edge = rect.height > ANCHOR_TALL_ROW_PX ? rect.bottom - ANCHOR_TALL_ROW_TAIL_PX : rect.top;
+        // A reply is read from its start. Deciding from a growing reply's live height
+        // would scroll after its tail on every delta.
+        this._anchorOnTail ??= rect.height > ANCHOR_TALL_ROW_PX
+            && this.messages.find((m) => m.clientKey === this.anchorKey)?.role === 'user';
+        const edge = this._anchorOnTail ? rect.bottom - ANCHOR_TALL_ROW_TAIL_PX : rect.top;
 
         const offset = edge - scroller.getBoundingClientRect().top + scroller.scrollTop;
 
@@ -1909,47 +2037,49 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         }
     },
 
-    // Keyboard layer. Bound via `x-on:keydown` directly on the chat root
-    // element (see chat-interface.blade.php), NOT `window`/`document`: Alpine
-    // tears the listener down with the component for free, and it only fires
-    // for a keydown whose target is inside this chat instance, so it can never
-    // hijack a key while the user is focused elsewhere in the panel (e.g. the
-    // Filament top-nav search, which already owns Cmd+K, or the sidebar's own
-    // Cmd+J side-panel toggle (both confirmed live app-wide before picking
-    // Cmd+O for the switcher; see the PR description for the full trail).
-    onChatRootKeydown(e) {
-        // The side panel renders its own chatInterface instance on every page
-        // (including this one); the switcher is a full-page-only feature, and
-        // the side panel already has its own history dropdown.
-        if (this.context !== 'conversation') return;
+    // Cmd+O and Cmd+F work anywhere on the full-page chat, bound on the window by
+    // chat-interface.blade.php. Cmd+K and Cmd+J stay Filament's and the side panel's.
+    onChatPageKeydown(e) {
+        if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
 
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
+        const key = e.key.toLowerCase();
+        if (key !== 'o' && key !== 'f') return;
+        if (!this.ownsPageShortcut(e.target)) return;
+
+        if (key === 'o') {
             e.preventDefault();
             this.switcherOpen ? this.closeSwitcher() : this.openSwitcher();
             return;
         }
 
-        // Cmd+F is taken over only while the keydown target is inside this chat
-        // instance (this listener is bound to the chat root, not window), so
-        // the browser's own find still works everywhere else on the page. Worth
-        // the trade here: native find can only see the newest page of a paged
-        // transcript, whereas this searches the whole conversation server-side.
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
-            if (this.searchOpen) {
-                e.preventDefault();
-                this.closeMessageSearch();
-                return;
-            }
-
-            // Nothing to search yet (a brand-new chat with no conversation).
-            // Fall through WITHOUT preventDefault so the browser's own find
-            // still opens, rather than swallowing the key to do nothing.
-            if (!this.canOpenMessageSearch()) return;
-
+        if (this.searchOpen) {
             e.preventDefault();
-            this.openMessageSearch();
+            this.closeMessageSearch();
             return;
         }
+
+        // A chat with nothing to search yet leaves Cmd+F to the browser's own find.
+        if (!this.canOpenMessageSearch()) return;
+
+        e.preventDefault();
+        this.openMessageSearch();
+    },
+
+    // Another dialog, menu or modal, or the side panel's own chat, keeps the key.
+    ownsPageShortcut(target) {
+        if (this.$root.contains(target)) return true;
+        if (document.querySelector('.fi-modal-open')) return false;
+
+        return !target?.closest?.('[role=dialog], [role=menu], [role=listbox], .fi-modal, [data-chat-side-panel]');
+    },
+
+    // The rest of the keyboard layer is bound on the chat root, so it only sees keys
+    // pressed inside this chat instance.
+    onChatRootKeydown(e) {
+        // The side panel renders its own chatInterface instance on every page
+        // (including this one); the switcher is a full-page-only feature, and
+        // the side panel already has its own history dropdown.
+        if (this.context !== 'conversation') return;
 
         if (e.key === 'Escape') {
             if (!this.switcherOpen && !this.searchOpen && !this.searchJumping) {

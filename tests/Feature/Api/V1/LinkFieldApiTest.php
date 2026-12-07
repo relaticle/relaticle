@@ -48,7 +48,7 @@ it('reads a link field back through the api', function (): void {
 });
 
 it('filters people by the id of the record their link field points at', function (): void {
-    $response = $this->getJson('/api/v1/people?filter[custom_fields][vendor][$eq]='.$this->acme->getKey())->assertOk();
+    $response = $this->getJson('/api/v1/people?filter[custom_fields][vendor][$has_any][]='.$this->acme->getKey())->assertOk();
 
     expect($response->json('data.*.attributes.name'))->toBe(['Alice']);
 });

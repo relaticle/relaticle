@@ -10,6 +10,11 @@ return [
         'email' => env('CONTACT_EMAIL', 'hello@relaticle.com'),
     ],
 
+    'update_check' => [
+        'enabled' => filter_var(env('RELATICLE_UPDATE_CHECK', true), FILTER_VALIDATE_BOOLEAN),
+        'url' => env('RELATICLE_UPDATE_CHECK_URL', 'https://relaticle.com/self-hosted/update-check'),
+    ],
+
     'enterprise' => [
         'starting_price_yearly' => 20_000,
     ],
@@ -53,6 +58,23 @@ return [
 
     'workspaces' => [
         'max_owned_per_user' => (int) env('RELATICLE_MAX_OWNED_WORKSPACES', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-up Ceilings
+    |--------------------------------------------------------------------------
+    |
+    | How many accounts email sign-up may create: from one IP address in a
+    | day, and across the whole install in an hour. They apply only while the
+    | sign-up challenge feature is on. Google and Microsoft sign-in never
+    | count. Zero turns a ceiling off.
+    |
+    */
+
+    'signup' => [
+        'max_per_ip_per_day' => (int) env('RELATICLE_SIGNUP_MAX_PER_IP_PER_DAY', 3),
+        'max_per_hour' => (int) env('RELATICLE_SIGNUP_MAX_PER_HOUR', 5),
     ],
 
     /*

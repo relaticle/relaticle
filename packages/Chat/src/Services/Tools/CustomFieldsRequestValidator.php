@@ -6,6 +6,7 @@ namespace Relaticle\Chat\Services\Tools;
 
 use App\Models\CustomField;
 use App\Models\User;
+use App\Queries\ViewerZone;
 use App\Rules\ValidCustomFields;
 use App\Support\CustomFields\CustomFieldInput;
 use Illuminate\Database\Eloquent\Model;
@@ -27,29 +28,20 @@ final readonly class CustomFieldsRequestValidator
 
     /**
      * @param  string|int|null  $ignoreEntityId  the record being updated, excluded from unique-value checks
+     * @param  Collection<string, CustomField>|null  $definitions
      */
-    public function validate(
-        User $user,
-        string $entityType,
-        mixed $rawCustomFields,
-        bool $isUpdate = true,
-        string|int|null $ignoreEntityId = null,
-        ?string $viewerZone = null,
-        ?string $conversationId = null,
-        ?string $turnId = null,
-    ): CustomFieldsValidationResult {
+    public function validate(User $user, string $entityType, mixed $rawCustomFields, string|int|null $ignoreEntityId = null, ?ViewerZone $viewerZone = null, ?Collection $definitions = null, ?string $conversationId = null, ?string $turnId = null): CustomFieldsValidationResult
+    {
         $rawCustomFields = is_array($rawCustomFields) ? $rawCustomFields : [];
 
-        // An update touches only the submitted codes; a create must also satisfy
-        // every required field, so it runs the rules even with an empty payload.
-        if ($rawCustomFields === [] && $isUpdate) {
+        if ($rawCustomFields === []) {
             return new CustomFieldsValidationResult(cleanFields: [], error: null);
         }
 
         $workspaceId = $user->currentWorkspace->getKey();
 
         try {
-            $clean = $this->input->normalize($workspaceId, $entityType, $rawCustomFields, $viewerZone);
+            $clean = $this->input->normalize($workspaceId, $entityType, $rawCustomFields, $viewerZone, $definitions);
         } catch (ValidationException $exception) {
             return new CustomFieldsValidationResult(
                 cleanFields: [],
@@ -65,7 +57,7 @@ final readonly class CustomFieldsRequestValidator
             return new CustomFieldsValidationResult(cleanFields: [], error: $referenceError);
         }
 
-        $rules = new ValidCustomFields($workspaceId, $entityType, isUpdate: $isUpdate, ignoreEntityId: $ignoreEntityId)
+        $rules = new ValidCustomFields($workspaceId, $entityType, ignoreEntityId: $ignoreEntityId, definitions: $definitions)
             ->toRules($clean);
 
         // A reference stands for a record no step has created yet, so the field rules,

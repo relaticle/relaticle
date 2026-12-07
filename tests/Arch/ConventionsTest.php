@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Backoff;
@@ -92,6 +93,125 @@ function declaresQueueAttribute(ReflectionClass $class, string $attribute): bool
     return false;
 }
 
+function isEnglishCopy(string $relativePath): bool
+{
+    static $pattern = null;
+
+    if ($pattern === null) {
+        $config = require dirname(__DIR__, 2).'/config/app.php';
+        $others = implode('|', array_diff($config['available_locales'], ['en']));
+        $pattern = "#(^|/)({$others})(/|\\.json\$)#";
+    }
+
+    return preg_match($pattern, $relativePath) !== 1;
+}
+
+/**
+ * @param  list<string>  $directories
+ * @return list<string>
+ */
+function retiredRecordWordOffenders(string $root, array $directories): array
+{
+    $labelPathsNamingSomethingElse = [
+        'packages/Cloud/src/Marketing/Support/MarketingNavigation.php',
+        'packages/Cloud/resources/views/marketing/alternatives/',
+    ];
+
+    $labelLinesNamingSomethingElse = [
+        'packages/Cloud/lang/en.json' => ['"Contact": "Contact",', '"Deals": "Deals",'],
+    ];
+
+    $emailParticipantPaths = [
+        'lang/en/filament/pages/email-privacy-settings.php',
+        'packages/Cloud/resources/markdown/policy.md',
+        'packages/Documentation/resources/content/help/email-and-calendar/set-workspace-email-privacy.md',
+    ];
+
+    $offenders = [];
+
+    foreach ($directories as $directory) {
+        $files = new RegexIterator(
+            new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory)),
+            '/\.(php|md|js|json)$/',
+        );
+
+        /** @var SplFileInfo $file */
+        foreach ($files as $file) {
+            $relativePath = str_replace($root.'/', '', $file->getPathname());
+
+            if (! isEnglishCopy($relativePath)) {
+                continue;
+            }
+
+            $checksLabels = ! array_any($labelPathsNamingSomethingElse, fn (string $path): bool => str_starts_with($relativePath, $path));
+            $checksProse = preg_match('#^(lang|resources/views|resources/js|packages/\w+/(resources|lang))/#', $relativePath) === 1
+                && ! in_array($relativePath, $emailParticipantPaths, true);
+
+            foreach (explode("\n", (string) file_get_contents($file->getPathname())) as $index => $line) {
+                $retired = [];
+
+                $namesSomethingElse = in_array(trim($line), $labelLinesNamingSomethingElse[$relativePath] ?? [], true);
+
+                if ($checksLabels && ! $namesSomethingElse && preg_match('/([\'"])(?:Contacts?|Deals?)\1/', $line, $label) === 1) {
+                    $retired[] = $label[0];
+                }
+
+                if ($checksProse && preg_match('/\bcontacts\b|\ba contact\b(?! form)/i', $line, $recordNoun) === 1) {
+                    $retired[] = $recordNoun[0];
+                }
+
+                if ($checksProse && preg_match('/\b[Yy]our people\b(?! export)/', $line, $possessive) === 1) {
+                    $retired[] = $possessive[0];
+                }
+
+                foreach ($retired as $word) {
+                    $offenders[] = $relativePath.':'.($index + 1).' '.$word;
+                }
+            }
+        }
+    }
+
+    return $offenders;
+}
+
+/**
+ * @return array<string, int>
+ */
+function quotedCopyCounts(string $root): array
+{
+    $tests = $root.'/packages/Cloud/tests/Feature/Marketing';
+
+    if (! is_dir($tests)) {
+        return [];
+    }
+
+    /** @var array<string, string> $catalogue */
+    $catalogue = json_decode((string) file_get_contents($root.'/packages/Cloud/lang/en.json'), true, flags: JSON_THROW_ON_ERROR);
+    $copy = implode("\n", array_keys($catalogue));
+
+    $counts = [];
+
+    foreach (glob($tests.'/*.php') ?: [] as $file) {
+        $literals = array_filter(
+            token_get_all((string) file_get_contents($file)),
+            fn (array|string $token): bool => is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING,
+        );
+
+        $quoted = array_filter($literals, function (array $token) use ($copy): bool {
+            $literal = trim(html_entity_decode(stripslashes(substr($token[1], 1, -1)), ENT_QUOTES));
+
+            return count(preg_split('/\s+/', $literal, -1, PREG_SPLIT_NO_EMPTY) ?: []) >= 3
+                && str_contains($copy, $literal);
+        });
+
+        if ($quoted !== []) {
+            $counts[basename($file)] = count($quoted);
+        }
+    }
+
+    return $counts;
+}
+
 it('keeps migrations forward-only (no down methods)', function (): void {
     $offenders = array_values(array_filter(
         migrationFiles(),
@@ -121,7 +241,7 @@ it('queues only commands that exist from migrations', function (): void {
     $offenders = [];
 
     foreach (migrationFiles() as $file) {
-        preg_match_all('/Artisan::queue\(\s*\'([^\']+)\'/', (string) file_get_contents($file), $matches);
+        preg_match_all('/Artisan::(?:queue|call)\(\s*\'([^\']+)\'/', (string) file_get_contents($file), $matches);
 
         foreach ($matches[1] as $name) {
             if (! in_array($name, $declared, true)) {
@@ -195,6 +315,36 @@ it('keeps migrations out of the test suite', function (): void {
     expect($offenders)->toBe(
         [],
         'Migrations are not tested (.ai/guidelines/relaticle/testing.md). Remove the migration test from: '.implode(', ', $offenders),
+    );
+});
+
+it('signs browser tests in with visitAs outside the tests about signing in', function (): void {
+    $root = dirname(__DIR__, 2);
+
+    $keepTheLoginForm = [
+        'tests/Browser/CRM/ResizableColumnsTest.php',
+        'tests/Browser/EmailIntegration/AccessRequestOpenEmailBrowserTest.php',
+        'tests/Browser/EmailIntegration/ComposerRecipientsBrowserTest.php',
+        'tests/Browser/EmailIntegration/EmailAccountSyncErrorBrowserTest.php',
+        'tests/Browser/EmailIntegration/MailboxImportNotificationBrowserTest.php',
+        'tests/Browser/EmailIntegration/MailboxImportProgressBrowserTest.php',
+    ];
+
+    $callers = array_values(array_filter(
+        phpFilesUnder([$root.'/tests/Browser']),
+        fn (string $path): bool => ! str_starts_with($path, 'tests/Browser/Auth/')
+            && ! str_starts_with($path, 'tests/Browser/Onboarding/')
+            && str_contains((string) file_get_contents($root.'/'.$path), 'loginViaBrowser('),
+    ));
+
+    sort($callers);
+
+    expect(array_values(array_diff($callers, $keepTheLoginForm)))->toBe(
+        [],
+        'A browser test signs in with visitAs() (.ai/guidelines/relaticle/testing.md). The login form costs every test 0.71s in CI. Replace loginViaBrowser() in: '.implode(', ', array_diff($callers, $keepTheLoginForm)),
+    )->and(array_values(array_diff($keepTheLoginForm, $callers)))->toBe(
+        [],
+        'The login form list only shrinks. Remove the files that no longer call loginViaBrowser(): '.implode(', ', array_diff($keepTheLoginForm, $callers)),
     );
 });
 
@@ -399,6 +549,10 @@ it('keeps reusable query predicates on their model as scopes', function (): void
         'Relaticle\EmailIntegration\Services\EmailSearchService::applyToQuery',
         'Relaticle\EmailIntegration\Services\EmailSearchService::whereSubjectVisibleTo',
         'Relaticle\EmailIntegration\Support\BlocklistDomainMatcher::constrainWhereExistsDomainMatch',
+        'Relaticle\CustomAttributes\QueryBuilders\EntitySearchQuery::apply',
+        'Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery::orderByLinkedAttribute',
+        'Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery::whereLinkedMatching',
+        'Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery::whereLinkedTo',
     ];
 
     $sources = ['App\\' => $root.'/app/'];
@@ -479,6 +633,7 @@ it('forces a conscious arch-coverage decision when a package is added', function
         [
             'Relaticle\Chat',
             'Relaticle\Cloud',
+            'Relaticle\CustomAttributes',
             'Relaticle\Documentation',
             'Relaticle\EmailIntegration',
             'Relaticle\ImportWizard',
@@ -602,7 +757,6 @@ it('reads workspace authorization only through the capability map', function ():
         'app/Enums/WorkspaceRole.php',
         'app/Actions/Jetstream/RemoveWorkspaceMember.php',
         'tests/Feature/CRM/WorkspaceAuthorizationTest.php',
-        'tests/Feature/Workspaces/InviteLinkTokenTest.php',
         'tests/Feature/Workspaces/RemoveWorkspaceMemberTest.php',
         'tests/Feature/Workspaces/UpdateWorkspaceMemberRoleTest.php',
         'tests/Feature/Workspaces/WorkspaceMembersCrossTenantTest.php',
@@ -690,6 +844,7 @@ it('keeps the retired editor role key out of everything but its historic migrati
         'database/migrations/2026_08_18_100000_',
         'database/migrations/2026_09_01_203744_',
         'database/migrations/2026_09_18_000000_',
+        'lang/vendor/filament-forms/',
     ];
 
     $directories = [
@@ -816,22 +971,57 @@ it('keeps the retired team word out of identifiers', function (): void {
 });
 
 it('keeps the retired contact and deal words out of record copy', function (): void {
+    $offenders = retiredRecordWordOffenders(
+        dirname(__DIR__, 2),
+        ['app', 'config', 'database/factories', 'database/seeders', 'lang', 'packages', 'resources', 'routes'],
+    );
+
+    expect($offenders)->toBe(
+        [],
+        'A person record is a person or people, and Opportunity labels the record (.ai/guidelines/relaticle/architecture.md, '.
+        'Business language). "Your people" reads as the reader\'s staff (.ai/guidelines/relaticle/writing.md). '.
+        'Offending lines: '.implode(', ', array_slice($offenders, 0, 40)),
+    );
+});
+
+it('applies the English retired-word checks to English copy only', function (): void {
+    $root = sys_get_temp_dir().'/'.uniqid('english-copy-', true);
+
+    foreach (['lang/en', 'lang/fr'] as $directory) {
+        mkdir("{$root}/{$directory}", 0777, true);
+        file_put_contents("{$root}/{$directory}/people.php", "<?php\n\nreturn ['list' => 'Vos contacts'];\n");
+    }
+
+    file_put_contents("{$root}/lang/fr.json", '{"list": "Vos contacts"}');
+    file_put_contents("{$root}/lang/en.json", '{"list": "Your contacts"}');
+
+    $offenders = retiredRecordWordOffenders($root, ['lang']);
+    sort($offenders);
+
+    (new Filesystem)->deleteDirectory($root);
+
+    expect($offenders)->toBe([
+        'lang/en.json:1 contacts',
+        'lang/en/people.php:3 contacts',
+    ]);
+});
+
+it('keeps the retired custom field words out of published copy', function (): void {
     $root = dirname(__DIR__, 2);
 
-    $labelPathsNamingSomethingElse = [
-        'packages/Cloud/src/Marketing/Support/MarketingNavigation.php',
-        'packages/Cloud/resources/views/marketing/alternatives/',
+    $filesCarryingTheSynonym = [
+        'lang/en/validation.php',
+        'packages/Documentation/resources/content/docs/mcp/reference.md',
+        'packages/Documentation/resources/content/docs/rest-api/overview.md',
+        'resources/views/scribe/index.blade.php',
     ];
 
-    $emailParticipantPaths = [
-        'lang/en/filament/pages/email-privacy-settings.php',
-        'packages/Cloud/resources/markdown/policy.md',
-        'packages/Documentation/resources/content/help/email-and-calendar/set-workspace-email-privacy.md',
-    ];
+    $spaced = '/\bcustom\s+fields?\b/i';
+    $hyphenated = '/(?<![\w\/.:\-\'"`])custom-fields?(?![\w\-\/:\'"`]|\.(?:php|js|json|css|png|md)\b)/i';
 
     $offenders = [];
 
-    foreach (['app', 'config', 'database/factories', 'database/seeders', 'lang', 'packages', 'resources', 'routes'] as $directory) {
+    foreach (['lang', 'resources/views', 'resources/js', 'packages'] as $directory) {
         $files = new RegexIterator(
             new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory)),
             '/\.(php|md|js|json)$/',
@@ -841,27 +1031,21 @@ it('keeps the retired contact and deal words out of record copy', function (): v
         foreach ($files as $file) {
             $relativePath = str_replace($root.'/', '', $file->getPathname());
 
-            $checksLabels = ! array_any($labelPathsNamingSomethingElse, fn (string $path): bool => str_starts_with($relativePath, $path));
-            $checksProse = preg_match('#^(lang|resources/views|resources/js|packages/\w+/(resources|lang))/#', $relativePath) === 1
-                && ! in_array($relativePath, $emailParticipantPaths, true);
+            $isPublishedCopy = isEnglishCopy($relativePath)
+                && preg_match('#^(lang|resources/views|resources/js|packages/\w+/(resources|lang))/#', $relativePath) === 1
+                && ! in_array($relativePath, $filesCarryingTheSynonym, true);
 
-            foreach (explode("\n", (string) file_get_contents($file->getPathname())) as $index => $line) {
-                $retired = [];
+            if (! $isPublishedCopy) {
+                continue;
+            }
 
-                if ($checksLabels && preg_match('/([\'"])(?:Contacts?|Deals?)\1/', $line, $label) === 1) {
-                    $retired[] = $label[0];
-                }
+            $contents = (string) file_get_contents($file->getPathname());
 
-                if ($checksProse && preg_match('/\bcontacts\b|\ba contact\b(?! form)/i', $line, $recordNoun) === 1) {
-                    $retired[] = $recordNoun[0];
-                }
+            foreach ([$spaced, $hyphenated] as $pattern) {
+                preg_match_all($pattern, $contents, $matches, PREG_OFFSET_CAPTURE);
 
-                if ($checksProse && preg_match('/\b[Yy]our people\b(?! export)/', $line, $possessive) === 1) {
-                    $retired[] = $possessive[0];
-                }
-
-                foreach ($retired as $word) {
-                    $offenders[] = $relativePath.':'.($index + 1).' '.$word;
+                foreach ($matches[0] as [, $offset]) {
+                    $offenders[] = $relativePath.':'.(substr_count($contents, "\n", 0, $offset) + 1);
                 }
             }
         }
@@ -869,11 +1053,76 @@ it('keeps the retired contact and deal words out of record copy', function (): v
 
     expect($offenders)->toBe(
         [],
-        'A person record is a person or people, and Opportunity labels the record (.ai/guidelines/relaticle/architecture.md, '.
-        'Business language). "Your people" reads as the reader\'s staff (.ai/guidelines/relaticle/writing.md). '.
+        'A property a record carries beyond the built-in ones is a custom attribute in published copy (.ai/guidelines/relaticle/architecture.md, '.
+        'Business language). "Custom field" survives in code, the API and tool names, and in the listed files that carry it as a synonym. '.
         'Offending lines: '.implode(', ', array_slice($offenders, 0, 40)),
     );
 });
+
+it('counts a quoted sentence, a concatenated piece and an entity-encoded one as quoted copy', function (): void {
+    $root = sys_get_temp_dir().'/'.uniqid('quoted-copy-', true);
+
+    mkdir("{$root}/packages/Cloud/lang", 0777, true);
+    mkdir("{$root}/packages/Cloud/tests/Feature/Marketing", 0777, true);
+
+    file_put_contents("{$root}/packages/Cloud/lang/en.json", json_encode([
+        'Pay per workspace. Never per seat.' => 'Pay per workspace. Never per seat.',
+        "It's yours to keep, always." => "It's yours to keep, always.",
+    ]));
+
+    file_put_contents("{$root}/packages/Cloud/tests/Feature/Marketing/SampleTest.php", <<<'PHP'
+        <?php
+
+        expect($html)->toContain('Pay per workspace. Never per seat.')
+            ->and($html)->toContain("Never per seat.")
+            ->and($html)->toContain('Pay per workspace. '.$plan)
+            ->and($html)->toContain('It&#039;s yours to keep')
+            ->and($html)->toContain('Pay per')
+            ->and($html)->toContain(__('cloud::billing.pro_plan.pricing_tagline'))
+            ->and($html)->toContain('A sentence of our own');
+        PHP);
+
+    $counts = quotedCopyCounts($root);
+    $withoutCloud = quotedCopyCounts(sys_get_temp_dir().'/'.uniqid('no-cloud-', true));
+
+    (new Filesystem)->deleteDirectory($root);
+
+    expect($counts)->toBe(['SampleTest.php' => 4])
+        ->and($withoutCloud)->toBe([]);
+});
+
+it('keeps marketing tests from quoting marketing copy', function (): void {
+    $listed = [
+        'ContactFormTest.php' => 3,
+        'LocalizedPagesTest.php' => 1,
+        'MarketingNavigationTest.php' => 6,
+        'PricingPageTest.php' => 63,
+        'PublicPagesTest.php' => 21,
+        'SecurityPageTest.php' => 15,
+    ];
+
+    $counts = quotedCopyCounts(dirname(__DIR__, 2));
+
+    $drift = [];
+
+    foreach (array_unique([...array_keys($listed), ...array_keys($counts)]) as $file) {
+        $found = $counts[$file] ?? 0;
+        $allowed = $listed[$file] ?? 0;
+
+        if ($found !== $allowed) {
+            $drift[] = "{$file}: {$found} quoted, {$allowed} listed";
+        }
+    }
+
+    sort($drift);
+
+    expect($drift)->toBe(
+        [],
+        'A marketing test never quotes marketing copy (.ai/guidelines/relaticle/testing.md, Rules). Assert structure, a fact from its owner, '.
+        'or an id or data- hook. A count above its entry is new quoted copy. A count below it means the entry is lowered, and a file '.
+        'at 0 leaves the list. '.implode('; ', $drift),
+    );
+})->skip(! is_dir(dirname(__DIR__, 2).'/packages/Cloud/tests'), 'The self-hosted build carries no marketing tests.');
 
 it('names the assistant one way and keeps the documented MCP tool count true', function (): void {
     $root = dirname(__DIR__, 2);
@@ -884,14 +1133,14 @@ it('names the assistant one way and keeps the documented MCP tool count true', f
     foreach (['lang', 'resources/views', 'resources/data', 'packages'] as $directory) {
         $files = new RegexIterator(
             new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory)),
-            '/\.(php|md|js)$/',
+            '/\.(php|md|js|json)$/',
         );
 
         /** @var SplFileInfo $file */
         foreach ($files as $file) {
             $relativePath = str_replace($root.'/', '', $file->getPathname());
 
-            if ($directory !== 'packages' || preg_match('#^packages/\w+/resources/#', $relativePath) === 1) {
+            if ($directory !== 'packages' || preg_match('#^packages/\w+/(resources|lang)/#', $relativePath) === 1) {
                 $paths[] = $file->getPathname();
             }
         }
@@ -905,7 +1154,7 @@ it('names the assistant one way and keeps the documented MCP tool count true', f
         foreach (explode("\n", (string) file_get_contents($path)) as $index => $line) {
             $location = $relativePath.':'.($index + 1).' ';
 
-            if (preg_match('/\bAI chat\b/i', $line, $retiredName) === 1) {
+            if (isEnglishCopy($relativePath) && preg_match('/\bAI chat\b/i', $line, $retiredName) === 1) {
                 $offenders[] = $location.$retiredName[0];
             }
 
@@ -944,7 +1193,7 @@ it('keeps published copy and source free of em-dashes', function (): void {
     foreach ($directories as $directory) {
         $files = new RegexIterator(
             new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory)),
-            '/\.(php|md|js|css)$/',
+            '/\.(php|md|js|css|json)$/',
         );
 
         /** @var SplFileInfo $file */
@@ -1018,6 +1267,7 @@ it('keeps runtime file access off local-only disks and paths', function (): void
         'app/Providers/AppServiceProvider.php',
         'app/Support/Media/RichContentAttachments.php',
         'packages/Chat/src/Actions/StoreChatAttachment.php',
+        'packages/Cloud/src/Marketing/Console/Commands/GenerateSitemapCommand.php',
         'packages/Documentation/src/Http/Controllers/OpenApiSpecController.php',
     ];
     $offenders = [];
@@ -1449,7 +1699,7 @@ it('draws UI icons from Lucide, never from Heroicons', function (): void {
     $root = dirname(__DIR__, 2);
     $offenders = [];
 
-    foreach (['app', 'resources/views'] as $directory) {
+    foreach (['app', 'resources/views', 'packages'] as $directory) {
         /** @var SplFileInfo $file */
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
             if (preg_match('/Heroicon::|heroicon-/', (string) file_get_contents($file->getPathname())) === 1) {

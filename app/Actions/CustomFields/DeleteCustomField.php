@@ -18,14 +18,14 @@ final readonly class DeleteCustomField
         abort_unless(
             $user->hasWorkspaceCapability($user->currentWorkspace?->getKey(), WorkspaceCapability::FieldsManage),
             403,
-            'Only workspace owners and admins can manage custom field definitions.',
+            'Only workspace owners and admins can manage custom attribute definitions.',
         );
 
         $workspaceId = $user->currentWorkspace->getKey();
 
         abort_unless((string) $field->tenant_id === (string) $workspaceId, 404);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {

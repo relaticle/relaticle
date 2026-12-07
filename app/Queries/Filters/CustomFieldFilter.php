@@ -9,10 +9,12 @@ use App\Enums\CustomFieldType;
 use App\Models\CustomField;
 use App\Models\CustomFieldRelationship;
 use App\Models\CustomFieldValue;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Queries\CustomFieldFilterSchema;
 use App\Queries\FilterErrors;
 use App\Queries\Operand;
+use App\Queries\ViewerZone;
 use App\Support\CustomFields\CanonicalValue;
 use App\Support\CustomFields\CustomFieldOptionMap;
 use App\Support\CustomFields\WorkspaceCustomFields;
@@ -20,6 +22,7 @@ use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery;
 use Spatie\QueryBuilder\Filters\Filter;
 
@@ -31,9 +34,16 @@ final readonly class CustomFieldFilter implements Filter
     // The link field type validates each item with max:2048, so a longer operand can never equal a stored value.
     private const int MAX_OPERAND_LENGTH = 2048;
 
-    private const string LIST_ELEMENTS = "jsonb_array_elements_text(case when jsonb_typeof(json_value::jsonb) = 'array' then json_value::jsonb else '[]'::jsonb end)";
+    private const string TRIMMED_LOWERED_OPERANDS = 'array(select lower(btrim(operand)) from unnest(?::text[]) as operand)';
 
     private const string LOWERED_OPERANDS = 'array(select lower(operand) from unnest(?::text[]) as operand)';
+
+    private const array LIST_STORED_TYPES = [
+        CustomFieldType::EMAIL->value,
+        CustomFieldType::PHONE->value,
+        CustomFieldType::LINK->value,
+        CustomFieldType::DOMAIN->value,
+    ];
 
     private const array DOMAIN_OF = [
         CustomFieldType::EMAIL->value => "lower(split_part(element, '@', 2))",
@@ -43,7 +53,7 @@ final readonly class CustomFieldFilter implements Filter
     public function __construct(
         private string $entityType,
         private User $user,
-        private ?string $viewerZone,
+        private ?ViewerZone $viewerZone,
         private CustomFieldOptionMap $optionMap = new CustomFieldOptionMap,
     ) {}
 
@@ -80,32 +90,68 @@ final readonly class CustomFieldFilter implements Filter
         );
 
         foreach ($value as $fieldCode => $operators) {
-            $field = $fields[$fieldCode];
-            $valueColumn = $field->getValueColumn();
-            $supportedOperators = CustomFieldFilterSchema::operatorsForType($field->type);
-
-            if (! is_array($operators) || $operators === []) {
-                throw FilterErrors::at((string) $fieldCode, __('validation.filter.operator_object', ['name' => $fieldCode, 'operator' => array_key_first($supportedOperators)]));
-            }
-
-            $entry = $options[$fieldCode] ?? null;
-
-            foreach ($operators as $operator => $operand) {
-                $this->assertSupported($fieldCode, (string) $operator, $supportedOperators);
-
-                if ($operator === 'domain') {
-                    $this->applyDomain($query, $field, $operand, $supportedOperators['domain']['properties']);
-
-                    continue;
-                }
-
-                $operand = $this->normalizeOperand($fieldCode, $operator, $operand, $supportedOperators[$operator], $entry !== null);
-                $operand = $this->resolveOptions($fieldCode, $operator, $entry, $operand);
-                $operand = $this->spellings($field, $operator, $operand);
-
-                $this->applyCondition($query, $field, $valueColumn, $operator, $operand);
-            }
+            $this->applyField($query, $fields[$fieldCode], $operators, $options[$fieldCode] ?? null);
         }
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  array{ids: array<string, list<string>>, labels: list<string>}|null  $entry
+     */
+    private function applyField(Builder $query, CustomField $field, mixed $operators, ?array $entry): void
+    {
+        $fieldCode = $field->code;
+        $valueColumn = $field->getValueColumn();
+        $supportedOperators = CustomFieldFilterSchema::operatorsForType($field->type);
+
+        if (! is_array($operators) || $operators === []) {
+            throw FilterErrors::at($fieldCode, __('validation.filter.operator_object', ['name' => $fieldCode, 'operator' => array_key_first($supportedOperators)]));
+        }
+
+        $comparisons = [];
+
+        foreach ($operators as $operator => $operand) {
+            $this->assertSupported($fieldCode, (string) $operator, $supportedOperators);
+
+            if ($operator === 'domain') {
+                $this->applyDomain($query, $field, $operand, $supportedOperators['domain']['properties']);
+
+                continue;
+            }
+
+            $operand = $this->recordIds($field, $operator, $this->normalizeOperand($fieldCode, $operator, $operand, $supportedOperators[$operator], $entry !== null));
+            $operand = $this->resolveOptions($fieldCode, $operator, $entry, $operand);
+            $operand = $this->spellings($field, $operator, $operand);
+
+            if (array_key_exists($operator, CustomFieldFilterSchema::COMPARISONS)) {
+                $comparisons[$operator] = $operand;
+
+                continue;
+            }
+
+            $this->applyCondition($query, $field, $valueColumn, $operator, $operand);
+        }
+
+        if ($comparisons !== []) {
+            $this->applyComparisons($query, $field, $valueColumn, $comparisons);
+        }
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  array<string, mixed>  $comparisons
+     */
+    private function applyComparisons(Builder $query, CustomField $field, string $valueColumn, array $comparisons): void
+    {
+        $query->whereHas('customFieldValues', function (Builder $q) use ($field, $valueColumn, $comparisons): void {
+            $q->where('custom_field_id', $field->getKey());
+
+            foreach ($comparisons as $operator => $operand) {
+                $this->coversTheWholeDay($field, $operand)
+                    ? $this->wholeDay($q, $valueColumn, $operator, $operand)
+                    : $q->where($valueColumn, CustomFieldFilterSchema::COMPARISONS[$operator], $operand);
+            }
+        });
     }
 
     /**
@@ -150,6 +196,21 @@ final readonly class CustomFieldFilter implements Filter
             'name' => "{$fieldCode} {$operator}",
             'expected' => $expected,
         ]));
+    }
+
+    private function recordIds(CustomField $field, string $operator, mixed $operand): mixed
+    {
+        if (! $field->relationshipDefinition() instanceof CustomFieldRelationship || ! is_array($operand)) {
+            return $operand;
+        }
+
+        $invalid = array_find($operand, static fn (string $id): bool => ! Str::isUlid($id));
+
+        if ($invalid !== null) {
+            throw FilterErrors::at("{$field->code}.{$operator}", __('validation.filter.record_id', ['name' => "{$field->code} {$operator}", 'value' => $invalid]));
+        }
+
+        return $operand;
     }
 
     /**
@@ -226,23 +287,52 @@ final readonly class CustomFieldFilter implements Filter
                 $this->containsAny($q, $field, $operand);
             }),
             '$is_empty' => $this->emptiness($query, $field, $operand === true),
-            default => $query->whereHas('customFieldValues', function (Builder $q) use ($field, $valueColumn, $operator, $operand): void {
+            '$contains', '$starts_with', '$ends_with' => in_array($field->type, self::LIST_STORED_TYPES, true)
+                ? $this->partialListMatch($query, $field, $operator, (string) $operand)
+                : $this->partialTextMatch($query, $field, $valueColumn, $operator, (string) $operand),
+            '$in' => $query->whereHas('customFieldValues', fn (Builder $q): Builder => $q
+                ->where('custom_field_id', $field->getKey())
+                ->whereIn($valueColumn, $operand)),
+            '$has_any' => $query->whereHas('customFieldValues', function (Builder $q) use ($field, $operand): void {
                 $q->where('custom_field_id', $field->getKey());
-
-                match ($operator) {
-                    '$eq', '$gt', '$gte', '$lt', '$lte' => $this->coversTheWholeDay($field, $operand)
-                        ? $this->wholeDay($q, $valueColumn, $operator, $operand)
-                        : $q->where($valueColumn, CustomFieldFilterSchema::COMPARISONS[$operator], $operand),
-                    '$contains' => $q->where($valueColumn, 'ILIKE', '%'.LikePattern::escape((string) $operand).'%'),
-                    '$in' => $q->whereIn($valueColumn, $operand),
-                    '$has_any' => $this->containsAny($q, $field, $operand),
-                    default => throw new \LogicException("Unsupported custom field filter operator [{$operator}]."),
-                };
+                $this->containsAny($q, $field, $operand);
             }),
+            default => throw new \LogicException("Unsupported custom field filter operator [{$operator}]."),
         };
     }
 
-    // `$eq` and `$in` name the linked records by id, `$contains` matches the far record's name.
+    /**
+     * @param  Builder<Model>  $query
+     */
+    private function partialTextMatch(Builder $query, CustomField $field, string $valueColumn, string $operator, string $operand): void
+    {
+        $query->whereHas('customFieldValues', fn (Builder $q): Builder => $q
+            ->where('custom_field_id', $field->getKey())
+            ->where($valueColumn, 'ILIKE', $this->likePattern($operator, $operand)));
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     */
+    private function partialListMatch(Builder $query, CustomField $field, string $operator, string $operand): void
+    {
+        $query->whereHas('customFieldValues', fn (Builder $q): Builder => $q
+            ->where('custom_field_id', $field->getKey())
+            ->whereRaw('exists (select 1 from '.CustomFieldValue::LIST_ELEMENTS.' as element where element ilike ?)', [$this->likePattern($operator, $operand)]));
+    }
+
+    private function likePattern(string $operator, string $operand): string
+    {
+        $escaped = LikePattern::escape($operand);
+
+        return match ($operator) {
+            '$starts_with' => "{$escaped}%",
+            '$ends_with' => "%{$escaped}",
+            default => "%{$escaped}%",
+        };
+    }
+
+    // A link to a deleted record counts as no link, so every id operator reads live targets only.
     /** @param  Builder<Model>  $query */
     private function applyLinkCondition(
         Builder $query,
@@ -252,16 +342,23 @@ final readonly class CustomFieldFilter implements Filter
         mixed $operand,
     ): void {
         $links = resolve(RecordLinkQuery::class);
+        $target = CrmEntity::tryFrom($definition->farEnd($field)->entityType);
 
-        if ($operator === '$contains') {
-            $titleColumn = CrmEntity::tryFrom($definition->farEnd($field)->entityType)?->titleColumn() ?? 'name';
-
-            $links->whereLinkedMatching($query, $field, [$titleColumn], (string) $operand);
+        if (! $target instanceof CrmEntity) {
+            $query->whereRaw('false');
 
             return;
         }
 
-        $links->whereLinkedTo($query, $field, is_array($operand) ? $operand : [$operand]);
+        match ($operator) {
+            '$contains' => $links->whereLinkedMatching($query, $field, [$target->titleColumn()], (string) $operand),
+            '$has_any' => $links->whereLinkedTo($query, $field, $this->liveRecordIds($target, $field, $operand)),
+            '$has_none' => $query->whereNot(fn (Builder $linked): Builder => $links->whereLinkedTo($linked, $field, $this->liveRecordIds($target, $field, $operand))),
+            '$is_empty' => $operand === true
+                ? $query->whereNot(fn (Builder $linked): Builder => $links->whereLinkedTo($linked, $field, $this->liveRecords($target, $field)))
+                : $links->whereLinkedTo($query, $field, $this->liveRecords($target, $field)),
+            default => throw new \LogicException("Unsupported record field filter operator [{$operator}]."),
+        };
     }
 
     /**
@@ -269,7 +366,7 @@ final readonly class CustomFieldFilter implements Filter
      */
     private function wholeDay(Builder $query, string $valueColumn, string $operator, string $date): void
     {
-        foreach (Operand::wholeDay($operator, $date, $this->viewerZone ?? 'UTC') as [$comparison, $instant]) {
+        foreach (Operand::wholeDay($operator, $date, $this->viewerZone->name ?? 'UTC') as [$comparison, $instant]) {
             $query->where($valueColumn, $comparison, $instant);
         }
     }
@@ -284,7 +381,7 @@ final readonly class CustomFieldFilter implements Filter
      */
     private function emptiness(Builder $query, CustomField $field, bool $empty): void
     {
-        $holdingAValue = static function (Builder $values) use ($field): void {
+        $holdingAValue = function (Builder $values) use ($field): void {
             /** @var Builder<CustomFieldValue> $values */
             $values->holdingAValue($field);
         };
@@ -300,11 +397,39 @@ final readonly class CustomFieldFilter implements Filter
      */
     private function containsAny(Builder $query, CustomField $field, array $values): void
     {
-        $matches = in_array($field->type, [CustomFieldType::EMAIL->value, CustomFieldType::LINK->value, CustomFieldType::DOMAIN->value], true)
-            ? 'lower(element) = any('.self::LOWERED_OPERANDS.')'
-            : 'element = any(?::text[])';
+        $matches = match (true) {
+            $field->type === CustomFieldType::TAGS_INPUT->value => 'lower(btrim(element)) = any('.self::TRIMMED_LOWERED_OPERANDS.')',
+            in_array($field->type, [CustomFieldType::EMAIL->value, CustomFieldType::LINK->value, CustomFieldType::DOMAIN->value], true) => 'lower(element) = any('.self::LOWERED_OPERANDS.')',
+            default => 'element = any(?::text[])',
+        };
 
-        $query->whereRaw('exists (select 1 from '.self::LIST_ELEMENTS." as element where {$matches})", [$this->textArray($values)]);
+        $query->whereRaw('exists (select 1 from '.CustomFieldValue::LIST_ELEMENTS." as element where {$matches})", [$this->textArray($values)]);
+    }
+
+    /**
+     * @param  array<int, string>  $ids
+     * @return array<int, string>
+     */
+    private function liveRecordIds(CrmEntity $target, CustomField $field, array $ids): array
+    {
+        return $this->liveRecords($target, $field)
+            ->whereKey(array_map(Str::lower(...), $ids))
+            ->pluck('id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all();
+    }
+
+    /**
+     * @return Builder<Model>
+     */
+    private function liveRecords(CrmEntity $target, CustomField $field): Builder
+    {
+        $model = $target->model();
+
+        return $model::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $field->tenant_id)
+            ->select((new $model)->getKeyName());
     }
 
     /**
@@ -346,7 +471,7 @@ final readonly class CustomFieldFilter implements Filter
 
             $matching = fn (Builder $values): Builder => $values
                 ->where('custom_field_id', $field->getKey())
-                ->whereRaw('exists (select 1 from '.self::LIST_ELEMENTS." as element where {$expression} = any(".self::LOWERED_OPERANDS.'))', [$this->textArray($domains)]);
+                ->whereRaw('exists (select 1 from '.CustomFieldValue::LIST_ELEMENTS." as element where {$expression} = any(".self::LOWERED_OPERANDS.'))', [$this->textArray($domains)]);
 
             match ($operator) {
                 '$in' => $query->whereHas('customFieldValues', $matching),
@@ -403,7 +528,7 @@ final readonly class CustomFieldFilter implements Filter
             throw FilterErrors::at($path, __('validation.filter.phone_country_code', ['name' => $field->code]));
         }
 
-        if (preg_match('/^\+\d{1,15}(;ext=\d+)?$/', $canonical) !== 1) {
+        if (! CanonicalValue::isPhone($field, $value)) {
             throw FilterErrors::at($path, __('validation.filter.phone_invalid', ['name' => $field->code, 'value' => $value]));
         }
     }

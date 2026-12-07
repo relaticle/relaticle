@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Actions\Task\NotifyTaskAssignees;
+use App\Enums\CustomFields\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Filament\CustomFields\RichEditorFieldType;
+use App\Filament\CustomFields\RichTextColumn;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\RichEditor\ChecklistPlugin;
@@ -17,10 +19,12 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskAssignedNotification;
+use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Enums\IconSize;
 use Filament\Tables\Columns\Column;
@@ -41,6 +45,7 @@ mutates(
     ChecklistPlugin::class,
     TaskItem::class,
     RichEditorFieldType::class,
+    RichTextColumn::class,
 );
 
 beforeEach(function () {
@@ -53,6 +58,15 @@ beforeEach(function () {
 it('can render the index page', function (): void {
     livewire(ManageTasks::class)
         ->assertOk();
+});
+
+it('shows each block of a rich-text description as its own segment in the list cell', function (): void {
+    $description = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
+    $task = Task::factory()->for($this->workspace, 'workspace')->create();
+    $task->saveCustomFieldValue($description, '<h2>Agenda</h2><p>Walk the buying team</p><ul><li><p>Pricing</p></li><li><p>Timeline</p></li></ul>');
+
+    livewire(ManageTasks::class)
+        ->assertTableColumnStateSet('custom_fields.description', 'Agenda · Walk the buying team · Pricing · Timeline', $task);
 });
 
 it('describes an empty list in one line', function (): void {
@@ -115,15 +129,38 @@ it('can sort `:dataset` column', function (string $column): void {
         ->assertCanSeeTableRecords($records->sortByDesc($sortingKey), inOrder: true);
 })->with(['creator.name', 'created_at', 'updated_at', 'deleted_at']);
 
-it('can search `:dataset` column', function (string $column): void {
+it('narrows the list with a contains rule on its title', function (): void {
     $records = Task::factory(3)->recycle([$this->user, $this->workspace])->create();
-    $search = data_get($records->first(), $column);
+    $value = $records->first()->title;
 
     livewire(ManageTasks::class)
-        ->searchTable($search instanceof BackedEnum ? $search->value : $search)
-        ->assertCanSeeTableRecords($records->filter(fn (Model $record) => data_get($record, $column) === $search))
-        ->assertCanNotSeeTableRecords($records->filter(fn (Model $record) => data_get($record, $column) !== $search));
-})->with(['title', 'assignees.name', 'creator.name']);
+        ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => $value]])
+        ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->title === $value))
+        ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->title !== $value));
+});
+
+it('narrows the list by creator to the records one member holds', function (): void {
+    $colleague = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($colleague, ['role' => 'member']);
+    $mine = Task::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $this->user->getKey()]);
+    $theirs = Task::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
+
+    livewire(ManageTasks::class)
+        ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
+        ->assertCanSeeTableRecords([$theirs])
+        ->assertCanNotSeeTableRecords([$mine]);
+});
+
+it('narrows the list to the tasks assigned to a member', function (): void {
+    $assigned = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $other = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $assigned->assignees()->attach($this->user);
+
+    livewire(ManageTasks::class)
+        ->call('setFilterRules', [['field' => 'assignees', 'condition' => 'is_any_of', 'value' => [$this->user->getKey()]]])
+        ->assertCanSeeTableRecords([$assigned])
+        ->assertCanNotSeeTableRecords([$other]);
+});
 
 it('cannot display trashed records by default', function (): void {
     $records = Task::factory()->count(4)->recycle([$this->user, $this->workspace])->create();
@@ -408,13 +445,12 @@ it('leaves a user from another workspace out of the assignee picker when the pay
         ->assertMountedActionModalDontSee('Otto Outsider');
 });
 
-it('can delete a task', function (): void {
+it('offers delete for a task in the bulk bar, not on its row', function (): void {
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageTasks::class)
-        ->callAction(TestAction::make('delete')->table($record));
-
-    $this->assertSoftDeleted($record);
+        ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
+        ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
 
 it('validates title is required on create', function (): void {
@@ -425,10 +461,20 @@ it('validates title is required on create', function (): void {
         ->assertHasActionErrors(['title' => 'required']);
 });
 
+it('refuses a title longer than the column holds', function (): void {
+    livewire(ManageTasks::class)
+        ->callAction('create', data: [
+            'title' => str_repeat('a', 256),
+        ])
+        ->assertHasActionErrors(['title' => 'max']);
+
+    expect(Task::query()->count())->toBe(0);
+});
+
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ManageTasks::class)
         ->assertTableFilterExists($filter);
-})->with(['assigned_to_me', 'assignees', 'creation_source', 'trashed']);
+})->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating a task', function (): void {
     livewire(ManageTasks::class)
@@ -631,7 +677,8 @@ it('offers the checklist in the task description slash menu', function (): void 
 
     expect($item)->not->toBeNull()
         ->and($item['shortcut'])->toBe('[ ]')
-        ->and($item['group'])->toBe('Lists');
+        ->and($item['group'])->toBe('Lists')
+        ->and($menu['maxDocSize'])->toBe(200_000);
 });
 
 it('keeps the checklist and the document canvas out of a custom rich-text field on a task', function (): void {
@@ -641,7 +688,6 @@ it('keeps the checklist and the document canvas out of a custom rich-text field 
         'code' => 'agenda',
         'name' => 'Agenda',
         'type' => 'rich-editor',
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -671,3 +717,28 @@ it('groups tasks by a select custom field and titles each group with its option 
         ->assertOk()
         ->assertSee($option->name);
 })->with(['status', 'priority']);
+
+it('labels the task title and date columns, filter fields and form in the user language', function (string $locale, array $expected): void {
+    $this->user->forceFill(['locale' => $locale])->save();
+    Locales::apply($locale);
+
+    $page = livewire(ManageTasks::class);
+    $columns = collect($page->instance()->getTable()->getColumns())
+        ->map(fn (Column $column): string => trim(strip_tags((string) $column->getLabel())))
+        ->all();
+    $filterFields = collect($page->instance()->getFilterBarData()['fields'])->pluck('label', 'key');
+
+    $page->mountAction('create');
+    $title = collect($page->instance()->getSchema($page->instance()->getMountedActionSchemaName())->getFlatComponents(withHidden: true))
+        ->first(fn (Component $component): bool => $component instanceof TextInput && $component->getName() === 'title');
+
+    expect($columns)->toContain(...array_values($expected))
+        ->and($filterFields['title'])->toBe($expected['title'])
+        ->and($filterFields['created_at'])->toBe($expected['created_at'])
+        ->and($filterFields['updated_at'])->toBe($expected['updated_at'])
+        ->and($title->getLabel())->toBe($expected['title']);
+})->with([
+    'de' => ['de', ['title' => 'Titel', 'created_at' => 'Erstellt am', 'updated_at' => 'Aktualisiert am', 'deleted_at' => 'Gelöscht am']],
+    'es' => ['es', ['title' => 'Título', 'created_at' => 'Creada el', 'updated_at' => 'Actualizada el', 'deleted_at' => 'Eliminada el']],
+    'fr' => ['fr', ['title' => 'Titre', 'created_at' => 'Créé le', 'updated_at' => 'Mis à jour le', 'deleted_at' => 'Supprimé le']],
+]);

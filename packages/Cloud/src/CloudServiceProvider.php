@@ -17,6 +17,8 @@ use App\Models\Workspace;
 use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
+use App\Support\Http\JsonErrors;
+use App\Support\Locales;
 use App\Support\Mail\MailPreview;
 use Carbon\CarbonImmutable;
 use Filament\Auth\Events\Registered;
@@ -24,13 +26,19 @@ use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\View as ViewContract;
+use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Foundation\Exceptions\Handler;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -51,7 +59,7 @@ use Relaticle\Cloud\Billing\Commands\ProcessTrialsCommand;
 use Relaticle\Cloud\Billing\Commands\ScheduleInactiveTrialDeletionsCommand;
 use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
-use Relaticle\Cloud\Billing\Jobs\RefreshManagedRenewal;
+use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Listeners\CancelInactivityDeletionOnLogin;
 use Relaticle\Cloud\Billing\Listeners\SendInactiveWorkspaceDeletedMail;
 use Relaticle\Cloud\Billing\Listeners\SyncPlanOnStripeSubscriptionChange;
@@ -65,14 +73,33 @@ use Relaticle\Cloud\Billing\Mail\ProTrialEndingSoonMail;
 use Relaticle\Cloud\Billing\Notifications\ManagedInvoiceOverdueNotification;
 use Relaticle\Cloud\Billing\Notifications\PaymentFailedNotification;
 use Relaticle\Cloud\Billing\StripeBilling;
+use Relaticle\Cloud\Blog\BlogMcpStreams;
+use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
+use Relaticle\Cloud\Commands\BlogMcpCommand;
+use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
+use Relaticle\Cloud\Console\Commands\ClearRenderedBlogCacheCommand;
+use Relaticle\Cloud\Docs\Console\DocsReportCommand;
+use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
+use Relaticle\Cloud\Docs\Facts\CloudFacts;
+use Relaticle\Cloud\Docs\Http\Controllers\DocsNotFoundController;
+use Relaticle\Cloud\Docs\Listeners\RecordDocsSearchMiss;
+use Relaticle\Cloud\Docs\Models\DocFeedback;
+use Relaticle\Cloud\Docs\Models\DocSearchGap;
+use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
+use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
+use Relaticle\Cloud\Marketing\Http\Middleware\SetPublicLocale;
 use Relaticle\Cloud\Marketing\Mail\NewContactSubmissionMail;
-use Relaticle\Cloud\Marketing\Services\DiscordService;
 use Relaticle\Cloud\Marketing\Services\DockerHubService;
 use Relaticle\Cloud\Marketing\Services\GitHubService;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
+use Relaticle\Documentation\Events\DocsSearchMissed;
+use Relaticle\Documentation\Facts\DocFacts;
+use Relaticle\Ink\Models\Post;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class CloudServiceProvider extends ServiceProvider
 {
@@ -80,6 +107,7 @@ final class CloudServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->bind(BlogMcpStreams::class, static fn (): BlogMcpStreams => new BlogMcpStreams(STDIN, STDOUT));
         $this->app->bind(Entitlements::class, static fn (Application $app): Entitlements => Feature::active(Billing::class)
             ? $app->make(PlanEntitlements::class)
             : $app->make(SelfHostedEntitlements::class));
@@ -88,9 +116,12 @@ final class CloudServiceProvider extends ServiceProvider
             ? $app->make(StripeBilling::class)
             : $app->make(NoBilling::class));
 
+        $this->callAfterResolving(DocFacts::class, CloudFacts::register(...));
+
         $this->mergeConfigFrom(__DIR__.'/../config/comparisons.php', 'comparisons');
         $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');
         $this->mergeConfigFrom(__DIR__.'/../config/marketing.php', 'marketing');
+        $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
 
         $this->configureBlog();
 
@@ -106,13 +137,16 @@ final class CloudServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'cloud');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'cloud');
+        $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->configureAnalytics();
         $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
+        $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
         $this->registerMarketingRoutes();
         $this->registerDocsRoutes();
 
         Blade::componentNamespace('Relaticle\\Cloud\\Marketing\\View\\Components', 'cloud');
+        $this->speakTheLanguageOfALocalizedNotFound();
 
         Livewire::component('app.billing.upgrade-modal', UpgradeModal::class);
         Livewire::component('App\\Filament\\Pages\\Billing', BillingPage::class);
@@ -121,13 +155,22 @@ final class CloudServiceProvider extends ServiceProvider
         Event::listen(WebhookHandled::class, [CaptureSubscriptionOutcome::class, 'handle']);
         Event::listen(Login::class, [CancelInactivityDeletionOnLogin::class, 'handle']);
         Event::listen(WorkspaceDeleted::class, [SendInactiveWorkspaceDeletedMail::class, 'handle']);
+        Event::listen(DocsSearchMissed::class, [RecordDocsSearchMiss::class, 'handle']);
 
-        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class]);
+        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class]);
+        $this->registerBlogPreviewRoute();
+        Post::saved(static function (Post $post): void {
+            $source = $post->getAttribute('featured_image');
+            if ($source && $post->isDirty('featured_image')) {
+                DB::afterCommit(static fn (): PendingDispatch => dispatch(new GenerateBlogCover($source)));
+            }
+        });
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->command('billing:process-trials')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
             $schedule->command('billing:schedule-inactive-deletions')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
             $schedule->command('app:generate-sitemap')->daily()->onOneServer();
+            $schedule->command('model:prune', ['--model' => [DocFeedback::class, DocSearchGap::class]])->daily()->onOneServer();
         });
 
         $this->linkWebsiteFromCore();
@@ -173,8 +216,10 @@ final class CloudServiceProvider extends ServiceProvider
         // read the config key App\Features\Blog resolves from.
         config([
             'ink.features.public_routes' => (bool) config('relaticle.features.blog', false),
-            'ink.features.mcp' => true,
-            'ink.middleware' => array_values(array_unique([...config('ink.middleware', ['web']), AddVaryAcceptHeader::class])),
+            'ink.features.mcp' => false,
+            'ink.locales' => config('app.available_locales'),
+            'ink.default_locale' => LocalizedUrl::DEFAULT_LOCALE,
+            'ink.middleware' => array_values(array_unique([...config('ink.middleware', ['web']), AddVaryAcceptHeader::class, SetPublicLocale::class])),
             'ink.views' => [
                 'index' => 'cloud::blog.index',
                 'show' => 'cloud::blog.show',
@@ -186,11 +231,28 @@ final class CloudServiceProvider extends ServiceProvider
         ]);
     }
 
+    private function registerBlogPreviewRoute(): void
+    {
+        if (! config('ink.features.public_routes')) {
+            $this->loadRoutesFrom(base_path('vendor/relaticle/ink/routes/preview.php'));
+        }
+    }
+
+    private function speakTheLanguageOfALocalizedNotFound(): void
+    {
+        View::composer('errors::404', static function (): void {
+            $locale = LocalizedUrl::localeOfPath(request()->path());
+
+            if ($locale !== null) {
+                Locales::apply($locale);
+            }
+        });
+    }
+
     private function registerMarketingRoutes(): void
     {
-        Route::middleware('web')->group(function (): void {
-            $this->loadRoutesFrom(__DIR__.'/../routes/marketing.php');
-        });
+        $this->registerGlobalRoutes();
+        $this->registerLocalizedRoutes(__DIR__.'/../routes/marketing.php');
     }
 
     private function registerDocsRoutes(): void
@@ -199,9 +261,55 @@ final class CloudServiceProvider extends ServiceProvider
             return;
         }
 
-        Route::middleware('web')->group(function (): void {
-            $this->loadRoutesFrom(__DIR__.'/../routes/docs.php');
+        $this->registerLocalizedRoutes(__DIR__.'/../routes/docs.php');
+
+        RateLimiter::for('docs-mcp', static fn (Request $request): Limit => Limit::perMinute(60)->by('docs-mcp:'.$request->ip()));
+        RateLimiter::for('docs-search-gaps', static fn (Request $request): array => [
+            Limit::perMinute(10)->by('docs-search-gaps:'.$request->ip()),
+            Limit::perDay(200)->by('docs-search-gaps-day:'.$request->ip()),
+        ]);
+
+        // Outside the web group: an MCP client sends no CSRF token and keeps no session.
+        $this->loadRoutesFrom(__DIR__.'/../routes/ai.php');
+
+        config(['documentation.mcp_url' => url()->getPublicUrl(DocsMcpLinks::PATH)]);
+
+        $this->renderMissingDocsPagesInTheShell();
+    }
+
+    // A route fallback only sees URLs no route matched, and most docs misses are a controller's abort(404).
+    private function renderMissingDocsPagesInTheShell(): void
+    {
+        $this->callAfterResolving(Handler::class, static function (Handler $handler): void {
+            $handler->renderable(static function (NotFoundHttpException $exception, Request $request): ?Response {
+                $area = DocsNotFoundController::areaOf($request->path());
+
+                return $area === null || JsonErrors::for($request) ? null : resolve(DocsNotFoundController::class)($request, $area);
+            });
         });
+    }
+
+    private function registerGlobalRoutes(): void
+    {
+        Route::middleware('web')->group(function (): void {
+            $this->loadRoutesFrom(__DIR__.'/../routes/global.php');
+        });
+    }
+
+    private function registerLocalizedRoutes(string $file): void
+    {
+        Route::middleware(['web', SetPublicLocale::class.':'.LocalizedUrl::DEFAULT_LOCALE])->group(function () use ($file): void {
+            $this->loadRoutesFrom($file);
+        });
+
+        foreach (array_diff(config('app.available_locales'), [LocalizedUrl::DEFAULT_LOCALE]) as $locale) {
+            Route::middleware(['web', SetPublicLocale::class.':'.$locale])
+                ->prefix($locale)
+                ->name("{$locale}.")
+                ->group(function () use ($file): void {
+                    $this->loadRoutesFrom($file);
+                });
+        }
     }
 
     private function linkWebsiteFromCore(): void
@@ -211,6 +319,7 @@ final class CloudServiceProvider extends ServiceProvider
             'relaticle.legal.terms_url' => config('relaticle.legal.terms_url') ?: url()->getPublicUrl('terms-of-service'),
             'relaticle.legal.contact_url' => config('relaticle.legal.contact_url') ?: url()->getPublicUrl('contact'),
             'documentation.public_url' => url()->getPublicUrl(),
+            'chat.chatgpt_plugin_url' => config('chat.chatgpt_plugin_url') ?: AssistantPagesController::CHATGPT_PLUGIN_URL,
         ]);
     }
 
@@ -249,7 +358,8 @@ final class CloudServiceProvider extends ServiceProvider
             'App\Notifications\ManagedInvoiceOverdueNotification' => ManagedInvoiceOverdueNotification::class,
             'App\Mail\ProEndedMail' => ProEndedMail::class,
             'App\Mail\ProTrialEndingSoonMail' => ProTrialEndingSoonMail::class,
-            'App\Jobs\RefreshManagedRenewal' => RefreshManagedRenewal::class,
+            'App\Jobs\RefreshManagedRenewal' => RefreshRenewal::class,
+            'Relaticle\Cloud\Billing\Jobs\RefreshManagedRenewal' => RefreshRenewal::class,
             'Relaticle\SystemAdmin\Mail\ManagedPlanInvoiceMail' => ManagedPlanInvoiceMail::class,
             'App\Mail\NewContactSubmissionMail' => NewContactSubmissionMail::class,
         ];
@@ -316,17 +426,13 @@ final class CloudServiceProvider extends ServiceProvider
 
     private function registerCommunityCounts(): void
     {
-        View::composer(['cloud::components.layout.community-links', 'cloud::marketing.home.partials.hero', 'cloud::marketing.home.partials.community', 'cloud::marketing.press', 'cloud::marketing.self-hosted'], static function (ViewContract $view): void {
+        View::composer(['cloud::components.layout.community-links', 'cloud::marketing.home.partials.hero', 'cloud::marketing.home.partials.community', 'cloud::marketing.press', 'cloud::marketing.about', 'cloud::marketing.self-hosted', 'cloud::marketing.pricing'], static function (ViewContract $view): void {
             $gitHubService = resolve(GitHubService::class);
 
             $view->with([
                 'githubStars' => $gitHubService->getStarsCount(),
                 'formattedGithubStars' => $gitHubService->getFormattedStarsCount(),
             ]);
-        });
-
-        View::composer(['cloud::components.layout.community-links', 'cloud::marketing.home.partials.community', 'cloud::marketing.self-hosted'], static function (ViewContract $view): void {
-            $view->with('formattedDiscordMembers', resolve(DiscordService::class)->getFormattedMemberCount());
         });
 
         View::composer(['cloud::marketing.home.partials.community', 'cloud::marketing.self-hosted'], static function (ViewContract $view): void {

@@ -1,24 +1,13 @@
+@use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 @php
     $assistantName = (string) config('chat.assistant_name');
     $billingActive = \Laravel\Pennant\Feature::active(\App\Features\Billing::class);
     $docsActive = \Laravel\Pennant\Feature::active(\App\Features\Documentation::class);
     $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
-    $pageUrl = route($assistant->routeName());
+    $pageUrl = LocalizedUrl::route($assistant->routeName());
     $name = $assistant->label();
     $sibling = $assistant->sibling();
     $isChatGpt = $assistant === \Relaticle\Cloud\Marketing\Enums\ConnectableAssistant::ChatGPT;
-
-    $steps = $isChatGpt
-        ? [
-            [__('Install the plugin'), __('Open the Relaticle plugin in the ChatGPT plugin directory and click Install plugin.')],
-            [__('Approve access'), __('ChatGPT sends you to Relaticle to sign in. Approve access and pick the workspace it may use.')],
-            [__('Ask'), __('Start a message with @Relaticle, then ask about your pipeline or tell it what to add.')],
-        ]
-        : [
-            [__('Add the connector'), __('In Claude, open Connectors and add a custom connector with this URL.')],
-            [__('Approve access'), __('Claude sends you to Relaticle to sign in. Approve access and pick the workspace it may use.')],
-            [__('Ask'), __('Back in Claude, ask about your pipeline or tell it what to add.')],
-        ];
 
     $selfHostedAnswer = $isChatGpt
         ? __('The plugin in the ChatGPT directory connects to Relaticle Cloud. A self-hosted install includes the same MCP server on your own domain, and the MCP server guide covers how a client connects to it.')
@@ -32,7 +21,7 @@
 
     $fit = [
         [__('A named list, not a lead funnel'), __('Import your target companies from a CSV, or have :name add them as you work. Each company keeps its people, opportunities, tasks and notes together.', ['name' => $name])],
-        [__('Fields that fit your deals'), __('Add custom fields for the dates, criteria and stages your deals turn on. :name reads and sets them by name, option labels included.', ['name' => $name])],
+        [__('Attributes that fit your deals'), __('Add custom attributes for the dates, criteria and stages your deals turn on. :name reads and sets them by name, option labels included.', ['name' => $name])],
         [__('One price for the whole team'), __('Unlimited users on one flat price. Nothing changes on the bill when a second person joins the deal.')],
     ];
 
@@ -50,7 +39,7 @@
     $faqs = [
         [
             __('Does Relaticle work with :name?', ['name' => $name]),
-            __('Yes. :name connects to the Relaticle MCP server with OAuth. It can search, create, update and delete companies, people, opportunities, tasks and notes in the workspace you pick, custom fields included.', ['name' => $name]),
+            __('Yes. :name connects to the Relaticle MCP server with OAuth. It can search, create, update and delete companies, people, opportunities, tasks and notes in the workspace you pick, custom attributes included.', ['name' => $name]),
         ],
         [
             __('Can :name change my records without asking me?', ['name' => $name]),
@@ -95,9 +84,11 @@
                 <x-cloud::marketing.button href="{{ route('login') }}" data-analytics-intent="signup" data-analytics-placement="hero">
                     {{ __('Start for free') }}
                 </x-cloud::marketing.button>
-                <x-cloud::marketing.button variant="secondary" href="#connect">
-                    {{ __('See how to connect') }}
-                </x-cloud::marketing.button>
+                @if($docsActive)
+                    <x-cloud::marketing.button variant="secondary" href="{{ LocalizedUrl::route('help.show', ['category' => 'ai-assistant', 'slug' => 'connect-claude-or-chatgpt']) }}" data-setup-guide>
+                        {{ __('See how to connect') }}
+                    </x-cloud::marketing.button>
+                @endif
             </div>
 
             <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">{{ __('No code and no API keys. The setup is a consent screen.') }}</p>
@@ -111,41 +102,13 @@
     </x-cloud::marketing.hero>
 
     <x-cloud::marketing.frame id="connect">
-        <x-cloud::marketing.frame-header :label="__('Connect')" :lead="__('Connect :name in three steps.', ['name' => $name])">
-            {{ __('The whole setup is a consent screen.') }}
-        </x-cloud::marketing.frame-header>
-
-        <div class="bg-rail grid grid-cols-1 gap-px md:grid-cols-3">
-            @foreach($steps as $index => [$stepTitle, $stepBody])
-                <div class="bg-surface flex flex-col gap-4 p-6 md:p-10">
-                    <div>
-                        <x-cloud::marketing.eyebrow class="mb-4">{{ sprintf('%02d', $index + 1) }}</x-cloud::marketing.eyebrow>
-                        <h3 class="text-lg font-medium text-gray-950 dark:text-white">{{ $stepTitle }}</h3>
-                        <p class="type-prose mt-2 text-gray-500 dark:text-gray-400">{{ $stepBody }}</p>
-                    </div>
-
-                    @if($index === 0 && ! $isChatGpt)
-                        <x-cloud::marketing.copy-line :value="$mcpUrl" class="mt-auto"/>
-                    @endif
-
-                    @if($index === 0 && $isChatGpt)
-                        <div class="mt-auto">
-                            <x-cloud::marketing.button variant="secondary" size="sm" href="{{ $chatGptPluginUrl }}" :external="true" iconTrailing="lucide-arrow-up-right">
-                                {{ __('Open the ChatGPT plugin') }}
-                            </x-cloud::marketing.button>
-                        </div>
-                    @endif
-                </div>
-            @endforeach
-        </div>
-
-        <div class="bg-surface border-rail flex flex-col gap-3 border-t px-6 py-5 sm:flex-row sm:items-center md:px-8">
+        <div class="bg-surface flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center md:px-8">
             <p class="type-prose text-gray-700 dark:text-gray-300">
                 {{ __('Using :sibling instead?', ['sibling' => $sibling->label()]) }}
-                <a href="{{ route($sibling->routeName()) }}" class="{{ $linkClass }}">{{ __('Relaticle for :sibling', ['sibling' => $sibling->label()]) }}</a>
+                <a href="{{ LocalizedUrl::route($sibling->routeName()) }}" class="{{ $linkClass }}">{{ __('Relaticle for :sibling', ['sibling' => $sibling->label()]) }}</a>
             </p>
             @if($docsActive)
-                <x-cloud::marketing.button variant="secondary" size="sm" href="{{ route('help.show', ['category' => 'ai-assistant', 'slug' => 'connect-claude-or-chatgpt']) }}" class="sm:ml-auto">
+                <x-cloud::marketing.button variant="secondary" size="sm" href="{{ LocalizedUrl::route('help.show', ['category' => 'ai-assistant', 'slug' => 'connect-claude-or-chatgpt']) }}" class="sm:ml-auto">
                     {{ __('Read the setup guide') }}
                 </x-cloud::marketing.button>
             @endif
@@ -184,7 +147,7 @@
         <div class="bg-surface border-rail border-t px-6 py-5 md:px-8">
             <p class="type-prose text-gray-700 dark:text-gray-300">
                 {{ __('Prefer an assistant that asks first?') }}
-                <a href="{{ route('ai') }}" class="{{ $linkClass }}">{{ __('Meet :name, the built-in AI assistant', ['name' => $assistantName]) }}</a>
+                <a href="{{ LocalizedUrl::route('ai') }}" class="{{ $linkClass }}">{{ __('Meet :name, the built-in AI assistant', ['name' => $assistantName]) }}</a>
             </p>
         </div>
     </x-cloud::marketing.frame>
@@ -197,7 +160,7 @@
                     <h2 class="type-title text-gray-950 dark:text-white">{{ __('Questions about Relaticle and :name', ['name' => $name]) }}</h2>
                     <p class="mt-4 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
                         {{ __('Something else on your mind?') }}
-                        <a href="{{ route('contact') }}" class="{{ $linkClass }}">{{ __('Get in touch') }}</a>
+                        <a href="{{ LocalizedUrl::route('contact') }}" class="{{ $linkClass }}">{{ __('Get in touch') }}</a>
                     </p>
                 </div>
             </div>
@@ -212,7 +175,7 @@
         <x-cloud::marketing.button href="{{ route('login') }}" data-analytics-intent="signup" data-analytics-placement="footer">
             {{ __('Start for free') }}
         </x-cloud::marketing.button>
-        <x-cloud::marketing.button variant="secondary" href="{{ route('pricing') }}">
+        <x-cloud::marketing.button variant="secondary" href="{{ LocalizedUrl::route('pricing') }}">
             {{ __('See pricing') }}
         </x-cloud::marketing.button>
     </x-cloud::marketing.closing-band>
@@ -229,7 +192,7 @@
                     ->acceptedAnswer(\Spatie\SchemaOrg\Schema::answer()->text($faq[1])))->all()))
             ->breadcrumbList(fn ($list) => $list
                 ->itemListElement([
-                    \Spatie\SchemaOrg\Schema::listItem()->position(1)->name('Relaticle')->item(url('/')),
+                    \Spatie\SchemaOrg\Schema::listItem()->position(1)->name('Relaticle')->item(LocalizedUrl::route('home')),
                     \Spatie\SchemaOrg\Schema::listItem()->position(2)->name(__('Relaticle for :name', ['name' => $name]))->item($pageUrl),
                 ]));
     @endphp

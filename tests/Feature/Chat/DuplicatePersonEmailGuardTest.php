@@ -146,7 +146,7 @@ it('still blocks an update that takes another record\'s unique email', function 
 
 it('ignores matching emails on another workspace', function (): void {
     $other = User::factory()->withPersonalWorkspace()->create();
-    $previousTenantId = TenantContextService::getCurrentTenantId();
+    $previousTenantId = TenantContextService::explicitTenantId();
     TenantContextService::setTenantId($other->currentWorkspace->getKey());
     seedPersonWithEmail($other, 'Foreign Person', 'test@example.com');
     TenantContextService::setTenantId($previousTenantId);

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Pages\Concerns;
 
 use App\Actions\Jetstream\InviteWorkspaceMember;
-use App\Actions\Jetstream\UpdateInviteLinkSettings;
 use App\Actions\Onboarding\MoveWorkspaceSetup;
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceSetupStep;
 use App\Exceptions\WorkspaceInvitationRateLimitedException;
 use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
+use App\Models\WorkspaceInvitation;
 use App\Support\EmailAddress;
 use App\Support\Workspaces\RoleOptions;
 use Closure;
@@ -21,7 +21,6 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\VerticalAlignment;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -49,28 +48,6 @@ trait RunsInviteStep
 
         // Full page load: the panel's sidebar store initialises only on a page's first load.
         $this->redirect($this->landingUrl($this->workspace));
-    }
-
-    public function createInviteLink(): void
-    {
-        if ($this->step() !== WorkspaceSetupStep::Invite || $this->inviteLinkUrl() !== null) {
-            return;
-        }
-
-        resolve(UpdateInviteLinkSettings::class)->rotate($this->authUser(), $this->workspace);
-    }
-
-    public function inviteLinkUrl(): ?string
-    {
-        if (! Gate::forUser($this->authUser())->allows('addWorkspaceMember', $this->workspace)) {
-            return null;
-        }
-
-        if (! $this->workspace->hasInviteLink() || $this->workspace->isInviteLinkTokenExpired()) {
-            return null;
-        }
-
-        return route('workspaces.join', ['token' => $this->workspace->invite_link_token]);
     }
 
     /**
@@ -134,8 +111,8 @@ trait RunsInviteStep
             return;
         }
 
-        if (count($emails) > self::MAX_INVITES_PER_SUBMISSION) {
-            $fail(__('workspaces.validation.too_many_invites', ['max' => self::MAX_INVITES_PER_SUBMISSION]));
+        if (count($emails) > WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION) {
+            $fail(__('workspaces.validation.too_many_invites', ['max' => WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION]));
 
             return;
         }

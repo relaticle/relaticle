@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 final class EmailSignature extends Model
 {
+    public const int NAME_MAX_LENGTH = 100;
+
     /**
      * @use HasFactory<EmailSignatureFactory>
      */

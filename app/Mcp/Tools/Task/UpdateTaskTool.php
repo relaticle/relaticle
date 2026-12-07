@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Update Task')]
-#[Description('Update an existing task in the CRM. Use the crm-schema resource to discover available custom fields.')]
+#[Description('Change fields on one task, such as marking it done or moving its due date. Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for tasks before setting a custom attribute (custom field).')]
 final class UpdateTaskTool extends BaseUpdateTool
 {
     use OperatesOnCrmEntity;

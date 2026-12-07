@@ -35,7 +35,9 @@ use Livewire\Mechanisms\HandleComponents\ComponentContext;
 use Relaticle\Ink\Models\Category;
 use Relaticle\Ink\Models\Post;
 use Relaticle\SystemAdmin\Auth\RequiredAppAuthentication;
+use Relaticle\SystemAdmin\Console\Commands\CheckForUpdatesCommand;
 use Relaticle\SystemAdmin\Filament\Pages\Auth\EditProfile;
+use Relaticle\SystemAdmin\Filament\Pages\Auth\Login;
 use Relaticle\SystemAdmin\Filament\Pages\Dashboard;
 use Relaticle\SystemAdmin\Http\Controllers\PasskeyLoginController;
 use Relaticle\SystemAdmin\Http\Controllers\PasskeyRegistrationController;
@@ -96,6 +98,7 @@ final class SystemAdminPanelProvider extends PanelProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'system-admin');
+        $this->commands([CheckForUpdatesCommand::class]);
 
         // Blog MCP requests are not Filament panel requests, so the panel-scoped
         // policy discovery in AppServiceProvider never sees them.
@@ -163,7 +166,7 @@ final class SystemAdminPanelProvider extends PanelProvider
         }
 
         return $panel
-            ->login()
+            ->login(Login::class)
             ->profile(EditProfile::class)
             ->emailVerification(isRequired: config('app.require_email_verification'))
             // A SuperAdministrator password reaches every customer's data and, through
@@ -218,6 +221,7 @@ final class SystemAdminPanelProvider extends PanelProvider
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 'auth.context',
+                'auth.lifetime:system-admin.session,idle',
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,

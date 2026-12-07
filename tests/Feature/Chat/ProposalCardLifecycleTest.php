@@ -11,6 +11,8 @@ use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
@@ -19,12 +21,16 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalConflictsQuery;
+use Relaticle\Chat\Queries\ProposalRepeatsQuery;
+use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Support\RecordChipRenderer;
+use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
+use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(ProposalCard::class, ProposalConflictsQuery::class);
+mutates(ProposalCard::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -482,7 +488,7 @@ it('renders a single (non-batch) proposal without a stepper', function (): void 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->assertSee('Solo Inc')
-        ->assertSeeText('Approve')
+        ->assertSeeText('Create company')
         ->assertSeeText('Discard')
         ->assertSeeHtml('data-proposal-shortcut');
 });
@@ -522,6 +528,24 @@ it('words a delete as the count it deletes and gives it no shortcut', function (
         ->assertDontSeeHtml('<kbd');
 });
 
+it('shows a row warning without the shortcut until that row is left out', function (): void {
+    $action = ProposalCardFixture::proposal($this->user,
+        ['_batch' => true, 'records' => [['name' => 'Acme'], ['name' => 'Globex']]],
+        ['title' => 'Create Companies', 'summary' => 'Create 2 companies', 'items' => [
+            ['summary' => 'Create company "Acme"', 'fields' => [['label' => 'Name', 'value' => 'Acme']]],
+            ['summary' => 'Create company "Globex"', 'fields' => [['label' => 'Name', 'value' => 'Globex']], 'warning' => 'Removes 3 options from Stage for good.'],
+        ]],
+    );
+
+    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
+        ->assertSee('Removes 3 options from Stage for good.')
+        ->assertDontSeeHtml('data-proposal-shortcut')
+        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
+        ->assertDontSee('Removes 3 options from Stage for good.')
+        ->assertSeeHtml('data-proposal-shortcut');
+});
+
 it('deletes nothing when the shortcut event reaches a single delete card', function (): void {
     $task = Task::factory()->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => [$task->getKey()]]));
@@ -548,7 +572,7 @@ it('stacks an old and new value that are longer than 28 characters together', fu
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->assertSeeHtml('flex min-w-0 gap-x-1.5 gap-y-0.5 flex-col')
-        ->assertSeeText('Approve');
+        ->assertSeeText('Update company');
 });
 
 function proposeOpportunityUpdate(User $user, array $records): PendingAction
@@ -594,7 +618,7 @@ describe('an edit made after the proposal', function (): void {
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Amount to $20,000.00 at 14:32, after Rela proposed this. Approving replaces that change.')
+            ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM, after Rela proposed this. Approving replaces that change.')
             ->assertSeeHtml('line-through decoration-gray-300 dark:text-gray-500 dark:decoration-gray-600">$20,000.00</span>')
             ->assertDontSee('$10,000.00')
             ->assertSee('Overwrite')
@@ -646,7 +670,7 @@ describe('an edit made after the proposal', function (): void {
         $card->call('createCurrent')
             ->assertHasErrors('resolve')
             ->assertNotDispatched('proposal:resolved')
-            ->assertSee('Maya Chen set Amount to $20,000.00 at 14:32');
+            ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM');
 
         expect($proposal->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and((float) amountOf($this->opportunity))->toBe(20000.0);
@@ -696,7 +720,7 @@ describe('an edit made after the proposal', function (): void {
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Name to Figma Renewal FY27 at 14:32, after Rela proposed this.')
+            ->assertSee('Maya Chen set Name to Figma Renewal FY27 at 2:32 PM, after Rela proposed this.')
             ->assertSeeHtml('dark:decoration-gray-600">Figma Renewal FY27</span>')
             ->assertSee('Overwrite');
     });
@@ -711,7 +735,7 @@ describe('an edit made after the proposal', function (): void {
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Company to Notion at 14:32, after Rela proposed this.')
+            ->assertSee('Maya Chen set Company to Notion at 2:32 PM, after Rela proposed this.')
             ->assertSeeHtml('dark:decoration-gray-600">Notion</span>')
             ->assertSee('Overwrite');
     });
@@ -724,7 +748,7 @@ describe('an edit made after the proposal', function (): void {
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('You set Amount to $20,000.00 at 14:32, after Rela proposed this.');
+            ->assertSee('You set Amount to $20,000.00 at 2:32 PM, after Rela proposed this.');
     });
 
     it('warns on the batch row whose record changed and drops the shortcut for the whole batch', function (): void {
@@ -740,7 +764,7 @@ describe('an edit made after the proposal', function (): void {
 
         $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Amount to $20,000.00 at 14:32')
+            ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM')
             ->assertSee('Approve 2 changes')
             ->assertDontSeeHtml('data-proposal-shortcut');
 
@@ -749,5 +773,95 @@ describe('an edit made after the proposal', function (): void {
         $card->call('toggleLeftOutRow', (string) $proposal->getKey(), 0)
             ->assertDontSeeHtml('data-proposal-overwrite-notice')
             ->assertSeeHtml('data-proposal-shortcut');
+    });
+});
+
+function startConversationFor(User $user): string
+{
+    $conversationId = (string) Str::uuid7();
+
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => 'user',
+        'participant_id' => (string) $user->getKey(),
+        'workspace_id' => $user->currentWorkspace->getKey(),
+        'title' => '',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    return $conversationId;
+}
+
+/** @param  list<string>  $titles */
+function proposeTasksIn(string $conversationId, array $titles): PendingAction
+{
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => array_map(static fn (string $title): array => ['title' => $title], $titles)]));
+
+    return PendingAction::query()->where('conversation_id', $conversationId)->latest('id')->firstOrFail();
+}
+
+describe('a create that repeats a record approved earlier in the conversation', function (): void {
+    beforeEach(function (): void {
+        Bus::fake();
+        $this->conversationId = startConversationFor($this->user);
+        $this->approved = proposeTasksIn($this->conversationId, ['Call Jane']);
+        resolve(PendingActionService::class)->approve($this->approved, $this->user);
+        $this->task = Task::query()->where('title', 'Call Jane')->sole();
+    });
+
+    it('says the record exists, links to it and still creates the second one on approval', function (): void {
+        $again = proposeTasksIn($this->conversationId, ['  call jane']);
+
+        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+            ->dispatch('proposal:set-active', id: $again->getKey(), context: 'conversation')
+            ->assertSee('"Call Jane" was created earlier in this conversation. Approving adds another task with that name.')
+            ->assertSeeHtml('href="'.resolve(RecordReferenceResolver::class)->referenceUrl('task', (string) $this->task->getKey()).'"')
+            ->assertSeeHtml('data-proposal-shortcut')
+            ->call('approveAll');
+
+        expect(Task::query()->whereRaw('lower(trim(title)) = ?', ['call jane'])->count())->toBe(2);
+    });
+
+    it('marks only the repeated row of a batch', function (): void {
+        $batch = proposeTasksIn($this->conversationId, ['Send the contract', 'Call Jane']);
+
+        $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+            ->dispatch('proposal:set-active', id: $batch->getKey(), context: 'conversation');
+
+        expect(substr_count($card->html(), 'data-proposal-repeat-notice'))->toBe(1);
+    });
+
+    it('stays quiet for a task of that name made in another conversation', function (): void {
+        $elsewhere = proposeTasksIn(startConversationFor($this->user), ['Call Jane']);
+
+        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+            ->dispatch('proposal:set-active', id: $elsewhere->getKey(), context: 'conversation')
+            ->assertSee('Call Jane')
+            ->assertDontSeeHtml('data-proposal-repeat-notice');
+    });
+
+    it('stays quiet once the earlier record is deleted', function (): void {
+        $this->task->delete();
+        $again = proposeTasksIn($this->conversationId, ['Call Jane']);
+
+        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+            ->dispatch('proposal:set-active', id: $again->getKey(), context: 'conversation')
+            ->assertSee('Call Jane')
+            ->assertDontSeeHtml('data-proposal-repeat-notice');
+    });
+
+    it('stays quiet when the earlier proposal of that name was discarded', function (): void {
+        $discarded = proposeTasksIn($this->conversationId, ['Send the contract']);
+        resolve(PendingActionService::class)->reject($discarded, $this->user);
+        $again = proposeTasksIn($this->conversationId, ['Send the contract']);
+
+        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+            ->dispatch('proposal:set-active', id: $again->getKey(), context: 'conversation')
+            ->assertSee('Send the contract')
+            ->assertDontSeeHtml('data-proposal-repeat-notice');
     });
 });

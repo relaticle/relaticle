@@ -9,6 +9,7 @@ use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\NoteResource;
 use App\Mcp\Tools\BaseUpdateTool;
+use App\Models\Note;
 use App\Models\User;
 use App\Rules\ArrayExistsForWorkspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -16,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Update Note')]
-#[Description('Update an existing note in the CRM. Use the crm-schema resource to discover available custom fields.')]
+#[Description('Change the title, body or fields of one note. Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for notes before setting a custom attribute (custom field).')]
 final class UpdateNoteTool extends BaseUpdateTool
 {
     use OperatesOnCrmEntity;
@@ -51,7 +52,7 @@ final class UpdateNoteTool extends BaseUpdateTool
         $workspaceId = $user->currentWorkspace->getKey();
 
         return [
-            'title' => ['sometimes', 'string', 'max:255'],
+            'title' => ['sometimes', 'string', 'max:'.Note::TITLE_MAX_LENGTH],
             'company_ids' => ['sometimes', 'array'],
             'company_ids.*' => ['string', new ArrayExistsForWorkspace('companies', 'company_ids', $workspaceId)],
             'people_ids' => ['sometimes', 'array'],

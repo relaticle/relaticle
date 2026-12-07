@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\CreationSource;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -80,7 +82,15 @@ function seedSuggestibleMessage(string $role, string $content, array $meta = [])
 }
 
 /**
- * @return array<int, array{label: string, prompt: string}>
+ * @return array{id: null, kind: string, label: string, prompt: string, url: null, icon: null}
+ */
+function promptStep(string $label, string $prompt): array
+{
+    return ['id' => null, 'kind' => 'prompt', 'label' => $label, 'prompt' => $prompt, 'url' => null, 'icon' => null];
+}
+
+/**
+ * @return list<array{id: ?string, kind: string, label: string, prompt: ?string, url: ?string, icon: ?string}>
  */
 function persistedNextSteps(string $messageId): array
 {
@@ -107,8 +117,8 @@ it('persists the drafted steps on the assistant message and broadcasts them', fu
     ))->handle();
 
     expect(persistedNextSteps($messageId))->toBe([
-        ['label' => 'Import your companies', 'prompt' => 'Help me import my companies from a file'],
-        ['label' => 'Add Acme Corp', 'prompt' => 'Create a company called Acme Corp'],
+        promptStep('Import your companies', 'Help me import my companies from a file'),
+        promptStep('Add Acme Corp', 'Create a company called Acme Corp'),
     ]);
 
     Event::assertDispatched(
@@ -133,7 +143,7 @@ it('suggests next steps after a turn served by OpenAI', function (): void {
     ))->handle();
 
     expect(persistedNextSteps($messageId))->toBe([
-        ['label' => 'Add Acme Corp', 'prompt' => 'Create a company called Acme Corp'],
+        promptStep('Add Acme Corp', 'Create a company called Acme Corp'),
     ]);
 });
 
@@ -179,7 +189,14 @@ it('omits the message block for a turn the user never typed', function (): void 
 it('tells the suggester to call record types what the app calls them', function (): void {
     expect(resolve(NextStepSuggester::class)->instructions())
         ->toContain('Call record types what the app calls them: companies, people, opportunities, tasks, notes')
-        ->toContain('Write "person", not "contact", unless the <message> used that word');
+        ->toContain('Write "person", not "contact", and "custom attribute", not "custom field", unless the <message> used that word');
+});
+
+it('tells the suggester to send only prompts the assistant can act on and to invent nothing', function (): void {
+    expect(resolve(NextStepSuggester::class)->instructions())
+        ->toContain('Each prompt is a request the assistant can act on exactly as sent')
+        ->toContain('When the next step is the user\'s own data or an action outside the chat, leave it out')
+        ->toContain('Never invent a name, value, date or amount that the exchange does not contain');
 });
 
 it('caps the strip at three steps and drops blank or duplicate ones', function (): void {
@@ -205,6 +222,28 @@ it('caps the strip at three steps and drops blank or duplicate ones', function (
 
     expect(array_column(persistedNextSteps($messageId), 'label'))
         ->toBe(['First', 'Third', 'Fourth']);
+});
+
+it('drops a step that states what the user will hand over instead of asking for something', function (): void {
+    NextStepSuggester::fake([['suggestions' => [
+        ['label' => 'Use the import link', 'prompt' => "I'll use the import link to upload all 62 companies at once."],
+        ['label' => 'Paste the rows', 'prompt' => 'Here are the first 25 rows from the CSV as plain text for me to create.'],
+        ['label' => 'Paste them now', 'prompt' => 'I’m ready to paste the first 25 rows as plain text.'],
+        ['label' => 'Show my companies', 'prompt' => 'Show me the companies in my workspace.'],
+    ]]]);
+
+    $messageId = seedSuggestibleMessage('assistant', 'Here you go.');
+
+    (new SuggestNextSteps(
+        conversationId: $this->conversationId,
+        messageId: $messageId,
+        message: 'anything',
+        reply: 'Here you go.',
+        provider: 'anthropic',
+    ))->handle();
+
+    expect(array_column(persistedNextSteps($messageId), 'label'))
+        ->toBe(['Show my companies']);
 });
 
 it('truncates a label or prompt the model wrote too long for the strip', function (): void {
@@ -326,6 +365,7 @@ it('never calls the model when suggestions are switched off', function (): void 
 
 it('dispatches the suggester at the end of a turn with what the turn produced', function (): void {
     Queue::fake();
+    Company::factory()->create(['workspace_id' => $this->workspace->getKey(), 'name' => 'Acme Corp', 'creation_source' => CreationSource::WEB]);
     CrmAssistant::fake(['Acme Corp has two open deals worth $30,000.']);
 
     (new ProcessChatMessage(
@@ -383,7 +423,7 @@ it('paints the persisted steps back onto a reloading page', function (): void {
 
     expect($messages[0]['next_steps'])->toBe([])
         ->and($messages[1]['next_steps'])->toBe([
-            ['label' => 'Import your companies', 'prompt' => 'Help me import my companies'],
+            promptStep('Import your companies', 'Help me import my companies'),
         ]);
 });
 
@@ -396,7 +436,7 @@ it('hands the persisted steps to the turn-end reconcile', function (): void {
         ->call('latestAssistantMessage', $this->conversationId)
         ->assertReturned(fn (array $payload): bool => $payload['id'] === $messageId
             && $payload['next_steps'] === [
-                ['label' => 'Import your companies', 'prompt' => 'Help me import my companies'],
+                promptStep('Import your companies', 'Help me import my companies'),
             ]);
 });
 
@@ -466,6 +506,6 @@ it('still persists the suggestions when the ledger write fails', function (): vo
     ))->handle();
 
     expect(persistedNextSteps($messageId))->toBe([
-        ['label' => 'Add a note', 'prompt' => 'Add a note to Acme Corp'],
+        promptStep('Add a note', 'Add a note to Acme Corp'),
     ]);
 });

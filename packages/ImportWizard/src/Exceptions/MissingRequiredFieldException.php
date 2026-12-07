@@ -16,6 +16,6 @@ final class MissingRequiredFieldException extends RuntimeException
 {
     public function __construct(public readonly string $fieldLabel)
     {
-        parent::__construct(sprintf('%s is required and was empty.', $fieldLabel));
+        parent::__construct(__(':field is required and was empty.', ['field' => $fieldLabel]));
     }
 }

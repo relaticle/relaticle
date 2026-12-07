@@ -29,6 +29,15 @@
     --text-pico--line-height: 0.875rem;
     --text-micro: 0.6875rem;   /* 11px */
     --text-micro--line-height: 0.9375rem;
+
+    /* Every menu in the panels: stock dropdowns, the filter bar, Views and View settings */
+    --spacing-menu-row: 2rem;
+    --spacing-menu-icon: 1rem;
+    --spacing-menu-max: 28rem;
+    --radius-menu: 0.625rem;
+    --radius-menu-item: 0.375rem;
+
+    --z-index-infinity: calc(infinity);
 }
 
 /* ─── Record page tokens ─── */
@@ -78,7 +87,7 @@
 .dark {
     --surface-card-bg: rgb(255 255 255 / 0.02);
     --surface-canvas-bg: transparent;                      /* dark canvas: blocks lift on gray-900 already */
-    --surface-block-bg: rgb(17 24 39);                     /* gray-900 */
+    --surface-block-bg: var(--color-gray-900);             /* the panel's zinc, not Tailwind's blue gray */
     --surface-block-border: rgb(255 255 255 / 0.1);        /* white/10 */
     --surface-card-border: rgb(255 255 255 / 0.06);
     --surface-shell-bg: rgb(255 255 255 / 0.015);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\ActivityLog\Activity;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use Filament\Facades\Filament;
@@ -19,26 +18,14 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'company',
-        'code' => 'general',
-        'name' => 'General',
-        'type' => 'section',
-        'sort_order' => 0,
-        'active' => true,
-    ]);
-
     $this->field = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'company',
         'code' => 'lead_source',
         'name' => 'Lead source',
         'type' => 'select',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     Activity::withoutGlobalScopes()->delete();
@@ -59,7 +46,7 @@ it('logs a rename against the field and its workspace, even outside a panel requ
 
 it('logs a settings change', function (): void {
     $settings = $this->field->settings;
-    $settings->visible_in_list = false;
+    $settings->unique_per_entity_type = true;
 
     $this->field->update(['settings' => $settings]);
 
@@ -97,12 +84,12 @@ it('logs a new option against the option itself, even outside a panel request', 
 });
 
 it('records the settings before and after the change', function (): void {
-    $this->field->update(['settings' => new CustomFieldSettingsData(visible_in_list: false)]);
+    $this->field->update(['settings' => new CustomFieldSettingsData(unique_per_entity_type: true)]);
 
     $activity = Activity::withoutGlobalScopes()->latest('id')->firstOrFail();
 
-    expect($activity->attribute_changes['old']['settings']['visible_in_list'])->toBeTrue()
-        ->and($activity->attribute_changes['attributes']['settings']['visible_in_list'])->toBeFalse();
+    expect($activity->attribute_changes['old']['settings']['unique_per_entity_type'])->toBeFalse()
+        ->and($activity->attribute_changes['attributes']['settings']['unique_per_entity_type'])->toBeTrue();
 });
 
 it('never writes the plaintext name of an option on an encrypted field', function (): void {
@@ -127,4 +114,13 @@ it('never writes the plaintext name of an option on an encrypted field', functio
         ->not->toContain('Secret referral')
         ->and(Activity::withoutGlobalScopes()->where('subject_type', 'custom_field_option')->latest('id')->firstOrFail()->attribute_changes['attributes']['name'])
         ->toBe(ActivityValue::REDACTED);
+});
+
+it('logs a settings change on options loaded together without lazy loading their field', function (): void {
+    $options = collect(['Inbound', 'Outbound'])
+        ->map(fn (string $name, int $order): CustomFieldOption => $this->field->options()->create(['name' => $name, 'sort_order' => $order, 'tenant_id' => $this->workspace->getKey()]));
+
+    CustomFieldOption::query()->whereKey($options->pluck('id')->all())->get()->each->update(['settings' => ['celebrate' => true]]);
+
+    expect(Activity::withoutGlobalScopes()->where('subject_type', 'custom_field_option')->where('event', 'updated')->count())->toBe(2);
 });

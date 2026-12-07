@@ -18,6 +18,11 @@ return [
             'helper_text' => 'Dates and times across the app are shown in this timezone.',
             'placeholder' => 'Select a timezone',
         ],
+        'locale' => [
+            'label' => 'Language',
+            'helper_text' => 'The app, emails and notifications use this language.',
+            'placeholder' => 'Select a language',
+        ],
         'current_password' => [
             'label' => 'Current Password',
         ],
@@ -58,8 +63,8 @@ return [
         ],
         'delete_account' => [
             'title' => 'Delete Account',
-            'description' => 'Permanently delete your account after a 30-day grace period.',
-            'notice' => 'Your profile and sign-in account will be permanently deleted after 30 days. Workspaces that only you belong to, including their CRM data, will also be deleted. Records in shared workspaces will remain without your profile. Sign in before the deletion date to cancel.',
+            'description' => 'Permanently delete your account after a :days-day grace period.',
+            'notice' => 'Your profile and sign-in account will be permanently deleted after :days days. Workspaces that only you belong to, including their CRM data, will also be deleted. Records in shared workspaces will remain without your profile. Sign in before the deletion date to cancel.',
             'confirm_email_label' => 'Type your account email to confirm',
             'confirm_email_mismatch' => 'That does not match your account email.',
         ],
@@ -134,6 +139,7 @@ return [
     ],
 
     'notifications' => [
+        'account_deletion_cancelled' => 'Account deletion cancelled',
         'save' => [
             'success' => 'Saved.',
         ],
@@ -165,7 +171,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Your profile and sign-in account will be deleted after 30 days. Workspaces that only you belong to will also be deleted. Shared workspace records will remain. Sign in before the deletion date to cancel.',
+            'notice' => 'Your profile and sign-in account will be deleted after :days days. Workspaces that only you belong to will also be deleted. Shared workspace records will remain. Sign in before the deletion date to cancel.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Log Out Other Browser Sessions',
@@ -174,8 +180,6 @@ return [
     ],
 
     'security' => 'Security',
-
-    'edit_profile' => 'Edit Profile',
 
     'scheduled_deletion_interstitial' => [
         'heading' => 'Your account is scheduled for deletion',

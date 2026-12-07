@@ -1,84 +1,86 @@
 ---
-title: What each record type needs
-description: Columns, relationships, and example CSVs for companies, people, opportunities, tasks, and notes.
+title: Columns each record type can import
+description: Each import needs a Name or Title column. Other columns fill attributes or link rows to companies, people, opportunities and members.
 order: 2
-updated: "2026-08-13"
-related: [help/import/prepare-your-csv, help/import/update-existing-records]
+updated: "2026-12-04"
+related: [help/import/prepare-your-csv, help/import/update-existing-records, help/import/fix-import-errors]
 ---
 
-Each record type imports separately, one file per type. This page lists what
-each type accepts: its required column, the relationships you can link during
-mapping, and a working example CSV.
+Every import needs one mapped column: **Name** for companies, people and opportunities, and **Title** for tasks and notes. Every other mapped column fills an attribute, links the row to another record through **Match by**, or names the record to update as **Record ID**.
 
-## Companies
+| Record type | Required column | Updates a record found by |
+|---|---|---|
+| Companies | Name | Record ID, domain |
+| People | Name | Record ID, email, phone |
+| Opportunities | Name | Record ID |
+| Tasks | Title | Record ID |
+| Notes | Title | Never: every row adds a note |
 
-- `name` (required)
-- `account_owner_email`: a team member's email, to assign ownership
-- Custom fields with the `custom_fields_` prefix
+## Link a column to existing records
 
-```
-name,account_owner_email,custom_fields_industry,custom_fields_domains
-Acme Corporation,owner@yourcompany.com,Technology,acme.com
-```
+| Record type | Links you can map |
+|---|---|
+| Companies | **Account Owner** |
+| People | **Company** |
+| Opportunities | **Company**, **Point of Contact** |
+| Tasks | **Companies**, **People**, **Opportunities**, **Assignee** |
+| Notes | **Companies**, **People**, **Opportunities** |
 
-Companies match existing records by **domain** or **Record ID**. See
-[Update existing records with an import](/help/import/update-existing-records).
+A custom attribute of the Record type is a link too, and maps the same way.
 
-## People
+A link column maps itself with **Record ID** selected, which only works when the column holds IDs from an export. Pick the field your file holds instead:
 
-- `name` (required)
-- Custom fields with the `custom_fields_` prefix
-- **Company** relationship: link each person to a company by Record ID,
-  Domain, or Name
+::::steps
+1. On **Map**, open the attribute beside the link column, such as **Company**.
+2. Point at the link in the list to open **Match by**.
+3. Pick the field your column holds: **Record ID**, **Domain**, **Email**, **Phone** or **Name**.
+::::
 
-```
-name,company,custom_fields_emails,custom_fields_title
-John Doe,acme.com,john@acme.com,CEO
-Jane Smith,acme.com,jane@acme.com,CTO
-```
+| Match by | Works for | When no record matches |
+|---|---|---|
+| **Record ID** | Every link | The value is flagged on **Review** and not linked |
+| **Domain** | Companies | A company with that domain is added and linked |
+| **Email**, **Phone** | People | A person with that email or phone is added and linked |
+| **Email** | Account Owner, Assignee | The value is flagged. Only workspace members can be owners and assignees |
+| **Name** | Companies, people | A new record is added, even when one with that name exists. Rows of one file that name it share it |
 
-Map the `company` column to the Company relationship and choose **Match by
-Domain**, so `acme.com` links to the existing company. Choosing **Match by
-Name** always creates a new company instead.
+## Example files
 
-## Opportunities
-
-- `name` (required)
-- Custom fields (amount, stage, close date, and so on)
-- **Company** relationship: by Record ID, Domain, or Name
-- **Contact** relationship: by Record ID, Email, Phone, or Name
-
-```
-name,company,contact,custom_fields_amount,custom_fields_stage
-Q1 Enterprise Deal,acme.com,john@acme.com,50000,Proposal
-```
-
-Map `company` to Company → Domain and `contact` to Contact → Email for the
-most reliable linking.
-
-## Tasks
-
-- `title` (required)
-- **Companies**, **People**, **Opportunities** relationships: link to one or
-  more records each
-- **Assignees** relationship: assign to team members by email
+These files imported as shown, each with its links set to **Domain** or **Email**. Their column names come from a workspace with English attribute names.
 
 ```
-title,assignee,company,custom_fields_due_date,custom_fields_priority
-Follow up with client,assignee@yourcompany.com,acme.com,2024-03-15,High
+Name,Domain,LinkedIn,Account Owner
+Ramp,ramp.com,https://www.linkedin.com/company/ramp,pro@relaticle.test
+Loom,loom.com,https://www.linkedin.com/company/loom,pro@relaticle.test
 ```
 
-Map the `assignee` column to Assignees → Email to assign by email address.
-
-## Notes
-
-- `title` (required)
-- **Companies**, **People**, **Opportunities** relationships
-
 ```
-title,company
-Meeting Notes,acme.com
+Name,Email,Phone,Job Title,Company
+Karim Atiyeh,karim@ramp.com,+1 212 555 0101,CTO,ramp.com
+Joe Thomas,joe@loom.com,+1 415 555 0102,CEO,loom.com
 ```
 
-Notes are always created as new records. An import never updates an existing
-note, even if you include an `id` column.
+```
+Name,Company,Point of Contact,Amount,Stage,Close Date
+Ramp Expense Sync,ramp.com,karim@ramp.com,24000,Qualification,2027-02-15
+```
+
+```
+Title,Assignee,Company,Due Date,Priority,Status
+Send Ramp the security questionnaire,pro@relaticle.test,ramp.com,2027-01-10 09:00:00,High,To do
+```
+
+```
+Title,Company,Person
+Notes from the Ramp discovery call,ramp.com,karim@ramp.com
+```
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Record types | {{ fact:import.record_types }}, one per file |
+| Owners and assignees | Workspace members only, by email or Record ID. An address that belongs to no member is flagged |
+| Opportunity links | Tasks and notes link opportunities by Record ID only |
+| Notes | Always added as new notes, even with an `ID` column |
+| Linked records it adds | A company added through **Domain** or a person added through **Email** or **Phone** is named after that value and holds nothing else. Import companies and people first to avoid it |

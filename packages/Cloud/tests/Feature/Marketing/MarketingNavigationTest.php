@@ -10,6 +10,7 @@ use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Marketing\Enums\ConnectableAssistant;
 use Relaticle\Cloud\Marketing\Support\MarketingNavigation;
 use Relaticle\Cloud\Marketing\Support\NavItem;
+use Relaticle\Ink\Models\Post;
 
 mutates(MarketingNavigation::class);
 
@@ -162,28 +163,25 @@ it('draws a distinct icon for every name the navigation declares', function (): 
         ->and($drawings->unique())->toHaveCount($icons->count());
 });
 
-it('shows the GitHub star and Discord member counts in the header', function (): void {
+it('shows the GitHub star count and links Discord without a member count in the header', function (): void {
     Cache::put('github_stars_Relaticle_relaticle', 1517, 60);
-    config()->set('services.discord.invite_url', 'https://discord.gg/abc123');
-    Cache::put('discord_members_abc123', 157, 60);
 
     $html = $this->get('/')->assertOk()->getContent();
     preg_match('/<header\b.*?<\/header>/s', $html, $header);
 
     expect($header[0])->toContain('aria-label="GitHub, 1.5K stars"')
-        ->and($header[0])->toContain('aria-label="Discord, 157 members"');
+        ->and($header[0])->toContain('aria-label="Discord"')
+        ->and($header[0])->not->toContain('members');
 });
 
-it('shows the GitHub star and Discord member counts in the help center header', function (): void {
+it('keeps GitHub and Discord out of the help center header', function (): void {
     Cache::put('github_stars_Relaticle_relaticle', 1517, 60);
-    config()->set('services.discord.invite_url', 'https://discord.gg/abc123');
-    Cache::put('discord_members_abc123', 157, 60);
 
     $html = $this->get(route('help.index'))->assertOk()->getContent();
     preg_match('/<header\b.*?<\/header>/s', $html, $header);
 
-    expect($header[0])->toContain('aria-label="GitHub, 1.5K stars"')
-        ->and($header[0])->toContain('aria-label="Discord, 157 members"');
+    expect($header[0])->not->toContain('aria-label="GitHub')
+        ->and($header[0])->not->toContain('aria-label="Discord"');
 });
 
 it('links GitHub and Discord without a count when the counts are unavailable', function (): void {
@@ -283,7 +281,33 @@ it('suggests the page a missing url most likely meant on the 404 page', function
 })->with([
     'a typo' => ['/pricng', 'Pricing'],
     'a typo of a legal page' => ['/privacy-polcy', 'Privacy Policy'],
-    'a removed help article' => ['/help/an-old-article', 'Help center'],
+    'a removed page under a section' => ['/pricing/an-old-plan', 'Pricing'],
     'a sibling that is not a near spelling' => ['/compare/relaticle-vs-hubspot', null],
     'nothing alike' => ['/zz-qq-xx', null],
 ]);
+
+it('hides the blog link on a language with no published post', function (): void {
+    Post::factory()->published()->create(['locale' => 'en']);
+
+    $this->get('/de')->assertOk()
+        ->assertDontSee('href="'.url('/blog').'"', false)
+        ->assertDontSee('href="'.url('/de/blog').'"', false);
+    $this->get('/')->assertOk()->assertSee('href="'.url('/blog').'"', false);
+
+    Post::factory()->published()->create(['locale' => 'de']);
+
+    $this->get('/de')->assertOk()->assertSee('href="'.url('/de/blog').'"', false);
+});
+
+it('joins the mail provider names in the page language', function (): void {
+    config()->set('services.gmail.client_id', 'gmail-id');
+    config()->set('services.azure.client_id', 'azure-id');
+    app()->setLocale('de');
+
+    $descriptions = collect(app(MarketingNavigation::class)->header())
+        ->flatMap(fn (NavItem $item): array => [$item, ...$item->children])
+        ->map(fn (NavItem $item): ?string => $item->description)
+        ->filter();
+
+    expect($descriptions)->toContain('Gmail und Outlook an jedem Eintrag');
+});

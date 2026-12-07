@@ -133,6 +133,7 @@ it('clears reviewer leftovers and restores credits without touching another work
 
         Import::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
         WorkspaceInvitation::factory()->create(['workspace_id' => $workspace->getKey()]);
+        favoriteFor($user, $workspace, Company::factory()->recycle([$workspace])->create(), 1, favoriteFolderFor($user, $workspace, 'Q4 renewals', 1));
 
         return $conversationId;
     };
@@ -152,6 +153,9 @@ it('clears reviewer leftovers and restores credits without touching another work
         expect(DB::table($table)->where('workspace_id', $workspace->getKey())->count())->toBe(0, $table)
             ->and(DB::table($table)->where('workspace_id', $otherWorkspace->getKey())->count())->toBe(1, $table);
     }
+
+    expect(DB::table('favorites')->where('workspace_id', $workspace->getKey())->count())->toBe(0)
+        ->and(DB::table('favorites')->where('workspace_id', $otherWorkspace->getKey())->count())->toBe(2);
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->firstOrFail();
     $rebuiltOpportunity = Opportunity::query()
@@ -347,6 +351,8 @@ it('creates a deterministic reviewer workspace and safely refreshes it', functio
 
 it('queues exactly one logo fetch per company, including the fixtures seeded without model events', function (): void {
     Bus::fake([FetchFaviconForCompany::class]);
+    config()->set('services.logo_finder.url', 'https://logos.example.test');
+    config()->set('services.logo_finder.key', 'worker-secret');
 
     $this->artisan('demo:reset', ['--password' => 'runtime-secret-five'])->assertSuccessful();
 
@@ -411,4 +417,24 @@ it('stamps the rebuilt workspace, its records and their activity, as system', fu
 
     expect($activitySources)->toBe(['sample'])
         ->and($recordSources)->toBe(['sample']);
+});
+
+it('queues no logo fetch when no logo service is configured', function (): void {
+    Bus::fake([FetchFaviconForCompany::class]);
+
+    $this->artisan('demo:reset', ['--password' => 'runtime-secret-eight'])->assertSuccessful();
+
+    Bus::assertNotDispatched(FetchFaviconForCompany::class);
+});
+
+it('resets a demo account whose language was changed', function (): void {
+    $this->artisan('demo:reset', ['--password' => 'established-secret'])->assertSuccessful();
+    User::query()->where('email', ResetDemoAccountCommand::EMAIL)->firstOrFail()->forceFill(['locale' => 'de'])->save();
+
+    $this->artisan('demo:reset')->assertSuccessful();
+
+    $reviewer = User::query()->where('email', ResetDemoAccountCommand::EMAIL)->firstOrFail();
+
+    expect($reviewer->locale)->toBeNull()
+        ->and(Company::query()->where('workspace_id', $reviewer->personalWorkspace()->getKey())->where('name', 'Notion')->exists())->toBeTrue();
 });

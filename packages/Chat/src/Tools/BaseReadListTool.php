@@ -13,11 +13,13 @@ use App\Queries\CustomFieldFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
+use App\Queries\ViewerZone;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +32,7 @@ use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
 use Relaticle\Chat\Support\LongTextForModel;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Concerns\LocalisesDatetimes;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Spatie\QueryBuilder\Exceptions\InvalidQuery;
 
 abstract class BaseReadListTool implements Tool
@@ -76,6 +79,18 @@ abstract class BaseReadListTool implements Tool
     abstract protected function entity(): CrmEntity;
 
     abstract protected function citationType(): string;
+
+    /** @return array<int, string> */
+    protected function eagerLoad(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, mixed> */
+    protected function extraPayload(Model $model): array
+    {
+        return [];
+    }
 
     abstract public function description(): string;
 
@@ -166,12 +181,7 @@ abstract class BaseReadListTool implements Tool
             return (string) json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_SLASHES);
         }
 
-        // Loaded onto the paginator's own model instances (not a copy), so the
-        // display block below and the `included` payload further down read the
-        // same eager-loaded relations without a second query.
-        if ($requestedIncludes !== [] && $results instanceof LengthAwarePaginator) {
-            $this->loadIncludes($results, $requestedIncludes, $user);
-        }
+        $this->loadRelations($results, $requestedIncludes, $user);
 
         // Captured before the resource collection is built: wrapping a paginator
         // in a resource collection replaces its items with resource instances,
@@ -216,6 +226,24 @@ abstract class BaseReadListTool implements Tool
     }
 
     /**
+     * @param  CursorPaginator<int, Model>|LengthAwarePaginator<int, Model>  $results
+     * @param  list<string>  $requestedIncludes
+     */
+    private function loadRelations(CursorPaginator|LengthAwarePaginator $results, array $requestedIncludes, User $user): void
+    {
+        // Loaded onto the paginator's own models, so the display block and
+        // the `included` payload read the same relations without a second query.
+        if ($this->eagerLoad() !== []) {
+            $models = new Collection(array_values($results->items()));
+            $models->load($this->eagerLoad());
+        }
+
+        if ($requestedIncludes !== [] && $results instanceof LengthAwarePaginator) {
+            $this->loadIncludes($results, $requestedIncludes, $user);
+        }
+    }
+
+    /**
      * @param  array<mixed>  $items
      * @param  list<mixed>  $models
      * @param  list<string>  $requestedIncludes
@@ -252,6 +280,10 @@ abstract class BaseReadListTool implements Tool
         $item['url'] = $id !== null && $linkType !== null
             ? $resolver->referenceUrl($linkType, $id)
             : null;
+
+        if ($model instanceof Model) {
+            $item = [...$item, ...$this->extraPayload($model)];
+        }
 
         if ($requestedIncludes !== [] && $model instanceof Model) {
             $item['included'] = $this->includedFor($model, $requestedIncludes, $resolver);
@@ -454,7 +486,7 @@ abstract class BaseReadListTool implements Tool
         $promotedCodes = array_map(static fn (CustomField $field): string => $field->code, $promoted);
 
         $derived = array_values(array_filter(
-            resolve(DisplayFieldSelector::class)->listFields($workspace, $entityType),
+            resolve(DisplayFieldSelector::class)->fields($workspace, $entityType),
             static fn (CustomField $field): bool => $field->code !== $coreKey
                 && ! in_array($field->code, $promotedCodes, true),
         ));
@@ -479,12 +511,8 @@ abstract class BaseReadListTool implements Tool
             // sorted field to the FRONT, so the first column is routinely not
             // the record's own name. This is the column the row links from.
             'core' => $coreKey,
-            'columns' => [
-                ...$this->fieldColumns($promoted),
-                ['key' => $coreKey, 'label' => Str::headline($coreKey)],
-                ...$this->fieldColumns($derived),
-                ...$this->includeColumns($includes),
-            ],
+            'columns' => $this->blockColumns($coreKey, $promoted, $derived, $includes),
+            'sort' => $this->requestedSort($request),
             'rows' => $this->blockRows($records, [...$promoted, ...$derived], $coreKey, $includes, $user->effectiveTimezone()),
             'total' => $results->total(),
             // The rows are this PAGE's, not the result set's. Without the offset
@@ -513,6 +541,22 @@ abstract class BaseReadListTool implements Tool
         $url = resolve(RecordReferenceResolver::class)->indexUrlFor($this->citationType(), $user->currentWorkspace);
 
         return $url === null ? [] : ['open_url' => $url];
+    }
+
+    /**
+     * @param  list<CustomField>  $promoted
+     * @param  list<CustomField>  $derived
+     * @param  list<string>  $includes
+     * @return list<array{key: string, label: string}>
+     */
+    private function blockColumns(string $coreKey, array $promoted, array $derived, array $includes): array
+    {
+        return [
+            ...$this->fieldColumns($promoted),
+            ['key' => $coreKey, 'label' => Str::headline($coreKey)],
+            ...$this->fieldColumns($derived),
+            ...$this->includeColumns($includes),
+        ];
     }
 
     /**
@@ -622,9 +666,9 @@ abstract class BaseReadListTool implements Tool
 
         $codes = is_array($filter) ? FilterTree::customFieldCodes($filter) : [];
 
-        $sort = $request['sort'] ?? null;
+        $sort = $this->requestedSort($request);
 
-        if (is_string($sort) && $sort !== '') {
+        if ($sort !== null) {
             $codes[] = ltrim($sort, '-');
         }
 
@@ -645,6 +689,7 @@ abstract class BaseReadListTool implements Tool
         }
 
         $fields = CustomField::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', $entityType)
             ->active()
@@ -666,17 +711,23 @@ abstract class BaseReadListTool implements Tool
         return $ordered;
     }
 
-    private function listQuery(Request $request, User $user): ListQuery
+    private function requestedSort(Request $request): ?string
     {
         $sort = $request['sort'] ?? null;
+
+        return is_string($sort) && $sort !== '' ? $sort : null;
+    }
+
+    private function listQuery(Request $request, User $user): ListQuery
+    {
         $page = $request['page'] ?? null;
 
         return new ListQuery(
             filter: FilterTree::trimmed($request['filter'] ?? null),
-            sort: is_string($sort) && $sort !== '' ? $sort : null,
+            sort: $this->requestedSort($request),
             perPage: $this->perPageFor($request),
             page: is_numeric($page) ? (int) min($page, ListQuery::MAX_PAGE) : null,
-            viewerZone: $user->effectiveTimezone(),
+            viewerZone: ViewerZone::strict($user->effectiveTimezone()),
         );
     }
 }

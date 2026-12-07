@@ -1,9 +1,16 @@
 ---
-title: Custom fields
-description: Shape every record type around your process with your own fields, options, and visibility rules.
+title: Custom attributes
+description: Add your own attributes to companies, people, opportunities, tasks and notes, choose their settings, and edit the options of a select.
 order: 5
 ---
 
-Companies, people, opportunities, tasks, and notes each carry a set of fields
-you control. Add your own, choose where they appear, and edit the options
-behind selects, including the pipeline stages and task statuses themselves.
+A custom attribute stores a value Relaticle has no built-in place for, on companies, people, opportunities, tasks or notes. You add it under **Workspace Settings**, **Custom attributes**, and it shows on every form, record page and list of its record type.
+
+For your first one, start with [Use custom attributes](/help/getting-started/use-custom-fields).
+
+| Page | Read it when |
+|---|---|
+| [Attribute types you can add](/help/custom-fields/field-types-you-can-add) | You are choosing a type, which you can't change later |
+| [Add, edit, deactivate and delete attributes](/help/custom-fields/add-and-manage-fields) | You are adding, renaming, reordering or removing an attribute |
+| [Control where an attribute appears](/help/custom-fields/control-where-a-field-appears) | You want to know where an attribute shows, or which list columns you see |
+| [Edit the options in a select attribute](/help/custom-fields/edit-the-options-in-a-select-field) | You are changing pipeline stages, task statuses or any other choices |

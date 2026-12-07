@@ -21,12 +21,21 @@
 
 ## Releases
 
-- Merge to main and tag only on explicit instruction, never on your own.
+- Merge to main and tag only on explicit instruction, never on your own. One standing instruction
+  exists (founder, 2026-12-02): the `relaticle-seo` skill merges its own pull request when it
+  changes only copy in existing marketing views, `competitor-facts.php` and the four
+  `packages/Cloud/lang/*.json` files, never a protected page (home, pricing, security, terms,
+  privacy) and never a test. Every check on the head commit is green first, and it merges at most
+  three a day. The skill's own gate enforces this, and no test in this repository reads for it.
+  It never tags and never starts a deploy.
 - Security fixes to dependencies come from Dependabot security updates (`.github/dependabot.yml`),
   one pull request per ecosystem group, and a person merges and releases them like any other.
   Packagist can list a Composer advisory hours or days before GitHub's advisory database. Then
   Oh Dear's `SecurityAdvisoriesCheck` (`HealthServiceProvider`) alerts first, and a person runs
   `composer update <package> -W`, which skips versions with advisories, and opens the pull request.
+- A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
+  so self-hosted installs below it show the red notice. Release notes cannot carry this, because
+  they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.

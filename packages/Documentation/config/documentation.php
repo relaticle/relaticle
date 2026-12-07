@@ -30,6 +30,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Docs MCP Server
+    |--------------------------------------------------------------------------
+    |
+    | The public, read-only MCP server for these docs. Only the docs website
+    | serves one and sets this URL, so a self-hosted install never points its
+    | Markdown pages at relaticle.com's server.
+    |
+    */
+    'mcp_url' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache Settings
     |--------------------------------------------------------------------------
     |
@@ -57,8 +69,6 @@ return [
     |
     */
     'api_reference' => [
-        'title' => 'API Reference',
         'url' => '/developers/api',
-        'description' => 'REST API documentation for managing CRM entities.',
     ],
 ];

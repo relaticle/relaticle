@@ -1,97 +1,74 @@
 ---
 title: Manage your profile
-description: Manage your profile, password, passkeys, two-factor authentication, and browser sessions. Learn how to request account deletion.
+description: Open Settings in the menu behind your avatar to change your name, email, photo, language, password and sign-in methods, in every workspace.
 order: 4
-updated: "2026-09-09"
+updated: "2026-12-05"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
 ---
 
-Your personal settings live under your avatar in the top-right corner.
-Choose **Settings**. They're yours alone and follow you across every
-workspace you belong to.
+Open **Settings** in the menu behind your avatar to change your name, email, photo, timezone, language, password and sign-in methods. These settings belong to you, not to a workspace, so they follow you into every workspace you join.
+
+::::steps
+1. Click your avatar in the top-right corner, then **Settings**. The **Profile** tab opens.
+2. Change **Photo**, **Name**, **Email**, **Timezone** or **Language**.
+3. Click **Save**.
+::::
 
 ## Profile information
 
-Upload a profile photo (crop it in the editor, or **Remove photo** to go
-back to initials), and change your name or email. Changing the email sends a
-verification link to the new address. The change applies once you confirm
-it.
+Crop a new photo in the editor, or click **Remove photo** to go back to your initials. A new email asks you to confirm your identity, then sends a verification link to the new address. The change applies once you open that link.
 
-**Timezone** decides how every date and time in the app reads for you.
-Teammates keep their own setting, so each of you sees the same record in
-your own local time.
+**Timezone** decides how every date and time in the app reads for you, and each member keeps their own. **Language** sets the language of the app, your emails and your notifications.
+
+**Appearance**, a tab beside **Profile**, picks a light, dark or system **Theme** and an **Accent color** for the browser you are using.
 
 ## Password
 
-Open the **Security** tab for your password, passkeys, two-factor authentication, and browser sessions.
-
-Enter and confirm your new password, then choose **Save**.
-Confirm your identity with a passkey, password, or linked provider.
-Accounts without a password show **Set Password** in the same section.
+On the **Security** tab, type a **New Password**, confirm it, then click **Save** and confirm your identity. An account that signs in only with Google or Microsoft shows **Set Password** in the same place. Changing or resetting your password signs out your other devices.
 
 ## Passkeys
 
-A passkey signs you in with Face ID, Touch ID, or your device's screen lock
-instead of a password. **Passkeys** lists the ones on your account, when each
-was added, and when it was last used.
+A passkey signs you in with Face ID, Touch ID or your device's screen lock instead of a password. **Passkeys** lists yours, when each was added and when it was last used.
 
-**Add passkey** confirms it's you, then hands over to your browser or
-password manager to create the key. Relaticle names it after the
-authenticator it recognises. Use **Rename** if you'd rather label it by device.
-**Remove** takes a passkey out of your account; that device can no longer sign you in.
-Relaticle keeps your last sign-in method. Add another passkey or set a password before removing it.
+**Add passkey** confirms it's you, then hands over to your browser or password manager to create the key. Relaticle names it after the authenticator it recognises, and **Rename** labels it by device instead. **Remove** takes a passkey off your account, but not your last way to sign in. Add another passkey, set a password or link Google or Microsoft first.
 
-Next time you sign in, type your email and the passkey prompt appears on its
-own. On a device that already holds one, the email field offers it as you
-click into it.
+Next time you sign in, enter your email and continue, and the passkey prompt appears on its own.
 
 ## Confirming it's you
 
-Sensitive changes ask you to confirm your identity with a passkey or password.
-A passkey confirms your identity with your fingerprint, face, or device PIN.
-If you use a password and have two-factor authentication enabled, also enter an authenticator code.
-
-If you only sign in with Google or Microsoft, confirm through that provider.
-You also enter an authenticator code if you have two-factor authentication enabled.
+Sensitive changes ask you to confirm your identity with a passkey, your password, or Google or Microsoft if that is how you sign in. With a password or a provider, you also enter an authenticator code when two-factor authentication is on.
 
 ## Two-factor authentication
 
-In **Security**, choose **Turn on** under **Two-factor authentication**.
-Confirm your identity, scan the code with your authenticator app, and enter its six-digit code.
-Save your recovery codes before closing the setup modal.
+Under **Two-factor authentication**, click **Turn on**, confirm your identity, scan the code with your authenticator app and enter its six-digit code. Save your recovery codes before you close the dialog.
 
-Signing in with a passkey satisfies two-factor authentication without an extra authenticator code.
-Signing in with a password, Google, or Microsoft still requires an authenticator code.
-Use a recovery code if you cannot access your authenticator app.
+Signing in with a passkey counts as two-factor authentication. While it is on, signing in with a password, Google or Microsoft also asks for an authenticator code, and a recovery code replaces it when you can't reach the app.
 
 ## Browser sessions
 
-**Browser Sessions** lists everywhere you're signed in: device, browser,
-and last activity. **Log Out Other Browser Sessions** signs out every device
-except the one you're using; do this whenever you've used a shared machine.
+**Browser Sessions** lists the devices and browsers you're signed in on, with their last activity. **Log Out Other Browser Sessions** signs out every one except the device you're using. If you forgot to sign out on a shared machine, run it from another device.
 
-Changing or resetting your password also signs out your other devices.
-
-On a self-hosted install that keeps sessions in Redis, **Log Out Other
-Browser Sessions** works differently. It signs a device out only after the
-device sits idle for two hours, the default session lifetime. A device with
-Relaticle open stays signed in. Change your password to sign it out at once.
+On a self-hosted install that keeps sessions in Redis, it can't end other sessions. Each one ends after two hours idle, the default session lifetime, so change your password to sign a device out at once.
 
 ## Notifications
 
-The **Notifications** page beside your profile settings controls task
-assignment alerts and the daily digest, described in
-[Work with tasks](/help/tasks-and-notes/work-with-tasks).
+The **Notifications** tab turns the daily digest of due and overdue tasks on or off, and picks app or email alerts for task assignments, email access requests and shared emails. [Create and assign a task](/help/tasks-and-notes/work-with-tasks) covers the task alerts.
 
-## Deleting your account
+## Delete your account
 
-To request account deletion, email [privacy@relaticle.com](mailto:privacy@relaticle.com) or [contact us](/contact).
-For a self-hosted installation, contact the person who manages it.
+To request account deletion, email [privacy@relaticle.com](mailto:privacy@relaticle.com) or [contact us](/contact). For a self-hosted install, contact the person who manages it.
 
-If **Delete Account** is available at the bottom of **Profile**, you can schedule deletion there.
-Type your account email and confirm your identity. Deletion is scheduled **30 days out**.
-Sign in during those 30 days and choose **Keep my account** to cancel.
-After the grace period, your account and personal data are removed permanently.
-Records in shared workspaces remain.
+When **Delete Account** appears at the bottom of **Profile**, you can schedule the deletion yourself. Type your account email, confirm your identity, and the deletion is scheduled {{ fact:deletion.grace_days }} days out. Sign in during that time and choose **Keep my account** to cancel it.
 
-Before scheduling deletion, remove other members from workspaces you own, or delete those workspaces.
+After the grace period your account is removed for good, with every workspace you own and its records. Records you added to other people's workspaces stay.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| New email | Applies only after you open the verification link sent to it |
+| Last sign-in method | Can't be removed. Add a passkey, set a password or link Google or Microsoft first |
+| **Delete Account** | Appears only where the install turns it on. Otherwise email or contact us |
+| Workspaces you own with other members | Block account deletion until you remove the members or delete those workspaces |
+| Workspace on a plan billed by Relaticle | Blocks account deletion until we end the plan |
+| Deletion grace period | {{ fact:deletion.grace_days }} days |

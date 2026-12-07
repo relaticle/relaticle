@@ -3,12 +3,22 @@
 declare(strict_types=1);
 
 return [
+    'title' => 'Meetings',
+    'label' => 'meeting',
+    'plural_label' => 'meetings',
+
     'columns' => [
+        'title' => [
+            'label' => 'Title',
+        ],
         'starts_at' => [
             'label' => 'Time',
         ],
         'attendees_count' => [
             'label' => 'Attendees',
+        ],
+        'status' => [
+            'label' => 'Status',
         ],
         'response_status' => [
             'label' => 'My RSVP',

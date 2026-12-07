@@ -5,12 +5,13 @@ declare(strict_types=1);
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
+use App\Support\Locales;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Relaticle\ActivityLog\Filament\Livewire\ActivityLogLivewire;
 use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 beforeEach(function (): void {
@@ -19,26 +20,14 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'company',
-        'code' => 'general',
-        'name' => 'General',
-        'type' => 'section',
-        'sort_order' => 0,
-        'active' => true,
-    ]);
-
     $this->field = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'company',
         'code' => 'lead_source',
         'name' => 'Lead source',
         'type' => 'text',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 });
 
@@ -75,14 +64,12 @@ it('logs a custom_field_changes activity when a value is updated', function (): 
 it('renders link-field values as plain URLs, not escaped JSON', function (): void {
     $linkField = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $this->field->custom_field_section_id,
         'entity_type' => 'company',
         'code' => 'website',
         'name' => 'Website',
         'type' => 'link',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $company = Company::factory()->for($this->workspace)->create();
@@ -111,14 +98,12 @@ it('does not log when saving an empty value for a previously empty field', funct
 it('does not log a link change that is only a host-case and trailing-slash normalization', function (): void {
     $linkField = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $this->field->custom_field_section_id,
         'entity_type' => 'company',
         'code' => 'website',
         'name' => 'Website',
         'type' => 'link',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $company = Company::factory()->for($this->workspace)->create();
@@ -133,14 +118,12 @@ it('does not log a link change that is only a host-case and trailing-slash norma
 it('does not log a domain field rewrite that only normalizes the stored value', function (array $legacy): void {
     $domains = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $this->field->custom_field_section_id,
         'entity_type' => 'company',
         'code' => 'site_domains',
         'name' => 'Site domains',
         'type' => 'domain',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
         'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),
     ]);
     $company = Company::factory()->for($this->workspace)->create();
@@ -170,14 +153,12 @@ it('does not log a domain field rewrite that only normalizes the stored value', 
 it('still logs a genuine link value change', function (): void {
     $linkField = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $this->field->custom_field_section_id,
         'entity_type' => 'company',
         'code' => 'website',
         'name' => 'Website',
         'type' => 'link',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $company = Company::factory()->for($this->workspace)->create();
@@ -196,14 +177,12 @@ it('still logs a genuine link value change', function (): void {
 it('logs a first value of false on a toggle, where normalizing alone would read it as empty', function (): void {
     $toggle = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $this->field->custom_field_section_id,
         'entity_type' => 'company',
         'code' => 'is_partner',
         'name' => 'Is partner',
         'type' => 'toggle',
         'sort_order' => 2,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $company = Company::factory()->for($this->workspace)->create();
@@ -235,3 +214,32 @@ it('never writes the plaintext of an encrypted field value', function (): void {
         ->and($changes[1]['old']['label'])->toBe(ActivityValue::REDACTED)
         ->and($changes[1]['new']['label'])->toBe(ActivityValue::REDACTED);
 });
+
+it('shows a toggle change in the reader language, whatever language wrote it', function (string $locale, string $yes): void {
+    $toggle = CustomField::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'code' => 'is_customer',
+        'name' => 'Is customer',
+        'type' => 'toggle',
+        'sort_order' => 2,
+        'active' => true,
+    ]);
+    $company = Company::factory()->for($this->workspace)->create();
+    Activity::withoutGlobalScopes()->delete();
+    $company->saveCustomFieldValue($toggle, true);
+
+    Locales::apply($locale);
+
+    livewire(ActivityLogLivewire::class, [
+        'subjectClass' => $company::class,
+        'subjectKey' => $company->getKey(),
+        'perPage' => 20,
+    ])
+        ->assertSeeText($yes)
+        ->assertDontSeeText('Yes');
+})->with([
+    'de' => ['de', 'Ja'],
+    'es' => ['es', 'Sí'],
+    'fr' => ['fr', 'Oui'],
+]);

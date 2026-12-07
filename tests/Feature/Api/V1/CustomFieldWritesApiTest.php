@@ -8,8 +8,9 @@ use App\Http\Requests\Api\V1\BaseCrmEntityRequest;
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
 use App\Models\CustomFieldValue;
+use App\Models\Opportunity;
+use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ChecklistHtml;
@@ -28,6 +29,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
     $this->status = CustomField::query()
+        ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -54,6 +56,37 @@ it('updates a task select value by label', function (): void {
     $this->patchJson("/api/v1/tasks/{$task->getKey()}", ['custom_fields' => ['status' => 'in progress']])
         ->assertOk()
         ->assertJsonPath('data.attributes.custom_fields.status.label', 'In progress');
+});
+
+it('refuses more emails than the attribute holds', function (): void {
+    $emails = array_map(fn (int $n): string => "p{$n}@example.test", range(1, 6));
+
+    $this->postJson('/api/v1/people', ['name' => 'Six emails', 'custom_fields' => ['emails' => $emails]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['custom_fields.emails']);
+
+    $this->postJson('/api/v1/people', ['name' => 'Five emails', 'custom_fields' => ['emails' => array_slice($emails, 0, 5)]])
+        ->assertCreated();
+});
+
+it('validates a value against this workspace field when another workspace shares its code', function (): void {
+    $other = User::factory()->withPersonalWorkspace()->create();
+
+    foreach ([[$this->workspace, 'text'], [$other->personalWorkspace(), 'number']] as [$workspace, $type]) {
+        CustomField::factory()->create([
+            'tenant_id' => $workspace->getKey(),
+            'entity_type' => 'task',
+            'name' => 'Budget',
+            'code' => 'budget',
+            'type' => $type,
+            'system_defined' => false,
+            'active' => true,
+        ]);
+    }
+
+    $this->postJson('/api/v1/tasks', ['title' => 'Shared code', 'custom_fields' => ['budget' => 'twelve']])
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.custom_fields.budget', 'twelve');
 });
 
 it('stores markdown note bodies as html', function (): void {
@@ -246,7 +279,6 @@ it('returns a record field as id and name pairs for an own-workspace company', f
         'name' => 'Related Company',
         'type' => 'record',
         'sort_order' => 91,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -263,25 +295,13 @@ it('returns a record field as id and name pairs for an own-workspace company', f
 });
 
 it('accepts an option label on create and update for every CRM endpoint', function (string $entityType, string $endpoint, string $titleKey): void {
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => $entityType,
-        'name' => 'Agent writes',
-        'code' => 'agent_writes',
-        'type' => 'section',
-        'sort_order' => 97,
-        'active' => true,
-    ]);
-
     $field = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => $entityType,
         'code' => 'tier',
         'name' => 'Tier',
         'type' => 'select',
         'sort_order' => 97,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -328,7 +348,6 @@ it('resolves record names with a constant number of lookups, not one per row', f
         'name' => 'Related Company',
         'type' => 'record',
         'sort_order' => 92,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
@@ -369,10 +388,37 @@ it('resolves record names with a constant number of lookups, not one per row', f
         ->and($large)->toBe($small);
 });
 
+it('lists records and their includes after a field holding a value is deactivated', function (): void {
+    $fields = CustomField::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'people')
+        ->whereIn('code', ['phone_number', 'job_title'])
+        ->get()
+        ->keyBy('code');
+    $person = People::factory()->create(['workspace_id' => $this->workspace->getKey()]);
+    $person->saveCustomFieldValue($fields['phone_number'], ['+14155550100']);
+    $person->saveCustomFieldValue($fields['job_title'], 'Buyer');
+    Opportunity::factory()->create(['workspace_id' => $this->workspace->getKey(), 'contact_id' => $person->getKey()]);
+
+    $fields['phone_number']->update(['active' => false]);
+
+    $this->getJson('/api/v1/people')
+        ->assertOk()
+        ->assertJsonPath('data.0.attributes.custom_fields.job_title', 'Buyer')
+        ->assertJsonMissingPath('data.0.attributes.custom_fields.phone_number');
+
+    $this->getJson('/api/v1/opportunities?include=contact')
+        ->assertOk()
+        ->assertJsonPath('included.0.attributes.custom_fields.job_title', 'Buyer')
+        ->assertJsonMissingPath('included.0.attributes.custom_fields.phone_number');
+});
+
 describe('rich editor images over rest', function (): void {
     beforeEach(function (): void {
         Storage::fake('local');
         $this->body = CustomField::query()
+            ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->getKey())
             ->where('entity_type', 'note')
             ->where('code', 'body')
@@ -380,6 +426,8 @@ describe('rich editor images over rest', function (): void {
     });
 
     it('rewrites image sources from the media row on read', function (): void {
+        $this->freezeTime();
+
         $media = $this->workspace->addMediaFromString(onePixelPng())->usingFileName('a.png')
             ->withAttributes(['workspace_id' => $this->workspace->getKey()])
             ->toMediaCollection(MediaCollection::PendingUploads->value);

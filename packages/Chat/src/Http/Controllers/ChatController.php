@@ -16,7 +16,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -26,23 +25,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Chat\Actions\CreateConversation;
 use Relaticle\Chat\Actions\DeleteConversation;
-use Relaticle\Chat\Actions\MarkAttachmentSent;
 use Relaticle\Chat\Actions\RenameConversation;
+use Relaticle\Chat\Actions\StartChatTurn;
 use Relaticle\Chat\Actions\StoreImportHandoff;
-use Relaticle\Chat\Jobs\GenerateConversationTitle;
-use Relaticle\Chat\Jobs\ProcessChatMessage;
+use Relaticle\Chat\Http\Responses\CreditsExhaustedResponse;
 use Relaticle\Chat\Models\AgentConversationMessage;
-use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Queries\ConversationsQuery;
-use Relaticle\Chat\Services\AiModelResolver;
-use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Services\ModelAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Services\TipTapDocumentParser;
 use Relaticle\Chat\Support\AttachedRows;
 use Relaticle\Chat\Support\AttachedText;
 use Relaticle\Chat\Support\ChatAttachment;
-use Relaticle\Chat\Support\ConversationTitleGate;
 use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\TurnPresence;
@@ -57,16 +51,15 @@ final readonly class ChatController
     private const int SEARCH_MATCH_LIMIT = 20;
 
     public function __construct(
-        private CreditService $creditService,
-        private AiModelResolver $modelResolver,
         private ModelRegistry $registry,
         private TipTapDocumentParser $documentParser,
         private StoreImportHandoff $importHandoffs,
-        private MarkAttachmentSent $markAttachmentSent,
+        private StartChatTurn $startChatTurn,
         private CreateConversation $createConversation,
         private ModelAccess $modelAccess,
         private Entitlements $entitlements,
         private Billing $billing,
+        private CreditsExhaustedResponse $creditsExhausted,
     ) {}
 
     /** @return list<string> */
@@ -75,17 +68,24 @@ final readonly class ChatController
         return ['auto', ...array_map(static fn (ModelDescriptor $m): string => $m->id, $this->registry->all())];
     }
 
-    public function send(Request $request, ?string $conversation = null): JsonResponse
+    /** @return array<string, list<mixed>> */
+    private function sendRules(): array
     {
-        $validated = $request->validate([
+        return [
             'document' => ['required', 'array'],
             'model' => ['nullable', 'string', Rule::in($this->modelIds())],
             'conversation_id' => ['nullable', 'string', 'uuid'],
             'attachment_id' => ['nullable', 'string', 'uuid'],
+            'next_step' => ['nullable', 'string', 'max:40', 'regex:/^[a-z_]+$/'],
             'page_context' => ['nullable', 'array'],
             'page_context.type' => ['required_with:page_context', 'string', 'max:32'],
             'page_context.id' => ['required_with:page_context', 'string', 'max:26'],
-        ]);
+        ];
+    }
+
+    public function send(Request $request, ?string $conversation = null): JsonResponse
+    {
+        $validated = $request->validate($this->sendRules());
 
         /** @var User $user */
         $user = $request->user();
@@ -121,32 +121,10 @@ final readonly class ChatController
             403
         );
 
-        if (filled($validated['model'] ?? null) && $validated['model'] !== 'auto') {
-            $descriptor = $this->registry->find($validated['model']);
+        $modelDenied = $this->modelDeniedResponse($workspace, $validated['model'] ?? null);
 
-            if ($descriptor instanceof ModelDescriptor && ! $this->entitlements->allowsModel($workspace, $descriptor)) {
-                if ($this->modelAccess->isTrialLocked($workspace) && $descriptor->allowedForPlan($workspace->plan)) {
-                    return response()->json([
-                        'error' => 'model_not_allowed',
-                        'message' => __('Add your own records to unlock premium models during your trial.'),
-                        'plan' => $workspace->plan->value,
-                        'requested_model' => $descriptor->id,
-                        'upgrade_available' => false,
-                        'upgrade_url' => null,
-                    ], 403);
-                }
-
-                $isFree = $workspace->plan === Plan::Free;
-
-                return response()->json([
-                    'error' => 'model_not_allowed',
-                    'message' => __(':model is not available on the :plan plan.', ['model' => $descriptor->label, 'plan' => $workspace->plan->getLabel()]),
-                    'plan' => $workspace->plan->value,
-                    'requested_model' => $descriptor->id,
-                    'upgrade_available' => $isFree,
-                    'upgrade_url' => $isFree ? $this->billing->url($workspace) : null,
-                ], 403);
-            }
+        if ($modelDenied instanceof JsonResponse) {
+            return $modelDenied;
         }
 
         if ($attachment instanceof ChatAttachment && $attachment->isText() && ! $attachment->fitsConversationTextBudget()) {
@@ -173,71 +151,22 @@ final readonly class ChatController
             ]);
         }
 
-        $turnId = (string) Str::ulid();
-
-        if (! $this->creditService->reserveCredit($workspace, reservationKey: "reserve-{$turnId}", conversationId: $conversation, userId: (string) $user->getKey())) {
-            return $this->creditsExhaustedResponse($workspace);
-        }
-
-        DB::transaction(function () use ($conversation, $user, $workspace): void {
-            $row = DB::table('agent_conversations')
-                ->where('id', $conversation)
-                ->lockForUpdate()
-                ->first();
-
-            if ($row === null) {
-                return;
-            }
-
-            abort_if(
-                $row->participant_type !== $user->getMorphClass()
-                    || $row->participant_id !== (string) $user->getKey(),
-                403
-            );
-
-            if ($row->workspace_id !== null) {
-                return;
-            }
-
-            DB::table('agent_conversations')
-                ->where('id', $conversation)
-                ->update(['workspace_id' => $workspace->getKey(), 'updated_at' => now()]);
-        });
-
-        $resolved = $this->modelResolver->resolve($user, $validated['model'] ?? null);
-        $pageContext = $this->resolvePageContext($validated['page_context'] ?? null, $user);
-
-        $this->maybeTitleConversation(
-            $conversation,
-            $attachment instanceof ChatAttachment && $parsed['text'] === '' ? $attachment->name() : $parsed['text'],
-            $resolved['provider'],
-            $pageContext,
-        );
-
-        TurnPresence::begin(
-            $conversation,
-            turnId: $turnId,
-            message: $parsed['text'],
-            document: $validated['document'],
-            mentions: $parsed['mentions'],
-            pageContext: $pageContext,
-        );
-
-        dispatch(new ProcessChatMessage(
+        $turnId = $this->startChatTurn->execute(
             user: $user,
             workspace: $workspace,
-            message: $message,
             conversationId: $conversation,
-            resolved: $resolved,
-            mentions: $parsed['mentions'],
+            message: $message,
+            text: $parsed['text'],
             document: $validated['document'],
-            pageContext: $pageContext,
-            turnId: $turnId,
-            attachment: $attachment?->meta(),
-        ));
+            model: $validated['model'] ?? null,
+            mentions: $parsed['mentions'],
+            pageContext: $validated['page_context'] ?? null,
+            attachment: $attachment,
+            nextStep: $validated['next_step'] ?? null,
+        );
 
-        if ($attachment instanceof ChatAttachment) {
-            $this->markAttachmentSent->execute($attachment);
+        if ($turnId === null) {
+            return $this->creditsExhausted->for($workspace);
         }
 
         return response()->json([
@@ -246,32 +175,39 @@ final readonly class ChatController
         ]);
     }
 
-    private function creditsExhaustedResponse(Workspace $workspace): JsonResponse
+    private function modelDeniedResponse(Workspace $workspace, ?string $model): ?JsonResponse
     {
-        $balance = AiCreditBalance::query()
-            ->where('workspace_id', $workspace->getKey())
-            ->first();
+        if (blank($model) || $model === 'auto') {
+            return null;
+        }
+
+        $descriptor = $this->registry->find($model);
+
+        if (! $descriptor instanceof ModelDescriptor || $this->entitlements->allowsModel($workspace, $descriptor)) {
+            return null;
+        }
+
+        if ($this->modelAccess->isTrialLocked($workspace) && $descriptor->allowedForPlan($workspace->plan)) {
+            return response()->json([
+                'error' => 'model_not_allowed',
+                'message' => __('Add your own records to unlock premium models during your trial.'),
+                'plan' => $workspace->plan->value,
+                'requested_model' => $descriptor->id,
+                'upgrade_available' => false,
+                'upgrade_url' => null,
+            ], 403);
+        }
 
         $isFree = $workspace->plan === Plan::Free;
-        $canTopUp = ! $isFree && $this->billing->sellsCredits($workspace);
-        $billingUrl = $this->billing->url($workspace);
-        // Not $workspace->plan->credits(): a past-due workspace refills at the
-        // Free allowance, so the plan's figure would name credits it never got.
-        $allowance = $this->creditService->allowanceFor($workspace);
 
         return response()->json([
-            'error' => 'credits_exhausted',
-            'message' => "You have used all {$allowance} credits for this {$workspace->plan->getLabel()} plan period.",
+            'error' => 'model_not_allowed',
+            'message' => __(':model is not available on the :plan plan.', ['model' => $descriptor->label, 'plan' => $workspace->plan->getLabel()]),
             'plan' => $workspace->plan->value,
-            'allowance' => $allowance,
-            'reset_on' => $balance?->period_ends_at?->toFormattedDateString(),
+            'requested_model' => $descriptor->id,
             'upgrade_available' => $isFree,
-            'upgrade_url' => $isFree ? $billingUrl : null,
-            // A top-up is only offered when a pack can actually be bought;
-            // otherwise the CTA lands on a billing page with nothing to buy.
-            'top_up_available' => $canTopUp,
-            'top_up_url' => $canTopUp ? $billingUrl : null,
-        ], 402);
+            'upgrade_url' => $isFree ? $this->billing->url($workspace) : null,
+        ], 403);
     }
 
     // An upload is bound to the conversation it was made in; a message in
@@ -296,89 +232,6 @@ final readonly class ChatController
         }
 
         return $attachment;
-    }
-
-    /**
-     * Title the conversation from the message that just arrived, racing the turn
-     * rather than waiting for it. A chat that streams for a minute should not sit
-     * in the sidebar under a truncated sentence for that whole minute.
-     *
-     * ConversationTitleGate decides whether there is anything to do: it returns
-     * the provisional title (the opening message, sanitized) only while the
-     * stored title still IS that, and only for the conversation's first few typed
-     * messages. That single condition carries two rules, a chat the user has
-     * named is never re-titled, and a chat whose opener carried no topic stays
-     * eligible, so the next few messages get a chance to name it instead of it
-     * being stuck on "hey" forever.
-     *
-     * @param  array{type: string, id: string, label: string}|null  $pageContext
-     */
-    private function maybeTitleConversation(string $conversationId, string $message, ?string $provider, ?array $pageContext): void
-    {
-        $provisional = ConversationTitleGate::beforeTurn($conversationId, $message);
-
-        if ($provisional === null) {
-            return;
-        }
-
-        dispatch(new GenerateConversationTitle(
-            conversationId: $conversationId,
-            provisionalTitle: $provisional,
-            message: $message,
-            provider: $provider,
-            pageContext: $pageContext,
-        ));
-    }
-
-    /**
-     * Resolve the record the user was viewing when they sent the message.
-     *
-     * The client payload is untrusted: it names a type and id, and nothing
-     * more. Both are re-resolved here under workspace scope and the view policy,
-     * exactly as BaseReadShowTool does, so a forged id for another workspace's
-     * record yields null rather than leaking a label.
-     *
-     * @param  array<string, mixed>|null  $payload
-     * @return array{type: string, id: string, label: string}|null
-     */
-    private function resolvePageContext(?array $payload, User $user): ?array
-    {
-        if ($payload === null) {
-            return null;
-        }
-
-        $type = $payload['type'] ?? null;
-        $id = $payload['id'] ?? null;
-
-        if (! is_string($type) || ! is_string($id) || $type === '' || $id === '') {
-            return null;
-        }
-
-        /** @var class-string<Model>|null $modelClass */
-        $modelClass = in_array($type, RecordReferenceResolver::CHIP_TYPES, true)
-            ? Relation::getMorphedModel($type)
-            : null;
-
-        if ($modelClass === null) {
-            return null;
-        }
-
-        $record = $modelClass::query()
-            ->whereBelongsTo($user->currentWorkspace)
-            ->whereKey($id)
-            ->first();
-
-        if ($record === null || $user->cannot('view', $record)) {
-            return null;
-        }
-
-        $label = $record->getAttribute('name') ?? $record->getAttribute('title');
-
-        return [
-            'type' => $type,
-            'id' => (string) $record->getKey(),
-            'label' => is_string($label) ? $label : '(unnamed)',
-        ];
     }
 
     public function createConversation(Request $request): JsonResponse

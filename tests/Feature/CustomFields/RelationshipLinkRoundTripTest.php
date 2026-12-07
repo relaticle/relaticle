@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldLink;
 use App\Models\CustomFieldRelationship;
-use App\Models\CustomFieldSection;
 use App\Models\CustomFieldValue;
 use App\Models\People;
 use App\Models\User;
@@ -27,26 +26,14 @@ beforeEach(function (): void {
     Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
-    $section = CustomFieldSection::query()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'people',
-        'code' => 'general',
-        'name' => 'General',
-        'type' => 'section',
-        'sort_order' => 0,
-        'active' => true,
-    ]);
-
     $this->field = CustomField::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_section_id' => $section->getKey(),
         'entity_type' => 'people',
         'code' => 'vendors',
         'name' => 'Vendors',
         'type' => 'record',
         'sort_order' => 1,
         'active' => true,
-        'validation_rules' => [],
     ]);
 
     $this->definition = resolve(CreateRelationshipDefinition::class)->execute(new RelationshipDefinitionData(

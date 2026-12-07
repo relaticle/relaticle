@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan;
 use App\Scribe\OpenApi\ErrorResponsesGenerator;
 use App\Scribe\Strategies\GetFilterBodyFromEntityFilters;
 use App\Scribe\Strategies\GetFilterQueryMetadata;
@@ -17,6 +18,8 @@ if (! class_exists(AuthIn::class)) {
     return [];
 }
 
+$apiLimits = Plan::default()->apiLimits();
+
 // Only the most common configs are shown. See the https://scribe.knuckles.wtf/laravel/reference/config for all.
 
 return [
@@ -25,17 +28,17 @@ return [
     'title' => 'Relaticle API',
 
     // A short description of your API. Will be included in the docs webpage, Postman collection and OpenAPI spec.
-    'description' => 'REST API reference for Relaticle records and custom fields, with personal access token setup, filtering, sorting and request limits.',
+    'description' => 'REST API reference for Relaticle records and custom attributes (custom fields), with personal access token setup, filtering, sorting and request limits.',
 
     // Text to place in the "Introduction" section, right after the `description`. Markdown and HTML are supported.
-    'intro_text' => <<<'INTRO'
+    'intro_text' => <<<INTRO
     Welcome to the Relaticle API documentation. This API follows the [JSON:API](https://jsonapi.org/) specification.
 
-    All endpoints require authentication via Bearer token. Generate an access token from **Settings > Access Tokens** in the Relaticle app. Tokens carry scoped abilities (`read`, `create`, `update`, `delete`). Listing and showing records, and the `POST` filter query endpoints, need `read`. Every other write needs `create` (`POST`), `update` (`PUT`, `PATCH`) or `delete` (`DELETE`).
+    All endpoints require authentication via Bearer token. Create an access token under **Access Tokens** in your avatar menu in the Relaticle app. Tokens carry scoped abilities (`read`, `create`, `update`, `delete`). Listing and showing records, and the `POST` filter query endpoints, need `read`. Every other write needs `create` (`POST`), `update` (`PUT`, `PATCH`) or `delete` (`DELETE`).
 
     The API is versioned in the URL path (`/v1/`). Breaking changes ship under a new path version; the previous version keeps working for at least six months after the new one is announced.
 
-    Limits are 600 requests per minute per workspace, and per token 300 reads and 60 writes per minute. Filter queries count as reads. Every authenticated response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. When a limit is exceeded the API returns `429` with a `Retry-After` header giving the seconds to wait.
+    Limits are {$apiLimits['workspace']} requests per minute per workspace, and per token {$apiLimits['read']} reads and {$apiLimits['write']} writes per minute. Filter queries count as reads. Every authenticated response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. When a limit is exceeded the API returns `429` with a `Retry-After` header giving the seconds to wait.
 
     Errors use a consistent JSON envelope: `{"message": "..."}`, and validation failures (`422`) add an `errors` object keyed by field name.
     INTRO
@@ -142,7 +145,7 @@ return [
         'placeholder' => '{YOUR_API_TOKEN}',
 
         // Any extra authentication-related info for your users. Markdown and HTML are supported.
-        'extra_info' => 'Generate an access token from **Settings > Access Tokens** in the Relaticle app.',
+        'extra_info' => 'Create an access token under **Access Tokens** in your avatar menu in the Relaticle app.',
     ],
 
     // Example requests for each endpoint will be shown in each of these languages.
@@ -195,6 +198,7 @@ return [
         // See https://scribe.knuckles.wtf/blog/laravel-v4#easier-sorting and https://scribe.knuckles.wtf/laravel/reference/config#order for details
         // Note: does not work for `external` docs types
         'order' => [
+            'Authentication',
             'Companies',
             'People',
             'Opportunities',

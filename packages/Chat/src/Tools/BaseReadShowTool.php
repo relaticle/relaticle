@@ -171,9 +171,8 @@ abstract class BaseReadShowTool implements Tool
     }
 
     /**
-     * The presentation envelope the chat UI renders as a record card. Mirrors
-     * what the Filament VIEW page shows for this tenant, so chat and the CRM
-     * never disagree about which fields represent a record. Presentation only:
+     * The presentation envelope the chat UI renders as a record card, with the
+     * same fields the record page shows. Presentation only:
      * SupersededAwareConversationStore strips it from the replayed history.
      *
      * @return array<string, mixed>
@@ -182,7 +181,7 @@ abstract class BaseReadShowTool implements Tool
     {
         $rows = resolve(CustomFieldsDisplayFormatter::class)->formatStored(
             $model,
-            resolve(DisplayFieldSelector::class)->cardFields($user->currentWorkspace, $this->citationType()),
+            resolve(DisplayFieldSelector::class)->fields($user->currentWorkspace, $this->citationType()),
             self::FREE_TEXT_LIMIT,
             $user->effectiveTimezone(),
         );

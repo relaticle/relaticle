@@ -17,7 +17,6 @@ use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Throwable;
 
 use function Laravel\Prompts\confirm;
-use function Laravel\Prompts\select;
 use function Laravel\Prompts\spin;
 use function Laravel\Prompts\text;
 use function Laravel\Prompts\warning;
@@ -80,16 +79,6 @@ final class InstallCommand extends Command
     {
         $this->info('Let\'s configure your Relaticle installation...');
 
-        $database = select(
-            label: 'Which database would you like to use?',
-            options: [
-                'sqlite' => 'SQLite (Recommended for local development)',
-                'pgsql' => 'PostgreSQL (Recommended for production)',
-            ],
-            default: 'sqlite',
-            hint: 'SQLite requires no additional setup'
-        );
-
         $installDemoData = confirm(
             label: 'Install demo data?',
             default: true,
@@ -103,7 +92,6 @@ final class InstallCommand extends Command
         );
 
         return [
-            'database' => $database,
             'demo_data' => $installDemoData,
             'sysadmin_user' => $createSysAdmin,
         ];
@@ -115,7 +103,7 @@ final class InstallCommand extends Command
         /** @var array<string, callable(): bool> */
         $installationSteps = [
             'System Requirements' => $this->checkSystemRequirements(...),
-            'Environment Setup' => fn (): bool => $this->setupEnvironment($config),
+            'Environment Setup' => $this->setupEnvironment(...),
             'Dependencies' => $this->installDependencies(...),
             'Database' => $this->setupDatabase(...),
             'Assets' => $this->buildAssets(...),
@@ -178,7 +166,7 @@ final class InstallCommand extends Command
         ];
 
         $extensions = [
-            'pdo_sqlite', 'gd', 'bcmath', 'ctype', 'fileinfo',
+            'pdo_pgsql', 'redis', 'gd', 'bcmath', 'ctype', 'fileinfo',
             'json', 'mbstring', 'openssl', 'tokenizer', 'xml',
         ];
 
@@ -208,8 +196,7 @@ final class InstallCommand extends Command
         return Process::run("which {$command} 2>/dev/null")->successful();
     }
 
-    /** @param array<string, mixed> $config */
-    private function setupEnvironment(array $config): bool
+    private function setupEnvironment(): bool
     {
         // Create .env file
         if (! File::exists($this->envPath())) {
@@ -223,44 +210,6 @@ final class InstallCommand extends Command
         if (! config('app.key')) {
             Artisan::call('key:generate', ['--force' => true]);
         }
-
-        // Configure database
-        return $this->configureDatabaseConnection($config['database']);
-    }
-
-    private function configureDatabaseConnection(string $type): bool
-    {
-        $envContent = File::get($this->envPath());
-
-        if ($type === 'sqlite') {
-            if (! File::exists(database_path())) {
-                File::makeDirectory(database_path(), 0755, true);
-            }
-
-            $dbPath = database_path('database.sqlite');
-            if (! File::exists($dbPath)) {
-                File::put($dbPath, '');
-            }
-
-            $config = [
-                'DB_CONNECTION=sqlite',
-                "DB_DATABASE={$dbPath}",
-                'DB_HOST=',
-                'DB_PORT=',
-                'DB_USERNAME=',
-                'DB_PASSWORD=',
-            ];
-        } else {
-            // For non-SQLite, we'll use the existing .env values or prompt if needed
-            return true;
-        }
-
-        foreach ($config as $line) {
-            [$key, $value] = explode('=', $line, 2);
-            $envContent = preg_replace("/^{$key}=.*/m", $line, (string) $envContent);
-        }
-
-        File::put($this->envPath(), $envContent);
 
         return true;
     }
@@ -440,7 +389,7 @@ final class InstallCommand extends Command
             $this->line('  <options=bold>Demo data included:</>');
             $this->line('  • Sample companies and people');
             $this->line('  • Example opportunities and tasks');
-            $this->line('  • Pre-configured custom fields');
+            $this->line('  • Pre-configured custom attributes');
         }
 
         $this->newLine();

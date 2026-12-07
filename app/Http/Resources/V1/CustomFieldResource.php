@@ -28,7 +28,7 @@ final class CustomFieldResource extends JsonApiResource
             'name' => $this->name,
             'type' => $this->type,
             'entity_type' => $this->entity_type,
-            'required' => $this->resource->isRequired(),
+            'required' => false,
             'unique' => $this->settings->unique_per_entity_type,
             'options' => $this->whenLoaded('options', fn () => $this->options->map(fn (CustomFieldOption $option): array => [
                 'label' => $option->name,

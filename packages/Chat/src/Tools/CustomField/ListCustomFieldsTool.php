@@ -11,16 +11,16 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class ListCustomFieldsTool implements Tool
 {
     public function description(): string
     {
-        return 'List the custom field definitions configured for this workspace, optionally filtered to one'
+        return 'List the custom attribute (custom field) definitions configured for this workspace, optionally filtered to one'
             .' entity type. Returns each field\'s entity_type, name, code, type, active status, whether it is'
-            .' system-defined, and its options (for choice-type fields). Use this to answer "what custom fields'
+            .' system-defined, and its options (for choice-type fields). Use this to answer "what custom attributes (custom fields)'
             .' do I have" and to find a field\'s entity_type + code before proposing an update or an options change.';
     }
 
@@ -42,12 +42,12 @@ final class ListCustomFieldsTool implements Tool
             ? $request['entity_type']
             : null;
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {
             $fields = CustomField::query()
-                ->withoutGlobalScope(CustomFieldsActivableScope::class)
+                ->withoutGlobalScope(ActivableScope::class)
                 ->where('tenant_id', $workspaceId)
                 ->when($entityType !== null, fn (Builder $query) => $query->where('entity_type', $entityType))
                 ->with(['options:id,custom_field_id,name'])

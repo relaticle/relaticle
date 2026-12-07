@@ -6,7 +6,6 @@ namespace App\Filament\CustomFields;
 
 use Filament\Tables\Columns\Column as BaseColumn;
 use Filament\Tables\Columns\TextColumn;
-use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\DateTimeColumn as BaseDateTimeColumn;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
@@ -34,9 +33,9 @@ use Relaticle\CustomAttributes\Models\CustomField;
  */
 final class DateTimeColumn extends BaseDateTimeColumn
 {
-    public function make(CustomField $customField, ?Model $record = null): BaseColumn
+    public function make(CustomField $customField): BaseColumn
     {
-        $column = parent::make($customField, $record);
+        $column = parent::make($customField);
 
         if (! $column instanceof TextColumn) {
             return $column;

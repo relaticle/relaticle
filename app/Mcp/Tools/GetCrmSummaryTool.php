@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 #[Title('Get CRM Summary')]
-#[Description('Get workspace record counts, opportunity pipeline totals by stage with won and lost value, and user-timezone-aware task due status.')]
+#[Description('Get the workspace at a glance: record counts, opportunity pipeline totals by stage with won and lost value, and how many tasks are overdue or due this week in the user\'s timezone. Use it for "how is my pipeline" or "what is overdue" before listing records.')]
 final class GetCrmSummaryTool extends Tool
 {
     use ChecksTokenAbility;

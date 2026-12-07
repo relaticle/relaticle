@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Features\Documentation;
 use App\Features\EmailIntegration;
 use App\Http\Middleware\ConfigureTrustedProxies;
 use App\Http\Middleware\DenyIndexingOnSecondaryHosts;
+use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\EnsureAuthenticationComplete;
 use App\Http\Middleware\NoReferrer;
 use App\Http\Middleware\ReadAcrossWorkspaces;
@@ -13,12 +15,16 @@ use App\Http\Middleware\RequireIdentityConfirmation;
 use App\Http\Middleware\RequireOperationGrant;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetApiWorkspaceContext;
+use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SubdomainRootResponse;
 use App\Http\Middleware\SuperviseImpersonation;
 use App\Http\Middleware\ThrottleBeforeAuthentication;
 use App\Http\Middleware\ValidateSignature;
+use App\Models\ActivityLog\Activity;
 use App\Models\Notification;
+use App\Support\Http\JsonErrors;
+use App\Support\Locales;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\SetUpPanel;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -48,6 +54,7 @@ use Livewire\Features\SupportComputed\CannotCallComputedDirectlyException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
+use Relaticle\Documentation\Support\ClosestPages;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\SystemAdmin\Http\Middleware\EnsureAuthenticationContext;
 use Relaticle\SystemAdmin\Http\Middleware\IsolateAuthenticationSession;
@@ -111,15 +118,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // Global rather than the web group: Filament panel routes do not run the web group.
         $middleware->append(SecurityHeaders::class);
 
+        $middleware->encryptCookies(except: [Locales::COOKIE]);
+
         $middleware->authenticateSessions();
 
         $middleware->web(
             append: [
                 'auth.context',
+                'auth.lifetime',
                 RedirectToPrimaryHost::class,
                 EnsureAuthenticationComplete::class,
                 StopImpersonationOnLogout::class,
                 SuperviseImpersonation::class,
+                SetUserLocale::class,
             ],
         );
 
@@ -179,6 +190,11 @@ return Application::configure(basePath: dirname(__DIR__))
             append: EnsureAuthenticationContext::class,
         );
 
+        $middleware->appendToPriorityList(
+            after: EnsureAuthenticationContext::class,
+            append: EnforceAbsoluteSessionLifetime::class,
+        );
+
         $middleware->prependToPriorityList(
             before: SetUpPanel::class,
             prepend: RedirectToPrimaryHost::class,
@@ -186,6 +202,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'auth.context' => EnsureAuthenticationContext::class,
+            'auth.lifetime' => EnforceAbsoluteSessionLifetime::class,
             'signed' => ValidateSignature::class,
             'no-referrer' => NoReferrer::class,
             'workspaces.across' => ReadAcrossWorkspaces::class,
@@ -204,9 +221,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectGuestsTo(function (Request $request): string {
             // The login page's signup branch handles both an invited email that
-            // already has an account and one that does not, from the same URL,
-            // and a shared join link carries no email to tell them apart with.
-            if ($request->routeIs('workspace-invitations.token.accept', 'workspaces.join')) {
+            // already has an account and one that does not, from the same URL.
+            if ($request->routeIs('workspace-invitations.token.accept')) {
                 return Filament::getLoginUrl();
             }
 
@@ -215,14 +231,14 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
-        $rendersJson = fn (Request $request): bool => $request->is('api/*') || $request->getHost() === config('app.api_domain') || $request->expectsJson();
+        $rendersJson = JsonErrors::for(...);
 
         $exceptions->shouldRenderJsonWhen($rendersJson);
 
         // Detected like every markdown page: wire:navigate fetches send Accept */*,
         // so reading the header alone would swap the panel for this body.
         $exceptions->render(function (NotFoundHttpException $e, Request $request) use ($rendersJson): ?Response {
-            if ($rendersJson($request)) {
+            if ($rendersJson($request) || ! config('markdown-response.enabled')) {
                 return null;
             }
 
@@ -231,20 +247,33 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $indexes = array_filter([
-                __('Site index') => DocUrl::root().'/llms.txt',
-                __('Help center') => DocUrl::area(DocUrl::HELP),
-                __('Developer docs') => DocUrl::area(DocUrl::DOCS),
-                __('REST API spec') => Route::has('openapi.json') ? route('openapi.json') : null,
+                'Site index' => DocUrl::root().'/llms.txt',
+                'Help center' => DocUrl::area(DocUrl::HELP),
+                'Developer docs' => DocUrl::area(DocUrl::DOCS),
+                'REST API spec' => Route::has('openapi.json') ? route('openapi.json') : null,
             ]);
 
-            $lines = ['# '.__('Not found'), '', __('Nothing lives at :url.', ['url' => '`'.str_replace('`', '%60', $request->url()).'`']), ''];
+            $lines = ['# Not found', '', 'Nothing lives at `'.str_replace('`', '%60', $request->url()).'`.', ''];
 
             foreach ($indexes as $label => $url) {
                 $lines[] = "- {$label}: {$url}";
             }
 
-            $lines[] = '- '.__('Home: :url', ['url' => config('app.url')]);
+            $lines[] = '- Home: '.config('app.url');
             $lines[] = '';
+
+            $closest = Feature::for(null)->active(Documentation::class) ? resolve(ClosestPages::class)($request->path()) : collect();
+
+            if ($closest->isNotEmpty()) {
+                $lines[] = '## Closest pages';
+                $lines[] = '';
+
+                foreach ($closest as $page) {
+                    $lines[] = "- {$page->title}: ".Locales::within('en', fn (): string => DocUrl::page($page));
+                }
+
+                $lines[] = '';
+            }
 
             return response(implode("\n", $lines), 404, ['Content-Type' => 'text/markdown; charset=UTF-8']);
         });
@@ -355,7 +384,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('app:purge-pending-uploads')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('queue:prune-batches --hours=24')->daily()->onOneServer();
         $schedule->command('invitations:cleanup')->daily()->onOneServer();
+        $schedule->command('users:prune-unclaimed')->daily()->onOneServer();
         $schedule->command('activitylog:clean --force')->daily()->onOneServer();
+        $schedule->command('activitylog:clean '.Activity::SIGNUP_LOG.' --days=90 --force')->daily()->onOneServer();
         $schedule->command('model:prune', ['--model' => [Notification::class]])->daily()->onOneServer();
         $schedule->command('chat:expire-pending-actions')->everyFiveMinutes()->onOneServer();
         $schedule->command('chat:release-orphaned-reservations')->everyTenMinutes()->withoutOverlapping()->onOneServer();
@@ -369,6 +400,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('app:purge-scheduled-deletions')->daily()->withoutOverlapping()->onOneServer();
         $schedule->command('notifications:send-task-digest')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('notifications:send-setup-nudge')->hourly()->withoutOverlapping()->onOneServer();
+        $schedule->command('instance:check-for-updates')->dailyAt('04:17')->withoutOverlapping()->onOneServer();
 
         if (Feature::for(null)->active(EmailIntegration::class)) {
             $schedule->command('email:incremental-sync')

@@ -3,14 +3,22 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\CloudServiceProvider;
+use Relaticle\Cloud\Console\Commands\ClearRenderedBlogCacheCommand;
+use Relaticle\Cloud\Marketing\Support\BlogCategoryName;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Ink\Models\Category;
 use Relaticle\Ink\Models\Post;
 use Relaticle\Ink\Models\Tag;
+use Symfony\Component\DomCrawler\Crawler;
 
-mutates(CloudServiceProvider::class);
+mutates(CloudServiceProvider::class, BlogCategoryName::class, ClearRenderedBlogCacheCommand::class);
 
 beforeEach(function () {
     Http::fake([
@@ -34,6 +42,7 @@ describe('Blog pages', function () {
     });
 
     it('renders the post cover uncropped on the index', function () {
+        Queue::fake([GenerateBlogCover::class]);
         Post::factory()->published()->create(['featured_image' => 'ink/cover.png']);
 
         $this->get('/blog')
@@ -51,12 +60,27 @@ describe('Blog pages', function () {
             ->assertSee($related->title);
     });
 
+    it('renders a post again after its cached HTML is cleared', function (): void {
+        $post = Post::factory()->published()->create(['content' => 'Rendered before the deploy.']);
+        $this->get("/blog/{$post->slug}")->assertSee('Rendered before the deploy.');
+
+        DB::table('blog_posts')->where('id', $post->id)->update(['content' => 'Rendered after the deploy.']);
+        $this->get("/blog/{$post->slug}")->assertSee('Rendered before the deploy.');
+
+        $this->artisan('blog:clear-rendered-cache')->assertSuccessful();
+
+        $this->get("/blog/{$post->slug}")
+            ->assertSee('Rendered after the deploy.')
+            ->assertDontSee('Rendered before the deploy.');
+    });
+
     it('canonicalises a paginated listing to its own page', function () {
         Post::factory()->published()->count(config('ink.per_page') + 1)->create();
 
         $this->get('/blog?page=2')
             ->assertStatus(200)
-            ->assertSee('<link rel="canonical" href="'.url('/blog').'?page=2" />', false);
+            ->assertSee('<link rel="canonical" href="'.url('/blog').'?page=2" />', false)
+            ->assertSee('<meta property="og:url" content="'.url('/blog').'?page=2"/>', false);
     });
 
     it('drops junk and non-page query params from the canonical', function () {
@@ -73,6 +97,15 @@ describe('Blog pages', function () {
         $this->get('/blog')
             ->assertStatus(200)
             ->assertDontSee('name="robots"', false);
+    });
+
+    it('renders a post whose code fence language has no letter', function () {
+        $post = Post::factory()->published()->create(['content' => "Intro.\n\n```123\necho 1\n```"]);
+
+        $this->get("/blog/{$post->slug}")
+            ->assertStatus(200)
+            ->assertSee('<pre tabindex="0" class="phiki github-light', false)
+            ->assertSee('echo 1');
     });
 
     it('emits exactly one canonical and one og:type on a post page', function () {
@@ -171,6 +204,22 @@ describe('Blog pages', function () {
             ->assertSee($taggedPost->title)
             ->assertSee('#'.$tag->name)
             ->assertDontSee($otherPost->title);
+    });
+
+    it('names the selected archive in its heading on each page', function () {
+        config(['ink.per_page' => 1]);
+        $category = Category::factory()->create();
+        $tag = Tag::factory()->create();
+        $posts = Post::factory()->published()->count(2)->create(['category_id' => $category->id]);
+        $tag->posts()->attach($posts);
+
+        foreach ([1, 2] as $page) {
+            $categoryPage = $this->get("/blog/category/{$category->slug}?page={$page}")->assertOk();
+            $tagPage = $this->get("/blog/tag/{$tag->slug}?page={$page}")->assertOk();
+
+            expect((new Crawler($categoryPage->getContent()))->filter('h1')->text())->toBe('Posts in '.$category->name)
+                ->and((new Crawler($tagPage->getContent()))->filter('h1')->text())->toBe('Posts tagged #'.$tag->name);
+        }
     });
 
     it('returns 404 for non-existent tag', function () {
@@ -310,10 +359,23 @@ describe('Blog pages', function () {
         Post::factory()->published()->count(3)->create();
 
         $this->get('/blog?page=99')
-            ->assertStatus(200)
+            ->assertNotFound()
             ->assertDontSee('No posts yet')
             ->assertSee('archive only goes up to page 1', escape: false)
-            ->assertSee(route('blog.index'));
+            ->assertSee('href="'.url('/blog').'?page=1"', false);
+    });
+
+    it('links empty German archives back to their own first page', function () {
+        $category = Category::factory()->create();
+        $tag = Tag::factory()->create();
+
+        foreach (['/de/blog', "/de/blog/category/{$category->slug}", "/de/blog/tag/{$tag->slug}"] as $path) {
+            $this->get($path)->assertOk();
+            $this->get($path.'?page=2')->assertNotFound()
+                ->assertSee('Das Archiv reicht nur bis Seite 1.')
+                ->assertSee('Zurück zur ersten Seite')
+                ->assertSee('href="'.url($path).'?page=1"', false);
+        }
     });
 });
 
@@ -352,5 +414,131 @@ describe('Blog metadata', function () {
 
             expect(mb_strlen($titleText))->toBeGreaterThanOrEqual(30, "{$path} title: {$titleText}");
         }
+    });
+});
+
+describe('Blog languages', function () {
+    function translatedPosts(): array
+    {
+        $group = (string) Str::uuid();
+        $english = Post::factory()->published()->create(['locale' => 'en', 'translation_group' => $group, 'slug' => 'self-hosting-guide']);
+        $german = Post::factory()->published()->create(['locale' => 'de', 'translation_group' => $group, 'slug' => 'self-hosting-leitfaden']);
+
+        return [$english, $german];
+    }
+
+    function blogHreflangs(string $html): array
+    {
+        preg_match_all('/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/', $html, $matches);
+
+        return array_combine($matches[1], $matches[2]);
+    }
+
+    it('shows a German post at /de/blog/{slug} with its English sibling as an alternate', function () {
+        [$english, $german] = translatedPosts();
+
+        $response = $this->get("/de/blog/{$german->slug}")
+            ->assertOk()
+            ->assertSee('lang="de"', false);
+
+        expect(blogHreflangs($response->getContent()))->toBe([
+            'en' => url("/blog/{$english->slug}"),
+            'de' => url("/de/blog/{$german->slug}"),
+            'x-default' => url("/blog/{$english->slug}"),
+        ]);
+    });
+
+    it('keeps an untranslated English post off the German blog', function () {
+        [, $german] = translatedPosts();
+        Post::factory()->published()->create(['locale' => 'en', 'slug' => 'only-in-english']);
+
+        $this->get("/de/blog/{$german->slug}")->assertOk();
+        $this->get('/de/blog/only-in-english')->assertNotFound();
+    });
+
+    it('advertises a German category or tag listing only when it holds a German post', function () {
+        $germanCategory = Category::factory()->create();
+        $englishCategory = Category::factory()->create();
+        $tag = Tag::factory()->create();
+        $german = Post::factory()->published()->create(['locale' => 'de', 'category_id' => $germanCategory->id]);
+        Post::factory()->published()->create(['locale' => 'en', 'category_id' => $englishCategory->id])->tags()->attach($tag);
+        $german->tags()->attach(Tag::factory()->create());
+
+        expect(blogHreflangs($this->get("/blog/category/{$germanCategory->slug}")->getContent()))->toHaveKey('de')
+            ->and(blogHreflangs($this->get("/blog/category/{$englishCategory->slug}")->getContent()))->not->toHaveKey('de')
+            ->and(blogHreflangs($this->get("/blog/tag/{$tag->slug}")->getContent()))->not->toHaveKey('de');
+    });
+
+    it('advertises a German page only when the German listing reaches it', function () {
+        Post::factory()->published()->count(config('ink.per_page') + 1)->create(['locale' => 'en']);
+        Post::factory()->published()->create(['locale' => 'de']);
+
+        expect(blogHreflangs($this->get('/blog?page=2')->getContent()))->not->toHaveKey('de')
+            ->and(blogHreflangs($this->get('/blog')->getContent()))->toHaveKey('de');
+    });
+
+    it('names a category in the page language and keeps the stored name of one without a translation', function () {
+        $guides = Category::factory()->create(['name' => 'Guides', 'slug' => 'guides']);
+        $custom = Category::factory()->create(['name' => 'Release notes', 'slug' => 'release-notes']);
+        $german = Post::factory()->published()->create(['locale' => 'de', 'category_id' => $guides->id]);
+        Post::factory()->published()->create(['locale' => 'de', 'category_id' => $custom->id]);
+        Post::factory()->published()->create(['locale' => 'en', 'category_id' => $guides->id]);
+
+        $this->get('/de/blog')->assertOk()->assertSee('Leitfäden')->assertSee('Release notes');
+        $this->get("/de/blog/{$german->slug}")->assertOk()->assertSee('Leitfäden');
+        $this->get('/de/blog/category/guides')->assertOk()->assertSee('Leitfäden: CRM-Blog', false);
+        $this->get('/blog')->assertOk()->assertSee('Guides')->assertDontSee('Leitfäden');
+    });
+
+    it('describes the German feed and names its categories in German', function () {
+        $guides = Category::factory()->create(['name' => 'Guides', 'slug' => 'guides']);
+        $german = Post::factory()->published()->create(['locale' => 'de', 'category_id' => $guides->id]);
+        Post::factory()->published()->create(['locale' => 'en', 'category_id' => $guides->id]);
+
+        $this->get('/de/blog/feed')->assertOk()
+            ->assertSee('<title>Relaticle Engineering-Blog</title>', false)
+            ->assertSee('<description>Ausführliche Einblicke in den Bau eines Open-Source-CRM für KI-Agenten.</description>', false)
+            ->assertSee('<category>Leitfäden</category>', false)
+            ->assertSee(url("/de/blog/{$german->slug}"))
+            ->assertDontSee('Guides');
+        $this->get('/de/blog')->assertOk()
+            ->assertSee('title="Relaticle Engineering-Blog" href="'.url('/de/blog/feed').'"', false);
+        $this->get('/blog/feed')->assertOk()
+            ->assertSee('<title>Relaticle Engineering Blog</title>', false)
+            ->assertSee('<category>Guides</category>', false);
+    });
+
+    it('links the English blog index from a German page while no German post exists', function () {
+        Post::factory()->published()->create(['locale' => 'en']);
+
+        expect(LocalizedUrl::route('blog.index', locale: 'de'))->toBe(url('/blog'));
+    });
+
+    it('links the German blog index once a German post exists', function () {
+        translatedPosts();
+
+        expect(LocalizedUrl::route('blog.index', locale: 'de'))->toBe(url('/de/blog'));
+    });
+
+    it('lists only German posts on the German index and keeps the English index English', function () {
+        [$english, $german] = translatedPosts();
+
+        $this->get('/de/blog')->assertOk()->assertSee($german->title)->assertDontSee($english->title);
+        $this->get('/blog')->assertOk()->assertSee($english->title)->assertDontSee($german->title);
+    });
+
+    it('sends the language switcher on a post to its translation or to the home page', function () {
+        [$english, $german] = translatedPosts();
+
+        $html = $this->get("/blog/{$english->slug}")->assertOk()->getContent();
+
+        preg_match_all('/<a href="([^"]+)"\s+hreflang="([a-z]{2})"/', $html, $matches);
+
+        expect(array_combine($matches[2], $matches[1]))->toBe([
+            'en' => url("/blog/{$english->slug}"),
+            'de' => url("/de/blog/{$german->slug}"),
+            'es' => url('/es'),
+            'fr' => url('/fr'),
+        ]);
     });
 });

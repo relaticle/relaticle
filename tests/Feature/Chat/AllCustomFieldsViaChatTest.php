@@ -27,6 +27,7 @@ use Relaticle\Chat\Tools\Company\UpdateCompanyTool;
 use Relaticle\Chat\Tools\Note\UpdateNoteTool;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
+use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -113,6 +114,24 @@ it('shows a proposed date-time on the calendar day of the viewer', function (): 
     $card = collect(latestPendingForCustomFieldsTest()->display_data['fields'])->firstWhere('code', 'due_date');
 
     expect($card['new'])->toBe('Oct 1, 2026');
+});
+
+it('reads a proposed date with no time as the start of that day for the viewer, and finds it by that day', function (): void {
+    $this->user->forceFill(['timezone' => 'America/New_York'])->save();
+    $task = Task::factory()->for($this->workspace)->create(['title' => 'Send the renewal']);
+
+    runUpdateToolForCustomFieldsTest(UpdateTaskTool::class, $task, ['due_date' => '2026-09-15']);
+    $proposal = latestPendingForCustomFieldsTest();
+    resolve(UpdateTask::class)->execute($this->user, $task, $proposal->action_data);
+
+    $found = json_decode(resolve(ListTasksTool::class)->handle(new Request([
+        'filter' => ['custom_fields' => ['due_date' => ['$eq' => '2026-09-15']]],
+        'lookup' => true,
+    ])), true);
+
+    expect(collect($proposal->display_data['fields'])->firstWhere('code', 'due_date')['new'])->toBe('Sep 15, 2026')
+        ->and((string) rawValueForCustomFieldsTest($task, 'due_date', 'datetime_value'))->toStartWith('2026-09-15 04:00:00')
+        ->and(array_column(array_column($found['data'], 'attributes'), 'title'))->toBe(['Send the renewal']);
 });
 
 it('proposes an update with the envelope every write tool shares', function (): void {
@@ -203,7 +222,7 @@ it('shows the value an approval will store for a link or phone proposal', functi
         ->and($card['values'])->toBe($written);
 })->with([
     'company domains' => [UpdateCompanyTool::class, Company::class, UpdateCompany::class, 'domains', ['acme.com'], ['https://www.acme.com/pricing', 'beta.com']],
-    'person phone' => [UpdatePersonTool::class, People::class, UpdatePeople::class, 'phone_number', ['+14155550100'], ['+1 (415) 555-0100', '+1 (415) 555-0200']],
+    'person phone' => [UpdatePersonTool::class, People::class, UpdatePeople::class, 'phone_number', ['+14155550100'], ['+1 (415) 555-0200']],
 ]);
 
 it('updates the note body via custom_fields and persists as text_value', function (): void {
@@ -428,3 +447,42 @@ it('resolves an option label identically whether filtering or writing', function
     'uppercased' => ['IN PROGRESS', true],
     'not an option' => ['Bananas', false],
 ]);
+
+function writeToolQueryCount(string $toolClass, array $records): int
+{
+    $tool = resolve($toolClass);
+    $tool->setConversationId('019df800-3333-7000-8000-000000000123');
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $tool->handle(new Request(['records' => $records]));
+    $count = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    return $count;
+}
+
+it('proposes a batch of task updates in a fixed number of queries however many records it carries', function (): void {
+    $tasks = Task::factory()->count(10)->for($this->workspace)->create();
+    $record = fn (Task $task): array => [
+        'id' => (string) $task->getKey(),
+        'custom_fields' => ['description' => 'New body', 'status' => 'In progress', 'priority' => 'High'],
+    ];
+
+    $three = writeToolQueryCount(UpdateTaskTool::class, $tasks->take(3)->map($record)->all());
+    $ten = writeToolQueryCount(UpdateTaskTool::class, $tasks->map($record)->all());
+
+    expect($ten)->toBeLessThanOrEqual($three);
+});
+
+it('proposes a batch of task creates in a fixed number of queries however many records it carries', function (): void {
+    $record = fn (int $n): array => [
+        'title' => "Task {$n}",
+        'custom_fields' => ['description' => 'Body', 'status' => 'In progress', 'priority' => 'High'],
+    ];
+
+    $three = writeToolQueryCount(CreateTaskTool::class, array_map($record, range(1, 3)));
+    $ten = writeToolQueryCount(CreateTaskTool::class, array_map($record, range(1, 10)));
+
+    expect($ten)->toBeLessThanOrEqual($three);
+});

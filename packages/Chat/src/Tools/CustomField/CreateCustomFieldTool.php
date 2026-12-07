@@ -42,7 +42,7 @@ final class CreateCustomFieldTool implements Tool
 
     public function description(): string
     {
-        return 'Propose creating one or more custom field definitions on CRM entities, all in one proposal. Field names and codes must be unique per entity, so check ListCustomFieldsTool first. Admin-only: returns an error for members and viewers. Returns a proposal for user approval.';
+        return 'Propose creating one or more custom attribute (custom field) definitions on CRM entities, all in one proposal. Field names and codes must be unique per entity, so check ListCustomFieldsTool first. Admin-only: returns an error for members and viewers. Returns a proposal for user approval.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -75,7 +75,7 @@ final class CreateCustomFieldTool implements Tool
                     'lookup_type' => $schema->string()
                         ->description("Required for a record field, and only there: the record type it links to. One of: {$lookupTypes}."),
                     'settings' => $schema->object()
-                        ->description('Optional settings, with the names UpdateCustomFieldTool accepts. A currency field takes currency_code (ISO 4217, such as EUR), display_type (symbol or code) and decimal_places (0, 2, 3 or 4), for example {"currency_code": "EUR"}. Any field takes {"visible_in_list": false} to hide its column. Omit for the defaults: a currency field starts in USD.'),
+                        ->description('Optional settings, with the names UpdateCustomFieldTool accepts. A currency field takes currency_code (ISO 4217, such as EUR), display_type (symbol or code) and decimal_places (0, 2, 3 or 4), for example {"currency_code": "EUR"}. Omit for the defaults: a currency field starts in USD.'),
                 ]))
                 ->required()
                 ->description(
@@ -189,8 +189,8 @@ final class CreateCustomFieldTool implements Tool
             actionData: $isBatch ? ['_batch' => true, 'records' => $actionRecords] : $actionRecords[0],
             displayData: $isBatch
                 ? [
-                    'title' => __('Create Custom Fields'),
-                    'summary' => __('Create :count custom fields', ['count' => count($items)]),
+                    'title' => __('Create Custom Attributes'),
+                    'summary' => __('Create :count custom attributes', ['count' => count($items)]),
                     'items' => $items,
                 ]
                 : $items[0],
@@ -239,7 +239,7 @@ final class CreateCustomFieldTool implements Tool
         $typeLabel = CustomFieldsType::getFieldType($type)->label ?? $type;
 
         $fields = [
-            ['label' => __('Entity'), 'value' => $entityType],
+            ['label' => __('Record type'), 'value' => Str::ucfirst(ProposalEntity::from($entityType)->inlineName()), 'group' => Str::ucfirst(ProposalEntity::from($entityType)->plural(2))],
             ['label' => __('Name'), 'value' => $name],
             ['label' => __('Type'), 'value' => $typeLabel, 'icon' => CustomFieldType::from($type)->iconPath()],
         ];
@@ -260,10 +260,10 @@ final class CreateCustomFieldTool implements Tool
             $fields[] = ['label' => CustomFieldSettingsSchema::label($key), 'value' => CustomFieldSettingsSchema::displayValue($key, $value)];
         }
 
-        $replace = ['name' => $name, 'type' => $typeLabel, 'entity' => $entityType, 'options' => implode(', ', $optionNames)];
+        $replace = ['name' => $name, 'type' => $typeLabel, 'entity' => ProposalEntity::from($entityType)->plural(2), 'options' => implode(', ', $optionNames)];
 
         return [
-            'title' => __('Create Custom Field'),
+            'title' => ProposalEntity::CustomField->createTitle(),
             'summary' => $optionNames === []
                 ? __('Create ":name" (:type) on :entity', $replace)
                 : __('Create ":name" (:type) on :entity with options: :options', $replace),

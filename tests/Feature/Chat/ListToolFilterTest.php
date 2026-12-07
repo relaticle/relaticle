@@ -28,7 +28,6 @@ use Relaticle\Chat\Tools\Note\ListNotesTool;
 use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\WorkspaceCustomField;
 
@@ -73,6 +72,54 @@ it('applies a filter when searching for the literal term "0" instead of returnin
 
     $rows = $data['data'] ?? $data;
     expect($rows)->toHaveCount(1);
+});
+
+it('applies a partial text match through the list tool', function (string $operator, string $operand, array $expected): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+
+    foreach (['Acme Renewal', 'Globex Pilot'] as $name) {
+        Company::factory()->for($user->currentWorkspace)->create(['name' => $name]);
+    }
+
+    $rows = listToolRows(new ListCompaniesTool()->handle(new Request(['filter' => ['name' => [$operator => $operand]]])));
+
+    expect(Arr::pluck($rows, 'attributes.name'))->toBe($expected);
+})->with([
+    'starts with' => ['$starts_with', 'acme', ['Acme Renewal']],
+    'starts with nothing' => ['$starts_with', 'Pilot', []],
+    'ends with' => ['$ends_with', 'PILOT', ['Globex Pilot']],
+    'ends with nothing' => ['$ends_with', 'Globex', []],
+]);
+
+it('applies a partial match on a multi-value field through the list tool', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+    $emails = WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), 'people', 'emails');
+
+    foreach (['Two Inboxes' => ['first@acme.com', 'second@globex.com'], 'One Inbox' => ['only@initech.com']] as $name => $addresses) {
+        People::factory()->for($user->currentWorkspace)->create(['name' => $name])->saveCustomFieldValue($emails, $addresses);
+    }
+
+    $rows = listToolRows(new ListPeopleTool()->handle(new Request(['filter' => ['custom_fields' => ['emails' => ['$contains' => 'GLOBEX']]]])));
+
+    expect(Arr::pluck($rows, 'attributes.name'))->toBe(['Two Inboxes']);
+});
+
+it('filters a list tool by a record custom field', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+    $partner = resolve(CreateCustomField::class)->execute($user, ['entity_type' => 'opportunity', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
+    $acme = Company::factory()->for($user->currentWorkspace)->create(['name' => 'Acme']);
+    $globex = Company::factory()->for($user->currentWorkspace)->create(['name' => 'Globex']);
+
+    foreach (['With Acme' => $acme, 'With Globex' => $globex] as $name => $company) {
+        Opportunity::factory()->for($user->currentWorkspace)->create(['name' => $name])->saveCustomFieldValue($partner, [$company->getKey()]);
+    }
+
+    $rows = listToolRows(new ListOpportunitiesTool()->handle(new Request(['filter' => ['custom_fields' => ['partner' => ['$has_any' => [$globex->getKey()]]]]])));
+
+    expect(Arr::pluck($rows, 'attributes.name'))->toBe(['With Globex']);
 });
 
 it('serves an empty page for a page number no list can reach', function (mixed $page): void {
@@ -226,7 +273,7 @@ it('rejects an unknown custom field code instead of silently returning everythin
     ])), true);
 
     expect($result)->toHaveKey('error')
-        ->and($result['error'])->toContain('not a filterable custom field');
+        ->and($result['error'])->toContain('not a filterable custom attribute');
 });
 
 it('rejects an unknown option label instead of silently returning everything', function (): void {
@@ -341,7 +388,7 @@ it('stops offering a custom field for filtering once it is deactivated', functio
     ])), true);
 
     expect($result)->toHaveKey('error')
-        ->and($result['error'])->toContain('not a filterable custom field');
+        ->and($result['error'])->toContain('not a filterable custom attribute');
 });
 
 it('can filter by an option added to an existing custom field', function (): void {
@@ -748,14 +795,6 @@ it('shows the operator example when a bare value is given', function (): void {
     expect($result['error'])->toContain('takes an operator object, for example {"$eq": ...}.');
 });
 
-function hideLinkedinFromPeopleList(User $user): void
-{
-    $field = WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), 'people', 'linkedin');
-
-    $field->settings = CustomFieldSettingsData::from(['visible_in_list' => false, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
-    $field->save();
-}
-
 /**
  * @param  array<string, mixed>  $filter
  * @return list<string>
@@ -775,7 +814,7 @@ function peopleListColumnKeys(User $user, array $filter): array
 it('shows a filtered custom field as a column wherever the filter places it', function (array $filter): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    hideLinkedinFromPeopleList($user);
+    pushPastRelaColumnCap($user, 'people', 'linkedin');
 
     expect(peopleListColumnKeys($user, $filter))->toContain('linkedin');
 })->with([
@@ -789,7 +828,7 @@ it('shows a filtered custom field as a column wherever the filter places it', fu
 it('leaves a column out when the filtered code belongs to a related record', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    hideLinkedinFromPeopleList($user);
+    pushPastRelaColumnCap($user, 'people', 'linkedin');
 
     $filter = ['$or' => [['company' => ['custom_fields' => ['linkedin' => ['$is_empty' => false]]]], ['custom_fields' => ['job_title' => ['$is_empty' => false]]]]];
 

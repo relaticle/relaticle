@@ -4,24 +4,34 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
+use App\Enums\CrmEntity;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
+use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\Concerns\HasColumnMenu;
+use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Filament\Tables\Concerns\HasResizableColumns;
-use App\Filament\Tables\Concerns\HasTableLayouts;
+use App\Filament\Tables\Concerns\HasSavedViews;
 use App\Filament\Tables\Concerns\PersistsTableState;
+use App\Filament\Tables\FilterBar\ConditionsFilter;
+use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomField;
 use BackedEnum;
 use Filament\Tables\Columns\Column;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Relaticle\CustomAttributes\Facades\CustomFields;
 
 trait HasCustomFieldColumns
 {
+    use CreatesTableAttribute;
     use HasColumnMenu;
+    use HasFilterBar;
     use HasResizableColumns;
-    use HasTableLayouts;
+    use HasSavedViews;
     use PersistsTableState;
 
     /** @var array<string, Htmlable> */
@@ -37,9 +47,13 @@ trait HasCustomFieldColumns
             ->map(function (Column $column) use ($fields): Column {
                 $field = $fields->get($column->getName());
 
-                return $field instanceof CustomField
-                    ? $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeData->icon))
-                    : $column;
+                if (! $field instanceof CustomField) {
+                    return $column;
+                }
+
+                $this->originalTableColumnLabels[$column->getName()] = $field->name;
+
+                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon()));
             })
             ->all();
 
@@ -52,7 +66,9 @@ trait HasCustomFieldColumns
                 continue;
             }
 
-            $icon = $column->getName() === $titleColumn ? null : self::nativeColumnIcon($column->getName());
+            $this->originalTableColumnLabels[$column->getName()] = (string) $label;
+
+            $icon = $column->getName() === $titleColumn ? null : FilterFieldCatalog::columnIcon($column->getName());
 
             $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $label, $icon));
         }
@@ -60,12 +76,51 @@ trait HasCustomFieldColumns
         return $this->stampResizableColumns(
             $table
                 ->modifyQueryUsing(function (Builder $query): void {
-                    $query->with('customFieldValues.customField');
+                    $query->scopes('withCustomFieldValues');
                 })
+                ->searchable(false)
                 ->deferFilters(false)
+                ->filtersLayout(FiltersLayout::Hidden)
+                ->columnManager(false)
+                ->groupingSettingsHidden()
+                ->recordActionsColumnLabel(fn (): ?Htmlable => $this->addColumnHeader())
+                ->emptyStateIcon($this->tableEntity()->icon())
                 ->pushColumns($columns)
-                ->pushFilters($builder->filters()->all()),
+                ->filters([ConditionsFilter::make($this->healedFilterRules(...)), TrashedFilter::make()->indicateUsing(fn (): array => [])]),
         );
+    }
+
+    // The actions column takes the width the data columns leave, so its header carries the Add column button.
+    private function addColumnHeader(): ?Htmlable
+    {
+        return $this->addColumnMenu() === null ? null : new HtmlString(view('filament.app.tables.add-column')->render());
+    }
+
+    // Rendered beside the table, not in its header, because the table's sideways scroll would clip it.
+    public function getAddColumnMenu(): ?Htmlable
+    {
+        $menu = $this->addColumnMenu();
+
+        return $menu === null ? null : new HtmlString(view('filament.app.tables.add-column-menu', $menu)->render());
+    }
+
+    /**
+     * @return array{hidden: list<array{name: string, label: Htmlable, text: string, isShown: bool, isPinned: bool, isLocked: bool}>, types: array<string, array{label: string, icon: ?string}>, entityLabel: string}|null
+     */
+    private function addColumnMenu(): ?array
+    {
+        $canCreate = $this->canCreateTableAttribute();
+        $hidden = array_values(array_filter($this->viewSettingsColumns(), fn (array $column): bool => ! $column['isShown'] && ! $column['isLocked']));
+
+        if ($hidden === [] && ! $canCreate) {
+            return null;
+        }
+
+        return [
+            'hidden' => $hidden,
+            'types' => $canCreate ? $this->tableAttributeTypes() : [],
+            'entityLabel' => static::getResource()::getModelLabel(),
+        ];
     }
 
     private function columnHeaderLabel(string $columnName, string $original, string|BackedEnum|null $icon): Htmlable
@@ -76,18 +131,30 @@ trait HasCustomFieldColumns
         return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon);
     }
 
-    private static function nativeColumnIcon(string $name): string
+    protected function attributeEntity(): CrmEntity
     {
-        return match ($name) {
-            'accountOwner.name' => 'lucide-user',
-            'creator.name' => 'lucide-circle-user',
-            'assignees.name' => 'lucide-users',
-            'company.name' => 'lucide-building-complex',
-            'relations' => 'lucide-link',
-            'created_at' => 'lucide-calendar',
-            'updated_at' => 'lucide-clock',
-            'deleted_at' => 'lucide-trash',
-            default => 'lucide-text-align-start',
-        };
+        return $this->tableEntity();
+    }
+
+    protected function attributeCreated(CustomField $field): void
+    {
+        $this->showCreatedTableAttribute($field);
+    }
+
+    private function showCreatedTableAttribute(CustomField $field): void
+    {
+        $this->rebuildTableColumns();
+
+        $this->notifyTableAttributeAdded($field);
+    }
+
+    // The table is built once per request, before the field exists, so it is built again to carry the new column.
+    private function rebuildTableColumns(): void
+    {
+        $this->table = $this->table($this->makeTable());
+        $this->cachedDefaultTableColumnState = null;
+        $this->declaredTableColumnNames = null;
+
+        $this->applyTableColumnManager($this->tableColumns, wasReordered: true);
     }
 }

@@ -5,6 +5,10 @@
         'gmail' => __('filament/pages/workspaces.setup_workspace.email.google'),
         'azure' => __('filament/pages/workspaces.setup_workspace.email.microsoft'),
     ];
+    $analyticsEvents = [
+        'gmail' => 'mailbox_google_started',
+        'azure' => 'mailbox_microsoft_started',
+    ];
 @endphp
 
 <div class="flex flex-1 flex-col">
@@ -20,6 +24,7 @@
             <button
                 type="button"
                 wire:click="connectMailbox('{{ $provider }}')"
+                x-on:click="$dispatch('analytics-event', { name: '{{ $analyticsEvents[$provider] }}', id: crypto.randomUUID() })"
                 wire:loading.attr="disabled"
                 wire:target="connectMailbox"
                 data-provider="{{ $provider }}"

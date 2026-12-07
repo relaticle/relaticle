@@ -14,7 +14,6 @@ use App\Enums\OnboardingUseCase;
 use App\Enums\Plan;
 use App\Enums\StripeSubscriptionStatus;
 use App\Enums\SubscriptionType;
-use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceSetupStep;
 use App\Events\WorkspaceCreated;
 use App\Events\WorkspaceDeleted;
@@ -34,7 +33,6 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,7 +52,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Onboard\Concerns\GetsOnboarded;
 use Spatie\Onboard\Concerns\Onboardable;
-use Spatie\Sluggable\HasSlug;
+use Spatie\Sluggable\HasSlugWithUlids;
 use Spatie\Sluggable\SlugOptions;
 
 /**
@@ -65,8 +63,6 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $auto_create_companies
  * @property AiSettings $ai_settings
  * @property Plan $plan
- * @property ?string $invite_link_token
- * @property ?CarbonImmutable $invite_link_token_expires_at
  * @property ?OnboardingUseCase $onboarding_use_case
  * @property ?string $onboarding_other_use_case
  * @property ?list<string> $onboarding_context
@@ -87,7 +83,6 @@ use Spatie\Sluggable\SlugOptions;
  * @property CarbonImmutable|null $trial_reminded_for
  * @property CarbonImmutable|null $pro_trial_used_at
  * @property CarbonImmutable|null $hosted_free_grandfathered_at
- * @property string $invite_link_default_role
  * @property-read Membership|null $membership the `workspace_user` row, populated only when the workspace was
  *     loaded through `User::workspaces()`; null on a workspace reached any other way
  */
@@ -106,10 +101,8 @@ use Spatie\Sluggable\SlugOptions;
     'onboarding_referral_detail',
     'onboarding_referral_prompt',
     'onboarding_step',
-    'invite_link_default_role',
 ])]
 #[Hidden([
-    'invite_link_token',
     'stripe_id',
     'pm_type',
     'pm_last_four',
@@ -122,8 +115,7 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
 
-    use HasSlug;
-    use HasUlids;
+    use HasSlugWithUlids;
     use InteractsWithMedia;
 
     public const string LOGO_MEDIA_COLLECTION = MediaCollection::Logo->value;
@@ -165,10 +157,14 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         'api-tokens', 'import-history', 'profile', 'scheduled-deletion',
         'opportunities-board', 'tasks-board', 'chat', 'r',
 
+        // Public site language prefixes, one per entry in config('app.available_locales') but English
+        'de', 'es', 'fr',
+
         // Content & info pages
         'about', 'blog', 'docs', 'documentation', 'faq', 'help', 'support',
         'privacy-policy', 'terms-of-service', 'legal', 'security', 'changelog',
         'discord', 'llms.txt', 'sitemap.xml', 'openapi.json', 'openapi.yaml',
+        'docs-feedback', 'docs-search-gaps', 'docs-answer', 'docs-mcp',
 
         // API & developer
         'api', 'graphql', 'mcp', 'media', 'webhooks', 'developer', 'developers', 'connect', 'user', 'users',
@@ -177,7 +173,7 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         'home', 'welcome', 'features', 'demo', 'enterprise', 'pro',
         'careers', 'jobs', 'partners', 'affiliate', 'store', 'marketplace',
         'press', 'compare', 'alternatives', 'ai', 'ai-native-crm', 'self-hosted',
-        'crm-for-claude', 'crm-for-chatgpt', 'email-and-calendar',
+        'crm-for-claude', 'crm-for-chatgpt', 'crm-for-cleaning-business', 'email-and-calendar',
 
         // Communication
         'mail', 'email', 'contact', 'feedback', 'abuse', 'report',
@@ -200,14 +196,12 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         'email-accounts', 'email-attachments', 'email-compose-images',
     ];
 
-    /**
-     * How many days an invite-link token stays valid after creation/rotation.
-     */
-    public const int INVITE_LINK_TTL_DAYS = 7;
-
     public const int PRO_TRIAL_DAYS = 14;
 
     public const int TRIAL_EXTENSION_DAYS = 7;
+
+    // The window the day-one goal checks return in.
+    public const int SETUP_WINDOW_DAYS = 14;
 
     /**
      * The event map for the model.
@@ -218,15 +212,6 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         'created' => WorkspaceCreated::class,
         'updated' => WorkspaceUpdated::class,
         'deleted' => WorkspaceDeleted::class,
-    ];
-
-    /**
-     * The model's default attribute values.
-     *
-     * @var array<string, string|bool>
-     */
-    protected $attributes = [
-        'invite_link_default_role' => WorkspaceRole::Member->value,
     ];
 
     /**
@@ -249,7 +234,6 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
             'onboarding_step' => WorkspaceSetupStep::class,
             'activation_checklist_dismissed_at' => 'datetime',
             'setup_nudge_sent_at' => 'datetime',
-            'invite_link_token_expires_at' => 'datetime',
             'scheduled_deletion_at' => 'datetime',
             'deletion_reason' => DeletionReason::class,
             'paused_at' => 'datetime',
@@ -261,51 +245,6 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
             'pro_trial_used_at' => 'datetime',
             'hosted_free_grandfathered_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        self::creating(function (Workspace $workspace): void {
-            if ($workspace->invite_link_token === null) {
-                $workspace->invite_link_token = Str::random(40);
-                $workspace->invite_link_token_expires_at = now()->addDays(self::INVITE_LINK_TTL_DAYS);
-            }
-        });
-    }
-
-    public function rotateInviteLink(): void
-    {
-        $this->forceFill([
-            'invite_link_token' => Str::random(40),
-            'invite_link_token_expires_at' => now()->addDays(self::INVITE_LINK_TTL_DAYS),
-        ])->save();
-    }
-
-    /**
-     * Clearing the token is what turns the link off: every lookup matches on the
-     * column, and no request token can equal null, so the link stops resolving
-     * without a second flag that could disagree with it.
-     */
-    public function disableInviteLink(): void
-    {
-        $this->forceFill([
-            'invite_link_token' => null,
-            'invite_link_token_expires_at' => null,
-        ])->save();
-    }
-
-    public function hasInviteLink(): bool
-    {
-        return $this->invite_link_token !== null;
-    }
-
-    public function isInviteLinkTokenExpired(): bool
-    {
-        if ($this->invite_link_token_expires_at === null) {
-            return true;
-        }
-
-        return $this->invite_link_token_expires_at->isPast();
     }
 
     /**
@@ -376,6 +315,11 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
     public function isPersonalWorkspace(): bool
     {
         return $this->personal_workspace;
+    }
+
+    public function isInSetupWindow(): bool
+    {
+        return (bool) $this->created_at?->gt(now()->subDays(self::SETUP_WINDOW_DAYS));
     }
 
     public function isScheduledForDeletion(): bool
@@ -462,6 +406,37 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         return $this->trial_ends_at !== null
             && $this->trial_ends_at <= $extensionEndsAt
             && $this->billingStatus() === BillingStatus::Trialing;
+    }
+
+    public function canStartTrial(): bool
+    {
+        return $this->plan === Plan::Free
+            && $this->pro_trial_used_at === null
+            && ! $this->subscriptions()->exists()
+            && (! $this->ownerHasTrialedElsewhere() || $this->ownerPaysElsewhere());
+    }
+
+    private function ownerHasTrialedElsewhere(): bool
+    {
+        return $this->otherWorkspacesOfOwner()->whereNotNull('pro_trial_used_at')->exists();
+    }
+
+    private function ownerPaysElsewhere(): bool
+    {
+        $charged = fn (Builder $subscription): Builder => $subscription->where('stripe_status', StripeSubscriptionStatus::Active->value);
+
+        return $this->otherWorkspacesOfOwner()
+            ->where(fn (Builder $paying): Builder => $paying
+                ->where('plan', Plan::Enterprise)
+                ->orWhereHas('latestDefaultSubscription', $charged)
+                ->orWhereHas('managedSubscriptions', $charged))
+            ->exists();
+    }
+
+    /** @return Builder<self> */
+    private function otherWorkspacesOfOwner(): Builder
+    {
+        return self::query()->where('user_id', $this->user_id)->whereKeyNot($this->getKey());
     }
 
     public function canExtendTrial(): bool
@@ -702,10 +677,22 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
             ->as('membership');
     }
 
+    public function memberCount(): int
+    {
+        // The owner holds no membership row.
+        return Membership::query()->whereBelongsTo($this)->count() + 1;
+    }
+
     /** @return Collection<int, User> */
     public function allUsers(): Collection
     {
         return $this->users->merge([$this->owner]);
+    }
+
+    public function hasMemberNow(string $userId): bool
+    {
+        return (string) $this->user_id === $userId
+            || $this->users()->whereKey($userId)->exists();
     }
 
     public function hasUser(User $user): bool

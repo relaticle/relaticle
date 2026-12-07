@@ -10,15 +10,17 @@ use App\Models\CustomField;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\ResponseFromApiResource;
 
 /**
  * @group Custom Fields
  *
- * List custom field definitions configured for your workspace.
+ * List custom attribute (custom field) definitions configured for your workspace.
  */
 final readonly class CustomFieldsController
 {
+    #[Endpoint('List custom attributes')]
     #[ResponseFromApiResource(CustomFieldResource::class, CustomField::class, collection: true, paginate: 15)]
     public function index(IndexCustomFieldsRequest $request): AnonymousResourceCollection
     {

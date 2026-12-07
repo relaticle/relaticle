@@ -6,6 +6,7 @@ namespace App\Filament\Resources\PeopleResource\Pages;
 
 use App\Filament\Actions\ImportExportActionGroup;
 use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Exports\PeopleExporter;
 use App\Filament\Resources\PeopleResource;
 use App\Models\People;
@@ -21,6 +22,7 @@ use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 final class ListPeople extends ListRecords
 {
     use HasCustomFieldColumns;
+    use HasViewSwitcher;
 
     protected static string $resource = PeopleResource::class;
 
@@ -34,7 +36,11 @@ final class ListPeople extends ListRecords
                     ->icon('lucide-upload')
                     ->url(ImportPeople::getUrl())
                     ->visible(ImportPeople::canAccess(...)),
-                ExportAction::make()->exporter(PeopleExporter::class)->authorize('exportAny', People::class),
+                ExportAction::make()
+                    ->label(__('filament/resources/person.pages.list.actions.export.label'))
+                    ->modalHeading(__('filament/resources/person.pages.list.actions.export.heading'))
+                    ->exporter(PeopleExporter::class)
+                    ->authorize('exportAny', People::class),
             ])->label(__('filament/resources/person.pages.list.actions.import_export.label')),
             CreateAction::make()->icon('lucide-plus')->size(Size::Small),
         ];

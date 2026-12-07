@@ -1,9 +1,10 @@
+@use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 @php
     $billingActive = \Laravel\Pennant\Feature::active(\App\Features\Billing::class);
     $proPlan = \App\Enums\Plan::Pro;
     $scalePlan = \App\Enums\Plan::Scale;
-    $scaleCredits = number_format($scalePlan->credits());
-    $enterprisePrice = number_format(config('relaticle.enterprise.starting_price_yearly'));
+    $scaleCredits = \Illuminate\Support\Number::format($scalePlan->credits());
+    $enterprisePrice = \Illuminate\Support\Number::format(config('relaticle.enterprise.starting_price_yearly'));
     $pageTitle = __('Pricing - from $:price/mo per workspace - Relaticle', ['price' => $proPlan->yearlyPricePerMonth()]);
 @endphp
 
@@ -15,7 +16,7 @@
     :ogTitle="$pageTitle"
 >
     @php
-        $proCredits = number_format(\App\Enums\Plan::Pro->credits());
+        $proCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->credits());
         $freeRateLimit = \App\Enums\Plan::Free->rateLimit();
         $proRateLimit = \App\Enums\Plan::Pro->rateLimit();
         $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
@@ -25,11 +26,11 @@
                 'min_plan' => $model->minPlan->value,
                 'credit_multiplier' => $model->creditMultiplier,
             ]);
-        $freeCloudModels = $toolCapableCloudModels->where('min_plan', 'free')->pluck('label')->join(', ', ' and ');
-        $paidCloudModels = $toolCapableCloudModels->where('min_plan', 'pro')->pluck('label')->join(', ', ' and ');
+        $freeCloudModels = $toolCapableCloudModels->where('min_plan', 'free')->pluck('label')->join(', ', ' '.__('and').' ');
+        $paidCloudModels = $toolCapableCloudModels->where('min_plan', 'pro')->pluck('label')->join(', ', ' '.__('and').' ');
         $multiplierClauses = $toolCapableCloudModels
             ->groupBy(fn (array $model): string => rtrim(rtrim(number_format($model['credit_multiplier'], 2, '.', ''), '0'), '.'))
-            ->map(fn (\Illuminate\Support\Collection $group): string => $group->pluck('label')->join(', ', ' and '));
+            ->map(fn (\Illuminate\Support\Collection $group): string => $group->pluck('label')->join(', ', ' '.__('and').' '));
 
         $creditMultiplierList = $multiplierClauses
             ->sortKeys(SORT_NUMERIC)
@@ -76,8 +77,8 @@
 
         if ($billingActive) {
             $selfHostedCreditAnswer .= ' '.__(
-                'On Relaticle Cloud, new workspaces start a :days-day Cloud Pro trial with :proCredits credits. Hosted access pauses when the trial ends without a subscription.',
-                ['days' => $trialDays, 'proCredits' => $proCredits]
+                'On Relaticle Cloud, new workspaces start a :days-day Cloud Pro trial with :trialCredits credits. Hosted access pauses when the trial ends without a subscription.',
+                ['days' => $trialDays, 'trialCredits' => \Illuminate\Support\Number::format(\App\Enums\Plan::trialCredits())]
             );
 
             $hostedPriceCell = __('$:yearlyPerMonth/mo per workspace ($:yearly billed yearly, or $:monthly/mo billed monthly)', [
@@ -87,17 +88,18 @@
             ]);
             $hostedUpdatesCell = __('Managed by Relaticle. No self-hosted maintenance required');
             $hostedPlanAnswer = __(
-                'Cloud Pro is :price and includes unlimited users and records, every offered AI model (:models), the REST API, the MCP server, and email support. Each workspace gets a :credits-credit monthly AI allowance; how far it goes depends on the model and how many tool calls each reply makes (see "What counts as an AI credit?" below). As a reference point, :credits credits covers roughly :credits simple :cheapestModel replies, or around :dearestReplies :dearestModel replies before tool calls. Cloud Scale raises the allowance to :scaleCredits credits, lifts the mailbox cap to :scaleMailboxes, and triples REST API and MCP throughput for $:scalePrice/mo billed yearly. New workspaces start on a :days-day trial automatically, with no card required.',
+                'Cloud Pro is :price and includes unlimited users and records, every offered AI model (:models), the REST API, the MCP server, and email support. Each workspace gets a :credits-credit monthly AI allowance; how far it goes depends on the model and how many tool calls each reply makes (see "What counts as an AI credit?" below). As a reference point, :credits credits covers about :typicalReplies typical replies at the average cost across workspaces, up to :credits simple :cheapestModel replies, or around :dearestReplies :dearestModel replies before tool calls. Cloud Scale raises the allowance to :scaleCredits credits, lifts the mailbox cap to :scaleMailboxes, and triples REST API and MCP throughput for $:scalePrice/mo billed yearly. New workspaces start on a :days-day trial automatically, with no card required.',
                 [
                     'price' => $hostedPriceCell,
                     'scaleCredits' => $scaleCredits,
                     'scaleMailboxes' => $scalePlan->connectedMailboxes(),
                     'scalePrice' => $scalePlan->yearlyPricePerMonth(),
                     'credits' => $proCredits,
-                    'models' => $toolCapableCloudModels->pluck('label')->join(', ', ' and '),
+                    'models' => $toolCapableCloudModels->pluck('label')->join(', ', ' '.__('and').' '),
                     'cheapestModel' => $cheapestModel,
                     'dearestModel' => $dearestEntry['label'],
-                    'dearestReplies' => number_format(intdiv((int) \App\Enums\Plan::Pro->credits(), max(1, (int) ceil($dearestEntry['credit_multiplier'])))),
+                    'typicalReplies' => \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->typicalReplies()),
+                    'dearestReplies' => \Illuminate\Support\Number::format(intdiv((int) \App\Enums\Plan::Pro->credits(), max(1, (int) ceil($dearestEntry['credit_multiplier'])))),
                     'days' => $trialDays,
                 ]
             );
@@ -108,7 +110,7 @@
         } else {
             $hostedPriceCell = __('$0/mo per workspace');
             $hostedUpdatesCell = __('Zero-downtime updates and automatic daily backups, handled for you');
-            $hostedPlanAnswer = __('The hosted Cloud plan is $0/mo and includes unlimited users and data, the MCP server, the REST API, custom fields, multiple workspaces, zero-downtime updates, automatic daily backups, and email support. No credit card is required.');
+            $hostedPlanAnswer = __('The hosted Cloud plan is $0/mo and includes unlimited users and data, the MCP server, the REST API, custom attributes, multiple workspaces, zero-downtime updates, automatic daily backups, and email support. No credit card is required.');
             $planLimitAnswer = __(
                 'CRM data itself is never capped on any plan. Every workspace supports unlimited users, companies, people, opportunities, tasks, and notes, whether you\'re self-hosting or on the hosted Cloud plan. :name, the AI assistant, does not meter credits on a self-hosted install, so no credit limit applies. See "Are self-hosted installs exempt from AI credit limits?" below.',
                 ['name' => config('chat.assistant_name')]
@@ -125,6 +127,11 @@
             ),
         ];
 
+        $refundFaq = [
+            __('What is your refund policy?'),
+            __('When you cancel, we do not refund the unused part of a monthly or yearly period. You can cancel anytime, and your plan stays active until the end of the period you paid for.'),
+        ];
+
         $faqGroups = array_filter([
             __('Plans and billing') => [
                 [
@@ -132,7 +139,7 @@
                     __('No. Relaticle has never charged per seat. Hosted plans are priced per workspace, and self-hosting is free, so you can add as many teammates as you need without the bill changing.'),
                 ],
                 [__("What's included in the hosted plan?"), $hostedPlanAnswer],
-                ...($billingActive ? [$trialFaq] : []),
+                ...($billingActive ? [$trialFaq, $refundFaq] : []),
                 [__('What happens when I hit a plan limit?'), $planLimitAnswer],
             ],
             __('AI credits') => [
@@ -178,14 +185,20 @@
         <x-slot:aside>
             <p class="text-base leading-relaxed text-gray-500 md:text-lg dark:text-gray-400">
                 @if($billingActive)
-                    {{ __('Add teammates without the bill changing.') }}<br class="hidden sm:block"/>
-                    {{ __('Hosted by us, or self-hosted for free.') }}
+                    {{ __('Add teammates without the bill changing. Hosted by us, or self-hosted for free.') }}
                 @else
                     {{ __('Unlimited users. Unlimited records. Self-host for free, or let us run it for you.') }}
                 @endif
             </p>
             @if($billingActive)
-                <x-cloud::billing.interval-toggle class="mt-6 items-center" />
+                <x-cloud::billing.interval-toggle class="mt-6 items-center" :saving="__('cloud::billing.yearly_save_up_to', ['percent' => max($proPlan->yearlySavingPercent(), $scalePlan->yearlySavingPercent())])" />
+                <p id="pricing-trust" class="mt-4 text-sm text-gray-500 dark:text-gray-400">
+                    {{ __('Open source under AGPL-3.0') }}
+                    @if($githubStars > 0)
+                        <span aria-hidden="true">·</span> {{ __(':count GitHub stars', ['count' => $formattedGithubStars]) }}
+                    @endif
+                    <span aria-hidden="true">·</span> {{ __('Export to CSV anytime') }}
+                </p>
             @endif
         </x-slot:aside>
 
@@ -196,10 +209,20 @@
         @endif
     </x-cloud::marketing.hero>
 
+    @if($billingActive)
+        <x-cloud::marketing.frame>
+            <x-cloud::marketing.frame-header :label="__('Team cost')" :lead="__('Run the per-seat math.')">
+                {{ __('Then invite everyone.') }}
+            </x-cloud::marketing.frame-header>
+
+            @include('cloud::marketing.partials.pricing-team-cost')
+        </x-cloud::marketing.frame>
+    @endif
+
     <x-cloud::marketing.frame id="compare">
         @if($billingActive)
-            <x-cloud::marketing.frame-header :label="__('Compare plans')" :lead="__('Choose how you get started.')">
-                {{ __('Same CRM, different levels of help.') }}
+            <x-cloud::marketing.frame-header :label="__('Compare plans')" :lead="__('The same CRM on every plan.')">
+                {{ __('They differ in AI, limits and help.') }}
             </x-cloud::marketing.frame-header>
 
             @include('cloud::marketing.partials.pricing-comparison')
@@ -243,7 +266,7 @@
                     <h2 class="type-title text-gray-950 dark:text-white">{{ __('Pricing questions, answered') }}</h2>
                     <p class="mt-4 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
                         {{ __('Something else on your mind?') }}
-                        <a href="{{ route('contact') }}" class="font-medium text-gray-950 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-950 dark:text-white dark:decoration-gray-600 dark:hover:decoration-white">{{ __('Get in touch') }}</a>
+                        <a href="{{ LocalizedUrl::route('contact') }}" class="font-medium text-gray-950 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-950 dark:text-white dark:decoration-gray-600 dark:hover:decoration-white">{{ __('Get in touch') }}</a>
                     </p>
                 </div>
             </div>
@@ -267,23 +290,23 @@
             : __('Unlimited users and records. Hosted by us, or on your own server.')"
     >
         <x-cloud::marketing.button :href="route('login')" data-analytics-intent="signup" data-analytics-placement="pricing">
-            {{ __('Start for free') }}
+            {{ $billingActive ? __('Start :days-day trial', ['days' => $trialDays]) : __('Start for free') }}
         </x-cloud::marketing.button>
         @if($billingActive)
-            <x-cloud::marketing.button variant="secondary" :href="route('contact')">
+            <x-cloud::marketing.button variant="secondary" :href="LocalizedUrl::route('contact')">
                 {{ __('Talk to us') }}
             </x-cloud::marketing.button>
         @else
-            <x-cloud::marketing.button variant="secondary" :href="route('selfHosted')">
+            <x-cloud::marketing.button variant="secondary" :href="LocalizedUrl::route('selfHosted')">
                 {{ __('Explore self-hosting') }}
             </x-cloud::marketing.button>
         @endif
 
         <x-slot:note>
-            <a href="{{ route('ai') }}" class="font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{{ __('Explore :name and the MCP server for Claude and ChatGPT', ['name' => config('chat.assistant_name')]) }}</a>
+            <a href="{{ LocalizedUrl::route('ai') }}" class="font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{{ __('Explore :name and the MCP server for Claude and ChatGPT', ['name' => config('chat.assistant_name')]) }}</a>
             @if(! $billingActive)
                 <span class="mx-2" aria-hidden="true">·</span>
-                <a href="{{ route('contact') }}" class="font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{{ __('Questions? Talk to us.') }}</a>
+                <a href="{{ LocalizedUrl::route('contact') }}" class="font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{{ __('Questions? Talk to us.') }}</a>
             @endif
         </x-slot:note>
     </x-cloud::marketing.closing-band>
@@ -292,8 +315,8 @@
         $schema = (new \Spatie\SchemaOrg\Graph())
             ->product(fn ($product) => $product
                 ->name('Relaticle')
-                ->description('Open-source CRM with unlimited users and unlimited records on every plan. Self-host free forever under the AGPL-3.0 license, or use the Relaticle-managed hosted plan.')
-                ->url(route('pricing'))
+                ->description(__('Open-source CRM with unlimited users and unlimited records on every plan. Self-host free forever under the AGPL-3.0 license, or use the Relaticle-managed hosted plan.'))
+                ->url(LocalizedUrl::route('pricing'))
                 ->image([
                     asset('images/product-preview-16x9.jpg'),
                     asset('images/product-preview-4x3.jpg'),
@@ -303,47 +326,49 @@
                 ->offers($billingActive
                     ? [
                         \Spatie\SchemaOrg\Schema::offer()
-                            ->name('Self-hosted')
+                            ->name(__('Self-hosted'))
                             ->price('0')
                             ->priceCurrency('USD')
                             ->availability(\Spatie\SchemaOrg\ItemAvailability::InStock)
-                            ->url(route('pricing'))
-                            ->description('Free forever, AGPL-3.0 open source, unlimited users and records.'),
+                            ->url(LocalizedUrl::route('pricing'))
+                            ->description(__('Free forever, AGPL-3.0 open source, unlimited users and records.')),
                         ...collect([$proPlan, $scalePlan])->map(fn (\App\Enums\Plan $plan): \Spatie\SchemaOrg\Offer => \Spatie\SchemaOrg\Schema::offer()
                             ->name($plan->marketingLabel())
                             ->price((string) $plan->yearlyPricePerMonth())
                             ->priceCurrency('USD')
                             ->availability(\Spatie\SchemaOrg\ItemAvailability::InStock)
-                            ->url(route('pricing'))
+                            ->url(LocalizedUrl::route('pricing'))
                             ->description(__('Per workspace, billed yearly at $:yearly/year ($:yearlyPerMonth/mo); $:monthly/mo billed monthly.', [
                                 'yearly' => $plan->yearlyPrice(),
                                 'yearlyPerMonth' => $plan->yearlyPricePerMonth(),
                                 'monthly' => $plan->monthlyPrice(),
                             ])))->all(),
                         \Spatie\SchemaOrg\Schema::offer()
-                            ->name('Enterprise')
+                            ->name(__('Enterprise'))
                             ->priceSpecification(\Spatie\SchemaOrg\Schema::unitPriceSpecification()
+                                ->price(config('relaticle.enterprise.starting_price_yearly'))
                                 ->minPrice(config('relaticle.enterprise.starting_price_yearly'))
                                 ->priceCurrency('USD')
                                 ->unitText('year'))
-                            ->url(route('contact', ['plan' => 'enterprise']))
+                            ->availability(\Spatie\SchemaOrg\ItemAvailability::InStock)
+                            ->url(LocalizedUrl::route('contact', ['plan' => 'enterprise']))
                             ->description(__('cloud::billing.enterprise.faq_body', ['price' => $enterprisePrice])),
                     ]
                     : [
                         \Spatie\SchemaOrg\Schema::offer()
-                            ->name('Self-hosted')
+                            ->name(__('Self-hosted'))
                             ->price('0')
                             ->priceCurrency('USD')
                             ->availability(\Spatie\SchemaOrg\ItemAvailability::InStock)
-                            ->url(route('pricing'))
-                            ->description('Free forever, AGPL-3.0 open source, unlimited users and records.'),
+                            ->url(LocalizedUrl::route('pricing'))
+                            ->description(__('Free forever, AGPL-3.0 open source, unlimited users and records.')),
                         \Spatie\SchemaOrg\Schema::offer()
-                            ->name('Cloud')
+                            ->name(__('Cloud'))
                             ->price('0')
                             ->priceCurrency('USD')
                             ->availability(\Spatie\SchemaOrg\ItemAvailability::InStock)
-                            ->url(route('pricing'))
-                            ->description('Free hosted plan, managed by Relaticle.'),
+                            ->url(LocalizedUrl::route('pricing'))
+                            ->description(__('Free hosted plan, managed by Relaticle.')),
                     ]
                 )
             );

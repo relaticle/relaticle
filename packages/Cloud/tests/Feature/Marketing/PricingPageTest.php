@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Cloud\Marketing\Support\CompetitorFacts;
@@ -30,13 +32,15 @@ it('shows the pro tier when billing is on', function (): void {
         ->assertSee('$19')
         ->assertSee('$24')
         ->assertSee('$228 billed yearly')
-        ->assertSee('Save 21%')
-        ->assertSee('2,000 AI credits')
+        ->assertSee('Save up to 21%')
+        ->assertDontSee('Save 17%')
+        ->assertSee('2,000 credits a month')
         ->assertSee('Cloud Pro')
         ->assertSee('Prefer to self-host? It’s free.')
-        ->assertSee('Start for free')
-        ->assertSee('14-day trial, no card.')
-        ->assertSee('Starts as a 14-day Cloud Pro trial.')
+        ->assertSee('Start 14-day trial')
+        ->assertSee('No card needed.')
+        ->assertSee('Trial runs on Pro. Pick Scale anytime.')
+        ->assertSee('Unlimited users at this price')
         ->assertDontSee('Switch plans in Billing.')
         ->assertDontSee('One workspace price as your workspace grows')
         ->assertDontSee('300 AI credits')
@@ -62,7 +66,7 @@ it('closes with a trial start and a sales contact when billing is on', function 
     $cta = $crawler->filter('#pricing-cta');
 
     expect($cta->filter('h2')->text())->toBe(__('Start with a 14-day trial'))
-        ->and($cta->filter('a[href="'.route('login').'"]')->text())->toContain(__('Start for free'))
+        ->and($cta->filter('a[href="'.route('login').'"]')->text())->toContain('Start 14-day trial')
         ->and($cta->filter('a[href="'.route('contact').'"]')->text())->toContain(__('Talk to us'))
         ->and($crawler->filter('#pricing-plans #self-hosting'))->toHaveCount(0)
         ->and($crawler->filter('#self-hosting a[href="'.route('selfHosted').'"]'))->toHaveCount(1);
@@ -159,7 +163,7 @@ it('compares hosted product access with scoped Enterprise services when billing 
 
     $this->get('/pricing')
         ->assertOk()
-        ->assertSee(__('Choose how you get started'))
+        ->assertSee(__('The same CRM on every plan.'))
         ->assertSee('$19/mo per workspace ($228 billed yearly, or $24/mo billed monthly)')
         ->assertSee(__('A scoped implementation project'))
         ->assertSee(__('Agreed deployment and maintenance'))
@@ -199,8 +203,10 @@ it('keeps the Enterprise starting price consistent with its annual structured of
     $offer = collect($product['offers'])->firstWhere('name', 'Enterprise');
 
     expect($offer)->not->toBeNull()
+        ->and($offer['priceSpecification']['price'])->toBe(25_000)
         ->and($offer['priceSpecification']['minPrice'])->toBe(25_000)
         ->and($offer['priceSpecification']['unitText'])->toBe('year')
+        ->and($offer['availability'])->toBe('https://schema.org/InStock')
         ->and($offer['url'])->toBe(route('contact', ['plan' => 'enterprise']));
 });
 
@@ -228,7 +234,8 @@ it('sells Cloud Scale as the highlighted self-serve plan', function (): void {
         ->and($card->text())->toContain('Recommended')
         ->toContain('$49')
         ->toContain('$588 billed yearly')
-        ->toContain(number_format(Plan::Scale->credits()).' AI credits / month')
+        ->toContain(number_format(Plan::Scale->credits()).' credits a month')
+        ->toContain('About 3,000 replies')
         ->toContain('Up to '.Plan::Scale->connectedMailboxes().' connected mailboxes')
         ->and($crawler->filter('#pro-plan')->text())->not->toContain('Recommended');
 
@@ -239,14 +246,80 @@ it('sells Cloud Scale as the highlighted self-serve plan', function (): void {
         ->and($offer['description'])->toContain('$588/year');
 });
 
-it('states the Enterprise AI allowance and API throughput the plan enforces', function (): void {
+it('prices a typical reply from the production average on each paid card', function (): void {
     withHostedBilling();
 
     $crawler = new Crawler((string) $this->get('/pricing')->assertOk()->getContent());
 
-    expect($crawler->filter('#enterprise-plan')->text())
-        ->toContain(number_format(Plan::Enterprise->credits()).' AI credits / month')
-        ->toContain(Plan::Enterprise->throughputMultiplier().'x REST API and MCP throughput');
+    expect($crawler->filter('#pro-plan')->text())->toContain('AI allowance 2,000 credits a month About 1,200 replies')
+        ->and($crawler->filter('#pricing-faq')->text())->toContain('about 1,200 typical replies');
+});
+
+it('tells buyers extra credits never expire without quoting an unconfirmed pack price', function (): void {
+    withHostedBilling();
+
+    $crawler = new Crawler((string) $this->get('/pricing')->assertOk()->getContent());
+
+    foreach (['#pro-plan', '#scale-plan'] as $card) {
+        expect($crawler->filter($card)->text())
+            ->toContain('Need more? Buy extra credits anytime. They never expire.')
+            ->not->toContain('Top up AI credits anytime.');
+    }
+});
+
+it('shows the open-source trust line beside the price control', function (): void {
+    withHostedBilling();
+    Cache::forever('github_stars_Relaticle_relaticle', 1234);
+
+    $trust = (new Crawler((string) $this->get('/pricing')->assertOk()->getContent()))->filter('#pricing-trust')->text();
+
+    expect($trust)->toContain('Open source under AGPL-3.0')
+        ->toContain('1.2K GitHub stars')
+        ->toContain('Export to CSV anytime');
+});
+
+it('drops the star count from the trust line when GitHub has none to report', function (): void {
+    withHostedBilling();
+    Cache::forever('github_stars_Relaticle_relaticle', 0);
+
+    $trust = (new Crawler((string) $this->get('/pricing')->assertOk()->getContent()))->filter('#pricing-trust')->text();
+
+    expect($trust)->toContain('Open source under AGPL-3.0')
+        ->not->toContain('GitHub stars');
+});
+
+it('compares the three cloud plans only where they differ when billing is on', function (): void {
+    withHostedBilling();
+
+    $compare = (new Crawler((string) $this->get('/pricing')->assertOk()->getContent()))->filter('#compare');
+    $table = $compare->filter('table');
+
+    expect($table->filter('thead th')->each(fn (Crawler $cell): string => trim($cell->text())))
+        ->toBe(['Where plans differ', 'Cloud Pro $19/mo', 'Cloud Scale $49/mo', 'Enterprise From $20K/yr'])
+        ->and($table->filter('tbody th[scope="row"] > span:first-child')->each(fn (Crawler $cell): string => trim($cell->text())))
+        ->toBe(['Rela, the AI assistant', 'Connected mailboxes', 'REST API and MCP throughput', 'Where it runs', 'Setup', 'Support'])
+        ->and($compare->filter('ul li')->each(fn (Crawler $item): string => trim($item->text())))
+        ->toBe(['Unlimited users and records', 'Every AI model on offer', 'REST API and MCP server', 'Export to CSV anytime'])
+        ->and($table->text())
+        ->toContain('About 1,200 replies')
+        ->toContain(Plan::Scale->throughputMultiplier().'x the request limit')
+        ->not->toContain('Self-hosted')
+        ->not->toContain('Docker Compose');
+});
+
+it('leaves the Enterprise allowance and limits to the agreement', function (): void {
+    withHostedBilling();
+
+    $crawler = new Crawler((string) $this->get('/pricing')->assertOk()->getContent());
+    $card = $crawler->filter('#enterprise-plan')->text();
+    $enterpriseCells = $crawler->filter('#compare tbody tr')->each(fn (Crawler $row): string => $row->filter('td')->count() === 3 ? trim($row->filter('td')->last()->text()) : '');
+
+    expect($card)->toContain('AI allowance Custom Agreed with your team')
+        ->toContain('AI credits, mailboxes and API limits set for your team')
+        ->not->toContain(number_format(Plan::Enterprise->credits()))
+        ->not->toContain(Plan::Enterprise->throughputMultiplier().'x')
+        ->and(array_count_values($enterpriseCells)['Agreed with your team'] ?? 0)->toBe(3)
+        ->and($crawler->filter('#compare')->text())->not->toContain(number_format(Plan::Enterprise->credits()));
 });
 
 it('names the buyer each plan is for on the pricing page', function (): void {
@@ -275,7 +348,7 @@ it('discloses the real per-model credit multiplier instead of a flat allowance c
     $this->get('/pricing')
         ->assertOk()
         ->assertSee(__('What counts as an AI credit?'))
-        ->assertSee('3x for Opus 5', false)
+        ->assertSee('3x for Opus 5.5', false)
         ->assertSee('0.5 credits for every tool call')
         ->assertDontSee('One credit is used each time the built-in AI assistant sends a chat reply or generates a record summary.');
 });
@@ -299,8 +372,8 @@ it('tells self-hosters their installs do not meter AI credits and keeps the Clou
 
     expect($windows)->not->toBeEmpty()
         ->and($windows->contains(fn (string $answer): bool => str_contains($answer, 'Self-hosted installs do not meter AI credits')
-            && str_contains($answer, number_format(Plan::Pro->credits()))
-            && str_contains($answer, Workspace::PRO_TRIAL_DAYS.'-day')))->toBeTrue('the FAQ answer must say self-hosted is unmetered and keep the Pro credits and trial length')
+            && str_contains($answer, 'trial with '.number_format(Plan::trialCredits()).' credits')
+            && str_contains($answer, Workspace::PRO_TRIAL_DAYS.'-day')))->toBeTrue('the FAQ answer must say self-hosted is unmetered and keep the trial credits and trial length')
         ->and($html)->not->toContain('does not disable credit metering')
         ->and($html)->not->toContain('brand-new Cloud signup gets exactly the same one')
         ->and($html)->not->toContain("\u{2014}");
@@ -344,8 +417,8 @@ it('never names a model the app cannot actually serve', function (): void {
         ->assertOk()
         ->assertDontSee('Gemini')
         ->assertSee(__('Which AI models does my plan unlock?'))
-        ->assertSee('1x for Sonnet 5;', false)
-        ->assertSee('GPT 5.5, Opus 5 and GPT 5.4');
+        ->assertSee('1x for Sonnet 5.5 and Sonnet 5;', false)
+        ->assertSee('GPT 5.5 and Opus 5.5');
 });
 
 it('pins the exact membership of every model list derived from the chat catalog', function (): void {
@@ -360,11 +433,11 @@ it('pins the exact membership of every model list derived from the chat catalog'
     $this->get('/pricing')
         ->assertOk()
         // $freeCloudModels, via $modelsUnlockAnswer
-        ->assertSee('Every plan can use Sonnet 5.')
+        ->assertSee('Every plan can use Sonnet 5.5 and Sonnet 5.')
         // $paidCloudModels, via $modelsUnlockAnswer
-        ->assertSee('Cloud Pro additionally unlocks the higher-multiplier models: GPT 5.5, Opus 5 and GPT 5.4.')
+        ->assertSee('Cloud Pro additionally unlocks the higher-multiplier models: GPT 5.5 and Opus 5.5.')
         // $multiplierOneModels, $multiplierOneHalfModels, $multiplierThreeModels, via $creditFaqAnswer
-        ->assertSee('1x for Sonnet 5; 1.5x for GPT 5.5 and GPT 5.4; 3x for Opus 5)', false);
+        ->assertSee('1x for Sonnet 5.5 and Sonnet 5; 1.5x for GPT 5.5; 3x for Opus 5.5)', false);
 });
 
 /**
@@ -381,9 +454,9 @@ it('names the models a plan includes even when this install holds no provider ke
 
     $this->get('/pricing')
         ->assertOk()
-        ->assertSee('Every plan can use Sonnet 5.')
-        ->assertSee('Cloud Pro additionally unlocks the higher-multiplier models: GPT 5.5, Opus 5 and GPT 5.4', false)
-        ->assertSee('3x for Opus 5', false)
+        ->assertSee('Every plan can use Sonnet 5.5 and Sonnet 5.')
+        ->assertSee('Cloud Pro additionally unlocks the higher-multiplier models: GPT 5.5 and Opus 5.5', false)
+        ->assertSee('3x for Opus 5.5', false)
         ->assertDontSee('Gemini');
 });
 
@@ -547,18 +620,19 @@ it('keeps the plans help article in step with the pricing page', function (): vo
     $pricing = $this->get('/pricing')->assertOk()->getContent();
     $article = $this->get(route('help.show', ['category' => 'workspace', 'slug' => 'billing-and-plans']))->assertOk()->getContent();
 
+    foreach ([Plan::Pro, Plan::Scale] as $plan) {
+        expect($pricing)->toContain('$'.$plan->yearlyPricePerMonth().'/mo')
+            ->toContain('$'.$plan->monthlyPrice().'/mo')
+            ->toContain('$'.Number::format((int) $plan->yearlyPrice()))
+            ->and($article)->toContain('$'.Number::format((int) $plan->yearlyPricePerMonth()))
+            ->toContain('$'.Number::format((int) $plan->monthlyPrice()))
+            ->toContain('$'.Number::format((int) $plan->yearlyPrice()));
+    }
+
     $facts = [
-        '$19/mo',
-        '$24/mo',
-        '$228',
-        '$49/mo',
-        '$59/mo',
-        '$588',
         Workspace::PRO_TRIAL_DAYS.'-day',
         number_format(Plan::Pro->credits()),
         number_format(Plan::Scale->credits()),
-        Plan::Pro->connectedMailboxes().' connected mailboxes',
-        Plan::Scale->connectedMailboxes().' connected mailboxes',
         '$'.number_format(config('relaticle.enterprise.starting_price_yearly')),
     ];
 
@@ -566,20 +640,36 @@ it('keeps the plans help article in step with the pricing page', function (): vo
         expect($pricing)->toContain($fact)
             ->and($article)->toContain($fact);
     }
+
+    foreach ([Plan::Pro, Plan::Scale] as $plan) {
+        expect($pricing)->toContain($plan->connectedMailboxes().' connected mailboxes')
+            ->and($article)->toContain('<td>'.number_format($plan->credits()).'</td>'."\n".'<td>'.$plan->connectedMailboxes().'</td>');
+    }
+
+    $trialCredits = number_format(Plan::trialCredits());
+
+    expect($pricing)->toContain("Cloud Pro trial with {$trialCredits} credits")
+        ->and($article)->toContain("{$trialCredits} AI credits");
 });
 
 it('keeps the credits help article in step with each plan allowance', function (): void {
+    withHostedBilling();
+
     $article = new Crawler((string) $this->get(route('help.show', ['category' => 'ai-assistant', 'slug' => 'ai-credits-and-limits']))->assertOk()->getContent());
 
     $rows = collect($article->filter('table tbody tr')->each(fn (Crawler $row): array => $row->filter('td')->each(fn (Crawler $cell): string => $cell->text())))
         ->keyBy(fn (array $cells): string => $cells[0]);
 
-    expect($rows->all())->toBe([
-        'Cloud Pro and its trial' => ['Cloud Pro and its trial', number_format(Plan::Pro->credits()), (string) Plan::Pro->rateLimit()],
-        'Cloud Scale' => ['Cloud Scale', number_format(Plan::Scale->credits()), (string) Plan::Scale->rateLimit()],
-        'Enterprise' => ['Enterprise', 'Agreed with your team', 'Agreed with your team'],
-        'Self-hosted' => ['Self-hosted', 'Not metered', config('chat.rate_limit_per_minute').', set by CHAT_RATE_LIMIT_PER_MINUTE (0 for no limit)'],
-    ]);
+    $agreed = __('cloud::billing.allowance.agreed');
+    $trial = __('cloud::docs.facts.trial', ['plan' => Plan::Pro->marketingLabel()]);
+    $expected = [
+        Plan::Pro->marketingLabel() => [Plan::Pro->marketingLabel(), number_format(Plan::Pro->credits()), (string) Plan::Pro->rateLimit()],
+        $trial => [$trial, number_format(Plan::trialCredits()), (string) Plan::Pro->rateLimit()],
+        Plan::Scale->marketingLabel() => [Plan::Scale->marketingLabel(), number_format(Plan::Scale->credits()), (string) Plan::Scale->rateLimit()],
+        Plan::Enterprise->marketingLabel() => [Plan::Enterprise->marketingLabel(), $agreed, $agreed],
+    ];
+
+    expect($rows->only(array_keys($expected))->all())->toBe($expected);
 });
 
 it('leaves the cloud metering questions off a self-hosted pricing page', function (): void {
@@ -591,4 +681,25 @@ it('leaves the cloud metering questions off a self-hosted pricing page', functio
         ->assertDontSee(__('What counts as an AI credit?'))
         ->assertDontSee(__('Which AI models does my plan unlock?'))
         ->assertDontSee(__('Is there a message rate limit?'));
+});
+
+it('prices a team against the median per-seat crm when billing is on', function (): void {
+    withHostedBilling();
+
+    $calculator = (new Crawler((string) $this->get('/pricing')->assertOk()->getContent()))->filter('[data-team-cost]');
+
+    expect(CompetitorFacts::medianSeatPrice())->toBe(19.5)
+        ->and($calculator->filter('#team-cost-seat')->attr('value'))->toBe('19.5')
+        ->and($calculator->filter('[data-team-cost-amount]')->each(fn (Crawler $amount): string => trim($amount->text())))->toBe(['$97.50', '$19', '$49'])
+        ->and(trim($calculator->filter('[data-team-cost-verdict]')->text()))->toBe('A per-seat CRM costs $942 more a year than Cloud Pro.')
+        ->and($calculator->text())->toContain('$19.50 is the median entry price of 16 per-seat CRMs, billed yearly.');
+});
+
+it('leaves the team cost calculator out when billing is off', function (): void {
+    Feature::define(BillingFeature::class, false);
+
+    $this->get('/pricing')
+        ->assertOk()
+        ->assertDontSee('data-team-cost', false)
+        ->assertDontSee(__('Run the per-seat math.'));
 });

@@ -25,18 +25,17 @@
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">
                     {{ __('What do you need to know?') }}
                 </h3>
-                {{-- Both surfaces keep the empty state to the greeting. The side
-                     panel is bound to a record that already frames what to ask,
-                     and the full-page chat sits directly above its own composer. --}}
-                @if (($context ?? 'conversation') === 'side-panel')
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        {{ __('Ask about this record, or anything else in your CRM.') }}
-                    </p>
-                @else
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        {{ __("Ask about a deal, a person, or what's overdue.") }}
-                    </p>
-                @endif
+                {{-- The side panel names the record only while one is open, and the page can change under it. --}}
+                @php
+                    $recordGreeting = __('Ask about this record, or anything else in your CRM.');
+                    $generalGreeting = __("Ask about a deal, a person, or what's overdue.");
+                    $isSidePanel = ($context ?? 'conversation') === 'side-panel';
+                @endphp
+                <p
+                    class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+                    data-chat-empty-greeting
+                    @if ($isSidePanel) x-text="pageContext ? @js($recordGreeting) : @js($generalGreeting)" @endif
+                >{{ $isSidePanel && filled($pageContextType) && filled($pageContextId) ? $recordGreeting : $generalGreeting }}</p>
             </div>
         </div>
     </template>
@@ -88,7 +87,7 @@
                     type="button"
                     x-on:click="loadEarlier()"
                     :disabled="loadingEarlier"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait dark:text-gray-300 dark:hover:bg-white/5"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] px-3 text-xs font-medium max-sm:h-10 text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait dark:text-gray-300 dark:hover:bg-white/5"
                 >
                     <x-lucide-refresh-cw x-show="loadingEarlier" x-cloak class="h-3 w-3 motion-safe:animate-spin" aria-hidden="true" />
                     <span x-text="loadingEarlier ? @js(__('Loading earlier messages…')) : @js(__('Load earlier messages'))"></span>
@@ -146,7 +145,7 @@
                             <template x-if="msg.attachment && !msg.editing">
                                 <div
                                     data-user-attachment
-                                    :title="msg.created_at ? new Date(msg.created_at).toLocaleString() : ''"
+                                    :title="msg.created_at ? new Date(msg.created_at).toLocaleString(document.documentElement.lang || undefined) : ''"
                                     class="flex max-w-full items-center gap-2.5 rounded-2xl bg-gray-100 px-3 py-2 dark:bg-white/10"
                                     :class="showsTextBubble(msg) ? '' : 'rounded-br-md'"
                                 >
@@ -168,7 +167,7 @@
                                      without a brand tint. --}}
                                 <div
                                     data-user-text
-                                    :title="msg.created_at ? new Date(msg.created_at).toLocaleString() : ''"
+                                    :title="msg.created_at ? new Date(msg.created_at).toLocaleString(document.documentElement.lang || undefined) : ''"
                                     class="[overflow-wrap:anywhere] break-words rounded-2xl rounded-br-md bg-gray-100 px-4 py-2.5 text-sm text-gray-900 dark:bg-white/10 dark:text-gray-100"
                                 >
                                     <span x-html="renderMessageContent(msg)" class="whitespace-pre-wrap"></span>
@@ -287,7 +286,7 @@
                                  bubble changes height mid-turn. --}}
                             <template x-if="!msg.editing">
                                 <div
-                                    class="flex items-center gap-1 px-1 opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100"
+                                    class="flex items-center gap-1 px-1 opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
                                     :class="{ 'invisible': isStreaming }"
                                 >
                                     <button
@@ -331,7 +330,7 @@
                     <div class="flex flex-col items-start" data-assistant-bubble :data-grouped="decorations(index).grouped">
                         <div class="flex w-full justify-start" x-show="msg.content || !msg.rendered || displayBlocks(msg).length > 0 || (index === messages.length - 1 && isStreaming && currentToolStatus)">
                             <div
-                                :title="msg.created_at ? @js(__('Completed :time')).replace(':time', new Date(msg.created_at).toLocaleString()) : ''"
+                                :title="msg.created_at ? @js(__('Completed :time')).replace(':time', new Date(msg.created_at).toLocaleString(document.documentElement.lang || undefined)) : ''"
                                 class="w-full min-w-0"
                             >
                                 {{-- Rendered reply: text and display blocks interleaved in
@@ -345,6 +344,7 @@
                                                 <template x-if="seg.type === 'html'">
                                                     <div
                                                         x-html="seg.html"
+                                                        x-effect="seg.html; $nextTick(() => decorateReply($el))"
                                                         class="{{ $proseClasses }}"
                                                     ></div>
                                                 </template>
@@ -415,7 +415,7 @@
                                     data-retry-button
                                     x-show="msg.retryable && !isStreaming && !rateLimit && canRetryTurn(index)"
                                     x-on:click="retryTurn(msg)"
-                                    class="rounded-md bg-amber-600 px-2 py-1 text-xs font-medium text-white transition hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
+                                    class="inline-flex h-8 shrink-0 items-center rounded-md bg-amber-600 px-2.5 text-xs font-medium text-white max-sm:h-10 transition hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
                                 >
                                     {{ __('Retry') }}
                                 </button>
@@ -424,7 +424,7 @@
                                     data-retry-on-auto-button
                                     x-show="msg.retryOnAuto && msg.retryable && !isStreaming && !rateLimit && canRetryTurn(index)"
                                     x-on:click="selectModel('auto'); retryTurn(msg)"
-                                    class="shrink-0 whitespace-nowrap rounded-md border border-amber-600 px-2 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:border-amber-400 dark:text-amber-200 dark:hover:bg-amber-900/40"
+                                    class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-amber-600 px-2.5 text-xs font-medium max-sm:h-10 text-amber-800 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:border-amber-400 dark:text-amber-200 dark:hover:bg-amber-900/40"
                                 >
                                     {{ __('Retry on Auto') }}
                                 </button>
@@ -433,7 +433,7 @@
 
                         <template x-if="msg.content">
                             <div
-                                class="mt-1 flex items-center gap-1 px-1 opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100"
+                                class="mt-1 flex items-center gap-1 px-1 opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
                                 :class="{ 'invisible': !msg.rendered }"
                             >
                                 <button
@@ -608,29 +608,66 @@
              out-specifies a margin utility on one of its children; x-show only
              ever writes `display`, so it leaves this alone. --}}
         <div
-            x-show="!hasPendingProposal && nextSteps.length > 0"
+            x-show="!hasPendingProposal && !isStreaming && nextSteps.length > 0"
             {{-- The panel ships no `[x-cloak]` rule (see the jump-to-latest
                  button below), so the pre-Alpine hidden state is an inline
                  style; x-show clears it when it flips true. --}}
-            style="display: none; margin-top: auto"
+            style="display: none"
+            :style="{ marginTop: showsSetupButtons() ? '' : 'auto' }"
             x-transition:enter="motion-safe:transition motion-safe:duration-[var(--duration-base)] motion-safe:ease-[var(--ease-out-expo)]"
             x-transition:enter-start="motion-safe:translate-y-1 motion-safe:opacity-0"
             x-transition:enter-end="motion-safe:translate-y-0 motion-safe:opacity-100"
-            class="flex flex-col items-start gap-0.5 pt-5"
+            class="flex flex-col items-start gap-0.5"
+            :class="showsSetupButtons() ? 'pt-0' : 'pt-5'"
             role="group"
             aria-label="{{ __('Suggested next steps') }}"
         >
-            <template x-for="step in nextSteps" :key="step.prompt">
-                <button
-                    type="button"
-                    data-next-step
-                    x-on:click="sendNextStep(step)"
-                    class="group/step flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-gray-500 transition hover:bg-[var(--surface-card-bg)] hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-gray-100"
-                >
-                    <x-lucide-corner-down-right class="h-4 w-4 shrink-0 text-gray-400 transition group-hover/step:text-primary-500 dark:text-gray-500" aria-hidden="true" />
+            <template x-for="step in nextSteps" :key="step.id ?? step.prompt ?? step.url">
+                <div class="contents">
+                    <template x-if="!showsSetupButtons()">
+                        <button
+                            type="button"
+                            data-next-step
+                            x-on:click="sendNextStep(step)"
+                            class="group/step flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-gray-500 transition hover:bg-[var(--surface-card-bg)] hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-gray-100"
+                        >
+                            <x-lucide-corner-down-right class="h-4 w-4 shrink-0 text-gray-400 transition group-hover/step:text-primary-500 dark:text-gray-500" aria-hidden="true" />
 
-                    <span class="truncate" x-text="step.label"></span>
-                </button>
+                            <span class="truncate" x-text="step.label"></span>
+                        </button>
+                    </template>
+
+                    <template x-if="showsSetupButtons() && step.kind !== 'link'">
+                        <button
+                            type="button"
+                            data-next-step
+                            x-on:click="sendNextStep(step)"
+                            class="group/step flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-gray-500 transition hover:bg-[var(--surface-card-bg)] hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-gray-100"
+                        >
+                            <span class="contents text-gray-400 transition group-hover/step:text-primary-500 dark:text-gray-500" aria-hidden="true" x-html="setupButtonIcons[step.icon] ?? ''"></span>
+
+                            <span class="truncate" x-text="step.label"></span>
+                        </button>
+                    </template>
+
+                    <template x-if="showsSetupButtons() && nextStepLink(step)">
+                        <a
+                            data-next-step
+                            :href="nextStepLink(step).href"
+                            :target="nextStepLink(step).external ? '_blank' : null"
+                            :rel="nextStepLink(step).external ? 'noopener noreferrer' : null"
+                            class="group/step flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-gray-500 transition hover:bg-[var(--surface-card-bg)] hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-gray-100 no-underline"
+                        >
+                            <span class="contents text-gray-400 transition group-hover/step:text-primary-500 dark:text-gray-500" aria-hidden="true" x-html="setupButtonIcons[step.icon] ?? ''"></span>
+
+                            <span class="truncate" x-text="step.label"></span>
+
+                            <template x-if="nextStepLink(step).external">
+                                <span class="sr-only">{{ __('onboarding/setup.opens_in_new_tab') }}</span>
+                            </template>
+                        </a>
+                    </template>
+                </div>
             </template>
         </div>
     </div>

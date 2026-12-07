@@ -35,7 +35,7 @@ final readonly class CustomFieldSchema
     public static function usage(CrmEntity $entity): string
     {
         return implode(' ', [
-            'Pass custom field values in the "custom_fields" object using field codes as keys.',
+            'Pass custom attribute (custom field) values in the "custom_fields" object using field codes as keys.',
             CustomFieldOptionMap::choiceRule(),
             'Filter list tools with the "filter" param. Names, operands and options are listed in filterable_fields.',
             EntityFilters::CUSTOM_FIELDS_RULE,
@@ -62,7 +62,7 @@ final readonly class CustomFieldSchema
                 ->where('tenant_id', $workspaceId)
                 ->where('entity_type', $entity->value)
                 ->active()
-                ->select('id', 'entity_type', 'code', 'name', 'type', 'validation_rules')
+                ->select('id', 'entity_type', 'code', 'name', 'type')
                 ->with(['options:id,custom_field_id,name,settings'])
                 ->withRelationshipDefinition()
                 ->get();
@@ -97,12 +97,10 @@ final readonly class CustomFieldSchema
                 continue;
             }
 
-            $required = $field->isRequired();
-
             $entry = [
                 'name' => $field->name,
                 'type' => $field->type,
-                'required' => $required,
+                'required' => false,
             ];
 
             $definition = $field->relationshipDefinition();

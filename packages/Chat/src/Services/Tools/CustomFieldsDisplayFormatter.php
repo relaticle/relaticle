@@ -20,13 +20,13 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Models\CustomFieldLink;
 use Relaticle\CustomAttributes\Models\CustomFieldOption;
 use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 final readonly class CustomFieldsDisplayFormatter
@@ -37,16 +37,17 @@ final readonly class CustomFieldsDisplayFormatter
      * choice fields, ISO strings for dates).
      *
      * @param  array<string, mixed>  $cleanFields
+     * @param  Collection<string, CustomField>|null  $definitions
      * @return list<array{label: string, code: string, old?: string|null, new: string|null, type: string, values?: list<string>}>
      */
-    public function format(User $user, string $entityType, array $cleanFields, ?Model $oldModel): array
+    public function format(User $user, string $entityType, array $cleanFields, ?Model $oldModel, ?Collection $definitions = null): array
     {
         if ($cleanFields === []) {
             return [];
         }
 
         $workspaceId = $user->currentWorkspace->getKey();
-        $fields = CustomField::query()
+        $fields = $definitions ?? CustomField::query()->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', $entityType)
             ->active()
@@ -319,7 +320,7 @@ final readonly class CustomFieldsDisplayFormatter
 
     private function isLinkField(CustomField $field): bool
     {
-        return $field->typeData->supports(FieldCapability::RequiresRelationship);
+        return $field->requiresRelationship();
     }
 
     private function renderValue(CustomField $field, mixed $value, string $timezone): ?string
@@ -341,10 +342,10 @@ final readonly class CustomFieldsDisplayFormatter
         return match ($dataType) {
             FieldDataType::SINGLE_CHOICE => $this->renderSingleChoice($field, $value),
             FieldDataType::MULTI_CHOICE => $this->renderMultiChoice($field, $value),
-            FieldDataType::DATE => $this->toDate($value)->isoFormat('MMM D, YYYY'),
-            FieldDataType::DATE_TIME => $this->toDate($value)->setTimezone($timezone)->isoFormat('MMM D, YYYY'),
+            FieldDataType::DATE => $this->toDate($value)->isoFormat('ll'),
+            FieldDataType::DATE_TIME => $this->toDate($value)->setTimezone($timezone)->isoFormat('ll'),
             FieldDataType::TEXT => trim(strip_tags((string) $value)),
-            FieldDataType::BOOLEAN => $value ? 'Yes' : 'No',
+            FieldDataType::BOOLEAN => $value ? (string) __('Yes') : (string) __('No'),
             default => is_array($value) ? implode(', ', array_map(strval(...), $value)) : (string) $value,
         };
     }
@@ -450,9 +451,9 @@ final readonly class CustomFieldsDisplayFormatter
             return null;
         }
 
-        $row = $model->customFieldValues()
-            ->where('custom_field_id', $field->getKey())
-            ->first();
+        $row = $model->loadMissing('customFieldValues')
+            ->getRelation('customFieldValues')
+            ->firstWhere('custom_field_id', $field->getKey());
 
         if (! $row instanceof CustomFieldValue) {
             return null;

@@ -1,109 +1,44 @@
 ---
 title: Manage members and roles
-description: What the Owner, Admin, Member, and Viewer roles can each do, plus invitations, join links, and removing members.
+description: Owners and admins invite people, change roles and remove members on the Members tab. Everyone but the owner is an Admin, Member or Viewer.
 order: 1
-updated: "2026-09-22"
+updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
 ---
 
-Membership is managed on **Workspace Settings**. Click your workspace name
-at the top of the sidebar to reach it, then click the **Members** tab.
-Invitations, roles, and removals all live there. **Invite people** sends the
-invites. **Members** below it lists everyone with access, whether they have
-joined or not.
+Owners and admins invite people, change roles and remove members on the **Members** tab of **Workspace Settings**, inviting up to {{ fact:members.max_invites }} email addresses at a time. Only the owner can make someone an admin, change an admin's role or remove another admin.
 
-## A recent change to roles
+:::who
+{{ fact:roles.can.members.manage }}
+:::
 
-The Administrator role is now called Admin, and Editor is now called Member.
-Admins can now manage custom fields, which only the owner could do before.
-Check your **Members** list if you granted the Admin role earlier. Viewers
-can no longer export data, so give anyone who still needs exports the
-Member role. A Viewer can still read records through an access token for the
-API or MCP.
+To invite people, follow the steps in [Invite your team](/help/getting-started/invite-your-team).
 
 ## The four roles
 
-| | Owner | Admin | Member | Viewer |
-|---|---|---|---|---|
-| View records | Yes | Yes | Yes | Yes |
-| Create records | Yes | Yes | Yes | No |
-| Update records | Yes | Yes | Yes | No |
-| Delete and restore records | Yes | Yes | Yes | No |
-| Delete records permanently | Yes | Yes | No | No |
-| Import data | Yes | Yes | Yes | No |
-| Export data | Yes | Yes | Yes | No |
-| Invite, remove, and change member roles | Yes | Yes | No | No |
-| Promote someone to Admin | Yes | No | No | No |
-| Manage custom fields | Yes | Yes | No | No |
-| Manage workspace email settings | Yes | Yes | No | No |
-| Send email through an AI assistant | Yes | Yes | Yes | No |
-| Manage billing | Yes | No | No | No |
-| Rename or delete the workspace | Yes | No | No | No |
-| View the activity log | Yes | Yes | No | No |
-| Edit and delete table layouts shared with the workspace | Yes | Yes | No | No |
+{{ fact:roles.matrix }}
 
-A shared table layout stays with the member who shared it. Admins can also
-rename it, save over its contents, stop sharing it, or delete it, and the layout's
-owner is told. A rename or a save shows for everyone on their next visit. Stopping
-the share or deleting it removes the layout, and members keep the table as it is.
-
-Admins manage members, custom fields, and workspace email settings alongside working with records. A
-few things stay with the **workspace owner** alone, whatever anyone's role:
-promoting someone *to* Admin, renaming or deleting the workspace, and
-billing.
-
-The owner isn't a role you assign. Whoever owns the workspace always
-appears with an **Owner** badge, has no role to change, and can't leave or
-be removed.
-
-Wherever you pick a role, in **Invite workspace members**, **Change role**,
-or **Invite link**, **Compare roles** sits beside the choice. It opens this
-table in the app, and it always matches what each role can actually do.
+Everyone except the owner holds one role: Admin, Member or Viewer. The owner is not a role you assign. Whoever owns the workspace carries an **Owner** badge in the list, has no role to change, and can't leave or be removed. Billing, renaming and deleting the workspace, and promoting someone to Admin stay with the owner.
 
 ## Invitations
 
-Click **Invite workspace members** to send up to 10 invites at once. Paste the
-email addresses separated by a comma, a space, or a new line, pick the role
-they all join with, then send.
-
-An invited person joins the **Members** list straight away, above everyone
-who has accepted, marked **Invite pending** with the role they will get and
-how long the invite has left. Its actions menu offers:
-
-- **Resend** the email.
-- **Revoke** the invitation.
-
-An invite lasts 7 days. After that the row reads **Invite expired**, and
-**Resend** issues a fresh one.
+An invitation appears at the top of the **Members** list at once, marked **Invite pending**, with the role it grants and the time it has left. It lasts {{ fact:members.invitation_expiry_days }} days, then reads **Invite expired**. The row's menu offers **Resend**, which sends a fresh email and restarts the time, and **Revoke**, which cancels it.
 
 ![The Members list showing an invited email marked Invite pending above the people who have joined](/help-assets/workspace/manage-members-and-roles-1.png)
 
-## The workspace link
+## Change a role or remove someone
 
-**Invite link**, next to **Invite workspace members**, holds a single link anyone
-can join with. Copy it to share directly, and set the role people get when
-they join with it, Member by default. The role saves as soon as you pick it.
-The link lasts 7 days and can grant Member or Viewer. Admins are
-invited by email, so the person is always named.
+The menu at the end of a member's row offers **Change role**, which switches them between Admin, Member and Viewer, and **Remove**, which takes away their access. The records they created stay in the workspace. Search the list by name or email address to find someone in a long roster.
 
-The dialog shows how long the link has left. Once it expires, nobody can
-join with it, and the dialog offers **Generate a new link** in its place.
+An admin can switch members and viewers between those two roles and remove them. Only the owner makes someone an Admin, changes an admin's role or removes another admin.
 
-Two controls sit under it:
+## Leave a workspace
 
-- **Generate a new link** replaces the link if the current one leaked. The
-  old one stops working right away.
-- **Turn off the link** removes it entirely, leaving email invitations as
-  the only way in. Turning it back on issues a different link, so the one
-  you turned off stays dead.
+Everyone except the owner can leave. Open **Workspace Settings**, stay on **General**, and click **Leave workspace** in the **Leave Workspace** section at the bottom. An admin can also use **Leave** in the menu on their own row of **Members**. On **General**, admins, members and viewers see the workspace name, URL and logo but can't change them.
 
-## Changing and removing members
+## Limits and what it can't do
 
-Each person's role sits next to their name, and the actions menu at the end
-of the row changes it. **Change role** switches them between Admin,
-Member, and Viewer. **Remove** takes a member out of the workspace: their
-records stay, they lose access. Any member but the owner can **Leave** the
-workspace themselves; the owner has no **Leave** action.
-
-The list is searchable by name or email address, so a long roster stays
-workable.
+| Limit | Detail |
+|---|---|
+| Invitations | [Invite your team](/help/getting-started/invite-your-team#limits-and-what-it-cant-do) lists the limits on sending them |
+| Owner | Can't be removed, can't leave and has no role to change |

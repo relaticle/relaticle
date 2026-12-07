@@ -19,7 +19,7 @@ use Relaticle\Chat\Data\MyTaskItem;
 
 final readonly class MyTasksService
 {
-    private const int MAX_ITEMS = 5;
+    public const int MAX_ITEMS = 5;
 
     /**
      * @return Collection<int, MyTaskItem>

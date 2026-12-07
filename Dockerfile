@@ -3,7 +3,7 @@
 ###########################################
 # Stage 1: Composer dependencies
 ###########################################
-FROM composer:2@sha256:d0c32820c62cc860fddd22adceed4eeda7698b093a7a88d503414172ce400626 AS composer
+FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ RUN composer install \
 ###########################################
 # Stage 2: Build frontend assets
 ###########################################
-FROM node:26-alpine@sha256:9bd229b644e391df00fb989efa732335aefc6170a05d8c163c5c8ca9870da401 AS frontend
+FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS frontend
 
 WORKDIR /app
 
@@ -43,7 +43,7 @@ RUN --mount=type=bind,from=composer,source=/app/vendor,target=/app/vendor \
 ###########################################
 # Stage 3: Production image
 ###########################################
-FROM serversideup/php:8.5-fpm-nginx@sha256:0b3d79815a1c8f06bb923a4cfdaf515ff9b466271c41428d61f08b29e6c4ac5a AS production
+FROM serversideup/php:8.5.13-fpm-nginx@sha256:c07fb980fe4177706d980bed58d58f673384e9d29cc1b02b560d1b3c927cd109 AS production
 
 LABEL org.opencontainers.image.title="Relaticle CRM"
 LABEL org.opencontainers.image.description="Modern, open-source CRM platform"
@@ -122,4 +122,24 @@ ENV CACHE_STORE=redis
 ENV PHP_OPCACHE_ENABLE=1
 ENV SSL_MODE=off
 
+# A worker container runs its artisan command as PID 1 and no nginx, so the base image's
+# HTTP check alone would mark Horizon, the scheduler and Reverb unhealthy on hosts that cannot override it.
+COPY --chmod=755 <<'SH' /usr/local/bin/healthcheck-relaticle
+#!/bin/sh
+case "$(tr '\0' ' ' < /proc/1/cmdline)" in
+    *horizon*) exec healthcheck-horizon ;;
+    *schedule:work*) exec healthcheck-schedule ;;
+    *reverb:start*) exec healthcheck-reverb ;;
+    *queue:work*) exec healthcheck-queue ;;
+esac
+exec curl --insecure --silent --location --show-error --fail "http://localhost:${NGINX_HTTP_PORT}${HEALTHCHECK_PATH}"
+SH
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --start-interval=3s --retries=3 \
+    CMD ["healthcheck-relaticle"]
+
 EXPOSE 8080
+
+# Last, so a new release tag invalidates no cached layer above it. Empty for local builds.
+ARG APP_VERSION=
+ENV APP_VERSION=${APP_VERSION}

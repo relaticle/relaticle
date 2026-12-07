@@ -1,0 +1,260 @@
+---
+title: Call MCP tools and filter records
+description: Every tool of the Relaticle MCP server, the filter language its list tools read, its schema resources, its CRM Overview prompt and its rate limits.
+order: 7
+updated: "2026-12-06"
+related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
+---
+
+The Relaticle MCP server offers {{ fact:mcp.tool_count }} tools for one workspace's records, email and files. List tools for companies, people, opportunities, tasks and notes return up to 25 records a page and accept a JSON `filter` of up to 20 conditions.
+
+## Available tools
+
+The server provides {{ fact:mcp.tool_count }} tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees {{ fact:mcp.tool_count_without_email }} tools.
+
+### Cross-entity discovery
+
+{{ fact:mcp.tools.discovery }}
+
+### Account
+
+{{ fact:mcp.tools.account }}
+
+### Workspace intelligence
+
+{{ fact:mcp.tools.workspace }}
+
+### Companies
+
+{{ fact:mcp.tools.companies }}
+
+### People
+
+{{ fact:mcp.tools.people }}
+
+### Opportunities
+
+{{ fact:mcp.tools.opportunities }}
+
+### Tasks
+
+{{ fact:mcp.tools.tasks }}
+
+### Notes
+
+{{ fact:mcp.tools.notes }}
+
+### Email
+
+These tools appear only for a connection that was given email access. The reading tools show the synced email its user may see, at the sharing level the mailbox owner chose, plus the user's own drafts and outbox. The mailbox, draft, send and outbox tools work on the user's own mailboxes and emails.
+
+The two reading tools need read access. The mailbox tool appears for a connection allowed to draft or send, and the three draft tools for one allowed to draft. The send, cancel, reschedule and retry tools need the send permission and a role that may send through an assistant. A scheduled send never goes out sooner than the hold. An email goes to at most {{ fact:mcp.email_max_recipients }} recipients in total across To, CC and BCC. A user can have up to {{ fact:mcp.email_max_due }} assistant emails due to go out in the next 24 hours. Emails scheduled later don't count toward that limit.
+
+A queued email stays tied to the connection that queued it. It is not sent if that connection is revoked, deleted or expired by its send time. The same happens if its user's role no longer allows sending through an assistant. It then waits in the outbox under **Failed** with the reason.
+
+{{ fact:mcp.tools.email }}
+
+### Files
+
+{{ fact:mcp.tools.files }}
+
+Uploads stay pending for 24 hours. Saving a record whose rich-editor body embeds the file claims it; unclaimed files are purged.
+
+## List and write records
+
+Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` is a list of singular relationships or relationship counts. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
+
+`sort` takes a native field or a custom attribute that holds one value. A field that holds a list, such as email, phone, link or tags, cannot be sorted.
+
+List responses include `page`, `per_page`, `total`, `has_more`, and `next_page`. Create and update tools accept `custom_fields` as key-value pairs. A write stores a phone in E.164 form, a domain as a bare host, and a date-time as its UTC instant. A date with no time written to a date and time attribute is stored as the start of that day in the timezone of the token user. A time with no offset is still read as UTC.
+
+## Filter records
+
+Pass `filter` to a list tool to narrow the records it returns. A filter is a JSON object. The [REST API](/developers/rest-api) and Rela, the built-in AI assistant, read the same filter.
+
+Every key in a filter is one of these:
+
+| Key | Meaning |
+|---|---|
+| `$and`, `$or`, `$not` | Logic |
+| `$eq`, `$in`, `$contains` and the other operators | A test on the field or relation around it |
+| A native field such as `name` or `created_at` | A condition on one of the record's own columns |
+| A relation such as `company` or `assignees` | A condition on linked records |
+| `custom_fields` | Conditions on your custom attributes, keyed by field code |
+| A sub-field such as `domain` | One part of an email or link value |
+
+A key that starts with `$` is a keyword. Every other key is a name. There is no shorthand: `{"stage": "Won"}` is an error, and so is an operator without its `$`.
+
+Native fields and relations sit at the top level. Custom attributes sit under `custom_fields`, so a custom attribute coded `name` never collides with the native `name`.
+
+### Native fields and relations
+
+| Entity | Filter names |
+|---|---|
+| Companies | Native fields `name`, `created_at`, `updated_at`, `creation_source`. Record relations `people`, `opportunities`. Member relations `creator`, `accountOwner`. |
+| People | Native fields `name`, `created_at`, `updated_at`, `creation_source`. Record relation `company`. Member relation `creator`. |
+| Opportunities | Native fields `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`. Record relations `company`, `contact`. Member relation `creator`. |
+| Tasks | Native fields `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Record relations `companies`, `people`, `opportunities`. Member relations `creator`, `assignees`. |
+| Notes | Native fields `title`, `created_at`, `updated_at`, `creation_source`. Record relations `companies`, `people`, `opportunities`. Member relation `creator`. |
+
+`name` and `title` take the text operators. `created_at` and `updated_at` take the date and time operators. A date operand is `YYYY-MM-DD` or an ISO 8601 date-time such as `2026-10-01T09:30:00Z`, and any other format is an error. A date-time with an offset, such as `2026-10-01T13:00:00+05:00`, is read as the same instant in UTC. A date without a time covers that whole day in the timezone of the token user, which the identity tool returns, on these fields and on a custom date and time field. `creation_source` is a single choice with the values `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` and `system`. `stale_days` matches opportunities by whole days without activity, as in `{"$gte": 30}`. `assigned_to_me` takes `{"$eq": true}`.
+
+### Combine conditions
+
+- Keys in one object combine with AND.
+- `$or` takes a list of condition objects and returns records that match any of them.
+- `$and` takes a list too. Use it when one object would need two `$or` keys.
+- `$not` takes one condition object. It returns every record that object does not return, including records where the field is empty.
+- An empty `$and` or `$or` list, an empty `$not` object and an empty relation node are errors. An empty filter means no filter.
+
+### Filter through a relation
+
+A relation node holds the same filter grammar, applied to the related records. The names inside it belong to the related entity.
+
+- Record relations take `$in`, `$not_in` (record IDs) and `$is_empty`, or conditions on the related record.
+- Member relations take `$in`, `$not_in` (member IDs) and `$is_empty`. Member names and emails are not filterable. Someone who has left the workspace counts as no member, so a record they created matches `{"creator": {"$is_empty": true}}`.
+- A to-many relation matches when at least one related record matches. Every condition in one relation node applies to the same related record. To find records with none, wrap the node in `$not`.
+- Relations nest at most 2 levels, such as `company` then `people`.
+
+### Operators by field type
+
+Native fields take the operators of the field type they match. `$is_empty` takes `true` or `false`.
+
+| Field type | Operators |
+|---|---|
+| Single choice (select, status, radio, toggle buttons), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Multi choice (multi select, checkbox list), tags | `$has_any`, `$has_none`, `$is_empty` |
+| Record, relationship | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
+| Email, phone, link, domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Number, currency, date, date and time | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
+| Checkbox, toggle | `$eq`, `$is_empty` |
+
+Email and link fields also take a `domain` sub-field with `$in` and `$not_in`. It matches the domain of each value, so `{"domain": {"$in": ["canva.com"]}}` finds every address at `canva.com`. A domain is a bare host. A path, user or port is an error.
+
+Long text, rich text and color fields take no filter. Neither does an older encrypted or inactive field.
+
+### How values match
+
+- Choice values take the option label or its ID. An unknown label returns an error listing the valid labels. An ambiguous label asks for the option ID.
+- Email and link values match in any letter case. A link also matches with or without its scheme, so `acme.com/team` finds `https://acme.com/team`.
+- Domain values match as a bare host or a full URL, with or without `www.`, so `https://www.acme.com/about` finds `acme.com`.
+- Phone values match in any format. A phone operand needs a country code, such as `+1 415 555 0100`. An operand without one returns the error `phone_number needs a country code, for example +1 415 555 0100.`
+- Tags match the exact stored value.
+- A record or relationship field takes the IDs of the records it links to. `$contains` on it matches part of a linked record's name.
+- `$contains`, `$starts_with` and `$ends_with` ignore letter case. On a field that holds several values, they match when any value matches. They compare the operand as typed against the value as stored. A phone is stored as `+14155550100`, with an extension as `;ext=12` and no spaces, so `+1415` matches and `+1 415` does not. A link keeps a scheme only when one was typed, so `https://acme` matches `https://acme.com/team` and `acme` does not. A domain is stored as a bare host, without a scheme or `www.`.
+- `$not_in` and `$has_none` also match records where the field is empty.
+- A record field link to a deleted record counts as no link.
+
+### Filter limits
+
+A filter holds at most 20 conditions, counted as every operator at any depth. It nests `$and`, `$or` and `$not` at most 3 levels and relations at most 2 levels. A list holds at most 100 values.
+
+### Examples
+
+Opportunities worth at least 10,000 that sit in Proposal/Price Quote or Negotiation/Review. The condition outside `$or` combines with it by AND.
+
+```json
+{
+  "custom_fields": {"amount": {"$gte": 10000}},
+  "$or": [
+    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+  ]
+}
+```
+
+Opportunities at companies with the `icp` toggle on. `company` is a relation, so its node holds conditions on the company, including its custom attributes.
+
+```json
+{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+```
+
+People with an email address at one domain. This works the same for a link field.
+
+```json
+{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+```
+
+Stage labels and field codes belong to your workspace. Call `get-crm-schema-tool` to read yours.
+
+### Read the filter vocabulary
+
+`get-crm-schema-tool` returns `filterable_fields` for one entity type. It holds three parts:
+
+- Each native field and relation by name, with its `type`, `operators` and an `example`. Relations add the related `entity`. `creation_source` adds its `values`. Relations, member relations, `stale_days` and `assigned_to_me` add an `operand` that states what they accept.
+- `types` maps each custom attribute type present in your workspace to its `operators`, its `matching` rule, its `partial_matching` rule where it has one, and any `sub_fields`. A type whose values you type freely also carries an `example`, and a choice type carries it on the field instead.
+- `custom_fields` lists each filterable custom attribute by code, with its `name` and `type`. A choice field also carries its `options` and an `example` built from them.
+
+### Filter errors
+
+An invalid filter returns an error that names the part to fix. For example, an unknown custom attribute code returns `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` A bare operator returns `Operators start with $. Use $eq.`
+
+The flat names of the earlier filter no longer exist. Inside `filter`, keys such as `search`, `created_after`, `company_id` and `assignee_ids` return an error that names the replacement, for example `company_id was replaced. Use company (or companies) with $in.` The same names sent beside `filter` return that error too.
+
+{#schema-resources}
+## Schema resources
+
+The server exposes five schema resources that describe each entity's fields, including any custom attributes your workspace has configured, plus a summary resource:
+
+| Resource URI | Description |
+|---|---|
+| `relaticle://schema/company` | Company fields and custom attributes |
+| `relaticle://schema/people` | People fields and custom attributes |
+| `relaticle://schema/opportunity` | Opportunity fields and custom attributes |
+| `relaticle://schema/task` | Task fields and custom attributes |
+| `relaticle://schema/note` | Note fields and custom attributes |
+| `relaticle://summary/crm` | Record counts, the pipeline by stage and task status |
+
+Resource support varies by MCP client. Use `get-crm-schema-tool` before a custom attribute (custom field) write when your client does not expose resources automatically.
+
+## CRM Overview prompt
+
+The server includes a built-in prompt, `crm-overview-prompt`. It gives the agent a snapshot of the workspace: record counts for each entity and the companies and people created most recently.
+
+## Example prompts
+
+Once connected, try these in your AI assistant:
+
+- "List all my companies"
+- "Create a new company called Acme Corp"
+- "Show me the people at company X"
+- "Create a task to follow up with John next week"
+- "Give me an overview of my CRM"
+- "Update the name of company X to Y"
+- "Delete the task with ID abc-123"
+
+## Troubleshooting
+
+### Unauthorized or 401 error
+
+The token is wrong, expired or deleted, and the server answers `{"message":"Unauthenticated."}`. Create a new one under **Access Tokens** in your avatar menu and update the client.
+
+### Invalid ability provided
+
+The token lacks the permission the tool needs, such as **Delete** for a delete tool. Open **Access Tokens** from your avatar menu, click **Edit Permissions** (the lock icon) on the token's row, and tick it.
+
+### No data returned
+
+The MCP server scopes all data to the workspace associated with your token. Make sure the token was created for the correct workspace and that the workspace has data.
+
+### Connection refused
+
+Check that the client points at `{{ fact:mcp.url }}`.
+
+### Custom attributes not showing
+
+Custom attributes are workspace-specific. If you don't see them, confirm they're configured for your workspace in **Settings > Custom attributes**. Then call `get-crm-schema-tool` for the entity type.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Tool requests | {{ fact:mcp.limits }} per minute per authenticated user. On Relaticle Cloud, plans with higher API limits raise it by the same factor |
+| OAuth sign-in endpoints | 20 per minute per IP address |
+| Records per page | 25, with 15 when `per_page` is left out |
+| Filter size | 20 conditions, 3 levels of logic, 2 levels of relations and 100 values in a list |
+| Email recipients | {{ fact:mcp.email_max_recipients }} in total across To, CC and BCC |
+| Assistant emails due | {{ fact:mcp.email_max_due }} per user within the next 24 hours |
+| Pending uploads | Purged after 24 hours unless a record claims them |
+| Meetings | Not exposed |

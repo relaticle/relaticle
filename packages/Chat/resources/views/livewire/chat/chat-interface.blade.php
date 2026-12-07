@@ -3,6 +3,9 @@
     x-on:keydown="onChatRootKeydown($event)"
     x-on:chat:focus-editor.window="if ($event.detail?.context === @js($context ?? 'conversation')) localEditor()?.focus()"
     x-on:chat:editor-arrow-up.window="if ($event.detail?.context === @js($context ?? 'conversation')) maybeEditLastUserMessage()"
+    @if (($context ?? 'conversation') === 'conversation')
+        x-on:keydown.window="onChatPageKeydown($event)"
+    @endif
     x-on:chat:context-updated.window="
         pageContext = ($event.detail.type && $event.detail.id) ? { type: $event.detail.type, id: $event.detail.id } : null;
         pageContextLabel = $event.detail.label ?? null;
@@ -26,6 +29,16 @@
         @include('chat::livewire.chat.partials._message-search')
     @endif
 </div>
+
+@php
+    $includeColumnLabels = [
+        '_include_companies' => __('Companies'),
+        '_include_people' => __('People'),
+        '_include_opportunities' => __('Opportunities'),
+        '_include_tasks' => __('Tasks'),
+        '_include_notes' => __('Notes'),
+    ];
+@endphp
 
 @script
 <script>
@@ -54,11 +67,11 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'activity' => __('Activity'),
         ]),
         blockColumnLabels: @js([
-            'company' => ['name' => __('Name')],
-            'people' => ['name' => __('Name')],
-            'opportunity' => ['name' => __('Name')],
-            'task' => ['title' => __('Title')],
-            'note' => ['title' => __('Title')],
+            'company' => ['name' => __('Name'), ...$includeColumnLabels],
+            'people' => ['name' => __('Name'), ...$includeColumnLabels],
+            'opportunity' => ['name' => __('Name'), ...$includeColumnLabels],
+            'task' => ['title' => __('Title'), ...$includeColumnLabels],
+            'note' => ['title' => __('Title'), ...$includeColumnLabels],
             'activity' => [
                 'when' => __('When'),
                 'record' => __('Record'),
@@ -67,6 +80,16 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             ],
         ]),
         blockFooterTemplate: @js(__('Showing :showing of :total')),
+        blockSortTexts: @js([
+            'newest' => __('Newest first'),
+            'oldest' => __('Oldest first'),
+            'recentlyUpdated' => __('Recently updated first'),
+            'leastRecentlyUpdated' => __('Least recently updated first'),
+            'aToZ' => __('A to Z'),
+            'zToA' => __('Z to A'),
+            'descending' => __('By :column, descending'),
+            'ascending' => __('By :column, ascending'),
+        ]),
         {{-- Records-table collapse (D4) and the tool's own "more pages exist"
              link (D5). See blockToggleLabel/blockOpenUrlLabel in transcript.js. --}}
         blockShowAllTemplate: @js(__('Show all :count rows')),
@@ -86,6 +109,8 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'proposeAgain' => __('Propose again'),
             'proposeAgainPrompt' => __('Propose again: :summary'),
             'leftOut' => __('(:fields left out)'),
+            'groupCount' => __(':count on :group'),
+            'sharedLink' => __('View attributes on :group'),
         ]),
     }),
     ...window.ChatModules.sendModule({
@@ -110,6 +135,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'retrying' => __('Provider is busy, retrying (attempt :attempt of :max)…'),
             'searchingWebFor' => __('Searching the web for ":query"…'),
             'readingDomain' => __('Reading :domain…'),
+            'newChat' => __('New chat'),
         ]),
         {{-- The shimmer label for each tool the agent can call, keyed by the
              snake_case class basename laravel/ai broadcasts as `tool_name`.
@@ -142,10 +168,11 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'cancel_email' => __('Preparing to cancel an email…'),
             'reschedule_email' => __('Preparing to reschedule an email…'),
             'retry_email' => __('Preparing to send an email again…'),
-            'list_custom_fields' => __('Reading custom fields…'),
+            'list_custom_fields' => __('Reading custom attributes…'),
             'get_related_records' => __('Following the links between records…'),
             'search_docs' => __('Searching the documentation…'),
             'guide_to_page' => __('Finding the right page…'),
+            'read_attachment_rows' => __('Reading the attached file…'),
             'get_credit_balance' => __('Checking your AI credits…'),
             'request_web_access' => __('Asking to search the web…'),
             'web_search' => __('Searching the web…'),
@@ -167,10 +194,10 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'delete_note' => __('Preparing note deletion…'),
             'invite_workspace_member' => __('Preparing a workspace invitation…'),
             'remove_sample_data' => __('Preparing sample data removal…'),
-            'create_custom_field' => __('Drafting a custom field…'),
-            'update_custom_field' => __('Preparing custom field changes…'),
-            'set_custom_field_options' => __('Preparing field option changes…'),
-            'delete_custom_field' => __('Preparing custom field deletion…'),
+            'create_custom_field' => __('Drafting a custom attribute…'),
+            'update_custom_field' => __('Preparing custom attribute changes…'),
+            'set_custom_field_options' => __('Preparing attribute option changes…'),
+            'delete_custom_field' => __('Preparing custom attribute deletion…'),
         ]),
     }),
 
@@ -194,6 +221,16 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
     // and only one of them can be on screen. Seeded from the last assistant row
     // on mount, replaced by the `.next_steps` broadcast, emptied on every send.
     nextSteps: [],
+    pendingNextStepId: null,
+    isSetupConversation: @js($isSetupConversation),
+    {{-- Each icon carries its own size: an SVG that arrives as a string collapses to 0x0 in WebKit without one. --}}
+    setupButtonIcons: @js(collect(\Relaticle\Chat\Data\SetupOption::ICONS)->mapWithKeys(fn (string $name): array => [$name => svg($name, 'size-4 shrink-0')->toHtml()])->all()),
+    codeCopy: @js([
+        'copy' => __('Copy code'),
+        'copied' => __('Copied'),
+        'copyIcon' => svg('lucide-copy', 'size-3.5')->toHtml(),
+        'copiedIcon' => svg('lucide-check', 'size-3.5 text-green-400')->toHtml(),
+    ]),
     @include('chat::livewire.chat.partials._model-state', ['persistSelection' => true])
     pageContext: @js($pageContextType && $pageContextId ? ['type' => $pageContextType, 'id' => $pageContextId] : null),
     pageContextLabel: @js($pageContextLabel),

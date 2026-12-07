@@ -120,7 +120,14 @@ it('returns the current settings and the settable ones so a change starts from t
         'display_type' => 'code',
         'decimal_places' => 0,
     ])
-        ->and($amount['settings'])->toHaveKey('visible_in_list');
+        ->and($amount['settings'])->not->toHaveKeys(['visible_in_list', 'visible_in_view', 'list_toggleable_hidden']);
+});
+
+it('lists no searchable setting for a field', function (): void {
+    $payload = json_decode(resolve(ListCustomFieldsTool::class)->handle(new Request(['entity_type' => 'company'])), true);
+
+    expect($payload['custom_fields'])->not->toBeEmpty()
+        ->and(collect($payload['custom_fields'])->every(fn (array $field): bool => ! array_key_exists('searchable', $field['settings'])))->toBeTrue();
 });
 
 it('offers uniqueness on a regular text field but not on a system one', function (): void {

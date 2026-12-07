@@ -1,36 +1,40 @@
 ---
 title: See who changed a record
-description: The Activity tab on a record shows every field change and who made it, and workspace admins get the same history across every record type.
+description: The Activity tab on a company, person or opportunity lists who changed what and when. Owners and admins see every record in Workspace Settings, Activity.
 order: 6
-updated: "2026-11-08"
-related: [help/records/company-records, help/records/restore-deleted-records]
+updated: "2026-12-04"
+related: [help/records/company-records, help/records/restore-deleted-records, help/records/export-your-data]
 ---
 
-Companies, people, and opportunities each carry an **Activity** tab, a
-read-only history of changes, grouped by date, newest first. The record's
-**Overview** tab shows the latest three entries, and **View all** opens the
-full history. When a value
-looks wrong or a stage moved unexpectedly, this is where you find out who
-changed it and when.
+Open the company, person or opportunity and click its **Activity** tab, which lists who created and changed it and when for the last {{ fact:activity.retention_days }} days, with each attribute's old and new value. Owners and admins can search every record at once, tasks and notes included, under **Workspace Settings**, **Activity**.
 
-Each entry names the person and the field, as in "Alex changed Stage", and
-scrolling loads older history as far back as the record goes. Field edits are
-covered, custom fields included; every teammate's changes appear, not just
-your own.
+::::steps
+1. Open the record from **Companies**, **People** or **Opportunities**.
+2. Click the **Activity** tab, or **View all** beside **Activity** on **Overview**.
+3. Find the entry, such as "Pedro Pro changed 2 attributes", and click it to see each attribute's old and new value.
+::::
 
-Tasks and notes don't have an activity tab; for those, the list columns show
-who created each record and when it last changed. If you need to know how a
-record entered the workspace in the first place, the **Creation Source**
-filter on every list distinguishes records created by hand, by import, by
-the API, and by Rela.
+The tab also shows the notes and tasks added to the record. Every member's changes appear, made in the app, by import, through the API, through the MCP server or by Rela, the built-in AI assistant.
 
 ## The whole workspace at once
 
-Workspace admins get **Workspace Settings → Activity**: the same history for
-every record type in one table, tasks and notes included. Each row is when,
-who, what action (created, updated, deleted, restored), which record, and
-what changed. Filter by any of those or by date range.
+:::who
+{{ fact:roles.can.activity.view }}
+:::
 
-This is also where deletions live on. A record's own Activity tab
-disappears with the record, but the workspace log keeps the entry and the
-name the record had when it went, so you can still see who deleted what.
+Click your workspace name at the top of the sidebar, then **Workspace Settings** and **Activity**. Each row shows **When**, **Who**, **Source**, **Action**, **Type**, **Record** and **Changes**, and **View all changes** opens the full list for one save.
+
+- **Search by record name** finds a record's rows by its name.
+- **Filter** narrows the log by **Action** (Created, Updated, Deleted, Restored, Imported, Import failed), **Type**, **Who**, **Source**, and a date range with **From** and **Until**.
+
+After a force delete the record's page is gone, but its rows stay here under the name it had, so you can still see who deleted it. Imports show as one row each, with how many records they created, updated or failed.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| How long history is kept | {{ fact:activity.retention_days }} days. Older entries are removed every day |
+| Tasks and notes | No **Activity** tab of their own. Their changes appear in **Workspace Settings**, **Activity** |
+| Members and viewers | See a record's **Activity** tab, but not the workspace log |
+| Undo | The log shows a change but cannot reverse it. Edit the record back, or [restore it](/help/records/restore-deleted-records) if it was deleted |
+| Export | The history is not part of an [export](/help/records/export-your-data) |

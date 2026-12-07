@@ -89,7 +89,9 @@ return new class extends Migration
 
     private function link(object $definition, object $field, object $value, bool $readsFromEnd, string $targetType): void
     {
-        $ids = json_decode((string) $value->json_value, true);
+        $decoded = json_decode((string) $value->json_value, true);
+        // A 3.x single-record field could store a bare id instead of a one-item list.
+        $ids = is_scalar($decoded) ? [$decoded] : $decoded;
 
         if (! is_array($ids)) {
             return;

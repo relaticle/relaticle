@@ -78,6 +78,7 @@ final class RichEditorFieldType extends BaseFieldType
                     ...SlashMenuPlugin::attributes($component),
                     ...($customField instanceof AppCustomField && $customField->isDocument() ? ['class' => 'fi-fo-rich-editor-seamless'] : []),
                 ]))
+            ->tableColumn(RichTextColumn::class)
             ->infolistEntry(RichContentEntry::class);
     }
 

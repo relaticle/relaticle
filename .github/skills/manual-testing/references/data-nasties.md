@@ -84,7 +84,7 @@ Boundary and garbage-data payloads. The skill picks 2-4 relevant payloads per te
 
 ## Custom-fields-specific (Relaticle's 22 types)
 
-Relaticle's `relaticle/custom-fields` package defines 22 field types. The skill loads only the entries matching field types present on the changed model. Run `php artisan tinker --execute "App\Models\<Model>::first()->customFieldValues"` to inspect what's in use.
+The custom attributes package in `packages/CustomAttributes/**` defines 22 field types. The skill loads only the entries matching field types present on the changed model. Run `php artisan tinker --execute "App\Models\<Model>::first()->customFieldValues"` to inspect what's in use.
 
 Common types and their nasties:
 

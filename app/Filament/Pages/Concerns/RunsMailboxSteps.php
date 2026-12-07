@@ -17,6 +17,7 @@ use App\Services\WorkspaceActivationFacts;
 use Filament\Actions\Action;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Width;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
@@ -53,6 +54,8 @@ trait RunsMailboxSteps
             ->modalFooterActionsAlignment(Alignment::End)
             ->action(function (): void {
                 resolve(MoveWorkspaceSetup::class)->execute($this->authUser(), $this->workspace, WorkspaceSetupStep::Email, WorkspaceSetupStep::UseCase);
+
+                $this->dispatch('analytics-event', name: 'mailbox_skipped', id: (string) Str::uuid());
             });
     }
 

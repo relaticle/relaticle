@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Actions\CustomFields;
 
+use App\Data\StageOptionSettings;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomField;
 use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
 use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefinition;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\CodeGenerator;
@@ -40,11 +40,11 @@ final readonly class CreateCustomField
         abort_unless(
             $user->hasWorkspaceCapability($user->currentWorkspace?->getKey(), WorkspaceCapability::FieldsManage),
             403,
-            'Only workspace owners and admins can manage custom field definitions.',
+            'Only workspace owners and admins can manage custom attribute definitions.',
         );
 
         $workspaceId = $user->currentWorkspace->getKey();
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {
@@ -52,7 +52,7 @@ final readonly class CreateCustomField
             // someone else claimed the name must fail rather than write a duplicate.
             $validated = CustomFieldDefinitionValidator::forCreate($user, $data);
 
-            /** @var list<array{name: string, category?: string}> $options */
+            /** @var list<array{name: string, color?: string, category?: string}> $options */
             $options = is_array($validated['options'] ?? null) ? $validated['options'] : [];
             $attributes = $this->attributes($workspaceId, $validated);
 
@@ -67,12 +67,12 @@ final readonly class CreateCustomField
                         $tenantKey => $workspaceId,
                         'name' => $option['name'],
                         'sort_order' => $index,
-                        'settings' => new CustomFieldOptionSettingsData(category: OptionCategory::tryFrom($option['category'] ?? '')),
+                        'settings' => new StageOptionSettings(color: $option['color'] ?? null, category: OptionCategory::tryFrom($option['category'] ?? '')),
                     ]);
                 }
 
                 if (is_string($validated['lookup_type'] ?? null)) {
-                    $this->linkToRecords($created, $validated['lookup_type'], $attributes['settings']->allow_multiple);
+                    $this->linkToRecords($created, $validated['lookup_type'], $validated['relationship'] ?? []);
                 }
 
                 return $created;
@@ -104,7 +104,6 @@ final readonly class CreateCustomField
             'sort_order' => $this->nextSortOrder($workspaceId, $entityType),
             'active' => true,
             'system_defined' => false,
-            'validation_rules' => [],
             'settings' => CustomFieldSettingsSchema::apply(
                 new CustomField(['type' => $type]),
                 CustomFieldSettingsSchema::withTypeDefaults($type, $settings),
@@ -112,21 +111,30 @@ final readonly class CreateCustomField
         ];
     }
 
-    private function linkToRecords(CustomField $field, string $targetEntityType, bool $holdsMany): void
+    /**
+     * @param  array{allow_multiple?: ?bool, cardinality?: ?string, is_symmetric?: ?bool, paired_field_name?: ?string}  $relationship
+     */
+    private function linkToRecords(CustomField $field, string $targetEntityType, array $relationship): void
     {
+        $isSymmetric = ($relationship['is_symmetric'] ?? false) === true && $field->entity_type === $targetEntityType;
+        $pairedName = trim((string) ($relationship['paired_field_name'] ?? ''));
+
         resolve(CreateRelationshipDefinition::class)->execute(new RelationshipDefinitionData(
             code: CodeGenerator::generateUniqueRelationshipCode($field->code),
             fromEntityType: (string) $field->entity_type,
             toEntityType: $targetEntityType,
-            cardinality: RelationshipCardinality::ManyToOne->fromSideHolds($holdsMany),
+            cardinality: RelationshipCardinality::tryFrom((string) ($relationship['cardinality'] ?? ''))
+                ?? RelationshipCardinality::ManyToOne->fromSideHolds(($relationship['allow_multiple'] ?? false) === true),
+            isSymmetric: $isSymmetric,
             fromField: new FieldSlotData(name: $field->name, fieldId: $field->getKey()),
+            toField: $isSymmetric || $pairedName === '' ? null : new FieldSlotData(name: $pairedName, type: (string) $field->type),
         ));
     }
 
     private function nextSortOrder(int|string $workspaceId, string $entityType): int
     {
         return (int) CustomField::query()
-            ->withoutGlobalScope(CustomFieldsActivableScope::class)
+            ->withoutGlobalScope(ActivableScope::class)
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', $entityType)
             ->max('sort_order') + 1;

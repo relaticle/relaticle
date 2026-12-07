@@ -5,21 +5,28 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\Company\UpdateCompany;
+use App\Actions\CustomFields\CreateCustomField;
 use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\CompaniesController;
 use App\Http\Resources\V1\CompanyResource;
 use App\Models\Company;
 use App\Models\CustomField;
-use App\Models\CustomFieldSection;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Companies\CompaniesQuery;
 use App\Queries\Concerns\ListsEntity;
+use App\Support\CurrentWorkspace;
+use App\Support\CustomFields\IncludedCustomFields;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 use Relaticle\CustomAttributes\Models\CustomFieldValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\LegacyCompanyDomains;
@@ -33,6 +40,7 @@ mutates(
     CompaniesQuery::class,
     ListsEntity::class,
     CompanyResource::class,
+    IncludedCustomFields::class,
 );
 
 beforeEach(function () {
@@ -207,6 +215,60 @@ describe('includes', function (): void {
             );
     });
 
+    it('returns the custom fields of people included on show endpoint', function (): void {
+        Sanctum::actingAs($this->user);
+
+        $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+        $person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['job_title' => 'VP Sales']])->assertOk();
+
+        $this->getJson("/api/v1/companies/{$company->id}?include=people")
+            ->assertOk()
+            ->assertJsonPath('included.0.attributes.custom_fields.job_title', 'VP Sales');
+    });
+
+    it('loads the custom fields of nested includes once for every included record', function (): void {
+        Sanctum::actingAs($this->user);
+
+        $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+        People::factory(3)->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id])
+            ->each(fn (People $person) => Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
+                'company_id' => $company->id,
+                'contact_id' => $person->id,
+            ]));
+
+        $valueQueries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$valueQueries): void {
+            $valueQueries += (int) str_contains($query->sql, 'from "custom_field_values"');
+        });
+
+        $this->getJson("/api/v1/companies/{$company->id}?include=opportunities.contact")
+            ->assertOk()
+            ->assertJsonCount(6, 'included');
+
+        expect($valueQueries)->toBe(3);
+    });
+
+    it('resolves the record links of included people in one lookup', function (): void {
+        Sanctum::actingAs($this->user);
+
+        $field = resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'people', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
+        $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+        resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Collection => People::factory(3)->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id])
+            ->each(fn (People $person) => $person->saveCustomFieldValue($field, [Company::factory()->recycle([$this->user, $this->workspace])->create()->id])));
+
+        $nameLookups = 0;
+        DB::listen(function (QueryExecuted $query) use (&$nameLookups): void {
+            $nameLookups += (int) str_starts_with($query->sql, 'select "name", "id" from "companies"');
+        });
+
+        $this->getJson("/api/v1/companies/{$company->id}?include=people")
+            ->assertOk()
+            ->assertJsonCount(3, 'included');
+
+        expect($nameLookups)->toBe(1);
+    });
+
     it('expands an include sent as a list', function (): void {
         Sanctum::actingAs($this->user);
 
@@ -306,31 +368,17 @@ describe('includes', function (): void {
 });
 
 describe('custom fields', function (): void {
-    beforeEach(function (): void {
-        $this->section = CustomFieldSection::factory()->create([
-            'tenant_id' => $this->workspace->id,
-            'entity_type' => 'company',
-            'name' => 'General',
-            'code' => 'general',
-            'type' => 'section',
-            'sort_order' => 1,
-            'active' => true,
-        ]);
-    });
-
     it('can create a company with custom fields', function (): void {
         Sanctum::actingAs($this->user);
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'industry',
             'name' => 'Industry',
             'type' => 'text',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $this->postJson('/api/v1/companies', [
@@ -358,14 +406,12 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'industry',
             'name' => 'Industry',
             'type' => 'text',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
@@ -395,16 +441,12 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'annual_revenue',
             'name' => 'Annual Revenue',
             'type' => 'number',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [
-                ['name' => 'numeric', 'parameters' => []],
-            ],
         ]);
 
         $this->postJson('/api/v1/companies', [
@@ -435,14 +477,12 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'secret_field',
             'name' => 'Secret Field',
             'type' => 'text',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $response = $this->postJson('/api/v1/companies', [
@@ -468,14 +508,12 @@ describe('custom fields', function (): void {
 
         $field = CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'stage',
             'name' => 'Stage',
             'type' => 'select',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $field->options()->createMany([
@@ -498,14 +536,12 @@ describe('custom fields', function (): void {
 
         $field = CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'stage',
             'name' => 'Stage',
             'type' => 'select',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $option = $field->options()->create([
@@ -529,14 +565,12 @@ describe('custom fields', function (): void {
 
         $field = CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'stage',
             'name' => 'Stage',
             'type' => 'select',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $field->options()->createMany([
@@ -561,14 +595,12 @@ describe('custom fields', function (): void {
 
         $field = CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'categories',
             'name' => 'Categories',
             'type' => 'multi-select',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $validOption = $field->options()->create([
@@ -592,14 +624,12 @@ describe('custom fields', function (): void {
 
         $field = CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'categories',
             'name' => 'Categories',
             'type' => 'multi-select',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $options = $field->options()->createMany([
@@ -622,14 +652,12 @@ describe('custom fields', function (): void {
 
         $customField = CustomField::factory()->create([
             'tenant_id' => $this->workspace->getKey(),
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'orphan_field',
             'name' => 'Orphan Field',
             'type' => 'text',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         TenantContextService::withTenant(
@@ -786,14 +814,12 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'emails',
             'name' => 'Emails',
             'type' => 'email',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $this->postJson('/api/v1/companies', [
@@ -811,14 +837,13 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'emails',
             'name' => 'Emails',
             'type' => 'email',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
+            'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),
         ]);
 
         $this->postJson('/api/v1/companies', [
@@ -835,14 +860,12 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'phones',
             'name' => 'Phones',
             'type' => 'phone',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $this->postJson('/api/v1/companies', [
@@ -860,14 +883,12 @@ describe('custom fields', function (): void {
 
         CustomField::factory()->create([
             'tenant_id' => $this->workspace->id,
-            'custom_field_section_id' => $this->section->id,
             'entity_type' => 'company',
             'code' => 'phones',
             'name' => 'Phones',
             'type' => 'phone',
             'sort_order' => 1,
             'active' => true,
-            'validation_rules' => [],
         ]);
 
         $this->postJson('/api/v1/companies', [

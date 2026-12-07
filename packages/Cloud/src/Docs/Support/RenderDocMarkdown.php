@@ -4,20 +4,51 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Docs\Support;
 
+use League\CommonMark\Extension\Attributes\AttributesExtension;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Extension\DefaultAttributes\DefaultAttributesExtension;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
+use Relaticle\Documentation\Markdown\DirectiveExtension;
 use Spatie\LaravelMarkdown\MarkdownRenderer;
 
 final readonly class RenderDocMarkdown
 {
-    public function __construct(private MarkdownRenderer $renderer) {}
+    private MarkdownRenderer $renderer;
 
-    /**
-     * Article images live below the fold behind a text-first layout, so
-     * they're marked lazy at render time -- the renderer has no config
-     * hook for image attributes, and a post-replace on the one tag shape
-     * CommonMark emits beats a custom node renderer.
-     */
-    public function __invoke(string $body): string
+    /** @var array<string, mixed> */
+    private array $options;
+
+    public function __construct(MarkdownRenderer $renderer)
     {
-        return str_replace('<img ', '<img loading="lazy" decoding="async" ', $this->renderer->toHtml($body));
+        $this->options = [
+            ...config('markdown.commonmark_options'),
+            'attributes' => ['allow' => ['id']],
+            'default_attributes' => ['attributes' => [Image::class => ['loading' => 'lazy', 'decoding' => 'async']]],
+        ];
+
+        $this->renderer = (clone $renderer)
+            ->addExtension(new AttributesExtension)
+            ->addExtension(new DefaultAttributesExtension)
+            ->addExtension(new DirectiveExtension)
+            ->addBlockRenderer(Heading::class, new DocHeadingRenderer, priority: 1);
+    }
+
+    // The locale and the table label join the options because spatie's cache key holds them, and both follow the body's language.
+    public function __invoke(string $body, bool $staleTranslation = false): string
+    {
+        $locale = $staleTranslation ? LocalizedUrl::DEFAULT_LOCALE : app()->getLocale();
+        $renderer = (clone $this->renderer)->commonmarkOptions([
+            ...$this->options,
+            'directives' => ['version' => 1, 'locale' => $locale],
+            'table' => ['wrap' => ['enabled' => true, 'tag' => 'div', 'attributes' => [
+                'class' => 'doc-table',
+                'role' => 'region',
+                'tabindex' => '0',
+                'aria-label' => __('cloud::docs.table_scrolls', [], $locale),
+            ]]],
+        ]);
+
+        return LocalizedUrl::localizeLinks($renderer->toHtml($body));
     }
 }

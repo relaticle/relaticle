@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Create Task')]
-#[Description('Create a new task in the CRM. Use the crm-schema resource to discover available custom fields.')]
+#[Description('Add a task, such as a follow-up, assigned to members and linked to companies, people or opportunities. Status, priority and due date are custom attributes. Field codes and option labels differ per workspace, so call get-crm-schema-tool for tasks before setting a custom attribute (custom field).')]
 final class CreateTaskTool extends BaseCreateTool
 {
     use OperatesOnCrmEntity;

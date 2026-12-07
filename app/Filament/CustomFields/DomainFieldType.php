@@ -6,7 +6,6 @@ namespace App\Filament\CustomFields;
 
 use App\Enums\CustomFieldType;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\LinkFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
@@ -29,15 +28,11 @@ final class DomainFieldType extends BaseFieldType
             ->tableColumn(LinkColumn::class)
             ->infolistEntry(LinkEntry::class)
             ->priority(61)
-            ->capabilities(
-                FieldCapability::Searchable,
-                FieldCapability::Sortable,
-                FieldCapability::WithoutUserOptions,
-                FieldCapability::AcceptsArbitraryValues,
-                FieldCapability::SupportsMultiValue,
-                FieldCapability::SupportsUniqueConstraint,
-                FieldCapability::SystemOnly,
-            )
+            ->supportsMultiValue()
+            ->supportsUniqueConstraint()
+            ->withArbitraryValues()
+            ->withoutUserOptions()
+            ->systemOnly()
             ->defaultItemValidationRules(['max:2048', 'regex:/^(https?:\/\/)?([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}(\/.*)?$/']);
     }
 

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Enums\CustomFields;
 
 use App\Enums\CustomFieldType;
+use App\Enums\OptionColor;
 use App\Support\ChecklistHtml;
-use Relaticle\CustomAttributes\Enums\CustomFieldWidth;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 enum TaskField: string
 {
-    public const string DONE_STATUS = 'Done';
+    public const string DONE_LABEL_KEY = 'enums/custom-fields.task.status.options.done';
 
     public const string CHECKLIST_INPUT_FORMAT = 'bulleted markdown items "- [ ]" and "- [x]" become a checklist, while numbered items such as "1. [ ]" stay a numbered list';
 
@@ -47,10 +47,10 @@ enum TaskField: string
     public function getDisplayName(): string
     {
         return match ($this) {
-            self::STATUS => 'Status',
-            self::PRIORITY => 'Priority',
-            self::DESCRIPTION => 'Description',
-            self::DUE_DATE => 'Due Date',
+            self::STATUS => __('enums/custom-fields.task.status.name'),
+            self::PRIORITY => __('enums/custom-fields.task.priority.name'),
+            self::DESCRIPTION => __('enums/custom-fields.task.description.name'),
+            self::DUE_DATE => __('enums/custom-fields.task.due_date.name'),
         };
     }
 
@@ -83,74 +83,20 @@ enum TaskField: string
     }
 
     /**
-     * Get whether the field is hidden in list toggle
-     *
-     * @return bool True if the field can be hidden in list view
+     * @return array<string, string>|null
      */
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::STATUS, self::PRIORITY, self::DUE_DATE => false,
-            default => true,
-        };
-    }
-
-    /**
-     * Get the field width
-     *
-     * @return CustomFieldWidth The width of the field or null for default width
-     */
-    public function getWidth(): CustomFieldWidth
-    {
-        return match ($this) {
-            self::STATUS, self::PRIORITY => CustomFieldWidth::_50,
-            default => CustomFieldWidth::_100,
-        };
-    }
-
-    /**
-     * Get available options for this field
-     *
-     * @return array<int|string, string>|null Array of options for select/multi-select fields or null if not applicable
-     */
-    public function getOptions(): ?array
+    public function optionKeyColors(): ?array
     {
         return match ($this) {
             self::STATUS => [
-                'To do',
-                'In progress',
-                self::DONE_STATUS,
+                'enums/custom-fields.task.status.options.to_do' => OptionColor::Purple->value,
+                'enums/custom-fields.task.status.options.in_progress' => OptionColor::Blue->value,
+                self::DONE_LABEL_KEY => OptionColor::Green->value,
             ],
             self::PRIORITY => [
-                'Low',
-                'Medium',
-                'High',
-            ],
-            default => null,
-        };
-    }
-
-    /**
-     * Get color mapping for select field options
-     *
-     * 2024 sophisticated color psychology system - completely unique colors designed for
-     * emotional resonance and semantic meaning. Based on latest color trends including
-     * Digital Lavender, Mocha Mousse sophistication, and retro-futuristic aesthetics.
-     *
-     * @return array<string, string>|null Array of option => color mappings or null if not applicable
-     */
-    public function getOptionColors(): ?array
-    {
-        return match ($this) {
-            self::STATUS => [
-                'To do' => '#c4b5fd',       // Soft Periwinkle - Digital Lavender inspired calm potential
-                'In progress' => '#0A80EA', // Professional Blue - Clear active progress state
-                self::DONE_STATUS => '#2A9764',        // Success Green - Confident completion achievement
-            ],
-            self::PRIORITY => [
-                'Low' => '#94a3b8',         // Sage Whisper - Natural earth tone, subtle presence
-                'Medium' => '#d4a574',      // Burnished Gold - Mocha Mousse warmth & confidence
-                'High' => '#dc2626',        // Crimson Velvet - Sophisticated urgent command
+                'enums/custom-fields.task.priority.options.low' => OptionColor::Gray->value,
+                'enums/custom-fields.task.priority.options.medium' => OptionColor::Amber->value,
+                'enums/custom-fields.task.priority.options.high' => OptionColor::Red->value,
             ],
             default => null,
         };
@@ -161,9 +107,9 @@ enum TaskField: string
     {
         return match ($this) {
             self::STATUS => [
-                'To do' => OptionCategory::Unstarted,
-                'In progress' => OptionCategory::Started,
-                'Done' => OptionCategory::Completed,
+                __('enums/custom-fields.task.status.options.to_do') => OptionCategory::Unstarted,
+                __('enums/custom-fields.task.status.options.in_progress') => OptionCategory::Started,
+                __(self::DONE_LABEL_KEY) => OptionCategory::Completed,
             ],
             default => null,
         };

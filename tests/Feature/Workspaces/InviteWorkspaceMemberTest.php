@@ -17,7 +17,6 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -87,6 +86,25 @@ test('invitation expires_at is set based on config', function () {
 
     $invitation = $this->workspace->fresh()->workspaceInvitations->first();
     expect((int) round($invitation->expires_at->diffInDays(now(), absolute: true)))->toBe(14);
+});
+
+test('an invitation expires 48 hours after it is sent', function () {
+    $this->travelTo(now()->startOfSecond());
+
+    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->callAction('invitePeople', [
+            'emails' => 'test@example.com',
+            'role' => 'member',
+        ]);
+
+    $invitation = $this->workspace->fresh()->workspaceInvitations->sole();
+    expect($invitation->expires_at->equalTo(now()->addHours(48)))->toBeTrue();
+
+    $this->travelTo(now()->addHours(47));
+    expect($invitation->fresh()->isExpired())->toBeFalse();
+
+    $this->travelTo(now()->addHours(2));
+    expect($invitation->fresh()->isExpired())->toBeTrue();
 });
 
 test('inviting several people at once confirms how many were sent', function () {
@@ -365,7 +383,7 @@ test('inviting an address longer than the database holds is reported, not thrown
         ->assertNotified(
             Notification::make()
                 ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body("{$address}: ".__('validation.max.string', ['attribute' => 'email', 'max' => 255]))
+                ->body("{$address}: ".__('validation.max.string', ['attribute' => __('validation.attributes.email'), 'max' => 255]))
                 ->warning()
         );
 
@@ -534,17 +552,10 @@ test('offers an admin every role but admin in the invite modal', function (): vo
         ->assertSchemaComponentExists('role', checkComponentUsing: fn (Select $component): bool => array_keys($component->getOptions()) === [WorkspaceRole::Member->value, WorkspaceRole::Viewer->value]);
 });
 
-test('shows a hint for every role option in the invite-link default role picker', function (): void {
+test('offers no invite link on the members page', function (): void {
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->mountAction('manageInviteLink')
-        ->assertSchemaComponentExists('invite_link_default_role', checkComponentUsing: function (Radio $component): bool {
-            $options = $component->getOptions();
-            $descriptions = $component->getDescriptions();
-
-            return array_keys($options) === [WorkspaceRole::Member->value, WorkspaceRole::Viewer->value]
-                && $descriptions[WorkspaceRole::Member->value] === __('workspaces.roles.member.description')
-                && $descriptions[WorkspaceRole::Viewer->value] === __('workspaces.roles.viewer.description');
-        });
+        ->assertSee(__('workspaces.actions.invite_people'))
+        ->assertDontSee('Invite link');
 });
 
 test('the compare-roles modal marks every cell exactly as WorkspaceRole::capabilities() says, not a hand-written copy', function (): void {
@@ -767,4 +778,16 @@ test('resending an invitation counts against the workspace ceiling', function ()
         ->assertNotified(__('workspaces.notifications.invite_rate_limited.title'));
 
     Mail::assertQueuedCount(20);
+});
+
+test('an invalid invitation email names its attribute in the interface language', function () {
+    app()->setLocale('es');
+
+    try {
+        app(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'not-an-email');
+    } catch (ValidationException $exception) {
+        $message = $exception->errors()['email'][0];
+    }
+
+    expect($message)->toContain('correo electrónico')->not->toContain('email');
 });

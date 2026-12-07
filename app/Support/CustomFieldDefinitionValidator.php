@@ -6,7 +6,9 @@ namespace App\Support;
 
 use App\Actions\CustomFields\CreateCustomField;
 use App\Enums\CrmEntity;
+use App\Enums\OptionColor;
 use App\Models\CustomField;
+use App\Models\CustomFieldRelationship;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\Query\Builder;
@@ -17,8 +19,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
-use Relaticle\CustomAttributes\Enums\FieldCapability;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomFieldsType;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
@@ -39,6 +41,8 @@ use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
  */
 final readonly class CustomFieldDefinitionValidator
 {
+    public const int NAME_MAX_LENGTH = 50;
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -53,37 +57,42 @@ final readonly class CustomFieldDefinitionValidator
         $maxOptions = self::maxOptions();
         $creatableTypes = self::creatableTypes();
         $lookupTypes = array_keys(Entities::getLookupOptions());
-        $requiresLookupType = in_array($type, $creatableTypes, true) && CustomFieldsType::getFieldType($type)?->supports(FieldCapability::RequiresRelationship) === true;
-        $carriesCategories = CustomFieldsType::getFieldType($type)?->supports(FieldCapability::CarriesOptionCategories) === true;
+        $requiresLookupType = in_array($type, $creatableTypes, true) && CustomFieldsType::getFieldType($type)?->requiresRelationship === true;
+        $carriesCategories = CustomFieldsType::getFieldType($type)?->carriesOptionCategories === true;
+        $pairs = $requiresLookupType && CustomFieldsType::getFieldType($type)->supportsPairing;
 
-        $validated = Validator::make(self::normalize($data), [
+        $validated = Validator::make(self::multiplicityAsRelationship(self::normalize($data), $type), [
             'entity_type' => ['required', Rule::in(CrmEntity::morphAliases()), self::withinFieldCap($tenantId, $entityType, $proposedAlongside)],
             'type' => ['required', Rule::in($creatableTypes)],
-            'name' => ['required', 'string', 'max:50', self::uniqueNameIgnoringCase(
+            'name' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH, self::uniqueNameIgnoringCase(
                 $tenantId,
                 $entityType,
                 fn (): string => "A field named \":input\" already exists on {$entityType}. Field names must be unique per entity. Pick a different name, or update the existing field instead.",
             )],
             'code' => ['nullable', 'string', 'max:50', 'alpha_dash', self::uniqueDefinition('code', $tenantId, $entityType)],
             'lookup_type' => ['nullable', $requiresLookupType ? 'required' : 'prohibited', 'string', Rule::in($lookupTypes)],
-            'options' => ['nullable', self::expectsOptions($type) ? 'required' : 'prohibited', 'array', "max:{$maxOptions}", new RequiresCompletedOption($type)],
+            ...self::relationshipRules($requiresLookupType, $pairs),
+            'options' => ['nullable', self::optionsRule($type), 'array', "max:{$maxOptions}", new RequiresCompletedOption($type)],
             'options.*.name' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
+            'options.*.color' => ['nullable', 'string', Rule::enum(OptionColor::class)],
             'options.*.category' => [$carriesCategories ? 'nullable' : 'prohibited', Rule::enum(OptionCategory::class)],
             'settings' => ['nullable', 'array'],
         ], [
             'entity_type.in' => 'Invalid entity type ":input". Must be one of: '.implode(', ', CrmEntity::morphAliases()).'.',
             'type.in' => 'Field type ":input" cannot be created. Allowed types: '.implode(', ', $creatableTypes).'.',
             'name.required' => 'A field name is required.',
-            'name.max' => 'Field names must be 50 characters or fewer.',
+            'name.max' => 'Field names must be '.self::NAME_MAX_LENGTH.' characters or fewer.',
             'code.max' => 'Field codes must be 50 characters or fewer.',
             'code.alpha_dash' => 'Field codes may only contain letters, numbers, dashes, and underscores.',
             'code.unique' => "A field with code \":input\" already exists on {$entityType}. Omit the code to auto-generate a unique one, or pick a different code.",
             'lookup_type.required' => 'A record field needs lookup_type, the record type it links to: '.implode(', ', $lookupTypes).'.',
             'lookup_type.prohibited' => "Field type \"{$type}\" does not take a lookup_type. Only record fields link to another record type.",
             'lookup_type.in' => 'Invalid lookup_type ":input". Must be one of: '.implode(', ', $lookupTypes).'.',
+            ...self::relationshipMessages($type),
             'options.required' => "Field type \"{$type}\" requires at least one option.",
             'options.prohibited' => "Field type \"{$type}\" does not support options.",
             'options.max' => "Too many options. At most {$maxOptions} per field.",
+            'options.*.color.enum' => __('An option color must be one of the palette colors.'),
             'settings.array' => 'Pass `settings` as an object of setting names to values.',
         ] + self::optionNameMessages())->validate();
 
@@ -114,7 +123,7 @@ final readonly class CustomFieldDefinitionValidator
      */
     public static function forUpdate(User $user, CustomField $field, array $data): array
     {
-        $data = self::normalize($data);
+        $data = self::multiplicityAsRelationship(self::normalize($data), (string) $field->type);
         $entityType = (string) $field->entity_type;
         $settings = $data['settings'] ?? [];
 
@@ -128,7 +137,7 @@ final readonly class CustomFieldDefinitionValidator
             throw ValidationException::withMessages(['settings' => 'Pass `settings` as an object of setting names to values.']);
         }
 
-        if (! array_key_exists('name', $data) && ! array_key_exists('active', $data) && $settings === []) {
+        if (! array_key_exists('name', $data) && ! array_key_exists('active', $data) && $settings === [] && ! array_key_exists('relationship', $data)) {
             throw ValidationException::withMessages(['name' => 'Provide at least one of: name, active, settings.']);
         }
 
@@ -137,7 +146,7 @@ final readonly class CustomFieldDefinitionValidator
 
         $validated = Validator::make($data, [
             'name' => [
-                'sometimes', 'string', 'max:50',
+                'sometimes', 'string', 'max:'.self::NAME_MAX_LENGTH,
                 self::uniqueNameIgnoringCase(
                     $user->currentWorkspace->getKey(),
                     $entityType,
@@ -147,9 +156,13 @@ final readonly class CustomFieldDefinitionValidator
             ],
             'active' => ['sometimes', 'boolean'],
             'settings' => ['sometimes', 'array'],
+            'relationship' => ['sometimes', $field->relationshipDefinition() instanceof CustomFieldRelationship ? 'array' : 'prohibited'],
+            'relationship.cardinality' => ['nullable', Rule::enum(RelationshipCardinality::class)],
+            'relationship.allow_multiple' => ['nullable', 'boolean'],
+            'relationship.keep_first' => ['nullable', 'boolean'],
             ...$prefixedSettingRules,
         ], [
-            'name.max' => 'Field names must be 50 characters or fewer.',
+            'name.max' => 'Field names must be '.self::NAME_MAX_LENGTH.' characters or fewer.',
             ...CustomFieldSettingsSchema::messages(),
         ], array_combine(array_keys($prefixedSettingRules), array_keys($settingRules)))->validate();
 
@@ -199,13 +212,14 @@ final readonly class CustomFieldDefinitionValidator
         $unsupported = array_diff(array_keys($settings), array_keys($settingRules));
 
         if ($unsupported !== []) {
+            $accepted = match (true) {
+                $settingRules === [] => 'It takes no settings.',
+                isset($settingRules['allow_multiple']) => sprintf('It accepts: %s. max_values only applies alongside allow_multiple set to true in the same call.', implode(', ', array_keys($settingRules))),
+                default => sprintf('It accepts: %s.', implode(', ', array_keys($settingRules))),
+            };
+
             throw ValidationException::withMessages([
-                'settings' => sprintf(
-                    'A %s field does not accept: %s. It accepts: %s. Some settings only apply alongside another in the same call: max_values needs allow_multiple set to true, list_toggleable_hidden needs visible_in_list set to true, and searchable is unavailable on encrypted fields.',
-                    $field->type,
-                    implode(', ', $unsupported),
-                    implode(', ', array_keys($settingRules)),
-                ),
+                'settings' => sprintf('A %s field does not accept: %s. %s', $field->type, implode(', ', $unsupported), $accepted),
             ]);
         }
 
@@ -236,9 +250,9 @@ final readonly class CustomFieldDefinitionValidator
     public static function optionNameMessages(): array
     {
         return [
-            'options.*.name.required' => 'Option names cannot be empty.',
-            'options.*.name.distinct' => 'Duplicate option names are not allowed.',
-            'options.*.name.max' => 'Option names must be 255 characters or fewer.',
+            'options.*.name.required' => __('Option names cannot be empty.'),
+            'options.*.name.distinct' => __('Duplicate option names are not allowed.'),
+            'options.*.name.max' => __('Option names must be 255 characters or fewer.'),
         ];
     }
 
@@ -291,7 +305,7 @@ final readonly class CustomFieldDefinitionValidator
     private static function withinFieldCap(int|string $tenantId, string $entityType, int $proposedAlongside): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($tenantId, $entityType, $proposedAlongside): void {
-            $max = (int) config('chat.max_custom_fields_per_entity', 50);
+            $max = self::maxFields();
 
             $existing = DB::table(self::definitionsTable())
                 ->where(self::tenantKey(), $tenantId)
@@ -299,7 +313,7 @@ final readonly class CustomFieldDefinitionValidator
                 ->count();
 
             if ($existing + $proposedAlongside >= $max) {
-                $fail("Cannot create more than {$max} custom fields for entity type \"{$entityType}\".");
+                $fail("Cannot create more than {$max} custom attributes for entity type \"{$entityType}\".");
             }
         };
     }
@@ -322,10 +336,11 @@ final readonly class CustomFieldDefinitionValidator
 
         if (is_array($data['options'] ?? null)) {
             $data['options'] = array_values(array_map(
-                static fn (mixed $option): array => array_filter([
+                static fn (mixed $option): array => [
                     'name' => trim(is_array($option) ? (string) ($option['name'] ?? '') : (string) $option),
-                    'category' => is_array($option) ? ($option['category'] ?? null) : null,
-                ], static fn (mixed $value): bool => $value !== null),
+                    ...(is_array($option) && filled($option['color'] ?? null) ? ['color' => $option['color']] : []),
+                    ...(is_array($option) && filled($option['category'] ?? null) ? ['category' => $option['category']] : []),
+                ],
                 $data['options'],
             ));
         }
@@ -333,9 +348,70 @@ final readonly class CustomFieldDefinitionValidator
         return $data;
     }
 
-    private static function expectsOptions(string $type): bool
+    /** @return array<string, list<mixed>> */
+    private static function relationshipRules(bool $linksRecords, bool $pairs): array
     {
-        return in_array($type, CreateCustomField::CHOICE_TYPES, true);
+        $paired = $pairs ? 'nullable' : 'prohibited';
+
+        return [
+            'relationship' => ['nullable', $linksRecords ? 'array' : 'prohibited'],
+            'relationship.allow_multiple' => ['nullable', 'boolean'],
+            'relationship.cardinality' => ['nullable', $paired, Rule::enum(RelationshipCardinality::class)],
+            'relationship.is_symmetric' => ['nullable', $paired, 'boolean'],
+            'relationship.paired_field_name' => ['nullable', $paired, 'string', 'max:'.self::NAME_MAX_LENGTH],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private static function relationshipMessages(string $type): array
+    {
+        return [
+            'relationship.prohibited' => "Field type \"{$type}\" does not take a relationship. Only record and relationship fields link to other records.",
+            ...array_fill_keys(
+                ['relationship.cardinality.prohibited', 'relationship.is_symmetric.prohibited', 'relationship.paired_field_name.prohibited'],
+                'A record field links one way and takes only allow_multiple. Create a relationship field to set a cardinality or pair it with a field on the linked record.',
+            ),
+        ];
+    }
+
+    /**
+     * A one-way record field keeps the allow_multiple setting name, but its cardinality holds the answer.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function multiplicityAsRelationship(array $data, string $type): array
+    {
+        $fieldType = CustomFieldsType::getFieldType($type);
+
+        if ($fieldType?->requiresRelationship !== true || $fieldType->supportsPairing || ! is_array($data['settings'] ?? null) || ! array_key_exists('allow_multiple', $data['settings'])) {
+            return $data;
+        }
+
+        $data['relationship'] = [
+            ...is_array($data['relationship'] ?? null) ? $data['relationship'] : [],
+            'allow_multiple' => Arr::pull($data['settings'], 'allow_multiple'),
+        ];
+
+        return $data;
+    }
+
+    private static function optionsRule(string $type): string
+    {
+        if (in_array($type, CreateCustomField::CHOICE_TYPES, true)) {
+            return 'required';
+        }
+
+        $fieldType = CustomFieldsType::getFieldType($type);
+
+        return $fieldType?->dataType->isChoiceField() === true && ! $fieldType->withoutUserOptions && ! $fieldType->requiresRelationship
+            ? 'nullable'
+            : 'prohibited';
+    }
+
+    public static function maxFields(): int
+    {
+        return (int) config('chat.max_custom_fields_per_entity', 50);
     }
 
     public static function maxOptions(): int

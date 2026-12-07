@@ -13,6 +13,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
 
 mutates(OpportunityResource::class);
 
@@ -21,6 +22,8 @@ beforeEach(function () {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
+
+    openOpportunitiesOnTheList($this->user, $this->workspace);
 });
 
 it('can render the index page', function (): void {
@@ -39,6 +42,67 @@ it('can render the view page', function (): void {
     livewire(ViewOpportunity::class, ['record' => $record->getKey()])
         ->assertOk();
 });
+
+it('draws an uncolored option and the overflow count as gray badges when option colors are on', function (): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'opportunity',
+        'type' => 'multi-select',
+        'code' => 'segments',
+        'settings' => new CustomFieldSettingsData(enable_option_colors: true),
+    ]);
+
+    foreach (['Enterprise' => null, 'SMB' => null, 'Mid-market' => '#16a34a', 'Public sector' => null] as $name => $color) {
+        $field->options()->create([
+            'tenant_id' => $this->workspace->getKey(),
+            'name' => $name,
+            'sort_order' => $field->options()->count(),
+            'settings' => ['color' => $color],
+        ]);
+    }
+
+    Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_fields' => ['segments' => $field->options()->orderBy('sort_order')->pluck('id')->all()],
+    ]);
+
+    $html = livewire(ListOpportunities::class)->html();
+
+    expect($html)->toMatch('/<span class="fi-badge fi-size-sm">\s*Enterprise\s*</')
+        ->toMatch('/<span class="fi-badge fi-size-sm">\s*\+1\s*</')
+        ->toMatch('/<span class="fi-badge fi-size-sm fi-color" style="[^"]+">\s*Mid-market\s*</');
+});
+
+it('shows only the selected options of a `:dataset` attribute as badges on the record page', function (string $type): void {
+    $field = CustomField::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'opportunity',
+        'type' => $type,
+        'code' => 'segments',
+        'settings' => new CustomFieldSettingsData(enable_option_colors: $type === 'multi-select'),
+    ]);
+
+    foreach (['Enterprise' => '#16a34a', 'SMB' => null, 'Mid-market' => null] as $name => $color) {
+        $field->options()->create([
+            'tenant_id' => $this->workspace->getKey(),
+            'name' => $name,
+            'sort_order' => $field->options()->count(),
+            'settings' => ['color' => $color],
+        ]);
+    }
+
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_fields' => ['segments' => $field->options()->whereIn('name', ['Enterprise', 'SMB'])->pluck('id')->all()],
+    ]);
+
+    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->html();
+
+    expect($html)->toMatch($type === 'multi-select'
+        ? '/<span class="fi-badge fi-size-sm fi-color" style="[^"]+">\s*Enterprise\s*</'
+        : '/<span class="fi-badge fi-size-sm">\s*Enterprise\s*</')
+        ->toMatch('/<span class="fi-badge fi-size-sm">\s*SMB\s*</')
+        ->not->toContain('Mid-market')
+        ->not->toContain('fi-checkbox-input');
+})->with(['multi-select', 'checkbox-list']);
 
 it('registers the meetings relation manager on the opportunity view page', function (): void {
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
@@ -88,15 +152,27 @@ it('can sort `:dataset` column', function (string $column): void {
         ->assertCanSeeTableRecords($records->sortByDesc($sortingKey), inOrder: true);
 })->with(['creator.name', 'deleted_at', 'created_at', 'updated_at']);
 
-it('can search `:dataset` column', function (string $column): void {
+it('narrows the list with a contains rule on its name', function (): void {
     $records = Opportunity::factory(3)->recycle([$this->user, $this->workspace])->create();
-    $search = data_get($records->first(), $column);
+    $value = $records->first()->name;
 
     livewire(ListOpportunities::class)
-        ->searchTable($search instanceof BackedEnum ? $search->value : $search)
-        ->assertCanSeeTableRecords($records->filter(fn (Model $record) => data_get($record, $column) === $search))
-        ->assertCanNotSeeTableRecords($records->filter(fn (Model $record) => data_get($record, $column) !== $search));
-})->with(['name', 'creator.name']);
+        ->call('setFilterRules', [['field' => 'name', 'condition' => 'contains', 'value' => $value]])
+        ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->name === $value))
+        ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->name !== $value));
+});
+
+it('narrows the list by creator to the records one member holds', function (): void {
+    $colleague = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($colleague, ['role' => 'member']);
+    $mine = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $this->user->getKey()]);
+    $theirs = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
+
+    livewire(ListOpportunities::class)
+        ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
+        ->assertCanSeeTableRecords([$theirs])
+        ->assertCanNotSeeTableRecords([$mine]);
+});
 
 it('cannot display trashed records by default', function (): void {
     $records = Opportunity::factory()->count(4)->recycle([$this->user, $this->workspace])->create();
@@ -148,8 +224,9 @@ it('can create an opportunity', function (): void {
 it('labels the contact select point of contact in the `:dataset` modal', function (string $action): void {
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    $page = livewire(ListOpportunities::class)
-        ->mountAction($action === 'edit' ? TestAction::make('edit')->table($record) : $action)
+    $page = ($action === 'edit'
+        ? livewire(ViewOpportunity::class, ['record' => $record->getKey()])->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+        : livewire(ListOpportunities::class)->mountAction($action))
         ->instance();
 
     expect($page->getSchema($page->getMountedActionSchemaName())->toHtml())->toContain('Point of Contact');
@@ -158,8 +235,8 @@ it('labels the contact select point of contact in the `:dataset` modal', functio
 it('can edit an opportunity', function (): void {
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ListOpportunities::class)
-        ->callAction(TestAction::make('edit')->table($record), data: [
+    livewire(ViewOpportunity::class, ['record' => $record->getKey()])
+        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
             'name' => 'Updated Opportunity',
         ])
         ->assertHasNoActionErrors();
@@ -178,8 +255,8 @@ it('saves an opportunity whose amount has more decimals than the amount field no
         ->sole();
     $amount->update(['settings' => [...$amount->settings->toArray(), 'additional' => [...$amount->settings->additional, 'decimal_places' => 0]]]);
 
-    livewire(ListOpportunities::class)
-        ->callAction(TestAction::make('edit')->table($record), data: [
+    livewire(ViewOpportunity::class, ['record' => $record->getKey()])
+        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
             'name' => 'Renamed Opportunity',
         ])
         ->assertHasNoActionErrors();
@@ -190,13 +267,12 @@ it('saves an opportunity whose amount has more decimals than the amount field no
         ->and($record->getCustomFieldValue($amount))->toBe(999.75);
 });
 
-it('can delete an opportunity', function (): void {
+it('offers delete for a opportunity in the bulk bar, not on its row', function (): void {
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListOpportunities::class)
-        ->callAction(TestAction::make('delete')->table($record));
-
-    $this->assertSoftDeleted($record);
+        ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
+        ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
 
 it('validates name is required on create', function (): void {
@@ -207,10 +283,18 @@ it('validates name is required on create', function (): void {
         ->assertHasActionErrors(['name' => 'required']);
 });
 
+it('refuses a name longer than the column holds', function (): void {
+    livewire(ListOpportunities::class)
+        ->callAction('create', data: [
+            'name' => str_repeat('a', 256),
+        ])
+        ->assertHasActionErrors(['name' => 'max']);
+});
+
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ListOpportunities::class)
         ->assertTableFilterExists($filter);
-})->with(['creation_source', 'trashed']);
+})->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating an opportunity', function (): void {
     livewire(ListOpportunities::class)

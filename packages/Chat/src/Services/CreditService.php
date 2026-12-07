@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Relaticle\Chat\Enums\AiCreditType;
+use Relaticle\Chat\Enums\RefundCause;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\AiCreditBalance;
@@ -95,7 +96,7 @@ final readonly class CreditService
      * work. Idempotent on $resolutionKey and mutually exclusive with settlement
      * (both write the same unique key).
      */
-    public function refundReservation(Workspace $workspace, int $credits = 1, string $resolutionKey = '', ?string $conversationId = null): void
+    public function refundReservation(Workspace $workspace, RefundCause $cause, int $credits = 1, string $resolutionKey = '', ?string $conversationId = null): void
     {
         if (! $this->entitlements->metersCredits($workspace)) {
             return;
@@ -113,7 +114,7 @@ final readonly class CreditService
             usedDelta: -$credits,
             userId: null,
             conversationId: $conversationId,
-            metadata: ['reason' => 'reservation_refund'],
+            metadata: ['reason' => 'reservation_refund', 'cause' => $cause->value],
         );
     }
 
@@ -184,6 +185,45 @@ final readonly class CreditService
             ]);
 
             return true;
+        });
+    }
+
+    /** @param  array<string, mixed>  $metadata */
+    public function revokePurchasedCredits(Workspace $workspace, int $credits, string $idempotencyKey, array $metadata = []): int
+    {
+        return DB::transaction(function () use ($workspace, $credits, $idempotencyKey, $metadata): int {
+            $balance = AiCreditBalance::query()
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $balance instanceof AiCreditBalance || $this->isRecorded($workspace, $idempotencyKey)) {
+                return 0;
+            }
+
+            // Spending drains the allowance first, so prepaid credits already spent are gone and stay written off.
+            $removed = min($credits, $balance->purchased_credits);
+
+            $balance->update([
+                'credits_remaining' => $balance->credits_remaining - $removed,
+                'purchased_credits' => $balance->purchased_credits - $removed,
+            ]);
+
+            AiCreditTransaction::query()->create([
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => null,
+                'conversation_id' => null,
+                'idempotency_key' => $idempotencyKey,
+                'type' => AiCreditType::Adjustment,
+                'model' => 'stripe',
+                'input_tokens' => 0,
+                'output_tokens' => 0,
+                'credits_charged' => $removed,
+                'metadata' => [...$metadata, 'action' => 'revoke_purchased', 'requested' => $credits, 'removed' => $removed],
+                'created_at' => now(),
+            ]);
+
+            return $removed;
         });
     }
 
@@ -302,8 +342,7 @@ final readonly class CreditService
         User $user,
         AiCreditType $type,
         string $model,
-        int $inputTokens,
-        int $outputTokens,
+        TextUsage $usage,
         int $toolCallsCount = 0,
         int $webSearchCount = 0,
         ?string $conversationId = null,
@@ -322,14 +361,14 @@ final readonly class CreditService
             resolutionKey: $resolutionKey,
             type: $type,
             model: $model,
-            inputTokens: $inputTokens,
-            outputTokens: $outputTokens,
+            inputTokens: $usage->uncachedInputTokens(),
+            outputTokens: $usage->outputTokens,
             creditsCharged: $creditsCharged,
             remainingDelta: -$adjustment,
             usedDelta: $adjustment,
             userId: (string) $user->getKey(),
             conversationId: $conversationId,
-            metadata: ['tool_calls_count' => $toolCallsCount, 'web_searches_count' => $webSearchCount],
+            metadata: ['tool_calls_count' => $toolCallsCount, 'web_searches_count' => $webSearchCount, 'tokens' => $this->tokenDetail($usage)],
         );
     }
 
@@ -383,7 +422,7 @@ final readonly class CreditService
             usedDelta: 0,
             userId: (string) $user->getKey(),
             conversationId: $conversationId,
-            metadata: ['reason' => $reason],
+            metadata: ['reason' => $reason, 'tokens' => $this->tokenDetail($usage)],
         );
     }
 
@@ -407,9 +446,19 @@ final readonly class CreditService
             'input_tokens' => $usage->uncachedInputTokens(),
             'output_tokens' => $usage->outputTokens,
             'credits_charged' => 0,
-            'metadata' => [],
+            'metadata' => ['tokens' => $this->tokenDetail($usage)],
             'created_at' => now(),
         ]);
+    }
+
+    /** @return array{prompt: int, cache_read: int|null, cache_write: int|null} */
+    private function tokenDetail(TextUsage $usage): array
+    {
+        return [
+            'prompt' => $usage->inputTokens,
+            'cache_read' => $usage->cacheReadInputTokens,
+            'cache_write' => $usage->cacheWriteInputTokens,
+        ];
     }
 
     public function calculateCredits(string $model, int $toolCallsCount, int $webSearchCount = 0): int

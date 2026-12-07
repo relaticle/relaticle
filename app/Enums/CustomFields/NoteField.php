@@ -25,14 +25,7 @@ enum NoteField: string
     public function getDisplayName(): string
     {
         return match ($this) {
-            self::BODY => 'Body',
-        };
-    }
-
-    public function isListToggleableHidden(): bool
-    {
-        return match ($this) {
-            self::BODY => true,
+            self::BODY => __('enums/custom-fields.note.body.name'),
         };
     }
 }

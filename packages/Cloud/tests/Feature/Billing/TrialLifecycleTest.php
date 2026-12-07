@@ -56,18 +56,64 @@ it('starts a pro trial for an eligible owner', function (): void {
         ->and($workspace->refresh()->plan)->toBe(Plan::Pro)
         ->and($workspace->trial_ends_at?->isSameDay(now()->addDays(14)))->toBeTrue()
         ->and($workspace->pro_trial_used_at)->not->toBeNull()
-        ->and($balance->credits_remaining)->toBe(Plan::Pro->credits());
+        ->and($balance->credits_remaining)->toBe(Plan::trialCredits())
+        ->and($balance->credits_remaining)->toBeLessThan(Plan::Pro->credits());
 });
 
-it('starts a separate trial for each workspace the user creates', function (): void {
+function laterWorkspaceOf(User $user): Workspace
+{
+    return Workspace::factory()->create(['user_id' => $user->getKey(), 'personal_workspace' => false])->refresh();
+}
+
+it('starts no trial on a later workspace while the owner pays for none', function (): void {
     [$user, $workspace] = trialOwnerAndWorkspace();
     app(StartProTrial::class)->execute($user, $workspace);
 
-    $otherWorkspace = Workspace::factory()->create(['user_id' => $user->getKey(), 'personal_workspace' => false]);
+    $later = laterWorkspaceOf($user);
 
-    expect(app(StartProTrial::class)->execute($user, $otherWorkspace->refresh()))->toBeTrue()
-        ->and($otherWorkspace->refresh()->plan)->toBe(Plan::Pro)
-        ->and($otherWorkspace->trial_ends_at?->isSameDay(now()->addDays(14)))->toBeTrue();
+    expect(app(StartProTrial::class)->execute($user, $later))->toBeFalse()
+        ->and($later->refresh()->plan)->toBe(Plan::Free)
+        ->and($later->trial_ends_at)->toBeNull()
+        ->and($later->pro_trial_used_at)->toBeNull();
+});
+
+it('starts a trial on a later workspace once the owner pays for another', function (string $status, bool $starts): void {
+    [$user, $workspace] = trialOwnerAndWorkspace();
+    app(StartProTrial::class)->execute($user, $workspace);
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_first_workspace',
+        'stripe_status' => $status,
+        'stripe_price' => 'price_pro_monthly_test',
+        'quantity' => 1,
+        'trial_ends_at' => $status === 'trialing' ? now()->addDays(10) : null,
+    ]);
+
+    $later = laterWorkspaceOf($user);
+
+    expect(app(StartProTrial::class)->execute($user, $later))->toBe($starts)
+        ->and($later->refresh()->onGenericTrial())->toBe($starts);
+})->with([
+    'charged subscription' => ['active', true],
+    'card on file, not yet charged' => ['trialing', false],
+    'payment failed' => ['past_due', false],
+    'canceled' => ['canceled', false],
+]);
+
+it('starts a trial on a later workspace of an Enterprise owner', function (): void {
+    [$user, $workspace] = trialOwnerAndWorkspace();
+    $workspace->forceFill(['plan' => Plan::Enterprise, 'pro_trial_used_at' => now()->subMonth()])->save();
+
+    expect(app(StartProTrial::class)->execute($user, laterWorkspaceOf($user)))->toBeTrue();
+});
+
+it('starts the first trial of an owner whose other workspaces never had one', function (): void {
+    [$user] = trialOwnerAndWorkspace();
+
+    $later = laterWorkspaceOf($user);
+
+    expect(app(StartProTrial::class)->execute($user, $later))->toBeTrue()
+        ->and($later->refresh()->onGenericTrial())->toBeTrue();
 });
 
 it('does not start a second trial on a workspace that already used one', function (): void {
@@ -235,6 +281,39 @@ it('emails the owner when the trial ends within 72 hours', function (): void {
     $this->artisan('billing:process-trials')->assertSuccessful();
 
     Mail::assertQueued(ProTrialEndingSoonMail::class, 1);
+});
+
+it('sends the trial reminder in the language of the owner', function (): void {
+    Mail::fake();
+    $this->travelTo(Date::parse('2026-09-07 10:00:00', 'UTC'));
+
+    [$owner, $workspace] = trialOwnerAndWorkspace();
+    $owner->forceFill(['locale' => 'de', 'timezone' => 'UTC'])->save();
+    $workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => Date::parse('2026-09-09 12:30:00', 'UTC')])->save();
+
+    $this->artisan('billing:process-trials')->assertSuccessful();
+
+    Mail::assertQueued(ProTrialEndingSoonMail::class, function (ProTrialEndingSoonMail $mail) use ($owner): bool {
+        expect($mail->hasTo($owner->email))->toBeTrue()
+            ->and($mail->locale)->toBe('de');
+
+        $mail->assertHasSubject(__('mail.trial_ending.subject', ['date' => '9. Sep'], 'de'));
+        $mail->assertSeeInHtml('9. Sep 2026 um 12:30');
+
+        return true;
+    });
+});
+
+it('sends the trial-ended mail in the language of the owner', function (): void {
+    Mail::fake();
+
+    [$owner, $workspace] = trialOwnerAndWorkspace();
+    $owner->forceFill(['locale' => 'fr'])->save();
+    $workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->subHour(), 'pro_trial_used_at' => now()->subDays(14)])->save();
+
+    $this->artisan('billing:process-trials')->assertSuccessful();
+
+    Mail::assertQueued(ProEndedMail::class, fn (ProEndedMail $mail): bool => $mail->hasTo($owner->email) && $mail->locale === 'fr');
 });
 
 it('still pauses expired trials when sending a reminder fails', function (): void {

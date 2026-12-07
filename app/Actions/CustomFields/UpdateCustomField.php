@@ -9,6 +9,10 @@ use App\Models\CustomField;
 use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
 use App\Support\CustomFieldSettingsSchema;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\Relationships\UpdateRelationshipDefinition;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class UpdateCustomField
@@ -21,14 +25,14 @@ final readonly class UpdateCustomField
         abort_unless(
             $user->hasWorkspaceCapability($user->currentWorkspace?->getKey(), WorkspaceCapability::FieldsManage),
             403,
-            'Only workspace owners and admins can manage custom field definitions.',
+            'Only workspace owners and admins can manage custom attribute definitions.',
         );
 
         $workspaceId = $user->currentWorkspace->getKey();
 
         abort_unless((string) $field->tenant_id === (string) $workspaceId, 404);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspaceId);
 
         try {
@@ -40,11 +44,39 @@ final readonly class UpdateCustomField
                 $attributes['settings'] = CustomFieldSettingsSchema::apply($field, $attributes['settings']);
             }
 
-            $field->update($attributes);
+            $relationship = Arr::pull($attributes, 'relationship');
+
+            DB::transaction(function () use ($field, $attributes, $relationship): void {
+                $field->update($attributes);
+
+                if (is_array($relationship)) {
+                    $this->resizeRelationship($field, $relationship);
+                }
+            });
         } finally {
             TenantContextService::setTenantId($previousTenantId);
         }
 
         return $field->refresh()->load('options');
+    }
+
+    /**
+     * @param  array{cardinality?: ?string, allow_multiple?: ?bool, keep_first?: ?bool}  $relationship
+     */
+    private function resizeRelationship(CustomField $field, array $relationship): void
+    {
+        $definition = $field->relationshipDefinitionOrFail();
+        $current = $definition->orientCardinality($field, $definition->cardinality);
+        $cardinality = match (true) {
+            filled($relationship['cardinality'] ?? null) => RelationshipCardinality::from((string) $relationship['cardinality']),
+            array_key_exists('allow_multiple', $relationship) => $current->fromSideHolds($relationship['allow_multiple'] === true),
+            default => $current,
+        };
+
+        resolve(UpdateRelationshipDefinition::class)->execute(
+            $definition,
+            $definition->orientCardinality($field, $cardinality),
+            keepFirst: ($relationship['keep_first'] ?? false) === true,
+        );
     }
 }

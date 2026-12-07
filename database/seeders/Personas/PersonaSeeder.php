@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\Personas;
 
+use App\Actions\Jetstream\DeleteWorkspace;
 use App\Actions\Onboarding\SaveOnboardingUseCase;
 use App\Enums\OnboardingUseCase;
 use App\Enums\WorkspaceSetupStep;
@@ -29,11 +30,16 @@ final readonly class PersonaSeeder
     ) {}
 
     /**
-     * @return array{persona: Persona, workspace: Workspace, billing: string, note: string}
+     * @return array{persona: Persona, workspace: ?Workspace, billing: string, note: string}
      */
     public function seed(Persona $persona): array
     {
         $user = $this->account($persona->email, $persona->name);
+
+        if ($persona->workspace === null) {
+            return $this->freshSignup($user, $persona);
+        }
+
         $workspace = $this->workspace($user, $persona);
 
         $this->members($workspace, $persona);
@@ -44,11 +50,38 @@ final readonly class PersonaSeeder
 
         $this->allowance($workspace);
 
+        if ($persona->fixture !== null) {
+            $note = resolve($persona->fixture)->seed($workspace->refresh());
+        }
+
         return [
             'persona' => $persona,
             'workspace' => $workspace,
             'note' => $note,
             'billing' => Workspace::query()->with('subscriptions')->findOrFail($workspace->getKey())->billingStatus()->value,
+        ];
+    }
+
+    /**
+     * @return array{persona: Persona, workspace: null, billing: string, note: string}
+     */
+    private function freshSignup(User $user, Persona $persona): array
+    {
+        $workspaces = $user->ownedWorkspaces()->get();
+
+        foreach ($workspaces as $workspace) {
+            resolve(DeleteWorkspace::class)->delete($workspace);
+        }
+
+        $deleted = $workspaces->count();
+
+        $user->forceFill(['current_workspace_id' => null])->save();
+
+        return [
+            'persona' => $persona,
+            'workspace' => null,
+            'note' => $deleted > 0 ? "deleted {$deleted} workspace(s) from the last walk" : '',
+            'billing' => 'none',
         ];
     }
 
@@ -139,7 +172,7 @@ final readonly class PersonaSeeder
     private function members(Workspace $workspace, Persona $persona): void
     {
         foreach ($persona->members as $member) {
-            $user = $this->account($member['email'], Str::headline(Str::before($member['email'], '@')));
+            $user = $this->account($member['email'], $member['name'] ?? Str::headline(Str::before($member['email'], '@')));
 
             $workspace->users()->syncWithoutDetaching([$user->getKey() => ['role' => $member['role']]]);
         }

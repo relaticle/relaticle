@@ -47,6 +47,7 @@ use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Events\PendingActionResolved;
+use Relaticle\Chat\Exceptions\ProposalNotResolvable;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalReceiptsQuery;
@@ -57,7 +58,7 @@ use Relaticle\Chat\Support\ProposalProgress;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Models\Scopes\CustomFieldsActivableScope;
+use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\EmailIntegration\Actions\CancelAssistantEmail;
 use Relaticle\EmailIntegration\Actions\DeleteAssistantEmailDraft;
 use Relaticle\EmailIntegration\Actions\RescheduleAssistantEmail;
@@ -520,7 +521,7 @@ final readonly class PendingActionService
      */
     private function assertItemIndex(array $records, int $index): void
     {
-        throw_if($index < 0 || $index >= count($records), RuntimeException::class, 'Item index out of range');
+        throw_if($index < 0 || $index >= count($records), ProposalNotResolvable::itemOutOfRange());
     }
 
     /**
@@ -562,8 +563,7 @@ final readonly class PendingActionService
     {
         throw_unless(
             in_array($pendingAction->action_class, self::ALLOWED_ACTION_CLASSES, true),
-            RuntimeException::class,
-            'Action class not allowlisted',
+            ProposalNotResolvable::actionNotAllowlisted(),
         );
 
         return app()->make($pendingAction->action_class);
@@ -581,7 +581,7 @@ final readonly class PendingActionService
 
         // A vanished record fails only this item (RuntimeException -> resolve-failed),
         // never the sibling items. Per-item resolution is independent, not atomic.
-        throw_if(! $model instanceof Model, RuntimeException::class, 'Record not found');
+        throw_if(! $model instanceof Model, ProposalNotResolvable::recordNotFound());
 
         return $model;
     }
@@ -605,11 +605,14 @@ final readonly class PendingActionService
      *
      * @return list<PendingAction>
      */
-    public function supersedePendingForConversation(string $conversationId): array
+    public function supersedePendingForConversation(string $conversationId, ?string $exceptTurnId = null): array
     {
-        return DB::transaction(function () use ($conversationId): array {
+        return DB::transaction(function () use ($conversationId, $exceptTurnId): array {
             $pending = array_values(PendingAction::query()
                 ->where('conversation_id', $conversationId)
+                ->when($exceptTurnId !== null, fn (Builder $query): Builder => $query->where(
+                    fn (Builder $query): Builder => $query->whereNull('turn_id')->orWhere('turn_id', '!=', $exceptTurnId),
+                ))
                 ->pending()
                 ->lockForUpdate()
                 ->get()
@@ -941,10 +944,10 @@ final readonly class PendingActionService
                 'status' => PendingActionStatus::Expired,
                 'resolved_at' => now(),
             ]);
-            throw new RuntimeException('This action has expired');
+            throw ProposalNotResolvable::expired();
         }
 
-        throw_unless($pendingAction->isPending(), RuntimeException::class, 'This action has already been resolved');
+        throw_unless($pendingAction->isPending(), ProposalNotResolvable::alreadyResolved());
     }
 
     /**
@@ -969,8 +972,7 @@ final readonly class PendingActionService
 
         throw_unless(
             in_array($actionClass, self::ALLOWED_ACTION_CLASSES, true),
-            RuntimeException::class,
-            'Action class not allowlisted',
+            ProposalNotResolvable::actionNotAllowlisted(),
         );
 
         $action = app()->make($actionClass);
@@ -1135,7 +1137,7 @@ final readonly class PendingActionService
 
         // The activable scope hides deactivated fields, which a proposal must still reach.
         return CustomField::query()
-            ->withoutGlobalScope(CustomFieldsActivableScope::class)
+            ->withoutGlobalScope(ActivableScope::class)
             ->where((string) config('custom-fields.database.column_names.tenant_foreign_key', 'tenant_id'), $pendingAction->workspace_id);
     }
 

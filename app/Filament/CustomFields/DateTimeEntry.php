@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\CustomFields;
 
 use Filament\Infolists\Components\TextEntry;
-use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\CustomFields;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
 use Relaticle\CustomAttributes\Models\CustomField;
@@ -24,7 +23,7 @@ use Relaticle\CustomAttributes\Models\CustomField;
  */
 final class DateTimeEntry extends AbstractInfolistEntry
 {
-    public function make(CustomField $customField, ?Model $record = null): TextEntry
+    public function make(CustomField $customField): TextEntry
     {
         $isDateTime = $customField->isDateTimeField();
 
