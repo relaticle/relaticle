@@ -75,8 +75,9 @@ trait HasCustomFieldColumns
 
         return $this->stampResizableColumns(
             $table
-                ->modifyQueryUsing(function (Builder $query): void {
-                    $query->scopes('withCustomFieldValues');
+                ->modifyQueryUsing(function (Builder $query) use ($fields): void {
+                    $query->with('customFieldValues.customField')
+                        ->when($fields->contains(fn (CustomField $field): bool => $field->requiresRelationship()), fn (Builder $query): Builder => $query->with(['outgoingLinks', 'incomingLinks']));
                 })
                 ->searchable(false)
                 ->deferFilters(false)

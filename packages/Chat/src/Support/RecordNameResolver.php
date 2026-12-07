@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Support;
 
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Chat\Models\PendingAction;
@@ -68,7 +69,7 @@ final readonly class RecordNameResolver
             $query = $modelClass::query()->whereKey($storedIds);
 
             if ($workspace instanceof Workspace) {
-                $query->where('workspace_id', $workspace->getKey());
+                $query->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey());
             }
 
             $resolved = $query

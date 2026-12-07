@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e2386031877f
+source: 0ad6cda81463
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -123,8 +123,9 @@ Los campos nativos aceptan los operadores del tipo de campo con el que coinciden
 
 | Tipo de campo | Operadores |
 |---|---|
-| Selección única (selección, opciones excluyentes, botones de alternancia), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
-| Selección múltiple (selección múltiple, lista de casillas), etiquetas, registro | `$has_any`, `$has_none`, `$is_empty` |
+| Selección única (selección, estado, opciones excluyentes, botones de alternancia), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Selección múltiple (selección múltiple, lista de casillas), etiquetas | `$has_any`, `$has_none`, `$is_empty` |
+| Registro, relación | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Correo electrónico, teléfono, enlace, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Texto | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Número, moneda, fecha, fecha y hora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
@@ -141,7 +142,7 @@ Los campos de texto largo, texto enriquecido y color no aceptan filtro. Tampoco 
 - Los valores de dominio coinciden como host simple o como URL completa, con o sin `www.`, así que `https://www.acme.com/about` encuentra `acme.com`.
 - Los valores de teléfono coinciden en cualquier formato. Un operando de teléfono necesita un código de país, como `+1 415 555 0100`. Un operando sin él devuelve el error `phone_number needs a country code, for example +1 415 555 0100.`
 - Las etiquetas coinciden con el valor almacenado exacto.
-- Un campo de registro acepta los IDs de los registros a los que se vincula.
+- Un campo de registro o de relación acepta los IDs de los registros a los que se vincula. `$contains` sobre él coincide con parte del nombre de un registro vinculado.
 - `$contains`, `$starts_with` y `$ends_with` ignoran las mayúsculas y minúsculas. En un campo con varios valores, coinciden cuando cualquier valor coincide. Comparan el operando tal como se escribió con el valor tal como está almacenado. Un teléfono se almacena como `+14155550100`, con una extensión como `;ext=12` y sin espacios, así que `+1415` coincide y `+1 415` no. Un enlace conserva un esquema solo cuando se escribió uno, así que `https://acme` coincide con `https://acme.com/team` y `acme` no. Un dominio se almacena como host simple, sin esquema ni `www.`.
 - `$not_in` y `$has_none` también coinciden con los registros donde el campo está vacío.
 - El vínculo de un campo de registro con un registro eliminado equivale a no tener vínculo.

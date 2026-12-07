@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Livewire\Livewire;
 use Tests\Helpers\WorkspaceCustomField;
 
-function filterBarField(User $user, string $entity, string $code, string $type, array $options = [], ?string $lookup = null): void
+function filterBarField(User $user, string $entity, string $code, string $type, array $options = [], ?string $lookup = null, array $settings = []): void
 {
     resolve(CreateCustomField::class)->execute($user, array_filter([
         'entity_type' => $entity,
@@ -30,6 +30,7 @@ function filterBarField(User $user, string $entity, string $code, string $type, 
         'type' => $type,
         'options' => $options === [] ? null : array_map(static fn (string $name): array => ['name' => $name], $options),
         'lookup_type' => $lookup,
+        'settings' => $settings === [] ? null : $settings,
     ]));
 }
 

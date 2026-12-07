@@ -49,7 +49,10 @@ final readonly class CustomFieldsRequestValidator
             );
         }
 
-        $fields = $this->loadFields($workspaceId, $entityType, array_map(strval(...), array_keys($clean)));
+        $codes = array_map(strval(...), array_keys($clean));
+        $fields = $definitions instanceof Collection
+            ? $definitions->intersectByKeys(array_flip($codes))->values()
+            : $this->loadFields($workspaceId, $entityType, $codes);
 
         $referenceError = $this->planReferenceError($user, $clean, $fields, $conversationId, $turnId);
 

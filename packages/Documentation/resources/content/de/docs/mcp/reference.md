@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e2386031877f
+source: 0ad6cda81463
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -123,8 +123,9 @@ Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empt
 
 | Feldtyp | Operatoren |
 |---|---|
-| Einzelauswahl (Auswahl, Optionsfeld, Umschaltflächen), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
-| Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags, Eintrag | `$has_any`, `$has_none`, `$is_empty` |
+| Einzelauswahl (Auswahl, Status, Optionsfeld, Umschaltflächen), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags | `$has_any`, `$has_none`, `$is_empty` |
+| Eintrag, Beziehung | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-Mail, Telefon, Link, Domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Zahl, Währung, Datum, Datum und Uhrzeit | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
@@ -141,7 +142,7 @@ Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein älter
 - Domain-Werte werden als reiner Host oder als vollständige URL abgeglichen, mit oder ohne `www.`, sodass `https://www.acme.com/about` `acme.com` findet.
 - Telefonwerte werden in jedem Format abgeglichen. Ein Telefonoperand braucht eine Landesvorwahl, etwa `+1 415 555 0100`. Ein Operand ohne Vorwahl liefert den Fehler `phone_number needs a country code, for example +1 415 555 0100.`
 - Tags passen auf den exakt gespeicherten Wert.
-- Ein Eintragsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist.
+- Ein Eintrags- oder Beziehungsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist. `$contains` darauf trifft einen Teil des Namens eines verknüpften Eintrags.
 - `$contains`, `$starts_with` und `$ends_with` ignorieren die Groß- und Kleinschreibung. Bei einem Feld mit mehreren Werten passen sie, wenn irgendein Wert passt. Sie vergleichen den Operanden, wie getippt, mit dem Wert, wie gespeichert. Eine Telefonnummer wird als `+14155550100` gespeichert, eine Durchwahl als `;ext=12` und ohne Leerzeichen, sodass `+1415` passt und `+1 415` nicht. Ein Link behält ein Schema nur, wenn eines getippt wurde, sodass `https://acme` zu `https://acme.com/team` passt und `acme` nicht. Eine Domain wird als reiner Host gespeichert, ohne Schema oder `www.`.
 - `$not_in` und `$has_none` passen auch auf Einträge, bei denen das Feld leer ist.
 - Die Verknüpfung eines Eintragsfelds mit einem gelöschten Eintrag zählt als keine Verknüpfung.

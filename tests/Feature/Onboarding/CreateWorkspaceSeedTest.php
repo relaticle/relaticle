@@ -553,5 +553,5 @@ it('keeps the seeded option colours alongside the category', function (): void {
     $done = $status->optionsInCategory(OptionCategory::Completed)->sole();
 
     expect($done->name)->toBe('Done')
-        ->and($done->settings->color)->toBe('#2A9764');
+        ->and($done->settings->color)->toBe(OptionColor::Green->value);
 });

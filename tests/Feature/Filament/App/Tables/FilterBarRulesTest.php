@@ -202,7 +202,7 @@ it('filters a record custom field by record ids as the api does', function (stri
 ]);
 
 it('treats a record custom field link to a deleted record as no link in the bar', function (string $condition, string $values, array $expected): void {
-    filterBarField($this->user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company');
+    filterBarField($this->user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company', settings: ['allow_multiple' => true]);
     $live = filterBarRecord($this->user, Company::class, 'Live');
     $gone = filterBarRecord($this->user, Company::class, 'Gone');
     filterBarRecord($this->user, Opportunity::class, 'Orphaned', values: ['partner' => [$gone->getKey()]]);
