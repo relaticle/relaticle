@@ -34,10 +34,10 @@ final class FavoriteMenuActions
                 ->action(function (Component $livewire) use ($record): void {
                     self::add($livewire, $record, null);
                 }),
-            self::folderPicker($folders, 'addFavoriteTo', __('favorites.actions.add'), fn (): bool => ! $isFavorite(), null, function (Component $livewire, ?Favorite $folder) use ($record): void {
+            self::folderPicker($folders, 'addFavoriteTo', __('favorites.actions.add'), 'lucide-star', fn (): bool => ! $isFavorite(), null, function (Component $livewire, ?Favorite $folder) use ($record): void {
                 self::add($livewire, $record, $folder);
             }),
-            self::folderPicker($folders, 'moveFavoriteTo', __('favorites.actions.move'), $isFavorite, fn (): ?string => self::favorite($record)?->parent_id, function (Component $livewire, ?Favorite $folder) use ($record): void {
+            self::folderPicker($folders, 'moveFavoriteTo', __('favorites.actions.move'), 'lucide-folder-input', $isFavorite, fn (): ?string => self::favorite($record)?->parent_id, function (Component $livewire, ?Favorite $folder) use ($record): void {
                 resolve(MoveFavorite::class)->execute(self::member(), self::favorite($record) ?? abort(404), $folder);
                 $livewire->dispatch('refresh-favorites');
             }),
@@ -66,7 +66,7 @@ final class FavoriteMenuActions
      * @param  (Closure(): ?string)|null  $currentFolderId
      * @param  Closure(Component, ?Favorite): void  $choose
      */
-    private static function folderPicker(Collection $folders, string $name, string $label, Closure $visible, ?Closure $currentFolderId, Closure $choose): ActionGroup
+    private static function folderPicker(Collection $folders, string $name, string $label, string $icon, Closure $visible, ?Closure $currentFolderId, Closure $choose): ActionGroup
     {
         $choice = fn (?Favorite $folder): Action => self::folderChoice($name, $folder, $currentFolderId, $choose);
 
@@ -75,7 +75,7 @@ final class FavoriteMenuActions
             ActionGroup::make($folders->map($choice)->all())->dropdown(false),
         ])
             ->label($label)
-            ->icon('lucide-star')
+            ->icon($icon)
             ->dropdownPlacement('right-start')
             ->dropdownTeleport()
             ->visible(fn (): bool => $folders->isNotEmpty() && $visible());
@@ -95,7 +95,7 @@ final class FavoriteMenuActions
                     ? '<span class="flex w-full items-center gap-2"><span class="truncate">'.$label.'</span>'.svg('lucide-check', 'fi-menu-check')->toHtml().'</span>'
                     : $label,
             ))
-            ->icon($folder instanceof Favorite ? 'lucide-folder' : 'lucide-square-slash')
+            ->icon($folder instanceof Favorite ? 'lucide-folder' : 'lucide-folder-output')
             ->action(function (Component $livewire) use ($choose, $folder): void {
                 $choose($livewire, $folder);
             });
