@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'view_switcher' => [
+        'board' => 'Bacheca',
+        'cards' => 'Schede',
+        'opportunity_board' => 'Pipeline',
+    ],
+    'stage_order_failed' => 'Impossibile salvare l\'ordine delle fasi.',
+    'view_settings' => [
+        'panel' => 'Impostazioni della vista bacheca',
+        'stage_actions' => 'Azioni per :stage',
+        'grouped_by' => 'Raggruppato per',
+        'lanes' => 'Corsie',
+        'no_lanes' => 'Nessuna corsia',
+        'no_lanes_short' => 'Nessuna',
+        'visible_columns' => 'Colonne visibili',
+        'show_column' => 'Mostra :column',
+        'last_column' => 'Deve restare visibile almeno una colonna.',
+        'no_value_column' => 'Senza :attribute',
+        'show_labels' => 'Mostra le etichette degli attributi',
+        'hide_empty' => 'Nascondi gli attributi vuoti',
+        'visible_attributes' => 'Attributi visibili',
+        'attribute_actions' => 'Azioni per :attribute',
+        'remove_attribute' => 'Rimuovi dalla scheda',
+        'attribute_created_off_card' => ':name creato. Questo tipo di attributo non compare sulle schede.',
+        'columns_grouped_by_created' => ':name creato. Ora le colonne sono raggruppate in base a questo attributo.',
+        'add_attribute' => 'Aggiungi attributo alla vista',
+        'search_attributes' => 'Cerca attributi di :entity…',
+        'all_attributes_shown' => 'Tutti gli attributi sono già sulla scheda',
+        'no_attribute_matches' => 'Nessun attributo corrispondente',
+    ],
+    'card_attributes' => [
+        'description' => 'Descrizione',
+        'checklist' => 'Checklist',
+        'empty' => 'Vuoto',
+    ],
+    'stage_menu' => [
+        'nouns' => [
+            'stage' => 'fase',
+            'status' => 'stato',
+            'option' => 'opzione',
+        ],
+        'add' => 'Aggiungi :noun',
+        'add_placeholder' => 'Nome della nuova colonna (:noun)',
+        'name_taken' => '":name" esiste già come :noun.',
+        'collapse' => 'Comprimi :noun',
+        'hide' => 'Nascondi :noun',
+        'name' => 'Nome della colonna (:noun)',
+        'color' => 'Cambia il colore della colonna (:noun)',
+        'set_color' => 'Imposta il colore :color',
+        'confetti' => 'Coriandoli',
+        'confetti_label' => 'Lancia coriandoli quando una scheda arriva in questa colonna (:noun)',
+        'last_visible' => 'Deve restare visibile almeno una colonna (:noun). Mostrane un\'altra prima di nascondere questa.',
+        'delete' => 'Elimina :noun',
+        'delete_heading' => 'Eliminare ":name"?',
+        'delete_body' => '{1} :count :records resterà senza :attribute. Comparirà nella colonna :column, se è attiva nelle impostazioni della vista.|[2,*] :count :records resteranno senza :attribute. Compariranno nella colonna :column, se è attiva nelle impostazioni della vista.',
+        'changed' => 'L\'elenco delle colonne (:noun) è cambiato mentre lo modificavi. Ricarica la bacheca e riprova.',
+        'delete_confirm' => 'Elimina',
+        'delete_only' => 'Una bacheca deve avere almeno una colonna (:noun). Aggiungine un\'altra prima di eliminare questa.',
+        'delete_last_visible' => 'Deve restare visibile almeno una colonna (:noun). Mostrane un\'altra prima di eliminare questa.',
+        'records' => [
+            'opportunity' => 'opportunità|opportunità',
+            'task' => 'attività|attività',
+        ],
+    ],
+    'layout' => [
+        'columns' => 'Colonne',
+        'card_size' => 'Dimensione schede',
+        'columns_collapsed' => 'Colonne compresse',
+        'columns_expanded' => 'Colonne espanse',
+        'compact' => 'Schede compatte',
+        'full' => 'Schede complete',
+    ],
+    'move_denied' => 'Non hai il permesso di spostare questa scheda.',
+    'sorted_no_reorder' => 'Le schede sono ordinate per :field. Rimuovi l\'ordinamento per disporle a mano.',
+    'move_to' => [
+        'label' => 'Sposta in',
+        'moved' => 'Spostata in :column',
+    ],
+    'opportunities' => [
+        'title' => 'Opportunità',
+        'actions' => [
+            'add' => 'Aggiungi opportunità',
+            'edit' => 'Modifica',
+            'delete' => 'Elimina',
+        ],
+        'form' => [
+            'name_placeholder' => 'Inserisci il titolo dell\'opportunità',
+        ],
+        'badges' => [
+            'today' => 'Chiusura oggi',
+            'tomorrow' => 'Chiusura domani',
+            'overdue' => ':date (scaduta)',
+        ],
+        'groupings' => [
+            'company' => 'Azienda',
+            'no_company' => 'Nessuna azienda',
+        ],
+    ],
+    'tasks' => [
+        'title' => 'Attività',
+        'actions' => [
+            'add' => 'Aggiungi attività',
+            'edit' => 'Modifica',
+            'delete' => 'Elimina',
+        ],
+        'badges' => [
+            'today' => 'Scade oggi',
+            'tomorrow' => 'Scade domani',
+            'overdue' => ':date (scaduta)',
+        ],
+        'groupings' => [
+            'assignee' => 'Assegnatario',
+            'unassigned' => 'Senza assegnatario',
+        ],
+        'checklist_progress' => 'Avanzamento della checklist',
+        'checklist_progress_tooltip' => '{1} :checked di :total elemento completato|[2,*] :checked di :total elementi completati',
+    ],
+];

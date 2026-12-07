@@ -220,6 +220,7 @@ final readonly class LocalizedUrl
             'de' => 'de_DE',
             'es' => 'es_LA',
             'fr' => 'fr_FR',
+            'it' => 'it_IT',
             default => 'en_US',
         };
     }

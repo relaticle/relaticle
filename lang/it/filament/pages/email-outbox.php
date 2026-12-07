@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Posta in uscita',
+    'columns' => [
+        'recipients' => 'Destinatari',
+        'scheduled_for' => 'Programmata per',
+        'type' => 'Tipo',
+    ],
+    'priorities' => [
+        'priority' => 'Email singola',
+        'bulk' => 'Invio massivo',
+    ],
+    'batch_statuses' => [
+        'queued' => 'In coda',
+        'sending' => 'Invio in corso',
+        'completed' => 'Completato',
+        'partial_failure' => 'Errore parziale',
+    ],
+    'filters' => [
+        'status' => 'Stato',
+        'status_indicator' => 'Stato: :status',
+    ],
+    'tabs' => [
+        'queued' => 'In coda',
+        'scheduled' => 'Programmate',
+        'sending' => 'Invio in corso',
+        'failed' => 'Non riuscite',
+        'sent' => 'Inviate nelle ultime 24 ore',
+    ],
+    'actions' => [
+        'reschedule_field' => 'Data e ora di invio',
+        'bulk_cancel' => 'Annulla selezionate',
+        'cancel' => 'Annulla',
+        'reschedule' => 'Riprogramma',
+        'retry' => 'Riprova',
+    ],
+    'notifications' => [
+        'cancelled' => 'Invio annullato',
+        'rescheduled' => 'Invio riprogrammato',
+        'retry_queued' => 'Nuovo tentativo in coda',
+        'bulk_cancelled' => '{1}1 email annullata|[2,*]:count email annullate',
+        'bulk_cancelled_with_skipped' => ':cancelled annullate, :skipped saltate perché già in invio',
+    ],
+];

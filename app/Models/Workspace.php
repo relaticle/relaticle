@@ -158,7 +158,7 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         'opportunities-board', 'tasks-board', 'chat', 'r',
 
         // Public site language prefixes, one per entry in config('app.available_locales') but English
-        'de', 'es', 'fr',
+        'de', 'es', 'fr', 'it',
 
         // Content & info pages
         'about', 'blog', 'docs', 'documentation', 'faq', 'help', 'support',
