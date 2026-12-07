@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
+use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Ink\Models\Post;
 use Spatie\Crawler\Faking\FakeHandler;
 
@@ -116,7 +117,7 @@ it('adds developer guide urls with lastmod from front matter', function (): void
         ->and($xml)->toContain('<loc>'.route('assistants.chatgpt').'</loc>')
         ->and($xml)->toContain('<loc>'.route('security').'</loc>')
         ->and($xml)->toMatch('#developers/self-hosting</loc>(?:(?!</url>).)*?<lastmod>2026-12-06#s')
-        ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s');
+        ->and($xml)->toMatch('#developers/mcp</loc>(?:(?!</url>).)*?<lastmod>'.app(DocsRepository::class)->find('docs/mcp/overview')->updated->toDateString().'#s');
 });
 
 it('lists a developer page under its category with its language alternates and no retired url', function (): void {
@@ -131,7 +132,7 @@ it('lists a developer page under its category with its language alternates and n
         expect($entry[0])->toContain('hreflang="'.$hreflang.'" href="'.url($prefix.'/'.$page).'"');
     }
 
-    expect($xml)->toMatch('#developers/mcp/laravel-agent-kit</loc>(?:(?!</url>).)*?<lastmod>2026-12-04#s')
+    expect($xml)->toMatch('#developers/mcp/laravel-agent-kit</loc>(?:(?!</url>).)*?<lastmod>'.app(DocsRepository::class)->find('docs/mcp/laravel-agent-kit')->updated->toDateString().'#s')
         ->and($xml)->not->toContain('/developers/laravel-agent-kit<')
         ->and($xml)->not->toContain('/overview<')
         ->and($xml)->not->toContain('/developers/guides');
