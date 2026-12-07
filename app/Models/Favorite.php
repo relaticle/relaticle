@@ -78,7 +78,7 @@ final class Favorite extends Model
      */
     public function children(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_id')->orderBy('position')->orderBy('id');
+        return $this->hasMany(self::class, 'parent_id')->withoutGlobalScope(WorkspaceScope::class)->orderBy('position')->orderBy('id');
     }
 
     /**
