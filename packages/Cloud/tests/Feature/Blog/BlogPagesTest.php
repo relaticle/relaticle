@@ -83,6 +83,23 @@ describe('Blog pages', function () {
             ->assertSee('<meta property="og:url" content="'.url('/blog').'?page=2"/>', false);
     });
 
+    it('gives each page of a listing its own title and description', function () {
+        Post::factory()->published()->count(config('ink.per_page') + 1)->create();
+
+        $metadata = function (string $path): array {
+            $crawler = new Crawler($this->get($path)->assertOk()->getContent());
+
+            return [$crawler->filter('title')->text(), $crawler->filter('meta[name="description"]')->attr('content')];
+        };
+
+        [$firstTitle, $firstDescription] = $metadata('/blog');
+        [$secondTitle, $secondDescription] = $metadata('/blog?page=2');
+
+        expect($firstTitle)->not->toContain('Page 1')
+            ->and($secondTitle)->toBe(str_replace(' - '.config('app.name'), ' - Page 2 - '.config('app.name'), $firstTitle))
+            ->and($secondDescription)->toBe($firstDescription.' Page 2.');
+    });
+
     it('drops junk and non-page query params from the canonical', function () {
         $this->get('/blog?page=abc&q=laravel')
             ->assertStatus(200)
