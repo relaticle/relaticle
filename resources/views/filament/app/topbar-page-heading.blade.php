@@ -1,6 +1,6 @@
 {{-- The app panel's page title, shown in the topbar rather than in the page body.
 
-     Expects: $heading, and optionally $headingStart and $headingEnd. A page outside a resource
+     Expects: $heading, and optionally $headingStart. A page outside a resource
      shows an icon by defining getHeadingIcon().
 
      The teleport target lives inside the Topbar Livewire component, which is not
@@ -44,9 +44,5 @@
         @endif
 
         <h1 class="fi-topbar-page-title">{{ $heading }}</h1>
-
-        @if (filled($headingEnd ?? null))
-            {{ $headingEnd }}
-        @endif
     </div>
 </template>
