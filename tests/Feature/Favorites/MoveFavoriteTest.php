@@ -178,7 +178,22 @@ it('refuses a favorite into a folder that sits inside another folder', function 
     $nested->update(['parent_id' => $outer->getKey()]);
     $moved = movedFavorite(3);
 
-    expect(fn (): mixed => resolve(MoveFavorite::class)->execute($this->user, $moved, $nested))->toThrow(HttpException::class);
+    Livewire::test(FavoritesSidebarNav::class)
+        ->call('move', $moved->getKey(), $nested->getKey(), null, null)
+        ->assertForbidden();
 
     expect($moved->fresh()->parent_id)->toBeNull();
+});
+
+it('leaves a favorite in place when its target folder was deleted meanwhile', function (): void {
+    $home = favoriteFolderFor($this->user, $this->workspace, 'Home', 1);
+    $gone = favoriteFolderFor($this->user, $this->workspace, 'Gone', 2);
+    $moved = movedFavorite(1, $home);
+    $gone->delete();
+
+    Livewire::test(FavoritesSidebarNav::class)
+        ->call('move', $moved->getKey(), $gone->getKey(), null, null)
+        ->assertNotFound();
+
+    expect($moved->fresh()->parent_id)->toBe($home->getKey());
 });

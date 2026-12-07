@@ -44,8 +44,9 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
     public function move(string $favoriteId, ?string $folderId, ?string $afterId, ?string $beforeId, MoveFavorite $moveFavorite): void
     {
         $find = fn (?string $id): ?Favorite => $id === null ? null : $this->ownedFavorites()->find($id);
+        $folder = $folderId === null ? null : $this->ownedFavorites()->folders()->findOrFail($folderId);
 
-        $moveFavorite->execute($this->authUser(), $this->ownedFavorites()->findOrFail($favoriteId), $find($folderId), $find($afterId), $find($beforeId));
+        $moveFavorite->execute($this->authUser(), $this->ownedFavorites()->findOrFail($favoriteId), $folder, $find($afterId), $find($beforeId));
 
         $this->changed();
     }
