@@ -159,7 +159,11 @@ it('moves a favorite past its visible neighbours or into a folder from its menu'
     $trashed->delete();
     $last = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Inc']), 4);
 
-    Livewire::test(FavoritesSidebarNav::class)
+    $sidebar = Livewire::test(FavoritesSidebarNav::class);
+
+    expect(substr_count($sidebar->html(), 'aria-disabled="true"'))->toBe(1);
+
+    $sidebar
         ->assertSeeHtml("move('{$last->getKey()}', null, null, '{$first->getKey()}')")
         ->assertSeeHtml("move('{$first->getKey()}', null, '{$last->getKey()}', null)")
         ->assertSeeHtml("move('{$first->getKey()}', '{$folder->getKey()}', null, null)")
