@@ -69,8 +69,10 @@ it('labels the action by state', function (): void {
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->assertActionHasLabel($this->star, __('favorites.actions.add'))
+        ->assertSeeHtml('aria-pressed="false"')
         ->callAction($this->star)
-        ->assertActionHasLabel($this->star, __('favorites.actions.remove'));
+        ->assertActionHasLabel($this->star, __('favorites.actions.remove'))
+        ->assertSeeHtml('aria-pressed="true"');
 });
 
 it('un-stars a record', function (): void {

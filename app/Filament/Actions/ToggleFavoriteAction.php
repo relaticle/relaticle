@@ -29,12 +29,15 @@ final class ToggleFavoriteAction extends Action
         $label = fn (): string => $this->isStarred() ? __('favorites.actions.remove') : __('favorites.actions.add');
 
         $this
-            ->button()
+            ->link()
             ->hiddenLabel()
             ->color('gray')
             ->size(Size::Small)
             ->icon('lucide-star')
-            ->extraAttributes(fn (): array => $this->isStarred() ? ['class' => '[&_.fi-icon]:fill-warning-400 [&_.fi-icon]:text-warning-500'] : [])
+            ->extraAttributes(fn (): array => [
+                'aria-pressed' => $this->isStarred() ? 'true' : 'false',
+                'class' => $this->isStarred() ? '[&_.fi-icon]:fill-warning-400 [&_.fi-icon]:text-warning-500' : '',
+            ])
             ->hidden(fn (): bool => $this->crmRecord()->trashed())
             ->label($label)
             ->tooltip($label)

@@ -316,9 +316,7 @@ trait HasRecordPageLayout
     private function recordActions(): Actions
     {
         return Actions::make([
-            ToggleFavoriteAction::make()
-                ->link()
-                ->record($this->crmRecord()),
+            ToggleFavoriteAction::make()->record($this->crmRecord()),
             EditAction::make()
                 ->icon('lucide-square-pen')
                 ->color('gray')
