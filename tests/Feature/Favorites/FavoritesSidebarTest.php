@@ -39,6 +39,23 @@ it('lists favorites with their name and entity label', function (): void {
         ->assertSeeHtml('href="'.e($urls->buildOrFail(CrmEntity::People, $person->getKey(), $this->workspace)).'"');
 });
 
+it('marks a company favorite with its logo and names the type for screen readers', function (): void {
+    config(['services.brandfetch.client_id' => 'test-client']);
+    $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
+    $branded = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
+    $branded->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    $plain = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Inc']);
+    favoriteFor($this->user, $this->workspace, $branded, 2);
+    favoriteFor($this->user, $this->workspace, $plain, 3);
+    favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), 1, $folder);
+    favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), 2, $folder);
+
+    Livewire::test(FavoritesSidebarNav::class)
+        ->assertSeeHtml('src="'.e($branded->fresh()->logo).'"')
+        ->assertSeeHtml('aria-label="Acme Corp, '.e(CrmEntity::Company->label()).'"')
+        ->assertSeeHtml('aria-label="Globex Inc, '.e(CrmEntity::Company->label()).'"');
+});
+
 it('hides the group while there is no favorite and no folder', function (): void {
     Livewire::test(FavoritesSidebarNav::class)
         ->assertDontSeeHtml('fi-sidebar-group-btn')

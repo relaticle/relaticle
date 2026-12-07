@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Queries\Favorites;
 
+use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 
 final readonly class FavoritesQuery
@@ -18,7 +21,7 @@ final readonly class FavoritesQuery
         return Favorite::query()
             ->ownedBy($user, $workspaceId)
             ->whereNull('parent_id')
-            ->with(['record', 'children.record'])
+            ->with(['record' => $this->withLogos(...), 'children.record' => $this->withLogos(...)])
             ->orderBy('position')
             ->orderBy('id')
             ->get()
@@ -28,6 +31,14 @@ final readonly class FavoritesQuery
             ))
             ->filter(fn (Favorite $favorite): bool => $favorite->isFolder() || $this->isVisible($user, $favorite))
             ->values();
+    }
+
+    /**
+     * @param  MorphTo<Model, Favorite>  $record
+     */
+    private function withLogos(MorphTo $record): void
+    {
+        $record->morphWith([Company::class => ['media', 'domainValue']]);
     }
 
     private function isVisible(User $user, Favorite $favorite): bool

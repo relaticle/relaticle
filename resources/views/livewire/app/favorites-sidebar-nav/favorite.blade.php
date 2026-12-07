@@ -3,6 +3,9 @@
     $name = $favorite->record->{$entity->titleColumn()};
     $url = app(\App\Support\CanonicalRecordUrl::class)->build($entity, $favorite->record_id, $workspace);
     $isActive = $url !== null && $currentUrl === $url;
+    $logo = $favorite->record instanceof \Filament\Models\Contracts\HasAvatar ? $favorite->record->getFilamentAvatarUrl() : null;
+    $accessibleName = $name.', '.$entity->label();
+    $icon = \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
 @endphp
 
 <li
@@ -26,12 +29,25 @@
                 Livewire.navigate($el.href)
             }
         "
-        x-bind:aria-label="$store.sidebar.isOpen ? null : @js($name)"
+        aria-label="{{ $accessibleName }}"
         x-data="filamentSidebarTooltip"
-        x-tooltip="getTooltip({ content: @js($name) })"
+        x-tooltip="getTooltip({ content: @js($accessibleName) })"
         class="fi-sidebar-item-btn pe-8 max-sm:pe-13 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg)"
     >
-        {{ \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large) }}
+        @if (filled($logo))
+            <span x-data="{ broken: false }" class="contents">
+                <img
+                    src="{{ $logo }}"
+                    alt=""
+                    x-show="! broken"
+                    x-on:error="broken = true"
+                    class="fi-sidebar-item-icon shrink-0 rounded-[3px] object-cover ring-1 ring-gray-950/5 dark:ring-white/10"
+                />
+                <span x-show="broken" style="display: none" class="contents">{{ $icon }}</span>
+            </span>
+        @else
+            {{ $icon }}
+        @endif
         <span
             x-show="$store.sidebar.isOpen"
             x-transition:enter="fi-transition-enter"
@@ -41,10 +57,9 @@
             x-transition:leave-start="fi-transition-leave-start"
             x-transition:leave-end="fi-transition-leave-end"
             title="{{ $name }}"
-            class="fi-sidebar-item-label flex min-w-0 items-baseline gap-2"
+            class="fi-sidebar-item-label truncate"
         >
-            <span class="truncate">{{ $name }}</span>
-            <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ $entity->label() }}</span>
+            {{ $name }}
         </span>
     </a>
 
