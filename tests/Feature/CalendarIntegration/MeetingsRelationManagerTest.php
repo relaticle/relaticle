@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -207,14 +207,14 @@ it('shows the viewers response on a teammates linked copy', function (): void {
 it('hides meetings on a protected person', function (): void {
     $person = People::factory()->for($this->workspace)->create();
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, [$this->user->email], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, [$this->user->email], $this->workspace);
 
     $meeting = Meeting::factory()->create([
         'workspace_id' => $this->workspace->id,

@@ -109,7 +109,7 @@ final class FieldManager
         }
 
         // Apply field type configuration restrictions
-        $fieldTypeConfiguration = config('custom-fields.field_type_configuration');
+        $fieldTypeConfiguration = config('custom-attributes.field_type_configuration');
 
         if ($fieldTypeConfiguration instanceof FieldTypeConfigurator) {
             // Filter field types based on configuration

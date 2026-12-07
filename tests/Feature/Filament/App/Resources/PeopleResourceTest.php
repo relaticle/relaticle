@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -50,16 +50,16 @@ it('can render the view page', function (): void {
 
 it('links every email and phone number, in international format, and a link without its scheme', function (string $page): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_fields' => [
+        'custom_attributes' => [
             'emails' => ['brian@airbnb.com', 'brian.chesky@gmail.com'],
             'phone_number' => ['+14155550100', '+442071838750'],
             'linkedin' => ['https://www.linkedin.com/in/brianchesky', 'airbnb.com/brian'],
         ],
     ]);
 
-    DB::table('custom_field_values')
+    DB::table('custom_attribute_values')
         ->where('entity_id', $record->getKey())
-        ->whereIn('custom_field_id', DB::table('custom_fields')->where('code', 'emails')->select('id'))
+        ->whereIn('custom_attribute_id', DB::table('custom_attributes')->where('code', 'emails')->select('id'))
         ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
 
     livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
@@ -119,7 +119,7 @@ it('renders record attribute titles without a query per row', function (): void 
         foreach (range(People::query()->count() + 1, $rows) as $row) {
             $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => "Follow-up {$row}"]);
             People::factory()->recycle([$this->user, $this->workspace])->create([
-                'custom_fields' => ['next_task' => $task->getKey()],
+                'custom_attributes' => ['next_task' => $task->getKey()],
             ]);
         }
 
@@ -147,10 +147,10 @@ it('renders linked company logos without a query per row', function (): void {
     $renderQueryCount = function (int $rows): int {
         foreach (range(People::query()->count() + 1, $rows) as $row) {
             $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
-                'custom_fields' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
+                'custom_attributes' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
             ]);
             People::factory()->recycle([$this->user, $this->workspace])->create([
-                'custom_fields' => ['referred_by' => $company->getKey()],
+                'custom_attributes' => ['referred_by' => $company->getKey()],
             ]);
         }
 
@@ -290,13 +290,13 @@ it('offers delete for a person in the bulk bar, not on its row', function (): vo
 function personWithEmails(User $user, string $name, array $emails, bool $trashed = false): People
 {
     $person = People::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => $name]);
-    $emailsField = CustomField::query()->withoutGlobalScopes()
+    $emailsField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, $emails, $user->currentWorkspace);
+    $person->saveCustomAttributeValue($emailsField, $emails, $user->currentWorkspace);
 
     if ($trashed) {
         $person->delete();

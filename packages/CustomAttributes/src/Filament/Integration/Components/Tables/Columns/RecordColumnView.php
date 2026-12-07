@@ -13,17 +13,17 @@ use Relaticle\CustomAttributes\Data\AvatarConfiguration;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * Custom Filament column that renders records using a blade view.
  */
 final class RecordColumnView extends Column
 {
-    protected string $view = 'custom-fields::tables.columns.record-column';
+    protected string $view = 'custom-attributes::tables.columns.record-column';
 
-    private ?CustomField $customField = null;
+    private ?CustomAttribute $customAttribute = null;
 
     private bool $multiple = false;
 
@@ -32,14 +32,14 @@ final class RecordColumnView extends Column
     /** @var array<int|string, Model|null>|null */
     private ?array $relatedRecords = null;
 
-    public function customField(CustomField $customField): static
+    public function customAttribute(CustomAttribute $customAttribute): static
     {
-        $this->customField = $customField;
-        $entityType = $customField->targetEntityType();
+        $this->customAttribute = $customAttribute;
+        $entityType = $customAttribute->targetEntityType();
 
         if ($entityType !== null) {
             $this->entity = Entities::getEntity($entityType);
-            $this->multiple = $customField->allowsMultipleRecords();
+            $this->multiple = $customAttribute->allowsMultipleRecords();
         }
 
         return $this;
@@ -56,8 +56,8 @@ final class RecordColumnView extends Column
      */
     public function getChipsView(): ?string
     {
-        return $this->customField?->supportsPairing() === true
-            ? 'custom-fields::records.chips'
+        return $this->customAttribute?->supportsPairing() === true
+            ? 'custom-attributes::records.chips'
             : null;
     }
 
@@ -66,11 +66,11 @@ final class RecordColumnView extends Column
      */
     public function getRecords(Model $record): array
     {
-        if (! $record instanceof HasCustomFields || ! $this->customField instanceof CustomField) {
+        if (! $record instanceof HasCustomAttributes || ! $this->customAttribute instanceof CustomAttribute) {
             return [];
         }
 
-        $value = $record->getCustomFieldValue($this->customField);
+        $value = $record->getCustomAttributeValue($this->customAttribute);
         $recordIds = match (true) {
             $value === null => [],
             is_array($value) => $value,
@@ -145,8 +145,8 @@ final class RecordColumnView extends Column
         $records = $this->getLivewire()->getTableRecords();
 
         return collect($records instanceof Collection ? $records->all() : $records->items())
-            ->filter(fn (mixed $record): bool => $record instanceof HasCustomFields)
-            ->flatMap(fn (HasCustomFields $record): array => Arr::wrap($record->getCustomFieldValue($this->customField)))
+            ->filter(fn (mixed $record): bool => $record instanceof HasCustomAttributes)
+            ->flatMap(fn (HasCustomAttributes $record): array => Arr::wrap($record->getCustomAttributeValue($this->customAttribute)))
             ->filter(fn (mixed $id): bool => is_int($id) || (is_string($id) && $id !== ''))
             ->values()
             ->all();
@@ -163,9 +163,9 @@ final class RecordColumnView extends Column
      *
      * @return array<string, string>
      */
-    private function provenance(RecordChips $chips, HasCustomFields $subject): array
+    private function provenance(RecordChips $chips, HasCustomAttributes $subject): array
     {
-        if (! $subject instanceof Model || ! $this->customField instanceof CustomField) {
+        if (! $subject instanceof Model || ! $this->customAttribute instanceof CustomAttribute) {
             return [];
         }
 
@@ -173,6 +173,6 @@ final class RecordColumnView extends Column
             return [];
         }
 
-        return $chips->provenance($subject, $this->customField);
+        return $chips->provenance($subject, $this->customAttribute);
     }
 }

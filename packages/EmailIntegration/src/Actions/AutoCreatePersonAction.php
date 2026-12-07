@@ -11,7 +11,7 @@ use App\Support\CurrentSource;
 use App\Support\Database\AdvisoryLock;
 use App\Support\EmailAddress;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute as BaseCustomAttribute;
 use Relaticle\EmailIntegration\Support\EmailAddressHeaderParser;
 use Relaticle\EmailIntegration\Support\PersonEmailMatcher;
 
@@ -57,8 +57,8 @@ final readonly class AutoCreatePersonAction
                 'company_id' => $companyId,
             ]);
 
-            if ($emailField instanceof BaseCustomField) {
-                $person->saveCustomFieldValue($emailField, [$canonical], $workspace);
+            if ($emailField instanceof BaseCustomAttribute) {
+                $person->saveCustomAttributeValue($emailField, [$canonical], $workspace);
             }
 
             return $person;

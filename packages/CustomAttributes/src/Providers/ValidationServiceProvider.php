@@ -26,7 +26,7 @@ final class ValidationServiceProvider extends ServiceProvider
         $this->app->booted(function (): void {
             if (! Lang::has('validation.phone')) {
                 Lang::addLines([
-                    'validation.phone' => __('custom-fields::custom-fields.validation.messages.phone'),
+                    'validation.phone' => __('custom-attributes::custom-attributes.validation.messages.phone'),
                 ], Lang::getLocale());
             }
         });

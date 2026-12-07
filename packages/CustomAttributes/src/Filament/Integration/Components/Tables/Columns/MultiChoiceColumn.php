@@ -9,8 +9,8 @@ use Filament\Tables\Columns\TextColumn as BaseTextColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared\ConfiguresBadgeColors;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupMultiValueResolver;
 
 final class MultiChoiceColumn extends AbstractTableColumn
@@ -20,18 +20,18 @@ final class MultiChoiceColumn extends AbstractTableColumn
 
     public function __construct(public LookupMultiValueResolver $valueResolver) {}
 
-    public function make(CustomField $customField): BaseColumn
+    public function make(CustomAttribute $customAttribute): BaseColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName());
+        $column = BaseTextColumn::make($customAttribute->getFieldName());
 
-        $this->configureLabel($column, $customField);
+        $this->configureLabel($column, $customAttribute);
 
         $limit = 3;
 
         $column
             ->sortable(false)
-            ->getStateUsing(function (HasCustomFields $record) use ($customField, $limit): array {
-                $values = $this->valueResolver->resolve($record, $customField);
+            ->getStateUsing(function (HasCustomAttributes $record) use ($customAttribute, $limit): array {
+                $values = $this->valueResolver->resolve($record, $customAttribute);
 
                 if (count($values) <= $limit) {
                     return $values;
@@ -42,7 +42,7 @@ final class MultiChoiceColumn extends AbstractTableColumn
                 return [...array_slice($values, 0, $limit), '+'.$remaining];
             });
 
-        $column = $this->applyBadgeColorsIfEnabled($column, $customField);
+        $column = $this->applyBadgeColorsIfEnabled($column, $customAttribute);
 
         if (! $column->isBadge()) {
             $column->badge()->color('gray');

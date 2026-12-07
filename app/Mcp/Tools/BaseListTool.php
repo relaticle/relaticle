@@ -6,14 +6,14 @@ namespace App\Mcp\Tools;
 
 use App\Data\ListQuery;
 use App\Enums\CrmEntity;
-use App\Mcp\Schema\CustomFieldSchema;
+use App\Mcp\Schema\CustomAttributeSchema;
 use App\Mcp\Tools\Concerns\BoundsToManyIncludes;
 use App\Mcp\Tools\Concerns\ChecksTokenAbility;
 use App\Mcp\Tools\Concerns\HasReadOnlyToolAnnotations;
 use App\Mcp\Tools\Concerns\LinksRecords;
 use App\Mcp\Tools\Concerns\SerializesRelatedModels;
 use App\Models\User;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
@@ -53,7 +53,7 @@ abstract class BaseListTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'filter' => $schema->object()->description(EntityFilters::grammar($this->entity()).' '.CustomFieldSchema::filterGuide(resolve(GetCrmSchemaTool::class)->name()).' Example: '.CustomFieldFilterSchema::json(EntityFilters::example($this->entity())).'.'),
+            'filter' => $schema->object()->description(EntityFilters::grammar($this->entity()).' '.CustomAttributeSchema::filterGuide(resolve(GetCrmSchemaTool::class)->name()).' Example: '.CustomAttributeFilterSchema::json(EntityFilters::example($this->entity())).'.'),
             'sort' => $schema->object()->description('Sort by field. Properties: field (string), direction (asc|desc).'),
             'include' => $schema->array()->items($schema->string())->description('Singular relationships or relationship counts to expand. Use a show tool for to-many records.'),
             'per_page' => $schema->integer()->description('Results per page (default '.ListQuery::DEFAULT_PER_PAGE.', max '.self::MAX_PER_PAGE.').')->default(ListQuery::DEFAULT_PER_PAGE),
@@ -140,7 +140,7 @@ abstract class BaseListTool extends Tool
             $this->linkRecord($items[$index], $model, $user);
 
             foreach ($model->getRelations() as $relation => $relatedData) {
-                if ($relation === 'customFieldValues') {
+                if ($relation === 'customAttributeValues') {
                     continue;
                 }
 

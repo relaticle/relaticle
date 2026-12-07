@@ -7,8 +7,8 @@ namespace Relaticle\CustomAttributes\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
 
 /**
@@ -20,15 +20,15 @@ use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
 final readonly class CardinalityRule implements ValidationRule
 {
     public function __construct(
-        private CustomField $customField,
+        private CustomAttribute $customAttribute,
         private string|int|null $recordId = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $definition = $this->customField->relationshipDefinition();
+        $definition = $this->customAttribute->relationshipDefinition();
 
-        if (! $definition instanceof CustomFieldRelationship) {
+        if (! $definition instanceof CustomAttributeRelationship) {
             return;
         }
 
@@ -36,7 +36,7 @@ final readonly class CardinalityRule implements ValidationRule
 
         $violations = resolve(CardinalityGuard::class)->violations(
             $definition,
-            $definition->writeEnd($this->customField),
+            $definition->writeEnd($this->customAttribute),
             $this->recordId,
             $payload->ids,
             $payload->confirmed,

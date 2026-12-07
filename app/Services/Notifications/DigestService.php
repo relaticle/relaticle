@@ -13,7 +13,7 @@ use App\Enums\CrmEntity;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -89,15 +89,15 @@ final readonly class DigestService
     {
         return DB::table('tasks as t')
             ->join('task_user as tu', 'tu.task_id', '=', 't.id')
-            ->leftJoin('custom_field_values as due', function (JoinClause $join) use ($meta): void {
+            ->leftJoin('custom_attribute_values as due', function (JoinClause $join) use ($meta): void {
                 $join->on('due.entity_id', '=', 't.id')
                     ->where('due.entity_type', '=', 'task')
-                    ->where('due.custom_field_id', '=', $meta['due_field_id']);
+                    ->where('due.custom_attribute_id', '=', $meta['due_field_id']);
             })
-            ->leftJoin('custom_field_values as pr', function (JoinClause $join) use ($meta): void {
+            ->leftJoin('custom_attribute_values as pr', function (JoinClause $join) use ($meta): void {
                 $join->on('pr.entity_id', '=', 't.id')
                     ->where('pr.entity_type', '=', 'task')
-                    ->where('pr.custom_field_id', '=', $meta['priority_field_id']);
+                    ->where('pr.custom_attribute_id', '=', $meta['priority_field_id']);
             })
             ->where('t.workspace_id', $workspace->getKey())
             ->where('tu.user_id', $user->getKey())
@@ -108,10 +108,10 @@ final readonly class DigestService
             ->when($meta['terminal_option_ids'] !== [], function (Builder $query) use ($meta): void {
                 $query->whereNotExists(function (Builder $sub) use ($meta): void {
                     $sub->select(DB::raw(1))
-                        ->from('custom_field_values as st')
+                        ->from('custom_attribute_values as st')
                         ->whereColumn('st.entity_id', 't.id')
                         ->where('st.entity_type', 'task')
-                        ->where('st.custom_field_id', $meta['status_field_id'])
+                        ->where('st.custom_attribute_id', $meta['status_field_id'])
                         ->whereIn('st.string_value', $meta['terminal_option_ids']);
                 });
             })
@@ -129,10 +129,10 @@ final readonly class DigestService
             return [];
         }
 
-        // Read once, never joined per task: production has no index on custom_field_options,
+        // Read once, never joined per task: production has no index on custom_attribute_options,
         // and the per-row join planned as a nested loop that took 22 s for a 36-task digest.
-        return DB::table('custom_field_options')
-            ->where('custom_field_id', $priorityFieldId)
+        return DB::table('custom_attribute_options')
+            ->where('custom_attribute_id', $priorityFieldId)
             ->select(['id', 'name'])
             ->selectRaw("settings->>'color' as color")
             ->get()
@@ -171,7 +171,7 @@ final readonly class DigestService
      */
     private function resolveFieldMetadata(Workspace $workspace): array
     {
-        $row = DB::table('custom_fields as cf')
+        $row = DB::table('custom_attributes as cf')
             ->where('cf.tenant_id', $workspace->getKey())
             ->where('cf.entity_type', 'task')
             ->whereIn('cf.code', ['due_date', 'status', 'priority'])
@@ -190,7 +190,7 @@ final readonly class DigestService
             'status_field_id' => $statusFieldId,
             'terminal_option_ids' => $statusFieldId === null
                 ? []
-                : resolve(WorkspaceCustomFields::class)->forEntity($workspace, CrmEntity::Task->value)->firstWhere('id', $statusFieldId)?->terminalOptionIds() ?? [],
+                : resolve(WorkspaceCustomAttributes::class)->forEntity($workspace, CrmEntity::Task->value)->firstWhere('id', $statusFieldId)?->terminalOptionIds() ?? [],
             'priority_field_id' => $row?->priority_field_id !== null ? (string) $row->priority_field_id : null,
             'priority_colors' => (bool) $row?->priority_colors,
         ];

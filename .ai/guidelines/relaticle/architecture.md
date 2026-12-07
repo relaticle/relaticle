@@ -33,13 +33,13 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
 - `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
-  extends it: subclass models, register field types, configure it in `config/custom-fields.php`
-- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
+  extends it: subclass models, register field types, configure it in `config/custom-attributes.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomAttribute*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
 - PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
   Livewire and Filament namespaces. The findings it carried in from the old package sit in
   `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
-  one. Its translations live in its own `resources/lang`, under the `custom-fields::` namespace
+  one. Its translations live in its own `resources/lang`, under the `custom-attributes::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -108,12 +108,12 @@ Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceSc
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
 
-`CustomField`, `CustomFieldOption` and `CustomFieldValue` carry the package's `TenantScope`, which
+`CustomAttribute`, `CustomAttributeOption` and `CustomAttributeValue` carry the package's `TenantScope`, which
 fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
 then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
-`customField`, `values`, `customFieldValues`) drop the scope, because the foreign key already pins
+`customAttribute`, `values`, `customAttributeValues`) drop the scope, because the foreign key already pins
 the workspace, and a record saves against its own workspace's definitions
-(`CustomFields::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+(`CustomAttributes::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
 resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
 
 | The code runs | The workspace comes from |
@@ -121,7 +121,7 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
 | in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |
 | in an API or MCP request | `SetApiWorkspaceContext`, from the token |
 | in a job dispatched while a workspace is bound | Laravel `Context`, which carries the id into the job |
-| in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-fields tenant |
+| in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-attributes tenant |
 | in the system admin panel | the `workspaces.across` middleware, which reads across workspaces |
 
 - A reader that already filters by an explicit workspace id removes the scope and keeps its own
@@ -265,10 +265,10 @@ $page = $query->paginate($user, $request->toListQuery());
 ## One fact, one owner
 
 A fact more than one surface publishes gets an owner class, and every surface reads it.
-The working examples: `CustomFieldFilterSchema` owns filter operators,
+The working examples: `CustomAttributeFilterSchema` owns filter operators,
 `EntityFilters::definitions()` owns the filter names each entity accepts,
-`App\Mcp\Schema\CustomFieldSchema` plus `CustomFieldType::inputFormat()` own how a
-custom field is described to an agent, `CrmEntity::titleColumn()` owns the name column.
+`App\Mcp\Schema\CustomAttributeSchema` plus `CustomAttributeType::inputFormat()` own how a
+custom attribute is described to an agent, `CrmEntity::titleColumn()` owns the name column.
 Facts that are a pure function of an enum case (a label, a format, a capability) live on
 the enum, never in a private `match` inside a consumer.
 
@@ -302,12 +302,12 @@ One word per business concept. The model class owns the word, and code, tests an
 | A business the workspace tracks | company (`App\Models\Company`) | account as the record's name |
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
-| A property a record carries beyond the built-in ones | custom attribute | custom field in published copy |
+| A property a record carries beyond the built-in ones | custom attribute (`App\Models\CustomAttribute`) | custom field |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
 team in the email composer (`company_team`) means the people at a CRM company. `tenant` is
-the custom-fields package's word and stays at that boundary: `TenantContextService`, and the
+the custom-attributes package's word and stays at that boundary: `TenantContextService`, and the
 `team` relation name the package registers. Stripe objects already carry a `team_id` metadata
 key, so billing still writes and reads it.
 
@@ -328,13 +328,13 @@ source. It fails `contacts` and `a contact` in published copy: `lang/`, `resourc
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
 
-`custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
-and `packages/CustomAttributes` code. Everywhere a person reads it, the word is `custom
-attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
-the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
-fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each
-package's `resources/` and `lang/`. The five files that test lists by name are exempt, because
-they carry the old word as a synonym or name the package.
+`custom field` is retired everywhere: class names, tables and columns, the REST API
+(`custom_attributes`), MCP and chat tool names, config (`custom-attributes`) and help page slugs
+all say custom attribute. The word survives only where a user says it: rule 11 of the
+`CrmAssistant` prompt and the `NextStepSuggester` prompt tell the model to answer in the user's
+word. `tests/Arch/ConventionsTest.php` fails `custom field` in published copy: `lang/`,
+`resources/views/`, `resources/js/` and each package's `resources/` and `lang/`. Nothing reads
+code for the word, so a reviewer does.
 
 `account` names the sign-in and a connected mailbox, never a company. The company's
 "Account Owner" field keeps the word, and so does its `account_owner_id` column. No test can

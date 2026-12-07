@@ -7,25 +7,25 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Factories;
 use Closure;
 use Filament\Infolists\Components\Entry;
 use InvalidArgumentException;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class FieldInfolistsFactory
 {
-    public function create(CustomField $customField): Entry
+    public function create(CustomAttribute $customAttribute): Entry
     {
-        $infolistEntryDefinition = $customField->typeData->infolistEntry;
+        $infolistEntryDefinition = $customAttribute->typeData->infolistEntry;
 
         if ($infolistEntryDefinition === null) {
-            throw new InvalidArgumentException(sprintf("Field type '%s' does not support infolist entries.", $customField->type));
+            throw new InvalidArgumentException(sprintf("Field type '%s' does not support infolist entries.", $customAttribute->type));
         }
 
         // Handle inline component (Closure)
         if ($infolistEntryDefinition instanceof Closure) {
-            $entry = $infolistEntryDefinition($customField);
+            $entry = $infolistEntryDefinition($customAttribute);
         } else {
             // Handle traditional component class
             $component = resolve($infolistEntryDefinition);
-            $entry = $component->make($customField);
+            $entry = $component->make($customAttribute);
         }
 
         return $entry->inlineLabel(false);

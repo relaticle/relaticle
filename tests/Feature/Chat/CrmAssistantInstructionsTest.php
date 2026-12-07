@@ -11,11 +11,11 @@ use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterTree;
 use App\Services\NoBilling;
@@ -32,10 +32,10 @@ use Relaticle\Chat\Tools\BaseReadListTool;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Company\DeleteCompanyTool;
 use Relaticle\Chat\Tools\Company\UpdateCompanyTool;
-use Relaticle\Chat\Tools\CustomField\CreateCustomFieldTool;
-use Relaticle\Chat\Tools\CustomField\DeleteCustomFieldTool;
-use Relaticle\Chat\Tools\CustomField\SetCustomFieldOptionsTool;
-use Relaticle\Chat\Tools\CustomField\UpdateCustomFieldTool;
+use Relaticle\Chat\Tools\CustomAttribute\CreateCustomAttributeTool;
+use Relaticle\Chat\Tools\CustomAttribute\DeleteCustomAttributeTool;
+use Relaticle\Chat\Tools\CustomAttribute\SetCustomAttributeOptionsTool;
+use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\Chat\Tools\GuideToPageTool;
 use Relaticle\Chat\Tools\Note\DeleteNoteTool;
 use Relaticle\Chat\Tools\Note\UpdateNoteTool;
@@ -90,7 +90,7 @@ it('tells the model it can read a record\'s change history', function (): void {
 
 /**
  * Only the list tools, the show tools and ListActivityTool emit a display_block.
- * SearchCrmTool, ListWorkspaceMembersTool and ListCustomFieldsTool return plain JSON,
+ * SearchCrmTool, ListWorkspaceMembersTool and ListCustomAttributesTool return plain JSON,
  * so an unscoped "your read results are rendered as a block" plus Rule 3's ban on
  * tables, bullet lists and per-record prose leaves the model no way to show a
  * search hit at all: the user gets "I found 3 matches" over an empty screen.
@@ -112,7 +112,7 @@ it('scopes the block claim to the read tools that emit one', function (): void {
 
     expect($instructions)
         ->toContain('rendered as a table or card block')
-        ->toContain('SearchCrmTool, ListWorkspaceMembersTool and ListCustomFieldsTool are the exceptions: they render no block')
+        ->toContain('SearchCrmTool, ListWorkspaceMembersTool and ListCustomAttributesTool are the exceptions: they render no block')
         ->toContain('neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool')
         ->toContain('A list with zero results renders no block either')
         ->toContain('ONE short lead-in sentence');
@@ -827,7 +827,7 @@ it('strips prompt punctuation from a stage a user renamed', function (): void {
     $workspace = $owner->currentWorkspace;
     $workspace->forceFill(['onboarding_use_case' => OnboardingUseCase::Sales])->save();
 
-    $stageField = CustomField::query()->withoutGlobalScopes()
+    $stageField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('code', 'stage')
         ->sole();
@@ -847,7 +847,7 @@ it('omits the stages line for a workspace with no stage field', function (): voi
     $workspace = $owner->currentWorkspace;
     $workspace->forceFill(['onboarding_use_case' => OnboardingUseCase::Recruiting])->save();
 
-    CustomField::query()->withoutGlobalScopes()
+    CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('code', 'stage')
         ->delete();
@@ -1053,17 +1053,17 @@ it('drops only the delete tools in setup mode and keeps updates and field defini
         ->not->toContain(DeleteOpportunityTool::class)
         ->not->toContain(DeleteTaskTool::class)
         ->not->toContain(DeleteNoteTool::class)
-        ->not->toContain(DeleteCustomFieldTool::class)
+        ->not->toContain(DeleteCustomAttributeTool::class)
         ->toContain(UpdatePersonTool::class)
         ->toContain(UpdateCompanyTool::class)
         ->toContain(UpdateOpportunityTool::class)
         ->toContain(UpdateTaskTool::class)
         ->toContain(UpdateNoteTool::class)
-        ->toContain(CreateCustomFieldTool::class)
-        ->toContain(UpdateCustomFieldTool::class)
+        ->toContain(CreateCustomAttributeTool::class)
+        ->toContain(UpdateCustomAttributeTool::class)
         ->toContain(CreatePersonTool::class)
         ->toContain(CreateCompanyTool::class)
-        ->toContain(SetCustomFieldOptionsTool::class)
+        ->toContain(SetCustomAttributeOptionsTool::class)
         ->toContain(RemoveSampleDataTool::class)
         ->toContain(GuideToPageTool::class)
         ->toContain(SearchDocsTool::class)
@@ -1077,7 +1077,7 @@ it('carries the setup mode instructions in the cached static block', function ()
     expect($instructions)
         ->toContain('## Setup mode')
         ->toContain('Do not ask a clarifying question first')
-        ->toContain('SetCustomFieldOptionsTool in the same turn, after the records')
+        ->toContain('SetCustomAttributeOptionsTool in the same turn, after the records')
         ->toContain('More than 25 rows, or the user mentions a CSV file they have not attached: call GuideToPageTool')
         ->not->toContain('or the user mentions a file')
         ->toContain('propose the first 25 rows')
@@ -1112,7 +1112,7 @@ it('tells the assistant that the options tool takes the complete option list', f
         ->toContain('Pass the complete list the field should end with: an option you leave out is removed.')
         ->toContain('Rename an option in place with `current`')
         ->toContain('their options and settings can change')
-        ->not->toContain('AddCustomFieldOptionsTool');
+        ->not->toContain('AddCustomAttributeOptionsTool');
 });
 
 it('does not offer retired settings among the field settings it can change', function (): void {
@@ -1211,7 +1211,7 @@ it('maps asks for new record types and pipelines onto fields that exist', functi
 it('offers to reshape the stages when asked to change the workspace use case', function (): void {
     expect(resolve(CrmAssistant::class)->staticInstructions())
         ->toContain('The purpose picked at signup has no setting')
-        ->toContain('offer to reshape the opportunity stages to fit the new purpose through SetCustomFieldOptionsTool');
+        ->toContain('offer to reshape the opportunity stages to fit the new purpose through SetCustomAttributeOptionsTool');
 });
 
 it('names records as the app does and repeats a word the user chose', function (): void {
@@ -1286,7 +1286,7 @@ it('routes a field deletion through its tool and deactivates an in-use field fir
     $instructions = resolve(CrmAssistant::class)->staticInstructions();
 
     expect($instructions)
-        ->toContain('propose it through DeleteCustomFieldTool')
+        ->toContain('propose it through DeleteCustomAttributeTool')
         ->toContain('the attribute is deactivated first and the delete follows')
         ->not->toContain('you CANNOT delete field definitions from chat');
 });
@@ -1302,12 +1302,12 @@ it('states the shared filter rules once in the cached prefix and not in any list
 
     foreach ($assistant->tools() as $tool) {
         if ($tool instanceof BaseReadListTool) {
-            expect($tool->schema(new JsonSchemaTypeFactory)['filter']->toArray()['description'])->not->toContain(CustomFieldFilterSchema::EMPTINESS_RULE, FilterTree::MAX_CONDITIONS.' conditions');
+            expect($tool->schema(new JsonSchemaTypeFactory)['filter']->toArray()['description'])->not->toContain(CustomAttributeFilterSchema::EMPTINESS_RULE, FilterTree::MAX_CONDITIONS.' conditions');
         }
     }
 });
 
 it('tells the assistant to recolor an option with a palette color', function (): void {
     expect(resolve(CrmAssistant::class)->staticInstructions())
-        ->toContain('SetCustomFieldOptionsTool renames, reorders, recolors, adds and removes options in one proposal. Set a palette `color` on an option to recolor it.');
+        ->toContain('SetCustomAttributeOptionsTool renames, reorders, recolors, adds and removes options in one proposal. Set a palette `color` on an option to recolor it.');
 });

@@ -4,7 +4,7 @@ description: L'API REST renvoie 15 enregistrements par page par défaut, jusqu'�
 order: 5
 updated: "2026-12-04"
 related: [docs/rest-api/overview, docs/rest-api/rate-limits, docs/rest-api/errors]
-source: 4691af59d8a9
+source: cc39464c95c3
 ---
 
 Une liste d'entreprises, de personnes, d'opportunités, de tâches ou de notes de l'API REST renvoie {{ fact:api.page_size }} enregistrements par page, sauf si `per_page` fixe de 1 à {{ fact:api.max_page_size }}. Demandez la page suivante par numéro avec `page`, ou envoyez `cursor=true` et suivez `meta.next_cursor` dans un long résultat.
@@ -59,5 +59,5 @@ Un corps de `POST /v1/{resource}/query` accepte `per_page`, `page` et `cursor` c
 | Un curseur avec un tri par attribut personnalisé | `400`. Triez par attribut personnalisé avec `page` uniquement |
 | Un curseur d'un autre tri | Peut renvoyer `422`. Gardez le même `sort` pour chaque page |
 | Numéro de page | Jusqu'à {{ fact:api.max_page }}. Une `page` plus haute renvoie `422` |
-| Liste des attributs personnalisés | `GET /v1/custom-fields` accepte `page` et `per_page`, mais pas de curseur |
+| Liste des attributs personnalisés | `GET /v1/custom-attributes` accepte `page` et `per_page`, mais pas de curseur |
 | Requêtes | Chaque page compte comme une lecture dans les [limites de requêtes](/fr/developers/rest-api/rate-limits) |

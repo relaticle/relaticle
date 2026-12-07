@@ -44,7 +44,7 @@ use Relaticle\Chat\Support\ProposalProgress;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Throwable;
@@ -226,7 +226,7 @@ final class ProposalCard extends BaseLivewireComponent
 
     /**
      * Flatten the scoped edit form state to `{code => value}` for ProposalEditor.
-     * A custom field is nested under `custom_fields.<code>`; lift those to the
+     * A custom attribute is nested under `custom_attributes.<code>`; lift those to the
      * top level keyed by code. Core fields are already top-level, so keep them.
      *
      * @param  array<string, mixed>  $state
@@ -237,7 +237,7 @@ final class ProposalCard extends BaseLivewireComponent
         $flattened = [];
 
         foreach ($state as $key => $value) {
-            if ($key === 'custom_fields' && is_array($value)) {
+            if ($key === 'custom_attributes' && is_array($value)) {
                 foreach ($value as $code => $customValue) {
                     $flattened[$code] = $customValue;
                 }
@@ -286,7 +286,7 @@ final class ProposalCard extends BaseLivewireComponent
             ];
         }
 
-        return CustomFields::form()
+        return CustomAttributes::form()
             ->forModel($this->modelClass())
             ->only([$code])
             ->values()
@@ -307,9 +307,9 @@ final class ProposalCard extends BaseLivewireComponent
             return [$code => $record[$code] ?? null];
         }
 
-        $customFields = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
+        $customAttributes = is_array($record['custom_attributes'] ?? null) ? $record['custom_attributes'] : [];
 
-        return ['custom_fields' => [$code => $customFields[$code] ?? null]];
+        return ['custom_attributes' => [$code => $customAttributes[$code] ?? null]];
     }
 
     /**
@@ -2045,7 +2045,7 @@ final class ProposalCard extends BaseLivewireComponent
 
     /**
      * The set of field codes the dock allows inline editing for the current
-     * entity: core keys plus the active, non-deferred custom field codes. Derived
+     * entity: core keys plus the active, non-deferred custom attribute codes. Derived
      * from ProposalFieldSchemaDescriber so the deferred-field exclusion (FILE_UPLOAD,
      * RECORD/lookup, unsupported kinds) stays single-sourced with the editor.
      *
@@ -2071,10 +2071,10 @@ final class ProposalCard extends BaseLivewireComponent
 
         // Which codes are editable is a property of the entity, not of the record:
         // the describer lists the entity's core keys plus its active, non-deferred
-        // custom fields, and defers by field type rather than by value. stepViews()
+        // custom attributes, and defers by field type rather than by value. stepViews()
         // asks once per step, so without this memo a plan whose steps share an
         // entity type (the usual shape: one company, then its four contacts) re-ran
-        // the same CustomField query for every step on every dock round trip.
+        // the same CustomAttribute query for every step on every dock round trip.
         if (array_key_exists($entityType, $this->editableCodesCache)) {
             return $this->editableCodesCache[$entityType];
         }
@@ -2115,7 +2115,7 @@ final class ProposalCard extends BaseLivewireComponent
         $this->shownOverwrites = $this->overwriteIds();
 
         // recordFields and editableCodes are dropped: no partial reads them, and each
-        // ran its own CustomField query (editableCodes two more for workspace members) on
+        // ran its own CustomAttribute query (editableCodes two more for workspace members) on
         // every dock round trip, only to be discarded. stepViews() already carries
         // both per step. The counters below stay: they are cheap array reads and the
         // batch footer's behaviour is asserted through them.

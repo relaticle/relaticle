@@ -178,13 +178,13 @@
     get emptyStateMessage() {
         const searchLength = this.search.trim().length;
         if (searchLength >= this.minSearchLength) {
-            return @js(__('custom-fields::custom-fields.record.no_results'));
+            return @js(__('custom-attributes::custom-attributes.record.no_results'));
         }
         if (searchLength > 0) {
             return @js($shortSearchMessage);
         }
         if (this.initialOptions.length === 0) {
-            return @js(__('custom-fields::custom-fields.record.none_available'));
+            return @js(__('custom-attributes::custom-attributes.record.none_available'));
         }
         return '';
     },
@@ -404,7 +404,7 @@
 
     announceSelection(record, wasSelected) {
         if (this.$refs.announcer) {
-            const action = wasSelected ? @js(__('custom-fields::custom-fields.record.announce_deselected')) : @js(__('custom-fields::custom-fields.record.announce_selected'));
+            const action = wasSelected ? @js(__('custom-attributes::custom-attributes.record.announce_deselected')) : @js(__('custom-attributes::custom-attributes.record.announce_selected'));
             let message = record.label + ' ' + action;
             if (this.allowMultiple) {
                 message += '. ' + this.countLabel(this.countLabels, this.ids.length);

@@ -4,7 +4,7 @@ description: La API REST de Relaticle lee y escribe las empresas, personas, opor
 order: 1
 updated: "2026-12-06"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 799eadccf046
+source: e1ef983bf6b0
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -23,7 +23,7 @@ La [referencia de la API](/developers/api) enumera cada endpoint, parámetro y r
      -H "Accept: application/json"
    ```
 
-3. Lea la respuesta. Es JSON con la forma de [JSON:API](https://jsonapi.org/). `data` contiene las primeras {{ fact:api.page_size }} empresas, de la más reciente a la más antigua, cada una con los valores de sus atributos personalizados en `custom_fields`. `meta` y `links` llevan a la página siguiente, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
+3. Lea la respuesta. Es JSON con la forma de [JSON:API](https://jsonapi.org/). `data` contiene las primeras {{ fact:api.page_size }} empresas, de la más reciente a la más antigua, cada una con los valores de sus atributos personalizados en `custom_attributes`. `meta` y `links` llevan a la página siguiente, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
 ::::
 
 ## URL base
@@ -39,16 +39,16 @@ Relaticle Cloud ofrece la API en `https://api.relaticle.com/v1`. Una instalació
 | Oportunidades | `/v1/opportunities` |
 | Tareas | `/v1/tasks` |
 | Notas | `/v1/notes` |
-| Atributos personalizados (custom fields) | `/v1/custom-fields` (solo lectura) |
+| Atributos personalizados | `/v1/custom-attributes` (solo lectura) |
 | Autenticación | `/v1/user`, el miembro como el que actúa un token. Consulte [Autenticar solicitudes a la API REST](/es/developers/rest-api/authentication) |
 
-Cada recurso de registros admite listar (`GET /v1/companies`), crear (`POST`), leer (`GET /v1/companies/{id}`), actualizar (`PUT` o `PATCH`) y eliminar (`DELETE`). Una creación devuelve `201` con el registro nuevo, y una eliminación devuelve `204` sin cuerpo. Escriba un atributo personalizado por su código dentro de `custom_fields`, tal como los lista `GET /v1/custom-fields`:
+Cada recurso de registros admite listar (`GET /v1/companies`), crear (`POST`), leer (`GET /v1/companies/{id}`), actualizar (`PUT` o `PATCH`) y eliminar (`DELETE`). Una creación devuelve `201` con el registro nuevo, y una eliminación devuelve `204` sin cuerpo. Escriba un atributo personalizado por su código dentro de `custom_attributes`, tal como los lista `GET /v1/custom-attributes`:
 
 ```bash
 curl https://api.relaticle.com/v1/companies \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+  -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
 
 ## Filtrar una lista
@@ -75,8 +75,8 @@ curl https://api.relaticle.com/v1/opportunities/query \
   -H "Content-Type: application/json" \
   -d '{
     "filter": {
-      "custom_fields": {"amount": {"$gte": 10000}},
-      "company": {"custom_fields": {"icp": {"$eq": true}}}
+      "custom_attributes": {"amount": {"$gte": 10000}},
+      "company": {"custom_attributes": {"icp": {"$eq": true}}}
     },
     "sort": "-created_at",
     "include": "company",

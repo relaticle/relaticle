@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 beforeEach(function (): void {
     $this->withVite();
@@ -17,7 +17,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
     Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
-    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_fields.linkedin');
+    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 
     foreach (['Hot leads', 'Renewals'] as $name) {
         SavedView::factory()->for($this->user)->for($this->workspace)->create([
@@ -33,7 +33,7 @@ const BOARD_MAIN_ICONS = '.fi-board-main-view .fi-dropdown-list-item > svg, .fi-
 
 function addBoardChoiceField(User $user): void
 {
-    resolve(CreateCustomField::class)->execute($user, [
+    resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'opportunity',
         'name' => 'Region',
         'code' => 'region',
@@ -44,7 +44,7 @@ function addBoardChoiceField(User $user): void
 
 const CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'name', condition: 'contains', value: 'chip' }])";
 
-const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'custom_fields.region', condition: 'is_any_of', value: ['%option%'] }])";
+const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'custom_attributes.region', condition: 'is_any_of', value: ['%option%'] }])";
 
 const ADD_COLUMN_IN_VIEW = 'js:document.querySelector("[data-add-column-trigger]").scrollIntoView({ inline: "end" })';
 
@@ -52,7 +52,7 @@ const DELETED_CHIP = "js:Livewire.all().find((component) => component.name.inclu
 
 function addCompanyRegionField(User $user): void
 {
-    resolve(CreateCustomField::class)->execute($user, [
+    resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Region',
         'code' => 'region',
@@ -87,7 +87,7 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
 
     if ($region) {
         addCompanyRegionField($this->user);
-        $option = (string) WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
+        $option = (string) WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
         $steps = str_replace('%option%', $option, $steps);
     }
 
@@ -195,8 +195,8 @@ it('draws a rule only between the groups a menu shows', function (array $steps, 
     'view settings on a column that cannot hide' => [[['click', '.fi-view-settings-trigger'], ['click', '[data-column-locked] [data-view-settings-menu]']], '.fi-view-settings-row-menu'],
     'views on the default list' => [[['click', '.fi-view-switcher .fi-dropdown-trigger button'], ['hover', '.fi-ta-views-row[data-view-kind=list]'], ['click', '.fi-ta-views-row[data-view-kind=list] [data-view-actions]']], '.fi-ta-views-row-menu'],
     'column header that cannot sort' => [[
-        ['assertPresent', "th[x-data^=\"resizableColumn('custom_fields.domains'\"] [data-column-menu-trigger]"],
-        ['script', "document.querySelector(`th[x-data^=\"resizableColumn('custom_fields.domains'\"] [data-column-menu-trigger]`).click()"],
+        ['assertPresent', "th[x-data^=\"resizableColumn('custom_attributes.domains'\"] [data-column-menu-trigger]"],
+        ['script', "document.querySelector(`th[x-data^=\"resizableColumn('custom_attributes.domains'\"] [data-column-menu-trigger]`).click()"],
     ], '.fi-ta-column-menu'],
 ]);
 
@@ -207,7 +207,7 @@ it('keeps a long menu above the window edge and scrolls only its list', function
 
     if ($region) {
         addCompanyRegionField($this->user);
-        $option = (string) WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
+        $option = (string) WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
         $steps = str_replace('%option%', $option, $steps);
     }
 

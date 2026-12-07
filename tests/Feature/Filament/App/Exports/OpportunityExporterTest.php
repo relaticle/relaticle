@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament\App\Exports;
 
-use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\WorkspaceRole;
 use App\Events\WorkspaceCreated;
 use App\Filament\Exports\OpportunityExporter;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Export;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -19,7 +19,7 @@ use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(OpportunityExporter::class);
@@ -67,7 +67,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom fields', function () {
+test('export columns include system-seeded custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = OpportunityExporter::getColumns();
@@ -78,10 +78,10 @@ test('export columns include system-seeded custom fields', function () {
     }
 });
 
-test('export columns include user-created custom fields', function () {
+test('export columns include user-created custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
-    CustomField::forceCreate([
+    CustomAttribute::forceCreate([
         'name' => 'Win Probability',
         'code' => 'win_probability',
         'type' => 'number',
@@ -90,7 +90,7 @@ test('export columns include user-created custom fields', function () {
         'sort_order' => 99,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $columns = OpportunityExporter::getColumns();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
@@ -16,8 +16,8 @@ use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Date;
-use Relaticle\CustomAttributes\CustomFields;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\SystemAdmin\Filament\Resources\UserResource\Pages\ListUsers;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
@@ -136,10 +136,10 @@ it('renders a datetime column day first for a german reader', function (): void 
 
 it('follows the reader language for custom attribute datetimes', function (): void {
     Locales::apply('de');
-    expect(CustomFields::dateTimeDisplayFormat())->toBe('d.m.Y H:i');
+    expect(CustomAttributes::dateTimeDisplayFormat())->toBe('d.m.Y H:i');
 
     Locales::apply('en');
-    expect(CustomFields::dateTimeDisplayFormat())->toBe('M j, Y H:i');
+    expect(CustomAttributes::dateTimeDisplayFormat())->toBe('M j, Y H:i');
 });
 
 it('labels sysadmin datetimes as utc so an admin never has to assume', function (): void {
@@ -186,12 +186,12 @@ it('stops shipping the detection script once the user has a timezone', function 
 });
 
 /**
- * A record's view page renders custom fields through the package's infolist entry, which
+ * A record's view page renders custom attributes through the package's infolist entry, which
  * hardcoded `Y-m-d H:i:s` when the package had no format configured, which it never does
  * here. So the page printed `2026-08-19 08:30:00` for the same field the table beside it
  * rendered as `Aug 19, 2026 08:30`. Same value, same row, two formats.
  */
-it('renders a custom-field datetime on a record page in the panel format, not a raw literal', function (): void {
+it('renders a custom-attribute datetime on a record page in the panel format, not a raw literal', function (): void {
     $user = actAsTokyoUser();
 
     /** @var Workspace $workspace */
@@ -199,14 +199,14 @@ it('renders a custom-field datetime on a record page in the panel format, not a 
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()
+    $field = CustomAttribute::query()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'people')
         ->where('type', 'date-time')
         ->first();
 
-    if (! $field instanceof CustomField) {
-        $field = CustomField::forceCreate([
+    if (! $field instanceof CustomAttribute) {
+        $field = CustomAttribute::forceCreate([
             'name' => 'Tz Meeting At',
             'code' => 'tz_meeting_at',
             'type' => 'date-time',
@@ -215,7 +215,7 @@ it('renders a custom-field datetime on a record page in the panel format, not a 
             'sort_order' => 97,
             'active' => true,
             'system_defined' => false,
-            'settings' => new CustomFieldSettingsData,
+            'settings' => new CustomAttributeSettingsData,
         ]);
     }
 
@@ -223,7 +223,7 @@ it('renders a custom-field datetime on a record page in the panel format, not a 
         'workspace_id' => $workspace->getKey(),
         'creator_id' => $user->getKey(),
     ]);
-    $person->saveCustomFieldValue($field, knownInstant()->toDateTimeString());
+    $person->saveCustomAttributeValue($field, knownInstant()->toDateTimeString());
 
     livewire(ViewPeople::class, ['record' => $person->getKey()])
         ->assertSuccessful()
@@ -237,7 +237,7 @@ it('formats date-only values day first for a german reader and keeps english unc
     Locales::apply($locale);
 
     expect(Table::make(new ManageNotes)->getDefaultDateDisplayFormat())->toBe($format)
-        ->and(CustomFields::dateDisplayFormat())->toBe($format);
+        ->and(CustomAttributes::dateDisplayFormat())->toBe($format);
 })->with([
     'en' => ['en', 'M j, Y'],
     'de' => ['de', 'd.m.Y'],

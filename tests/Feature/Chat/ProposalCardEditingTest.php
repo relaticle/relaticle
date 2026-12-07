@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\WorkspaceRole;
 use App\Features\OnboardSeed;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -39,29 +39,29 @@ beforeEach(function (): void {
     Filament::setTenant($this->workspace);
 });
 
-it('builds the real custom-field component for the edited field, prefilled from action_data', function (): void {
+it('builds the real custom-attribute component for the edited field, prefilled from action_data', function (): void {
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'Edit me', 'custom_fields' => [$field->code => $optionIds[0]]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'Edit me', 'custom_attributes' => [$field->code => $optionIds[0]]]);
 
     $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->call('editField', $field->code)
         ->assertSet('editingFieldCode', $field->code)
-        ->assertSet("data.custom_fields.{$field->code}", $optionIds[0])
+        ->assertSet("data.custom_attributes.{$field->code}", $optionIds[0])
         ->assertHasNoErrors();
 
-    $expectedName = "custom_fields.{$field->code}";
+    $expectedName = "custom_attributes.{$field->code}";
     $flat = $component->instance()->form->getFlatComponents();
     $built = collect($flat)->first(fn (mixed $c): bool => $c instanceof Field && $c->getName() === $expectedName);
 
-    expect($built)->not->toBeNull('the scoped Filament custom-field component should be built into the form')
+    expect($built)->not->toBeNull('the scoped Filament custom-attribute component should be built into the form')
         ->and($built->isLabelHidden())->toBeTrue()
         ->and($built->getContainer()->getColumns())->toMatchArray(['default' => 1, 'lg' => null])
         ->and($built->getColumnSpan())->toMatchArray(['default' => 1, 'lg' => null]);
 });
 
 it('edits a date field with the browser picker, which the card scroller cannot clip', function (): void {
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => ['due_date' => '2026-10-02 15:00:00']]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => ['due_date' => '2026-10-02 15:00:00']]);
 
     $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
@@ -69,28 +69,28 @@ it('edits a date field with the browser picker, which the card scroller cannot c
         ->assertHasNoErrors();
 
     $built = collect($component->instance()->form->getFlatComponents())
-        ->first(fn (mixed $c): bool => $c instanceof DateTimePicker && $c->getName() === 'custom_fields.due_date');
+        ->first(fn (mixed $c): bool => $c instanceof DateTimePicker && $c->getName() === 'custom_attributes.due_date');
 
     expect($built)->not->toBeNull()
         ->and($built->isNative())->toBeTrue();
 });
 
-it('saves an edited custom field through ProposalEditor without executing', function (): void {
+it('saves an edited custom attribute through ProposalEditor without executing', function (): void {
     Bus::fake();
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => [$field->code => $optionIds[0]]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => [$field->code => $optionIds[0]]]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->call('editField', $field->code)
-        ->set("data.custom_fields.{$field->code}", $optionIds[1])
+        ->set("data.custom_attributes.{$field->code}", $optionIds[1])
         ->call('saveField')
         ->assertSet('editingFieldCode', null)
         ->assertHasNoErrors();
 
     $fresh = $action->fresh();
     expect($fresh->status)->toBe(PendingActionStatus::Pending)
-        ->and($fresh->action_data['custom_fields'][$field->code])->toBe($optionIds[1]);
+        ->and($fresh->action_data['custom_attributes'][$field->code])->toBe($optionIds[1]);
     expect(Task::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
 });
 
@@ -98,32 +98,32 @@ it('accepts an option id when another option shares its label case-insensitively
     Bus::fake();
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
     $doneId = $field->options->firstWhere('name', 'Done')->id;
-    CustomFieldOption::query()->create([
+    CustomAttributeOption::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_id' => $field->getKey(),
+        'custom_attribute_id' => $field->getKey(),
         'name' => 'DONE',
         'sort_order' => 99,
     ]);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => [$field->code => $optionIds[0]]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => [$field->code => $optionIds[0]]]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->call('editField', $field->code)
-        ->set("data.custom_fields.{$field->code}", $doneId)
+        ->set("data.custom_attributes.{$field->code}", $doneId)
         ->call('saveField')
         ->assertSet('editingFieldCode', null)
         ->assertHasNoErrors();
 
     $fresh = $action->fresh();
     expect($fresh->status)->toBe(PendingActionStatus::Pending)
-        ->and($fresh->action_data['custom_fields'][$field->code])->toBe((string) $doneId);
+        ->and($fresh->action_data['custom_attributes'][$field->code])->toBe((string) $doneId);
 });
 
-it('preserves other custom fields when only one is edited', function (): void {
+it('preserves other custom attributes when only one is edited', function (): void {
     Bus::fake();
     [$status, $statusOptionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
 
-    $priority = CustomField::query()
+    $priority = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'priority')
@@ -134,7 +134,7 @@ it('preserves other custom fields when only one is edited', function (): void {
 
     $action = ProposalCardFixture::task($this->user, [
         'title' => 'T',
-        'custom_fields' => [
+        'custom_attributes' => [
             $status->code => $statusOptionIds[0],
             $priority->code => $priorityOptionId,
         ],
@@ -143,28 +143,28 @@ it('preserves other custom fields when only one is edited', function (): void {
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->call('editField', $status->code)
-        ->set("data.custom_fields.{$status->code}", $statusOptionIds[1])
+        ->set("data.custom_attributes.{$status->code}", $statusOptionIds[1])
         ->call('saveField')
         ->assertSet('editingFieldCode', null)
         ->assertHasNoErrors();
 
     $fresh = $action->fresh();
-    expect($fresh->action_data['custom_fields'][$status->code])->toBe($statusOptionIds[1])
-        ->and($fresh->action_data['custom_fields'][$priority->code])->toBe($priorityOptionId);
+    expect($fresh->action_data['custom_attributes'][$status->code])->toBe($statusOptionIds[1])
+        ->and($fresh->action_data['custom_attributes'][$priority->code])->toBe($priorityOptionId);
 });
 
 it('cancels an inline edit without persisting and leaves action_data untouched', function (): void {
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'Keep me', 'custom_fields' => [$field->code => $optionIds[0]]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'Keep me', 'custom_attributes' => [$field->code => $optionIds[0]]]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->call('editField', $field->code)
-        ->set("data.custom_fields.{$field->code}", $optionIds[1]) // change the working value...
+        ->set("data.custom_attributes.{$field->code}", $optionIds[1]) // change the working value...
         ->call('cancelField')                                     // ...then cancel
         ->assertSet('editingFieldCode', null);
 
-    expect($action->fresh()->action_data['custom_fields'][$field->code])->toBe($optionIds[0]);
+    expect($action->fresh()->action_data['custom_attributes'][$field->code])->toBe($optionIds[0]);
 });
 
 it('edits a core text field (title) in place and persists it via applyEdit without executing', function (): void {
@@ -190,17 +190,17 @@ it('edits a core text field (title) in place and persists it via applyEdit witho
 it('rejects an out-of-options choice value at the form layer without persisting', function (): void {
     Bus::fake();
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => [$field->code => $optionIds[0]]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => [$field->code => $optionIds[0]]]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->call('editField', $field->code)
-        ->set("data.custom_fields.{$field->code}", 'not-an-option-id')
+        ->set("data.custom_attributes.{$field->code}", 'not-an-option-id')
         ->call('saveField')
         ->assertSet('editingFieldCode', $field->code)
-        ->assertHasErrors("data.custom_fields.{$field->code}");
+        ->assertHasErrors("data.custom_attributes.{$field->code}");
 
-    expect($action->fresh()->action_data['custom_fields'][$field->code])->toBe($optionIds[0]);
+    expect($action->fresh()->action_data['custom_attributes'][$field->code])->toBe($optionIds[0]);
 });
 
 it('rejects an empty required core name at the form layer and keeps the proposal pending', function (): void {
@@ -224,9 +224,9 @@ it('rejects an empty required core name at the form layer and keeps the proposal
         ->and($fresh->action_data['name'])->toBe('Acme Corp');
 });
 
-it('exposes editable codes for the entity (core keys + non-deferred custom fields)', function (): void {
+it('exposes editable codes for the entity (core keys + non-deferred custom attributes)', function (): void {
     [$field] = ProposalCardFixture::seededTaskChoice($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => [$field->code => null]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => [$field->code => null]]);
 
     $codes = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
@@ -236,13 +236,13 @@ it('exposes editable codes for the entity (core keys + non-deferred custom field
         ->and($codes)->toContain($field->code);
 });
 
-it('omits deferred custom fields (file upload, record lookup) from the editable codes', function (): void {
-    $fileField = CustomField::query()->create([
+it('omits deferred custom attributes (file upload, record lookup) from the editable codes', function (): void {
+    $fileField = CustomAttribute::query()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'task',
         'code' => 'attachment',
         'name' => 'Attachment',
-        'type' => CustomFieldType::FILE_UPLOAD->value,
+        'type' => CustomAttributeType::FILE_UPLOAD->value,
         'sort_order' => 90,
         'active' => true,
         'system_defined' => false,
@@ -253,12 +253,12 @@ it('omits deferred custom fields (file upload, record lookup) from the editable 
     // relationship-definition branch keeps it out. This is the row that makes the
     // deferral load-bearing (the file-upload type no longer resolves, so it is
     // excluded by the kindFor() fallback regardless).
-    $recordField = CustomField::query()->create([
+    $recordField = CustomAttribute::query()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'task',
         'code' => 'related_company',
         'name' => 'Related Company',
-        'type' => CustomFieldType::RECORD->value,
+        'type' => CustomAttributeType::RECORD->value,
         'sort_order' => 91,
         'active' => true,
         'system_defined' => false,
@@ -274,7 +274,7 @@ it('omits deferred custom fields (file upload, record lookup) from the editable 
         fromField: new FieldSlotData(name: 'Related Company', fieldId: $recordField->getKey()),
     ));
 
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => []]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => []]);
 
     $codes = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
@@ -291,7 +291,7 @@ it('rebuilds the current record fields with codes on editable rows and no diverg
 
     $tool = resolve(CreateTaskTool::class);
     $tool->setConversationId(null);
-    $tool->handle(new Request(['records' => [['title' => 'My Task', 'custom_fields' => [$field->code => $optionLabel]]]]));
+    $tool->handle(new Request(['records' => [['title' => 'My Task', 'custom_attributes' => [$field->code => $optionLabel]]]]));
 
     $action = PendingAction::query()->latest()->firstOrFail();
 
@@ -312,12 +312,12 @@ it('rebuilds the current record fields with codes on editable rows and no diverg
         ->and(collect($fields)->pluck('new')->all())->toBe(collect($stored)->pluck('new')->all());
 });
 
-it('edits a custom field on a batch item without touching sibling records', function (): void {
+it('edits a custom attribute on a batch item without touching sibling records', function (): void {
     Bus::fake();
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
     $action = ProposalCardFixture::batchTask($this->user, [
-        ['title' => 'Task A', 'custom_fields' => [$field->code => $optionIds[0]]],
-        ['title' => 'Task B', 'custom_fields' => [$field->code => $optionIds[0]]],
+        ['title' => 'Task A', 'custom_attributes' => [$field->code => $optionIds[0]]],
+        ['title' => 'Task B', 'custom_attributes' => [$field->code => $optionIds[0]]],
     ]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
@@ -325,22 +325,22 @@ it('edits a custom field on a batch item without touching sibling records', func
         ->call('focusItem', (string) $action->getKey(), 1)
         ->assertSet('cursor', 1)
         ->call('editField', $field->code)
-        ->assertSet("data.custom_fields.{$field->code}", $optionIds[0])
-        ->set("data.custom_fields.{$field->code}", $optionIds[1])
+        ->assertSet("data.custom_attributes.{$field->code}", $optionIds[0])
+        ->set("data.custom_attributes.{$field->code}", $optionIds[1])
         ->call('saveField')
         ->assertSet('editingFieldCode', null)
         ->assertHasNoErrors();
 
     $records = array_values($action->fresh()->action_data['records']);
-    expect($records[1]['custom_fields'][$field->code])->toBe($optionIds[1])
-        ->and($records[0]['custom_fields'][$field->code])->toBe($optionIds[0]);
+    expect($records[1]['custom_attributes'][$field->code])->toBe($optionIds[1])
+        ->and($records[0]['custom_attributes'][$field->code])->toBe($optionIds[0]);
     expect($action->fresh()->status)->toBe(PendingActionStatus::Pending);
     expect(Task::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
 });
 
 it('shows an edit affordance for an editable field and renders the inline editor when editing', function (): void {
     [$field, $optionIds] = ProposalCardFixture::seededTaskChoice($this->workspace);
-    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_fields' => [$field->code => $optionIds[0]]]);
+    $action = ProposalCardFixture::task($this->user, ['title' => 'T', 'custom_attributes' => [$field->code => $optionIds[0]]]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
@@ -350,8 +350,8 @@ it('shows an edit affordance for an editable field and renders the inline editor
         ->assertSeeHtml('wire:click="cancelField"');
 });
 
-it('rebuilds a company record (with account owner + custom field) without diverging from stored display', function (): void {
-    $linkedin = CustomField::query()
+it('rebuilds a company record (with account owner + custom attribute) without diverging from stored display', function (): void {
+    $linkedin = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'linkedin')
@@ -364,7 +364,7 @@ it('rebuilds a company record (with account owner + custom field) without diverg
     $tool->handle(new Request(['records' => [[
         'name' => 'Acme Corp',
         'account_owner_id' => (string) $this->user->getKey(),
-        'custom_fields' => ['linkedin' => ['https://linkedin.com/company/acme']],
+        'custom_attributes' => ['linkedin' => ['https://linkedin.com/company/acme']],
     ]]]));
 
     $action = PendingAction::query()->latest()->firstOrFail();

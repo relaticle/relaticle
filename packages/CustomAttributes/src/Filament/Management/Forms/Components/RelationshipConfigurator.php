@@ -32,7 +32,7 @@ final class RelationshipConfigurator extends Component
     {
         parent::setUp();
 
-        $this->view('custom-fields::filament.forms.relationship-configurator');
+        $this->view('custom-attributes::filament.forms.relationship-configurator');
 
         $this->columnSpanFull();
     }
@@ -91,7 +91,7 @@ final class RelationshipConfigurator extends Component
 
         // A host resource label can be lowercase for Filament's sentence use, and both names
         // sit mid-sentence here only after a count word that opens it.
-        return __('custom-fields::custom-fields.field.form.record.sentence.'.$cardinality->value, [
+        return __('custom-attributes::custom-attributes.field.form.record.sentence.'.$cardinality->value, [
             'source' => Str::ucfirst($sourceIsPlural ? $source->getLabelPlural() : $source->getLabelSingular()),
             'target' => Str::ucfirst($targetIsPlural ? $target->getLabelPlural() : $target->getLabelSingular()),
         ]);
@@ -112,7 +112,7 @@ final class RelationshipConfigurator extends Component
 
         return is_string($name) && trim($name) !== ''
             ? $name
-            : __('custom-fields::custom-fields.field.form.record.untitled_field');
+            : __('custom-attributes::custom-attributes.field.form.record.untitled_field');
     }
 
     public function isSymmetric(): bool

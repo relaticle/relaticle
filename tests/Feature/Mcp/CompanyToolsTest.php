@@ -321,14 +321,14 @@ describe('pagination', function (): void {
     });
 });
 
-describe('custom fields serialization', function (): void {
-    it('returns empty custom_fields as object not array', function (): void {
+describe('custom attributes serialization', function (): void {
+    it('returns empty custom_attributes as object not array', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(GetCompanyTool::class, ['id' => $company->id])
             ->assertOk()
-            ->assertSee('"custom_fields":{}');
+            ->assertSee('"custom_attributes":{}');
     });
 });
 

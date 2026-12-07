@@ -32,7 +32,7 @@ final readonly class CreateNote
         $peopleIds = Arr::pull($data, 'people_ids');
         $opportunityIds = Arr::pull($data, 'opportunity_ids');
 
-        $attributes = Arr::only($data, ['title', 'custom_fields']);
+        $attributes = Arr::only($data, ['title', 'custom_attributes']);
 
         $note = DB::transaction(function () use ($attributes, $companyIds, $peopleIds, $opportunityIds): Note {
             $note = Note::query()->create($attributes);
@@ -50,6 +50,6 @@ final readonly class CreateNote
             return $note;
         });
 
-        return $note->load('customFieldValues.customField.options');
+        return $note->load('customAttributeValues.customAttribute.options');
     }
 }

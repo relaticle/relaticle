@@ -15,12 +15,12 @@ use App\Mcp\Tools\People\GetPeopleTool;
 use App\Mcp\Tools\People\ListPeopleTool;
 use App\Mcp\Tools\People\UpdatePeopleTool;
 use App\Models\Company;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     BaseCreateTool::class,
@@ -64,20 +64,20 @@ it('can update a person via MCP tool', function (): void {
     expect($person->refresh()->name)->toBe('New Name');
 });
 
-it('allows an update to resubmit its own unique custom-field value', function (): void {
+it('allows an update to resubmit its own unique custom-attribute value', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create();
 
     RelaticleServer::actingAs($this->user)
         ->tool(UpdatePeopleTool::class, [
             'id' => $person->id,
-            'custom_fields' => ['emails' => ['unique@example.com']],
+            'custom_attributes' => ['emails' => ['unique@example.com']],
         ])
         ->assertOk();
 
     RelaticleServer::actingAs($this->user)
         ->tool(UpdatePeopleTool::class, [
             'id' => $person->id,
-            'custom_fields' => ['emails' => ['unique@example.com']],
+            'custom_attributes' => ['emails' => ['unique@example.com']],
         ])
         ->assertOk();
 });
@@ -163,16 +163,16 @@ it('stores a phone written through mcp as e.164', function (): void {
     RelaticleServer::actingAs($this->user)
         ->tool(CreatePeopleTool::class, [
             'name' => 'Ana',
-            'custom_fields' => ['phone_number' => ['+1 (415) 555-0100']],
+            'custom_attributes' => ['phone_number' => ['+1 (415) 555-0100']],
         ])
         ->assertOk();
 
     $person = People::query()->where('name', 'Ana')->firstOrFail();
-    $field = WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'phone_number');
-    $stored = CustomFieldValue::query()
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'phone_number');
+    $stored = CustomAttributeValue::query()
         ->withoutGlobalScopes()
         ->where('entity_id', $person->getKey())
-        ->where('custom_field_id', $field->getKey())
+        ->where('custom_attribute_id', $field->getKey())
         ->value('json_value');
 
     expect(collect($stored)->all())->toBe(['+14155550100']);

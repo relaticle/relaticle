@@ -16,7 +16,7 @@ final class ToggleButtonsFieldType extends BaseFieldType
     {
         return FieldSchema::singleChoice()
             ->key('toggle-buttons')
-            ->label(__('custom-fields::custom-fields.field_types.toggle_buttons'))
+            ->label(__('custom-attributes::custom-attributes.field_types.toggle_buttons'))
             ->icon('lucide-columns-3')
             ->formComponent(ToggleButtonsComponent::class)
             ->tableColumn(SingleChoiceColumn::class)

@@ -5,12 +5,12 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\Company\UpdateCompany;
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\CompaniesController;
 use App\Http\Resources\V1\CompanyResource;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
@@ -19,18 +19,18 @@ use App\Models\Workspace;
 use App\Queries\Companies\CompaniesQuery;
 use App\Queries\Concerns\ListsEntity;
 use App\Support\CurrentWorkspace;
-use App\Support\CustomFields\IncludedCustomFields;
+use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\LegacyCompanyDomains;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     CompaniesController::class,
@@ -40,7 +40,7 @@ mutates(
     CompaniesQuery::class,
     ListsEntity::class,
     CompanyResource::class,
-    IncludedCustomFields::class,
+    IncludedCustomAttributes::class,
 );
 
 beforeEach(function () {
@@ -78,7 +78,7 @@ it('can create a company', function (): void {
                     ->where('name', 'Acme Corp')
                     ->where('creation_source', CreationSource::API->value)
                     ->whereType('created_at', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->etc()
                 )
                 ->etc()
@@ -110,7 +110,7 @@ it('can show a company', function (): void {
                 ->has('attributes', fn (AssertableJson $json) => $json
                     ->where('name', 'Show Test')
                     ->whereType('creation_source', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -215,19 +215,19 @@ describe('includes', function (): void {
             );
     });
 
-    it('returns the custom fields of people included on show endpoint', function (): void {
+    it('returns the custom attributes of people included on show endpoint', function (): void {
         Sanctum::actingAs($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['job_title' => 'VP Sales']])->assertOk();
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['job_title' => 'VP Sales']])->assertOk();
 
         $this->getJson("/api/v1/companies/{$company->id}?include=people")
             ->assertOk()
-            ->assertJsonPath('included.0.attributes.custom_fields.job_title', 'VP Sales');
+            ->assertJsonPath('included.0.attributes.custom_attributes.job_title', 'VP Sales');
     });
 
-    it('loads the custom fields of nested includes once for every included record', function (): void {
+    it('loads the custom attributes of nested includes once for every included record', function (): void {
         Sanctum::actingAs($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
@@ -239,7 +239,7 @@ describe('includes', function (): void {
 
         $valueQueries = 0;
         DB::listen(function (QueryExecuted $query) use (&$valueQueries): void {
-            $valueQueries += (int) str_contains($query->sql, 'from "custom_field_values"');
+            $valueQueries += (int) str_contains($query->sql, 'from "custom_attribute_values"');
         });
 
         $this->getJson("/api/v1/companies/{$company->id}?include=opportunities.contact")
@@ -252,10 +252,10 @@ describe('includes', function (): void {
     it('resolves the record links of included people in one lookup', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'people', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
+        $field = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'people', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Collection => People::factory(3)->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id])
-            ->each(fn (People $person) => $person->saveCustomFieldValue($field, [Company::factory()->recycle([$this->user, $this->workspace])->create()->id])));
+            ->each(fn (People $person) => $person->saveCustomAttributeValue($field, [Company::factory()->recycle([$this->user, $this->workspace])->create()->id])));
 
         $nameLookups = 0;
         DB::listen(function (QueryExecuted $query) use (&$nameLookups): void {
@@ -367,11 +367,11 @@ describe('includes', function (): void {
     });
 });
 
-describe('custom fields', function (): void {
-    it('can create a company with custom fields', function (): void {
+describe('custom attributes', function (): void {
+    it('can create a company with custom attributes', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'industry',
@@ -383,7 +383,7 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'industry' => 'Technology',
             ],
         ])
@@ -393,7 +393,7 @@ describe('custom fields', function (): void {
                 ->has('data', fn (AssertableJson $json) => $json
                     ->has('attributes', fn (AssertableJson $json) => $json
                         ->where('name', 'Acme Corp')
-                        ->where('custom_fields.industry', 'Technology')
+                        ->where('custom_attributes.industry', 'Technology')
                         ->etc()
                     )
                     ->etc()
@@ -401,10 +401,10 @@ describe('custom fields', function (): void {
             );
     });
 
-    it('can update a company with custom fields', function (): void {
+    it('can update a company with custom attributes', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'industry',
@@ -418,7 +418,7 @@ describe('custom fields', function (): void {
 
         $this->putJson("/api/v1/companies/{$company->id}", [
             'name' => 'Updated Name',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'industry' => 'Finance',
             ],
         ])
@@ -428,7 +428,7 @@ describe('custom fields', function (): void {
                 ->has('data', fn (AssertableJson $json) => $json
                     ->has('attributes', fn (AssertableJson $json) => $json
                         ->where('name', 'Updated Name')
-                        ->where('custom_fields.industry', 'Finance')
+                        ->where('custom_attributes.industry', 'Finance')
                         ->etc()
                     )
                     ->etc()
@@ -436,10 +436,10 @@ describe('custom fields', function (): void {
             );
     });
 
-    it('validates custom field values on create', function (): void {
+    it('validates custom attribute values on create', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'annual_revenue',
@@ -451,31 +451,31 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'annual_revenue' => 'not-a-number',
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.annual_revenue']);
+            ->assertInvalid(['custom_attributes.annual_revenue']);
     });
 
-    it('rejects unknown custom field codes', function (): void {
+    it('rejects unknown custom attribute codes', function (): void {
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'nonexistent_field' => 'some value',
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields']);
+            ->assertInvalid(['custom_attributes']);
     });
 
     it('does not leak available field names in validation errors', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'secret_field',
@@ -487,15 +487,15 @@ describe('custom fields', function (): void {
 
         $response = $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'unknown_key' => 'some value',
             ],
         ]);
 
         $response->assertUnprocessable()
-            ->assertInvalid(['custom_fields']);
+            ->assertInvalid(['custom_attributes']);
 
-        $errorMessage = $response->json('errors.custom_fields.0');
+        $errorMessage = $response->json('errors.custom_attributes.0');
 
         expect($errorMessage)
             ->toContain('unknown_key')
@@ -503,10 +503,10 @@ describe('custom fields', function (): void {
             ->not->toContain('secret_field');
     });
 
-    it('rejects invalid option ID for select custom field on create', function (): void {
+    it('rejects invalid option ID for select custom attribute on create', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = CustomField::factory()->create([
+        $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'stage',
@@ -523,18 +523,18 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'stage' => 'invalid-option-id-xyz',
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.stage']);
+            ->assertInvalid(['custom_attributes.stage']);
     });
 
-    it('accepts valid option ID for select custom field on create', function (): void {
+    it('accepts valid option ID for select custom attribute on create', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = CustomField::factory()->create([
+        $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'stage',
@@ -552,7 +552,7 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'stage' => $option->id,
             ],
         ])
@@ -560,10 +560,10 @@ describe('custom fields', function (): void {
             ->assertValid();
     });
 
-    it('rejects invalid option ID for select custom field on update', function (): void {
+    it('rejects invalid option ID for select custom attribute on update', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = CustomField::factory()->create([
+        $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'stage',
@@ -582,18 +582,18 @@ describe('custom fields', function (): void {
 
         $this->putJson("/api/v1/companies/{$company->id}", [
             'name' => 'Updated Name',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'stage' => 999999,
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.stage']);
+            ->assertInvalid(['custom_attributes.stage']);
     });
 
-    it('rejects invalid option IDs for multi-select custom field', function (): void {
+    it('rejects invalid option IDs for multi-select custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = CustomField::factory()->create([
+        $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'categories',
@@ -611,18 +611,18 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'categories' => [$validOption->id, 'invalid-id'],
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.categories' => 'invalid-id']);
+            ->assertInvalid(['custom_attributes.categories' => 'invalid-id']);
     });
 
-    it('accepts valid option IDs for multi-select custom field', function (): void {
+    it('accepts valid option IDs for multi-select custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = CustomField::factory()->create([
+        $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'categories',
@@ -639,7 +639,7 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'categories' => $options->pluck('id')->all(),
             ],
         ])
@@ -647,10 +647,10 @@ describe('custom fields', function (): void {
             ->assertValid();
     });
 
-    it('handles orphaned custom field values gracefully', function (): void {
+    it('handles orphaned custom attribute values gracefully', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-        $customField = CustomField::factory()->create([
+        $customAttribute = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->getKey(),
             'entity_type' => 'company',
             'code' => 'orphan_field',
@@ -662,49 +662,49 @@ describe('custom fields', function (): void {
 
         TenantContextService::withTenant(
             $this->workspace->getKey(),
-            fn () => $company->saveCustomFields(['orphan_field' => 'test value']),
+            fn () => $company->saveCustomAttributes(['orphan_field' => 'test value']),
         );
 
-        // Simulate an orphaned value by injecting a CustomFieldValue with a null customField relation
-        $company->load('customFieldValues.customField');
-        $orphanedValue = new CustomFieldValue;
-        $orphanedValue->setRelation('customField', null);
+        // Simulate an orphaned value by injecting a CustomAttributeValue with a null customAttribute relation
+        $company->load('customAttributeValues.customAttribute');
+        $orphanedValue = new CustomAttributeValue;
+        $orphanedValue->setRelation('customAttribute', null);
         $company->setRelation(
-            'customFieldValues',
-            $company->customFieldValues->push($orphanedValue),
+            'customAttributeValues',
+            $company->customAttributeValues->push($orphanedValue),
         );
 
         $resource = new CompanyResource($company);
         $attributes = $resource->toAttributes(request());
 
-        expect($attributes['custom_fields'])
+        expect($attributes['custom_attributes'])
             ->toBeInstanceOf(stdClass::class)
-            ->and($attributes['custom_fields']->orphan_field)->toBe('test value');
+            ->and($attributes['custom_attributes']->orphan_field)->toBe('test value');
     });
 
-    it('rejects custom_fields sent as a string', function (): void {
+    it('rejects custom_attributes sent as a string', function (): void {
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => 'not-an-array',
+            'custom_attributes' => 'not-an-array',
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields']);
+            ->assertInvalid(['custom_attributes']);
     });
 
-    it('rejects custom_fields sent as an integer', function (): void {
+    it('rejects custom_attributes sent as an integer', function (): void {
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => 123,
+            'custom_attributes' => 123,
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields']);
+            ->assertInvalid(['custom_attributes']);
     });
 
-    it('accepts request without custom_fields key', function (): void {
+    it('accepts request without custom_attributes key', function (): void {
         Sanctum::actingAs($this->user);
 
         $this->postJson('/api/v1/companies', [
@@ -713,43 +713,43 @@ describe('custom fields', function (): void {
             ->assertCreated();
     });
 
-    it('rejects invalid domain format in link custom field', function (): void {
+    it('rejects invalid domain format in link custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        $domainsField = CustomField::query()
+        $domainsField = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
             ->where('entity_type', 'company')
             ->where('code', 'domains')
             ->first();
 
-        expect($domainsField)->not->toBeNull('domains custom field should be auto-created by workspace listener');
+        expect($domainsField)->not->toBeNull('domains custom attribute should be auto-created by workspace listener');
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'domains' => ['not a valid domain'],
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.domains.0']);
+            ->assertInvalid(['custom_attributes.domains.0']);
     });
 
-    it('accepts valid items in link custom field', function (): void {
+    it('accepts valid items in link custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        $domainsField = CustomField::query()
+        $domainsField = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
             ->where('entity_type', 'company')
             ->where('code', 'domains')
             ->first();
 
-        expect($domainsField)->not->toBeNull('domains custom field should be auto-created by workspace listener');
+        expect($domainsField)->not->toBeNull('domains custom attribute should be auto-created by workspace listener');
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'domains' => ['acme.com', 'example.org'],
             ],
         ])
@@ -761,16 +761,16 @@ describe('custom fields', function (): void {
 
         $id = $this->postJson('/api/v1/companies', [
             'name' => 'Acme',
-            'custom_fields' => ['domains' => ['https://www.Acme.com/pricing']],
+            'custom_attributes' => ['domains' => ['https://www.Acme.com/pricing']],
         ])->assertCreated()->json('data.id');
 
-        $domains = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+        $domains = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
 
-        expect(collect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->with('customFieldValues.customField')->findOrFail($id)->getCustomFieldValue($domains))->all())->toBe(['acme.com']);
+        expect(collect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->with('customAttributeValues.customAttribute')->findOrFail($id)->getCustomAttributeValue($domains))->all())->toBe(['acme.com']);
     });
 
     it('creates the domains field as a domain type with no variant setting', function (): void {
-        $domains = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+        $domains = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
 
         expect($domains->type)->toBe('domain')
             ->and($domains->settings->additional)->toBe([]);
@@ -779,11 +779,11 @@ describe('custom fields', function (): void {
     it('rejects a domain another company already uses in another format', function (): void {
         Sanctum::actingAs($this->user);
 
-        $this->postJson('/api/v1/companies', ['name' => 'Acme', 'custom_fields' => ['domains' => ['acme.com']]])->assertCreated();
+        $this->postJson('/api/v1/companies', ['name' => 'Acme', 'custom_attributes' => ['domains' => ['acme.com']]])->assertCreated();
 
-        $this->postJson('/api/v1/companies', ['name' => 'Acme 2', 'custom_fields' => ['domains' => ['https://www.acme.com/']]])
+        $this->postJson('/api/v1/companies', ['name' => 'Acme 2', 'custom_attributes' => ['domains' => ['https://www.acme.com/']]])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.domains']);
+            ->assertInvalid(['custom_attributes.domains']);
     });
 
     it('accepts a company resubmitting its own legacy domain while another company holds the canonical form', function (): void {
@@ -791,12 +791,12 @@ describe('custom fields', function (): void {
 
         ['own' => $own] = LegacyCompanyDomains::seed($this->workspace);
 
-        $this->putJson("/api/v1/companies/{$own->id}", ['custom_fields' => ['domains' => ['https://acme.com']]])
+        $this->putJson("/api/v1/companies/{$own->id}", ['custom_attributes' => ['domains' => ['https://acme.com']]])
             ->assertOk();
 
-        $domains = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+        $domains = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
 
-        expect(collect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->with('customFieldValues.customField')->findOrFail($own->id)->getCustomFieldValue($domains))->all())->toBe(['acme.com']);
+        expect(collect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->with('customAttributeValues.customAttribute')->findOrFail($own->id)->getCustomAttributeValue($domains))->all())->toBe(['acme.com']);
     });
 
     it('rejects a domain another company holds in a different spelling', function (): void {
@@ -804,15 +804,15 @@ describe('custom fields', function (): void {
 
         ['own' => $own] = LegacyCompanyDomains::seed($this->workspace);
 
-        $this->putJson("/api/v1/companies/{$own->id}", ['custom_fields' => ['domains' => ['https://acme.com', 'www.other.com']]])
+        $this->putJson("/api/v1/companies/{$own->id}", ['custom_attributes' => ['domains' => ['https://acme.com', 'www.other.com']]])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.domains']);
+            ->assertInvalid(['custom_attributes.domains']);
     });
 
-    it('rejects invalid email in email custom field', function (): void {
+    it('rejects invalid email in email custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'emails',
@@ -824,18 +824,18 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'emails' => ['not-an-email'],
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.emails.0']);
+            ->assertInvalid(['custom_attributes.emails.0']);
     });
 
-    it('accepts valid items in email custom field', function (): void {
+    it('accepts valid items in email custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'emails',
@@ -843,22 +843,22 @@ describe('custom fields', function (): void {
             'type' => 'email',
             'sort_order' => 1,
             'active' => true,
-            'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),
+            'settings' => new CustomAttributeSettingsData(allow_multiple: true, max_values: 5),
         ]);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'emails' => ['info@acme.com', 'sales@acme.com'],
             ],
         ])
             ->assertCreated();
     });
 
-    it('rejects invalid phone number in phone custom field', function (): void {
+    it('rejects invalid phone number in phone custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'phones',
@@ -870,18 +870,18 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'phones' => ['not-a-phone'],
             ],
         ])
             ->assertUnprocessable()
-            ->assertInvalid(['custom_fields.phones.0']);
+            ->assertInvalid(['custom_attributes.phones.0']);
     });
 
-    it('accepts valid items in phone custom field', function (): void {
+    it('accepts valid items in phone custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'phones',
@@ -893,7 +893,7 @@ describe('custom fields', function (): void {
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'phones' => ['+14155552671'],
             ],
         ])

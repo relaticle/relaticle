@@ -27,7 +27,7 @@ beforeEach(function (): void {
 
 function digestDueField(string $workspaceId): string
 {
-    $row = DB::table('custom_fields')->where('tenant_id', $workspaceId)
+    $row = DB::table('custom_attributes')->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')->where('code', 'due_date')->first();
     throw_if($row === null, RuntimeException::class, "due_date not seeded for {$workspaceId}");
 
@@ -37,10 +37,10 @@ function digestDueField(string $workspaceId): string
 /** @return array{0: string, 1: string} */
 function digestStatusCompletedOption(string $workspaceId): array
 {
-    $field = DB::table('custom_fields')->where('tenant_id', $workspaceId)
+    $field = DB::table('custom_attributes')->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')->where('code', 'status')->first();
     $fieldId = trim((string) $field->id);
-    $completed = DB::table('custom_field_options')->where('custom_field_id', $fieldId)
+    $completed = DB::table('custom_attribute_options')->where('custom_attribute_id', $fieldId)
         ->where('settings->category', OptionCategory::Completed->value)->first();
 
     return [$fieldId, trim((string) $completed->id)];
@@ -48,11 +48,11 @@ function digestStatusCompletedOption(string $workspaceId): array
 
 function digestSetDue(Task $task, string $fieldId, DateTimeInterface $dueAt): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $fieldId,
+        'custom_attribute_id' => $fieldId,
         'tenant_id' => $task->workspace_id,
         'datetime_value' => $dueAt->format('Y-m-d H:i:s'),
     ]);
@@ -60,15 +60,15 @@ function digestSetDue(Task $task, string $fieldId, DateTimeInterface $dueAt): vo
 
 function digestSetOption(Task $task, string $fieldCode, string $optionName): void
 {
-    $field = DB::table('custom_fields')->where('tenant_id', $task->workspace_id)
+    $field = DB::table('custom_attributes')->where('tenant_id', $task->workspace_id)
         ->where('entity_type', 'task')->where('code', $fieldCode)->first();
-    $option = DB::table('custom_field_options')->where('custom_field_id', trim((string) $field->id))->where('name', $optionName)->first();
+    $option = DB::table('custom_attribute_options')->where('custom_attribute_id', trim((string) $field->id))->where('name', $optionName)->first();
 
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => trim((string) $field->id),
+        'custom_attribute_id' => trim((string) $field->id),
         'tenant_id' => $task->workspace_id,
         'string_value' => trim((string) $option->id),
     ]);
@@ -76,11 +76,11 @@ function digestSetOption(Task $task, string $fieldCode, string $optionName): voi
 
 function digestSetStatus(Task $task, string $fieldId, string $optionId): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $fieldId,
+        'custom_attribute_id' => $fieldId,
         'tenant_id' => $task->workspace_id,
         'string_value' => $optionId,
     ]);
@@ -193,7 +193,7 @@ it('leaves the priority uncolored when the workspace turned option colors off, a
     digestSetDue($task, digestDueField($workspace->id), now()->subDay());
     digestSetOption($task, 'priority', 'High');
 
-    DB::table('custom_fields')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')
+    DB::table('custom_attributes')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')
         ->update(['settings' => DB::raw("jsonb_set(settings::jsonb, '{enable_option_colors}', 'false')")]);
 
     $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
@@ -210,7 +210,7 @@ it('builds the digest without priorities when the workspace has no priority fiel
     $task->assignees()->attach($user);
     digestSetDue($task, digestDueField($workspace->id), now()->subDay());
 
-    DB::table('custom_fields')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')->delete();
+    DB::table('custom_attributes')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')->delete();
 
     $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
 
@@ -286,7 +286,7 @@ it('excludes a task whose completed status option was renamed', function (): voi
     $field = digestDueField($workspace->id);
     [$statusField, $completedOption] = digestStatusCompletedOption($workspace->id);
 
-    DB::table('custom_field_options')->where('id', $completedOption)->update(['name' => 'Shipped']);
+    DB::table('custom_attribute_options')->where('id', $completedOption)->update(['name' => 'Shipped']);
 
     $shipped = Task::factory()->for($workspace)->create(['title' => 'shipped']);
     $shipped->assignees()->attach($user);
@@ -310,10 +310,10 @@ it('excludes a task parked in a cancelled status', function (): void {
     [$statusField] = digestStatusCompletedOption($workspace->id);
 
     $wontDo = (string) Str::ulid();
-    DB::table('custom_field_options')->insert([
+    DB::table('custom_attribute_options')->insert([
         'id' => $wontDo,
         'tenant_id' => $workspace->id,
-        'custom_field_id' => $statusField,
+        'custom_attribute_id' => $statusField,
         'name' => "Won't do",
         'sort_order' => 4,
         'settings' => json_encode(['color' => null, 'category' => OptionCategory::Cancelled->value]),

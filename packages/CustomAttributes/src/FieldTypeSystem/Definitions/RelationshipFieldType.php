@@ -18,7 +18,7 @@ final class RelationshipFieldType extends BaseFieldType
     {
         return FieldSchema::multiChoice()
             ->key(self::KEY)
-            ->label(__('custom-fields::custom-fields.field_types.relationship'))
+            ->label(__('custom-attributes::custom-attributes.field_types.relationship'))
             ->icon('lucide-arrow-right-left')
             ->formComponent(RelationshipSelectComponent::class)
             ->tableColumn(RecordColumn::class)

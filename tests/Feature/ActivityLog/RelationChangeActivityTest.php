@@ -47,7 +47,7 @@ function latestRelationChange(Model $record): array
         ->latest('id')
         ->firstOrFail()
         ->properties
-        ->get('custom_field_changes')[0];
+        ->get('custom_attribute_changes')[0];
 }
 
 function startNextRequest(): void

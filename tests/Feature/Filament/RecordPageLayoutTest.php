@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CreationSource;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Filament\Actions\CreateTaskAction;
@@ -30,7 +30,7 @@ use App\Filament\Resources\PeopleResource\RelationManagers\TasksRelationManager 
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -126,7 +126,7 @@ it('offers edit, copy and delete from the details rail on the :dataset page', fu
         ->assertActionExists(railAction('delete'));
 })->with('record pages');
 
-it('marks custom field labels with the same outline icon set as the native details', function (): void {
+it('marks custom attribute labels with the same outline icon set as the native details', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
     $iconPath = fn (string $icon): string => Str::match('/ d="([^"]+)"/', svg($icon)->contents());
 
@@ -175,8 +175,8 @@ it('deletes the record from the rail and returns to the list', function (): void
     expect($company->fresh()->trashed())->toBeTrue();
 });
 
-it('shows a custom field saved through the rail edit without a reload', function (): void {
-    CustomField::factory()->create([
+it('shows a custom attribute saved through the rail edit without a reload', function (): void {
+    CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'opportunity',
         'type' => 'text',
@@ -185,12 +185,12 @@ it('shows a custom field saved through the rail edit without a reload', function
     ]);
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_fields' => ['deal_code' => 'OLD-001'],
+        'custom_attributes' => ['deal_code' => 'OLD-001'],
     ]);
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSee('OLD-001')
-        ->callAction(railAction('edit'), data: ['custom_fields' => ['deal_code' => 'NEW-002']])
+        ->callAction(railAction('edit'), data: ['custom_attributes' => ['deal_code' => 'NEW-002']])
         ->assertHasNoActionErrors()
         ->assertSee('NEW-002')
         ->assertDontSee('OLD-001');
@@ -198,7 +198,7 @@ it('shows a custom field saved through the rail edit without a reload', function
 
 it('keeps details past the first eight behind a view all toggle', function (): void {
     foreach (range(1, 8) as $position) {
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->getKey(),
             'entity_type' => 'company',
             'type' => 'text',
@@ -284,7 +284,7 @@ it('tells the record page to refresh its tab counts after a related record chang
 });
 
 it('lists people on the company page by name, job title and email only', function (): void {
-    CustomField::factory()->create([
+    CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'people',
         'type' => 'text',
@@ -296,11 +296,11 @@ it('lists people on the company page by name, job title and email only', functio
 
     livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
         ->assertTableColumnExists('name')
-        ->assertTableColumnExists('custom_fields.job_title')
-        ->assertTableColumnExists('custom_fields.emails')
-        ->assertTableColumnDoesNotExist('custom_fields.phone_number')
-        ->assertTableColumnDoesNotExist('custom_fields.linkedin')
-        ->assertTableColumnDoesNotExist('custom_fields.nickname');
+        ->assertTableColumnExists('custom_attributes.job_title')
+        ->assertTableColumnExists('custom_attributes.emails')
+        ->assertTableColumnDoesNotExist('custom_attributes.phone_number')
+        ->assertTableColumnDoesNotExist('custom_attributes.linkedin')
+        ->assertTableColumnDoesNotExist('custom_attributes.nickname');
 });
 
 it('lists tasks on the :dataset page by title, status, due date and assignee only', function (string $model, string $page, string $relationManager): void {
@@ -308,11 +308,11 @@ it('lists tasks on the :dataset page by title, status, due date and assignee onl
 
     livewire($relationManager, ['ownerRecord' => $record, 'pageClass' => $page])
         ->assertTableColumnExists('title')
-        ->assertTableColumnExists('custom_fields.status')
-        ->assertTableColumnExists('custom_fields.due_date')
+        ->assertTableColumnExists('custom_attributes.status')
+        ->assertTableColumnExists('custom_attributes.due_date')
         ->assertTableColumnExists('assignees.name')
-        ->assertTableColumnDoesNotExist('custom_fields.priority')
-        ->assertTableColumnDoesNotExist('custom_fields.description')
+        ->assertTableColumnDoesNotExist('custom_attributes.priority')
+        ->assertTableColumnDoesNotExist('custom_attributes.description')
         ->assertTableColumnDoesNotExist('people.name');
 })->with([
     'company' => [Company::class, ViewCompany::class, TasksRelationManager::class],
@@ -326,7 +326,7 @@ it('lists notes on the :dataset page by title and creation date only', function 
     livewire($relationManager, ['ownerRecord' => $record, 'pageClass' => $page])
         ->assertTableColumnExists('title')
         ->assertTableColumnExists('created_at')
-        ->assertTableColumnDoesNotExist('custom_fields.body')
+        ->assertTableColumnDoesNotExist('custom_attributes.body')
         ->assertTableColumnDoesNotExist('people.name');
 })->with([
     'company' => [Company::class, ViewCompany::class, NotesRelationManager::class],
@@ -486,7 +486,7 @@ it('hides compose email on the rail for a person whose mailbox is blocked', func
     ]);
 
     $person = People::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_fields' => ['emails' => ['blocked@contact.example']],
+        'custom_attributes' => ['emails' => ['blocked@contact.example']],
     ]);
 
     livewire(ViewPeople::class, ['record' => $person->getKey()])
@@ -531,13 +531,13 @@ it('highlights an opportunity by stage, amount, close date, company, contact and
 
 it('names the open task due soonest as the next due task and skips a done one', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
-    $dueField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
-    $statusField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->with('options')->firstOrFail();
+    $dueField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
+    $statusField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->with('options')->firstOrFail();
 
     $task = fn (string $title, CarbonImmutable $due): Task => tap(
         Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => $title]),
         function (Task $task) use ($opportunity, $dueField, $due): void {
-            $task->saveCustomFieldValue($dueField, $due);
+            $task->saveCustomAttributeValue($dueField, $due);
             $opportunity->tasks()->attach($task);
         },
     );
@@ -545,7 +545,7 @@ it('names the open task due soonest as the next due task and skips a done one', 
     $task('Send the contract', now()->addDays(5));
     $task('Book the demo', now()->addDay());
     $task('Kickoff call', now()->subDay())
-        ->saveCustomFieldValue($statusField, $statusField->optionsInCategory(OptionCategory::Completed)->firstOrFail()->getKey());
+        ->saveCustomAttributeValue($statusField, $statusField->optionsInCategory(OptionCategory::Completed)->firstOrFail()->getKey());
 
     $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeInOrder([
@@ -562,13 +562,13 @@ it('names the open task due soonest as the next due task and skips a done one', 
 
 it('lists open tasks on the overview by due date with an undated one last', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $dueField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
+    $dueField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
 
     $task = fn (string $title, ?CarbonImmutable $due): Task => tap(
         Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => $title]),
         function (Task $task) use ($company, $dueField, $due): void {
             if ($due instanceof CarbonImmutable) {
-                $task->saveCustomFieldValue($dueField, $due);
+                $task->saveCustomAttributeValue($dueField, $due);
             }
 
             $company->tasks()->attach($task);
@@ -605,9 +605,9 @@ it('marks a task due earlier today as overdue on the overview, as the tasks boar
     $this->travelTo(now()->setTime(15, 0));
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $dueField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
+    $dueField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Morning call']);
-    $task->saveCustomFieldValue($dueField, now()->setTime(9, 0));
+    $task->saveCustomAttributeValue($dueField, now()->setTime(9, 0));
     $company->tasks()->attach($task);
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])

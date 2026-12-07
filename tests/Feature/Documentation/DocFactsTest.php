@@ -16,7 +16,7 @@ use App\Models\Note;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Notifications\DigestService;
-use App\Support\CustomFieldDefinitionValidator;
+use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
@@ -57,7 +57,7 @@ use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(DocFacts::class, DocsRepository::class, CoreFacts::class, McpToolCatalog::class, Plan::class);
 
@@ -280,19 +280,19 @@ it('states the query body size the API accepts', function (): void {
 it('states how many matching ids an upsert conflict lists', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->personalWorkspace();
-    $domains = WorkspaceCustomField::byCode($workspace->id, 'company', 'domains');
+    $domains = WorkspaceCustomAttribute::byCode($workspace->id, 'company', 'domains');
 
     $facts = new DocFacts;
     CoreFacts::register($facts);
     $limit = (int) $facts->expand('{{ fact:api.upsert_match_limit }}');
 
     Company::factory()->count($limit + 1)->recycle([$user, $workspace])->create()
-        ->each(fn (Company $company): bool => DB::table('custom_field_values')->insert([
+        ->each(fn (Company $company): bool => DB::table('custom_attribute_values')->insert([
             'id' => (string) Str::ulid(),
             'tenant_id' => $workspace->id,
             'entity_type' => 'company',
             'entity_id' => $company->id,
-            'custom_field_id' => $domains->getKey(),
+            'custom_attribute_id' => $domains->getKey(),
             'json_value' => json_encode(['acme.com']),
         ]));
 
@@ -311,8 +311,8 @@ it('states the domains and emails a new workspace allows per record', function (
     $workspace = $user->personalWorkspace();
     $facts = app(DocFacts::class);
 
-    expect($facts->expand('{{ fact:records.max_domains }}'))->toBe((string) WorkspaceCustomField::byCode($workspace->id, 'company', 'domains')->settings->max_values)
-        ->and($facts->expand('{{ fact:records.max_emails }}'))->toBe((string) WorkspaceCustomField::byCode($workspace->id, 'people', 'emails')->settings->max_values);
+    expect($facts->expand('{{ fact:records.max_domains }}'))->toBe((string) WorkspaceCustomAttribute::byCode($workspace->id, 'company', 'domains')->settings->max_values)
+        ->and($facts->expand('{{ fact:records.max_emails }}'))->toBe((string) WorkspaceCustomAttribute::byCode($workspace->id, 'people', 'emails')->settings->max_values);
 });
 
 it('reads how long activity is kept from the activity log config', function (): void {
@@ -478,11 +478,11 @@ it('reads the deletion grace period and the chat limits from their owners', func
         ->and($facts->expand('{{ fact:chat.max_plan_steps }}'))->toBe('4')
         ->and($facts->expand('{{ fact:chat.proposal_expiry_hours }}'))->toBe('1.5')
         ->and($facts->expand('{{ fact:chat.setup_proposal_expiry_days }}'))->toBe('2')
-        ->and($facts->expand('{{ fact:attributes.max_name_length }}'))->toBe((string) CustomFieldDefinitionValidator::NAME_MAX_LENGTH);
+        ->and($facts->expand('{{ fact:attributes.max_name_length }}'))->toBe((string) CustomAttributeDefinitionValidator::NAME_MAX_LENGTH);
 });
 
 it('reads the attribute and option caps from the config the validator enforces', function (): void {
-    Config::set('chat.max_custom_fields_per_entity', 37);
+    Config::set('chat.max_custom_attributes_per_entity', 37);
     Config::set('chat.max_field_options', 23);
     $facts = app(DocFacts::class);
 

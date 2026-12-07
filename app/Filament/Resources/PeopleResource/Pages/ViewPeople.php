@@ -26,9 +26,9 @@ final class ViewPeople extends ViewRecord
     {
         return [
             'company.name',
-            'custom_fields.emails',
-            'custom_fields.phone_number',
-            'custom_fields.job_title',
+            'custom_attributes.emails',
+            'custom_attributes.phone_number',
+            'custom_attributes.job_title',
             RecordOverview::NEXT_TASK,
             RecordOverview::LAST_INTERACTION,
         ];

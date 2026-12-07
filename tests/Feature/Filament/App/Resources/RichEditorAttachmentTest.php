@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Enums\MediaCollection;
-use App\Filament\CustomFields\RichContentEntry;
-use App\Filament\CustomFields\RichEditorComponent;
-use App\Filament\CustomFields\RichEditorFieldType;
+use App\Filament\CustomAttributes\RichContentEntry;
+use App\Filament\CustomAttributes\RichEditorComponent;
+use App\Filament\CustomAttributes\RichEditorFieldType;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
@@ -40,7 +40,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setCurrentPanel(Filament::getPanel('app'));
     Filament::setTenant($this->workspace);
-    $this->body = CustomField::query()
+    $this->body = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'note')
         ->where('code', 'body')
@@ -69,9 +69,9 @@ function livewireTemporaryUpload(string $bytes, string $name): TemporaryUploaded
     return new TemporaryUploadedFile($hashed, FileUploadConfiguration::disk());
 }
 
-function companyBriefField(string $workspaceId): CustomField
+function companyBriefField(string $workspaceId): CustomAttribute
 {
-    return CustomField::factory()->create([
+    return CustomAttribute::factory()->create([
         'tenant_id' => $workspaceId,
         'entity_type' => 'company',
         'code' => 'brief',
@@ -125,7 +125,7 @@ it('claims the image when the note is created', function (): void {
     livewire(ManageNotes::class)
         ->callAction('create', [
             'title' => 'With image',
-            'custom_fields' => ['body' => "<p>Shot</p><p><img data-id=\"{$id}\" src=\"stale\" alt=\"shot\"></p>"],
+            'custom_attributes' => ['body' => "<p>Shot</p><p><img data-id=\"{$id}\" src=\"stale\" alt=\"shot\"></p>"],
         ])
         ->assertHasNoActionErrors();
 
@@ -140,12 +140,12 @@ it('claims the image when the note is created', function (): void {
 it('releases an image the edited body no longer references', function (): void {
     $id = noteBodyEditor()->saveUploadedFileAttachment(livewireTemporaryUpload(onePixelPng(), 'shot.png'));
     livewire(ManageNotes::class)
-        ->callAction('create', ['title' => 'Edit me', 'custom_fields' => ['body' => "<p><img data-id=\"{$id}\" src=\"stale\"></p>"]])
+        ->callAction('create', ['title' => 'Edit me', 'custom_attributes' => ['body' => "<p><img data-id=\"{$id}\" src=\"stale\"></p>"]])
         ->assertHasNoActionErrors();
     $note = Note::query()->where('title', 'Edit me')->firstOrFail();
 
     livewire(ManageNotes::class)
-        ->callAction(TestAction::make('edit')->table($note), ['custom_fields' => ['body' => '<p>gone</p>']])
+        ->callAction(TestAction::make('edit')->table($note), ['custom_attributes' => ['body' => '<p>gone</p>']])
         ->assertHasNoActionErrors();
 
     expect(Media::query()->where('uuid', $id)->exists())->toBeFalse();
@@ -157,12 +157,12 @@ it('rolls back a new note when its document belongs to another note', function (
         ->toMediaCollection(MediaCollection::PendingUploads->value);
     $owner = Note::factory()->recycle([$this->user, $this->workspace])->create();
     $body = '<p><a href="'.route('media.show', ['media' => $media->uuid]).'">Brief</a></p>';
-    $owner->saveCustomFieldValue($this->body, $body);
+    $owner->saveCustomAttributeValue($this->body, $body);
 
     livewire(ManageNotes::class)
-        ->callAction('create', ['title' => 'Rejected duplicate', 'custom_fields' => ['body' => $body]])
-        ->assertHasErrors(['custom_fields.body'])
-        ->assertNotified(__('validation.custom_field.upload', ['field' => $this->body->name]));
+        ->callAction('create', ['title' => 'Rejected duplicate', 'custom_attributes' => ['body' => $body]])
+        ->assertHasErrors(['custom_attributes.body'])
+        ->assertNotified(__('validation.custom_attribute.upload', ['field' => $this->body->name]));
 
     expect(Note::query()->where('title', 'Rejected duplicate')->exists())->toBeFalse()
         ->and($media->refresh()->model_id)->toBe($owner->getKey());
@@ -174,13 +174,13 @@ it('rolls back a note title change when its document belongs to another note', f
         ->toMediaCollection(MediaCollection::PendingUploads->value);
     $owner = Note::factory()->recycle([$this->user, $this->workspace])->create();
     $body = '<p><a href="'.route('media.show', ['media' => $media->uuid]).'">Brief</a></p>';
-    $owner->saveCustomFieldValue($this->body, $body);
+    $owner->saveCustomAttributeValue($this->body, $body);
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Original title']);
 
     livewire(ManageNotes::class)
-        ->callAction(TestAction::make('edit')->table($note), ['title' => 'Rejected title', 'custom_fields' => ['body' => $body]])
-        ->assertHasErrors(['custom_fields.body'])
-        ->assertNotified(__('validation.custom_field.upload', ['field' => $this->body->name]));
+        ->callAction(TestAction::make('edit')->table($note), ['title' => 'Rejected title', 'custom_attributes' => ['body' => $body]])
+        ->assertHasErrors(['custom_attributes.body'])
+        ->assertNotified(__('validation.custom_attribute.upload', ['field' => $this->body->name]));
 
     expect($note->refresh()->title)->toBe('Original title')
         ->and($media->refresh()->model_id)->toBe($owner->getKey());
@@ -192,15 +192,15 @@ it('rolls back a board edit when its document belongs to another record', functi
         ->toMediaCollection(MediaCollection::PendingUploads->value);
     $owner = Note::factory()->recycle([$this->user, $this->workspace])->create();
     $body = '<p><a href="'.route('media.show', ['media' => $media->uuid]).'">Brief</a></p>';
-    $owner->saveCustomFieldValue($this->body, $body);
+    $owner->saveCustomAttributeValue($this->body, $body);
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Original task']);
 
     livewire(TasksBoard::class)
         ->call('mountAction', 'edit', [], ['recordKey' => (string) $task->getKey()])
         ->set('mountedActions.0.data.title', 'Rejected task')
-        ->set('mountedActions.0.data.custom_fields.description', $body)
+        ->set('mountedActions.0.data.custom_attributes.description', $body)
         ->call('callMountedAction')
-        ->assertHasErrors(['custom_fields.description'])
+        ->assertHasErrors(['custom_attributes.description'])
         ->assertNotified();
 
     expect($task->refresh()->title)->toBe('Original task')
@@ -212,12 +212,12 @@ it('signs document links when opening the note editor', function (): void {
         ->withAttributes(['workspace_id' => $this->workspace->getKey()])
         ->toMediaCollection(MediaCollection::PendingUploads->value);
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
-    $note->saveCustomFieldValue($this->body, '<p><a href="'.route('media.show', ['media' => $media->uuid]).'">Brief</a></p>');
+    $note->saveCustomAttributeValue($this->body, '<p><a href="'.route('media.show', ['media' => $media->uuid]).'">Brief</a></p>');
 
     livewire(ManageNotes::class)
         ->mountAction(TestAction::make('edit')->table($note))
         ->assertSchemaStateSet(function (array $state): void {
-            expect(json_encode($state['custom_fields']['body']))->toContain('signature=');
+            expect(json_encode($state['custom_attributes']['body']))->toContain('signature=');
         });
 });
 
@@ -228,7 +228,7 @@ it('renders a claimed image on the record page through the provider', function (
     $media = $this->workspace->addMediaFromString(onePixelPng())->usingFileName('a.png')
         ->withAttributes(['workspace_id' => $this->workspace->getKey()])
         ->toMediaCollection(MediaCollection::PendingUploads->value);
-    $company->saveCustomFieldValue($brief, "<p><img data-id=\"{$media->uuid}\" src=\"stale\" alt=\"brief\"></p>");
+    $company->saveCustomAttributeValue($brief, "<p><img data-id=\"{$media->uuid}\" src=\"stale\" alt=\"brief\"></p>");
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->assertSee('/media/'.$media->uuid)
@@ -240,7 +240,7 @@ it('renders a legacy public-disk image until the backfill has run', function ():
     Storage::disk('public')->put('legacy.png', onePixelPng());
     $brief = companyBriefField($this->workspace->getKey());
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $company->saveCustomFieldValue($brief, '<p><img data-id="legacy.png" src="https://old.test/storage/legacy.png"></p>');
+    $company->saveCustomAttributeValue($brief, '<p><img data-id="legacy.png" src="https://old.test/storage/legacy.png"></p>');
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->assertSee(Storage::disk('public')->url('legacy.png'))
@@ -250,7 +250,7 @@ it('renders a legacy public-disk image until the backfill has run', function ():
 it('keeps every slash-menu block when rendering a body', function (): void {
     $brief = companyBriefField($this->workspace->getKey());
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $company->saveCustomFieldValue($brief, implode('', [
+    $company->saveCustomAttributeValue($brief, implode('', [
         '<h2>Plan</h2>',
         '<blockquote><p>Quote</p></blockquote>',
         '<ul><li><p>Bullet</p></li></ul>',
@@ -268,13 +268,13 @@ it('keeps every slash-menu block when rendering a body', function (): void {
     }
 });
 
-function storedNoteBody(Note $note, CustomField $field): string
+function storedNoteBody(Note $note, CustomAttribute $field): string
 {
-    return (string) CustomFieldValue::query()
+    return (string) CustomAttributeValue::query()
         ->withoutGlobalScopes()
         ->where('entity_type', $note->getMorphClass())
         ->where('entity_id', $note->getKey())
-        ->where('custom_field_id', $field->getKey())
+        ->where('custom_attribute_id', $field->getKey())
         ->value('text_value');
 }
 
@@ -285,7 +285,7 @@ it('stores a body image without its expiring signature', function (): void {
     livewire(ManageNotes::class)
         ->callAction('create', [
             'title' => 'Signed body',
-            'custom_fields' => ['body' => '<p><img data-id="'.$id.'" src="'.e($media->getUrl()).'"></p>'],
+            'custom_attributes' => ['body' => '<p><img data-id="'.$id.'" src="'.e($media->getUrl()).'"></p>'],
         ])
         ->assertHasNoActionErrors();
 
@@ -301,7 +301,7 @@ it('does not rewrite a body image when the note is saved untouched', function ()
     livewire(ManageNotes::class)
         ->callAction('create', [
             'title' => 'Untouched',
-            'custom_fields' => ['body' => '<p><img data-id="'.$id.'" src="'.e($media->getUrl()).'"></p>'],
+            'custom_attributes' => ['body' => '<p><img data-id="'.$id.'" src="'.e($media->getUrl()).'"></p>'],
         ])
         ->assertHasNoActionErrors();
 
@@ -327,7 +327,7 @@ it('does not rewrite a body document link when the note is saved untouched', fun
     $body = '<p><a href="'.route('media.show', ['media' => $media->uuid]).'">Brief</a></p>';
 
     livewire(ManageNotes::class)
-        ->callAction('create', ['title' => 'Linked', 'custom_fields' => ['body' => $body]])
+        ->callAction('create', ['title' => 'Linked', 'custom_attributes' => ['body' => $body]])
         ->assertHasNoActionErrors();
 
     $note = Note::query()->where('title', 'Linked')->firstOrFail();
@@ -353,7 +353,7 @@ it('drops the src of an image whose id this workspace cannot resolve', function 
     livewire(ManageNotes::class)
         ->callAction('create', [
             'title' => 'Foreign image',
-            'custom_fields' => ['body' => '<p><img data-id="'.$foreign->uuid.'" src="'.e($foreign->getUrl()).'"></p>'],
+            'custom_attributes' => ['body' => '<p><img data-id="'.$foreign->uuid.'" src="'.e($foreign->getUrl()).'"></p>'],
         ])
         ->assertHasNoActionErrors();
 

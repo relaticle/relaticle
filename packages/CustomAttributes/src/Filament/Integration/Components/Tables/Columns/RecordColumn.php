@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 
@@ -18,30 +18,30 @@ final class RecordColumn extends AbstractTableColumn
 {
     use ConfiguresColumnLabel;
 
-    public function make(CustomField $customField, ?Model $record = null): RecordColumnView
+    public function make(CustomAttribute $customAttribute, ?Model $record = null): RecordColumnView
     {
-        $column = RecordColumnView::make($customField->getFieldName())
-            ->customField($customField)
+        $column = RecordColumnView::make($customAttribute->getFieldName())
+            ->customAttribute($customAttribute)
             ->width('200px')
             ->disabledClick()
             ->extraCellAttributes([
                 'style' => 'min-width: 200px; max-width: 200px; overflow: hidden;',
             ]);
 
-        $this->configureLabel($column, $customField);
+        $this->configureLabel($column, $customAttribute);
 
-        $definition = $customField->relationshipDefinition();
+        $definition = $customAttribute->relationshipDefinition();
 
         // A column that cannot say where the field points takes itself out of the table
         // rather than the table out of the page.
-        if (! $definition instanceof CustomFieldRelationship) {
-            resolve(MissingRelationshipDefinitions::class)->report($customField);
+        if (! $definition instanceof CustomAttributeRelationship) {
+            resolve(MissingRelationshipDefinitions::class)->report($customAttribute);
 
             return $column->hidden();
         }
 
-        $this->configureSorting($column, $customField, $definition);
-        $this->configureSearching($column, $customField, $definition);
+        $this->configureSorting($column, $customAttribute, $definition);
+        $this->configureSearching($column, $customAttribute, $definition);
 
         return $column;
     }
@@ -50,20 +50,20 @@ final class RecordColumn extends AbstractTableColumn
      * Sorting joins the target's primary attribute, so an entity the host has not registered
      * leaves the column unsorted rather than ordering by nothing.
      */
-    private function configureSorting(RecordColumnView $column, CustomField $customField, CustomFieldRelationship $definition): void
+    private function configureSorting(RecordColumnView $column, CustomAttribute $customAttribute, CustomAttributeRelationship $definition): void
     {
-        $attribute = $this->primaryAttribute($definition->farEnd($customField)->entityType);
+        $attribute = $this->primaryAttribute($definition->farEnd($customAttribute)->entityType);
 
         $column->sortable(
             condition: $attribute !== null,
-            query: function (Builder $query, string $direction) use ($customField, $attribute): Builder {
+            query: function (Builder $query, string $direction) use ($customAttribute, $attribute): Builder {
                 if ($attribute === null) {
                     return $query;
                 }
 
                 return resolve(RecordLinkQuery::class)->orderByLinkedAttribute(
                     $query,
-                    $customField,
+                    $customAttribute,
                     $attribute,
                     $direction,
                 );
@@ -71,14 +71,14 @@ final class RecordColumn extends AbstractTableColumn
         );
     }
 
-    private function configureSearching(RecordColumnView $column, CustomField $customField, CustomFieldRelationship $definition): void
+    private function configureSearching(RecordColumnView $column, CustomAttribute $customAttribute, CustomAttributeRelationship $definition): void
     {
         $column->searchable(
-            condition: $customField->settings->searchable,
+            condition: $customAttribute->settings->searchable,
             query: fn (Builder $query, string $search): Builder => resolve(RecordLinkQuery::class)->whereLinkedMatching(
                 $query,
-                $customField,
-                $this->searchAttributes($definition->farEnd($customField)->entityType),
+                $customAttribute,
+                $this->searchAttributes($definition->farEnd($customAttribute)->entityType),
                 $search,
             ),
         );

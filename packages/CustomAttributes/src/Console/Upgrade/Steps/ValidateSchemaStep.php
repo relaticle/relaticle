@@ -16,17 +16,17 @@ final class ValidateSchemaStep implements UpgradeStep
 {
     /** @var array<string, list<string>> */
     private const array REQUIRED_COLUMNS = [
-        'custom_fields' => [
+        'custom_attributes' => [
             'id', 'entity_type', 'name', 'code', 'type',
             'settings', 'sort_order',
         ],
-        'custom_field_values' => [
-            'id', 'entity_type', 'entity_id', 'custom_field_id',
+        'custom_attribute_values' => [
+            'id', 'entity_type', 'entity_id', 'custom_attribute_id',
             'string_value', 'text_value', 'integer_value', 'float_value',
             'json_value', 'boolean_value', 'date_value', 'datetime_value',
         ],
-        'custom_field_options' => [
-            'id', 'custom_field_id', 'name', 'settings', 'sort_order',
+        'custom_attribute_options' => [
+            'id', 'custom_attribute_id', 'name', 'settings', 'sort_order',
         ],
     ];
 
@@ -46,7 +46,7 @@ final class ValidateSchemaStep implements UpgradeStep
         $validated = 0;
 
         foreach (self::REQUIRED_COLUMNS as $tableKey => $requiredColumns) {
-            $tableName = config('custom-fields.database.table_names.'.$tableKey, $tableKey);
+            $tableName = config('custom-attributes.database.table_names.'.$tableKey, $tableKey);
 
             if (! Schema::hasTable($tableName)) {
                 $errors[] = sprintf("Table '%s' does not exist", $tableName);

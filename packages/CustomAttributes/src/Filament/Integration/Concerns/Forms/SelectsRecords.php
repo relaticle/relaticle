@@ -18,7 +18,7 @@ use Relaticle\CustomAttributes\Data\AvatarConfiguration;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Facades\Entities;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\QueryBuilders\EntitySearchQuery;
 
 /**
@@ -47,7 +47,7 @@ trait SelectsRecords
 
     protected int|Closure $maxVisiblePills = 3;
 
-    protected ?CustomField $customField = null;
+    protected ?CustomAttribute $customAttribute = null;
 
     private function setUpRecordSelect(): void
     {
@@ -102,16 +102,16 @@ trait SelectsRecords
      * The field the picker writes, so it can ask the same guard the writer asks before it
      * offers to move a record away from whoever holds it.
      */
-    public function customField(?CustomField $customField): static
+    public function customAttribute(?CustomAttribute $customAttribute): static
     {
-        $this->customField = $customField;
+        $this->customAttribute = $customAttribute;
 
         return $this;
     }
 
-    public function getCustomField(): ?CustomField
+    public function getCustomAttributeDefinition(): ?CustomAttribute
     {
-        return $this->customField;
+        return $this->customAttribute;
     }
 
     public function allowMultiple(bool|Closure $allow = true): static
@@ -159,7 +159,7 @@ trait SelectsRecords
 
     public function getAddLabel(): string
     {
-        return $this->evaluate($this->addLabel) ?? __('custom-fields::custom-fields.common.add');
+        return $this->evaluate($this->addLabel) ?? __('custom-attributes::custom-attributes.common.add');
     }
 
     public function emptyStateLabel(string|Closure|null $label): static
@@ -171,7 +171,7 @@ trait SelectsRecords
 
     public function getEmptyStateLabel(): string
     {
-        return $this->evaluate($this->emptyStateLabel) ?? $this->getPlaceholder() ?? __('custom-fields::custom-fields.record.empty_state_label');
+        return $this->evaluate($this->emptyStateLabel) ?? $this->getPlaceholder() ?? __('custom-attributes::custom-attributes.record.empty_state_label');
     }
 
     public function maxVisiblePills(int|Closure $max): static
@@ -194,7 +194,7 @@ trait SelectsRecords
      */
     public function getMinSearchLength(): int
     {
-        return (int) config('custom-fields.selects.record.min_search_length', 2);
+        return (int) config('custom-attributes.selects.record.min_search_length', 2);
     }
 
     /**
@@ -257,7 +257,7 @@ trait SelectsRecords
      */
     private function applyLookupOrder(Builder $query, Model $model): Builder
     {
-        $column = config('custom-fields.selects.record.order_column');
+        $column = config('custom-attributes.selects.record.order_column');
         $direction = $this->lookupDirection();
         $key = $model->getQualifiedKeyName();
 
@@ -279,18 +279,18 @@ trait SelectsRecords
      */
     private function lookupDirection(): string
     {
-        $direction = config('custom-fields.selects.record.order_direction', 'desc');
+        $direction = config('custom-attributes.selects.record.order_direction', 'desc');
 
         return match (is_string($direction) ? strtolower($direction) : $direction) {
             'asc' => 'asc',
             'desc' => 'desc',
-            default => throw new InvalidArgumentException('The custom-fields.selects.record.order_direction config must be "asc" or "desc".'),
+            default => throw new InvalidArgumentException('The custom-attributes.selects.record.order_direction config must be "asc" or "desc".'),
         };
     }
 
     private function lookupLimit(): int
     {
-        return (int) config('custom-fields.selects.record.limit', 50);
+        return (int) config('custom-attributes.selects.record.limit', 50);
     }
 
     /**

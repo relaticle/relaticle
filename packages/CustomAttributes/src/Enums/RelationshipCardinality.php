@@ -78,10 +78,10 @@ enum RelationshipCardinality: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::OneToOne => __('custom-fields::custom-fields.enums.relationship_cardinality.one_to_one'),
-            self::OneToMany => __('custom-fields::custom-fields.enums.relationship_cardinality.one_to_many'),
-            self::ManyToOne => __('custom-fields::custom-fields.enums.relationship_cardinality.many_to_one'),
-            self::ManyToMany => __('custom-fields::custom-fields.enums.relationship_cardinality.many_to_many'),
+            self::OneToOne => __('custom-attributes::custom-attributes.enums.relationship_cardinality.one_to_one'),
+            self::OneToMany => __('custom-attributes::custom-attributes.enums.relationship_cardinality.one_to_many'),
+            self::ManyToOne => __('custom-attributes::custom-attributes.enums.relationship_cardinality.many_to_one'),
+            self::ManyToMany => __('custom-attributes::custom-attributes.enums.relationship_cardinality.many_to_many'),
         };
     }
 }

@@ -26,10 +26,10 @@ final readonly class CreateOpportunity
             'contact_id' => People::class,
         ]);
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_fields']);
+        $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes']);
 
         $opportunity = DB::transaction(fn (): Opportunity => Opportunity::query()->create($attributes));
 
-        return $opportunity->load('customFieldValues.customField.options');
+        return $opportunity->load('customAttributeValues.customAttribute.options');
     }
 }

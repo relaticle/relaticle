@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Mcp\Filters\CustomFieldFilter;
-use App\Mcp\Filters\CustomFieldSort;
-use App\Mcp\Schema\CustomFieldFilterSchema;
+use App\Mcp\Filters\CustomAttributeFilter;
+use App\Mcp\Filters\CustomAttributeSort;
+use App\Mcp\Schema\CustomAttributeFilterSchema;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
@@ -15,7 +15,7 @@ use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
-mutates(CustomFieldFilter::class, CustomFieldSort::class, CustomFieldFilterSchema::class);
+mutates(CustomAttributeFilter::class, CustomAttributeSort::class, CustomAttributeFilterSchema::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -34,8 +34,8 @@ beforeEach(function (): void {
     $this->bob = People::factory()->for($this->workspace)->create(['name' => 'Bob']);
     $this->carol = People::factory()->for($this->workspace)->create(['name' => 'Carol']);
 
-    $this->alice->update(['custom_fields' => ['vendor' => [$this->acme->getKey()]]]);
-    $this->bob->update(['custom_fields' => ['vendor' => [$this->globex->getKey()]]]);
+    $this->alice->update(['custom_attributes' => ['vendor' => [$this->acme->getKey()]]]);
+    $this->bob->update(['custom_attributes' => ['vendor' => [$this->globex->getKey()]]]);
 
     Sanctum::actingAs($this->user);
 });
@@ -43,18 +43,18 @@ beforeEach(function (): void {
 it('reads a link field back through the api', function (): void {
     $response = $this->getJson('/api/v1/people/'.$this->alice->getKey())->assertOk();
 
-    expect($response->json('data.attributes.custom_fields.vendor'))
+    expect($response->json('data.attributes.custom_attributes.vendor'))
         ->toBe([['id' => (string) $this->acme->getKey(), 'name' => $this->acme->name]]);
 });
 
 it('filters people by the id of the record their link field points at', function (): void {
-    $response = $this->getJson('/api/v1/people?filter[custom_fields][vendor][$has_any][]='.$this->acme->getKey())->assertOk();
+    $response = $this->getJson('/api/v1/people?filter[custom_attributes][vendor][$has_any][]='.$this->acme->getKey())->assertOk();
 
     expect($response->json('data.*.attributes.name'))->toBe(['Alice']);
 });
 
 it('filters people by the name of the record their link field points at', function (): void {
-    $response = $this->getJson('/api/v1/people?filter[custom_fields][vendor][$contains]=Globe')->assertOk();
+    $response = $this->getJson('/api/v1/people?filter[custom_attributes][vendor][$contains]=Globe')->assertOk();
 
     expect($response->json('data.*.attributes.name'))->toBe(['Bob']);
 });
@@ -69,22 +69,22 @@ it('sorts people by the name of the record their link field points at', function
 
 it('writes a link field through the api and clears it back', function (): void {
     $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
-        'custom_fields' => ['vendor' => [(string) $this->acme->getKey()]],
+        'custom_attributes' => ['vendor' => [(string) $this->acme->getKey()]],
     ])->assertOk();
 
-    expect($this->carol->fresh()->getCustomFieldValue($this->field))->toBe([(string) $this->acme->getKey()]);
+    expect($this->carol->fresh()->getCustomAttributeValue($this->field))->toBe([(string) $this->acme->getKey()]);
 
     $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
-        'custom_fields' => ['vendor' => []],
+        'custom_attributes' => ['vendor' => []],
     ])->assertOk();
 
-    expect($this->carol->fresh()->getCustomFieldValue($this->field))->toBe([]);
+    expect($this->carol->fresh()->getCustomAttributeValue($this->field))->toBe([]);
 });
 
 it('refuses to link a record from another workspace', function (): void {
     $foreign = Company::factory()->for(User::factory()->withPersonalWorkspace()->create()->personalWorkspace())->create();
 
     $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
-        'custom_fields' => ['vendor' => [(string) $foreign->getKey()]],
-    ])->assertInvalid(['custom_fields.vendor']);
+        'custom_attributes' => ['vendor' => [(string) $foreign->getKey()]],
+    ])->assertInvalid(['custom_attributes.vendor']);
 });

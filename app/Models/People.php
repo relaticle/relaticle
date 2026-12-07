@@ -28,8 +28,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
-use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\EmailIntegration\Models\Concerns\HasEmails;
 use Relaticle\EmailIntegration\Models\Concerns\HasMeetings;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -54,7 +54,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'name',
     'creation_source',
 ])]
-final class People extends Model implements HasCustomFields, HasMedia, HasTimeline
+final class People extends Model implements HasCustomAttributes, HasMedia, HasTimeline
 {
     use BelongsToWorkspaceCreator;
     use HasActivityTimeline;
@@ -72,7 +72,7 @@ final class People extends Model implements HasCustomFields, HasMedia, HasTimeli
     use LogsActivity;
     use LogsRelationChanges;
     use SoftDeletes;
-    use UsesCustomFields;
+    use UsesCustomAttributes;
 
     /**
      * The attributes that should be cast.
@@ -128,7 +128,7 @@ final class People extends Model implements HasCustomFields, HasMedia, HasTimeli
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->logExcept([
-                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_fields',
+                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_attributes',
                 'created_at', 'updated_at', 'deleted_at',
                 'last_email_at', 'last_interaction_at', 'email_count', 'inbound_email_count',
                 'outbound_email_count', 'meeting_count', 'last_meeting_at', 'company_id',

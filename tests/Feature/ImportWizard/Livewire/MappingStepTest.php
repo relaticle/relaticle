@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -116,7 +116,7 @@ it('renders the upload and mapping steps in the user locale', function (): void 
 
 it('searches the mapping options case-insensitively for accented labels', function (): void {
     app()->setLocale('fr');
-    CustomField::query()
+    CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -199,7 +199,7 @@ it('auto-maps a column of linkedin urls to the linkedin field', function (): voi
     $columns = mountMappingStep($this)->get('columns');
 
     expect($columns)->toHaveKey('Profile')
-        ->and($columns['Profile']['target'])->toBe('custom_fields_linkedin');
+        ->and($columns['Profile']['target'])->toBe('custom_attributes_linkedin');
 });
 
 it('auto-maps a single url column of a company import to the domains field', function (): void {
@@ -215,19 +215,19 @@ it('auto-maps a single url column of a company import to the domains field', fun
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Site']['target'])->toBe('custom_fields_domains');
+    expect($columns['Site']['target'])->toBe('custom_attributes_domains');
 });
 
 it('suggests the url field with the oldest id, not the one stored first', function (): void {
     $this->import->update(['entity_type' => ImportEntityType::Company]);
 
-    $seeded = DB::table('custom_fields')
+    $seeded = DB::table('custom_attributes')
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'linkedin')
         ->first();
 
-    DB::table('custom_fields')->insert([
+    DB::table('custom_attributes')->insert([
         ...(array) $seeded,
         'id' => '00000000000000000000000000',
         'code' => 'press_page',
@@ -245,19 +245,19 @@ it('suggests the url field with the oldest id, not the one stored first', functi
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Site']['target'])->toBe('custom_fields_press_page');
+    expect($columns['Site']['target'])->toBe('custom_attributes_press_page');
 });
 
 it('suggests the domains field ahead of a link field a user created and ordered', function (): void {
     $this->import->update(['entity_type' => ImportEntityType::Company]);
 
-    $seeded = DB::table('custom_fields')
+    $seeded = DB::table('custom_attributes')
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'linkedin')
         ->first();
 
-    DB::table('custom_fields')->insert([
+    DB::table('custom_attributes')->insert([
         ...(array) $seeded,
         'id' => strtolower((string) Str::ulid()),
         'code' => 'press_page',
@@ -276,7 +276,7 @@ it('suggests the domains field ahead of a link field a user created and ordered'
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Site']['target'])->toBe('custom_fields_domains');
+    expect($columns['Site']['target'])->toBe('custom_attributes_domains');
 });
 
 it('maps a second url column of a company import to the other link field', function (): void {
@@ -292,8 +292,8 @@ it('maps a second url column of a company import to the other link field', funct
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Site']['target'])->toBe('custom_fields_domains')
-        ->and($columns['Profile']['target'])->toBe('custom_fields_linkedin');
+    expect($columns['Site']['target'])->toBe('custom_attributes_domains')
+        ->and($columns['Profile']['target'])->toBe('custom_attributes_linkedin');
 });
 
 it('maps a company url column whose values carry a path to the link field', function (): void {
@@ -309,7 +309,7 @@ it('maps a company url column whose values carry a path to the link field', func
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Profile']['target'])->toBe('custom_fields_linkedin');
+    expect($columns['Profile']['target'])->toBe('custom_attributes_linkedin');
 });
 
 it('maps a profile column before a homepage column to the link field and the homepage to domains', function (): void {
@@ -325,8 +325,8 @@ it('maps a profile column before a homepage column to the link field and the hom
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Profile']['target'])->toBe('custom_fields_linkedin')
-        ->and($columns['Site']['target'])->toBe('custom_fields_domains');
+    expect($columns['Profile']['target'])->toBe('custom_attributes_linkedin')
+        ->and($columns['Site']['target'])->toBe('custom_attributes_domains');
 });
 
 it('keeps a homepage column on domains when a few of its values are deep links', function (): void {
@@ -343,7 +343,7 @@ it('keeps a homepage column on domains when a few of its values are deep links',
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Site']['target'])->toBe('custom_fields_domains');
+    expect($columns['Site']['target'])->toBe('custom_attributes_domains');
 });
 
 it('leaves a second profile column unmapped instead of reducing it to a domain', function (): void {
@@ -359,7 +359,7 @@ it('leaves a second profile column unmapped instead of reducing it to a domain',
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Profile']['target'])->toBe('custom_fields_linkedin')
+    expect($columns['Profile']['target'])->toBe('custom_attributes_linkedin')
         ->and($columns)->not->toHaveKey('Feed');
 });
 
@@ -376,7 +376,7 @@ it('maps a company url column to the link field when a host would lose its conte
         'entityType' => ImportEntityType::Company,
     ])->get('columns');
 
-    expect($columns['Page']['target'])->toBe('custom_fields_linkedin');
+    expect($columns['Page']['target'])->toBe('custom_attributes_linkedin');
 })->with([
     'a path that also appears in the host' => ['https://about.acme.com/about', 'https://globex.com/globex'],
     'a query string and no path' => ['https://maps.example.com/?cid=123', 'https://example.org/?p=42'],
@@ -392,8 +392,8 @@ it('still maps a column of values that are not urls by their type', function (st
 
     expect($columns[$header]['target'])->toBe($target);
 })->with([
-    'emails' => ['Reach', ['ana@acme.com', 'bob@globex.com'], 'custom_fields_emails'],
-    'phones' => ['Dial', ['+14155550100', '+14155550101'], 'custom_fields_phone_number'],
+    'emails' => ['Reach', ['ana@acme.com', 'bob@globex.com'], 'custom_attributes_emails'],
+    'phones' => ['Dial', ['+14155550100', '+14155550101'], 'custom_attributes_phone_number'],
 ]);
 
 it('mapToField updates column mapping', function (): void {

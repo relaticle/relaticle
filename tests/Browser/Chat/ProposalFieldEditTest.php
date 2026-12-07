@@ -23,7 +23,7 @@ it('keeps a rich-text field being edited, and its save button, inside the docked
         'action_class' => CreateNote::class,
         'operation' => PendingActionOperation::Create,
         'entity_type' => 'note',
-        'action_data' => ['title' => 'Call HQ about invoice', 'custom_fields' => ['body' => '<p>Call HQ about the overdue invoice.</p>']],
+        'action_data' => ['title' => 'Call HQ about invoice', 'custom_attributes' => ['body' => '<p>Call HQ about the overdue invoice.</p>']],
         'display_data' => [
             'title' => 'Create Note',
             'summary' => 'Create note "Call HQ about invoice"',

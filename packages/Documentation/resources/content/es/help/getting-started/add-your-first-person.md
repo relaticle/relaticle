@@ -4,7 +4,7 @@ description: Guarde los datos de alguien con quien trabaja. En Personas, pulse C
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
-source: 922b05cde1ef
+source: b7551a40f2d4
 ---
 
 Un registro de persona contiene información sobre alguien con quien trabaja, por lo general en una empresa, y solo el nombre es obligatorio. Haga clic en **Personas** en la barra lateral, luego en **Crear persona**, escriba el nombre, elija su **Empresa** si la tiene y haga clic en **Crear**.
@@ -30,4 +30,4 @@ La persona aparece de inmediato en **Lista completa de personas** y en la pesta�
 | Obligatorio | Solo **Nombre** |
 | Empresa | Una empresa por persona |
 | Direcciones de correo | Una persona puede tener varias. Cada dirección pertenece a una sola persona: una que ya tiene otra persona se rechaza con "ya está asignado a otro registro", y una mal escrita con "no es un correo válido" |
-| Sus propios atributos | Los atributos agregados en **Atributos personalizados** aparecen en este formulario en cuanto se guardan. Consulte [Use atributos personalizados](/es/help/getting-started/use-custom-fields) |
+| Sus propios atributos | Los atributos agregados en **Atributos personalizados** aparecen en este formulario en cuanto se guardan. Consulte [Use atributos personalizados](/es/help/getting-started/use-custom-attributes) |

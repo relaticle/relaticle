@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Opportunity\CreateOpportunity;
 use App\Actions\Opportunity\DeleteOpportunity;
 use App\Actions\Opportunity\UpdateOpportunity;
@@ -10,7 +10,7 @@ use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\OpportunitiesController;
 use App\Http\Resources\V1\OpportunityResource;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
@@ -18,13 +18,13 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Concerns\ListsEntity;
 use App\Queries\Opportunities\OpportunitiesQuery;
-use App\Support\CustomFields\IncludedCustomFields;
+use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     OpportunitiesController::class,
@@ -34,7 +34,7 @@ mutates(
     OpportunitiesQuery::class,
     ListsEntity::class,
     OpportunityResource::class,
-    IncludedCustomFields::class,
+    IncludedCustomAttributes::class,
 );
 
 beforeEach(function () {
@@ -42,9 +42,9 @@ beforeEach(function () {
     $this->workspace = $this->user->personalWorkspace();
 });
 
-function customFieldForOpportunities(Workspace $workspace, string $code, string $name, string $type): CustomField
+function customAttributeForOpportunities(Workspace $workspace, string $code, string $name, string $type): CustomAttribute
 {
-    return CustomField::create([
+    return CustomAttribute::create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'opportunity',
         'code' => $code,
@@ -85,7 +85,7 @@ it('can create an opportunity', function (): void {
                     ->where('name', 'Big Deal')
                     ->where('creation_source', CreationSource::API->value)
                     ->whereType('created_at', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -119,7 +119,7 @@ it('can show an opportunity', function (): void {
                 ->has('attributes', fn (AssertableJson $json) => $json
                     ->where('name', 'Show Test')
                     ->whereType('creation_source', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -289,31 +289,31 @@ describe('includes', function (): void {
             );
     });
 
-    it('returns the custom fields of a contact included on show endpoint', function (): void {
+    it('returns the custom attributes of a contact included on show endpoint', function (): void {
         Sanctum::actingAs($this->user);
 
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['job_title' => 'VP Sales']])->assertOk();
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['job_title' => 'VP Sales']])->assertOk();
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->id]);
 
         $this->getJson("/api/v1/opportunities/{$opportunity->id}?include=contact")
             ->assertOk()
-            ->assertJsonPath('included.0.attributes.custom_fields.job_title', 'VP Sales');
+            ->assertJsonPath('included.0.attributes.custom_attributes.job_title', 'VP Sales');
     });
 
-    it('returns the custom fields of a contact included on list endpoint', function (): void {
+    it('returns the custom attributes of a contact included on list endpoint', function (): void {
         Sanctum::actingAs($this->user);
 
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['job_title' => 'VP Sales']])->assertOk();
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['job_title' => 'VP Sales']])->assertOk();
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->id]);
 
         $this->getJson('/api/v1/opportunities?include=contact')
             ->assertOk()
-            ->assertJsonPath('included.0.attributes.custom_fields.job_title', 'VP Sales');
+            ->assertJsonPath('included.0.attributes.custom_attributes.job_title', 'VP Sales');
     });
 
-    it('loads the custom fields of included contacts once for the whole list', function (): void {
+    it('loads the custom attributes of included contacts once for the whole list', function (): void {
         Sanctum::actingAs($this->user);
 
         People::factory(3)->recycle([$this->user, $this->workspace])->create()
@@ -321,7 +321,7 @@ describe('includes', function (): void {
 
         $valueQueries = 0;
         DB::listen(function (QueryExecuted $query) use (&$valueQueries): void {
-            $valueQueries += (int) str_contains($query->sql, 'from "custom_field_values"');
+            $valueQueries += (int) str_contains($query->sql, 'from "custom_attribute_values"');
         });
 
         $this->getJson('/api/v1/opportunities?include=contact')->assertOk()->assertJsonCount(3, 'included');
@@ -455,15 +455,15 @@ describe('filtering and sorting', function (): void {
         expect($ids)->not->toContain($unmatched->id);
     });
 
-    it('filters a custom field with a $-prefixed operator', function (): void {
+    it('filters a custom attribute with a $-prefixed operator', function (): void {
         Sanctum::actingAs($this->user);
 
-        $stage = WorkspaceCustomField::byCode($this->workspace->id, 'opportunity', 'stage');
+        $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
         $won = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Won Deal']);
         $open = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Open Deal']);
-        $won->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Closed Won')->getKey());
+        $won->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Closed Won')->getKey());
 
-        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_fields][stage][$eq]=Closed%20Won')->assertOk()->json('data'))->pluck('id');
+        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$eq]=Closed%20Won')->assertOk()->json('data'))->pluck('id');
 
         expect($ids)->toContain($won->id)->not->toContain($open->id);
     });
@@ -471,7 +471,7 @@ describe('filtering and sorting', function (): void {
     it('names the $ form when an operator has no sigil', function (): void {
         Sanctum::actingAs($this->user);
 
-        $this->getJson('/api/v1/opportunities?filter[custom_fields][stage][eq]=Closed%20Won')
+        $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][eq]=Closed%20Won')
             ->assertUnprocessable()
             ->assertJsonFragment(['Operators start with $. Use $eq.']);
     });
@@ -479,13 +479,13 @@ describe('filtering and sorting', function (): void {
     it('compares the text true without turning it into a boolean', function (): void {
         Sanctum::actingAs($this->user);
 
-        $motto = customFieldForOpportunities($this->workspace, 'motto', 'Motto', 'text');
+        $motto = customAttributeForOpportunities($this->workspace, 'motto', 'Motto', 'text');
         $match = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Match Deal']);
         $other = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Other Deal']);
-        $match->saveCustomFieldValue($motto, 'true');
-        $other->saveCustomFieldValue($motto, 'false');
+        $match->saveCustomAttributeValue($motto, 'true');
+        $other->saveCustomAttributeValue($motto, 'false');
 
-        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_fields][motto][$eq]=true')->assertOk()->json('data'))->pluck('id');
+        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_attributes][motto][$eq]=true')->assertOk()->json('data'))->pluck('id');
 
         expect($ids->all())->toBe([$match->id]);
     });
@@ -493,7 +493,7 @@ describe('filtering and sorting', function (): void {
     it('matches a tag literally named true sent as a query string list item', function (): void {
         Sanctum::actingAs($this->user);
 
-        $labels = resolve(CreateCustomField::class)->execute($this->user, [
+        $labels = resolve(CreateCustomAttribute::class)->execute($this->user, [
             'entity_type' => 'opportunity',
             'name' => 'Labels',
             'code' => 'labels',
@@ -501,10 +501,10 @@ describe('filtering and sorting', function (): void {
         ]);
         $tagged = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Tagged Deal']);
         $plain = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Plain Deal']);
-        $tagged->saveCustomFieldValue($labels, ['true']);
-        $plain->saveCustomFieldValue($labels, ['other']);
+        $tagged->saveCustomAttributeValue($labels, ['true']);
+        $plain->saveCustomAttributeValue($labels, ['other']);
 
-        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_fields][labels][$has_any][]=true')->assertOk()->json('data'))->pluck('id');
+        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_attributes][labels][$has_any][]=true')->assertOk()->json('data'))->pluck('id');
 
         expect($ids->all())->toBe([$tagged->id]);
     });
@@ -512,12 +512,12 @@ describe('filtering and sorting', function (): void {
     it('reads is_empty from a query string boolean', function (string $raw, string $shown, string $hidden): void {
         Sanctum::actingAs($this->user);
 
-        $stage = WorkspaceCustomField::byCode($this->workspace->id, 'opportunity', 'stage');
+        $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
         $staged = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Staged Deal']);
         $unstaged = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Unstaged Deal']);
-        $staged->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Qualification')->getKey());
+        $staged->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Qualification')->getKey());
 
-        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_fields][stage][$is_empty]='.$raw)->assertOk()->json('data'))->pluck('id');
+        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$is_empty]='.$raw)->assertOk()->json('data'))->pluck('id');
         $deals = ['staged' => $staged->id, 'unstaged' => $unstaged->id];
 
         expect($ids)->toContain($deals[$shown])->not->toContain($deals[$hidden]);
@@ -535,13 +535,13 @@ describe('filtering and sorting', function (): void {
 
         $this->getJson("/api/v1/opportunities?{$query}")
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['filter.custom_fields.stage.$not_in']);
+            ->assertJsonValidationErrors(['filter.custom_attributes.stage.$not_in']);
     })->with([
-        'empty array item' => ['filter[custom_fields][stage][$not_in][]='],
-        'empty value' => ['filter[custom_fields][stage][$not_in]='],
+        'empty array item' => ['filter[custom_attributes][stage][$not_in][]='],
+        'empty value' => ['filter[custom_attributes][stage][$not_in]='],
     ]);
 
-    it('ignores an empty custom field filter parameter', function (string $query): void {
+    it('ignores an empty custom attribute filter parameter', function (string $query): void {
         Sanctum::actingAs($this->user);
 
         $deal = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Some Deal']);
@@ -550,15 +550,15 @@ describe('filtering and sorting', function (): void {
 
         expect($ids)->toContain($deal->id);
     })->with([
-        'empty value' => ['filter[custom_fields]='],
-        'bare key' => ['filter[custom_fields]'],
-        'blank value' => ['filter[custom_fields]=%20'],
+        'empty value' => ['filter[custom_attributes]='],
+        'bare key' => ['filter[custom_attributes]'],
+        'blank value' => ['filter[custom_attributes]=%20'],
     ]);
 
-    it('can filter opportunities by a numeric custom field sent as a query string', function (): void {
+    it('can filter opportunities by a numeric custom attribute sent as a query string', function (): void {
         Sanctum::actingAs($this->user);
 
-        $amount = CustomField::query()->withoutGlobalScopes()
+        $amount = CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
             ->where('entity_type', 'opportunity')
             ->where('code', 'amount')
@@ -566,30 +566,30 @@ describe('filtering and sorting', function (): void {
 
         $big = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Big Deal']);
         $small = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Small Deal']);
-        $big->saveCustomFieldValue($amount, 100000);
-        $small->saveCustomFieldValue($amount, 5000);
+        $big->saveCustomAttributeValue($amount, 100000);
+        $small->saveCustomAttributeValue($amount, 5000);
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][amount][$gt]=50000')
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][amount][$gt]=50000')
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
         expect($ids)->toContain($big->id)->not->toContain($small->id);
     });
 
-    it('rejects a non-numeric operand for a numeric custom field', function (): void {
+    it('rejects a non-numeric operand for a numeric custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        $this->getJson('/api/v1/opportunities?filter[custom_fields][amount][$gt]=lots')
+        $this->getJson('/api/v1/opportunities?filter[custom_attributes][amount][$gt]=lots')
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['filter.custom_fields.amount.$gt']);
+            ->assertJsonValidationErrors(['filter.custom_attributes.amount.$gt']);
     });
 
     it('rejects a date operand that is not a calendar date', function (string $operand): void {
         Sanctum::actingAs($this->user);
 
-        $this->getJson('/api/v1/opportunities?filter[custom_fields][close_date][$gt]='.urlencode($operand))
+        $this->getJson('/api/v1/opportunities?filter[custom_attributes][close_date][$gt]='.urlencode($operand))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['filter.custom_fields.close_date.$gt' => 'close_date $gt must be a date']);
+            ->assertJsonValidationErrors(['filter.custom_attributes.close_date.$gt' => 'close_date $gt must be a date']);
     })->with([
         'not a date' => ['notadate'],
         'month thirteen' => ['2026-13-45'],
@@ -600,13 +600,13 @@ describe('filtering and sorting', function (): void {
     it('matches a date field against the day of an iso date-time operand', function (): void {
         Sanctum::actingAs($this->user);
 
-        $closeDate = WorkspaceCustomField::byCode($this->workspace->id, 'opportunity', 'close_date');
+        $closeDate = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'close_date');
         $newYear = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'New Year Deal']);
         $spring = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Spring Deal']);
-        $newYear->saveCustomFieldValue($closeDate, '2026-01-01');
-        $spring->saveCustomFieldValue($closeDate, '2026-04-01');
+        $newYear->saveCustomAttributeValue($closeDate, '2026-01-01');
+        $spring->saveCustomAttributeValue($closeDate, '2026-04-01');
 
-        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_fields][close_date][$eq]='.urlencode('2026-01-01T15:00:00Z'))->assertOk()->json('data'))->pluck('id');
+        $ids = collect($this->getJson('/api/v1/opportunities?filter[custom_attributes][close_date][$eq]='.urlencode('2026-01-01T15:00:00Z'))->assertOk()->json('data'))->pluck('id');
 
         expect($ids)->toContain($newYear->id)->not->toContain($spring->id);
     });
@@ -614,7 +614,7 @@ describe('filtering and sorting', function (): void {
     it('can filter opportunities by a single-value in operand sent as a query string', function (): void {
         Sanctum::actingAs($this->user);
 
-        $stage = CustomField::query()->withoutGlobalScopes()
+        $stage = CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
             ->where('entity_type', 'opportunity')
             ->where('code', 'stage')
@@ -622,10 +622,10 @@ describe('filtering and sorting', function (): void {
 
         $matched = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Proposed Deal']);
         $unmatched = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Prospected Deal']);
-        $matched->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Qualification')->getKey());
-        $unmatched->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Prospecting')->getKey());
+        $matched->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Qualification')->getKey());
+        $unmatched->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Prospecting')->getKey());
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][stage][$in]=Qualification')
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$in]=Qualification')
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
@@ -635,7 +635,7 @@ describe('filtering and sorting', function (): void {
     it('can filter opportunities by a comma separated in operand sent as a query string', function (): void {
         Sanctum::actingAs($this->user);
 
-        $stage = CustomField::query()->withoutGlobalScopes()
+        $stage = CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
             ->where('entity_type', 'opportunity')
             ->where('code', 'stage')
@@ -644,11 +644,11 @@ describe('filtering and sorting', function (): void {
         $proposal = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Proposed Deal']);
         $prospecting = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Prospected Deal']);
         $won = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Won Deal']);
-        $proposal->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Qualification')->getKey());
-        $prospecting->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Prospecting')->getKey());
-        $won->saveCustomFieldValue($stage, (string) $stage->options->firstWhere('name', 'Closed Won')->getKey());
+        $proposal->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Qualification')->getKey());
+        $prospecting->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Prospecting')->getKey());
+        $won->saveCustomAttributeValue($stage, (string) $stage->options->firstWhere('name', 'Closed Won')->getKey());
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][stage][$in]=Qualification,Prospecting')
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$in]=Qualification,Prospecting')
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
@@ -658,16 +658,16 @@ describe('filtering and sorting', function (): void {
     it('accepts option ids separated by a comma and a space', function (): void {
         Sanctum::actingAs($this->user);
 
-        $stage = WorkspaceCustomField::byCode($this->workspace->id, 'opportunity', 'stage');
+        $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
         $qualificationId = (string) $stage->options->firstWhere('name', 'Qualification')->getKey();
         $prospectingId = (string) $stage->options->firstWhere('name', 'Prospecting')->getKey();
 
         $qualified = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Qualified Deal']);
         $prospect = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Prospect Deal']);
-        $qualified->saveCustomFieldValue($stage, $qualificationId);
-        $prospect->saveCustomFieldValue($stage, $prospectingId);
+        $qualified->saveCustomAttributeValue($stage, $qualificationId);
+        $prospect->saveCustomAttributeValue($stage, $prospectingId);
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][stage][$in]='.urlencode("{$qualificationId}, {$prospectingId}"))
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$in]='.urlencode("{$qualificationId}, {$prospectingId}"))
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
@@ -677,15 +677,15 @@ describe('filtering and sorting', function (): void {
     it('rejects an unknown option label with a 422', function (): void {
         Sanctum::actingAs($this->user);
 
-        $this->getJson('/api/v1/opportunities?filter[custom_fields][stage][$eq]=Nope')
+        $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$eq]=Nope')
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['filter.custom_fields.stage.$eq']);
+            ->assertJsonValidationErrors(['filter.custom_attributes.stage.$eq']);
     });
 
     it('carries a label containing a comma through the array form', function (): void {
         Sanctum::actingAs($this->user);
 
-        $priority = resolve(CreateCustomField::class)->execute($this->user, [
+        $priority = resolve(CreateCustomAttribute::class)->execute($this->user, [
             'entity_type' => 'opportunity',
             'name' => 'Priority',
             'code' => 'deal_priority',
@@ -694,10 +694,10 @@ describe('filtering and sorting', function (): void {
         ]);
         $hot = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Hot Deal']);
         $warm = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Warm Deal']);
-        $hot->saveCustomFieldValue($priority, (string) $priority->options()->where('name', 'Hot, urgent')->value('id'));
-        $warm->saveCustomFieldValue($priority, (string) $priority->options()->where('name', 'Warm')->value('id'));
+        $hot->saveCustomAttributeValue($priority, (string) $priority->options()->where('name', 'Hot, urgent')->value('id'));
+        $warm->saveCustomAttributeValue($priority, (string) $priority->options()->where('name', 'Warm')->value('id'));
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][deal_priority][$in][]='.urlencode('Hot, urgent'))
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][deal_priority][$in][]='.urlencode('Hot, urgent'))
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
@@ -707,7 +707,7 @@ describe('filtering and sorting', function (): void {
     it('keeps a free-text tag containing a comma whole when sent as a query string', function (): void {
         Sanctum::actingAs($this->user);
 
-        $labels = resolve(CreateCustomField::class)->execute($this->user, [
+        $labels = resolve(CreateCustomAttribute::class)->execute($this->user, [
             'entity_type' => 'opportunity',
             'name' => 'Labels',
             'code' => 'labels',
@@ -715,10 +715,10 @@ describe('filtering and sorting', function (): void {
         ]);
         $urgent = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Urgent Deal']);
         $calm = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Calm Deal']);
-        $urgent->saveCustomFieldValue($labels, ['Hot, urgent']);
-        $calm->saveCustomFieldValue($labels, ['urgent']);
+        $urgent->saveCustomAttributeValue($labels, ['Hot, urgent']);
+        $calm->saveCustomAttributeValue($labels, ['urgent']);
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][labels][$has_any]='.urlencode('Hot, urgent'))
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][labels][$has_any]='.urlencode('Hot, urgent'))
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
@@ -728,31 +728,31 @@ describe('filtering and sorting', function (): void {
     it('keeps a comma inside a contains operand sent as a query string', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = customFieldForOpportunities($this->workspace, 'legal_name', 'Legal Name', 'text');
+        $field = customAttributeForOpportunities($this->workspace, 'legal_name', 'Legal Name', 'text');
 
         $matched = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Matched']);
         $unmatched = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Unmatched']);
-        $matched->saveCustomFieldValue($field, 'Acme, Inc.');
-        $unmatched->saveCustomFieldValue($field, 'Acme Holdings');
+        $matched->saveCustomAttributeValue($field, 'Acme, Inc.');
+        $unmatched->saveCustomAttributeValue($field, 'Acme Holdings');
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][legal_name][$contains]='.urlencode('Acme, Inc'))
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][legal_name][$contains]='.urlencode('Acme, Inc'))
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
         expect($ids)->toContain($matched->id)->not->toContain($unmatched->id);
     });
 
-    it('can filter opportunities by a boolean custom field sent as a query string', function (): void {
+    it('can filter opportunities by a boolean custom attribute sent as a query string', function (): void {
         Sanctum::actingAs($this->user);
 
-        $field = customFieldForOpportunities($this->workspace, 'is_strategic', 'Is Strategic', 'toggle');
+        $field = customAttributeForOpportunities($this->workspace, 'is_strategic', 'Is Strategic', 'toggle');
 
         $strategic = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Strategic Deal']);
         $ordinary = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ordinary Deal']);
-        $strategic->saveCustomFieldValue($field, true);
-        $ordinary->saveCustomFieldValue($field, false);
+        $strategic->saveCustomAttributeValue($field, true);
+        $ordinary->saveCustomAttributeValue($field, false);
 
-        $response = $this->getJson('/api/v1/opportunities?filter[custom_fields][is_strategic][$eq]=1')
+        $response = $this->getJson('/api/v1/opportunities?filter[custom_attributes][is_strategic][$eq]=1')
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id');
@@ -932,10 +932,10 @@ describe('input validation', function (): void {
             ->assertCreated();
     });
 
-    it('accepts null to clear a date custom field', function (): void {
+    it('accepts null to clear a date custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'opportunity',
             'code' => 'target_close_date',
@@ -949,16 +949,16 @@ describe('input validation', function (): void {
 
         $this->putJson("/api/v1/opportunities/{$opportunity->id}", [
             'name' => $opportunity->name,
-            'custom_fields' => ['target_close_date' => null],
+            'custom_attributes' => ['target_close_date' => null],
         ])
             ->assertOk()
             ->assertValid();
     });
 
-    it('accepts null to clear a datetime custom field', function (): void {
+    it('accepts null to clear a datetime custom attribute', function (): void {
         Sanctum::actingAs($this->user);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'opportunity',
             'code' => 'last_contacted_at',
@@ -972,7 +972,7 @@ describe('input validation', function (): void {
 
         $this->putJson("/api/v1/opportunities/{$opportunity->id}", [
             'name' => $opportunity->name,
-            'custom_fields' => ['last_contacted_at' => null],
+            'custom_attributes' => ['last_contacted_at' => null],
         ])
             ->assertOk()
             ->assertValid();

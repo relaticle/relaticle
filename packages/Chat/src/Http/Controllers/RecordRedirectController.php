@@ -46,25 +46,25 @@ use Relaticle\Chat\Support\RecordReferenceResolver;
  * caller 404s whether the record is live, trashed, or absent. Trashed state
  * is only ever revealed to someone who could already see the record.
  *
- * `custom_field` is not in CHIP_TYPES and skips this fetch-then-check step: custom
+ * `custom_attribute` is not in CHIP_TYPES and skips this fetch-then-check step: custom
  * fields have no `workspace_id` column (they are tenant-scoped by `tenant_id`), and
- * `RecordReferenceResolver::customFieldUrl()` already runs its own
+ * `RecordReferenceResolver::customAttributeUrl()` already runs its own
  * tenant-scoped query and returns null for a foreign or missing field, so it
  * is safe to resolve directly against the caller's current workspace.
  *
- * `workspace_invitations` is the same shape as `custom_field`: no per-record route,
+ * `workspace_invitations` is the same shape as `custom_attribute`: no per-record route,
  * so every id resolves to the same destination (the Members page) against the
  * caller's own current workspace, with no record fetch at all.
  */
 final readonly class RecordRedirectController
 {
-    private const string CUSTOM_FIELD_TYPE = 'custom_field';
+    private const string CUSTOM_ATTRIBUTE_TYPE = 'custom_attribute';
 
     private const string WORKSPACE_INVITATION_TYPE = 'workspace_invitations';
 
     public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): RedirectResponse|Response
     {
-        if ($type === self::CUSTOM_FIELD_TYPE || $type === self::WORKSPACE_INVITATION_TYPE) {
+        if ($type === self::CUSTOM_ATTRIBUTE_TYPE || $type === self::WORKSPACE_INVITATION_TYPE) {
             $url = $resolver->urlFor($type, $id);
 
             abort_if($url === null, 404);

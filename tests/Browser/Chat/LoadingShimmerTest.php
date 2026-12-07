@@ -148,7 +148,7 @@ it('removes the shimmer once content arrives in the latest assistant message', f
 /**
  * Every tool the assistant can call needs a human label. Anything the label map
  * misses used to fall through to the raw wire name, so the shimmer read
- * "Running add_custom_field_options…" at the user. Driven off the agent's own
+ * "Running add_custom_attribute_options…" at the user. Driven off the agent's own
  * tool list, so registering a tool without a label fails here.
  */
 it('renders a human label for every tool the assistant can call', function (): void {
@@ -195,7 +195,7 @@ it('renders a human label for every tool the assistant can call', function (): v
     // have no mapping at all.
     $byName = array_combine($toolNames, $labels);
     expect($byName['ListCompaniesTool'])->toBe('Searching companies…')
-        ->and($byName['SetCustomFieldOptionsTool'])->toBe('Preparing attribute option changes…')
+        ->and($byName['SetCustomAttributeOptionsTool'])->toBe('Preparing attribute option changes…')
         ->and($byName['SearchDocsTool'])->toBe('Searching the documentation…')
         ->and($byName['RequestWebAccessTool'])->toBe('Asking to search the web…')
         ->and($byName['WebSearch'])->toBe('Searching the web…')

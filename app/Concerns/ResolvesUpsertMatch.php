@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Concerns;
 
 use App\Enums\CrmEntity;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
-use App\Queries\CustomFields\EntitiesByFieldValueQuery;
-use App\Support\CustomFields\CanonicalValue;
+use App\Queries\CustomAttributes\EntitiesByFieldValueQuery;
+use App\Support\CustomAttributes\CanonicalValue;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,7 +18,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Symfony\Component\HttpFoundation\Response;
 
 trait ResolvesUpsertMatch
@@ -49,7 +49,7 @@ trait ResolvesUpsertMatch
     public function whileHoldingMatch(Closure $callback): mixed
     {
         $field = $this->matchField();
-        $value = $field instanceof CustomField ? CanonicalValue::spellings($field, $this->string('match.value')->toString())[0] : '';
+        $value = $field instanceof CustomAttribute ? CanonicalValue::spellings($field, $this->string('match.value')->toString())[0] : '';
         $key = implode(':', ['upsert', $this->workspaceId(), $this->entity()->value, $this->input('match.field'), mb_strtolower($value)]);
 
         try {
@@ -65,7 +65,7 @@ trait ResolvesUpsertMatch
     {
         $codes = $this->matchableFields()->keys()->implode(', ') ?: 'none';
 
-        return ['match.field.in' => "The match.field must be a custom attribute (custom field) marked unique: {$codes}."];
+        return ['match.field.in' => "The match.field must be a custom attribute marked unique: {$codes}."];
     }
 
     /** @return array<string, mixed> */
@@ -75,7 +75,7 @@ trait ResolvesUpsertMatch
 
         // A record a concurrent upsert created since validation keeps its own values for the match field.
         if ($matched instanceof Model && $this->storesMatchValue) {
-            Arr::forget($data, "custom_fields.{$this->string('match.field')}");
+            Arr::forget($data, "custom_attributes.{$this->string('match.field')}");
         }
 
         return $data;
@@ -106,7 +106,7 @@ trait ResolvesUpsertMatch
         $value = $this->submittedMatchValue();
 
         // Resolved before validation runs, so input the rules would reject is skipped here.
-        if (! $field instanceof CustomField || $value === null) {
+        if (! $field instanceof CustomAttribute || $value === null) {
             return null;
         }
 
@@ -125,7 +125,7 @@ trait ResolvesUpsertMatch
         return $matches->first();
     }
 
-    // A required custom field the caller omitted is already answered by the matched record,
+    // A required custom attribute the caller omitted is already answered by the matched record,
     // which the update action merges back in, so validation runs as an update.
     protected function existingRecord(): ?Model
     {
@@ -145,25 +145,25 @@ trait ResolvesUpsertMatch
     {
         $field = $this->matchField();
         $value = $this->submittedMatchValue();
-        $customFields = $this->input('custom_fields') ?? [];
+        $customAttributes = $this->input('custom_attributes') ?? [];
 
-        if (! $field instanceof CustomField || $value === null || blank($value) || ! is_array($customFields)) {
+        if (! $field instanceof CustomAttribute || $value === null || blank($value) || ! is_array($customAttributes)) {
             return;
         }
 
-        if (array_key_exists($field->code, $customFields) || $this->resolveMatch() instanceof Model) {
+        if (array_key_exists($field->code, $customAttributes) || $this->resolveMatch() instanceof Model) {
             return;
         }
 
         $this->storesMatchValue = true;
 
-        $this->merge(['custom_fields' => [
-            ...$customFields,
+        $this->merge(['custom_attributes' => [
+            ...$customAttributes,
             $field->code => $field->typeData->dataType->isMultiChoiceField() ? [trim($value)] : trim($value),
         ]]);
     }
 
-    private function matchField(): ?CustomField
+    private function matchField(): ?CustomAttribute
     {
         $code = $this->input('match.field');
 
@@ -177,20 +177,20 @@ trait ResolvesUpsertMatch
         return is_string($value) && mb_strlen($value) <= self::MAX_MATCH_VALUE_LENGTH ? $value : null;
     }
 
-    /** @return Collection<string, CustomField> */
+    /** @return Collection<string, CustomAttribute> */
     private function matchableFields(): Collection
     {
-        return once(fn (): Collection => CustomField::query()
+        return once(fn (): Collection => CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspaceId())
             ->where('entity_type', $this->entity()->value)
             ->active()
             ->get()
-            ->filter(fn (CustomField $field): bool => $field->settings->unique_per_entity_type && in_array(
-                CustomFieldsType::getFieldType($field->type)?->dataType,
+            ->filter(fn (CustomAttribute $field): bool => $field->settings->unique_per_entity_type && in_array(
+                CustomAttributesType::getFieldType($field->type)?->dataType,
                 self::MATCHABLE_DATA_TYPES,
                 true,
             ))
-            ->keyBy(fn (CustomField $field): string => (string) $field->code));
+            ->keyBy(fn (CustomAttribute $field): string => (string) $field->code));
     }
 }

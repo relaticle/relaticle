@@ -87,11 +87,11 @@ final readonly class FilterTree
      * @param  array<array-key, mixed>  $filter
      * @return list<string>
      */
-    public static function customFieldCodes(array $filter): array
+    public static function customAttributeCodes(array $filter): array
     {
-        // A relation key is not walked: its custom_fields name another entity's codes.
-        $customFields = $filter['custom_fields'] ?? null;
-        $codes = is_array($customFields) ? array_map(strval(...), array_keys($customFields)) : [];
+        // A relation key is not walked: its custom_attributes name another entity's codes.
+        $customAttributes = $filter['custom_attributes'] ?? null;
+        $codes = is_array($customAttributes) ? array_map(strval(...), array_keys($customAttributes)) : [];
 
         foreach (LogicFilter::KEYWORDS as $keyword) {
             $value = $filter[$keyword] ?? null;
@@ -102,7 +102,7 @@ final readonly class FilterTree
 
             foreach (array_is_list($value) ? $value : [$value] as $branch) {
                 if (is_array($branch)) {
-                    array_push($codes, ...self::customFieldCodes($branch));
+                    array_push($codes, ...self::customAttributeCodes($branch));
                 }
             }
         }
@@ -145,15 +145,15 @@ final readonly class FilterTree
                 throw FilterErrors::at($child, __('validation.filter.replaced', ['name' => $name, 'replacement' => self::REPLACED[$name]]));
             }
 
-            if ($name === 'custom_fields') {
-                $conditions += self::walkCustomFields($value, $child, $path === 'filter');
+            if ($name === 'custom_attributes') {
+                $conditions += self::walkCustomAttributes($value, $child, $path === 'filter');
 
                 continue;
             }
 
             $definition = $definitions[$name] ?? throw FilterErrors::at($child, __('validation.filter.unknown_name', [
                 'name' => $name,
-                'available' => implode(', ', [...array_keys($definitions), 'custom_fields', ...LogicFilter::KEYWORDS]),
+                'available' => implode(', ', [...array_keys($definitions), 'custom_attributes', ...LogicFilter::KEYWORDS]),
             ]));
 
             if ($value === null || $value === '') {
@@ -233,10 +233,10 @@ final readonly class FilterTree
         return $conditions + self::walk($nested, EntityFilters::definitions($definition->related), $path, $depth, $hops + 1);
     }
 
-    private static function walkCustomFields(mixed $value, string $path, bool $topLevel): int
+    private static function walkCustomAttributes(mixed $value, string $path, bool $topLevel): int
     {
         if (! $topLevel && ($value === null || $value === '')) {
-            throw FilterErrors::at($path, __('validation.custom_field.filter_not_object'));
+            throw FilterErrors::at($path, __('validation.custom_attribute.filter_not_object'));
         }
 
         if (! $topLevel && $value === []) {

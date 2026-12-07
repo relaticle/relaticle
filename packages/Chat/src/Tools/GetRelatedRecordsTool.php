@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Tools;
 
 use App\Enums\CrmEntity;
-use App\Models\CustomField;
-use App\Models\CustomFieldRelationship;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeRelationship;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
@@ -16,7 +16,7 @@ use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\Concerns\NormalizesToolInput;
 use Relaticle\CustomAttributes\Data\ReachedRecord;
-use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute as BaseCustomAttribute;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 /**
@@ -99,12 +99,12 @@ final class GetRelatedRecordsTool implements Tool
             return [];
         }
 
-        $definitions = CustomFieldRelationship::query()
+        $definitions = CustomAttributeRelationship::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspace->getKey())
             ->whereKey(array_unique(array_map(static fn (ReachedRecord $record): string => (string) $record->relationshipId, $reached)))
             ->get()
-            ->keyBy(static fn (CustomFieldRelationship $definition): string => (string) $definition->getKey());
+            ->keyBy(static fn (CustomAttributeRelationship $definition): string => (string) $definition->getKey());
 
         $records = $this->records($workspace, $reached);
         $grouped = [];
@@ -113,7 +113,7 @@ final class GetRelatedRecordsTool implements Tool
             $definition = $definitions->get((string) $reachedRecord->relationshipId);
             $record = $records[$reachedRecord->entityType.'|'.$reachedRecord->entityId] ?? null;
 
-            if (! $definition instanceof CustomFieldRelationship || ! $record instanceof Model || $user->cannot('view', $record)) {
+            if (! $definition instanceof CustomAttributeRelationship || ! $record instanceof Model || $user->cannot('view', $record)) {
                 continue;
             }
 
@@ -178,7 +178,7 @@ final class GetRelatedRecordsTool implements Tool
      * The field one of the ends renders, which is the name a user would recognise. A
      * headless definition has none, and its code is the only name it has.
      */
-    private function fieldName(CustomFieldRelationship $definition): ?string
+    private function fieldName(CustomAttributeRelationship $definition): ?string
     {
         $fieldId = $definition->from_field_id ?? $definition->to_field_id;
 
@@ -186,9 +186,9 @@ final class GetRelatedRecordsTool implements Tool
             return null;
         }
 
-        $field = CustomField::query()->withoutGlobalScopes()->find($fieldId);
+        $field = CustomAttribute::query()->withoutGlobalScopes()->find($fieldId);
 
-        return $field instanceof BaseCustomField ? $field->name : null;
+        return $field instanceof BaseCustomAttribute ? $field->name : null;
     }
 
     private function error(string $message): string

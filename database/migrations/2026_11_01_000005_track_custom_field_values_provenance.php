@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('custom_field_values', function (Blueprint $table): void {
+        Schema::table('custom_attribute_values', function (Blueprint $table): void {
             $table->string('source', 32)->nullable();
             $table->timestamp('updated_at')->nullable();
         });

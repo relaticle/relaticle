@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Note\UpdateNote;
 use App\Actions\Task\UpdateTask;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -109,19 +109,19 @@ it('returns an error naming the valid includes when given an unknown one', funct
         ->and($payload['error'])->toContain('notes');
 });
 
-it('returns custom field values on included items, not just native columns', function (): void {
+it('returns custom attribute values on included items, not just native columns', function (): void {
     $acme = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
 
     $note = Note::factory()->for($this->workspace)->create(['title' => 'Discovery call']);
     $acme->notes()->attach($note);
     resolve(UpdateNote::class)->execute($this->user, $note, [
-        'custom_fields' => ['body' => 'They churn because onboarding takes six weeks.'],
+        'custom_attributes' => ['body' => 'They churn because onboarding takes six weeks.'],
     ]);
 
     $task = Task::factory()->for($this->workspace)->create(['title' => 'Send proposal']);
     $acme->tasks()->attach($task);
     resolve(UpdateTask::class)->execute($this->user, $task, [
-        'custom_fields' => ['description' => 'Include the six-week onboarding fix.'],
+        'custom_attributes' => ['description' => 'Include the six-week onboarding fix.'],
     ]);
 
     $payload = json_decode(resolve(GetCompanyTool::class)->handle(new Request([
@@ -129,9 +129,9 @@ it('returns custom field values on included items, not just native columns', fun
         'include' => ['notes', 'tasks'],
     ])), true);
 
-    expect($payload['included']['notes']['items'][0]['attributes']['custom_fields']['body'])
+    expect($payload['included']['notes']['items'][0]['attributes']['custom_attributes']['body'])
         ->toContain('onboarding takes six weeks')
-        ->and($payload['included']['tasks']['items'][0]['attributes']['custom_fields']['description'])
+        ->and($payload['included']['tasks']['items'][0]['attributes']['custom_attributes']['description'])
         ->toContain('six-week onboarding fix');
 });
 
@@ -180,7 +180,7 @@ it('shortens a long free-text value on an included item the way a list row does,
 
     $longBody = '<p>'.str_repeat('Onboarding takes six weeks and churn follows. ', 40).'</p>';
     resolve(UpdateNote::class)->execute($this->user, $note, [
-        'custom_fields' => ['body' => $longBody],
+        'custom_attributes' => ['body' => $longBody],
     ]);
 
     $payload = json_decode(resolve(GetCompanyTool::class)->handle(new Request([
@@ -189,7 +189,7 @@ it('shortens a long free-text value on an included item the way a list row does,
     ])), true);
 
     $item = $payload['included']['notes']['items'][0];
-    $body = $item['attributes']['custom_fields']['body'];
+    $body = $item['attributes']['custom_attributes']['body'];
 
     expect($body)->not->toContain('<p>')
         ->and(mb_strlen($body))->toBe(LongTextForModel::CONCISE_LIMIT)
@@ -197,14 +197,14 @@ it('shortens a long free-text value on an included item the way a list row does,
         ->and($item['truncated_fields'])->toBe(['body']);
 });
 
-it('keeps the paragraphs of a free-text custom field value apart on an included item', function (): void {
+it('keeps the paragraphs of a free-text custom attribute value apart on an included item', function (): void {
     $acme = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
 
     $note = Note::factory()->for($this->workspace)->create(['title' => 'Discovery call']);
     $acme->notes()->attach($note);
 
     resolve(UpdateNote::class)->execute($this->user, $note, [
-        'custom_fields' => ['body' => '<p>Budget &amp; timeline agreed.</p><p>Send the contract.</p>'],
+        'custom_attributes' => ['body' => '<p>Budget &amp; timeline agreed.</p><p>Send the contract.</p>'],
     ]);
 
     $payload = json_decode(resolve(GetCompanyTool::class)->handle(new Request([
@@ -212,17 +212,17 @@ it('keeps the paragraphs of a free-text custom field value apart on an included 
         'include' => ['notes'],
     ])), true);
 
-    expect($payload['included']['notes']['items'][0]['attributes']['custom_fields']['body'])
+    expect($payload['included']['notes']['items'][0]['attributes']['custom_attributes']['body'])
         ->toBe('Budget & timeline agreed. Send the contract.');
 });
 
-it('does not strip or truncate a non-text custom field value on an included item', function (): void {
+it('does not strip or truncate a non-text custom attribute value on an included item', function (): void {
     $acme = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
 
     $task = Task::factory()->for($this->workspace)->create(['title' => 'Send proposal']);
     $acme->tasks()->attach($task);
 
-    $priorityField = CustomField::query()
+    $priorityField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'priority')
@@ -231,7 +231,7 @@ it('does not strip or truncate a non-text custom field value on an included item
     $highOption = $priorityField->options->firstWhere('name', 'High');
 
     resolve(UpdateTask::class)->execute($this->user, $task, [
-        'custom_fields' => ['priority' => (string) $highOption->getKey()],
+        'custom_attributes' => ['priority' => (string) $highOption->getKey()],
     ]);
 
     $payload = json_decode(resolve(GetCompanyTool::class)->handle(new Request([
@@ -239,7 +239,7 @@ it('does not strip or truncate a non-text custom field value on an included item
         'include' => ['tasks'],
     ])), true);
 
-    expect($payload['included']['tasks']['items'][0]['attributes']['custom_fields']['priority'])
+    expect($payload['included']['tasks']['items'][0]['attributes']['custom_attributes']['priority'])
         ->toBe([
             'id' => (string) $highOption->getKey(),
             'label' => 'High',

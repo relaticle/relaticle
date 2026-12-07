@@ -12,19 +12,19 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\LinkEnd;
 use Relaticle\CustomAttributes\Data\WriteContext;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Events\RelationshipLinkClosed;
 use Relaticle\CustomAttributes\Events\RelationshipLinkCreated;
 use Relaticle\CustomAttributes\Exceptions\RelationshipDefinitionDoesNotExistException;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldLink;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use RuntimeException;
 
@@ -40,14 +40,14 @@ final readonly class LinkWriter
 
     /**
      * Apply the ordered payload of one record field as the record's active edges, stamped
-     * with the current CustomFields::writeContext().
+     * with the current CustomAttributes::writeContext().
      *
      * @param  array<int, int|string>  $targetIds
      * @param  array<int, string>  $confirmed  Ids the caller agreed to take from their holder.
      *
      * @throws ValidationException
      */
-    public function apply(Model $record, CustomField $field, array $targetIds, array $confirmed = []): bool
+    public function apply(Model $record, CustomAttribute $field, array $targetIds, array $confirmed = []): bool
     {
         $definition = $field->relationshipDefinitionOrFail();
 
@@ -69,7 +69,7 @@ final readonly class LinkWriter
 
             // Another writer took the edge between our read and our insert.
             throw ValidationException::withMessages([
-                $field->getFieldName() => __('custom-fields::custom-fields.relationships.errors.conflict'),
+                $field->getFieldName() => __('custom-attributes::custom-attributes.relationships.errors.conflict'),
             ]);
         }
     }
@@ -82,11 +82,11 @@ final readonly class LinkWriter
      */
     private function isDuplicateActiveEdge(UniqueConstraintViolationException $exception): bool
     {
-        if (str_contains(strtolower($exception->getMessage()), CustomFieldLink::ACTIVE_EDGE_INDEX)) {
+        if (str_contains(strtolower($exception->getMessage()), CustomAttributeLink::ACTIVE_EDGE_INDEX)) {
             return true;
         }
 
-        return str_contains(strtolower($exception->getSql()), strtolower(CustomFields::newLinkModel()->getTable()));
+        return str_contains(strtolower($exception->getSql()), strtolower(CustomAttributes::newLinkModel()->getTable()));
     }
 
     /**
@@ -94,10 +94,10 @@ final readonly class LinkWriter
      * @param  array<int, string>  $confirmed
      * @return array<int, RelationshipLinkClosed|RelationshipLinkCreated>
      */
-    private function diff(Model $record, CustomFieldRelationship $definition, CustomField $field, array $targetIds, array $confirmed): array
+    private function diff(Model $record, CustomAttributeRelationship $definition, CustomAttribute $field, array $targetIds, array $confirmed): array
     {
         $definition = $this->lock($definition)->load(['fromField', 'toField']);
-        $context = CustomFields::writeContext();
+        $context = CustomAttributes::writeContext();
 
         $end = $definition->writeEnd($field);
 
@@ -109,7 +109,7 @@ final readonly class LinkWriter
         // An edge the payload keeps is never touched (spec 2.1), so only the ids being added
         // are held to reachability: a target soft-deleted after it was linked would otherwise
         // make its own record unsaveable.
-        $added = array_values(array_diff($targets, $current->map(fn (CustomFieldLink $link): string => (string) $this->reader->otherEndId($link, $record))->all()));
+        $added = array_values(array_diff($targets, $current->map(fn (CustomAttributeLink $link): string => (string) $this->reader->otherEndId($link, $record))->all()));
 
         $this->assertTargetsExist($definition, $field, $end, $added);
         $this->assertCardinality($definition, $field, $end, $record, $targets, $confirmed);
@@ -124,10 +124,10 @@ final readonly class LinkWriter
         }
 
         foreach ($targets as $index => $targetId) {
-            $kept = $current->first(fn (CustomFieldLink $link): bool => $link->active_until === null
+            $kept = $current->first(fn (CustomAttributeLink $link): bool => $link->active_until === null
                 && (string) $this->reader->otherEndId($link, $record) === $targetId);
 
-            if ($kept instanceof CustomFieldLink) {
+            if ($kept instanceof CustomAttributeLink) {
                 $this->reorder($kept, $index);
 
                 continue;
@@ -148,7 +148,7 @@ final readonly class LinkWriter
      * which always exists. The stored row decides, never the memoised one, and many to many
      * skips the lock: there the duplicate-edge index is the whole wall (spec 1.2).
      */
-    private function lock(CustomFieldRelationship $definition): CustomFieldRelationship
+    private function lock(CustomAttributeRelationship $definition): CustomAttributeRelationship
     {
         $stored = $this->findDefinition($definition->getKey(), locked: false);
 
@@ -163,9 +163,9 @@ final readonly class LinkWriter
      * The key is the identity, so the read drops the tenant scope: a definition reached from a
      * cross-tenant context must lock or fail, never fall back to an unlocked copy.
      */
-    private function findDefinition(int|string $key, bool $locked): CustomFieldRelationship
+    private function findDefinition(int|string $key, bool $locked): CustomAttributeRelationship
     {
-        $query = CustomFields::newRelationshipModel()
+        $query = CustomAttributes::newRelationshipModel()
             ->newQuery()
             ->withoutGlobalScope(TenantScope::class)
             ->whereKey($key);
@@ -187,7 +187,7 @@ final readonly class LinkWriter
      *
      * @throws ValidationException
      */
-    private function assertCardinality(CustomFieldRelationship $definition, CustomField $field, LinkEnd $end, Model $record, array $targets, array $confirmed): void
+    private function assertCardinality(CustomAttributeRelationship $definition, CustomAttribute $field, LinkEnd $end, Model $record, array $targets, array $confirmed): void
     {
         $violations = $this->cardinality->violations($definition, $end, $record->getKey(), $targets, $confirmed);
 
@@ -198,7 +198,7 @@ final readonly class LinkWriter
         throw ValidationException::withMessages([$field->getFieldName() => $violations]);
     }
 
-    private function assertRecordSitsOnEnd(Model $record, CustomFieldRelationship $definition, LinkEnd $end): void
+    private function assertRecordSitsOnEnd(Model $record, CustomAttributeRelationship $definition, LinkEnd $end): void
     {
         if ($record->getMorphClass() === $end->entityType) {
             return;
@@ -230,7 +230,7 @@ final readonly class LinkWriter
      *
      * @param  array<int, string>  $targets
      */
-    private function assertTargetsExist(CustomFieldRelationship $definition, CustomField $field, LinkEnd $end, array $targets): void
+    private function assertTargetsExist(CustomAttributeRelationship $definition, CustomAttribute $field, LinkEnd $end, array $targets): void
     {
         if ($targets === []) {
             return;
@@ -260,16 +260,16 @@ final readonly class LinkWriter
         }
 
         throw ValidationException::withMessages([
-            $field->getFieldName() => __('custom-fields::custom-fields.relationships.errors.unknown_target'),
+            $field->getFieldName() => __('custom-attributes::custom-attributes.relationships.errors.unknown_target'),
         ]);
     }
 
     /**
-     * @return Builder<CustomFieldLink>
+     * @return Builder<CustomAttributeLink>
      */
-    private function activeLinksFor(CustomFieldRelationship $definition, string $entityType, string $entityId, LinkSide $side): Builder
+    private function activeLinksFor(CustomAttributeRelationship $definition, string $entityType, string $entityId, LinkSide $side): Builder
     {
-        $query = CustomFields::newLinkModel()
+        $query = CustomAttributes::newLinkModel()
             ->newQuery()
             ->where('relationship_id', $definition->getKey())
             ->whereNull('active_until')
@@ -296,7 +296,7 @@ final readonly class LinkWriter
      *
      * @return array<int, RelationshipLinkClosed>
      */
-    private function closeDisplaced(CustomFieldRelationship $definition, Model $record, LinkEnd $end, string $targetId, CarbonInterface $now, WriteContext $context): array
+    private function closeDisplaced(CustomAttributeRelationship $definition, Model $record, LinkEnd $end, string $targetId, CarbonInterface $now, WriteContext $context): array
     {
         $cardinality = $definition->cardinality;
         $far = $definition->end($end->side->opposite());
@@ -329,10 +329,10 @@ final readonly class LinkWriter
     }
 
     /**
-     * @param  Builder<CustomFieldLink>  $query
+     * @param  Builder<CustomAttributeLink>  $query
      * @return array<int, RelationshipLinkClosed>
      */
-    private function closeAll(Builder $query, CarbonInterface $now, CustomFieldRelationship $definition, Model $record, WriteContext $context): array
+    private function closeAll(Builder $query, CarbonInterface $now, CustomAttributeRelationship $definition, Model $record, WriteContext $context): array
     {
         $events = [];
 
@@ -343,14 +343,14 @@ final readonly class LinkWriter
         return $events;
     }
 
-    private function close(CustomFieldLink $link, CarbonInterface $now, CustomFieldRelationship $definition, Model $record, WriteContext $context): RelationshipLinkClosed
+    private function close(CustomAttributeLink $link, CarbonInterface $now, CustomAttributeRelationship $definition, Model $record, WriteContext $context): RelationshipLinkClosed
     {
         $link->close($now);
 
         return new RelationshipLinkClosed($link, $definition, $record, $context);
     }
 
-    private function reorder(CustomFieldLink $link, int $index): void
+    private function reorder(CustomAttributeLink $link, int $index): void
     {
         if ($link->sort_order === $index) {
             return;
@@ -360,7 +360,7 @@ final readonly class LinkWriter
         $link->save();
     }
 
-    private function insert(CustomFieldRelationship $definition, Model $record, LinkEnd $end, string $targetId, int $index, CarbonInterface $now, WriteContext $context): CustomFieldLink
+    private function insert(CustomAttributeRelationship $definition, Model $record, LinkEnd $end, string $targetId, int $index, CarbonInterface $now, WriteContext $context): CustomAttributeLink
     {
         [$fromId, $toId] = $this->storedIds($definition, $record, $end, $targetId);
 
@@ -378,18 +378,18 @@ final readonly class LinkWriter
             'confidence' => $context->confidence,
         ];
 
-        if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-            $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
+        if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+            $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
             $attributes[$tenantKey] = $definition->{$tenantKey};
         }
 
-        return CustomFields::newLinkModel()->newQuery()->create($attributes);
+        return CustomAttributes::newLinkModel()->newQuery()->create($attributes);
     }
 
     /**
      * @return array{0: string, 1: string}
      */
-    private function storedIds(CustomFieldRelationship $definition, Model $record, LinkEnd $end, string $targetId): array
+    private function storedIds(CustomAttributeRelationship $definition, Model $record, LinkEnd $end, string $targetId): array
     {
         $recordId = (string) $record->getKey();
 

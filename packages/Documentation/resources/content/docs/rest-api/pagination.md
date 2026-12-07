@@ -58,5 +58,5 @@ A `POST /v1/{resource}/query` body takes `per_page`, `page` and `cursor` like th
 | A cursor with a custom attribute sort | `400`. Sort by a custom attribute with `page` only |
 | A cursor from another sort | Can return `422`. Keep the same `sort` for every page |
 | Page number | Up to {{ fact:api.max_page }}. A higher `page` returns `422` |
-| Custom attributes list | `GET /v1/custom-fields` takes `page` and `per_page`, but no cursor |
+| Custom attributes list | `GET /v1/custom-attributes` takes `page` and `per_page`, but no cursor |
 | Requests | Every page counts as one read against the [rate limits](/developers/rest-api/rate-limits) |

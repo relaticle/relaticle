@@ -12,8 +12,8 @@ use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Data\LinkEnd;
 use Relaticle\CustomAttributes\Facades\Entities;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 
 /**
  * Filter, search, and sort a host table by the edges of one relationship definition.
@@ -35,7 +35,7 @@ final readonly class RecordLinkQuery
      * @param  array<int, mixed>|Builder<covariant Model>  $targetIds
      * @return Builder<TModel>
      */
-    public function whereLinkedTo(Builder $query, CustomField $field, array|Builder $targetIds): Builder
+    public function whereLinkedTo(Builder $query, CustomAttribute $field, array|Builder $targetIds): Builder
     {
         $definition = $field->relationshipDefinitionOrFail();
         $host = $query->getModel();
@@ -57,7 +57,7 @@ final readonly class RecordLinkQuery
      * @param  array<int, string>  $searchAttributes
      * @return Builder<TModel>
      */
-    public function whereLinkedMatching(Builder $query, CustomField $field, array $searchAttributes, string $search): Builder
+    public function whereLinkedMatching(Builder $query, CustomAttribute $field, array $searchAttributes, string $search): Builder
     {
         $definition = $field->relationshipDefinitionOrFail();
         $target = $this->targetModel($definition->farEnd($field));
@@ -95,7 +95,7 @@ final readonly class RecordLinkQuery
      * @param  Builder<TModel>  $query
      * @return Builder<TModel>
      */
-    public function orderByLinkedAttribute(Builder $query, CustomField $field, string $attribute, string $sortDirection): Builder
+    public function orderByLinkedAttribute(Builder $query, CustomAttribute $field, string $attribute, string $sortDirection): Builder
     {
         $definition = $field->relationshipDefinitionOrFail();
         $target = $this->targetModel($definition->farEnd($field));
@@ -104,7 +104,7 @@ final readonly class RecordLinkQuery
             return $query;
         }
 
-        $alias = 'custom_field_link_target';
+        $alias = 'custom_attribute_link_target';
         $linkedId = $this->firstLinkedId($definition, $field, $query->getModel());
         $linked = fn (): QueryBuilder => DB::table($target->getTable().' as '.$alias)
             ->where($alias.'.'.$target->getKeyName(), '=', $linkedId);
@@ -119,7 +119,7 @@ final readonly class RecordLinkQuery
      * Each end the host can sit on is one branch, so a symmetric link yields its other record
      * whichever side stored the host.
      */
-    private function firstLinkedId(CustomFieldRelationship $definition, CustomField $field, Model $host): QueryBuilder
+    private function firstLinkedId(CustomAttributeRelationship $definition, CustomAttribute $field, Model $host): QueryBuilder
     {
         $edges = array_map(fn (LinkEnd $end): QueryBuilder => DB::table($this->table())
             ->select([$this->column($end->side->opposite()->idColumn()).' as linked_id', $this->column('sort_order')])
@@ -143,7 +143,7 @@ final readonly class RecordLinkQuery
         return strtolower($direction) === 'desc' ? 'desc' : 'asc';
     }
 
-    private function edge(QueryBuilder $sub, CustomFieldRelationship $definition, Model $host, LinkEnd $end): QueryBuilder
+    private function edge(QueryBuilder $sub, CustomAttributeRelationship $definition, Model $host, LinkEnd $end): QueryBuilder
     {
         return $sub->select(new Expression('1'))
             ->from($this->table())
@@ -171,6 +171,6 @@ final readonly class RecordLinkQuery
 
     private function table(): string
     {
-        return (string) config('custom-fields.database.table_names.custom_field_links');
+        return (string) config('custom-attributes.database.table_names.custom_attribute_links');
     }
 }

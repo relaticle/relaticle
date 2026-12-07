@@ -382,7 +382,7 @@
     @apply px-2 py-1.5 text-start text-xs italic text-gray-400 dark:text-gray-500;
 }
 
-/* Email settings panes: a mailbox's tabs sit beside the panel like the custom fields entity list, and above it on a phone. */
+/* Email settings panes: a mailbox's tabs sit beside the panel like the custom attributes entity list, and above it on a phone. */
 .ei-email-settings {
     & .fi-sc-tabs.fi-vertical {
         @apply max-md:flex-col;

@@ -18,9 +18,9 @@ use RuntimeException;
  * MCP tool) must not be able to resolve or edit another tenant's proposal.
  *
  * Without it the executed action stamps workspace_id from the actor's current workspace
- * while the custom-field values land under the proposal's, splitting one record
+ * while the custom-attribute values land under the proposal's, splitting one record
  * across two tenants. ProposalEditor is the sharpest case: it pins the
- * custom-fields tenant to the proposal's workspace and validates core fields against
+ * custom-attributes tenant to the proposal's workspace and validates core fields against
  * the actor's, so an unguarded call writes across that seam by construction.
  *
  * Every mutating entry point calls this, approving and destructive alike. A

@@ -6,12 +6,12 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 
 use Filament\Forms\Components\RichEditor;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class RichEditorComponent extends AbstractFormComponent
 {
-    public function create(CustomField $customField): RichEditor
+    public function create(CustomAttribute $customAttribute): RichEditor
     {
-        return RichEditor::make($customField->getFieldName());
+        return RichEditor::make($customAttribute->getFieldName());
     }
 }

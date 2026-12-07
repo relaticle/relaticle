@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Actions\Task\UpdateTask;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-use App\Support\CustomFields\CustomFieldInput;
+use App\Support\CustomAttributes\CustomAttributeInput;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Support\LongTextForModel;
@@ -19,9 +19,9 @@ use Relaticle\Chat\Tools\Task\GetTaskTool;
 
 mutates(BaseReadShowTool::class, LongTextForModel::class);
 
-function taskDescriptionField(User $user): CustomField
+function taskDescriptionField(User $user): CustomAttribute
 {
-    return CustomField::query()
+    return CustomAttribute::query()
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'description')
@@ -35,7 +35,7 @@ function taskWithDescription(User $user, string $html): Task
 
     return resolve(CurrentWorkspace::class)->within($workspace, function () use ($workspace, $field, $html): Task {
         $task = Task::factory()->for($workspace)->create();
-        $task->saveCustomFieldValue($field, $html);
+        $task->saveCustomAttributeValue($field, $html);
 
         return $task;
     });
@@ -45,20 +45,20 @@ function getTaskDescription(Task $task): string
 {
     $payload = json_decode(resolve(GetTaskTool::class)->handle(new Request(['id' => (string) $task->id])), true);
 
-    return $payload['attributes']['custom_fields']['description'];
+    return $payload['attributes']['custom_attributes']['description'];
 }
 
 function saveTaskDescriptionFromChat(User $user, Task $task, string $markdown): string
 {
-    $customFields = resolve(CustomFieldInput::class)->normalize(
+    $customAttributes = resolve(CustomAttributeInput::class)->normalize(
         (string) $user->currentWorkspace->getKey(),
         'task',
         ['description' => $markdown],
     );
 
-    resolve(CurrentWorkspace::class)->within($user->currentWorkspace, fn (): Task => resolve(UpdateTask::class)->execute($user, $task, ['custom_fields' => $customFields]));
+    resolve(CurrentWorkspace::class)->within($user->currentWorkspace, fn (): Task => resolve(UpdateTask::class)->execute($user, $task, ['custom_attributes' => $customAttributes]));
 
-    return $task->fresh()->load('customFieldValues.customField.options')->getCustomFieldValue(taskDescriptionField($user));
+    return $task->fresh()->load('customAttributeValues.customAttribute.options')->getCustomAttributeValue(taskDescriptionField($user));
 }
 
 beforeEach(function (): void {
@@ -114,24 +114,24 @@ it('returns a description with marks markdown cannot hold as stored html, and an
 
 it('returns a textarea value unchanged', function (): void {
     $workspace = $this->user->currentWorkspace;
-    $field = CustomField::factory()->create([
+    $field = CustomAttribute::factory()->create([
         'tenant_id' => $workspace->getKey(),
         'entity_type' => 'company',
         'code' => 'notes_plain',
         'name' => 'Plain notes',
-        'type' => CustomFieldType::TEXTAREA->value,
+        'type' => CustomAttributeType::TEXTAREA->value,
     ]);
 
     $company = resolve(CurrentWorkspace::class)->within($workspace, function () use ($workspace, $field): Company {
         $company = Company::factory()->for($workspace)->create();
-        $company->saveCustomFieldValue($field, "line one\nline two");
+        $company->saveCustomAttributeValue($field, "line one\nline two");
 
         return $company;
     });
 
     $payload = json_decode(resolve(GetCompanyTool::class)->handle(new Request(['id' => (string) $company->id])), true);
 
-    expect($payload['attributes']['custom_fields']['notes_plain'])->toBe("line one\nline two");
+    expect($payload['attributes']['custom_attributes']['notes_plain'])->toBe("line one\nline two");
 });
 
 it('returns the assignees of a task as id and name', function (): void {

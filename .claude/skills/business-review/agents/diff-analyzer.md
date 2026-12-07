@@ -22,7 +22,7 @@ Write a single JSON object to `<REVIEW_DIR>/diff-analysis.json`:
       "change": "Adds 'industry' Select field; previously free-text TextInput"
     },
     {
-      "file": "app/Models/CustomField.php",
+      "file": "app/Models/CustomAttribute.php",
       "change": "Adds 'min_value' / 'max_value' config to Number type"
     }
   ],

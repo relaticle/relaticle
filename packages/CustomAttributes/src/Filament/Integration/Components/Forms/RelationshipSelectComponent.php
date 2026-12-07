@@ -7,17 +7,17 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\ConfiguresRecordSelects;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class RelationshipSelectComponent extends AbstractFormComponent
 {
     use ConfiguresRecordSelects;
 
-    public function create(CustomField $customField): RelationshipPickerComponent
+    public function create(CustomAttribute $customAttribute): RelationshipPickerComponent
     {
         return $this->configureRecordSelect(
-            RelationshipPickerComponent::make($customField->getFieldName()),
-            $customField,
+            RelationshipPickerComponent::make($customAttribute->getFieldName()),
+            $customAttribute,
         );
     }
 }

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
-use App\Models\CustomField;
+use App\Enums\CustomAttributes\PeopleField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -127,14 +127,14 @@ it('prefers blocked over protected when resolving record mailbox copy', function
         'created_by' => $this->user->id,
     ]);
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $person->workspace_id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, ['blocked@contact.com'], $person->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['blocked@contact.com'], $person->workspace);
 
     expect($this->service->recordMailboxHiddenEnforcement($person))
         ->toBe(EmailVisibilityEnforcement::Blocked)

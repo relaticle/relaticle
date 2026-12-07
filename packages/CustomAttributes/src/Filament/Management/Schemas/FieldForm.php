@@ -21,36 +21,36 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rules\Unique;
-use Relaticle\CustomAttributes\CustomFields;
-use Relaticle\CustomAttributes\CustomFieldsPlugin;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\CustomAttributesPlugin;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Filament\Management\Forms\Components\RelationshipConfigurator;
 use Relaticle\CustomAttributes\Filament\Management\Forms\Components\TypeField;
 use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class FieldForm implements FormInterface
 {
     /**
-     * Disable field when editing a system-defined custom field.
+     * Disable field when editing a system-defined custom attribute.
      */
     private static function disabledForSystemFields(): Closure
     {
-        return fn (?CustomField $record): bool => $record?->isSystemDefined() ?? false;
+        return fn (?CustomAttribute $record): bool => $record?->isSystemDefined() ?? false;
     }
 
     private static function optionColorsEnabled(mixed $toggle): bool
     {
-        return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && (bool) $toggle;
+        return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS) && (bool) $toggle;
     }
 
     /**
@@ -58,7 +58,7 @@ final class FieldForm implements FormInterface
      */
     private static function colorOptions(?string $state): array
     {
-        $colors = CustomFieldsPlugin::get()->getOptionColors();
+        $colors = CustomAttributesPlugin::get()->getOptionColors();
 
         // A color stored before the palette stays selectable until someone changes it.
         if (filled($state) && ! array_key_exists($state, $colors)) {
@@ -88,7 +88,7 @@ final class FieldForm implements FormInterface
      */
     private static function oneWayConfiguration(): Fieldset
     {
-        return Fieldset::make(__('custom-fields::custom-fields.field.form.record.label'))
+        return Fieldset::make(__('custom-attributes::custom-attributes.field.form.record.label'))
             ->columns(2)
             ->columnSpanFull()
             ->visible(fn (Get $get): bool => self::isOneWayRecordField($get('type')))
@@ -97,14 +97,14 @@ final class FieldForm implements FormInterface
                 Toggle::make('relationship.allow_multiple')
                     ->inline()
                     ->live()
-                    ->label(__('custom-fields::custom-fields.field.form.allow_multiple'))
-                    ->helperText(__('custom-fields::custom-fields.field.form.allow_multiple_help'))
+                    ->label(__('custom-attributes::custom-attributes.field.form.allow_multiple'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.allow_multiple_help'))
                     ->default(false),
                 // The toggle answers for this field's own end, so the other end keeps what it holds.
-                self::keepFirstConfirmation(function (Get $get, ?CustomField $record): ?RelationshipCardinality {
+                self::keepFirstConfirmation(function (Get $get, ?CustomAttribute $record): ?RelationshipCardinality {
                     $definition = $record?->relationshipDefinition();
 
-                    if (! $record instanceof CustomField || ! $definition instanceof CustomFieldRelationship) {
+                    if (! $record instanceof CustomAttribute || ! $definition instanceof CustomAttributeRelationship) {
                         return null;
                     }
 
@@ -121,8 +121,8 @@ final class FieldForm implements FormInterface
             ->schema([
                 self::targetEntitySelect(),
                 Select::make('relationship.cardinality')
-                    ->label(__('custom-fields::custom-fields.field.form.record.cardinality'))
-                    ->helperText(__('custom-fields::custom-fields.field.form.record.cardinality_help'))
+                    ->label(__('custom-attributes::custom-attributes.field.form.record.cardinality'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.record.cardinality_help'))
                     ->options(fn (Get $get): array => self::cardinalityOptions($get('relationship.is_symmetric') === true))
                     ->default(RelationshipCardinality::ManyToOne->value)
                     ->required()
@@ -130,34 +130,34 @@ final class FieldForm implements FormInterface
                 Toggle::make('relationship.is_symmetric')
                     ->inline()
                     ->live()
-                    ->label(__('custom-fields::custom-fields.field.form.record.is_symmetric'))
-                    ->helperText(__('custom-fields::custom-fields.field.form.record.is_symmetric_help'))
-                    ->visible(fn (Get $get, ?CustomField $record): bool => $record?->exists !== true
+                    ->label(__('custom-attributes::custom-attributes.field.form.record.is_symmetric'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.record.is_symmetric_help'))
+                    ->visible(fn (Get $get, ?CustomAttribute $record): bool => $record?->exists !== true
                         && self::endsMatch($get('entity_type'), $get('relationship.target_entity_type')))
                     ->default(false),
                 TextInput::make('relationship.paired_field_name')
-                    ->label(__('custom-fields::custom-fields.field.form.record.paired_field_name'))
-                    ->helperText(__('custom-fields::custom-fields.field.form.record.paired_field_name_help'))
+                    ->label(__('custom-attributes::custom-attributes.field.form.record.paired_field_name'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.record.paired_field_name_help'))
                     // A suggestion, never a value: filling it would pair every field unasked.
                     ->placeholder(fn (Get $get): ?string => self::pairedFieldNameSuggestion($get('entity_type')))
                     ->maxLength(50)
                     ->live(onBlur: true)
-                    ->disabled(fn (?CustomField $record): bool => (bool) $record?->exists)
-                    ->visible(fn (Get $get, ?CustomField $record): bool => $record?->exists === true
+                    ->disabled(fn (?CustomAttribute $record): bool => (bool) $record?->exists)
+                    ->visible(fn (Get $get, ?CustomAttribute $record): bool => $record?->exists === true
                         ? filled($get('relationship.paired_field_name'))
                         : $get('relationship.is_symmetric') !== true),
-                self::keepFirstConfirmation(fn (Get $get, ?CustomField $record): ?RelationshipCardinality => RelationshipCardinality::tryFrom((string) $get('relationship.cardinality'))),
+                self::keepFirstConfirmation(fn (Get $get, ?CustomAttribute $record): ?RelationshipCardinality => RelationshipCardinality::tryFrom((string) $get('relationship.cardinality'))),
             ]);
     }
 
     private static function targetEntitySelect(): Select
     {
         return Select::make('relationship.target_entity_type')
-            ->label(__('custom-fields::custom-fields.field.form.record.target'))
-            ->helperText(__('custom-fields::custom-fields.field.form.record.target_help'))
+            ->label(__('custom-attributes::custom-attributes.field.form.record.target'))
+            ->helperText(__('custom-attributes::custom-attributes.field.form.record.target_help'))
             ->options(Entities::getLookupOptions())
             ->default((Entities::asLookupSources()->first()?->getAlias()) ?? '')
-            ->disabled(fn (?CustomField $record): bool => (bool) $record?->exists)
+            ->disabled(fn (?CustomAttribute $record): bool => (bool) $record?->exists)
             ->required()
             ->live();
     }
@@ -166,17 +166,17 @@ final class FieldForm implements FormInterface
      * Narrowing a field that holds many records closes the links that no longer fit, so it is
      * confirmed before the save.
      *
-     * @param  Closure(Get, ?CustomField): ?RelationshipCardinality  $cardinality
+     * @param  Closure(Get, ?CustomAttribute): ?RelationshipCardinality  $cardinality
      */
     private static function keepFirstConfirmation(Closure $cardinality): Checkbox
     {
         return Checkbox::make('relationship.keep_first')
-            ->label(__('custom-fields::custom-fields.field.form.record.keep_first'))
-            ->helperText(__('custom-fields::custom-fields.field.form.record.keep_first_help'))
+            ->label(__('custom-attributes::custom-attributes.field.form.record.keep_first'))
+            ->helperText(__('custom-attributes::custom-attributes.field.form.record.keep_first_help'))
             ->columnSpanFull()
             ->accepted()
             ->default(false)
-            ->visible(fn (Get $get, ?CustomField $record): bool => self::narrowsCardinality($record, $cardinality($get, $record)));
+            ->visible(fn (Get $get, ?CustomAttribute $record): bool => self::narrowsCardinality($record, $cardinality($get, $record)));
     }
 
     private static function pairedFieldNameSuggestion(mixed $entityType): ?string
@@ -191,11 +191,11 @@ final class FieldForm implements FormInterface
     /**
      * @return array<string, mixed>|null
      */
-    public static function relationshipState(CustomField $field): ?array
+    public static function relationshipState(CustomAttribute $field): ?array
     {
         $definition = $field->relationshipDefinition();
 
-        if (! $definition instanceof CustomFieldRelationship) {
+        if (! $definition instanceof CustomAttributeRelationship) {
             return null;
         }
 
@@ -216,19 +216,19 @@ final class FieldForm implements FormInterface
 
     private static function isOneWayRecordField(mixed $type): bool
     {
-        $fieldType = is_string($type) && $type !== '' ? CustomFieldsType::getFieldType($type) : null;
+        $fieldType = is_string($type) && $type !== '' ? CustomAttributesType::getFieldType($type) : null;
 
         return $fieldType?->requiresRelationship === true && ! $fieldType->supportsPairing;
     }
 
     private static function isPairedField(mixed $type): bool
     {
-        return is_string($type) && $type !== '' && CustomFieldsType::getFieldType($type)?->supportsPairing === true;
+        return is_string($type) && $type !== '' && CustomAttributesType::getFieldType($type)?->supportsPairing === true;
     }
 
     private static function showsOptionCategories(mixed $type): bool
     {
-        return is_string($type) && $type !== '' && CustomFieldsType::getFieldType($type)?->carriesOptionCategories === true;
+        return is_string($type) && $type !== '' && CustomAttributesType::getFieldType($type)?->carriesOptionCategories === true;
     }
 
     /**
@@ -263,15 +263,15 @@ final class FieldForm implements FormInterface
         return $alias !== null && $alias === Entities::getEntity($targetEntityType)?->getAlias();
     }
 
-    private static function narrowsCardinality(?CustomField $record, ?RelationshipCardinality $target): bool
+    private static function narrowsCardinality(?CustomAttribute $record, ?RelationshipCardinality $target): bool
     {
-        if (! $record instanceof CustomField || ! $record->exists || ! $target instanceof RelationshipCardinality) {
+        if (! $record instanceof CustomAttribute || ! $record->exists || ! $target instanceof RelationshipCardinality) {
             return false;
         }
 
         $definition = $record->relationshipDefinition();
 
-        if (! $definition instanceof CustomFieldRelationship) {
+        if (! $definition instanceof CustomAttributeRelationship) {
             return false;
         }
 
@@ -287,7 +287,7 @@ final class FieldForm implements FormInterface
     {
         $components = [];
 
-        foreach (CustomFieldsType::toCollection() as $fieldTypeData) {
+        foreach (CustomAttributesType::toCollection() as $fieldTypeData) {
             if ($fieldTypeData->settingsSchema === null) {
                 continue;
             }
@@ -313,10 +313,10 @@ final class FieldForm implements FormInterface
     {
         return [
             TextInput::make('name')
-                ->label(__('custom-fields::custom-fields.field.form.options.name'))
+                ->label(__('custom-attributes::custom-attributes.field.form.options.name'))
                 ->required()
                 ->maxLength(255)
-                ->validationMessages(['max' => __('custom-fields::custom-fields.field.form.options.too_long', ['max' => 255])])
+                ->validationMessages(['max' => __('custom-attributes::custom-attributes.field.form.options.too_long', ['max' => 255])])
                 ->rules([
                     fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                         if (blank($value)) {
@@ -331,21 +331,21 @@ final class FieldForm implements FormInterface
                             ->contains(mb_strtolower($value));
 
                         if ($hasDuplicate) {
-                            $fail(__('custom-fields::custom-fields.field.form.options.duplicate'));
+                            $fail(__('custom-attributes::custom-attributes.field.form.options.duplicate'));
                         }
                     },
                 ]),
             Select::make('settings.color')
-                ->label(__('custom-fields::custom-fields.field.form.options.color'))
+                ->label(__('custom-attributes::custom-attributes.field.form.options.color'))
                 ->options(fn (?string $state): array => self::colorOptions($state))
                 ->native(false)
                 ->allowHtml()
                 ->selectablePlaceholder(false)
                 ->visible(fn (Get $get): bool => self::optionColorsEnabled($get('../../settings.enable_option_colors'))),
             Select::make('settings.category')
-                ->label(__('custom-fields::custom-fields.field.form.options.category'))
+                ->label(__('custom-attributes::custom-attributes.field.form.options.category'))
                 ->options(OptionCategory::class)
-                ->placeholder(__('custom-fields::custom-fields.field.form.options.category_placeholder'))
+                ->placeholder(__('custom-attributes::custom-attributes.field.form.options.category_placeholder'))
                 ->visible(fn (Get $get): bool => self::showsOptionCategories($get('../../type'))),
         ];
     }
@@ -355,12 +355,12 @@ final class FieldForm implements FormInterface
         return Repeater::make('options')
             // The table matches cells to columns by position, so the optional color column comes last.
             ->table(fn (Get $get): array => array_filter([
-                TableColumn::make(__('custom-fields::custom-fields.field.form.options.name'))->alignStart(),
+                TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.name'))->alignStart(),
                 self::optionColorsEnabled($get('settings.enable_option_colors'))
-                    ? TableColumn::make(__('custom-fields::custom-fields.field.form.options.color'))->alignStart()->width('160px')
+                    ? TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.color'))->alignStart()->width('160px')
                     : null,
                 self::showsOptionCategories($get('type'))
-                    ? TableColumn::make(__('custom-fields::custom-fields.field.form.options.category'))->alignStart()->width('200px')
+                    ? TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.category'))->alignStart()->width('200px')
                     : null,
             ]))
             ->schema(self::optionFields())
@@ -374,16 +374,16 @@ final class FieldForm implements FormInterface
                     return false;
                 }
 
-                return CustomFieldsType::toCollection()->acceptsArbitraryValues()->pluck('key')->toArray();
+                return CustomAttributesType::toCollection()->acceptsArbitraryValues()->pluck('key')->toArray();
             })
             ->defaultItems(1)
             ->addActionLabel(
-                __('custom-fields::custom-fields.field.form.options.add')
+                __('custom-attributes::custom-attributes.field.form.options.add')
             )
             ->columnSpanFull()
-            ->label(__('custom-fields::custom-fields.field.form.options.label'))
+            ->label(__('custom-attributes::custom-attributes.field.form.options.label'))
             ->visible(
-                fn (Get $get): bool => ($fieldType = CustomFieldsType::getFieldType((string) $get('type'))) !== null
+                fn (Get $get): bool => ($fieldType = CustomAttributesType::getFieldType((string) $get('type'))) !== null
                     && $fieldType->dataType->isChoiceField()
                     && ! $fieldType->withoutUserOptions
                     && ! $fieldType->requiresRelationship
@@ -408,37 +408,37 @@ final class FieldForm implements FormInterface
                 ->columnSpanFull()
                 ->schema([
                     TypeField::make('type')
-                        ->label(__('custom-fields::custom-fields.field.form.type'))
-                        ->disabled(fn (?CustomField $record): bool => (bool) $record?->exists)
+                        ->label(__('custom-attributes::custom-attributes.field.form.type'))
+                        ->disabled(fn (?CustomAttribute $record): bool => (bool) $record?->exists)
                         ->live()
                         ->afterStateHydrated(function (
                             Select $component,
                             mixed $state,
-                            ?CustomField $record
+                            ?CustomAttribute $record
                         ): void {
                             if (blank($state)) {
                                 $component->state(
-                                    $record->type ?? CustomFieldsType::toCollection()->selectable()->first()->key
+                                    $record->type ?? CustomAttributesType::toCollection()->selectable()->first()->key
                                 );
                             }
                         })
                         ->required(),
                     TextInput::make('name')
-                        ->label(__('custom-fields::custom-fields.field.form.name'))
+                        ->label(__('custom-attributes::custom-attributes.field.form.name'))
                         ->required()
                         ->autofocus()
                         ->maxLength(50)
                         ->disabled(self::disabledForSystemFields())
                         ->unique(
-                            table: CustomFields::customFieldModel(),
+                            table: CustomAttributes::customAttributeModel(),
                             column: 'name',
                             ignoreRecord: true,
-                            modifyRuleUsing: fn (Unique $rule, ?CustomField $record, ManageFieldsTable $livewire): Unique => $rule
+                            modifyRuleUsing: fn (Unique $rule, ?CustomAttribute $record, ManageFieldsTable $livewire): Unique => $rule
                                 ->where('entity_type', $record->entity_type ?? $livewire->entityType)
                                 ->when(
-                                    FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY),
+                                    FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY),
                                     fn (Unique $rule) => $rule->where(
-                                        config('custom-fields.database.column_names.tenant_foreign_key'),
+                                        config('custom-attributes.database.column_names.tenant_foreign_key'),
                                         TenantContextService::getCurrentTenantId()
                                     )
                                 )
@@ -452,24 +452,24 @@ final class FieldForm implements FormInterface
                         ->live()
                         ->label(
                             __(
-                                'custom-fields::custom-fields.field.form.enable_option_colors'
+                                'custom-attributes::custom-attributes.field.form.enable_option_colors'
                             )
                         )
-                        ->helperText(__('custom-fields::custom-fields.field.form.enable_option_colors_help'))
+                        ->helperText(__('custom-attributes::custom-attributes.field.form.enable_option_colors_help'))
                         ->visible(
                             fn (
                                 Get $get
-                            ): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS)
-                                && CustomFieldsType::getFieldType((string) $get('type'))?->supportsOptionColors === true
+                            ): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS)
+                                && CustomAttributesType::getFieldType((string) $get('type'))?->supportsOptionColors === true
                         ),
                     Toggle::make('settings.allow_multiple')
                         ->inline()
                         ->live()
-                        ->label(__('custom-fields::custom-fields.field.form.allow_multiple'))
-                        ->helperText(__('custom-fields::custom-fields.field.form.allow_multiple_help'))
+                        ->label(__('custom-attributes::custom-attributes.field.form.allow_multiple'))
+                        ->helperText(__('custom-attributes::custom-attributes.field.form.allow_multiple_help'))
                         ->visible(
-                            fn (Get $get): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_MULTI_VALUE) &&
-                                CustomFieldsType::getFieldType($get('type'))?->supportsMultiValue === true
+                            fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_MULTI_VALUE) &&
+                                CustomAttributesType::getFieldType($get('type'))?->supportsMultiValue === true
                         )
                         ->afterStateUpdated(function (Set $set, bool $state): void {
                             if ($state) {
@@ -480,18 +480,18 @@ final class FieldForm implements FormInterface
                     TextInput::make('settings.max_values')
                         ->label(
                             __(
-                                'custom-fields::custom-fields.field.form.max_values'
+                                'custom-attributes::custom-attributes.field.form.max_values'
                             )
                         )
-                        ->helperText(__('custom-fields::custom-fields.field.form.max_values_help'))
+                        ->helperText(__('custom-attributes::custom-attributes.field.form.max_values_help'))
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(20)
                         ->default(5)
                         ->visible(function (Get $get): bool {
-                            $fieldType = CustomFieldsType::getFieldType($get('type'));
+                            $fieldType = CustomAttributesType::getFieldType($get('type'));
 
-                            return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_MULTI_VALUE) &&
+                            return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_MULTI_VALUE) &&
                                 $fieldType?->supportsMultiValue === true &&
                                 $fieldType->requiresRelationship !== true &&
                                 $get('settings.allow_multiple') === true;
@@ -500,13 +500,13 @@ final class FieldForm implements FormInterface
                         ->inline()
                         ->label(
                             __(
-                                'custom-fields::custom-fields.field.form.unique_per_entity_type'
+                                'custom-attributes::custom-attributes.field.form.unique_per_entity_type'
                             )
                         )
-                        ->helperText(__('custom-fields::custom-fields.field.form.unique_per_entity_type_help'))
+                        ->helperText(__('custom-attributes::custom-attributes.field.form.unique_per_entity_type_help'))
                         ->visible(
-                            fn (Get $get): bool => FeatureManager::isEnabled(CustomFieldsFeature::FIELD_UNIQUE_VALUE) &&
-                                CustomFieldsType::getFieldType($get('type'))?->supportsUniqueConstraint === true
+                            fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_UNIQUE_VALUE) &&
+                                CustomAttributesType::getFieldType($get('type'))?->supportsUniqueConstraint === true
                         )
                         ->disabled(self::disabledForSystemFields())
                         ->default(false),

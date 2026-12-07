@@ -3,8 +3,8 @@ title: Utiliser le board des tâches
 description: Au départ, le board a une colonne par Statut. Glissez la carte d'une tâche vers une autre colonne, ou utilisez Déplacer vers, pour changer son statut.
 order: 2
 updated: "2026-12-04"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8389ee7dcc0c
+related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: 8f071a145cc7
 ---
 
 Le board des tâches commence avec une colonne par **Statut**, et faire glisser une carte vers une autre colonne change le statut de la tâche. Pour l'ouvrir, cliquez sur **Tâches** dans la barre latérale et choisissez **Board** dans le sélecteur de vue.
@@ -44,7 +44,7 @@ Cette disposition, vos filtres, votre tri et vos couloirs sont enregistrés pour
 
 ## Changer les statuts
 
-Les colonnes sont les options de l'attribut **Statut** des tâches : au départ À faire, En cours et Terminé. Cliquez sur **Ajouter une colonne (statut)** au bout du board pour en ajouter un. Cliquez sur l'en-tête d'une colonne pour la renommer, changer sa couleur, la masquer ou la réduire, ou cliquez sur **Supprimer la colonne (statut)**. **Confettis** dans ce menu lance des confettis sur l'écran de quiconque déplace une carte dans ce statut, pour tout l'espace de travail. Vous pouvez aussi [modifier les options dans Attributs personnalisés](/fr/help/custom-fields/edit-the-options-in-a-select-field).
+Les colonnes sont les options de l'attribut **Statut** des tâches : au départ À faire, En cours et Terminé. Cliquez sur **Ajouter une colonne (statut)** au bout du board pour en ajouter un. Cliquez sur l'en-tête d'une colonne pour la renommer, changer sa couleur, la masquer ou la réduire, ou cliquez sur **Supprimer la colonne (statut)**. **Confettis** dans ce menu lance des confettis sur l'écran de quiconque déplace une carte dans ce statut, pour tout l'espace de travail. Vous pouvez aussi [modifier les options dans Attributs personnalisés](/fr/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Limites et ce qui n'est pas possible
 

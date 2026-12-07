@@ -1,7 +1,7 @@
 title: Review term sheet from Benchmark
 assigned_people:
   - peter
-custom_fields:
+custom_attributes:
   description: Review and redline the term sheet received from Benchmark for the seed round.
   due_date: '{{ +3d }}'
   status: In progress

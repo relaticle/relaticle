@@ -9,7 +9,7 @@ use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 
 /**
- * Contract for defining custom field types that can be registered dynamically.
+ * Contract for defining custom attribute types that can be registered dynamically.
  *
  * @property-read FieldTypeData $data Field type configuration data with full type hints
  *

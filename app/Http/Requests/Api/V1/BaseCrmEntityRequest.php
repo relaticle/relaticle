@@ -6,8 +6,8 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Enums\CrmEntity;
 use App\Models\User;
-use App\Rules\ValidCustomFields;
-use App\Support\CustomFields\CustomFieldInput;
+use App\Rules\ValidCustomAttributes;
+use App\Support\CustomAttributes\CustomAttributeInput;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -49,26 +49,26 @@ abstract class BaseCrmEntityRequest extends FormRequest
         $user = $this->authenticatedUser();
         $record = $this->existingRecord();
 
-        return array_merge($this->entityRules($user), new ValidCustomFields(
+        return array_merge($this->entityRules($user), new ValidCustomAttributes(
             $user->currentWorkspace->getKey(),
             $this->entity()->value,
             ignoreEntityId: $record?->getKey(),
-        )->toRules($this->input('custom_fields')));
+        )->toRules($this->input('custom_attributes')));
     }
 
     protected function prepareForValidation(): void
     {
-        $customFields = $this->input('custom_fields');
+        $customAttributes = $this->input('custom_attributes');
 
-        if (! is_array($customFields)) {
+        if (! is_array($customAttributes)) {
             return;
         }
 
         $this->merge([
-            'custom_fields' => resolve(CustomFieldInput::class)->normalize(
+            'custom_attributes' => resolve(CustomAttributeInput::class)->normalize(
                 $this->authenticatedUser()->currentWorkspace->getKey(),
                 $this->entity()->value,
-                $customFields,
+                $customAttributes,
             ),
         ]);
     }

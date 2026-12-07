@@ -17,15 +17,15 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (! Schema::hasColumn('custom_fields', 'lookup_type')) {
+        if (! Schema::hasColumn('custom_attributes', 'lookup_type')) {
             return;
         }
 
-        DB::table('custom_fields')->where('type', 'record')->eachById(function (object $field): void {
+        DB::table('custom_attributes')->where('type', 'record')->eachById(function (object $field): void {
             $this->convert($field);
         }, self::CHUNK_SIZE);
 
-        Schema::table('custom_fields', function (Blueprint $table): void {
+        Schema::table('custom_attributes', function (Blueprint $table): void {
             $table->dropColumn('lookup_type');
         });
     }
@@ -36,14 +36,14 @@ return new class extends Migration
 
         if ($definition === null) {
             // A field with no target cannot point anywhere: it is switched off, and its ids stay for inspection.
-            DB::table('custom_fields')->where('id', $field->id)->update(['active' => false]);
+            DB::table('custom_attributes')->where('id', $field->id)->update(['active' => false]);
 
             return;
         }
 
         $readsFromEnd = (string) $definition->from_field_id === (string) $field->id;
         $targetType = $readsFromEnd ? $definition->to_entity_type : $definition->from_entity_type;
-        $values = DB::table('custom_field_values')->where('custom_field_id', $field->id);
+        $values = DB::table('custom_attribute_values')->where('custom_attribute_id', $field->id);
 
         (clone $values)->whereNotNull('json_value')->eachById(function (object $value) use ($definition, $field, $readsFromEnd, $targetType): void {
             $this->link($definition, $field, $value, $readsFromEnd, $targetType);
@@ -54,7 +54,7 @@ return new class extends Migration
 
     private function existingDefinition(object $field): ?object
     {
-        return DB::table('custom_field_relationships')
+        return DB::table('custom_attribute_relationships')
             ->where(fn (Builder $query): Builder => $query->where('from_field_id', $field->id)->orWhere('to_field_id', $field->id))
             ->first();
     }
@@ -82,7 +82,7 @@ return new class extends Migration
             'updated_at' => now(),
         ];
 
-        DB::table('custom_field_relationships')->insert($definition);
+        DB::table('custom_attribute_relationships')->insert($definition);
 
         return (object) $definition;
     }
@@ -112,7 +112,7 @@ return new class extends Migration
             $far = ['type' => $targetType, 'id' => $id];
             [$from, $to] = $readsFromEnd ? [$near, $far] : [$far, $near];
 
-            DB::table('custom_field_links')->insert([
+            DB::table('custom_attribute_links')->insert([
                 'id' => (string) Str::ulid(),
                 'tenant_id' => $field->tenant_id,
                 'relationship_id' => $definition->id,
@@ -157,7 +157,7 @@ return new class extends Migration
     {
         [$near, $far] = $readsFromEnd ? ['from', 'to'] : ['to', 'from'];
 
-        return DB::table('custom_field_links')
+        return DB::table('custom_attribute_links')
             ->where('relationship_id', $definition->id)
             ->where($near.'_entity_type', $value->entity_type)
             ->where($near.'_entity_id', $value->entity_id)
@@ -172,7 +172,7 @@ return new class extends Migration
         $candidate = $field->code;
         $suffix = 1;
 
-        while (DB::table('custom_field_relationships')->where('tenant_id', $field->tenant_id)->where('code', $candidate)->exists()) {
+        while (DB::table('custom_attribute_relationships')->where('tenant_id', $field->tenant_id)->where('code', $candidate)->exists()) {
             $candidate = sprintf('%s_%d', $field->code, $suffix++);
         }
 

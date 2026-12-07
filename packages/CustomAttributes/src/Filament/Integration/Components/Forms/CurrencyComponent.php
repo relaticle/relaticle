@@ -8,17 +8,17 @@ use Filament\Forms\Components\TextInput;
 use Illuminate\Support\Str;
 use NumberFormatter;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class CurrencyComponent extends AbstractFormComponent
 {
-    public function create(CustomField $customField): TextInput
+    public function create(CustomAttribute $customAttribute): TextInput
     {
-        $decimalPlaces = $customField->getDecimalPlaces();
-        $currencyCode = $customField->getCurrencyCode();
-        $prefix = $this->getCurrencySymbol($currencyCode, $customField->getCurrencyDisplayType());
+        $decimalPlaces = $customAttribute->getDecimalPlaces();
+        $currencyCode = $customAttribute->getCurrencyCode();
+        $prefix = $this->getCurrencySymbol($currencyCode, $customAttribute->getCurrencyDisplayType());
 
-        return TextInput::make($customField->getFieldName())
+        return TextInput::make($customAttribute->getFieldName())
             ->prefix($prefix)
             ->numeric()
             ->inputMode('decimal')

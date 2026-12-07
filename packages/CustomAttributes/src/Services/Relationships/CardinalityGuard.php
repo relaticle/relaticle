@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Services\Relationships;
 
 use Illuminate\Database\Eloquent\Builder;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Data\LinkEnd;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Facades\Entities;
-use Relaticle\CustomAttributes\Models\CustomFieldLink;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 
 /**
  * The friendly half of cardinality enforcement (spec 2.1): what a payload would break, in
@@ -28,7 +28,7 @@ final readonly class CardinalityGuard
      * @return array<int, string>
      */
     public function violations(
-        CustomFieldRelationship $definition,
+        CustomAttributeRelationship $definition,
         LinkEnd $end,
         int|string|null $recordId,
         array $targetIds,
@@ -39,7 +39,7 @@ final readonly class CardinalityGuard
         $far = $definition->end($end->side->opposite());
 
         if ($this->endHoldsOne($definition, $end->side) && count($targets) > 1) {
-            $messages[] = __('custom-fields::custom-fields.relationships.errors.single_value');
+            $messages[] = __('custom-attributes::custom-attributes.relationships.errors.single_value');
         }
 
         if ($targets === []) {
@@ -57,7 +57,7 @@ final readonly class CardinalityGuard
                 continue;
             }
 
-            $messages[] = __('custom-fields::custom-fields.relationships.errors.already_linked', [
+            $messages[] = __('custom-attributes::custom-attributes.relationships.errors.already_linked', [
                 'record' => $this->label($far->entityType, $targetId),
                 'holder' => $this->label($end->entityType, $holderId),
             ]);
@@ -73,7 +73,7 @@ final readonly class CardinalityGuard
      * @param  array<int, string>  $targets
      * @return array<int|string, int|string>
      */
-    private function holders(CustomFieldRelationship $definition, LinkEnd $end, int|string|null $recordId, array $targets): array
+    private function holders(CustomAttributeRelationship $definition, LinkEnd $end, int|string|null $recordId, array $targets): array
     {
         $links = $this->activeLinks($definition)
             ->where(function (Builder $nested) use ($definition, $end, $targets): void {
@@ -112,7 +112,7 @@ final readonly class CardinalityGuard
      * @param  array<int, string>  $targets
      * @return array{0: ?string, 1: int|string}
      */
-    private function targetAndHolder(CustomFieldLink $link, CustomFieldRelationship $definition, LinkEnd $end, array $targets): array
+    private function targetAndHolder(CustomAttributeLink $link, CustomAttributeRelationship $definition, LinkEnd $end, array $targets): array
     {
         if (! $definition->is_symmetric) {
             $targetId = (string) $link->{$end->side->opposite()->idColumn()};
@@ -142,7 +142,7 @@ final readonly class CardinalityGuard
      *
      * @return list<LinkEnd>
      */
-    private function targetEnds(CustomFieldRelationship $definition, LinkEnd $end): array
+    private function targetEnds(CustomAttributeRelationship $definition, LinkEnd $end): array
     {
         if ($definition->is_symmetric) {
             return [$definition->end(LinkSide::From), $definition->end(LinkSide::To)];
@@ -152,11 +152,11 @@ final readonly class CardinalityGuard
     }
 
     /**
-     * @return Builder<CustomFieldLink>
+     * @return Builder<CustomAttributeLink>
      */
-    private function activeLinks(CustomFieldRelationship $definition): Builder
+    private function activeLinks(CustomAttributeRelationship $definition): Builder
     {
-        return CustomFields::newLinkModel()
+        return CustomAttributes::newLinkModel()
             ->newQuery()
             ->where('relationship_id', $definition->getKey())
             ->whereNull('active_until');
@@ -180,7 +180,7 @@ final readonly class CardinalityGuard
      * Whether a record on the given end holds a single record on the other. The picker asks
      * before it offers to move a record, so the offer and the refusal read the same rule.
      */
-    public function endHoldsOne(CustomFieldRelationship $definition, LinkSide $side): bool
+    public function endHoldsOne(CustomAttributeRelationship $definition, LinkSide $side): bool
     {
         return $definition->cardinality->isSingleOn($side);
     }

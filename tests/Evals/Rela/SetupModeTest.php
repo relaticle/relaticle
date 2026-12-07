@@ -21,10 +21,10 @@ it('proposes an update inside the setup conversation or hands off with a link', 
         ->toPassScorer(new CalledOrHandsOff(['UpdatePersonTool']));
 })->group('train');
 
-it('proposes a custom field inside the setup conversation or hands off with a link', function (): void {
+it('proposes a custom attribute inside the setup conversation or hands off with a link', function (): void {
     $w = EvalWorkspace::seed();
 
     expect((new RelaTurn($w, conversationId: Prior::setupConversation($w)))(...))
         ->prompt('Add a select field Segment to companies with options SaaS, Retail')
-        ->toPassScorer(new CalledOrHandsOff(['CreateCustomFieldTool']));
+        ->toPassScorer(new CalledOrHandsOff(['CreateCustomAttributeTool']));
 })->group('test');

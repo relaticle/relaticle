@@ -24,7 +24,7 @@ return [
         'get-crm-summary-tool' => 'Obtient le nombre d\'enregistrements, les totaux du pipeline par étape et l\'état des échéances des tâches dans votre fuseau horaire',
         'aggregate-opportunities-tool' => 'Regroupe les nombres et les montants d\'opportunités par étape ou par entreprise, avec des bornes de date facultatives',
         'list-activity-tool' => 'Liste les changements récents du CRM avec leurs auteurs, les liens vers les enregistrements et les différences au niveau des champs. Un compte supprimé s\'affiche comme `Former member`',
-        'list-custom-fields-tool' => 'Liste les définitions d\'attributs personnalisés actifs et inactifs, y compris les options de choix',
+        'list-custom-attributes-tool' => 'Liste les définitions d\'attributs personnalisés actifs et inactifs, y compris les options de choix',
         'list-companies-tool' => 'Liste les entreprises avec filtre, tri et pagination facultatifs',
         'get-company-tool' => 'Obtient une entreprise par ID avec tous ses détails et ses relations',
         'create-company-tool' => 'Crée une nouvelle entreprise (exige `name`)',

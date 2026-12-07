@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource;
@@ -13,7 +13,7 @@ use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -29,7 +29,7 @@ final readonly class RecordReferenceResolver
     /**
      * Entity types the render-time chip sweep will style as chips, and the
      * only types `referenceUrl()` is ever asked for. Every other type
-     * (e.g. custom_field, which has no per-record route) is reached through
+     * (e.g. custom_attribute, which has no per-record route) is reached through
      * `urlFor()`'s absolute panel URL instead.
      *
      * Public because it is the list both render pipelines are held to: every
@@ -121,9 +121,9 @@ final readonly class RecordReferenceResolver
 
         try {
             return match ($entityType) {
-                // Custom field definitions have no per-record route. The management page
+                // Custom attribute definitions have no per-record route. The management page
                 // is the destination, deep-linked to the tab the field lives on.
-                'custom_field' => $this->customFieldUrl($recordId, $workspace),
+                'custom_attribute' => $this->customAttributeUrl($recordId, $workspace),
                 // Workspace invitations have no per-record view either. The pending invitation
                 // lives in the Members page's list, so every invitation resolves there
                 // regardless of id.
@@ -141,7 +141,7 @@ final readonly class RecordReferenceResolver
      * Tier 1 only (the unfiltered list), not the chat call's own filters:
      * mapping a chat filter to a Filament table filter, including custom
      * fields, is deferred. Restricted to CHIP_TYPES; every other citation type
-     * (e.g. custom_field) has no standalone list page.
+     * (e.g. custom_attribute) has no standalone list page.
      *
      * @param  Workspace|null  $workspace  The tenant to build the panel URL against. Defaults to the
      *                                     authenticated user's current workspace, mirroring urlFor().
@@ -175,14 +175,14 @@ final readonly class RecordReferenceResolver
     }
 
     /**
-     * The custom-fields management page, focused on the tab owning this field.
+     * The custom-attributes management page, focused on the tab owning this field.
      * Scoped explicitly to the workspace and past every global scope: this also runs on
      * conversation reload and for deactivated fields, where neither the ambient
-     * custom-fields tenant context nor the activable scope can be relied on.
+     * custom-attributes tenant context nor the activable scope can be relied on.
      */
-    private function customFieldUrl(string $recordId, Workspace $workspace): ?string
+    private function customAttributeUrl(string $recordId, Workspace $workspace): ?string
     {
-        $entityType = CustomField::query()
+        $entityType = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->whereKey($recordId)
             ->where('tenant_id', $workspace->getKey())
@@ -192,7 +192,7 @@ final readonly class RecordReferenceResolver
             return null;
         }
 
-        return CustomFields::getUrl(panel: 'app', tenant: $workspace).'?'.http_build_query([
+        return CustomAttributes::getUrl(panel: 'app', tenant: $workspace).'?'.http_build_query([
             'currentEntityType' => $entityType,
         ]);
     }
@@ -217,7 +217,7 @@ final readonly class RecordReferenceResolver
 
         try {
             $label = match ($entityType) {
-                'custom_field' => CustomField::query()
+                'custom_attribute' => CustomAttribute::query()
                     ->withoutGlobalScopes()
                     ->where('tenant_id', $workspaceId)
                     ->whereKey($recordId)

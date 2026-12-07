@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Relaticle\Cloud\Docs\Http\Controllers\DocumentationController;
 use Relaticle\Cloud\Docs\Http\Controllers\HelpController;
@@ -17,6 +19,10 @@ Route::middleware([AddVaryAcceptHeader::class, RecordDocsAgentHit::class])->pref
 });
 
 Route::middleware([AddVaryAcceptHeader::class, RecordDocsAgentHit::class])->prefix('help')->name('help.')->group(function (): void {
+    $renamed = fn (Request $request): RedirectResponse => redirect(str_replace('custom-fields', 'custom-attributes', $request->getPathInfo()), 301);
+    Route::get('/custom-fields/{slug?}', $renamed)->where('slug', '[a-z0-9-]+');
+    Route::get('/getting-started/use-custom-fields', $renamed);
+
     Route::get('/', [HelpController::class, 'index'])->name('index');
     Route::get('/{category}', [HelpController::class, 'category'])->name('category')->where('category', '[a-z0-9-]+');
     Route::get('/{category}/{slug}', [HelpController::class, 'show'])->name('show')->where(['category' => '[a-z0-9-]+', 'slug' => '[a-z0-9-]+']);

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\TaskField;
-use App\Filament\CustomFields\RichEditorFieldType;
+use App\Enums\CustomAttributes\TaskField;
+use App\Filament\CustomAttributes\RichEditorFieldType;
 use App\Filament\RichEditor\ChecklistPlugin;
 use App\Filament\RichEditor\SlashMenuPlugin;
 use App\Filament\RichEditor\TaskItem;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
@@ -168,13 +168,13 @@ it('persists a heading created from selected body text', function (): void {
         ->assertNoJavaScriptErrors();
 
     $note = Note::query()->where('title', 'Quarterly plan')->firstOrFail();
-    $bodyField = CustomField::query()
+    $bodyField = CustomAttribute::query()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'note')
         ->where('code', 'body')
         ->firstOrFail();
 
-    expect($note->getCustomFieldValue($bodyField))->toContain('<h1>Quarterly review</h1>');
+    expect($note->getCustomAttributeValue($bodyField))->toContain('<h1>Quarterly review</h1>');
 });
 
 it('stops a detached text style dropdown from rewriting its trigger', function (): void {
@@ -459,10 +459,10 @@ it('builds, ticks and saves a checklist in a task description', function (): voi
 
     $task = Task::query()
         ->where('title', 'Prepare the offsite')
-        ->with('customFieldValues.customField.options')
+        ->with('customAttributeValues.customAttribute.options')
         ->firstOrFail();
-    $description = $task->getCustomFieldValue(
-        CustomField::query()
+    $description = $task->getCustomAttributeValue(
+        CustomAttribute::query()
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', 'task')
             ->where('code', 'description')
@@ -482,11 +482,11 @@ it('keeps the slash placeholder off a saved plain-text description', function ()
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $task = Task::factory()->for($workspace)->create(['title' => 'Send proposal to Tim']);
-    CustomFieldValue::query()->create([
+    CustomAttributeValue::query()->create([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => DB::table('custom_fields')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', TaskField::DESCRIPTION->value)->value('id'),
+        'custom_attribute_id' => DB::table('custom_attributes')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', TaskField::DESCRIPTION->value)->value('id'),
         'tenant_id' => $workspace->id,
         'text_value' => 'Prepare and send the final proposal to Tim',
     ]);

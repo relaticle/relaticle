@@ -163,21 +163,21 @@ return new class extends Migration
      */
     private function convert(string $entityType, string $code, array $categories): void
     {
-        DB::table('custom_fields')
+        DB::table('custom_attributes')
             ->where('entity_type', $entityType)
             ->where('code', $code)
             ->where('type', 'select')
             ->update(['type' => 'status', 'updated_at' => now()]);
 
-        $statusFields = DB::table('custom_fields')
+        $statusFields = DB::table('custom_attributes')
             ->select('id')
             ->where('entity_type', $entityType)
             ->where('code', $code)
             ->where('type', 'status');
 
         foreach (array_unique($categories) as $category) {
-            DB::table('custom_field_options')
-                ->whereIn('custom_field_id', $statusFields)
+            DB::table('custom_attribute_options')
+                ->whereIn('custom_attribute_id', $statusFields)
                 ->whereIn('name', array_keys($categories, $category, true))
                 ->whereRaw("(settings::jsonb ->> 'category') is null")
                 ->update(['settings' => DB::raw(

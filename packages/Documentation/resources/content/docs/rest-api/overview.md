@@ -22,7 +22,7 @@ The [API reference](/developers/api) lists every endpoint, parameter and respons
      -H "Accept: application/json"
    ```
 
-3. Read the reply. It is JSON in the [JSON:API](https://jsonapi.org/) shape. `data` holds the first {{ fact:api.page_size }} companies, newest first, each with its custom attribute values under `custom_fields`. `meta` and `links` lead to the next page, as [Page through a list](/developers/rest-api/pagination) explains.
+3. Read the reply. It is JSON in the [JSON:API](https://jsonapi.org/) shape. `data` holds the first {{ fact:api.page_size }} companies, newest first, each with its custom attribute values under `custom_attributes`. `meta` and `links` lead to the next page, as [Page through a list](/developers/rest-api/pagination) explains.
 ::::
 
 ## Base URL
@@ -38,16 +38,16 @@ Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted 
 | Opportunities | `/v1/opportunities` |
 | Tasks | `/v1/tasks` |
 | Notes | `/v1/notes` |
-| Custom attributes (custom fields) | `/v1/custom-fields` (read only) |
+| Custom attributes | `/v1/custom-attributes` (read only) |
 | Authentication | `/v1/user`, the member a token acts as. See [Authenticate REST API requests](/developers/rest-api/authentication) |
 
-Each record resource supports list (`GET /v1/companies`), create (`POST`), read (`GET /v1/companies/{id}`), update (`PUT` or `PATCH`) and delete (`DELETE`). A create returns `201` with the new record, and a delete returns `204` with no body. Write a custom attribute by its code inside `custom_fields`, as `GET /v1/custom-fields` lists them:
+Each record resource supports list (`GET /v1/companies`), create (`POST`), read (`GET /v1/companies/{id}`), update (`PUT` or `PATCH`) and delete (`DELETE`). A create returns `201` with the new record, and a delete returns `204` with no body. Write a custom attribute by its code inside `custom_attributes`, as `GET /v1/custom-attributes` lists them:
 
 ```bash
 curl https://api.relaticle.com/v1/companies \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+  -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
 
 ## Filter a list
@@ -74,8 +74,8 @@ curl https://api.relaticle.com/v1/opportunities/query \
   -H "Content-Type: application/json" \
   -d '{
     "filter": {
-      "custom_fields": {"amount": {"$gte": 10000}},
-      "company": {"custom_fields": {"icp": {"$eq": true}}}
+      "custom_attributes": {"amount": {"$gte": 10000}},
+      "company": {"custom_attributes": {"icp": {"$eq": true}}}
     },
     "sort": "-created_at",
     "include": "company",

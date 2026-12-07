@@ -3,8 +3,8 @@ title: Suivre une opportunité dans le pipeline
 description: Une opportunité est une vente en cours. Créez-la depuis Opportunités, puis faites glisser sa carte sur le board Pipeline à mesure que la vente avance.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
-source: c0af0fd98688
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-attributes/edit-the-options-in-a-select-field]
+source: e61d1c2c04d8
 ---
 
 Une opportunité est une vente en cours, affichée sous forme de carte dans la colonne de son étape sur le board **Pipeline**, sous **Opportunités**. Quand la vente avance, faites glisser la carte dans la colonne suivante, et la nouvelle étape est enregistrée dès que vous la déposez.
@@ -33,7 +33,7 @@ Cliquez sur **Paramètres de la vue** en haut du board. Sous **Colonnes visibles
 
 ## Renommer ou ajouter des étapes
 
-**Étape** est un attribut de sélection : ses options sont les étapes. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail**, **Attributs personnalisés** et **Opportunités**, et choisissez **Modifier** dans le menu de la ligne **Étape**. Vous pouvez y renommer, recolorer, réordonner ou ajouter les étapes, comme l'explique [Modifier les options d'un attribut de sélection](/fr/help/custom-fields/edit-the-options-in-a-select-field).
+**Étape** est un attribut de sélection : ses options sont les étapes. Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail**, **Attributs personnalisés** et **Opportunités**, et choisissez **Modifier** dans le menu de la ligne **Étape**. Vous pouvez y renommer, recolorer, réordonner ou ajouter les étapes, comme l'explique [Modifier les options d'un attribut de sélection](/fr/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Limites et ce qui n'est pas possible
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
@@ -268,15 +268,15 @@ it('denies non-workspace-member from viewing another workspace note', function (
         ->and($this->user->can('delete', $record))->toBeFalse();
 });
 
-it('accepts deeply nested rich-editor JSON in custom field action data', function (): void {
+it('accepts deeply nested rich-editor JSON in custom attribute action data', function (): void {
     // The Filament RichEditor JS-side state is the TipTap document JSON,
-    // entangled to $wire.mountedActions.0.data.custom_fields.<field>. As the user
+    // entangled to $wire.mountedActions.0.data.custom_attributes.<field>. As the user
     // edits nested lists/blockquotes, Livewire diffs the document and pushes
     // partial updates with deeply nested dot paths. The default Livewire 4
     // payload.max_nesting_depth = 10 is insufficient: the prefix
-    // (mountedActions.0.data.custom_fields.<field>) already consumes 5 levels,
+    // (mountedActions.0.data.custom_attributes.<field>) already consumes 5 levels,
     // leaving only 5 for TipTap content, which is easily exceeded.
-    $deepPath = 'mountedActions.0.data.custom_fields.body.content.1.content.1.content.2.content.0.content';
+    $deepPath = 'mountedActions.0.data.custom_attributes.body.content.1.content.1.content.2.content.0.content';
 
     livewire(ManageNotes::class)
         ->set($deepPath, [['type' => 'text', 'text' => 'hello']]);
@@ -408,12 +408,12 @@ it('groups note cards by when they were created and counts each group', function
 it('shows the note body on a card as plain text', function (): void {
     Note::factory()->recycle([$this->user, $this->workspace])->create([
         'title' => 'Call recap',
-        'custom_fields' => ['body' => '<p>Agreed on <strong>pricing</strong>.</p><p>Follow up Friday.</p>'],
+        'custom_attributes' => ['body' => '<p>Agreed on <strong>pricing</strong>.</p><p>Follow up Friday.</p>'],
     ]);
-    $retired = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
+    $retired = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
     Note::factory()->recycle([$this->user, $this->workspace])->create([
         'title' => 'Empty note',
-        'custom_fields' => [$retired->code => 'Webinar'],
+        'custom_attributes' => [$retired->code => 'Webinar'],
     ]);
     $retired->update(['active' => false]);
 

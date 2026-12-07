@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Support;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use Illuminate\Contracts\Database\Query\Builder;
 use Relaticle\EmailIntegration\Jobs\RelinkRecordHistoryJob;
-use Relaticle\ImportWizard\Events\CustomFieldValuesImported;
+use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
 
 final class QueueRecordHistoryRelink
 {
@@ -23,7 +23,7 @@ final class QueueRecordHistoryRelink
     /** @var array<string, bool> */
     private array $workspaceRelinks = [];
 
-    public function forIdentityValue(CustomFieldValue $value): void
+    public function forIdentityValue(CustomAttributeValue $value): void
     {
         if (! $value->wasRecentlyCreated && ! $value->wasChanged()) {
             return;
@@ -35,22 +35,22 @@ final class QueueRecordHistoryRelink
             return;
         }
 
-        if (! $this->isIdentityField((string) $record->workspace_id, (string) $value->entity_type, (string) $value->custom_field_id)) {
+        if (! $this->isIdentityField((string) $record->workspace_id, (string) $value->entity_type, (string) $value->custom_attribute_id)) {
             return;
         }
 
         // A value row restamps updated_at and source on every write, so only its value column says the addresses moved.
-        if ($value->wasRecentlyCreated || $value->wasChanged(CustomFieldValue::getValueColumn($value->customField->type))) {
+        if ($value->wasRecentlyCreated || $value->wasChanged(CustomAttributeValue::getValueColumn($value->customAttribute->type))) {
             $this->queue($record);
         }
     }
 
-    public function forImportedValues(CustomFieldValuesImported $event): void
+    public function forImportedValues(CustomAttributeValuesImported $event): void
     {
         $recordIds = [];
 
         foreach ($event->values as $value) {
-            if ($this->isIdentityField($value['tenant_id'], $value['entity_type'], $value['custom_field_id'])) {
+            if ($this->isIdentityField($value['tenant_id'], $value['entity_type'], $value['custom_attribute_id'])) {
                 $recordIds[$value['entity_type']][$value['entity_id']] = true;
             }
         }
@@ -74,9 +74,9 @@ final class QueueRecordHistoryRelink
         }
     }
 
-    private function isIdentityField(string $tenantId, string $entityType, string $customFieldId): bool
+    private function isIdentityField(string $tenantId, string $entityType, string $customAttributeId): bool
     {
-        $this->identityFieldIds[$tenantId] ??= CustomField::query()
+        $this->identityFieldIds[$tenantId] ??= CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
             ->where(fn (Builder $query): Builder => $query
@@ -86,6 +86,6 @@ final class QueueRecordHistoryRelink
             ->map(fn (mixed $type): string => (string) $type)
             ->all();
 
-        return ($this->identityFieldIds[$tenantId][$customFieldId] ?? null) === $entityType;
+        return ($this->identityFieldIds[$tenantId][$customAttributeId] ?? null) === $entityType;
     }
 }

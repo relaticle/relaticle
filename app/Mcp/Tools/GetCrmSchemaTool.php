@@ -23,7 +23,7 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 #[Title('Get CRM Schema')]
-#[Description('Get the current workspace schema for one CRM entity, including active custom attributes (custom fields), choice options, filters, and relationships.')]
+#[Description('Get the current workspace schema for one CRM entity, including active custom attributes, choice options, filters, and relationships.')]
 final class GetCrmSchemaTool extends Tool
 {
     use ChecksTokenAbility;
@@ -42,7 +42,7 @@ final class GetCrmSchemaTool extends Tool
             'entity' => $schema->string()->required(),
             'description' => $schema->string()->required(),
             'fields' => $schema->object()->required(),
-            'custom_fields' => $schema->object()->required(),
+            'custom_attributes' => $schema->object()->required(),
             'filterable_fields' => $schema->object()->required(),
             'relationships' => $schema->array()->items($schema->string())->required(),
             'writable_relationships' => $schema->object(),

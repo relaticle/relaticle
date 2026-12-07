@@ -1,6 +1,6 @@
 name: Sophia Patel
 company: summit_group
-custom_fields:
+custom_attributes:
   emails:
     - sophia@summitgroupadvisors.com
   phone_number: "+14155550142"

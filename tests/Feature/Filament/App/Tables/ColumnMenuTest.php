@@ -14,8 +14,8 @@ use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\Concerns\HasColumnMenu;
 use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
@@ -97,17 +97,17 @@ it('moves a column before another and keeps the order on a new visit', function 
 it('shows every attribute column on a first visit to a new workspace\'s list', function (string $page, CrmEntity $entity): void {
     $attributeColumns = array_filter(
         openList($page)->get('tableColumns'),
-        fn (array $column): bool => str_starts_with($column['name'], 'custom_fields.'),
+        fn (array $column): bool => str_starts_with($column['name'], 'custom_attributes.'),
     );
 
     expect($attributeColumns)->not->toBeEmpty()
         ->and(array_column($attributeColumns, 'isToggled', 'name'))->each->toBeTrue();
 })->with('column menu pages');
 
-it('never writes a custom field\'s sort order or its options\' order when a column moves', function (string $page, CrmEntity $entity): void {
+it('never writes a custom attribute\'s sort order or its options\' order when a column moves', function (string $page, CrmEntity $entity): void {
     $snapshot = fn (): array => [
-        CustomField::query()->withoutGlobalScopes()->orderBy('id')->pluck('sort_order', 'id')->all(),
-        CustomFieldOption::query()->withoutGlobalScopes()->orderBy('id')->pluck('sort_order', 'id')->all(),
+        CustomAttribute::query()->withoutGlobalScopes()->orderBy('id')->pluck('sort_order', 'id')->all(),
+        CustomAttributeOption::query()->withoutGlobalScopes()->orderBy('id')->pluck('sort_order', 'id')->all(),
     ];
     $before = $snapshot();
 
@@ -167,9 +167,9 @@ it('ignores a column the table does not have', function (string $page, CrmEntity
     $component = openList($page);
     $order = columnOrder($component);
 
-    $component->call('moveTableColumn', 'custom_fields.gone', columnsBesideTitle($component, $entity)[0])
-        ->call('moveTableColumn', columnsBesideTitle($component, $entity)[0], 'custom_fields.gone')
-        ->call('hideTableColumn', 'custom_fields.gone');
+    $component->call('moveTableColumn', 'custom_attributes.gone', columnsBesideTitle($component, $entity)[0])
+        ->call('moveTableColumn', columnsBesideTitle($component, $entity)[0], 'custom_attributes.gone')
+        ->call('hideTableColumn', 'custom_attributes.gone');
 
     expect(columnOrder($component))->toBe($order)
         ->and(columnMenuPreferences())->toBe(0);
@@ -384,7 +384,7 @@ it('drops a pin for a column the table no longer has', function (string $page, C
 
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => $entity,
-        'state' => new TableStateData(columns: storedColumns($component), pinned: [$title, 'custom_fields.gone', $column]),
+        'state' => new TableStateData(columns: storedColumns($component), pinned: [$title, 'custom_attributes.gone', $column]),
     ]);
 
     $component = openList($page);
@@ -392,7 +392,7 @@ it('drops a pin for a column the table no longer has', function (string $page, C
     expect(pinnedColumns($component))->toBe([$title, $column]);
 
     TablePreference::query()->withoutGlobalScopes()->delete();
-    $component = openList($page)->call('pinTableColumn', 'custom_fields.gone');
+    $component = openList($page)->call('pinTableColumn', 'custom_attributes.gone');
 
     expect(pinnedColumns($component))->toBe([])
         ->and(columnMenuPreferences())->toBe(0);
@@ -520,7 +520,7 @@ it('renames the title column for the member and keeps it on a new visit', functi
 
 it('never renames a column the table does not have', function (): void {
     livewire(ListCompanies::class)
-        ->callAction('editTableColumnLabel', data: ['label' => 'Renamed'], arguments: ['column' => 'custom_fields.gone']);
+        ->callAction('editTableColumnLabel', data: ['label' => 'Renamed'], arguments: ['column' => 'custom_attributes.gone']);
 
     expect(columnMenuPreferences())->toBe(0);
 });
@@ -547,7 +547,7 @@ it('ignores a saved label for a column the table no longer has', function (): vo
         ->all();
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => CrmEntity::Company,
-        'state' => new TableStateData(columns: $columns, labels: ['custom_fields.gone' => 'Gone', 'created_at' => 'Added']),
+        'state' => new TableStateData(columns: $columns, labels: ['custom_attributes.gone' => 'Gone', 'created_at' => 'Added']),
     ]);
 
     $component = livewire(ListCompanies::class);
@@ -602,7 +602,7 @@ it('ignores a column the table does not have in view settings', function (): voi
     $component = livewire(ListCompanies::class);
     $before = $component->get('tableColumns');
 
-    $component->call('toggleTableColumn', 'custom_fields.gone');
+    $component->call('toggleTableColumn', 'custom_attributes.gone');
 
     expect($component->get('tableColumns'))->toBe($before);
 });
@@ -746,9 +746,9 @@ function newAttributeColumns(Testable $component, array $before): array
     return array_values(array_diff(columnOrder($component), $before));
 }
 
-function customFieldCount(): int
+function customAttributeCount(): int
 {
-    return CustomField::query()->withoutGlobalScopes()->where('system_defined', false)->count();
+    return CustomAttribute::query()->withoutGlobalScopes()->where('system_defined', false)->count();
 }
 
 it('adds a text attribute as a shown column at the end of the view, on the same component and on a fresh mount', function (string $page, CrmEntity $entity): void {
@@ -801,7 +801,7 @@ it('adds a select attribute with its three options', function (): void {
     $component->callAction('createTableAttribute', data: ['name' => 'Tier', 'type' => 'select', 'options' => [['name' => 'Gold'], ['name' => 'Silver'], ['name' => 'Bronze']]])
         ->assertHasNoActionErrors();
 
-    $field = CustomField::query()->where('entity_type', 'company')->where('name', 'Tier')->sole();
+    $field = CustomAttribute::query()->where('entity_type', 'company')->where('name', 'Tier')->sole();
 
     expect($field->options->pluck('name')->all())->toBe(['Gold', 'Silver', 'Bronze'])
         ->and(newAttributeColumns($component, $before))->toHaveCount(1);
@@ -814,25 +814,25 @@ it('adds a record attribute linked to companies', function (): void {
     $component->callAction('createTableAttribute', data: ['name' => 'Employer', 'type' => 'record', 'lookup_type' => 'company'])
         ->assertHasNoActionErrors();
 
-    expect(CustomField::query()->where('entity_type', 'people')->where('name', 'Employer')->sole()->targetEntityType())->toBe('company')
+    expect(CustomAttribute::query()->where('entity_type', 'people')->where('name', 'Employer')->sole()->targetEntityType())->toBe('company')
         ->and(newAttributeColumns($component, $before))->toHaveCount(1);
 });
 
 it('takes the entity from the list and never from the form', function (): void {
     livewire(ListCompanies::class)->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'entity_type' => 'people']);
 
-    expect(CustomField::query()->where('name', 'Lead score')->sole()->entity_type)->toBe('company');
+    expect(CustomAttribute::query()->where('name', 'Lead score')->sole()->entity_type)->toBe('company');
 });
 
 it('shows the validator error on the name and creates nothing for a duplicate', function (): void {
     $component = livewire(ListCompanies::class)->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text']);
-    $count = customFieldCount();
+    $count = customAttributeCount();
     $columns = columnOrder($component);
 
     $component->callAction('createTableAttribute', data: ['name' => 'lead score', 'type' => 'text'])
         ->assertHasActionErrors(['name' => 'An attribute named lead score already exists.']);
 
-    expect(customFieldCount())->toBe($count)
+    expect(customAttributeCount())->toBe($count)
         ->and(columnOrder($component))->toBe($columns);
 });
 
@@ -841,14 +841,14 @@ it('drops options and a linked entity the chosen type does not take', function (
         ->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'options' => [['name' => 'Gold']], 'lookup_type' => 'company'])
         ->assertHasNoActionErrors();
 
-    $field = CustomField::query()->where('entity_type', 'company')->where('name', 'Lead score')->sole();
+    $field = CustomAttribute::query()->where('entity_type', 'company')->where('name', 'Lead score')->sole();
 
     expect($field->options)->toHaveCount(0)
         ->and($field->targetEntityType())->toBeNull();
 });
 
 it('shows a repeated option on its own row', function (): void {
-    $count = customFieldCount();
+    $count = customAttributeCount();
 
     livewire(ListCompanies::class)
         ->mountAction('createTableAttribute')
@@ -856,19 +856,19 @@ it('shows a repeated option on its own row', function (): void {
         ->callMountedAction()
         ->assertHasActionErrors(['options.b.name' => 'This option is already listed.']);
 
-    expect(customFieldCount())->toBe($count);
+    expect(customAttributeCount())->toBe($count);
 });
 
 it('tells the member the attribute limit is reached on the name', function (): void {
-    $limit = CustomField::query()->where('entity_type', 'company')->count();
-    config(['chat.max_custom_fields_per_entity' => $limit]);
-    $count = customFieldCount();
+    $limit = CustomAttribute::query()->where('entity_type', 'company')->count();
+    config(['chat.max_custom_attributes_per_entity' => $limit]);
+    $count = customAttributeCount();
 
     livewire(ListCompanies::class)
         ->callAction('createTableAttribute', data: ['name' => 'Tier', 'type' => 'text'])
         ->assertHasActionErrors(['name' => "The attribute limit for this list is {$limit}."]);
 
-    expect(customFieldCount())->toBe($count);
+    expect(customAttributeCount())->toBe($count);
 });
 
 function actAsMember(object $test): void
@@ -882,23 +882,23 @@ function actAsMember(object $test): void
 
 it('does not open the create attribute modal for a member who calls the action directly', function (): void {
     actAsMember($this);
-    $count = customFieldCount();
+    $count = customAttributeCount();
 
     $component = livewire(ListCompanies::class)->call('mountAction', 'createTableAttribute');
 
     expect($component->get('mountedActions'))->toBeEmpty()
-        ->and(customFieldCount())->toBe($count);
+        ->and(customAttributeCount())->toBe($count);
 });
 
 it('creates nothing when a member forges a submit of the create attribute action', function (): void {
     actAsMember($this);
-    $count = customFieldCount();
+    $count = customAttributeCount();
 
     livewire(ListCompanies::class)
         ->set('mountedActions', [['name' => 'createTableAttribute', 'arguments' => [], 'context' => [], 'data' => ['name' => 'Lead score', 'type' => 'text']]])
         ->call('callMountedAction');
 
-    expect(customFieldCount())->toBe($count);
+    expect(customAttributeCount())->toBe($count);
 });
 
 it('pins the create attribute button below the add panel list for an owner and hides it from a member', function (): void {
@@ -925,7 +925,7 @@ it('opens the create attribute form on the type picked from the Add column menu,
     $component->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'number'], arguments: ['type' => 'select'])
         ->assertHasNoActionErrors();
 
-    expect(CustomField::query()->where('entity_type', 'company')->where('name', 'Lead score')->sole()->type)->toBe('number')
+    expect(CustomAttribute::query()->where('entity_type', 'company')->where('name', 'Lead score')->sole()->type)->toBe('number')
         ->and(newAttributeColumns($component, $before))->toHaveCount(1);
 });
 

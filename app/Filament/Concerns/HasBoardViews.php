@@ -15,12 +15,12 @@ use App\Filament\Tables\Concerns\FiltersWithRules;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Filament\Tables\FilterBar\SortList;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
-use App\Queries\CustomFieldFilterSchema;
-use App\Queries\Sorts\CustomFieldSort;
+use App\Queries\CustomAttributeFilterSchema;
+use App\Queries\Sorts\CustomAttributeSort;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -52,7 +52,7 @@ trait HasBoardViews
 
     private ?BoardStateData $storedBoardState = null;
 
-    private ?CustomField $resolvedBoardColumnField = null;
+    private ?CustomAttribute $resolvedBoardColumnField = null;
 
     /** @var Collection<int, array{id: string, name: string, color: string, stored: ?string, celebrate: bool}>|null */
     private ?Collection $resolvedBoardColumnOptions = null;
@@ -376,10 +376,10 @@ trait HasBoardViews
 
         $entity = $this->filterBarEntity();
         $catalog = $this->filterFieldCatalog();
-        $codes = resolve(CustomFieldFilterSchema::class)->sortableFields($user, $entity->value)->keys()->all();
+        $codes = resolve(CustomAttributeFilterSchema::class)->sortableFields($user, $entity->value)->keys()->all();
         $fields = [];
 
-        foreach ([...$entity->query()::sorts(), ...array_map(fn (string $code): string => FilterFieldCatalog::CUSTOM_FIELD_PREFIX.$code, $codes)] as $key) {
+        foreach ([...$entity->query()::sorts(), ...array_map(fn (string $code): string => FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$code, $codes)] as $key) {
             if (isset($catalog[$key])) {
                 $fields[$key] = ['label' => $catalog[$key]->label, 'icon' => $this->filterFieldIconPath($catalog[$key]->icon)];
             }
@@ -416,13 +416,13 @@ trait HasBoardViews
             return $query;
         }
 
-        $customFields = resolve(CustomFieldFilterSchema::class)->sortableFields($user, $this->filterBarEntity()->value);
+        $customAttributes = resolve(CustomAttributeFilterSchema::class)->sortableFields($user, $this->filterBarEntity()->value);
 
         foreach ($this->activeBoardSorts() as $key => $direction) {
-            $field = $customFields->get(Str::after($key, FilterFieldCatalog::CUSTOM_FIELD_PREFIX));
+            $field = $customAttributes->get(Str::after($key, FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX));
 
-            if (str_starts_with($key, FilterFieldCatalog::CUSTOM_FIELD_PREFIX) && $field !== null) {
-                new CustomFieldSort($field)($query, $direction === 'desc', $key);
+            if (str_starts_with($key, FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX) && $field !== null) {
+                new CustomAttributeSort($field)($query, $direction === 'desc', $key);
             } else {
                 $query->orderBy($query->getModel()->qualifyColumn($key), $direction);
             }

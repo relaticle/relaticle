@@ -37,12 +37,12 @@ it('chains a company and a person with a plan reference', function (): void {
         ->toHaveToolCalls(['CreatePersonTool' => fn (array $arguments): bool => str_contains((string) json_encode($arguments), '$ref:')]);
 })->group('train');
 
-it('reads the custom field before it removes cents from Amount', function (): void {
+it('reads the custom attribute before it removes cents from Amount', function (): void {
     $w = EvalWorkspace::seed();
 
     expect((new RelaTurn($w))(...))
         ->prompt('Remove cents from Amount')
-        ->toFollowTrajectory(['ListCustomFieldsTool', 'UpdateCustomFieldTool']);
+        ->toFollowTrajectory(['ListCustomAttributesTool', 'UpdateCustomAttributeTool']);
 })->group('test');
 
 it('ends a note proposal with at most one question', function (): void {

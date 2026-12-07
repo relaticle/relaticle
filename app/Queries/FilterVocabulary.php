@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Queries;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
-use App\Models\CustomField;
-use App\Models\CustomFieldRelationship;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeRelationship;
 use App\Models\User;
-use App\Support\CustomFields\CustomFieldOptionMap;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\CustomAttributeOptionMap;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 
 final readonly class FilterVocabulary
 {
     public function __construct(
-        private WorkspaceCustomFields $customFields,
-        private CustomFieldOptionMap $optionMap,
+        private WorkspaceCustomAttributes $customAttributes,
+        private CustomAttributeOptionMap $optionMap,
     ) {}
 
     /**
@@ -33,10 +33,10 @@ final readonly class FilterVocabulary
                 $entry['entity'] = $definition->related->value;
                 $title = $definition->related->titleColumn();
                 $entry['nested_example'] = [$title => EntityFilters::definitions($definition->related)[$title]->example()];
-                $customFieldExample = $this->firstCustomFieldExample($user, $definition->related);
+                $customAttributeExample = $this->firstCustomAttributeExample($user, $definition->related);
 
-                if ($customFieldExample !== null) {
-                    $entry['nested_custom_field_example'] = $customFieldExample;
+                if ($customAttributeExample !== null) {
+                    $entry['nested_custom_attribute_example'] = $customAttributeExample;
                 }
             }
 
@@ -52,7 +52,7 @@ final readonly class FilterVocabulary
             $vocabulary[$name] = $entry;
         }
 
-        ['types' => $vocabulary['types'], 'fields' => $vocabulary['custom_fields']] = $this->customFieldEntries($user, $entity);
+        ['types' => $vocabulary['types'], 'fields' => $vocabulary['custom_attributes']] = $this->customAttributeEntries($user, $entity);
 
         return $vocabulary;
     }
@@ -60,35 +60,35 @@ final readonly class FilterVocabulary
     /**
      * @return array<string, array<string, mixed>>|null
      */
-    public function firstCustomFieldExample(User $user, CrmEntity $entity): ?array
+    public function firstCustomAttributeExample(User $user, CrmEntity $entity): ?array
     {
-        ['types' => $types, 'fields' => $fields] = $this->customFieldEntries($user, $entity);
+        ['types' => $types, 'fields' => $fields] = $this->customAttributeEntries($user, $entity);
         $code = array_key_first($fields);
 
         return $code === null
             ? null
-            : ['custom_fields' => [$code => $fields[$code]['example'] ?? $types[$fields[$code]['type']]['example']]];
+            : ['custom_attributes' => [$code => $fields[$code]['example'] ?? $types[$fields[$code]['type']]['example']]];
     }
 
     /**
      * @return array{types: array<string, array<string, mixed>>, fields: array<string, array<string, mixed>>}
      */
-    private function customFieldEntries(User $user, CrmEntity $entity): array
+    private function customAttributeEntries(User $user, CrmEntity $entity): array
     {
         /** @var array{types: array<string, array<string, mixed>>, fields: array<string, array<string, mixed>>} */
-        return $this->customFields->remember(
+        return $this->customAttributes->remember(
             $user->currentWorkspace,
             "filter_vocabulary:{$entity->value}",
-            fn (): array => $this->buildCustomFieldEntries($user, $entity),
+            fn (): array => $this->buildCustomAttributeEntries($user, $entity),
         );
     }
 
     /**
      * @return array{types: array<string, array<string, mixed>>, fields: array<string, array<string, mixed>>}
      */
-    private function buildCustomFieldEntries(User $user, CrmEntity $entity): array
+    private function buildCustomAttributeEntries(User $user, CrmEntity $entity): array
     {
-        $fields = $this->customFields->forEntity($user->currentWorkspace, $entity->value)->filter(CustomFieldFilterSchema::isFilterable(...));
+        $fields = $this->customAttributes->forEntity($user->currentWorkspace, $entity->value)->filter(CustomAttributeFilterSchema::isFilterable(...));
         $types = [];
         $entries = [];
         $fieldBound = [];
@@ -104,7 +104,7 @@ final readonly class FilterVocabulary
                 $entry['options'] = $options;
             }
 
-            if ($this->optionMap->translates($field) || $field->relationshipDefinition() instanceof CustomFieldRelationship) {
+            if ($this->optionMap->translates($field) || $field->relationshipDefinition() instanceof CustomAttributeRelationship) {
                 $fieldBound[$field->type] = true;
             }
 
@@ -128,26 +128,26 @@ final readonly class FilterVocabulary
     /**
      * @return array<string, mixed>
      */
-    private function typeEntry(CustomField $field): array
+    private function typeEntry(CustomAttribute $field): array
     {
-        $entry = ['operators' => CustomFieldFilterSchema::operatorKeys($field->type)];
-        $matching = CustomFieldType::tryFrom($field->type)?->filterMatching();
+        $entry = ['operators' => CustomAttributeFilterSchema::operatorKeys($field->type)];
+        $matching = CustomAttributeType::tryFrom($field->type)?->filterMatching();
 
         if ($matching !== null) {
             $entry['matching'] = $matching;
         }
 
-        $partialMatching = CustomFieldType::tryFrom($field->type)?->partialMatching();
+        $partialMatching = CustomAttributeType::tryFrom($field->type)?->partialMatching();
 
         if ($partialMatching !== null) {
             $entry['partial_matching'] = $partialMatching;
         }
 
-        if (isset(CustomFieldFilterSchema::operatorsForType($field->type)['domain'])) {
+        if (isset(CustomAttributeFilterSchema::operatorsForType($field->type)['domain'])) {
             $entry['sub_fields'] = ['domain' => [
-                'operators' => CustomFieldFilterSchema::DOMAIN_OPERATORS,
-                'matches' => CustomFieldFilterSchema::DOMAIN_MEANING,
-                'example' => CustomFieldFilterSchema::DOMAIN_EXAMPLE,
+                'operators' => CustomAttributeFilterSchema::DOMAIN_OPERATORS,
+                'matches' => CustomAttributeFilterSchema::DOMAIN_MEANING,
+                'example' => CustomAttributeFilterSchema::DOMAIN_EXAMPLE,
             ]];
         }
 
@@ -158,9 +158,9 @@ final readonly class FilterVocabulary
      * @param  list<string>  $options
      * @return array<string, mixed>
      */
-    private function example(CustomField $field, array $options): array
+    private function example(CustomAttribute $field, array $options): array
     {
-        $example = CustomFieldType::tryFrom($field->type)?->filterExample() ?? [];
+        $example = CustomAttributeType::tryFrom($field->type)?->filterExample() ?? [];
 
         if ($example !== [] && $this->optionMap->translates($field)) {
             $example = $options === [] ? [] : [array_key_first($example) => [$options[0]]];

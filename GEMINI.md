@@ -36,13 +36,13 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
 - `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
-  extends it: subclass models, register field types, configure it in `config/custom-fields.php`
-- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomField*`
+  extends it: subclass models, register field types, configure it in `config/custom-attributes.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomAttribute*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
 - PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
   Livewire and Filament namespaces. The findings it carried in from the old package sit in
   `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
-  one. Its translations live in its own `resources/lang`, under the `custom-fields::` namespace
+  one. Its translations live in its own `resources/lang`, under the `custom-attributes::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -111,12 +111,12 @@ Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceSc
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
 
-`CustomField`, `CustomFieldOption` and `CustomFieldValue` carry the package's `TenantScope`, which
+`CustomAttribute`, `CustomAttributeOption` and `CustomAttributeValue` carry the package's `TenantScope`, which
 fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
 then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
-`customField`, `values`, `customFieldValues`) drop the scope, because the foreign key already pins
+`customAttribute`, `values`, `customAttributeValues`) drop the scope, because the foreign key already pins
 the workspace, and a record saves against its own workspace's definitions
-(`CustomFields::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+(`CustomAttributes::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
 resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
 
 | The code runs | The workspace comes from |
@@ -124,7 +124,7 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
 | in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |
 | in an API or MCP request | `SetApiWorkspaceContext`, from the token |
 | in a job dispatched while a workspace is bound | Laravel `Context`, which carries the id into the job |
-| in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-fields tenant |
+| in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-attributes tenant |
 | in the system admin panel | the `workspaces.across` middleware, which reads across workspaces |
 
 - A reader that already filters by an explicit workspace id removes the scope and keeps its own
@@ -268,10 +268,10 @@ $page = $query->paginate($user, $request->toListQuery());
 ## One fact, one owner
 
 A fact more than one surface publishes gets an owner class, and every surface reads it.
-The working examples: `CustomFieldFilterSchema` owns filter operators,
+The working examples: `CustomAttributeFilterSchema` owns filter operators,
 `EntityFilters::definitions()` owns the filter names each entity accepts,
-`App\Mcp\Schema\CustomFieldSchema` plus `CustomFieldType::inputFormat()` own how a
-custom field is described to an agent, `CrmEntity::titleColumn()` owns the name column.
+`App\Mcp\Schema\CustomAttributeSchema` plus `CustomAttributeType::inputFormat()` own how a
+custom attribute is described to an agent, `CrmEntity::titleColumn()` owns the name column.
 Facts that are a pure function of an enum case (a label, a format, a capability) live on
 the enum, never in a private `match` inside a consumer.
 
@@ -305,12 +305,12 @@ One word per business concept. The model class owns the word, and code, tests an
 | A business the workspace tracks | company (`App\Models\Company`) | account as the record's name |
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
-| A property a record carries beyond the built-in ones | custom attribute | custom field in published copy |
+| A property a record carries beyond the built-in ones | custom attribute (`App\Models\CustomAttribute`) | custom field |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
 team in the email composer (`company_team`) means the people at a CRM company. `tenant` is
-the custom-fields package's word and stays at that boundary: `TenantContextService`, and the
+the custom-attributes package's word and stays at that boundary: `TenantContextService`, and the
 `team` relation name the package registers. Stripe objects already carry a `team_id` metadata
 key, so billing still writes and reads it.
 
@@ -331,13 +331,13 @@ source. It fails `contacts` and `a contact` in published copy: `lang/`, `resourc
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
 
-`custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
-and `packages/CustomAttributes` code. Everywhere a person reads it, the word is `custom
-attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
-the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
-fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each
-package's `resources/` and `lang/`. The five files that test lists by name are exempt, because
-they carry the old word as a synonym or name the package.
+`custom field` is retired everywhere: class names, tables and columns, the REST API
+(`custom_attributes`), MCP and chat tool names, config (`custom-attributes`) and help page slugs
+all say custom attribute. The word survives only where a user says it: rule 11 of the
+`CrmAssistant` prompt and the `NextStepSuggester` prompt tell the model to answer in the user's
+word. `tests/Arch/ConventionsTest.php` fails `custom field` in published copy: `lang/`,
+`resources/views/`, `resources/js/` and each package's `resources/` and `lang/`. Nothing reads
+code for the word, so a reviewer does.
 
 `account` names the sign-in and a connected mailbox, never a company. The company's
 "Account Owner" field keeps the word, and so does its `account_owner_id` column. No test can
@@ -398,7 +398,7 @@ production: message ordering, approval races, duplicate proposals.
   writes: its title key, its core fields, its verbs, and whether it is approved on its own.
   `PendingAction::entity_type` is cast to it. A new kind of proposal is a new case, and every
   `match` in the enum lists each case with no `default`, so PHPStan fails a case that a
-  fact forgot. Strings remain only where another vocabulary starts: the custom-fields
+  fact forgot. Strings remain only where another vocabulary starts: the custom-attributes
   bridge, `RecordReferenceResolver`, and payloads sent to the browser or the model.
 - Resolve a reference only at approval time (`PlanReferenceResolver`), never at
   proposal time, and never let a `$ref` fall out of a card's display: a plan card
@@ -439,15 +439,15 @@ production: message ordering, approval races, duplicate proposals.
   does is wrong, and a removal that must span entities needs its own tool rather than one
   entity's delete standing in for the rest.
 
-## Chat tools + custom fields
+## Chat tools + custom attributes
 
-Chat tools (`packages/Chat/src/Tools/*/Create*Tool.php` and `Update*Tool.php`) automatically support **every** active custom field for their entity. Adding a new field to `app/Enums/CustomFields/*Field.php` (or via the Custom Fields admin UI) is enough. Do NOT add per-field schema slots, value coercion, or display rows to the chat tool. The bridge services in `packages/Chat/src/Services/Tools/` handle:
+Chat tools (`packages/Chat/src/Tools/*/Create*Tool.php` and `Update*Tool.php`) automatically support **every** active custom attribute for their entity. Adding a new field to `app/Enums/CustomAttributes/*Field.php` (or via the Custom Attributes admin UI) is enough. Do NOT add per-field schema slots, value coercion, or display rows to the chat tool. The bridge services in `packages/Chat/src/Services/Tools/` handle:
 
-- Inlining a per-tenant `custom_fields` schema description so the LLM knows the valid codes and option labels.
+- Inlining a per-tenant `custom_attributes` schema description so the LLM knows the valid codes and option labels.
 - Translating option labels back to option IDs at validation time.
 - Formatting the proposal-card "old → new" diff per field type.
 
-If you need a custom field to be **un-settable** from chat, mark it `active=false` on the `custom_fields` row, or add a tool-side allowlist filter inside `CustomFieldsSchemaDescriber`. Don't reach for hand-rolled per-field code.
+If you need a custom attribute to be **un-settable** from chat, mark it `active=false` on the `custom_attributes` row, or add a tool-side allowlist filter inside `CustomAttributesSchemaDescriber`. Don't reach for hand-rolled per-field code.
 
 === .ai/relaticle/core rules ===
 
@@ -664,20 +664,20 @@ is the exception that admits the code could not.
 - All scheduled commands go in `bootstrap/app.php` via `withSchedule()`, not in `routes/console.php`
 - A package the self-hosted build deletes schedules its own commands from its provider with `callAfterResolving(Schedule::class, ...)`, as `CloudServiceProvider` does. No test reads for this
 
-=== .ai/relaticle/custom-fields rules ===
+=== .ai/relaticle/custom-attributes rules ===
 
-# Custom Fields
+# Custom Attributes
 
-- Models using the `UsesCustomFields` trait handle `custom_fields` automatically. Do NOT manually extract, strip, or call `saveCustomFields()` in actions
-- The trait merges `'custom_fields'` into `$fillable`, intercepts it during `saving`, and persists values during `saved`. Just pass `custom_fields` through in the `$data` array to `create()`/`update()`
-- Tenant context for the custom-fields package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
+- Models using the `UsesCustomAttributes` trait handle `custom_attributes` automatically. Do NOT manually extract, strip, or call `saveCustomAttributes()` in actions
+- The trait merges `'custom_attributes'` into `$fillable`, intercepts it during `saving`, and persists values during `saved`. Just pass `custom_attributes` through in the `$data` array to `create()`/`update()`
+- Tenant context for the custom-attributes package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
 - In Filament, the package's own `SetTenantContextMiddleware` handles tenant context. No action-level code is needed there either
-- `CustomFieldValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
-- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomFields` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
-- Writing null/empty for a custom field is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
-- Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
-- Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_field_section_id` and `validation_rules` columns and the `custom_field_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
-- Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomFieldDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomField` re-checks it inside the approving transaction
+- `CustomAttributeValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
+- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom attributes. It binds the CRM workspace and the custom-attributes tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomAttributes` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
+- Writing null/empty for a custom attribute is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
+- Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomAttributeType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomAttributeType::from()` throws without the case. `FILE_UPLOAD` is the precedent
+- Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_attribute_section_id` and `validation_rules` columns and the `custom_attribute_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
+- Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomAttributeDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomAttribute` re-checks it inside the approving transaction
 
 === .ai/relaticle/testing rules ===
 
@@ -1040,7 +1040,7 @@ whatever punctuation it wears.
 `tests/Arch/ConventionsTest.php` enforces this across `app/`, `packages/`,
 `resources/`, `lang/`, `config/`, `database/`, `routes/`, and `bootstrap/`. One
 exception is allowlisted: the standalone `'—'` string literal, used as a data
-glyph for empty values in activity-log and custom-field diffs. Never as prose
+glyph for empty values in activity-log and custom-attribute diffs. Never as prose
 punctuation.
 
 One trap when rewriting: a colon is the natural replacement, but a bare `: `

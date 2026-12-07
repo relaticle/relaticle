@@ -13,7 +13,7 @@ each brief is a first-class mode. Record which mode ran in the report.
 | `team-owner` | the CRM's daily driver, owns the team | get pipeline/records/imports done fast | double-click submit, paste formatted text/emoji into fields, abandon-and-return mid-wizard |
 | `team-member` | invited, fewer permissions | work records without owning the team | deep-link to things they shouldn't see, early-Enter on forms |
 | `sysadmin` | internal operator at the sysadmin panel | inspect transactions/conversations/users | filter/sort heavy tables, open every enum-rendering surface (REG-001) |
-| `api-consumer` | a script with a Sanctum token | CRUD via REST + QueryBuilder | wrong/expired token, unallowed filters, attempts to write read-only fields (custom_fields) |
+| `api-consumer` | a script with a Sanctum token | CRUD via REST + QueryBuilder | wrong/expired token, unallowed filters, attempts to write read-only fields (custom_attributes) |
 | `newbie-owner` | just signed up, no data | onboard from empty state | wrong field order, typo-then-fix, gets lost (UX-lens rich) |
 | `integrity-breaker` (Tier 3 only) | adversarial | break boundaries | cross-tenant deep links, double-fire money/destructive actions, mutate the immutable (open-modal-and-cancel only), oversized/hostile input |
 

@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 0ad6cda81463
+source: 22b1315e11cc
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -67,7 +67,7 @@ Les outils de liste des entités acceptent `filter`, `sort`, `include`, `per_pag
 
 `sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, ne peut pas être trié.
 
-Les réponses de liste incluent `page`, `per_page`, `total`, `has_more` et `next_page`. Les outils de création et de modification acceptent `custom_fields` sous forme de paires clé-valeur. Une écriture stocke un téléphone au format E.164, un domaine sous forme de simple hôte et une date et heure sous forme de son instant UTC. Une date sans heure écrite dans un attribut de type date et heure est stockée comme le début de ce jour dans le fuseau horaire de l'utilisateur du jeton. Une heure sans décalage est toujours lue comme UTC.
+Les réponses de liste incluent `page`, `per_page`, `total`, `has_more` et `next_page`. Les outils de création et de modification acceptent `custom_attributes` sous forme de paires clé-valeur. Une écriture stocke un téléphone au format E.164, un domaine sous forme de simple hôte et une date et heure sous forme de son instant UTC. Une date sans heure écrite dans un attribut de type date et heure est stockée comme le début de ce jour dans le fuseau horaire de l'utilisateur du jeton. Une heure sans décalage est toujours lue comme UTC.
 
 ## Filtrer les enregistrements
 
@@ -81,12 +81,12 @@ Chaque clé d'un filtre est l'une des suivantes :
 | `$eq`, `$in`, `$contains` et les autres opérateurs | Un test sur le champ ou la relation qui les entoure |
 | Un champ natif comme `name` ou `created_at` | Une condition sur l'une des colonnes propres à l'enregistrement |
 | Une relation comme `company` ou `assignees` | Une condition sur des enregistrements liés |
-| `custom_fields` | Des conditions sur vos attributs personnalisés, indexées par code de champ |
+| `custom_attributes` | Des conditions sur vos attributs personnalisés, indexées par code de champ |
 | Un sous-champ comme `domain` | Une partie d'une valeur d'e-mail ou de lien |
 
 Une clé qui commence par `$` est un mot-clé. Toute autre clé est un nom. Il n'existe aucune forme abrégée : `{"stage": "Won"}` est une erreur, tout comme un opérateur sans son `$`.
 
-Les champs natifs et les relations se placent au niveau supérieur. Les attributs personnalisés se placent sous `custom_fields`, si bien qu'un attribut personnalisé de code `name` n'entre jamais en collision avec le `name` natif.
+Les champs natifs et les relations se placent au niveau supérieur. Les attributs personnalisés se placent sous `custom_attributes`, si bien qu'un attribut personnalisé de code `name` n'entre jamais en collision avec le `name` natif.
 
 ### Champs natifs et relations
 
@@ -157,10 +157,10 @@ Les opportunités d'au moins 10 000 qui se trouvent à Proposal/Price Quote ou N
 
 ```json
 {
-  "custom_fields": {"amount": {"$gte": 10000}},
+  "custom_attributes": {"amount": {"$gte": 10000}},
   "$or": [
-    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
-    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+    {"custom_attributes": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_attributes": {"stage": {"$eq": "Negotiation/Review"}}}
   ]
 }
 ```
@@ -168,13 +168,13 @@ Les opportunités d'au moins 10 000 qui se trouvent à Proposal/Price Quote ou N
 Les opportunités d'entreprises dont l'interrupteur `icp` est activé. `company` est une relation, donc son nœud contient des conditions sur l'entreprise, y compris sur ses attributs personnalisés.
 
 ```json
-{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+{"company": {"custom_attributes": {"icp": {"$eq": true}}}}
 ```
 
 Les personnes ayant une adresse e-mail sur un domaine. Cela fonctionne de la même façon pour un champ de lien.
 
 ```json
-{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+{"custom_attributes": {"emails": {"domain": {"$in": ["canva.com"]}}}}
 ```
 
 Les libellés d'étape et les codes de champ appartiennent à votre espace de travail. Appelez `get-crm-schema-tool` pour lire les vôtres.
@@ -185,11 +185,11 @@ Les libellés d'étape et les codes de champ appartiennent à votre espace de tr
 
 - Chaque champ natif et chaque relation par son nom, avec son `type`, ses `operators` et un `example`. Les relations ajoutent l'`entity` liée. `creation_source` ajoute ses `values`. Les relations, les relations de membres, `stale_days` et `assigned_to_me` ajoutent un `operand` qui indique ce qu'ils acceptent.
 - `types` associe chaque type d'attribut personnalisé présent dans votre espace de travail à ses `operators`, sa règle `matching`, sa règle `partial_matching` quand il en a une, et tout `sub_fields`. Un type dont vous saisissez librement les valeurs porte aussi un `example`, et un type de choix le porte sur le champ à la place.
-- `custom_fields` liste chaque attribut personnalisé filtrable par code, avec son `name` et son `type`. Un champ de choix porte aussi ses `options` et un `example` construit à partir d'elles.
+- `custom_attributes` liste chaque attribut personnalisé filtrable par code, avec son `name` et son `type`. Un champ de choix porte aussi ses `options` et un `example` construit à partir d'elles.
 
 ### Erreurs de filtre
 
-Un filtre invalide renvoie une erreur qui nomme la partie à corriger. Par exemple, un code d'attribut personnalisé inconnu renvoie `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Un opérateur sans `$` renvoie `Operators start with $. Use $eq.`
+Un filtre invalide renvoie une erreur qui nomme la partie à corriger. Par exemple, un code d'attribut personnalisé inconnu renvoie `"stagee" is not a filterable custom attribute on opportunity. Available: amount, close_date, stage.` Un opérateur sans `$` renvoie `Operators start with $. Use $eq.`
 
 Les noms à plat de l'ancien filtre n'existent plus. Dans `filter`, des clés comme `search`, `created_after`, `company_id` et `assignee_ids` renvoient une erreur qui nomme le remplaçant, par exemple `company_id was replaced. Use company (or companies) with $in.` Les mêmes noms envoyés à côté de `filter` renvoient aussi cette erreur.
 
@@ -207,7 +207,7 @@ Le serveur expose cinq ressources de schéma qui décrivent les champs de chaque
 | `relaticle://schema/note` | Champs et attributs personnalisés des notes |
 | `relaticle://summary/crm` | Nombre d'enregistrements, pipeline par étape et statut des tâches |
 
-La prise en charge des ressources varie selon le client MCP. Utilisez `get-crm-schema-tool` avant d'écrire un attribut personnalisé (custom field) quand votre client n'expose pas les ressources automatiquement.
+La prise en charge des ressources varie selon le client MCP. Utilisez `get-crm-schema-tool` avant d'écrire un attribut personnalisé quand votre client n'expose pas les ressources automatiquement.
 
 ## Prompt CRM Overview
 

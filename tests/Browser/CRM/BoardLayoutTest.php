@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -26,15 +26,15 @@ it('scrolls a long column inside the board without scrolling the page', function
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $columnField = CustomField::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
-    $dateField = CustomField::query()->forEntity($model)->where('code', $dateFieldCode)->firstOrFail();
+    $columnField = CustomAttribute::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
+    $dateField = CustomAttribute::query()->forEntity($model)->where('code', $dateFieldCode)->firstOrFail();
     $firstColumn = $columnField->options->first();
 
     $records = $model::factory()->recycle([$user, $workspace])->count(20)->create();
 
     $records->each(function (Task|Opportunity $record) use ($columnField, $firstColumn, $dateField): void {
-        $record->saveCustomFieldValue($columnField, $firstColumn->getKey());
-        $record->saveCustomFieldValue($dateField, now()->addWeek());
+        $record->saveCustomAttributeValue($columnField, $firstColumn->getKey());
+        $record->saveCustomAttributeValue($dateField, now()->addWeek());
     });
 
     TenantContextService::setTenantId(null);
@@ -73,12 +73,12 @@ it('puts the badges of a task card below a short description', function (): void
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $statusField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->firstOrFail();
-    $descriptionField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
+    $statusField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->firstOrFail();
+    $descriptionField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
 
     $task = Task::factory()->recycle([$user, $workspace])->create(['title' => 'Short card']);
-    $task->saveCustomFieldValue($statusField, $statusField->options->first()->getKey());
-    $task->saveCustomFieldValue($descriptionField, '<p>Short</p>');
+    $task->saveCustomAttributeValue($statusField, $statusField->options->first()->getKey());
+    $task->saveCustomAttributeValue($descriptionField, '<p>Short</p>');
     $task->assignees()->attach($user);
 
     TenantContextService::setTenantId(null);
@@ -111,12 +111,12 @@ it('shows checklist progress as a sized badge on a task card', function (): void
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $statusField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->firstOrFail();
-    $descriptionField = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
+    $statusField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->firstOrFail();
+    $descriptionField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
 
     $task = Task::factory()->recycle([$user, $workspace])->create(['title' => 'Checklist card']);
-    $task->saveCustomFieldValue($statusField, $statusField->options->first()->getKey());
-    $task->saveCustomFieldValue($descriptionField, '<ul data-type="taskList">'
+    $task->saveCustomAttributeValue($statusField, $statusField->options->first()->getKey());
+    $task->saveCustomAttributeValue($descriptionField, '<ul data-type="taskList">'
         .'<li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Call Bob</p></div></li>'
         .'<li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Send quote</p></div></li>'
         .'</ul>');
@@ -147,11 +147,11 @@ it('fills the viewport with a grouped board and lines its headers up with the fl
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $stage = CustomField::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
     $firstStage = $stage->options->first();
 
     Opportunity::factory()->recycle([$user, $workspace])->count(12)->create()
-        ->each(fn (Opportunity $opportunity) => $opportunity->saveCustomFieldValue($stage, $firstStage->getKey()));
+        ->each(fn (Opportunity $opportunity) => $opportunity->saveCustomAttributeValue($stage, $firstStage->getKey()));
 
     TenantContextService::setTenantId(null);
 
@@ -191,7 +191,7 @@ it('gives cards the same inset and gap in a flat column and in a lane cell', fun
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $columnField = CustomField::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
+    $columnField = CustomAttribute::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
     $firstColumn = $columnField->options->first();
     $company = Company::factory()->recycle([$user, $workspace])->create();
 
@@ -199,7 +199,7 @@ it('gives cards the same inset and gap in a flat column and in a lane cell', fun
         ->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
 
     $records->each(function (Task|Opportunity $record) use ($columnField, $firstColumn, $user): void {
-        $record->saveCustomFieldValue($columnField, $firstColumn->getKey());
+        $record->saveCustomAttributeValue($columnField, $firstColumn->getKey());
 
         if ($record instanceof Task) {
             $record->assignees()->attach($user);
@@ -289,23 +289,23 @@ it('puts one row gap between the title and every row of a default card', functio
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $columnField = CustomField::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
+    $columnField = CustomAttribute::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
 
     if ($model === Opportunity::class) {
         $company = Company::factory()->recycle([$user, $workspace])->create();
         $record = Opportunity::factory()->recycle([$user, $workspace])->create(['company_id' => $company->getKey()]);
-        $amount = CustomField::query()->forEntity($model)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
-        $closeDate = CustomField::query()->forEntity($model)->where('code', OpportunityField::CLOSE_DATE->value)->firstOrFail();
-        $record->saveCustomFieldValue($amount, 5000);
-        $record->saveCustomFieldValue($closeDate, now()->addWeek());
+        $amount = CustomAttribute::query()->forEntity($model)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
+        $closeDate = CustomAttribute::query()->forEntity($model)->where('code', OpportunityField::CLOSE_DATE->value)->firstOrFail();
+        $record->saveCustomAttributeValue($amount, 5000);
+        $record->saveCustomAttributeValue($closeDate, now()->addWeek());
     } else {
         $record = Task::factory()->recycle([$user, $workspace])->create();
-        $description = CustomField::query()->forEntity($model)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
-        $record->saveCustomFieldValue($description, '<p>Short</p>');
+        $description = CustomAttribute::query()->forEntity($model)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
+        $record->saveCustomAttributeValue($description, '<p>Short</p>');
         $record->assignees()->attach($user);
     }
 
-    $record->saveCustomFieldValue($columnField, $columnField->options->first()->getKey());
+    $record->saveCustomAttributeValue($columnField, $columnField->options->first()->getKey());
 
     TenantContextService::setTenantId(null);
 
@@ -350,23 +350,23 @@ it('gives an empty attribute its own line and labelled rows one gap, one line an
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $columnField = CustomField::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
+    $columnField = CustomAttribute::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
 
     if ($model === Opportunity::class) {
         $company = Company::factory()->recycle([$user, $workspace])->create();
         $record = Opportunity::factory()->recycle([$user, $workspace])->create(['company_id' => $company->getKey()]);
-        $amount = CustomField::query()->forEntity($model)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
-        $record->saveCustomFieldValue($amount, 20000);
+        $amount = CustomAttribute::query()->forEntity($model)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
+        $record->saveCustomAttributeValue($amount, 20000);
     } else {
         $record = Task::factory()->recycle([$user, $workspace])->create();
-        $priority = CustomField::query()->forEntity($model)->where('code', TaskField::PRIORITY->value)->firstOrFail();
-        $description = CustomField::query()->forEntity($model)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
-        $record->saveCustomFieldValue($priority, $priority->options->first()->getKey());
-        $record->saveCustomFieldValue($description, '<p>Short</p>');
+        $priority = CustomAttribute::query()->forEntity($model)->where('code', TaskField::PRIORITY->value)->firstOrFail();
+        $description = CustomAttribute::query()->forEntity($model)->where('code', TaskField::DESCRIPTION->value)->firstOrFail();
+        $record->saveCustomAttributeValue($priority, $priority->options->first()->getKey());
+        $record->saveCustomAttributeValue($description, '<p>Short</p>');
         $record->assignees()->attach($user);
     }
 
-    $record->saveCustomFieldValue($columnField, $columnField->options->first()->getKey());
+    $record->saveCustomAttributeValue($columnField, $columnField->options->first()->getKey());
 
     TenantContextService::setTenantId(null);
 
@@ -461,11 +461,11 @@ it('moves a card on a phone by tapping a column in its move to sheet', function 
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $columnField = CustomField::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
+    $columnField = CustomAttribute::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
     [$from, $to] = [$columnField->options->get(0), $columnField->options->get(1)];
 
     $record = $model::factory()->recycle([$user, $workspace])->create();
-    $record->saveCustomFieldValue($columnField, $from->getKey());
+    $record->saveCustomAttributeValue($columnField, $from->getKey());
 
     TenantContextService::setTenantId(null);
 
@@ -484,7 +484,7 @@ it('moves a card on a phone by tapping a column in its move to sheet', function 
         ->assertScript("document.querySelector('.fi-modal-open') === null", true)
         ->assertNoJavaScriptErrors();
 
-    expect($record->fresh()->customFieldValues()->where('custom_field_id', $columnField->getKey())->value($columnField->getValueColumn()))
+    expect($record->fresh()->customAttributeValues()->where('custom_attribute_id', $columnField->getKey())->value($columnField->getValueColumn()))
         ->toBe($to->getKey());
 })->with([
     'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board'],
@@ -499,10 +499,10 @@ it('swaps the open preview for the next card instead of stacking a second one', 
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $stageField = CustomField::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
+    $stageField = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
     [$first, $second] = Opportunity::factory()->recycle([$user, $workspace])->count(2)->sequence(['name' => 'Rooftop pilot'], ['name' => 'Fleet renewal'])->create()->all();
-    $first->saveCustomFieldValue($stageField, $stageField->options->first()->getKey());
-    $second->saveCustomFieldValue($stageField, $stageField->options->get(1)->getKey());
+    $first->saveCustomAttributeValue($stageField, $stageField->options->first()->getKey());
+    $second->saveCustomAttributeValue($stageField, $stageField->options->get(1)->getKey());
 
     TenantContextService::setTenantId(null);
 
@@ -554,10 +554,10 @@ it('still moves a card between columns after the columns were reordered', functi
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     [$from, $to] = [$field->options->get(0), $field->options->get(1)];
     $record = $model::factory()->recycle([$user, $workspace])->create();
-    $record->saveCustomFieldValue($field, $from->getKey());
+    $record->saveCustomAttributeValue($field, $from->getKey());
 
     TenantContextService::setTenantId(null);
 
@@ -574,11 +574,11 @@ it('still moves a card between columns after the columns were reordered', functi
 
     dragCard($page, $card, "[data-column-root=\"{$to->getKey()}\"] .ff-cards");
 
-    for ($attempt = 0; $attempt < 50 && $record->fresh()->customFieldValues()->where('custom_field_id', $field->getKey())->value($field->getValueColumn()) !== $to->getKey(); $attempt++) {
+    for ($attempt = 0; $attempt < 50 && $record->fresh()->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn()) !== $to->getKey(); $attempt++) {
         $page->wait(0.1);
     }
 
-    expect($record->fresh()->customFieldValues()->where('custom_field_id', $field->getKey())->value($field->getValueColumn()))->toBe($to->getKey());
+    expect($record->fresh()->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn()))->toBe($to->getKey());
 
     $page->assertScript("document.querySelector('{$card}').closest('[data-column-root]').dataset.columnRoot", (string) $to->getKey())
         ->assertNoJavaScriptErrors();

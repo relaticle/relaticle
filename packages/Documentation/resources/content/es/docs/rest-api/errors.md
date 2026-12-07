@@ -4,7 +4,7 @@ description: Cada error de la API REST devuelve JSON con un message, y un 422 ag
 order: 4
 updated: "2026-12-04"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
-source: 1647e0a45336
+source: c668bfe748f4
 ---
 
 Cada error de la API REST devuelve un cuerpo JSON con un `message` que dice qué salió mal. Una validación fallida devuelve `422` y agrega un objeto `errors` cuyas claves nombran el campo o la ruta del filtro que hay que corregir.
@@ -58,9 +58,9 @@ Un error de filtro es un `422` cuya clave es la ruta de la parte que hay que cor
 
 ```json
 {
-  "message": "Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not.",
+  "message": "Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_attributes, $and, $or, $not.",
   "errors": {
-    "filter.stage": ["Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_fields, $and, $or, $not."]
+    "filter.stage": ["Unknown filter stage. Use one of: name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_attributes, $and, $or, $not."]
   }
 }
 ```

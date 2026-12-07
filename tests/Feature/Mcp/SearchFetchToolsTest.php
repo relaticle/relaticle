@@ -6,7 +6,7 @@ use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\SearchTool;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
@@ -18,7 +18,7 @@ use Illuminate\Testing\Fluent\AssertableJson;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(SearchTool::class, FetchTool::class, PhoneSearch::class, RichTextSearch::class);
 
@@ -99,19 +99,19 @@ it('returns empty results for no matches', function (): void {
         ]);
 });
 
-it('searches custom fields and treats wildcard characters literally', function (): void {
+it('searches custom attributes and treats wildcard characters literally', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Literal Match']);
     $other = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Wildcard Decoy']);
 
-    $emails = CustomField::query()
+    $emails = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emails, ['sales_100%@example.com']);
-    $other->saveCustomFieldValue($emails, ['salesX1000@example.com']);
+    $person->saveCustomAttributeValue($emails, ['sales_100%@example.com']);
+    $other->saveCustomAttributeValue($emails, ['salesX1000@example.com']);
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => 'sales_100%'])
@@ -129,7 +129,7 @@ it('leaves a link field out of the search, so a linked record never matches by i
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Searchable Vendor']);
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Linked Person']);
 
-    $person->update(['custom_fields' => [$field->code => [$company->getKey()]]]);
+    $person->update(['custom_attributes' => [$field->code => [$company->getKey()]]]);
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => (string) $company->getKey()])
@@ -228,8 +228,8 @@ it('returns sanitized fetch payload without internal columns', function (): void
 });
 
 it('finds a phone typed in any format', function (string $query, int $count): void {
-    $phone = WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'phone_number');
-    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ana Phone'])->saveCustomFieldValue($phone, ['+1 (415) 555-0100']);
+    $phone = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'phone_number');
+    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ana Phone'])->saveCustomAttributeValue($phone, ['+1 (415) 555-0100']);
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => $query])
@@ -244,8 +244,8 @@ it('finds a phone typed in any format', function (string $query, int $count): vo
 ]);
 
 it('does not match phone digits held by a field that is not a phone', function (): void {
-    $emails = WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'emails');
-    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Cy Email'])->saveCustomFieldValue($emails, ['cy-415-555-0100@example.com']);
+    $emails = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'emails');
+    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Cy Email'])->saveCustomAttributeValue($emails, ['cy-415-555-0100@example.com']);
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => '(415) 555 0100'])
@@ -256,9 +256,9 @@ it('does not match phone digits held by a field that is not a phone', function (
 });
 
 it('finds a note by a word in its body but never by its markup', function (string $query, int $count): void {
-    $body = WorkspaceCustomField::byCode($this->workspace->getKey(), 'note', 'body');
+    $body = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'note', 'body');
     Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call recap'])
-        ->saveCustomFieldValue($body, '<p>Send a sample crate of <strong>kumquat</strong> to R&amp;D before the review.</p>');
+        ->saveCustomAttributeValue($body, '<p>Send a sample crate of <strong>kumquat</strong> to R&amp;D before the review.</p>');
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => $query])

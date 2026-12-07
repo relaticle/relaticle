@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Node\Node;
@@ -49,7 +49,7 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
      */
     public static function icons(): array
     {
-        $icons = ['custom_field' => IconPath::for(CustomFields::NAVIGATION_ICON)];
+        $icons = ['custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON)];
 
         foreach (CrmEntity::cases() as $case) {
             $icons[$case->value] = $case->iconPath();

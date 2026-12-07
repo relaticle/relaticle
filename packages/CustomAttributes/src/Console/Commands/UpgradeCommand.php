@@ -15,10 +15,10 @@ use Relaticle\CustomAttributes\Console\Upgrade\UpgradeStep;
 use Relaticle\CustomAttributes\Console\Upgrade\UpgradeStepResult;
 
 /**
- * Main upgrade command for custom-fields 2.x → 3.x migration.
+ * Main upgrade command for custom-attributes 2.x → 3.x migration.
  */
-#[Description('Upgrade custom-fields data from 2.x to 3.x')]
-#[Signature('custom-fields:upgrade
+#[Description('Upgrade custom-attributes data from 2.x to 3.x')]
+#[Signature('custom-attributes:upgrade
                             {--dry-run : Show what would be migrated without making changes}
                             {--force : Run without confirmation prompts}
                             {--skip= : Skip specific steps (comma-separated: lookup-fields,email-format,phone-format,validate-schema,clear-caches)}')]
@@ -45,7 +45,7 @@ final class UpgradeCommand extends Command
             $this->newLine();
         }
 
-        if (! $isForced && ! $isDryRun && ! $this->confirm('This will upgrade your custom-fields data. Continue?', true)) {
+        if (! $isForced && ! $isDryRun && ! $this->confirm('This will upgrade your custom-attributes data. Continue?', true)) {
             $this->info('Upgrade cancelled.');
 
             return self::SUCCESS;
@@ -60,7 +60,7 @@ final class UpgradeCommand extends Command
     private function displayHeader(): void
     {
         $this->newLine();
-        $this->line('<fg=cyan>Custom Fields Upgrade: 2.x → 3.x</>');
+        $this->line('<fg=cyan>Custom Attributes Upgrade: 2.x → 3.x</>');
         $this->line(str_repeat('=', 40));
         $this->newLine();
     }
@@ -182,7 +182,7 @@ final class UpgradeCommand extends Command
         // Manual action reminder
         $this->newLine();
         $this->warn('Manual Action Required:');
-        $this->line('  Update config/custom-fields.php to use the new format if needed.');
+        $this->line('  Update config/custom-attributes.php to use the new format if needed.');
         $this->line('  See: https://relaticle.github.io/custom-fields/getting-started/upgrade-guide');
     }
 

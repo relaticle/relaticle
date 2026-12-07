@@ -7,25 +7,25 @@
     $maxVisiblePills = $getMaxVisiblePills();
     $addLabel = $getAddLabel();
     $emptyStateLabel = $getEmptyStateLabel();
-    $placeholder = $getPlaceholder() ?? __('custom-fields::custom-fields.record.search_placeholder');
+    $placeholder = $getPlaceholder() ?? __('custom-attributes::custom-attributes.record.search_placeholder');
     $key = $getKey();
     $minSearchLength = $getMinSearchLength();
-    $shortSearchMessage = __('custom-fields::custom-fields.record.short_search', ['count' => $minSearchLength]);
+    $shortSearchMessage = __('custom-attributes::custom-attributes.record.short_search', ['count' => $minSearchLength]);
     $state = $getState() ?? [];
     $selectedIds = array_filter(is_array($state) ? ($state['ids'] ?? $state) : []);
     // A pluralized key cannot be read by __(), so both forms are chosen server-side and the
     // client picks between them by count.
     $overflowLabels = [
-        'one' => trans_choice('custom-fields::custom-fields.record.more_records', 1, ['count' => ':count']),
-        'many' => trans_choice('custom-fields::custom-fields.record.more_records', 2, ['count' => ':count']),
+        'one' => trans_choice('custom-attributes::custom-attributes.record.more_records', 1, ['count' => ':count']),
+        'many' => trans_choice('custom-attributes::custom-attributes.record.more_records', 2, ['count' => ':count']),
     ];
     $countLabels = [
-        'one' => trans_choice('custom-fields::custom-fields.record.announce_count', 1, ['count' => ':count']),
-        'many' => trans_choice('custom-fields::custom-fields.record.announce_count', 2, ['count' => ':count']),
+        'one' => trans_choice('custom-attributes::custom-attributes.record.announce_count', 1, ['count' => ':count']),
+        'many' => trans_choice('custom-attributes::custom-attributes.record.announce_count', 2, ['count' => ':count']),
     ];
     $initialRecords = $getRecordsByIds($selectedIds);
     $initialOptions = $getInitialOptions();
-    $pickerState = view('custom-fields::forms.partials.record-select-state', [
+    $pickerState = view('custom-attributes::forms.partials.record-select-state', [
         'applyStateBindingModifiers' => $applyStateBindingModifiers,
         'statePath' => $statePath,
         'key' => $key,
@@ -124,7 +124,7 @@
                         <button
                             type="button"
                             x-on:click.stop="state = []"
-                            aria-label="{{ __('custom-fields::custom-fields.record.clear') }}"
+                            aria-label="{{ __('custom-attributes::custom-attributes.record.clear') }}"
                             class="shrink-0 rounded p-0.5 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
                         >
                             <x-filament::icon icon="lucide-x" class="size-4" />
@@ -189,12 +189,12 @@
                                     @endif
                                     <span x-text="record.label" class="truncate max-w-[100px]"></span>
 
-                                    @include('custom-fields::forms.partials.record-move-buttons')
+                                    @include('custom-attributes::forms.partials.record-move-buttons')
 
                                     <button
                                         type="button"
                                         x-on:click.stop="removeRecord(record.id)"
-                                        :aria-label="@js(__('custom-fields::custom-fields.record.remove', ['record' => ':record'])).replace(':record', record.label)"
+                                        :aria-label="@js(__('custom-attributes::custom-attributes.record.remove', ['record' => ':record'])).replace(':record', record.label)"
                                         class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                                         :disabled="isDisabled"
                                     >
@@ -232,7 +232,7 @@
             :id="$id('panel')"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
-            aria-label="{{ __('custom-fields::custom-fields.record.select_label') }}"
+            aria-label="{{ __('custom-attributes::custom-attributes.record.select_label') }}"
             class="absolute z-50 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
         >
             {{-- Search Input --}}
@@ -248,7 +248,7 @@
                     x-model.debounce.300ms="search"
                     x-ref="searchInput"
                     x-on:keydown="onSearchKeydown($event)"
-                    aria-label="{{ __('custom-fields::custom-fields.record.search_label') }}"
+                    aria-label="{{ __('custom-attributes::custom-attributes.record.search_label') }}"
                     :aria-controls="$id('panel')"
                     :aria-activedescendant="activeDescendant"
                     class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"

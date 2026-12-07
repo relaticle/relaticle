@@ -513,13 +513,13 @@ it('renders the hero tabs in their first state before any script runs', function
 
     $classes = collect($tabs)->mapWithKeys(fn (array $tab): array => [$tab[1] => Str::between($tab[0], ' class="', '"')]);
 
-    expect($classes->keys()->all())->toBe(['ai-agent', 'pipeline', 'companies', 'custom-fields'])
+    expect($classes->keys()->all())->toBe(['ai-agent', 'pipeline', 'companies', 'custom-attributes'])
         ->and($classes['ai-agent'])->toContain('border-gray-200')
         ->and($classes->except('ai-agent')->all())->each->toContain('border-transparent');
 });
 
 it('colours the board mock stages by their stable key in every language', function (): void {
-    Lang::addLines(['enums/custom-fields.opportunity.stage.options.prospecting' => 'Akquise'], 'de');
+    Lang::addLines(['enums/custom-attributes.opportunity.stage.options.prospecting' => 'Akquise'], 'de');
 
     $html = Locales::within('de', fn (): string => view('cloud::marketing.home.partials.board-mock')->render());
 

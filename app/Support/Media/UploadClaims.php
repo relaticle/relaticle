@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Media;
 
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\MediaCollection;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -19,15 +19,15 @@ final readonly class UploadClaims
 {
     public function __construct(private MediaLookup $lookup) {}
 
-    public function assertClaimable(CustomFieldValue $value): void
+    public function assertClaimable(CustomAttributeValue $value): void
     {
         if (! $value->isDirty(['string_value', 'text_value'])) {
             return;
         }
 
-        $field = $value->getRelationValue('customField');
+        $field = $value->getRelationValue('customAttribute');
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return;
         }
 
@@ -54,20 +54,20 @@ final readonly class UploadClaims
                     && (string) $media->model_id === (string) $value->getAttribute('entity_id'));
 
             throw_unless($claimable, ValidationException::withMessages([
-                "custom_fields.{$field->code}" => __('validation.custom_field.upload', ['field' => $field->name]),
+                "custom_attributes.{$field->code}" => __('validation.custom_attribute.upload', ['field' => $field->name]),
             ]));
         }
     }
 
-    public function sync(CustomFieldValue $value): void
+    public function sync(CustomAttributeValue $value): void
     {
-        $field = $value->getRelationValue('customField');
+        $field = $value->getRelationValue('customAttribute');
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return;
         }
 
-        if ($field->type !== CustomFieldType::RICH_EDITOR->value) {
+        if ($field->type !== CustomAttributeType::RICH_EDITOR->value) {
             return;
         }
 
@@ -110,20 +110,20 @@ final readonly class UploadClaims
      */
     private function referencedAcrossRecord(HasMedia $entity, string $workspaceId): array
     {
-        $values = CustomFieldValue::query()->withoutGlobalScopes()
+        $values = CustomAttributeValue::query()->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', $entity->getMorphClass())
             ->where('entity_id', $entity->getKey())
-            ->whereHas('customField', fn (Builder $query): Builder => $query->withoutGlobalScopes()->where('type', CustomFieldType::RICH_EDITOR->value))
-            ->with(['customField' => fn (Relation $query): Relation => $query->withoutGlobalScopes()])
+            ->whereHas('customAttribute', fn (Builder $query): Builder => $query->withoutGlobalScopes()->where('type', CustomAttributeType::RICH_EDITOR->value))
+            ->with(['customAttribute' => fn (Relation $query): Relation => $query->withoutGlobalScopes()])
             ->get();
 
         $uuids = [];
 
         foreach ($values as $each) {
-            $field = $each->getRelationValue('customField');
+            $field = $each->getRelationValue('customAttribute');
 
-            if ($field instanceof CustomField) {
+            if ($field instanceof CustomAttribute) {
                 array_push($uuids, ...$this->lookup->referencedUuids($field->type, $each->getValue()));
             }
         }

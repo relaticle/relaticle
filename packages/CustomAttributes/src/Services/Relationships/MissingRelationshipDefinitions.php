@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Services\Relationships;
 
 use Relaticle\CustomAttributes\Exceptions\RelationshipDefinitionDoesNotExistException;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * A record field that cannot resolve its definition renders nothing rather than taking the
@@ -19,7 +19,7 @@ final class MissingRelationshipDefinitions
     /** @var array<string, true> */
     private array $reported = [];
 
-    public function report(CustomField $field): void
+    public function report(CustomAttribute $field): void
     {
         $key = (string) $field->getKey();
 

@@ -140,7 +140,7 @@ final class Dashboard extends Page
         /** @var User $user */
         $user = Filament::auth()->user();
 
-        // Scoped to the current tenant: the status custom field resolves against
+        // Scoped to the current tenant: the status custom attribute resolves against
         // it, so a task from another of the user's workspaces would get a foreign
         // field id written onto it. A row that no longer resolves (completed in
         // another tab, deleted meanwhile) is not an error: the desired end state

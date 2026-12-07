@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\OpportunityResource\Pages;
 
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\OpportunityResource;
 use Filament\Resources\Pages\ListRecords;
@@ -13,7 +13,7 @@ use Override;
 
 final class ListOpportunities extends ListRecords
 {
-    use HasCustomFieldColumns;
+    use HasCustomAttributeColumns;
     use HasViewSwitcher;
 
     protected static string $resource = OpportunityResource::class;

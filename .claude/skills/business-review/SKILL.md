@@ -142,7 +142,7 @@ Per persona: `AB_SESSION=<run>-<persona>`, data prefix `br-rel-<run>-<persona>-`
 
 Critical signals auto-bump to Tier 3: generic (`auth|payment|delete|permission|migration|
 security`) ∪ Relaticle profile subsystems (`credit`, `billing`, `subscription`, `tenant`,
-`custom_field`, `import`, `chat`, `policy`).
+`custom_attribute`, `import`, `chat`, `policy`).
 
 | Tier | Trigger | Fleet | Depth |
 |---|---|---|---|
@@ -166,7 +166,7 @@ security`) ∪ Relaticle profile subsystems (`credit`, `billing`, `subscription`
    integrations** (real AI provider keys, real Reverb, real sandbox billing), never mocks.
 5. **Regression sweep clean**: every matched ledger entry walked.
 6. **Tenant isolation re-proven** for touched write paths (cross-team URL probe 403s;
-   custom-field writes scoped).
+   custom-attribute writes scoped).
 7. **Frontier empty or explicitly accepted** by the human via `decision_needed`.
 
 ## Verdicts (`scripts/aggregate_verdicts.py`, precedence top-down)

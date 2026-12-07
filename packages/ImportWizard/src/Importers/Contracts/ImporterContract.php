@@ -40,12 +40,12 @@ interface ImporterContract
     public function fields(): ImportFieldCollection;
 
     /**
-     * Get all fields including custom fields.
+     * Get all fields including custom attributes.
      */
     public function allFields(): ImportFieldCollection;
 
     /**
-     * Get entity links (relationships and Record custom fields) for this entity.
+     * Get entity links (relationships and Record custom attributes) for this entity.
      *
      * @return array<string, EntityLink>
      */

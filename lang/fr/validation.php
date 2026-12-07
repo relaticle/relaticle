@@ -27,12 +27,12 @@ return [
     'confirmed' => 'Le champ de confirmation :attribute ne correspond pas.',
     'contains' => 'Il manque une valeur requise dans le champ :attribute.',
     'current_password' => 'Le mot de passe est incorrect.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field : l\'option « :value » ne fait pas partie de : :labels.',
         'ambiguous_option' => ':field : l\'option « :value » est ambiguë, indiquez l\'ID de l\'option.',
-        'unknown_filter_field' => '« :field » n\'est pas un attribut personnalisé (custom field) filtrable sur :entity. Disponibles : :available.',
-        'filter_not_object' => 'Les filtres d\'attributs personnalisés (custom field) doivent être un objet indexé par code de champ.',
-        'filter_code_not_string' => 'Les codes de filtre d\'attributs personnalisés (custom field) doivent être des chaînes.',
+        'unknown_filter_field' => '« :field » n\'est pas un attribut personnalisé filtrable sur :entity. Disponibles : :available.',
+        'filter_not_object' => 'Les filtres d\'attributs personnalisés doivent être un objet indexé par code de champ.',
+        'filter_code_not_string' => 'Les codes de filtre d\'attributs personnalisés doivent être des chaînes.',
         'operand_too_long' => ':field : indiquez des valeurs de :max caractères au maximum.',
         'single_option' => ':field : indiquez un seul libellé ou ID d\'option.',
         'option_list' => ':field : indiquez un tableau de libellés ou d\'ID d\'options.',

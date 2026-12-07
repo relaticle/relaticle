@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\OnboardSeed;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\ProposalEntity;
@@ -64,7 +64,7 @@ it('describes company core name and account_owner_id select with member options'
 });
 
 it('describes a company custom link field with kind link and a raw array value', function (): void {
-    $linkedin = CustomField::query()
+    $linkedin = CustomAttribute::query()
         ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
@@ -75,7 +75,7 @@ it('describes a company custom link field with kind link and a raw array value',
 
     $record = [
         'name' => 'Acme Corp',
-        'custom_fields' => ['linkedin' => ['https://linkedin.com/company/acme']],
+        'custom_attributes' => ['linkedin' => ['https://linkedin.com/company/acme']],
     ];
 
     $fields = describerFor()->describe($this->user, ProposalEntity::Company, $record);
@@ -92,7 +92,7 @@ it('describes a company custom link field with kind link and a raw array value',
 it('describes the company domains field with kind link and a raw array value', function (): void {
     $record = [
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ];
 
     $fields = describerFor()->describe($this->user, ProposalEntity::Company, $record);
@@ -107,7 +107,7 @@ it('describes the company domains field with kind link and a raw array value', f
 });
 
 it('describes a task single-choice status field with options and the raw id value', function (): void {
-    $status = CustomField::query()
+    $status = CustomAttribute::query()
         ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
@@ -122,7 +122,7 @@ it('describes a task single-choice status field with options and the raw id valu
 
     $record = [
         'title' => 'Ship it',
-        'custom_fields' => ['status' => (string) $inProgress->id],
+        'custom_attributes' => ['status' => (string) $inProgress->id],
     ];
 
     $fields = describerFor()->describe($this->user, ProposalEntity::Task, $record);

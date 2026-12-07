@@ -7,13 +7,13 @@ namespace Relaticle\CustomAttributes\Services\Relationships;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Events\RelationshipLinkClosed;
 use Relaticle\CustomAttributes\Exceptions\RelationshipDefinitionDoesNotExistException;
-use Relaticle\CustomAttributes\Models\CustomFieldLink;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
@@ -26,9 +26,9 @@ final readonly class UpdateRelationshipDefinition
     /**
      * @throws ValidationException
      */
-    public function execute(CustomFieldRelationship $definition, RelationshipCardinality $cardinality, bool $keepFirst = false): CustomFieldRelationship
+    public function execute(CustomAttributeRelationship $definition, RelationshipCardinality $cardinality, bool $keepFirst = false): CustomAttributeRelationship
     {
-        return DB::transaction(function () use ($definition, $cardinality, $keepFirst): CustomFieldRelationship {
+        return DB::transaction(function () use ($definition, $cardinality, $keepFirst): CustomAttributeRelationship {
             $locked = $this->lock($definition->getKey());
 
             if ($locked->cardinality === $cardinality) {
@@ -39,7 +39,7 @@ final readonly class UpdateRelationshipDefinition
 
             if ($narrowed !== [] && ! $keepFirst) {
                 throw ValidationException::withMessages([
-                    'cardinality' => __('custom-fields::custom-fields.relationships.errors.keep_first_required'),
+                    'cardinality' => __('custom-attributes::custom-attributes.relationships.errors.keep_first_required'),
                 ]);
             }
 
@@ -61,9 +61,9 @@ final readonly class UpdateRelationshipDefinition
      * Writers serialize on the definition row, so the narrowing that decides which edges
      * survive takes the same lock rather than racing them.
      */
-    private function lock(int|string $key): CustomFieldRelationship
+    private function lock(int|string $key): CustomAttributeRelationship
     {
-        return CustomFields::newRelationshipModel()
+        return CustomAttributes::newRelationshipModel()
             ->newQuery()
             ->withoutGlobalScope(TenantScope::class)
             ->whereKey($key)
@@ -96,12 +96,12 @@ final readonly class UpdateRelationshipDefinition
      * @param  list<LinkSide>  $ends
      * @return array<int, RelationshipLinkClosed>
      */
-    private function closeSurplus(CustomFieldRelationship $definition, array $ends, CarbonInterface $now): array
+    private function closeSurplus(CustomAttributeRelationship $definition, array $ends, CarbonInterface $now): array
     {
         $taken = [];
         $events = [];
 
-        $links = CustomFields::newLinkModel()
+        $links = CustomAttributes::newLinkModel()
             ->newQuery()
             ->withoutGlobalScope(TenantScope::class)
             ->where('relationship_id', $definition->getKey())
@@ -115,7 +115,7 @@ final readonly class UpdateRelationshipDefinition
 
             if (array_intersect($holders, $taken) !== []) {
                 $link->close($now);
-                $events[] = new RelationshipLinkClosed($link, $definition, null, CustomFields::writeContext());
+                $events[] = new RelationshipLinkClosed($link, $definition, null, CustomAttributes::writeContext());
 
                 continue;
             }
@@ -134,7 +134,7 @@ final readonly class UpdateRelationshipDefinition
      * @param  list<LinkSide>  $ends
      * @return array<int, string>
      */
-    private function holders(CustomFieldRelationship $definition, CustomFieldLink $link, array $ends): array
+    private function holders(CustomAttributeRelationship $definition, CustomAttributeLink $link, array $ends): array
     {
         $holders = [];
 

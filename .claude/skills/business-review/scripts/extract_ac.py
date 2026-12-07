@@ -61,7 +61,7 @@ USER_FACING_PATHS = [
     (re.compile(r"^\+\+\+ b/(app/Filament/Pages/[^\s]+\.php)"), "Filament page"),
     (re.compile(r"^\+\+\+ b/(app/Livewire/[^\s]+\.php)"), "Livewire component"),
     (re.compile(r"^\+\+\+ b/(app/Http/Controllers/Api/[^\s]+\.php)"), "REST API controller"),
-    (re.compile(r"^\+\+\+ b/(app/Models/CustomField[^\s]*\.php)"), "custom field schema"),
+    (re.compile(r"^\+\+\+ b/(app/Models/CustomAttribute[^\s]*\.php)"), "custom attribute schema"),
     (re.compile(r"^\+\+\+ b/(packages/ImportWizard/[^\s]+\.php)"), "import wizard surface"),
     (re.compile(r"^\+\+\+ b/(packages/Chat/[^\s]+\.php)"), "AI chat surface"),
     (re.compile(r"^\+\+\+ b/(packages/SystemAdmin/[^\s]+\.php)"), "sysadmin surface"),

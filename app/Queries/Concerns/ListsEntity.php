@@ -8,11 +8,11 @@ use App\Data\ListQuery;
 use App\Enums\CrmEntity;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
-use App\Support\CustomFields\IncludedCustomFields;
+use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -46,7 +46,7 @@ trait ListsEntity
         FilterTree::validate($list->filter, $entity);
 
         $builder = QueryBuilder::for($model, $list->toRequest());
-        $builder->scopes('withCustomFieldValues');
+        $builder->scopes('withCustomAttributeValues');
         $builder->withoutGlobalScope(WorkspaceScope::class)->whereBelongsTo($user->currentWorkspace);
 
         return $builder
@@ -55,7 +55,7 @@ trait ListsEntity
             ->allowedIncludes(...static::includes())
             ->allowedSorts(
                 ...static::sorts(),
-                ...($list->cursor ? [] : new CustomFieldFilterSchema()->allowedSorts($user, $entity->value)),
+                ...($list->cursor ? [] : new CustomAttributeFilterSchema()->allowedSorts($user, $entity->value)),
             )
             ->defaultSort('-created_at');
     }
@@ -65,7 +65,7 @@ trait ListsEntity
     {
         $page = $this->page($user, $list);
 
-        IncludedCustomFields::load(new Collection($page->items()), static::includes());
+        IncludedCustomAttributes::load(new Collection($page->items()), static::includes());
 
         return $page;
     }

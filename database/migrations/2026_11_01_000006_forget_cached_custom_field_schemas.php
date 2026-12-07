@@ -13,12 +13,12 @@ return new class extends Migration
 
     public function up(): void
     {
-        Cache::forget('custom_fields_entities');
+        Cache::forget('custom_attributes_entities');
 
         DB::table('workspaces')->select('id')->eachById(function (object $workspace): void {
             foreach (self::ENTITY_TYPES as $entityType) {
-                Cache::forget("custom_fields_schema_{$workspace->id}_{$entityType}");
-                Cache::forget("custom_fields_filter_schema_{$workspace->id}_{$entityType}");
+                Cache::forget("custom_attributes_schema_{$workspace->id}_{$entityType}");
+                Cache::forget("custom_attributes_filter_schema_{$workspace->id}_{$entityType}");
             }
         });
     }

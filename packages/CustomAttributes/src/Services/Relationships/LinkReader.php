@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\LinkEnd;
 use Relaticle\CustomAttributes\Data\ReachedRecord;
 use Relaticle\CustomAttributes\Enums\LinkSide;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldLink;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 final readonly class LinkReader
@@ -24,10 +24,10 @@ final readonly class LinkReader
      *
      * @return array<int, int|string>
      */
-    public function orderedIdsFor(Model $record, CustomField $field): array
+    public function orderedIdsFor(Model $record, CustomAttribute $field): array
     {
         $ids = array_map(
-            fn (CustomFieldLink $link): int|string => $this->otherEndId($link, $record),
+            fn (CustomAttributeLink $link): int|string => $this->otherEndId($link, $record),
             $this->orderedLinksFor($record, $field),
         );
 
@@ -38,14 +38,14 @@ final readonly class LinkReader
      * The same edges the ids come from, kept whole: provenance lives on the row, so a caller
      * that wants to say who linked a record and when reads it here rather than re-querying.
      *
-     * @return array<int, CustomFieldLink>
+     * @return array<int, CustomAttributeLink>
      */
-    public function orderedLinksFor(Model $record, CustomField $field): array
+    public function orderedLinksFor(Model $record, CustomAttribute $field): array
     {
         $definition = $field->relationshipDefinitionOrFail();
 
         return $this->links($record, $definition, $definition->readEnds($field))
-            ->sortBy(static fn (CustomFieldLink $link): int => $link->sort_order ?? 0)
+            ->sortBy(static fn (CustomAttributeLink $link): int => $link->sort_order ?? 0)
             ->values()
             ->all();
     }
@@ -53,7 +53,7 @@ final readonly class LinkReader
     /**
      * The record on the far end of an edge, from the point of view of the one that holds it.
      */
-    public function otherEndId(CustomFieldLink $link, Model $record): int|string
+    public function otherEndId(CustomAttributeLink $link, Model $record): int|string
     {
         $recordIsFromEnd = $link->from_entity_type === $record->getMorphClass()
             && (string) $link->from_entity_id === (string) $record->getKey();
@@ -123,13 +123,13 @@ final readonly class LinkReader
      * the cf_links_from_idx and cf_links_to_idx indexes, which lead with it.
      *
      * @param  array<string, list<int|string>>  $frontier
-     * @return Builder<CustomFieldLink>
+     * @return Builder<CustomAttributeLink>
      */
     private function hopQuery(array $frontier, LinkSide $side): Builder
     {
         $far = $side->opposite();
-        $definitions = CustomFields::newRelationshipModel();
-        $links = CustomFields::newLinkModel();
+        $definitions = CustomAttributes::newRelationshipModel();
+        $links = CustomAttributes::newLinkModel();
 
         return $links->newQuery()
             ->select([$links->getKeyName(), 'relationship_id', $far->typeColumn(), $far->idColumn()])
@@ -154,14 +154,14 @@ final readonly class LinkReader
 
     /**
      * @param  list<LinkEnd>  $ends
-     * @return Collection<int, CustomFieldLink>
+     * @return Collection<int, CustomAttributeLink>
      */
-    private function links(Model $record, CustomFieldRelationship $definition, array $ends): Collection
+    private function links(Model $record, CustomAttributeRelationship $definition, array $ends): Collection
     {
         $loaded = $this->loadedLinks($record, $ends);
 
         if ($loaded instanceof Collection) {
-            return $loaded->filter(fn (CustomFieldLink $link): bool => (string) $link->relationship_id === (string) $definition->getKey())->values();
+            return $loaded->filter(fn (CustomAttributeLink $link): bool => (string) $link->relationship_id === (string) $definition->getKey())->values();
         }
 
         return $this->query($record, $definition, $ends)->get()->toBase();
@@ -171,7 +171,7 @@ final readonly class LinkReader
      * A table page loads both relations once, so a per-row read must never fall back to SQL.
      *
      * @param  list<LinkEnd>  $ends
-     * @return ?Collection<int, CustomFieldLink>
+     * @return ?Collection<int, CustomAttributeLink>
      */
     private function loadedLinks(Model $record, array $ends): ?Collection
     {
@@ -184,7 +184,7 @@ final readonly class LinkReader
         $links = new Collection;
 
         foreach ($ends as $end) {
-            /** @var iterable<CustomFieldLink> $related */
+            /** @var iterable<CustomAttributeLink> $related */
             $related = $record->getRelation($end->side->linksRelation());
 
             foreach ($related as $link) {
@@ -199,11 +199,11 @@ final readonly class LinkReader
 
     /**
      * @param  list<LinkEnd>  $ends
-     * @return Builder<CustomFieldLink>
+     * @return Builder<CustomAttributeLink>
      */
-    private function query(Model $record, CustomFieldRelationship $definition, array $ends): Builder
+    private function query(Model $record, CustomAttributeRelationship $definition, array $ends): Builder
     {
-        $query = CustomFields::newLinkModel()
+        $query = CustomAttributes::newLinkModel()
             ->newQuery()
             ->withoutGlobalScope(TenantScope::class)
             ->where('relationship_id', $definition->getKey())

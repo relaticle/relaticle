@@ -66,7 +66,7 @@ it('can create a task', function (): void {
                     ->where('title', 'Fix bug')
                     ->where('creation_source', CreationSource::API->value)
                     ->whereType('created_at', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -100,7 +100,7 @@ it('can show a task', function (): void {
                 ->has('attributes', fn (AssertableJson $json) => $json
                     ->where('title', 'Show Test')
                     ->whereType('creation_source', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()

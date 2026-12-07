@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldLink;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeLink;
+use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
@@ -53,7 +53,7 @@ afterEach(function (): void {
 
 it('links a record through a relationship column and stamps the import as its source', function (): void {
     $relationships = json_encode([
-        ['relationship' => 'custom_fields_employer', 'action' => 'update', 'id' => (string) $this->company->id, 'name' => null],
+        ['relationship' => 'custom_attributes_employer', 'action' => 'update', 'id' => (string) $this->company->id, 'name' => null],
     ]);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Employer'], [
@@ -63,24 +63,24 @@ it('links a record through a relationship column and stamps the import as its so
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toEntityLink(source: 'Employer', matcherKey: 'name', entityLinkKey: 'custom_fields_employer'),
+        ColumnData::toEntityLink(source: 'Employer', matcherKey: 'name', entityLinkKey: 'custom_attributes_employer'),
     ]);
 
     ImportExecutionFixture::run($this);
 
     $person = People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace->id)->where('name', 'Alice Doe')->firstOrFail();
-    $link = CustomFieldLink::query()->sole();
+    $link = CustomAttributeLink::query()->sole();
 
     expect($link->from_entity_id)->toBe($person->getKey())
         ->and($link->to_entity_id)->toBe($this->company->getKey())
         ->and($link->source)->toBe(WriteSource::Import)
         ->and($link->created_by_id)->toBe($this->user->getKey())
-        ->and($person->getCustomFieldValue($this->field))->toBe([(string) $this->company->getKey()]);
+        ->and($person->getCustomAttributeValue($this->field))->toBe([(string) $this->company->getKey()]);
 });
 
 function importPartnersByDomain(object $test, string $cell): Opportunity
 {
-    $column = ColumnData::toEntityLink(source: 'Partner companies', matcherKey: 'custom_fields_domains', entityLinkKey: 'custom_fields_partner_companies');
+    $column = ColumnData::toEntityLink(source: 'Partner companies', matcherKey: 'custom_attributes_domains', entityLinkKey: 'custom_attributes_partner_companies');
 
     ImportExecutionFixture::readyStore($test, ['Name', 'Partner companies'], [
         ImportExecutionFixture::row(2, ['Name' => 'Loop Domain Deal', 'Partner companies' => $cell], [
@@ -100,9 +100,9 @@ function importPartnersByDomain(object $test, string $cell): Opportunity
 function companyWithDomain(object $test, string $name, string $domain): Company
 {
     $company = Company::factory()->for($test->workspace)->create(['name' => $name]);
-    $domains = CustomField::query()->withoutGlobalScopes()->where('tenant_id', $test->workspace->id)->where('entity_type', 'company')->where('code', 'domains')->sole();
+    $domains = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $test->workspace->id)->where('entity_type', 'company')->where('code', 'domains')->sole();
 
-    CustomFieldValue::forceCreate(['custom_field_id' => $domains->id, 'entity_type' => 'company', 'entity_id' => $company->id, 'tenant_id' => $test->workspace->id, 'json_value' => [$domain]]);
+    CustomAttributeValue::forceCreate(['custom_attribute_id' => $domains->id, 'entity_type' => 'company', 'entity_id' => $company->id, 'tenant_id' => $test->workspace->id, 'json_value' => [$domain]]);
 
     return $company;
 }
@@ -114,11 +114,11 @@ it('links every company a domain cell names to a many-to-many record field, in c
 
     $opportunity = importPartnersByDomain($this, 'airbnb.com, apple.com');
 
-    $links = CustomFieldLink::query()->where('from_entity_id', $opportunity->getKey())->orderBy('sort_order')->get();
+    $links = CustomAttributeLink::query()->where('from_entity_id', $opportunity->getKey())->orderBy('sort_order')->get();
 
     expect($links->pluck('to_entity_id')->all())->toBe([$airbnb->getKey(), $apple->getKey()])
         ->and($links->pluck('source')->unique()->all())->toBe([WriteSource::Import])
-        ->and($opportunity->getCustomFieldValue($partners))->toBe([(string) $airbnb->getKey(), (string) $apple->getKey()])
+        ->and($opportunity->getCustomAttributeValue($partners))->toBe([(string) $airbnb->getKey(), (string) $apple->getKey()])
         ->and(ImportExecutionFixture::freshStore($this)->query()->sole()->hasValidationError('Partner companies'))->toBeFalse();
 });
 
@@ -128,10 +128,10 @@ it('links the company a single domain cell names to a many-to-many record field'
 
     $opportunity = importPartnersByDomain($this, 'apple.com');
 
-    $link = CustomFieldLink::query()->where('from_entity_id', $opportunity->getKey())->sole();
+    $link = CustomAttributeLink::query()->where('from_entity_id', $opportunity->getKey())->sole();
 
     expect($link->to_entity_id)->toBe($apple->getKey())
         ->and($link->source)->toBe(WriteSource::Import)
         ->and($link->created_by_id)->toBe($this->user->getKey())
-        ->and($opportunity->getCustomFieldValue($partners))->toBe([(string) $apple->getKey()]);
+        ->and($opportunity->getCustomAttributeValue($partners))->toBe([(string) $apple->getKey()]);
 });

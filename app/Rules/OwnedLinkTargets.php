@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Rules;
 
 use App\Enums\CrmEntity;
-use App\Models\CustomField;
-use App\Models\CustomFieldRelationship;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeRelationship;
 use App\Models\Scopes\WorkspaceScope;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -19,7 +19,7 @@ use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 final readonly class OwnedLinkTargets implements ValidationRule
 {
     public function __construct(
-        private CustomField $field,
+        private CustomAttribute $field,
         private string $tenantId,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class OwnedLinkTargets implements ValidationRule
     {
         $definition = $this->field->relationshipDefinition();
 
-        if (! $definition instanceof CustomFieldRelationship) {
+        if (! $definition instanceof CustomAttributeRelationship) {
             return;
         }
 
@@ -40,7 +40,7 @@ final readonly class OwnedLinkTargets implements ValidationRule
         if (! CrmEntity::tryFrom($entityType) instanceof CrmEntity
             || $modelClass === null
             || ! is_subclass_of($modelClass, Model::class)) {
-            $fail(__('validation.custom_field.unsupported_lookup', [
+            $fail(__('validation.custom_attribute.unsupported_lookup', [
                 'field' => $this->field->name,
                 'type' => $entityType,
             ]));
@@ -52,7 +52,7 @@ final readonly class OwnedLinkTargets implements ValidationRule
         // pass as an empty list. The raw payload is checked before it is normalised.
         foreach ($this->rawItems($value) as $item) {
             if (! is_string($item) && ! is_int($item)) {
-                $fail(__('validation.custom_field.record_ids', ['field' => $this->field->name]));
+                $fail(__('validation.custom_attribute.record_ids', ['field' => $this->field->name]));
 
                 return;
             }
@@ -76,7 +76,7 @@ final readonly class OwnedLinkTargets implements ValidationRule
             return;
         }
 
-        $fail(__('validation.custom_field.foreign_records', [
+        $fail(__('validation.custom_attribute.foreign_records', [
             'field' => $this->field->name,
             'ids' => implode(', ', $missing),
         ]));

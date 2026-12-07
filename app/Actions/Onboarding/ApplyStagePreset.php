@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Onboarding;
 
-use App\Enums\CustomFields\OpportunityField;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
@@ -24,14 +24,14 @@ final readonly class ApplyStagePreset
     {
         $entityType = Entities::getEntity(Opportunity::class)?->getAlias() ?? Opportunity::class;
 
-        $stage = CustomField::query()
+        $stage = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', $entityType)
             ->where('code', OpportunityField::STAGE->value)
             ->first();
 
-        if (! $stage instanceof CustomField) {
+        if (! $stage instanceof CustomAttribute) {
             return;
         }
 
@@ -41,9 +41,9 @@ final readonly class ApplyStagePreset
 
         // insert() and a builder delete fire no model events: a preset is a default, not an edit.
         DB::transaction(function () use ($workspace, $stage, $preset, $categories): void {
-            CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $stage->getKey())->delete();
+            CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $stage->getKey())->delete();
 
-            CustomFieldOption::query()->insert(FieldOptionRows::build(
+            CustomAttributeOption::query()->insert(FieldOptionRows::build(
                 (string) $workspace->getKey(),
                 (string) $stage->getKey(),
                 (string) $stage->getRawOriginal('type'),

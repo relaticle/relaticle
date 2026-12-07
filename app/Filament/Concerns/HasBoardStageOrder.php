@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
-use App\Actions\CustomFields\SetCustomFieldOptions;
+use App\Actions\CustomAttributes\SetCustomAttributeOptions;
 use App\Actions\Views\ExpandBoardColumns;
 use App\Actions\Views\MoveBoardCard;
 use App\Actions\Views\PlaceBoardCard;
@@ -14,17 +14,17 @@ use App\Actions\Views\SetBoardColumnCollapsed;
 use App\Actions\Views\SetBoardColumnField;
 use App\Actions\Views\SetBoardColumnVisibility;
 use App\Data\BoardStateData;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\OptionColor;
 use App\Enums\WorkspaceCapability;
 use App\Exceptions\OptionsChangedException;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
+use App\Models\CustomAttributeValue;
 use App\Models\SavedView;
 use App\Models\Workspace;
 use App\Queries\Views\BoardColumnFieldsQuery;
-use App\Support\CustomFieldOptionPlan;
+use App\Support\CustomAttributeOptionPlan;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -42,14 +42,14 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 use LogicException;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\Flowforge\Column;
 use Relaticle\Flowforge\Exceptions\CardMoveRejectedException;
 use Relaticle\Flowforge\Support\ColorResolver;
 
 trait HasBoardStageOrder
 {
-    /** @var Collection<string, CustomField>|null */
+    /** @var Collection<string, CustomAttribute>|null */
     private ?Collection $boardColumnFieldList = null;
 
     /**
@@ -122,7 +122,7 @@ trait HasBoardStageOrder
 
     public function createColumnAttributeAction(): Action
     {
-        return $this->attributeAction('createColumnAttribute', CustomFieldType::SELECT, function (CustomField $field): void {
+        return $this->attributeAction('createColumnAttribute', CustomAttributeType::SELECT, function (CustomAttribute $field): void {
             $this->boardColumnFieldList = null;
             $this->setBoardColumnField($field->code);
             $this->setBoardColumnVisible(BoardStateData::NO_VALUE_COLUMN, true);
@@ -242,7 +242,7 @@ trait HasBoardStageOrder
         );
 
         try {
-            resolve(SetCustomFieldOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'removed' => []]);
+            resolve(SetCustomAttributeOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'removed' => []]);
         } catch (ValidationException $exception) {
             $this->addError("boardStageMenu.{$option['id']}", $this->stageWriteFailure($exception, $change['name'] ?? null));
 
@@ -262,9 +262,9 @@ trait HasBoardStageOrder
     /**
      * @return list<array{id: string, name: string, was: string}>
      */
-    private function stageOptionEntries(CustomField $field): array
+    private function stageOptionEntries(CustomAttribute $field): array
     {
-        return array_values($field->options->map(static fn (CustomFieldOption $stage): array => [
+        return array_values($field->options->map(static fn (CustomAttributeOption $stage): array => [
             'id' => (string) $stage->getKey(),
             'name' => (string) $stage->getAttribute('name'),
             'was' => (string) $stage->getAttribute('name'),
@@ -327,7 +327,7 @@ trait HasBoardStageOrder
 
     private function locksStage(mixed $optionId): bool
     {
-        return CustomFieldOptionPlan::locksOption($this->boardColumnField(), (string) $optionId);
+        return CustomAttributeOptionPlan::locksOption($this->boardColumnField(), (string) $optionId);
     }
 
     private function stageNameFor(mixed $optionId): string
@@ -337,7 +337,7 @@ trait HasBoardStageOrder
 
     private function deleteStageDescription(mixed $optionId): string
     {
-        $count = is_string($optionId) ? CustomFieldValue::query()->holdingOptionOnLiveRecord($this->boardColumnField(), $optionId)->count() : 0;
+        $count = is_string($optionId) ? CustomAttributeValue::query()->holdingOptionOnLiveRecord($this->boardColumnField(), $optionId)->count() : 0;
 
         if ($count === 0) {
             return '';
@@ -391,7 +391,7 @@ trait HasBoardStageOrder
         $options = array_values(array_filter($this->stageOptionEntries($field), static fn (array $entry): bool => $entry['id'] !== $optionId));
 
         try {
-            resolve(SetCustomFieldOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'replacements' => [$optionId => null], 'removed' => [$optionId]], capsClears: false);
+            resolve(SetCustomAttributeOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'replacements' => [$optionId => null], 'removed' => [$optionId]], capsClears: false);
         } catch (ValidationException $exception) {
             Notification::make()->danger()->title($this->stageWriteFailure($exception))->send();
 
@@ -408,7 +408,7 @@ trait HasBoardStageOrder
         $options = [...$this->stageOptionEntries($field), ['name' => $name, 'color' => $color ?? OptionColor::Gray->value]];
 
         try {
-            resolve(SetCustomFieldOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'removed' => []], keepsColors: $color === null);
+            resolve(SetCustomAttributeOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'removed' => []], keepsColors: $color === null);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(['name' => $this->stageWriteFailure($exception, $name)]);
         }
@@ -481,10 +481,10 @@ trait HasBoardStageOrder
             'groupings' => $this->boardGroupings(),
             'grouping' => $this->getBoard()->getActiveGrouping()?->getName(),
             'columnFields' => $this->boardColumnFields()
-                ->map(static fn (CustomField $candidate): array => [
+                ->map(static fn (CustomAttribute $candidate): array => [
                     'code' => $candidate->code,
                     'name' => $candidate->name,
-                    'icon' => CustomFieldType::from($candidate->type)->iconPath(),
+                    'icon' => CustomAttributeType::from($candidate->type)->iconPath(),
                 ])
                 ->values()
                 ->all(),
@@ -495,7 +495,7 @@ trait HasBoardStageOrder
     }
 
     /**
-     * @return Collection<string, CustomField>
+     * @return Collection<string, CustomAttribute>
      */
     protected function boardColumnFields(): Collection
     {
@@ -506,12 +506,12 @@ trait HasBoardStageOrder
         );
     }
 
-    protected function boardColumnField(): CustomField
+    protected function boardColumnField(): CustomAttribute
     {
         return $this->resolvedBoardColumnField ??= $this->resolveBoardColumnField();
     }
 
-    private function resolveBoardColumnField(): CustomField
+    private function resolveBoardColumnField(): CustomAttribute
     {
         $stored = $this->storedBoardState()->columnField;
 
@@ -536,7 +536,7 @@ trait HasBoardStageOrder
         $field = $this->boardColumnField();
         $colorsEnabled = $field->settings->enable_option_colors ?? false;
 
-        $options = $field->options->map(static fn (CustomFieldOption $option): array => [
+        $options = $field->options->map(static fn (CustomAttributeOption $option): array => [
             'id' => (string) $option->getKey(),
             'name' => (string) $option->getAttribute('name'),
             'color' => $colorsEnabled ? ($option->settings->color ?? 'gray') : 'gray',
@@ -614,22 +614,22 @@ trait HasBoardStageOrder
      * @param  Builder<TModel>  $query
      * @return Builder<TModel>
      */
-    protected function boardColumnQuery(Builder $query, CustomField $field): Builder
+    protected function boardColumnQuery(Builder $query, CustomAttribute $field): Builder
     {
         $table = $query->getModel()->getTable();
         $valueColumn = $field->getValueColumn();
 
         if (! $this->showsNoValueColumn()) {
             return $query
-                ->leftJoin('custom_field_values as cfv', function (JoinClause $join) use ($table, $field): void {
-                    $join->on("{$table}.id", '=', 'cfv.entity_id')->where('cfv.custom_field_id', '=', $field->getKey());
+                ->leftJoin('custom_attribute_values as cfv', function (JoinClause $join) use ($table, $field): void {
+                    $join->on("{$table}.id", '=', 'cfv.entity_id')->where('cfv.custom_attribute_id', '=', $field->getKey());
                 })
                 ->select("{$table}.*", "cfv.{$valueColumn}");
         }
 
-        $values = CustomFieldValue::query()->withoutGlobalScopes()->toBase()
+        $values = CustomAttributeValue::query()->withoutGlobalScopes()->toBase()
             ->select('entity_id', "{$valueColumn} as board_value")
-            ->where('custom_field_id', $field->getKey());
+            ->where('custom_attribute_id', $field->getKey());
 
         $eagerLoads = $query->getEagerLoads();
         $query->setEagerLoads([])
@@ -708,7 +708,7 @@ trait HasBoardStageOrder
 
     protected function persistCardMove(Model $card, mixed $columnValue, string $position): void
     {
-        abort_unless($card instanceof HasCustomFields, 422);
+        abort_unless($card instanceof HasCustomAttributes, 422);
 
         resolve(MoveBoardCard::class)->execute(
             $this->viewSwitcherUser(),
@@ -723,7 +723,7 @@ trait HasBoardStageOrder
     /**
      * @param  array<string, mixed>  $data
      */
-    protected function createCard(array $data, CreateAction $action): Model&HasCustomFields
+    protected function createCard(array $data, CreateAction $action): Model&HasCustomAttributes
     {
         $columnId = $action->getArguments()['column'] ?? null;
 
@@ -733,7 +733,7 @@ trait HasBoardStageOrder
 
         if (filled($columnId)) {
             if ($columnId !== BoardStateData::NO_VALUE_COLUMN) {
-                $card->saveCustomFieldValue($this->boardColumnField(), $columnId);
+                $card->saveCustomAttributeValue($this->boardColumnField(), $columnId);
             }
 
             $this->placeNewCard($card, $columnId);
@@ -751,18 +751,18 @@ trait HasBoardStageOrder
         $schema->fill();
 
         $state = $schema->getRawState();
-        data_set($state, 'custom_fields.'.$this->boardColumnField()->code, $this->visibleBoardColumnIds()[0] ?? null);
+        data_set($state, 'custom_attributes.'.$this->boardColumnField()->code, $this->visibleBoardColumnIds()[0] ?? null);
         $schema->rawState($state);
     }
 
     private function placeAtBottomOfItsColumn(Model $record): void
     {
-        if (! $record instanceof HasCustomFields) {
+        if (! $record instanceof HasCustomAttributes) {
             return;
         }
 
         $field = $this->boardColumnField();
-        $value = $record->customFieldValues()->where('custom_field_id', $field->getKey())->value($field->getValueColumn());
+        $value = $record->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn());
 
         $columnId = match (true) {
             is_string($value) && $this->boardColumnOptions()->contains('id', $value) => $value,
@@ -775,12 +775,12 @@ trait HasBoardStageOrder
         }
     }
 
-    abstract protected function defaultBoardColumnField(): ?CustomField;
+    abstract protected function defaultBoardColumnField(): ?CustomAttribute;
 
     /**
      * @param  array<string, mixed>  $data
      */
-    abstract protected function createBoardRecord(Workspace $workspace, array $data): Model&HasCustomFields;
+    abstract protected function createBoardRecord(Workspace $workspace, array $data): Model&HasCustomAttributes;
 
     abstract protected function refuseReorderWhileSorted(Model $card, string $targetColumnId, ?string $toLaneId = null): void;
 

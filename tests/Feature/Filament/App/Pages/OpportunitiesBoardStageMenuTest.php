@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\SetCustomFieldOptions;
+use App\Actions\CustomAttributes\SetCustomAttributeOptions;
 use App\Actions\Views\PlaceBoardCard;
 use App\Actions\Views\ReorderBoardStages;
 use App\Actions\Views\SetBoardColumnCollapsed;
@@ -12,7 +12,7 @@ use App\Actions\Views\SetCardAttributes;
 use App\Data\BoardStateData;
 use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\OptionColor;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
@@ -25,8 +25,8 @@ use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\ActivityLog\Activity;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\SavedView;
 use App\Models\TablePreference;
@@ -40,7 +40,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeOptionSettingsData;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, OpportunitiesBoard::class, MoveCardAction::class, PreviewRecordAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
@@ -52,7 +52,7 @@ beforeEach(function () {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $this->stageField = CustomField::query()
+    $this->stageField = CustomAttribute::query()
         ->forEntity(Opportunity::class)
         ->where('code', OpportunityField::STAGE)
         ->first();
@@ -193,7 +193,7 @@ it('renders a collapsed stage that was then deleted or hidden without error', fu
     livewire(OpportunitiesBoard::class)->call('setBoardColumnCollapsed', $ids[1], true);
 
     if ($case === 'deleted') {
-        CustomFieldOption::query()->withoutGlobalScopes()->whereKey($ids[1])->delete();
+        CustomAttributeOption::query()->withoutGlobalScopes()->whereKey($ids[1])->delete();
     } else {
         livewire(OpportunitiesBoard::class)->call('setBoardColumnVisible', $ids[1], false);
     }
@@ -223,7 +223,7 @@ it('ignores a collapse call for a stage the board does not own', function (): vo
 it('refuses a collapse of an option of another attribute or workspace', function (string $case): void {
     $foreign = User::factory()->withWorkspace()->create();
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
-    $foreignStage = CustomField::query()->withoutGlobalScopes()->where('tenant_id', $foreign->currentWorkspace->getKey())->where('entity_type', 'opportunity')->where('code', OpportunityField::STAGE)->firstOrFail();
+    $foreignStage = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $foreign->currentWorkspace->getKey())->where('entity_type', 'opportunity')->where('code', OpportunityField::STAGE)->firstOrFail();
 
     $optionId = match ($case) {
         'another attribute' => (string) $tier->options->first()->getKey(),
@@ -318,9 +318,9 @@ it('opens a new attribute with its no-value column expanded', function (): void 
     expect($component->instance()->getBoard()->getCollapsedColumns())->toBe([]);
 });
 
-function stageOption(string $id): CustomFieldOption
+function stageOption(string $id): CustomAttributeOption
 {
-    return CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($id);
+    return CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($id);
 }
 
 function stageMenuOf(Testable $component, string $id): string
@@ -355,11 +355,11 @@ it('renames a stage from its header menu, trims the name and logs the change', f
 
 it('keeps the option order and the other stages when one is renamed', function (): void {
     $ids = stageIds($this->stageField);
-    $names = CustomFieldOption::query()->withoutGlobalScopes()->whereIn('id', $ids)->pluck('name', 'id');
+    $names = CustomAttributeOption::query()->withoutGlobalScopes()->whereIn('id', $ids)->pluck('name', 'id');
 
     livewire(OpportunitiesBoard::class)->call('renameBoardColumn', $ids[2], 'Discovery');
 
-    $after = CustomFieldOption::query()->withoutGlobalScopes()->whereIn('id', $ids)->orderBy('sort_order')->pluck('name', 'id');
+    $after = CustomAttributeOption::query()->withoutGlobalScopes()->whereIn('id', $ids)->orderBy('sort_order')->pluck('name', 'id');
 
     expect($after->keys()->all())->toBe($ids)
         ->and($after->except($ids[2])->all())->toBe($names->except($ids[2])->all());
@@ -522,7 +522,7 @@ it('keeps confetti when a caller saves the package settings object over it', fun
 
     livewire(OpportunitiesBoard::class)->call('setBoardColumnCelebrate', $id, true);
 
-    stageOption($id)->update(['settings' => new CustomFieldOptionSettingsData(color: OptionColor::Green->value)]);
+    stageOption($id)->update(['settings' => new CustomAttributeOptionSettingsData(color: OptionColor::Green->value)]);
 
     expect(stageOption($id)->settings->color)->toBe(OptionColor::Green->value)
         ->and(stageOption($id)->settings->celebrate)->toBeTrue();
@@ -533,7 +533,7 @@ it('writes nothing when confetti already has the asked state', function (): void
 
     livewire(OpportunitiesBoard::class)->call('setBoardColumnCelebrate', $id, false);
 
-    expect(Activity::query()->where('subject_type', (new CustomFieldOption)->getMorphClass())->count())->toBe(0);
+    expect(Activity::query()->where('subject_type', (new CustomAttributeOption)->getMorphClass())->count())->toBe(0);
 });
 
 it('refuses a forged confetti toggle from a member and from a viewer and shows them no row', function (WorkspaceRole $role): void {
@@ -700,17 +700,17 @@ it('deletes a stage, clears its cards and logs each record', function (): void {
     $second = opportunityInStage($this, 'Globex upsell', $name);
     $kept = opportunityInStage($this, 'Initech', stageOption($ids[0])->name);
 
-    $logged = fn (): int => Activity::withoutGlobalScopes()->where('event', 'custom_field_changes')->whereIn('subject_id', [$first->getKey(), $second->getKey()])->count();
+    $logged = fn (): int => Activity::withoutGlobalScopes()->where('event', 'custom_attribute_changes')->whereIn('subject_id', [$first->getKey(), $second->getKey()])->count();
     $before = $logged();
 
     $component = livewire(OpportunitiesBoard::class)
         ->callAction(deleteStageAction($ids[1]))
         ->assertHasNoActionErrors();
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[1]))->toBeNull()
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[1]))->toBeNull()
         ->and($component->instance()->getBoard()->getColumnIdentifiers())->not->toContain($ids[1])
-        ->and($first->refresh()->customFieldValues()->where('custom_field_id', $this->stageField->getKey())->value('string_value'))->toBeNull()
-        ->and($kept->refresh()->customFieldValues()->where('custom_field_id', $this->stageField->getKey())->value('string_value'))->toBe($ids[0])
+        ->and($first->refresh()->customAttributeValues()->where('custom_attribute_id', $this->stageField->getKey())->value('string_value'))->toBeNull()
+        ->and($kept->refresh()->customAttributeValues()->where('custom_attribute_id', $this->stageField->getKey())->value('string_value'))->toBe($ids[0])
         ->and($logged() - $before)->toBe(2);
 });
 
@@ -732,7 +732,7 @@ it('deletes an empty stage', function (): void {
 
     livewire(OpportunitiesBoard::class)->callAction(deleteStageAction($ids[2]));
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[2]))->toBeNull();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[2]))->toBeNull();
 });
 
 function deleteConfirmation(Testable $component, string $id): array
@@ -759,7 +759,7 @@ it('words the confirmation with the option noun on another attribute', function 
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
     $gold = (string) $tier->options->firstWhere('name', 'Gold')->getKey();
     $opportunity = opportunityInStage($this, 'Acme renewal', stageOption(stageIds($this->stageField)[0])->name);
-    $opportunity->saveCustomFieldValue($tier, $gold);
+    $opportunity->saveCustomAttributeValue($tier, $gold);
 
     $component = livewire(OpportunitiesBoard::class)->call('setBoardColumnField', $tier->code);
 
@@ -782,7 +782,7 @@ it('hides delete from a member and a viewer and refuses a forged delete', functi
         ->call('mountAction', 'deleteStage', ['column' => $id])
         ->call('callMountedAction');
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($id))->not->toBeNull()
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($id))->not->toBeNull()
         ->and($component->html())->not->toContain('Delete stage');
 })->with([WorkspaceRole::Member, WorkspaceRole::Viewer]);
 
@@ -799,7 +799,7 @@ it('refuses to delete the only option with a notification', function (): void {
         ->callAction(deleteStageAction($gold))
         ->assertNotified(__('filament/pages/boards.stage_menu.delete_only', ['noun' => 'option']));
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($gold))->not->toBeNull();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($gold))->not->toBeNull();
 });
 
 it('refuses to delete the last visible stage with a notification', function (): void {
@@ -813,7 +813,7 @@ it('refuses to delete the last visible stage with a notification', function (): 
     $component->callAction(deleteStageAction($ids[0]))
         ->assertNotified(__('filament/pages/boards.stage_menu.delete_last_visible', ['noun' => 'stage']));
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[0]))->not->toBeNull();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[0]))->not->toBeNull();
 });
 
 it('leaves the stored board state harmless when a collapsed, hidden and ordered stage is deleted', function (): void {
@@ -866,7 +866,7 @@ it('deletes a stage holding more cards than the assistant cap', function (): voi
 
     livewire(OpportunitiesBoard::class)->callAction(deleteStageAction($ids[1]));
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[1]))->toBeNull();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[1]))->toBeNull();
 });
 
 it('tells the board user to reload when the options change under a delete, rename or color write', function (string $write): void {
@@ -875,9 +875,9 @@ it('tells the board user to reload when the options change under a delete, renam
     $armed = true;
 
     DB::listen(function (QueryExecuted $query) use (&$armed, $other): void {
-        if ($armed && str_contains($query->sql, 'for no key update') && str_contains($query->sql, 'custom_fields')) {
+        if ($armed && str_contains($query->sql, 'for no key update') && str_contains($query->sql, 'custom_attributes')) {
             $armed = false;
-            DB::table('custom_field_options')->where('id', $other)->update(['name' => 'Raced']);
+            DB::table('custom_attribute_options')->where('id', $other)->update(['name' => 'Raced']);
         }
     });
 
@@ -891,13 +891,13 @@ it('tells the board user to reload when the options change under a delete, renam
         'color' => $component->call('setBoardColumnColor', $ids[1], OptionColor::Red->value)->assertHasErrors(['boardStageMenu.'.$ids[1] => $changed]),
     };
 
-    expect(stageOption($ids[1])->name)->not->toBe('Discovery')->and(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[1]))->not->toBeNull();
+    expect(stageOption($ids[1])->name)->not->toBe('Discovery')->and(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[1]))->not->toBeNull();
 })->with(['delete', 'rename', 'color']);
 
 it('refuses a rename made from a name another admin has since changed', function (): void {
     $id = stageIds($this->stageField)[1];
     $seen = stageOption($id)->name;
-    CustomFieldOption::query()->withoutGlobalScopes()->whereKey($id)->update(['name' => 'Renamed elsewhere']);
+    CustomAttributeOption::query()->withoutGlobalScopes()->whereKey($id)->update(['name' => 'Renamed elsewhere']);
 
     livewire(OpportunitiesBoard::class)
         ->call('renameBoardColumn', $id, 'Discovery', $seen)
@@ -949,9 +949,9 @@ it('tells the board user to reload when the options change under an add', functi
     $first = stageIds($this->stageField)[0];
 
     DB::listen(function (QueryExecuted $query) use (&$armed, $first): void {
-        if ($armed && str_contains($query->sql, 'for no key update') && str_contains($query->sql, 'custom_fields')) {
+        if ($armed && str_contains($query->sql, 'for no key update') && str_contains($query->sql, 'custom_attributes')) {
             $armed = false;
-            DB::table('custom_field_options')->where('id', $first)->update(['name' => 'Raced']);
+            DB::table('custom_attribute_options')->where('id', $first)->update(['name' => 'Raced']);
         }
     });
 
@@ -981,7 +981,7 @@ it('words the add tile by the attribute the board is grouped by', function (): v
     $component->call('setBoardColumnField', $tier->code)->call('addBoardColumn', 'Bronze');
 
     expect($component->instance()->getBoard()->getAddColumnLabel())->toBe('Add option')
-        ->and(CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $tier->getKey())->orderBy('sort_order')->pluck('name')->all())->toBe(['Gold', 'Silver', 'Bronze']);
+        ->and(CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $tier->getKey())->orderBy('sort_order')->pluck('name')->all())->toBe(['Gold', 'Silver', 'Bronze']);
 });
 
 it('stores gray on a new option and leaves option colors off', function (): void {
@@ -990,7 +990,7 @@ it('stores gray on a new option and leaves option colors off', function (): void
 
     livewire(OpportunitiesBoard::class)->call('setBoardColumnField', $tier->code)->call('addBoardColumn', 'Bronze')->assertHasNoErrors();
 
-    $bronze = CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $tier->getKey())->where('name', 'Bronze')->firstOrFail();
+    $bronze = CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $tier->getKey())->where('name', 'Bronze')->firstOrFail();
 
     expect($bronze->settings->color)->toBe(OptionColor::Gray->value)
         ->and($tier->refresh()->settings->enable_option_colors ?? false)->toBeFalse();
@@ -998,12 +998,12 @@ it('stores gray on a new option and leaves option colors off', function (): void
 
 it('refuses the add write for a member at the action', function (WorkspaceRole $role): void {
     $member = makeBoardMember($this, $role);
-    $options = [...array_map(fn (CustomFieldOption $option): array => ['id' => (string) $option->getKey(), 'name' => (string) $option->name, 'was' => (string) $option->name], $this->stageField->options->all()), ['name' => 'Forged', 'color' => OptionColor::Gray->value]];
+    $options = [...array_map(fn (CustomAttributeOption $option): array => ['id' => (string) $option->getKey(), 'name' => (string) $option->name, 'was' => (string) $option->name], $this->stageField->options->all()), ['name' => 'Forged', 'color' => OptionColor::Gray->value]];
 
-    expect(fn () => resolve(SetCustomFieldOptions::class)->execute($member, $this->stageField, ['options' => $options, 'removed' => []]))
+    expect(fn () => resolve(SetCustomAttributeOptions::class)->execute($member, $this->stageField, ['options' => $options, 'removed' => []]))
         ->toThrow(HttpException::class);
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->where('name', 'Forged')->exists())->toBeFalse();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->where('name', 'Forged')->exists())->toBeFalse();
 })->with([WorkspaceRole::Member, WorkspaceRole::Viewer]);
 
 it('words a taken stage name with the stage noun and the typed name', function (): void {

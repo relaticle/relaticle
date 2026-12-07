@@ -16,7 +16,7 @@ final class SelectFieldType extends BaseFieldType
     {
         return FieldSchema::singleChoice()
             ->key('select')
-            ->label(__('custom-fields::custom-fields.field_types.select'))
+            ->label(__('custom-attributes::custom-attributes.field_types.select'))
             ->icon('lucide-chevrons-up-down')
             ->formComponent(SelectComponent::class)
             ->tableColumn(SingleChoiceColumn::class)

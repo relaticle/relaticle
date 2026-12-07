@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Context;
 
 final class TenantContextService
 {
-    private const string TENANT_ID_KEY = 'custom_fields_tenant_id';
+    private const string TENANT_ID_KEY = 'custom_attributes_tenant_id';
 
     /**
      * Custom tenant resolver callback.
@@ -73,7 +73,7 @@ final class TenantContextService
     }
 
     /**
-     * The tenant a record with custom fields belongs to, whatever tenant is bound.
+     * The tenant a record with custom attributes belongs to, whatever tenant is bound.
      */
     public static function entityTenantId(Model $entity): null|int|string
     {

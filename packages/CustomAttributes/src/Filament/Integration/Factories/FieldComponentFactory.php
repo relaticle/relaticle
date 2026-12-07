@@ -9,7 +9,7 @@ use Filament\Forms\Components\Field;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Relaticle\CustomAttributes\Contracts\FormComponentInterface;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\ClosureFormAdapter;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * @extends AbstractComponentFactory<FormComponentInterface, Field>
@@ -19,14 +19,14 @@ final class FieldComponentFactory extends AbstractComponentFactory
     /**
      * @throws BindingResolutionException
      */
-    public function create(CustomField $customField): Field
+    public function create(CustomAttribute $customAttribute): Field
     {
-        $formComponentDefinition = $customField->typeData->formComponent;
+        $formComponentDefinition = $customAttribute->typeData->formComponent;
 
         $component = $formComponentDefinition instanceof Closure
             ? $this->container->make(ClosureFormAdapter::class, ['closure' => $formComponentDefinition])
-            : $this->createComponent($customField, 'form_component', FormComponentInterface::class);
+            : $this->createComponent($customAttribute, 'form_component', FormComponentInterface::class);
 
-        return $component->make($customField);
+        return $component->make($customAttribute);
     }
 }

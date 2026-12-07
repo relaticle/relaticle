@@ -3,8 +3,8 @@ title: Use el tablero de tareas
 description: El tablero muestra una tarjeta por tarea y, al principio, una columna por Estado. Arrastre una tarjeta a otra columna o use Mover a para cambiar su estado.
 order: 2
 updated: "2026-12-04"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8389ee7dcc0c
+related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: 8f071a145cc7
 ---
 
 El tablero de tareas empieza con una columna por **Estado**, y al arrastrar una tarjeta a otra columna cambia el estado de la tarea. Para abrirlo, haga clic en **Tareas** en la barra lateral y elija **Tablero** en el selector de vista.
@@ -44,7 +44,7 @@ Este diseño, sus filtros, su orden y sus carriles se guardan solo para usted. E
 
 ## Cambie los estados
 
-Las columnas son las opciones del atributo **Estado** de las tareas: al principio Por hacer, En curso y Hecha. Haga clic en **Agregar columna (estado)** al final del tablero para agregar uno. Haga clic en la cabecera de una columna para renombrarla, cambiar su color, ocultarla o contraerla, o haga clic en **Eliminar columna (estado)**. **Confeti** en ese menú lanza confeti en la pantalla de quien mueva una tarjeta a ese estado, para todo el espacio de trabajo. También puede [editar las opciones en Atributos personalizados](/es/help/custom-fields/edit-the-options-in-a-select-field).
+Las columnas son las opciones del atributo **Estado** de las tareas: al principio Por hacer, En curso y Hecha. Haga clic en **Agregar columna (estado)** al final del tablero para agregar uno. Haga clic en la cabecera de una columna para renombrarla, cambiar su color, ocultarla o contraerla, o haga clic en **Eliminar columna (estado)**. **Confeti** en ese menú lanza confeti en la pantalla de quien mueva una tarjeta a ese estado, para todo el espacio de trabajo. También puede [editar las opciones en Atributos personalizados](/es/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Límites y lo que no puede hacer
 

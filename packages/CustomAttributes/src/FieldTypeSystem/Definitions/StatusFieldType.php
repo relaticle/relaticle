@@ -18,7 +18,7 @@ final class StatusFieldType extends BaseFieldType
     {
         return FieldSchema::singleChoice()
             ->key(self::KEY)
-            ->label(__('custom-fields::custom-fields.field_types.status'))
+            ->label(__('custom-attributes::custom-attributes.field_types.status'))
             ->icon('lucide-circle-check-big')
             ->formComponent(SelectComponent::class)
             ->tableColumn(SingleChoiceColumn::class)

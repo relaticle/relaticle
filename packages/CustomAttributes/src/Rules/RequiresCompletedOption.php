@@ -31,7 +31,7 @@ final readonly class RequiresCompletedOption implements ValidationRule
             }
         }
 
-        $fail(__('custom-fields::custom-fields.validation.status_requires_completed_option', [
+        $fail(__('custom-attributes::custom-attributes.validation.status_requires_completed_option', [
             'category' => OptionCategory::Completed->getLabel(),
         ]));
     }

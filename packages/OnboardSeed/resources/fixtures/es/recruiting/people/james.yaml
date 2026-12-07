@@ -1,6 +1,6 @@
 name: James Park
 company: supabase
-custom_fields:
+custom_attributes:
   emails:
     - james.park@hey.com
   phone_number: "+14155550158"

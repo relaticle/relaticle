@@ -27,12 +27,12 @@ return [
     'confirmed' => 'La confirmación de :attribute no coincide.',
     'contains' => 'Al campo :attribute le falta un valor obligatorio.',
     'current_password' => 'La contraseña es incorrecta.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field: la opción ":value" no es ninguna de estas: :labels.',
         'ambiguous_option' => ':field: la opción ":value" es ambigua, indique el ID de la opción.',
-        'unknown_filter_field' => '":field" no es un atributo personalizado (custom field) filtrable en :entity. Disponibles: :available.',
-        'filter_not_object' => 'Los filtros de atributos personalizados (custom field) deben ser un objeto indexado por el código del campo.',
-        'filter_code_not_string' => 'Los códigos de filtro de atributos personalizados (custom field) deben ser cadenas de texto.',
+        'unknown_filter_field' => '":field" no es un atributo personalizado filtrable en :entity. Disponibles: :available.',
+        'filter_not_object' => 'Los filtros de atributos personalizados deben ser un objeto indexado por el código del campo.',
+        'filter_code_not_string' => 'Los códigos de filtro de atributos personalizados deben ser cadenas de texto.',
         'operand_too_long' => ':field: indique valores de :max caracteres como máximo.',
         'single_option' => ':field: indique una sola etiqueta o ID de opción.',
         'option_list' => ':field: indique un arreglo de etiquetas o IDs de opciones.',

@@ -3,8 +3,8 @@ title: Das Aufgaben-Board nutzen
 description: Das Board zeigt anfangs je Aufgabe eine Karte und je Status eine Spalte. Ziehen in eine andere Spalte oder Verschieben nach ändert den Status.
 order: 2
 updated: "2026-12-04"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8389ee7dcc0c
+related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: 8f071a145cc7
 ---
 
 Das Aufgaben-Board beginnt mit einer Spalte pro **Status**, und wenn Sie eine Karte in eine andere Spalte ziehen, ändert sich der Status der Aufgabe. Zum Öffnen klicken Sie in der Seitenleiste auf **Aufgaben** und wählen im Ansichtswechsler **Board**.
@@ -44,7 +44,7 @@ Dieses Layout, Ihre Filter, Ihre Sortierung und Ihre Swimlanes werden nur für S
 
 ## Die Status ändern
 
-Die Spalten sind die Optionen des Aufgabenattributs **Status**: anfangs Zu erledigen, In Bearbeitung und Erledigt. Klicken Sie am Ende des Boards auf **Status hinzufügen**, um einen anzulegen. Klicken Sie auf den Kopf einer Spalte, um sie umzubenennen, ihre Farbe zu ändern, sie auszublenden oder einzuklappen, oder klicken Sie auf **Status löschen**. **Konfetti** in diesem Menü lässt Konfetti auf dem Bildschirm aller regnen, die eine Karte in diesen Status ziehen, für den ganzen Arbeitsbereich. Sie können auch [die Optionen unter Benutzerdefinierte Attribute bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field).
+Die Spalten sind die Optionen des Aufgabenattributs **Status**: anfangs Zu erledigen, In Bearbeitung und Erledigt. Klicken Sie am Ende des Boards auf **Status hinzufügen**, um einen anzulegen. Klicken Sie auf den Kopf einer Spalte, um sie umzubenennen, ihre Farbe zu ändern, sie auszublenden oder einzuklappen, oder klicken Sie auf **Status löschen**. **Konfetti** in diesem Menü lässt Konfetti auf dem Bildschirm aller regnen, die eine Karte in diesen Status ziehen, für den ganzen Arbeitsbereich. Sie können auch [die Optionen unter Benutzerdefinierte Attribute bearbeiten](/de/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Grenzen und was nicht geht
 

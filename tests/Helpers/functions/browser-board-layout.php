@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Data\BoardStateData;
 use App\Enums\CrmEntity;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\TablePreference;
 use App\Models\User;
 
@@ -13,7 +13,7 @@ use App\Models\User;
  */
 function boardStageOptionIds(string $model, string $fieldCode): array
 {
-    return CustomField::query()->withoutGlobalScopes()->where('entity_type', (new $model)->getMorphClass())->where('code', $fieldCode)->firstOrFail()
+    return CustomAttribute::query()->withoutGlobalScopes()->where('entity_type', (new $model)->getMorphClass())->where('code', $fieldCode)->firstOrFail()
         ->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
 }
 

@@ -7,7 +7,7 @@ use App\Actions\Onboarding\MoveWorkspaceSetup;
 use App\Actions\Onboarding\SaveOnboardingSharing;
 use App\Actions\Onboarding\SaveOnboardingUseCase;
 use App\Enums\CreationSource;
-use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\OnboardingUseCase;
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceSetupStep;
@@ -24,7 +24,7 @@ use App\Filament\Pages\SetupWorkspace;
 use App\Jobs\Email\SyncSubscriberJob;
 use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -138,7 +138,7 @@ function bindSeederFailingOnAQuery(): void
             }
         }
 
-        public function customFields(): Collection
+        public function customAttributes(): Collection
         {
             return collect();
         }
@@ -353,7 +353,7 @@ it('replaces the default stages with the preset of the chosen use case', functio
         ->call('saveUseCase')
         ->assertHasNoFormErrors();
 
-    $stage = CustomField::query()->withoutGlobalScopes()
+    $stage = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('code', OpportunityField::STAGE->value)
         ->sole();
@@ -373,7 +373,7 @@ it('keeps the stages of a workspace that already holds an opportunity', function
         ->call('saveUseCase')
         ->assertHasNoFormErrors();
 
-    $stage = CustomField::query()->withoutGlobalScopes()
+    $stage = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('code', OpportunityField::STAGE->value)
         ->sole();
@@ -442,7 +442,7 @@ it('keeps the use case and moves on to the invite step when the sample seeder fa
         ->call('saveUseCase')
         ->assertHasNoFormErrors();
 
-    $stage = CustomField::query()->withoutGlobalScopes()
+    $stage = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('code', OpportunityField::STAGE->value)
         ->sole();
@@ -464,7 +464,7 @@ it('leaves no partial sample set when the sample seeder fails halfway', function
             throw new RuntimeException('The people fixtures could not be read.');
         }
 
-        public function customFields(): Collection
+        public function customAttributes(): Collection
         {
             return collect();
         }

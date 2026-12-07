@@ -8,8 +8,8 @@ use Filament\Infolists\Components\Entry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Relaticle\CustomAttributes\Filament\Integration\Factories\FieldInfolistsFactory;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class InfolistBuilder extends BaseBuilder
 {
@@ -20,7 +20,7 @@ final class InfolistBuilder extends BaseBuilder
     /**
      * @return Collection<int, mixed>
      */
-    public function values(null|(Model&HasCustomFields) $model = null): Collection
+    public function values(null|(Model&HasCustomAttributes) $model = null): Collection
     {
         if ($model !== null) {
             $this->forModel($model);
@@ -29,8 +29,8 @@ final class InfolistBuilder extends BaseBuilder
         $fieldInfolistsFactory = resolve(FieldInfolistsFactory::class);
 
         return $this->getFields()
-            ->filter(fn (CustomField $field): bool => $field->typeData->infolistEntry !== null)
-            ->map(fn (CustomField $field) => $fieldInfolistsFactory->create($field)
+            ->filter(fn (CustomAttribute $field): bool => $field->typeData->infolistEntry !== null)
+            ->map(fn (CustomAttribute $field) => $fieldInfolistsFactory->create($field)
                 ->hiddenLabel($this->hiddenLabels)
                 ->when($this->visibleWhenFilled, fn (Entry $entry): Entry => $entry->visible(fn (mixed $state): bool => filled($state))))
             ->values();

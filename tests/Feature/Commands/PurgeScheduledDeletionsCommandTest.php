@@ -177,25 +177,25 @@ it('removes the payment failure notice of a purged workspace and keeps the owner
     expect($owner->notifications()->pluck('data')->pluck('workspace_id')->all())->toBe([$kept->getKey()]);
 });
 
-it('removes a purged workspace\'s custom fields, options and values, and leaves other workspaces alone', function (): void {
+it('removes a purged workspace\'s custom attributes, options and values, and leaves other workspaces alone', function (): void {
     $doomed = User::factory()->withWorkspace()->create()->currentWorkspace;
     $kept = User::factory()->withWorkspace()->create()->currentWorkspace;
 
     $rows = fn (Workspace $workspace): array => [
-        DB::table('custom_fields')->where('tenant_id', $workspace->getKey())->count(),
-        DB::table('custom_field_options')->where('tenant_id', $workspace->getKey())->count(),
-        DB::table('custom_field_values')->where('tenant_id', $workspace->getKey())->count(),
+        DB::table('custom_attributes')->where('tenant_id', $workspace->getKey())->count(),
+        DB::table('custom_attribute_options')->where('tenant_id', $workspace->getKey())->count(),
+        DB::table('custom_attribute_values')->where('tenant_id', $workspace->getKey())->count(),
     ];
 
     foreach ([$doomed, $kept] as $workspace) {
-        $field = DB::table('custom_fields')->where('tenant_id', $workspace->getKey())->where('code', 'status')->first();
+        $field = DB::table('custom_attributes')->where('tenant_id', $workspace->getKey())->where('code', 'status')->first();
 
-        DB::table('custom_field_values')->insert([
+        DB::table('custom_attribute_values')->insert([
             'id' => (string) Str::ulid(),
             'tenant_id' => $workspace->getKey(),
             'entity_type' => 'task',
             'entity_id' => (string) Str::ulid(),
-            'custom_field_id' => $field->id,
+            'custom_attribute_id' => $field->id,
             'string_value' => 'orphan',
         ]);
     }
@@ -302,12 +302,12 @@ it('removes every workspace upload during permanent deletion and preserves other
     Storage::disk('local')->assertExists($unrelated->getPathRelativeToRoot());
 })->with(['workspace deletion' => false, 'owner deletion' => true]);
 
-it('keeps the members and custom fields of a workspace whose purge fails', function (): void {
+it('keeps the members and custom attributes of a workspace whose purge fails', function (): void {
     $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
     $workspace->update(['scheduled_deletion_at' => now()->subDay()]);
     $member = User::factory()->create();
     $workspace->users()->attach($member, ['role' => 'member']);
-    $customFields = DB::table('custom_fields')->where('tenant_id', $workspace->getKey())->count();
+    $customAttributes = DB::table('custom_attributes')->where('tenant_id', $workspace->getKey())->count();
     Workspace::deleting(function (Workspace $deleting) use ($workspace): void {
         if ($deleting->is($workspace)) {
             throw new RuntimeException('Workspace deletion failed');
@@ -318,8 +318,8 @@ it('keeps the members and custom fields of a workspace whose purge fails', funct
         ->toThrow(RuntimeException::class, 'Workspace deletion failed');
 
     expect($workspace->users()->whereKey($member->getKey())->exists())->toBeTrue()
-        ->and(DB::table('custom_fields')->where('tenant_id', $workspace->getKey())->count())->toBe($customFields)
-        ->and($customFields)->toBeGreaterThan(0);
+        ->and(DB::table('custom_attributes')->where('tenant_id', $workspace->getKey())->count())->toBe($customAttributes)
+        ->and($customAttributes)->toBeGreaterThan(0);
 });
 
 it('keeps attachment bytes when permanent workspace deletion rolls back', function (): void {

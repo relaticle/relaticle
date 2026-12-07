@@ -11,9 +11,9 @@ use InvalidArgumentException;
 use Relaticle\CustomAttributes\Data\AvatarConfiguration;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldLink;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 /**
@@ -80,18 +80,18 @@ final readonly class RecordChips
      *
      * @return array<string, string>
      */
-    public function provenance(Model $subject, CustomField $customField): array
+    public function provenance(Model $subject, CustomAttribute $customAttribute): array
     {
-        $definition = $customField->relationshipDefinition();
+        $definition = $customAttribute->relationshipDefinition();
 
         // Provenance is read on a chip's hover, and only a paired relationship draws chips.
-        if (! $customField->supportsPairing() || ! $definition instanceof CustomFieldRelationship) {
+        if (! $customAttribute->supportsPairing() || ! $definition instanceof CustomAttributeRelationship) {
             return [];
         }
 
         $provenance = [];
 
-        foreach ($this->linkReader->orderedLinksFor($subject, $customField) as $link) {
+        foreach ($this->linkReader->orderedLinksFor($subject, $customAttribute) as $link) {
             $id = (string) $this->linkReader->otherEndId($link, $subject);
             $provenance[$id] = $this->sentence($link);
         }
@@ -152,20 +152,20 @@ final readonly class RecordChips
             : null;
     }
 
-    private function sentence(CustomFieldLink $link): string
+    private function sentence(CustomAttributeLink $link): string
     {
         $when = $link->active_from->diffForHumans();
 
         $actor = $this->actorName($link);
 
         if ($actor !== null) {
-            return __('custom-fields::custom-fields.relationships.provenance.by_actor', [
+            return __('custom-attributes::custom-attributes.relationships.provenance.by_actor', [
                 'actor' => $actor,
                 'time' => $when,
             ]);
         }
 
-        return __('custom-fields::custom-fields.relationships.provenance.by_source', [
+        return __('custom-attributes::custom-attributes.relationships.provenance.by_source', [
             'source' => $this->sourceLabel($link->source),
             'time' => $when,
         ]);
@@ -173,10 +173,10 @@ final readonly class RecordChips
 
     private function sourceLabel(WriteSource $source): string
     {
-        return __('custom-fields::custom-fields.relationships.sources.'.$source->value);
+        return __('custom-attributes::custom-attributes.relationships.sources.'.$source->value);
     }
 
-    private function actorName(CustomFieldLink $link): ?string
+    private function actorName(CustomAttributeLink $link): ?string
     {
         if (! $link->relationLoaded('createdBy')) {
             return null;

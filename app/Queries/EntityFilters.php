@@ -9,7 +9,7 @@ use App\Enums\CrmEntity;
 use App\Enums\FilterKind;
 use App\Models\User;
 use App\Queries\Filters\AssignedToMeFilter;
-use App\Queries\Filters\CustomFieldFilter;
+use App\Queries\Filters\CustomAttributeFilter;
 use App\Queries\Filters\LogicFilter;
 use App\Queries\Filters\NativeFilter;
 use App\Queries\Filters\RelationFilter;
@@ -18,7 +18,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 
 final readonly class EntityFilters
 {
-    public const string CUSTOM_FIELDS_RULE = 'custom_fields takes an object keyed by custom attribute (custom field) code, each value an operator object.';
+    public const string CUSTOM_ATTRIBUTES_RULE = 'custom_attributes takes an object keyed by custom attribute code, each value an operator object.';
 
     public function __construct(private User $user, private ?ViewerZone $viewerZone = null) {}
 
@@ -30,9 +30,9 @@ final readonly class EntityFilters
     public static function rules(): string
     {
         return implode(' ', [
-            'An object of conditions. Keys starting with $ are keywords: operators ('.implode(', ', CustomFieldFilterSchema::operatorNames()).') and logic ($and and $or take a list of condition objects, $not takes one and also returns records where the inner fields are empty). Other keys are names.',
+            'An object of conditions. Keys starting with $ are keywords: operators ('.implode(', ', CustomAttributeFilterSchema::operatorNames()).') and logic ($and and $or take a list of condition objects, $not takes one and also returns records where the inner fields are empty). Other keys are names.',
             self::limits(),
-            CustomFieldFilterSchema::valueRules(),
+            CustomAttributeFilterSchema::valueRules(),
         ]);
     }
 
@@ -59,17 +59,17 @@ final readonly class EntityFilters
         }
 
         foreach ($named(FilterKind::Computed) as $name) {
-            $sentences[] = "{$name} takes {$definitions[$name]->operand()}, for example ".CustomFieldFilterSchema::json([$name => $definitions[$name]->example()]).'.';
+            $sentences[] = "{$name} takes {$definitions[$name]->operand()}, for example ".CustomAttributeFilterSchema::json([$name => $definitions[$name]->example()]).'.';
         }
 
-        $sentences[] = self::CUSTOM_FIELDS_RULE;
+        $sentences[] = self::CUSTOM_ATTRIBUTES_RULE;
 
         return implode(' ', $sentences);
     }
 
     public static function limits(): string
     {
-        return 'A filter holds at most '.FilterTree::MAX_CONDITIONS.' conditions, '.FilterTree::MAX_LOGIC_DEPTH.' levels of $and, $or and $not, and '.FilterTree::MAX_HOPS.' levels of relations. A list holds at most '.CustomFieldFilterSchema::MAX_LIST_VALUES.' values.';
+        return 'A filter holds at most '.FilterTree::MAX_CONDITIONS.' conditions, '.FilterTree::MAX_LOGIC_DEPTH.' levels of $and, $or and $not, and '.FilterTree::MAX_HOPS.' levels of relations. A list holds at most '.CustomAttributeFilterSchema::MAX_LIST_VALUES.' values.';
     }
 
     /**
@@ -146,7 +146,7 @@ final readonly class EntityFilters
             });
         }
 
-        $filters[] = TreeAllowedFilter::custom('custom_fields', new CustomFieldFilter($entity->value, $this->user, $this->viewerZone));
+        $filters[] = TreeAllowedFilter::custom('custom_attributes', new CustomAttributeFilter($entity->value, $this->user, $this->viewerZone));
 
         $logic = new LogicFilter($entity, $this, $this->user);
 

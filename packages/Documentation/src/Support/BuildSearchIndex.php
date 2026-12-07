@@ -144,7 +144,7 @@ final readonly class BuildSearchIndex
             : preg_replace(['/```.*?```/s', '/`[^`]*`/'], ' ', $markdown) ?? $markdown;
         $text = preg_replace('/!\[[^\]]*]\([^)]*\)/', ' ', $text) ?? $text;
         $text = preg_replace('/\[([^\]]*)]\([^)]*\)/', '$1', $text) ?? $text;
-        // Code keeps the underscore inside a word, so `custom_fields` stays one searchable term.
+        // Code keeps the underscore inside a word, so `custom_attributes` stays one searchable term.
         $text = preg_replace($withCode ? '/[*#>`]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u' : '/[*_#>`]/', ' ', $text) ?? $text;
         $text = preg_replace('/\s+/', ' ', $text) ?? $text;
         $text = preg_replace(['/ +(?=[,.;:!?)])/', '/\( +/'], ['', '('], $text) ?? $text;

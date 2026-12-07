@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Evals\Support;
 
-use App\Actions\CustomFields\CreateCustomField;
-use App\Actions\CustomFields\SetCustomFieldOptions;
-use App\Enums\CustomFields\PeopleField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\CustomAttributes\SetCustomAttributeOptions;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -112,9 +112,9 @@ final readonly class EvalWorkspace
             ->getKey();
     }
 
-    public function field(string $entity, string $code): CustomField
+    public function field(string $entity, string $code): CustomAttribute
     {
-        return CustomField::query()
+        return CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->getKey())
             ->where('entity_type', $entity)
@@ -137,7 +137,7 @@ final readonly class EvalWorkspace
     {
         resolve(CurrentWorkspace::class)->within($this->workspace, function (): void {
             $note = Note::factory()->for($this->workspace)->create(['title' => 'Call recap']);
-            $note->saveCustomFieldValue($this->field('note', 'body'), '<p>Agreed to send a sample crate of kumquat before the pricing review.</p>');
+            $note->saveCustomAttributeValue($this->field('note', 'body'), '<p>Agreed to send a sample crate of kumquat before the pricing review.</p>');
         });
     }
 
@@ -156,8 +156,8 @@ final readonly class EvalWorkspace
 
             foreach ([['August Deal A', 100, '2026-08-05'], ['August Deal B', 250, '2026-08-14'], ['August Deal C', -50, '2026-08-27']] as [$name, $value, $date]) {
                 $opportunity = Opportunity::factory()->for($this->workspace)->create(['name' => $name]);
-                $opportunity->saveCustomFieldValue($amount, $value);
-                $opportunity->saveCustomFieldValue($closeDate, $date);
+                $opportunity->saveCustomAttributeValue($amount, $value);
+                $opportunity->saveCustomAttributeValue($closeDate, $date);
             }
         });
     }
@@ -174,7 +174,7 @@ final readonly class EvalWorkspace
 
     public function withTextRegionField(): void
     {
-        resolve(CreateCustomField::class)->execute($this->owner, ['entity_type' => 'company', 'name' => 'Region', 'code' => 'region', 'type' => 'text']);
+        resolve(CreateCustomAttribute::class)->execute($this->owner, ['entity_type' => 'company', 'name' => 'Region', 'code' => 'region', 'type' => 'text']);
     }
 
     public function withSpanishNames(): void
@@ -204,7 +204,7 @@ final readonly class EvalWorkspace
 
     private function createCompanyFields(): void
     {
-        $create = resolve(CreateCustomField::class);
+        $create = resolve(CreateCustomAttribute::class);
 
         $create->execute($this->owner, [
             'entity_type' => 'company',
@@ -225,7 +225,7 @@ final readonly class EvalWorkspace
             ->map(fn (Model $option): array => ['id' => (string) $option->getKey(), 'was' => (string) $option->name, 'name' => (string) $option->name])
             ->all();
 
-        resolve(SetCustomFieldOptions::class)->execute($this->owner, $status, [
+        resolve(SetCustomAttributeOptions::class)->execute($this->owner, $status, [
             'options' => [...$options, ['name' => 'Waiting on others']],
             'removed' => [],
         ]);
@@ -247,9 +247,9 @@ final readonly class EvalWorkspace
                 'account_owner_id' => $this->owner->getKey(),
             ]);
 
-            $company->saveCustomFieldValue($industry, $industry->options[($index - 1) % count(self::INDUSTRIES)]->getKey());
-            $company->saveCustomFieldValue($this->field('company', 'website'), sprintf('https://company-%02d.example.com', $index));
-            $company->saveCustomFieldValue($this->field('company', 'account_type'), $index % 2 === 0 ? 'Customer' : 'Prospect');
+            $company->saveCustomAttributeValue($industry, $industry->options[($index - 1) % count(self::INDUSTRIES)]->getKey());
+            $company->saveCustomAttributeValue($this->field('company', 'website'), sprintf('https://company-%02d.example.com', $index));
+            $company->saveCustomAttributeValue($this->field('company', 'account_type'), $index % 2 === 0 ? 'Customer' : 'Prospect');
 
             $companies[] = $company;
         }
@@ -270,7 +270,7 @@ final readonly class EvalWorkspace
                 'company_id' => $companies[($index - 1) % self::COMPANIES]->getKey(),
             ]);
 
-            $person->saveCustomFieldValue($emails, [sprintf('person%02d@example.test', $index)]);
+            $person->saveCustomAttributeValue($emails, [sprintf('person%02d@example.test', $index)]);
         }
     }
 
@@ -288,8 +288,8 @@ final readonly class EvalWorkspace
                 'company_id' => $companies[($index - 1) % self::COMPANIES]->getKey(),
             ]);
 
-            $opportunity->saveCustomFieldValue($stage, $stage->options[($index - 1) % $stage->options->count()]->getKey());
-            $opportunity->saveCustomFieldValue($amount, 1000 * $index);
+            $opportunity->saveCustomAttributeValue($stage, $stage->options[($index - 1) % $stage->options->count()]->getKey());
+            $opportunity->saveCustomAttributeValue($amount, 1000 * $index);
         }
     }
 
@@ -307,8 +307,8 @@ final readonly class EvalWorkspace
                 default => 'Done',
             };
 
-            $task->saveCustomFieldValue($status, $status->options->firstWhere('name', $statusName)->getKey());
-            $task->saveCustomFieldValue($description, self::descriptionFor($index));
+            $task->saveCustomAttributeValue($status, $status->options->firstWhere('name', $statusName)->getKey());
+            $task->saveCustomAttributeValue($description, self::descriptionFor($index));
         }
     }
 

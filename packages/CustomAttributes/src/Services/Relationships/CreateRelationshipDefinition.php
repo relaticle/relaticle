@@ -8,24 +8,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
 use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\CodeGenerator;
 
 final readonly class CreateRelationshipDefinition
 {
-    public function execute(RelationshipDefinitionData $data): CustomFieldRelationship
+    public function execute(RelationshipDefinitionData $data): CustomAttributeRelationship
     {
         $this->assertDefinable($data);
 
-        return DB::transaction(function () use ($data): CustomFieldRelationship {
+        return DB::transaction(function () use ($data): CustomAttributeRelationship {
             $tenantId = TenantContextService::getCurrentTenantId();
 
             $fromField = $data->fromField instanceof FieldSlotData
@@ -48,11 +48,11 @@ final readonly class CreateRelationshipDefinition
                 'to_field_id' => $data->isSymmetric ? $fromField?->getKey() : $toField?->getKey(),
             ];
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $attributes[config('custom-fields.database.column_names.tenant_foreign_key')] = $tenantId;
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $attributes[config('custom-attributes.database.column_names.tenant_foreign_key')] = $tenantId;
             }
 
-            return CustomFields::newRelationshipModel()->newQuery()->create($attributes);
+            return CustomAttributes::newRelationshipModel()->newQuery()->create($attributes);
         });
     }
 
@@ -90,7 +90,7 @@ final readonly class CreateRelationshipDefinition
             return;
         }
 
-        if (CustomFieldsType::getFieldType($slot->type)?->requiresRelationship === true) {
+        if (CustomAttributesType::getFieldType($slot->type)?->requiresRelationship === true) {
             return;
         }
 
@@ -114,13 +114,13 @@ final readonly class CreateRelationshipDefinition
 
     private function codeIsTaken(string $code): bool
     {
-        return CustomFields::newRelationshipModel()
+        return CustomAttributes::newRelationshipModel()
             ->newQuery()
             ->where('code', $code)
             ->exists();
     }
 
-    private function slotField(FieldSlotData $slot, string $entityType, int|string|null $tenantId): CustomField
+    private function slotField(FieldSlotData $slot, string $entityType, int|string|null $tenantId): CustomAttribute
     {
         if ($slot->fieldId !== null) {
             return $this->adoptSlotField($slot->fieldId, $entityType);
@@ -133,15 +133,15 @@ final readonly class CreateRelationshipDefinition
      * A caller that owns the whole field form (the management UI, a preset migration) writes
      * the field itself and hands the key over, so the definition wraps that row.
      */
-    private function adoptSlotField(int|string $fieldId, string $entityType): CustomField
+    private function adoptSlotField(int|string $fieldId, string $entityType): CustomAttribute
     {
-        $field = CustomFields::newCustomFieldModel()
+        $field = CustomAttributes::newCustomAttributeModel()
             ->query()
             ->withDeactivated()
             ->whereKey($fieldId)
             ->first();
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             throw new InvalidArgumentException(sprintf('Field [%s] cannot be a relationship slot: it does not exist.', $fieldId));
         }
 
@@ -153,14 +153,14 @@ final readonly class CreateRelationshipDefinition
             throw new InvalidArgumentException(sprintf('Field [%s] belongs to [%s], not to the [%s] end.', $field->code, $field->entity_type, $entityType));
         }
 
-        if ($field->relationshipDefinition() instanceof CustomFieldRelationship) {
+        if ($field->relationshipDefinition() instanceof CustomAttributeRelationship) {
             throw new InvalidArgumentException(sprintf('Field [%s] already renders a relationship.', $field->code));
         }
 
         return $field;
     }
 
-    private function createSlotField(FieldSlotData $slot, string $entityType, int|string|null $tenantId): CustomField
+    private function createSlotField(FieldSlotData $slot, string $entityType, int|string|null $tenantId): CustomAttribute
     {
         $attributes = [
             'code' => CodeGenerator::generateUniqueFieldCode($slot->name, $entityType),
@@ -170,10 +170,10 @@ final readonly class CreateRelationshipDefinition
             'active' => true,
         ];
 
-        if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-            $attributes[config('custom-fields.database.column_names.tenant_foreign_key')] = $tenantId;
+        if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+            $attributes[config('custom-attributes.database.column_names.tenant_foreign_key')] = $tenantId;
         }
 
-        return CustomFields::newCustomFieldModel()->newQuery()->create($attributes);
+        return CustomAttributes::newCustomAttributeModel()->newQuery()->create($attributes);
     }
 }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Support;
 
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\CustomFields;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -39,7 +39,7 @@ final class CodeGenerator
         $code = $baseCode;
         $counter = 1;
 
-        while (CustomFields::newRelationshipModel()->newQuery()->where('code', $code)->exists()) {
+        while (CustomAttributes::newRelationshipModel()->newQuery()->where('code', $code)->exists()) {
             $code = sprintf('%s_%d', $baseCode, $counter);
             $counter++;
         }
@@ -49,14 +49,14 @@ final class CodeGenerator
 
     private static function codeExists(string $code, string $entityType): bool
     {
-        $query = CustomFields::newCustomFieldModel()->newQuery()
+        $query = CustomAttributes::newCustomAttributeModel()->newQuery()
             ->withDeactivated()
             ->where('code', $code)
             ->where('entity_type', $entityType);
 
-        if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
+        if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
             $query->where(
-                config('custom-fields.database.column_names.tenant_foreign_key'),
+                config('custom-attributes.database.column_names.tenant_foreign_key'),
                 TenantContextService::getCurrentTenantId()
             );
         }

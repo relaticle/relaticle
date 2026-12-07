@@ -7,8 +7,8 @@ use App\Events\WorkspaceCreated;
 use App\Features\SetupConversation;
 use App\Filament\Pages\ChatConversation;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Support\Locales;
@@ -165,7 +165,7 @@ it('resolves rows as Update when email matches existing record', function (): vo
         'workspace_id' => $this->workspace->id,
     ]);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -173,8 +173,8 @@ it('resolves rows as Update when email matches existing record', function (): vo
         ->first();
 
     if ($emailField) {
-        CustomFieldValue::factory()->withJsonValue(['existing@test.com'])->create([
-            'custom_field_id' => $emailField->id,
+        CustomAttributeValue::factory()->withJsonValue(['existing@test.com'])->create([
+            'custom_attribute_id' => $emailField->id,
             'entity_type' => 'people',
             'entity_id' => $person->id,
             'tenant_id' => $this->workspace->id,
@@ -185,7 +185,7 @@ it('resolves rows as Update when email matches existing record', function (): vo
         makePreviewRow(2, ['Name' => 'John', 'Email' => 'existing@test.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     mountPreviewStep($this);
@@ -205,7 +205,7 @@ it('resolves rows as Create when email does not match existing record', function
         makePreviewRow(2, ['Name' => 'John', 'Email' => 'nonexistent@test.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     mountPreviewStep($this);
@@ -483,7 +483,7 @@ it('does not skip rows with validation errors that are covered by per-value skip
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     $component = mountPreviewStep($this);
@@ -514,7 +514,7 @@ it('columns returns mapped column data', function (): void {
         makePreviewRow(2, ['Name' => 'John', 'Email' => 'john@test.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     $component = mountPreviewStep($this);
@@ -632,7 +632,7 @@ it('renders preview data table with row values', function (): void {
         makePreviewRow(2, ['Name' => 'John', 'Email' => 'john@test.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     $component = mountPreviewStep($this);
@@ -652,7 +652,7 @@ it('renders skipped and invalid cells as empty', function (): void {
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     $component = mountPreviewStep($this);
@@ -663,7 +663,7 @@ it('renders skipped and invalid cells as empty', function (): void {
 });
 
 it('shows a company it will create for an unmatched domain', function (): void {
-    $column = ColumnData::toEntityLink(source: 'Company Domain', matcherKey: 'custom_fields_domains', entityLinkKey: 'company');
+    $column = ColumnData::toEntityLink(source: 'Company Domain', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company');
     createPreviewReadyStore($this, ['Name', 'Company Domain'], [
         makePreviewRow(2, ['Name' => 'Nina Park', 'Company Domain' => 'northline.example']),
     ], [

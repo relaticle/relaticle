@@ -21,7 +21,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Tables\Table;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class PeopleRelationManager extends RelationManager
 {
@@ -45,7 +45,7 @@ final class PeopleRelationManager extends RelationManager
                     ->required()
                     ->maxLength(255)
                     ->columnSpanFull(),
-                CustomFields::form()->build()
+                CustomAttributes::form()->build()
                     ->columnSpanFull()
                     ->columns(),
             ]);

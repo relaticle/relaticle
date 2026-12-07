@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Relaticle\OnboardSeed\Support;
 
 use App\Enums\CreationSource;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\OnboardingUseCase;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Relaticle\OnboardSeed\Contracts\ModelSeederInterface;
@@ -24,7 +24,7 @@ use Spatie\EloquentSortable\SortableTrait;
 abstract class BaseModelSeeder implements ModelSeederInterface
 {
     /** @var Collection<string, mixed> */
-    protected Collection $customFieldDefinitions;
+    protected Collection $customAttributeDefinitions;
 
     protected string $modelClass;
 
@@ -35,7 +35,7 @@ abstract class BaseModelSeeder implements ModelSeederInterface
 
     protected ?string $workspaceId = null;
 
-    private ?BulkCustomFieldValueWriter $bulkWriter = null;
+    private ?BulkCustomAttributeValueWriter $bulkWriter = null;
 
     private int $positionCounter = 0;
 
@@ -55,13 +55,13 @@ abstract class BaseModelSeeder implements ModelSeederInterface
     }
 
     /** @return Collection<string, mixed> */
-    public function customFields(): Collection
+    public function customAttributes(): Collection
     {
         if ($this->workspaceId === null) {
             return collect();
         }
 
-        return CustomField::query()
+        return CustomAttribute::query()
             ->withoutGlobalScope(TenantScope::class)
             ->with('options')
             ->whereTenantId($this->workspaceId)
@@ -74,7 +74,7 @@ abstract class BaseModelSeeder implements ModelSeederInterface
     protected function prepareForSeed(Workspace $workspace): void
     {
         $this->setWorkspaceId($workspace->id);
-        $this->customFieldDefinitions = $this->customFields();
+        $this->customAttributeDefinitions = $this->customAttributes();
         $this->positionCounter = 0;
     }
 
@@ -84,22 +84,22 @@ abstract class BaseModelSeeder implements ModelSeederInterface
 
         $this->createEntitiesFromFixtures($workspace, $user);
 
-        $this->flushCustomFieldValues();
+        $this->flushCustomAttributeValues();
     }
 
     abstract protected function createEntitiesFromFixtures(Workspace $workspace, Authenticatable $user): void;
 
     /** @param  array<string, mixed>  $data */
-    protected function applyCustomFields(HasCustomFields&Model $model, array $data): void
+    protected function applyCustomAttributes(HasCustomAttributes&Model $model, array $data): void
     {
         if ($this->workspaceId === null) {
             return;
         }
 
         foreach ($data as $code => $value) {
-            if (isset($this->customFieldDefinitions[$code])) {
+            if (isset($this->customAttributeDefinitions[$code])) {
                 $this->getBulkWriter()->queue(
-                    customField: $this->customFieldDefinitions[$code],
+                    customAttribute: $this->customAttributeDefinitions[$code],
                     value: $value,
                     entityId: $model->getKey(),
                     entityType: $model->getMorphClass(),
@@ -109,19 +109,19 @@ abstract class BaseModelSeeder implements ModelSeederInterface
         }
     }
 
-    protected function getBulkWriter(): BulkCustomFieldValueWriter
+    protected function getBulkWriter(): BulkCustomAttributeValueWriter
     {
-        return $this->bulkWriter ??= new BulkCustomFieldValueWriter;
+        return $this->bulkWriter ??= new BulkCustomAttributeValueWriter;
     }
 
-    protected function flushCustomFieldValues(): int
+    protected function flushCustomAttributeValues(): int
     {
         return $this->getBulkWriter()->flush();
     }
 
     protected function getOptionId(string $fieldCode, string $optionLabel): mixed
     {
-        $field = $this->customFieldDefinitions[$fieldCode] ?? null;
+        $field = $this->customAttributeDefinitions[$fieldCode] ?? null;
 
         if (! $field || ! $field->options || $field->options->isEmpty()) {
             return null;
@@ -208,15 +208,15 @@ abstract class BaseModelSeeder implements ModelSeederInterface
     }
 
     /**
-     * @param  array<string, mixed>  $customFields
+     * @param  array<string, mixed>  $customAttributes
      * @param  array<string, callable|string>  $fieldMappings
      * @return array<string, mixed>
      */
-    protected function processCustomFieldValues(array $customFields, array $fieldMappings = []): array
+    protected function processCustomAttributeValues(array $customAttributes, array $fieldMappings = []): array
     {
         $processed = [];
 
-        foreach ($customFields as $code => $value) {
+        foreach ($customAttributes as $code => $value) {
             if (is_string($value) && str_starts_with($value, '{{') && str_ends_with($value, '}}')) {
                 $value = $this->evaluateTemplateExpression($value);
             }
@@ -239,9 +239,9 @@ abstract class BaseModelSeeder implements ModelSeederInterface
 
     /**
      * @param  array<string, mixed>  $attributes
-     * @param  array<string, mixed>  $customFields
+     * @param  array<string, mixed>  $customAttributes
      */
-    protected function registerEntityFromFixture(string $key, array $attributes, array $customFields, Workspace $workspace, Authenticatable $user): Model
+    protected function registerEntityFromFixture(string $key, array $attributes, array $customAttributes, Workspace $workspace, Authenticatable $user): Model
     {
         $attributes = array_merge($attributes, [
             'workspace_id' => $workspace->id,
@@ -257,7 +257,7 @@ abstract class BaseModelSeeder implements ModelSeederInterface
         }
 
         $entity = resolve($this->modelClass)->create($attributes);
-        $this->applyCustomFields($entity, $customFields);
+        $this->applyCustomAttributes($entity, $customAttributes);
 
         FixtureRegistry::register($this->entityType, $key, $entity);
 

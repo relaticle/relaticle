@@ -48,19 +48,19 @@
                         x-on:click.stop
                         class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                     >
-                        @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                        @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                         <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 max-w-30 truncate">{{ $record['name'] }}</span>
                     </a>
                 @else
                     <span class="inline-flex items-center gap-2 py-0.5 px-1 shrink-0">
-                        @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                        @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                         <span class="text-sm text-gray-950 dark:text-white max-w-30 truncate">{{ $record['name'] }}</span>
                     </span>
                 @endif
             @endforeach
             @if ($hiddenCount > 0)
                 <span class="text-sm text-gray-400 dark:text-gray-500 whitespace-nowrap shrink-0" aria-hidden="true">+{{ $hiddenCount }}</span>
-                <span class="sr-only">{{ __('custom-fields::custom-fields.values.more_hidden', ['count' => $hiddenCount]) }}</span>
+                <span class="sr-only">{{ __('custom-attributes::custom-attributes.values.more_hidden', ['count' => $hiddenCount]) }}</span>
             @endif
         </div>
 
@@ -74,7 +74,7 @@
                 x-ref="panel"
                 role="menu"
                 :id="$id('panel')"
-                aria-label="{{ __('custom-fields::custom-fields.values.all_records') }}"
+                aria-label="{{ __('custom-attributes::custom-attributes.values.all_records') }}"
                 class="absolute z-50 w-56 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
             >
                 <div class="max-h-menu-max overflow-y-auto">
@@ -89,12 +89,12 @@
                                     x-on:click.stop
                                     class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full"
                                 >
-                                    @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                                     <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate">{{ $record['name'] }}</span>
                                 </a>
                             @else
                                 <div class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 w-full">
-                                    @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                                     <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
                                 </div>
                             @endif
@@ -114,12 +114,12 @@
                 x-on:click.stop
                 class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             >
-                @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                 <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate">{{ $record['name'] }}</span>
             </a>
         @else
             <div class="inline-flex items-center gap-2">
-                @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                 <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
             </div>
         @endif

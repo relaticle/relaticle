@@ -30,8 +30,8 @@ beforeEach(function (): void {
     $this->acme = Company::factory()->for($this->workspace)->create(['name' => 'Acme Robotics']);
     $this->deal = Opportunity::factory()->for($this->workspace)->create(['name' => 'Acme renewal']);
 
-    $this->alice->update(['custom_fields' => ['employer' => [$this->acme->getKey()]]]);
-    $this->deal->update(['custom_fields' => ['account' => [$this->acme->getKey()]]]);
+    $this->alice->update(['custom_attributes' => ['employer' => [$this->acme->getKey()]]]);
+    $this->deal->update(['custom_attributes' => ['account' => [$this->acme->getKey()]]]);
 
     $this->call = fn (array $input): array => json_decode(
         (new GetRelatedRecordsTool)->handle(new Request($input)),

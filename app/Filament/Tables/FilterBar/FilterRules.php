@@ -92,17 +92,17 @@ final readonly class FilterRules
             return $active ? [['field' => 'assignees', 'condition' => FilterCondition::IsAnyOf->value, 'value' => [FilterRuleCompiler::ME]]] : [];
         }
 
-        if ($key === 'custom_fields' && is_array($state)) {
+        if ($key === 'custom_attributes' && is_array($state)) {
             $rules = [];
 
             foreach ($state as $code => $codeState) {
-                array_push($rules, ...self::legacyRules(FilterFieldCatalog::CUSTOM_FIELD_PREFIX.$code, $codeState, $catalog));
+                array_push($rules, ...self::legacyRules(FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$code, $codeState, $catalog));
             }
 
             return $rules;
         }
 
-        $isLegacyKey = $key === 'creation_source' || $key === 'assignees' || str_starts_with($key, FilterFieldCatalog::CUSTOM_FIELD_PREFIX);
+        $isLegacyKey = $key === 'creation_source' || $key === 'assignees' || str_starts_with($key, FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX);
         $field = $isLegacyKey ? ($catalog[$key] ?? null) : null;
         $values = is_array($state) && is_array($state['values'] ?? null) ? array_values($state['values']) : [];
         $condition = $field instanceof FilterField ? $field->kind->legacyCondition() : null;

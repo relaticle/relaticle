@@ -10,8 +10,8 @@
                 <x-filament::input
                         type="search"
                         wire:model.live.debounce.300ms="search"
-                        aria-label="{{ __('custom-fields::custom-fields.field.form.search_label') }}"
-                        placeholder="{{ __('custom-fields::custom-fields.field.form.search_placeholder') }}"
+                        aria-label="{{ __('custom-attributes::custom-attributes.field.form.search_label') }}"
+                        placeholder="{{ __('custom-attributes::custom-attributes.field.form.search_placeholder') }}"
                 />
             </x-filament::input.wrapper>
         </div>
@@ -28,20 +28,20 @@
                     <div></div>
                     <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="lucide-tag" class="h-4 w-4 text-gray-400 shrink-0"/>
-                        <span class="truncate">{{ __('custom-fields::custom-fields.field.form.name') }}</span>
+                        <span class="truncate">{{ __('custom-attributes::custom-attributes.field.form.name') }}</span>
                     </div>
                     <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="lucide-layers" class="h-4 w-4 text-gray-400 shrink-0"/>
-                        <span class="truncate">{{ __('custom-fields::custom-fields.field.form.type') }}</span>
+                        <span class="truncate">{{ __('custom-attributes::custom-attributes.field.form.type') }}</span>
                     </div>
                     <div class="flex items-center gap-2 px-3 py-2 max-xl:hidden text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="lucide-lock" class="h-4 w-4 text-gray-400 shrink-0"/>
-                        <span class="truncate">{{ __('custom-fields::custom-fields.common.constraints') }}</span>
+                        <span class="truncate">{{ __('custom-attributes::custom-attributes.common.constraints') }}</span>
                     </div>
                     <div class="flex items-center gap-2 px-3 py-2 max-xl:hidden text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="lucide-sliders-horizontal"
                                           class="h-4 w-4 text-gray-400 shrink-0"/>
-                        <span class="truncate">{{ __('custom-fields::custom-fields.common.properties') }}</span>
+                        <span class="truncate">{{ __('custom-attributes::custom-attributes.common.properties') }}</span>
                     </div>
                     <div></div>
                 </div>
@@ -64,7 +64,7 @@
                                 <button
                                         type="button"
                                         x-sortable-handle
-                                        aria-label="{{ __('custom-fields::custom-fields.field.actions.reorder', ['name' => $field->name]) }}"
+                                        aria-label="{{ __('custom-attributes::custom-attributes.field.actions.reorder', ['name' => $field->name]) }}"
                                         class="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
                                     <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                         <circle cx="7" cy="5" r="1.5"/>
@@ -87,19 +87,19 @@
                                     <span class="truncate">{{ $field->name }}</span>
                                 </span>
                                 @if($field->system_defined)
-                                    <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-fields::custom-fields.common.system') }}</span>
+                                    <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-attributes::custom-attributes.common.system') }}</span>
                                 @endif
                             </div>
 
                             {{-- Type --}}
                             <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 truncate max-xl:whitespace-normal">
-                                {{ $field->typeData?->label }}@if($field->settings?->unique_per_entity_type)<span class="xl:hidden"> · {{ __('custom-fields::custom-fields.common.unique') }}</span>@endif
+                                {{ $field->typeData?->label }}@if($field->settings?->unique_per_entity_type)<span class="xl:hidden"> · {{ __('custom-attributes::custom-attributes.common.unique') }}</span>@endif
                             </div>
 
                             {{-- Constraints --}}
                             <div class="max-xl:hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 truncate">
                                 @if($field->settings?->unique_per_entity_type)
-                                    {{ __('custom-fields::custom-fields.common.unique') }}
+                                    {{ __('custom-attributes::custom-attributes.common.unique') }}
                                 @endif
                             </div>
 
@@ -108,7 +108,7 @@
                                 @if($field->system_defined)
                                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                         <x-filament::icon icon="lucide-settings" class="h-3 w-3 shrink-0"/>
-                                        {{ __('custom-fields::custom-fields.common.system') }}
+                                        {{ __('custom-attributes::custom-attributes.common.system') }}
                                     </span>
                                 @endif
                             </div>
@@ -156,7 +156,7 @@
                                 />
                             </div>
                             <div class="px-3 py-3 text-sm font-medium text-gray-500 dark:text-gray-400">
-                                {{ __('custom-fields::custom-fields.common.inactive') }}
+                                {{ __('custom-attributes::custom-attributes.common.inactive') }}
                                 <span class="text-gray-400 dark:text-gray-500">({{ $this->inactiveFields->count() }})</span>
                             </div>
                         </button>
@@ -181,19 +181,19 @@
                                             <span class="truncate">{{ $field->name }}</span>
                                         </span>
                                         @if($field->system_defined)
-                                            <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-fields::custom-fields.common.system') }}</span>
+                                            <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-attributes::custom-attributes.common.system') }}</span>
                                         @endif
                                     </div>
 
                                     {{-- Type --}}
                                     <div class="px-3 py-3 text-sm text-gray-600 dark:text-gray-400 opacity-60 truncate max-xl:whitespace-normal">
-                                        {{ $field->typeData?->label }}@if($field->settings?->unique_per_entity_type)<span class="xl:hidden"> · {{ __('custom-fields::custom-fields.common.unique') }}</span>@endif
+                                        {{ $field->typeData?->label }}@if($field->settings?->unique_per_entity_type)<span class="xl:hidden"> · {{ __('custom-attributes::custom-attributes.common.unique') }}</span>@endif
                                     </div>
 
                                     {{-- Constraints --}}
                                     <div class="max-xl:hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 opacity-60 truncate">
                                         @if($field->settings?->unique_per_entity_type)
-                                            {{ __('custom-fields::custom-fields.common.unique') }}
+                                            {{ __('custom-attributes::custom-attributes.common.unique') }}
                                         @endif
                                     </div>
 
@@ -203,7 +203,7 @@
                                             <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                                 <x-filament::icon icon="lucide-settings"
                                                                   class="h-3 w-3 shrink-0"/>
-                                                {{ __('custom-fields::custom-fields.common.system') }}
+                                                {{ __('custom-attributes::custom-attributes.common.system') }}
                                             </span>
                                         @endif
                                     </div>
@@ -248,16 +248,16 @@
                     </div>
                     <h4 class="text-base font-semibold text-gray-950 dark:text-white">
                         @if($search)
-                            {{ __('custom-fields::custom-fields.empty_states.search_no_results.heading') }}
+                            {{ __('custom-attributes::custom-attributes.empty_states.search_no_results.heading') }}
                         @else
-                            {{ __('custom-fields::custom-fields.empty_states.fields_no_sections.heading') }}
+                            {{ __('custom-attributes::custom-attributes.empty_states.fields_no_sections.heading') }}
                         @endif
                     </h4>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         @if($search)
-                            {{ __('custom-fields::custom-fields.empty_states.search_no_results.description') }}
+                            {{ __('custom-attributes::custom-attributes.empty_states.search_no_results.description') }}
                         @else
-                            {{ __('custom-fields::custom-fields.empty_states.fields_no_sections.description') }}
+                            {{ __('custom-attributes::custom-attributes.empty_states.fields_no_sections.description') }}
                         @endif
                     </p>
                 </div>

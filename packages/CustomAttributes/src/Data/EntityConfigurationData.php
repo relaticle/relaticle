@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Enums\EntityFeature;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Spatie\LaravelData\Data;
 
 final class EntityConfigurationData extends Data
@@ -39,7 +39,7 @@ final class EntityConfigurationData extends Data
         public ?AvatarConfiguration $avatarConfiguration = null,
     ) {
         $this->features ??= collect([
-            EntityFeature::CUSTOM_FIELDS,
+            EntityFeature::CUSTOM_ATTRIBUTES,
             EntityFeature::LOOKUP_SOURCE,
         ]);
 
@@ -261,8 +261,8 @@ final class EntityConfigurationData extends Data
         $model = new $modelClass;
 
         $features = [EntityFeature::LOOKUP_SOURCE];
-        if (in_array(HasCustomFields::class, class_implements($modelClass), true)) {
-            $features[] = EntityFeature::CUSTOM_FIELDS;
+        if (in_array(HasCustomAttributes::class, class_implements($modelClass), true)) {
+            $features[] = EntityFeature::CUSTOM_ATTRIBUTES;
         }
 
         $globalSearchAttributes = method_exists($resource, 'getGloballySearchableAttributes')

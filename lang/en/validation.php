@@ -27,12 +27,12 @@ return [
     'confirmed' => 'The :attribute field confirmation does not match.',
     'contains' => 'The :attribute field is missing a required value.',
     'current_password' => 'The password is incorrect.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field: option ":value" is not one of: :labels.',
         'ambiguous_option' => ':field: option ":value" is ambiguous, pass the option ID.',
-        'unknown_filter_field' => '":field" is not a filterable custom attribute (custom field) on :entity. Available: :available.',
-        'filter_not_object' => 'Custom attribute (custom field) filters must be an object keyed by field code.',
-        'filter_code_not_string' => 'Custom attribute (custom field) filter codes must be strings.',
+        'unknown_filter_field' => '":field" is not a filterable custom attribute on :entity. Available: :available.',
+        'filter_not_object' => 'Custom attribute filters must be an object keyed by field code.',
+        'filter_code_not_string' => 'Custom attribute filter codes must be strings.',
         'operand_too_long' => ':field: pass values of at most :max characters.',
         'single_option' => ':field: pass a single option label or ID.',
         'option_list' => ':field: pass an array of option labels or IDs.',

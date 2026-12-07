@@ -12,7 +12,7 @@ final class DatabaseFieldConstraints
     /**
      * Cache configuration.
      */
-    private const string CACHE_PREFIX = 'custom_fields_db_constraints';
+    private const string CACHE_PREFIX = 'custom_attributes_db_constraints';
 
     private const int CACHE_TTL = 86400; // 24 hours
 

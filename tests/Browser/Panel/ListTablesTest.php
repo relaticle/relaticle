@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFieldType;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributeType;
 use App\Filament\Components\Tables\RecordChipColumn;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -38,8 +38,8 @@ function seedListRows(User $user): void
     $task->companies()->attach($company);
 
     TenantContextService::setTenantId($workspace->getKey());
-    $amount = CustomField::query()->forEntity(Opportunity::class)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
-    $opportunity->saveCustomFieldValue($amount, 5000);
+    $amount = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
+    $opportunity->saveCustomAttributeValue($amount, 5000);
     TenantContextService::setTenantId(null);
 
     Import::factory()->create([
@@ -68,7 +68,7 @@ it('stacks each list row into a card so no column sits off a phone screen', func
     'tasks' => ['tasks', 'relations', false],
     'companies' => ['companies', 'updated-at', false],
     'people' => ['people', 'company.name', false],
-    'opportunities' => ['opportunities?view=all', 'custom-fields.amount', false],
+    'opportunities' => ['opportunities?view=all', 'custom-attributes.amount', false],
     'import-history' => ['import-history', 'status', true],
 ]);
 
@@ -231,11 +231,11 @@ it('keeps every filter field option inside the phone filter sheet', function ():
     Company::factory()->recycle([$user, $workspace])->create();
 
     foreach (range(1, 12) as $number) {
-        resolve(CreateCustomField::class)->execute($user, [
+        resolve(CreateCustomAttribute::class)->execute($user, [
             'entity_type' => 'company',
             'name' => "Note {$number}",
             'code' => "note_{$number}",
-            'type' => CustomFieldType::TEXT->value,
+            'type' => CustomAttributeType::TEXT->value,
         ]);
     }
 
@@ -304,18 +304,18 @@ it('keeps the last option of a long choice list inside the phone filter sheet', 
     $workspace = $user->ownedWorkspaces()->first();
     Company::factory()->recycle([$user, $workspace])->create();
 
-    resolve(CreateCustomField::class)->execute($user, [
+    resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Tier',
         'code' => 'tier',
-        'type' => CustomFieldType::SELECT->value,
+        'type' => CustomAttributeType::SELECT->value,
         'options' => array_map(static fn (int $number): array => ['name' => "Tier {$number}"], range(1, 14)),
     ]);
 
     $page = visitAs($user, "/app/{$workspace->slug}/companies", 390, 664)
         ->assertVisible('.fi-ta-row')
         ->click('[data-filter-add]')
-        ->click('[data-pop-item][data-field="custom_fields.tier"]')
+        ->click('[data-pop-item][data-field="custom_attributes.tier"]')
         ->click('[data-pop]:not([style*="display: none"]) [data-condition="is_any_of"]')
         ->assertVisible('[data-filter-option] >> nth=0')
         ->assertNoJavaScriptErrors();

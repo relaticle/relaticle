@@ -84,7 +84,7 @@ abstract class TestCase extends BaseTestCase
         // directly is not intercepted.
         Process::preventStrayProcesses();
 
-        // WorkspaceFactory creates personal workspaces, which fire CreateWorkspaceCustomFields
+        // WorkspaceFactory creates personal workspaces, which fire CreateWorkspaceCustomAttributes
         // and seed a full demo workspace, ~91 extra rows per workspace, the majority
         // of every insert this suite performs. Tests that exercise onboarding or
         // read demo data re-enable it explicitly.

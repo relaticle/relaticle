@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\OnboardSeed\ModelSeeders;
 
-use App\Enums\CustomFields\NoteField as NoteCustomField;
+use App\Enums\CustomAttributes\NoteField as NoteCustomAttribute;
 use App\Models\Note;
 use App\Models\Workspace;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -32,7 +32,7 @@ final class NoteSeeder extends BaseModelSeeder
     ];
 
     protected array $fieldCodes = [
-        NoteCustomField::BODY->value,
+        NoteCustomAttribute::BODY->value,
     ];
 
     protected function createEntitiesFromFixtures(Workspace $workspace, Authenticatable $user): void
@@ -74,7 +74,7 @@ final class NoteSeeder extends BaseModelSeeder
         string $key,
         array $data
     ): Note {
-        $customFields = $data['custom_fields'] ?? [];
+        $customAttributes = $data['custom_attributes'] ?? [];
 
         assert(method_exists($noteable, 'notes'));
 
@@ -86,7 +86,7 @@ final class NoteSeeder extends BaseModelSeeder
             ...$this->getGlobalAttributes(),
         ]);
 
-        $this->applyCustomFields($note, $customFields);
+        $this->applyCustomAttributes($note, $customAttributes);
 
         FixtureRegistry::register($this->entityType, $key, $note);
 

@@ -8,10 +8,10 @@
     $maxValues = $getMaxValues();
     $maxVisiblePills = $getMaxVisiblePills();
     $emptyStateLabel = $getEmptyStateLabel();
-    $placeholder = $getPlaceholder() ?? __('custom-fields::custom-fields.record.search_placeholder');
+    $placeholder = $getPlaceholder() ?? __('custom-attributes::custom-attributes.record.search_placeholder');
     $key = $getKey();
     $minSearchLength = $getMinSearchLength();
-    $shortSearchMessage = __('custom-fields::custom-fields.record.short_search', ['count' => $minSearchLength]);
+    $shortSearchMessage = __('custom-attributes::custom-attributes.record.short_search', ['count' => $minSearchLength]);
     $checksHolderConflicts = $checksHolderConflicts();
     $createUrl = $getCreateUrl();
     $createLabel = $getCreateLabel();
@@ -24,16 +24,16 @@
     // A pluralized key cannot be read by __(), so both forms are chosen server-side and the
     // client picks between them by count.
     $overflowLabels = [
-        'one' => trans_choice('custom-fields::custom-fields.record.more_records', 1, ['count' => ':count']),
-        'many' => trans_choice('custom-fields::custom-fields.record.more_records', 2, ['count' => ':count']),
+        'one' => trans_choice('custom-attributes::custom-attributes.record.more_records', 1, ['count' => ':count']),
+        'many' => trans_choice('custom-attributes::custom-attributes.record.more_records', 2, ['count' => ':count']),
     ];
     $countLabels = [
-        'one' => trans_choice('custom-fields::custom-fields.record.announce_count', 1, ['count' => ':count']),
-        'many' => trans_choice('custom-fields::custom-fields.record.announce_count', 2, ['count' => ':count']),
+        'one' => trans_choice('custom-attributes::custom-attributes.record.announce_count', 1, ['count' => ':count']),
+        'many' => trans_choice('custom-attributes::custom-attributes.record.announce_count', 2, ['count' => ':count']),
     ];
     $initialRecords = $getRecordsByIds($selectedIds);
     $initialOptions = $getInitialOptions();
-    $pickerState = view('custom-fields::forms.partials.record-select-state', [
+    $pickerState = view('custom-attributes::forms.partials.record-select-state', [
         'applyStateBindingModifiers' => $applyStateBindingModifiers,
         'statePath' => $statePath,
         'key' => $key,
@@ -119,12 +119,12 @@
                             </template>
                             <span class="max-w-[10rem] truncate" x-text="record.label"></span>
 
-                            @include('custom-fields::forms.partials.record-move-buttons')
+                            @include('custom-attributes::forms.partials.record-move-buttons')
 
                             <button
                                 type="button"
                                 x-on:click.stop="removeRecord(record.id)"
-                                :aria-label="@js(__('custom-fields::custom-fields.record.remove', ['record' => ':record'])).replace(':record', record.label)"
+                                :aria-label="@js(__('custom-attributes::custom-attributes.record.remove', ['record' => ':record'])).replace(':record', record.label)"
                                 :disabled="isDisabled"
                                 class="rounded p-0.5 text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:hover:text-gray-200"
                             >
@@ -158,7 +158,7 @@
             :id="$id('panel')"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
-            aria-label="{{ __('custom-fields::custom-fields.record.select_label') }}"
+            aria-label="{{ __('custom-attributes::custom-attributes.record.select_label') }}"
             class="absolute z-50 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
         >
             <div class="flex items-center gap-2 border-b border-gray-100 px-3 py-2 dark:border-gray-800">
@@ -173,7 +173,7 @@
                     x-model.debounce.300ms="search"
                     x-ref="searchInput"
                     x-on:keydown="onSearchKeydown($event)"
-                    aria-label="{{ __('custom-fields::custom-fields.record.search_label') }}"
+                    aria-label="{{ __('custom-attributes::custom-attributes.record.search_label') }}"
                     :aria-controls="$id('panel')"
                     :aria-activedescendant="activeDescendant"
                     class="flex-1 border-0 bg-transparent p-0 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-gray-100 dark:placeholder:text-gray-500"
@@ -183,14 +183,14 @@
 
             <template x-if="pendingSteal">
                 <div class="border-b border-warning-200 bg-warning-50 px-3 py-2 text-sm dark:border-warning-400/20 dark:bg-warning-400/10">
-                    <p class="font-medium text-warning-800 dark:text-warning-200">{{ __('custom-fields::custom-fields.record.steal_heading') }}</p>
+                    <p class="font-medium text-warning-800 dark:text-warning-200">{{ __('custom-attributes::custom-attributes.record.steal_heading') }}</p>
                     <p class="mt-1 text-warning-700 dark:text-warning-300" x-text="pendingSteal.message"></p>
                     <div class="mt-2 flex gap-2">
                         <button type="button" x-on:click.stop="confirmSteal()" class="rounded-md bg-warning-600 px-2 py-1 text-xs font-medium text-white hover:bg-warning-500">
-                            {{ __('custom-fields::custom-fields.record.steal_confirm') }}
+                            {{ __('custom-attributes::custom-attributes.record.steal_confirm') }}
                         </button>
                         <button type="button" x-on:click.stop="cancelSteal()" class="rounded-md px-2 py-1 text-xs font-medium text-warning-800 hover:bg-warning-100 dark:text-warning-200 dark:hover:bg-warning-400/20">
-                            {{ __('custom-fields::custom-fields.record.steal_cancel') }}
+                            {{ __('custom-attributes::custom-attributes.record.steal_cancel') }}
                         </button>
                     </div>
                 </div>

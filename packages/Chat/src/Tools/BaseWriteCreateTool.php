@@ -7,16 +7,16 @@ namespace Relaticle\Chat\Tools;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Queries\ViewerZone;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Services\PendingActionService;
-use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
-use Relaticle\Chat\Services\Tools\CustomFieldsRequestValidator;
-use Relaticle\Chat\Services\Tools\CustomFieldsSchemaDescriber;
+use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
+use Relaticle\Chat\Services\Tools\CustomAttributesRequestValidator;
+use Relaticle\Chat\Services\Tools\CustomAttributesSchemaDescriber;
 use Relaticle\Chat\Support\PendingActionEnvelope;
 use Relaticle\Chat\Tools\Concerns\GuardsRecordNames;
 use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
@@ -64,7 +64,7 @@ abstract class BaseWriteCreateTool implements Tool
     abstract protected function extractRecordData(array $record): array;
 
     /**
-     * Entity-specific per-record validation beyond custom fields. Return an
+     * Entity-specific per-record validation beyond custom attributes. Return an
      * error message to skip the record, or null to proceed.
      *
      * @param  array<string, mixed>  $record
@@ -90,13 +90,13 @@ abstract class BaseWriteCreateTool implements Tool
     {
         $user = auth()->user();
 
-        $customFieldsDescription = $user instanceof User
-            ? resolve(CustomFieldsSchemaDescriber::class)->describe($user->currentWorkspace, $this->entityType())
-            : 'Custom attribute (custom field) values as key-value pairs.';
+        $customAttributesDescription = $user instanceof User
+            ? resolve(CustomAttributesSchemaDescriber::class)->describe($user->currentWorkspace, $this->entityType())
+            : 'Custom attribute values as key-value pairs.';
 
         $recordProperties = array_merge(
             $this->entitySchema($schema),
-            ['custom_fields' => $schema->object()->description($customFieldsDescription)],
+            ['custom_attributes' => $schema->object()->description($customAttributesDescription)],
         );
 
         return [
@@ -140,9 +140,9 @@ abstract class BaseWriteCreateTool implements Tool
             return (string) json_encode(['error' => "Too many records: at most {$maxBatchSize} per proposal."], JSON_UNESCAPED_SLASHES);
         }
 
-        $validator = resolve(CustomFieldsRequestValidator::class);
-        $formatter = resolve(CustomFieldsDisplayFormatter::class);
-        $definitions = resolve(WorkspaceCustomFields::class)->forEntity($user->currentWorkspace, $this->entityType())->where('active', true)->keyBy('code');
+        $validator = resolve(CustomAttributesRequestValidator::class);
+        $formatter = resolve(CustomAttributesDisplayFormatter::class);
+        $definitions = resolve(WorkspaceCustomAttributes::class)->forEntity($user->currentWorkspace, $this->entityType())->where('active', true)->keyBy('code');
 
         $actionRecords = [];
         $items = [];
@@ -168,7 +168,7 @@ abstract class BaseWriteCreateTool implements Tool
                 continue;
             }
 
-            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions, conversationId: $this->resolveConversationId(), turnId: $this->resolveTurnId());
+            $validation = $validator->validate($user, $this->entityType(), $record['custom_attributes'] ?? null, viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions, conversationId: $this->resolveConversationId(), turnId: $this->resolveTurnId());
 
             if ($validation->error !== null) {
                 $skipped[] = $this->skippedRecord($record, $index, $validation->error);
@@ -194,11 +194,11 @@ abstract class BaseWriteCreateTool implements Tool
             }
 
             if ($validation->cleanFields !== []) {
-                $data['custom_fields'] = $validation->cleanFields;
+                $data['custom_attributes'] = $validation->cleanFields;
             }
 
             $actionRecords[] = $data;
-            $items[] = $this->withCustomFieldRows(
+            $items[] = $this->withCustomAttributeRows(
                 $this->buildRecordDisplay($record),
                 $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: null, definitions: $definitions),
             );
@@ -240,17 +240,17 @@ abstract class BaseWriteCreateTool implements Tool
 
     /**
      * @param  array<string, mixed>  $display
-     * @param  list<array<string, mixed>>  $customFieldRows
+     * @param  list<array<string, mixed>>  $customAttributeRows
      * @return array<string, mixed>
      */
-    private function withCustomFieldRows(array $display, array $customFieldRows): array
+    private function withCustomAttributeRows(array $display, array $customAttributeRows): array
     {
-        if ($customFieldRows === []) {
+        if ($customAttributeRows === []) {
             return $display;
         }
 
         $existingFields = $display['fields'] ?? [];
-        $display['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customFieldRows);
+        $display['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customAttributeRows);
 
         return $display;
     }

@@ -5,30 +5,30 @@ declare(strict_types=1);
 namespace App\Filament\Tables\FilterBar;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterFieldKind;
 use App\Enums\FilterKind;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Crm\StoredTagsQuery;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterDefinition;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use BackedEnum;
 use Filament\Support\Colors\Color;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\Facades\Lang;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 
 final readonly class FilterFieldCatalog
 {
-    public const string CUSTOM_FIELD_PREFIX = 'custom_fields.';
+    public const string CUSTOM_ATTRIBUTE_PREFIX = 'custom_attributes.';
 
     public const int MAX_TAG_OPTIONS = 200;
 
@@ -43,7 +43,7 @@ final readonly class FilterFieldCatalog
         // once() keys on its used variables, and one user object can switch workspace within a request.
         $fields = once(fn (): array => [
             ...self::nativeFields($entity),
-            ...self::customFields($entity, $workspace),
+            ...self::customAttributes($entity, $workspace),
         ]);
 
         return array_map(static function (FilterField $field) use ($columnLabels): FilterField {
@@ -141,19 +141,19 @@ final readonly class FilterFieldCatalog
     }
 
     /** @return array<string, FilterField> */
-    private static function customFields(CrmEntity $entity, Workspace $workspace): array
+    private static function customAttributes(CrmEntity $entity, Workspace $workspace): array
     {
         $fields = [];
 
-        foreach (resolve(WorkspaceCustomFields::class)->forEntity($workspace, $entity->value) as $field) {
-            $type = CustomFieldType::tryFrom($field->type);
+        foreach (resolve(WorkspaceCustomAttributes::class)->forEntity($workspace, $entity->value) as $field) {
+            $type = CustomAttributeType::tryFrom($field->type);
             $kind = $type?->filterFieldKind();
 
-            if ($type === null || $kind === null || ! CustomFieldFilterSchema::isFilterable($field)) {
+            if ($type === null || $kind === null || ! CustomAttributeFilterSchema::isFilterable($field)) {
                 continue;
             }
 
-            $key = self::CUSTOM_FIELD_PREFIX.$field->code;
+            $key = self::CUSTOM_ATTRIBUTE_PREFIX.$field->code;
             $fields[$key] = new FilterField(
                 key: $key,
                 entity: $entity,
@@ -162,7 +162,7 @@ final readonly class FilterFieldCatalog
                 kind: $kind,
                 related: $kind === FilterFieldKind::Record ? CrmEntity::tryFrom((string) $field->targetEntityType()) : null,
                 options: self::customOptions($field, $kind),
-                operators: CustomFieldFilterSchema::operatorKeys($field->type),
+                operators: CustomAttributeFilterSchema::operatorKeys($field->type),
                 type: $type,
                 definition: $field,
             );
@@ -172,25 +172,25 @@ final readonly class FilterFieldCatalog
     }
 
     /** @return list<array{id: string, label: string, color: ?string}> */
-    private static function customOptions(CustomField $field, FilterFieldKind $kind): array
+    private static function customOptions(CustomAttribute $field, FilterFieldKind $kind): array
     {
         if ($kind !== FilterFieldKind::Choice && $kind !== FilterFieldKind::MultiChoice) {
             return [];
         }
 
-        if ($field->type === CustomFieldType::TAGS_INPUT->value) {
+        if ($field->type === CustomAttributeType::TAGS_INPUT->value) {
             return self::tagOptions($field);
         }
 
         $colored = self::showsOptionColors($field);
 
         return array_values($field->options
-            ->map(static fn (CustomFieldOption $option): array => ['id' => (string) $option->getKey(), 'label' => (string) $option->name, 'color' => $colored ? self::cssColor($option->settings->color) : null])
+            ->map(static fn (CustomAttributeOption $option): array => ['id' => (string) $option->getKey(), 'label' => (string) $option->name, 'color' => $colored ? self::cssColor($option->settings->color) : null])
             ->all());
     }
 
     /** @return list<array{id: string, label: string, color: ?string}> */
-    private static function tagOptions(CustomField $field): array
+    private static function tagOptions(CustomAttribute $field): array
     {
         $colored = self::showsOptionColors($field);
         $tags = [];
@@ -212,7 +212,7 @@ final readonly class FilterFieldCatalog
             $tags[mb_strtolower($option['id'])] = $option;
         }
 
-        if ($field->definition instanceof CustomField) {
+        if ($field->definition instanceof CustomAttribute) {
             foreach (resolve(StoredTagsQuery::class)->forField($field->definition, self::MAX_TAG_OPTIONS) as $name) {
                 $tags[mb_strtolower($name)] ??= ['id' => $name, 'label' => $name, 'color' => null];
             }
@@ -221,9 +221,9 @@ final readonly class FilterFieldCatalog
         return array_slice(array_values($tags), 0, self::MAX_TAG_OPTIONS);
     }
 
-    private static function showsOptionColors(CustomField $field): bool
+    private static function showsOptionColors(CustomAttribute $field): bool
     {
-        return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS) && $field->settings->enable_option_colors;
+        return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS) && $field->settings->enable_option_colors;
     }
 
     private static function cssColor(mixed $color): ?string

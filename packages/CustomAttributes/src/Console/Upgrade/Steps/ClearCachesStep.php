@@ -29,7 +29,7 @@ final class ClearCachesStep implements UpgradeStep
     public function execute(bool $dryRun, Command $command): UpgradeStepResult
     {
         if ($dryRun) {
-            $command->line('  Would clear: config cache, application cache, custom-fields cache');
+            $command->line('  Would clear: config cache, application cache, custom-attributes cache');
 
             return UpgradeStepResult::success(3);
         }
@@ -57,15 +57,15 @@ final class ClearCachesStep implements UpgradeStep
             $command->line(sprintf('  <error>✗</error> Application cache: %s', $throwable->getMessage()));
         }
 
-        // Clear custom-fields specific cache keys
+        // Clear custom-attributes specific cache keys
         try {
-            Cache::forget('custom-fields:entity-registry');
-            Cache::forget('custom-fields:field-types');
-            $command->line('  <info>✓</info> Custom-fields cache cleared');
+            Cache::forget('custom-attributes:entity-registry');
+            Cache::forget('custom-attributes:field-types');
+            $command->line('  <info>✓</info> Custom-attributes cache cleared');
             $cleared++;
         } catch (Throwable $throwable) {
-            $errors[] = 'Custom-fields cache: '.$throwable->getMessage();
-            $command->line(sprintf('  <error>✗</error> Custom-fields cache: %s', $throwable->getMessage()));
+            $errors[] = 'Custom-attributes cache: '.$throwable->getMessage();
+            $command->line(sprintf('  <error>✗</error> Custom-attributes cache: %s', $throwable->getMessage()));
         }
 
         return new UpgradeStepResult(

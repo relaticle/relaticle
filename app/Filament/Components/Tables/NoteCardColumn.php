@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Tables;
 
-use App\Enums\CustomFields\NoteField;
+use App\Enums\CustomAttributes\NoteField;
 use App\Filament\Components\RecordChip;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\User;
 use App\Support\PlainText;
@@ -33,8 +33,8 @@ final class NoteCardColumn extends Column
 
     public function getExcerpt(): string
     {
-        $body = $this->note()->customFieldValues
-            ->first(fn (CustomFieldValue $value): bool => isset($value->getRelations()['customField']) && $value->customField->code === NoteField::BODY->value)
+        $body = $this->note()->customAttributeValues
+            ->first(fn (CustomAttributeValue $value): bool => isset($value->getRelations()['customAttribute']) && $value->customAttribute->code === NoteField::BODY->value)
             ?->getValue();
 
         return is_string($body) ? PlainText::fromHtml($body) : '';

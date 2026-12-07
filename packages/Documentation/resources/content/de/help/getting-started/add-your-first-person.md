@@ -4,7 +4,7 @@ description: Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten. Klicken
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
-source: 922b05cde1ef
+source: b7551a40f2d4
 ---
 
 Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten, meist bei einem Unternehmen, und nur der Name ist Pflicht. Klicken Sie in der Seitenleiste auf **Personen**, dann auf **Erstellen**, geben Sie den Namen ein, wählen Sie bei Bedarf das **Unternehmen** und klicken Sie auf **Erstellen**.
@@ -30,4 +30,4 @@ Die Person erscheint sofort in **Alle Personen** und auf dem Tab **Personen** de
 | Pflichtfeld | Nur **Name** |
 | Unternehmen | Ein Unternehmen pro Person |
 | E-Mail-Adressen | Eine Person kann mehrere haben. Jede Adresse gehört zu einer Person: Eine Adresse, die schon eine andere Person hat, wird mit „ist bereits einem anderen Eintrag zugewiesen“ abgelehnt, eine vertippte mit „muss eine gültige E-Mail-Adresse sein“ |
-| Ihre eigenen Attribute | Attribute aus **Benutzerdefinierte Attribute** erscheinen in diesem Formular, sobald sie gespeichert sind. Siehe [Benutzerdefinierte Attribute verwenden](/de/help/getting-started/use-custom-fields) |
+| Ihre eigenen Attribute | Attribute aus **Benutzerdefinierte Attribute** erscheinen in diesem Formular, sobald sie gespeichert sind. Siehe [Benutzerdefinierte Attribute verwenden](/de/help/getting-started/use-custom-attributes) |

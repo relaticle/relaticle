@@ -9,7 +9,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Support\CustomFieldMerger;
+use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +37,7 @@ final readonly class UpdateTask
 
         TenantFkValidator::assertUsersInWorkspace($user, $data, ['assignee_ids']);
 
-        $attributeData = Arr::only($data, ['title', 'custom_fields']);
+        $attributeData = Arr::only($data, ['title', 'custom_attributes']);
         /** @var array<int, string> $newAssigneeIds */
         $newAssigneeIds = [];
 
@@ -47,7 +47,7 @@ final readonly class UpdateTask
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $attributes = CustomFieldMerger::merge($lockedTask, $attributeData);
+            $attributes = CustomAttributeMerger::merge($lockedTask, $attributeData);
             $lockedTask->update($attributes);
 
             if (array_key_exists('company_ids', $data)) {
@@ -69,6 +69,6 @@ final readonly class UpdateTask
 
         $this->notifyAssignees->execute($task, $newAssigneeIds, $user);
 
-        return $task->load('customFieldValues.customField.options');
+        return $task->load('customAttributeValues.customAttribute.options');
     }
 }

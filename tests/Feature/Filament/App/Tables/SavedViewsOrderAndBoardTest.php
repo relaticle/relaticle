@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Views\CreateSavedView;
 use App\Actions\Views\DeleteSavedView;
 use App\Actions\Views\DuplicateSavedView;
@@ -29,8 +29,8 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Tables\Concerns\HasSavedViews;
 use App\Filament\Tables\Concerns\PersistsTableState;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\SavedView;
@@ -396,13 +396,13 @@ it('lists a board view with the board icon and a link to the board', function ()
 
 function makeOpportunityBoardInaccessible(): void
 {
-    CustomField::query()->forEntity(Opportunity::class)->where('code', CrmEntity::Opportunity->boardFieldCode())->update(['code' => 'retired_stage']);
+    CustomAttribute::query()->forEntity(Opportunity::class)->where('code', CrmEntity::Opportunity->boardFieldCode())->update(['code' => 'retired_stage']);
     Once::flush();
 }
 
 function makeOpportunityBoardAccessible(): void
 {
-    CustomField::query()->forEntity(Opportunity::class)->where('code', 'retired_stage')->update(['code' => CrmEntity::Opportunity->boardFieldCode()]);
+    CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'retired_stage')->update(['code' => CrmEntity::Opportunity->boardFieldCode()]);
     Once::flush();
 }
 
@@ -427,9 +427,9 @@ it('keeps a hidden board view in place when the visible rows are reordered', fun
 
 function opportunityStageOptionIds(): array
 {
-    $field = CustomField::query()->forEntity(Opportunity::class)->where('code', CrmEntity::Opportunity->boardFieldCode())->firstOrFail();
+    $field = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', CrmEntity::Opportunity->boardFieldCode())->firstOrFail();
 
-    return CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
+    return CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
 }
 
 function boardNameRule(string $value): array
@@ -1040,7 +1040,7 @@ it('shows the plain board with the same cards when the open view was deleted els
 });
 
 it('draws the plain board\'s columns when the picked view is deleted while another view is open', function (): void {
-    $tier = resolve(CreateCustomField::class)->execute($this->user, ['name' => 'Tier', 'type' => 'select', 'entity_type' => 'opportunity', 'options' => [['name' => 'Gold'], ['name' => 'Silver']]]);
+    $tier = resolve(CreateCustomAttribute::class)->execute($this->user, ['name' => 'Tier', 'type' => 'select', 'entity_type' => 'opportunity', 'options' => [['name' => 'Gold'], ['name' => 'Silver']]]);
     $open = boardViewFor($this->user, ['state' => new BoardStateData(filters: boardFiltersFor('Keep'), sort: 'name:asc', columnField: $tier->code)]);
     $picked = boardViewFor($this->user);
     $component = openBoardWithView($open);

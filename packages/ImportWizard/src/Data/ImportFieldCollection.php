@@ -63,14 +63,14 @@ final class ImportFieldCollection extends Collection
      */
     public function standard(): static
     {
-        return $this->reject(fn (ImportField $f): bool => $f->isCustomField);
+        return $this->reject(fn (ImportField $f): bool => $f->isCustomAttribute);
     }
 
     /**
-     * Get custom fields only.
+     * Get custom attributes only.
      */
     public function custom(): static
     {
-        return $this->filter(fn (ImportField $f): bool => $f->isCustomField);
+        return $this->filter(fn (ImportField $f): bool => $f->isCustomAttribute);
     }
 }

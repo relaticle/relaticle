@@ -6,7 +6,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Factories;
 
 use Filament\Actions\Exports\ExportColumn;
 use Relaticle\CustomAttributes\Contracts\ValueResolvers;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class ExportColumnFactory
 {
@@ -14,13 +14,13 @@ final readonly class ExportColumnFactory
         private ValueResolvers $valueResolver
     ) {}
 
-    public function create(CustomField $customField): ExportColumn
+    public function create(CustomAttribute $customAttribute): ExportColumn
     {
-        return ExportColumn::make($customField->getFieldName())
-            ->label($customField->name)
+        return ExportColumn::make($customAttribute->getFieldName())
+            ->label($customAttribute->name)
             ->state(fn (mixed $record): mixed => $this->valueResolver->resolve(
                 record: $record,
-                customField: $customField,
+                customAttribute: $customAttribute,
                 exportable: true
             ));
     }

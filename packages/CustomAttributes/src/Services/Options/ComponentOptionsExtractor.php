@@ -9,9 +9,9 @@ use Exception;
 use Filament\Forms\Components\Field;
 use ReflectionObject;
 use Relaticle\CustomAttributes\Contracts\FieldTypeDefinitionInterface;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * Service for extracting options from form components dynamically.
@@ -30,7 +30,7 @@ final readonly class ComponentOptionsExtractor
      *
      * @return array<string|int, string>
      */
-    public function extractOptionsFromFieldType(string $fieldTypeKey, ?CustomField $field = null): array
+    public function extractOptionsFromFieldType(string $fieldTypeKey, ?CustomAttribute $field = null): array
     {
         $fieldTypeInstance = $this->fieldTypeManager->getFieldTypeInstance($fieldTypeKey);
 
@@ -50,7 +50,7 @@ final readonly class ComponentOptionsExtractor
     /**
      * Extract options from a closure-based form component
      */
-    private function extractFromClosure(Closure $closure, ?CustomField $field): array
+    private function extractFromClosure(Closure $closure, ?CustomAttribute $field): array
     {
         try {
             // Create a test field if none provided
@@ -153,11 +153,11 @@ final readonly class ComponentOptionsExtractor
     }
 
     /**
-     * Create a test CustomField for component instantiation
+     * Create a test CustomAttribute for component instantiation
      */
-    private function createTestField(): CustomField
+    private function createTestField(): CustomAttribute
     {
-        $field = CustomFields::newCustomFieldModel();
+        $field = CustomAttributes::newCustomAttributeModel();
         $field->id = 999;
         $field->name = 'Test Field';
         $field->code = 'test_field';

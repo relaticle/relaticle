@@ -24,7 +24,7 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
     use HasNestedRecursiveValidationRules;
     use HasPlaceholder;
 
-    protected string $view = 'custom-fields::forms.phone-input';
+    protected string $view = 'custom-attributes::forms.phone-input';
 
     private bool|Closure $allowMultiple = false;
 
@@ -158,7 +158,7 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
 
     public function getAddLabel(): string
     {
-        return $this->evaluate($this->addLabel) ?? __('custom-fields::custom-fields.phone.add_label');
+        return $this->evaluate($this->addLabel) ?? __('custom-attributes::custom-attributes.phone.add_label');
     }
 
     public function emptyStateLabel(string|Closure|null $label): static
@@ -170,7 +170,7 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
 
     public function getEmptyStateLabel(): string
     {
-        return $this->evaluate($this->emptyStateLabel) ?? $this->getPlaceholder() ?? __('custom-fields::custom-fields.phone.empty_state_label');
+        return $this->evaluate($this->emptyStateLabel) ?? $this->getPlaceholder() ?? __('custom-attributes::custom-attributes.phone.empty_state_label');
     }
 
     /**

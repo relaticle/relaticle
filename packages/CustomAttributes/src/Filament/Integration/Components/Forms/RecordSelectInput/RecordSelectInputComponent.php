@@ -19,7 +19,7 @@ final class RecordSelectInputComponent extends Field implements HasNestedRecursi
 {
     use SelectsRecords;
 
-    protected string $view = 'custom-fields::forms.record-select-input';
+    protected string $view = 'custom-attributes::forms.record-select-input';
 
     protected function setUp(): void
     {

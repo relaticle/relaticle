@@ -11,22 +11,22 @@ final class Utils
 {
     public static function getResourceCluster(): ?string
     {
-        return config('custom-fields.management.cluster');
+        return config('custom-attributes.management.cluster');
     }
 
     public static function getResourceSlug(): string
     {
-        return config('custom-fields.management.slug', 'custom-fields');
+        return config('custom-attributes.management.slug', 'custom-attributes');
     }
 
     public static function getResourceNavigationSort(): ?int
     {
-        return config('custom-fields.management.navigation_sort', -1);
+        return config('custom-attributes.management.navigation_sort', -1);
     }
 
     public static function isResourceNavigationGroupEnabled(): bool
     {
-        return config('custom-fields.management.navigation_group_enabled', true);
+        return config('custom-attributes.management.navigation_group_enabled', true);
     }
 
     /**

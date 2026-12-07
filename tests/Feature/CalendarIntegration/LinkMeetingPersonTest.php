@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -24,7 +24,7 @@ mutates(PersonEmailMatcher::class);
 
 function savePersonEmail(People $person, string $email): void
 {
-    $field = CustomField::query()
+    $field = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('code', 'emails')
         ->where('entity_type', 'people')
@@ -32,7 +32,7 @@ function savePersonEmail(People $person, string $email): void
         ->first();
 
     if ($field) {
-        $person->saveCustomFieldValue($field, [$email], $person->workspace);
+        $person->saveCustomAttributeValue($field, [$email], $person->workspace);
     }
 }
 
@@ -64,7 +64,7 @@ it('matches an existing person when the stored address differs only by case', fu
 
     (app(LinkMeetingAction::class))->execute($meeting->fresh());
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('code', 'emails')
         ->where('entity_type', 'people')
@@ -72,14 +72,14 @@ it('matches an existing person when the stored address differs only by case', fu
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     expect($meeting->people()->count())->toBe(1)
         ->and($meeting->people()->first()?->is($person))->toBeTrue();
 });
 
-it('matches an existing person by email custom-field value', function (): void {
+it('matches an existing person by email custom-attribute value', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
@@ -107,7 +107,7 @@ it('matches an existing person by email custom-field value', function (): void {
 
     (app(LinkMeetingAction::class))->execute($meeting->fresh());
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('code', 'emails')
         ->where('entity_type', 'people')
@@ -115,7 +115,7 @@ it('matches an existing person by email custom-field value', function (): void {
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     expect($meeting->people()->count())->toBe(1);
@@ -600,14 +600,14 @@ it('advances the meeting count of an opportunity whose point of contact attended
         'user_id' => $user->id,
     ]));
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->firstOrFail();
 
     $person = People::factory()->create(['workspace_id' => $workspace->id]);
-    $person->saveCustomFieldValue($emailsField, ['buyer@acme.com'], $workspace);
+    $person->saveCustomAttributeValue($emailsField, ['buyer@acme.com'], $workspace);
     $opportunity = Opportunity::factory()->create(['workspace_id' => $workspace->id, 'contact_id' => $person->getKey()]);
 
     $meeting = Meeting::factory()->create([

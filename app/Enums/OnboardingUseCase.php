@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Onboarding\OptionLabels;
 use Filament\Support\Contracts\HasLabel;
 use Relaticle\CustomAttributes\Enums\OptionCategory;

@@ -95,7 +95,7 @@ const record = async (page) => {
     return { ...column, height: Math.min(bottom + 32, column.y + column.height) - column.y };
 };
 const attribute = async (page, go, entity, name) => {
-    await go(`/workspace/custom-fields?currentEntityType=${entity}`);
+    await go(`/workspace/custom-attributes?currentEntityType=${entity}`);
     const row = page.locator('[x-sortable-item]').filter({ has: page.getByText(name, { exact: true }) }).first();
     await row.getByRole('button', { name: 'Actions' }).click();
     await row.getByRole('menuitem', { name: 'Edit' }).click();
@@ -141,18 +141,18 @@ const SHOTS = {
         await page.getByText('ChatGPT', { exact: true }).first().scrollIntoViewIfNeeded();
         return around(page, ['AI Connectors', 'ChatGPT'], { pad: 16 });
     },
-    'custom-fields/add-and-manage-fields-1': async ({ page, go }) => {
-        await go('/workspace/custom-fields?currentEntityType=company');
+    'custom-attributes/add-and-manage-fields-1': async ({ page, go }) => {
+        await go('/workspace/custom-attributes?currentEntityType=company');
         return around(page, ['opportunities', 'VAT Number'], { pad: 16 });
     },
-    'custom-fields/control-where-a-field-appears-1': async ({ page, go }) => {
+    'custom-attributes/control-where-a-field-appears-1': async ({ page, go }) => {
         await attribute(page, go, 'company', 'VAT Number');
         const modal = await slideOver(page);
         const settings = await box(page.locator('.fi-modal-window:visible fieldset').filter({ hasText: 'Visible in List' }).last());
         const top = (await box(page.locator('.fi-modal-window:visible .fi-fo-field-label').first())).y - 20;
         return { x: modal.x, y: top, width: modal.width, height: settings.y + settings.height + 20 - top };
     },
-    'custom-fields/edit-the-options-in-a-select-field-1': async ({ page, go }) => {
+    'custom-attributes/edit-the-options-in-a-select-field-1': async ({ page, go }) => {
         await attribute(page, go, 'opportunity', 'Stage');
         const add = page.locator('.fi-modal-window:visible').getByRole('button', { name: 'Add Option' });
         await add.scrollIntoViewIfNeeded();
@@ -240,11 +240,11 @@ const SHOTS = {
         await go('/opportunities/board');
         return main(page, (await box(page.getByText('Add opportunity').nth(1))).y + 52);
     },
-    'getting-started/use-custom-fields-1': async ({ page, go }) => {
-        await go('/workspace/custom-fields?currentEntityType=opportunity');
+    'getting-started/use-custom-attributes-1': async ({ page, go }) => {
+        await go('/workspace/custom-attributes?currentEntityType=opportunity');
         return around(page, ['opportunities', 'Lead Source'], { pad: 16 });
     },
-    'getting-started/use-custom-fields-2': async ({ page, go }) => {
+    'getting-started/use-custom-attributes-2': async ({ page, go }) => {
         await go('/opportunities/board');
         await page.getByRole('button', { name: 'New opportunity' }).click();
         await page.getByText('Lead Source').last().waitFor();
@@ -289,7 +289,7 @@ const SIZE = {
     'records/company-records-1': { width: 1600, height: 900 },
     'getting-started/import-your-existing-data-1': { width: 1280, height: 640 },
     'getting-started/import-your-existing-data-2': { width: 1280, height: 640 },
-    'custom-fields/edit-the-options-in-a-select-field-1': { width: 1280, height: 1400 },
+    'custom-attributes/edit-the-options-in-a-select-field-1': { width: 1280, height: 1400 },
 };
 
 const browser = await chromium.launch();

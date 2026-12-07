@@ -11,11 +11,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('custom_field_links', function (Blueprint $table): void {
+        Schema::create('custom_attribute_links', function (Blueprint $table): void {
             $table->ulid('id')->primary();
             $table->foreignUlid('tenant_id')->nullable()->index();
 
-            $table->foreignUlid('relationship_id')->constrained('custom_field_relationships')->cascadeOnDelete();
+            $table->foreignUlid('relationship_id')->constrained('custom_attribute_relationships')->cascadeOnDelete();
 
             $table->ulidMorphs('from_entity');
             $table->ulidMorphs('to_entity');
@@ -35,6 +35,6 @@ return new class extends Migration
             $table->index(['relationship_id', 'to_entity_id', 'active_until'], 'cf_links_to_idx');
         });
 
-        DB::statement('create unique index cf_links_active_edge_unique on custom_field_links (relationship_id, from_entity_type, from_entity_id, to_entity_type, to_entity_id) where active_until is null');
+        DB::statement('create unique index cf_links_active_edge_unique on custom_attribute_links (relationship_id, from_entity_type, from_entity_id, to_entity_type, to_entity_id) where active_until is null');
     }
 };

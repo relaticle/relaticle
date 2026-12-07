@@ -66,7 +66,7 @@ trait HasFilterBar
             'groups' => array_map(fn (string $id, string $label): array => [
                 'id' => $id,
                 'label' => $label,
-                'icon' => $this->orderingIcon($catalog, [Str::beforeLast($id, '_group'), FilterFieldCatalog::CUSTOM_FIELD_PREFIX.Str::beforeLast($id, '_group')]),
+                'icon' => $this->orderingIcon($catalog, [Str::beforeLast($id, '_group'), FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.Str::beforeLast($id, '_group')]),
             ], array_keys($groups), $groups),
             'grouping' => $group instanceof Group
                 ? ['id' => $group->getId(), 'direction' => $this->getTableGroupingDirection() ?? 'asc', 'label' => $groups[$group->getId()]]

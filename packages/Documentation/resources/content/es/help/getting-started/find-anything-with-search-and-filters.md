@@ -3,7 +3,7 @@ title: Encuentre todo con búsqueda y filtros
 description: Pulse ⌘K para buscar cualquier registro por su nombre o título, o use Filtrar sobre una lista para acotarla por un atributo. Una vista guarda sus filtros.
 order: 7
 updated: "2026-12-06"
-related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 source: e6de3592dde9
 ---
 

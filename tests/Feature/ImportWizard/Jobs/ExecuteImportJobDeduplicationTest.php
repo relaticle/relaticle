@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
-use App\Support\CustomFields\CanonicalValue;
+use App\Support\CustomAttributes\CanonicalValue;
 use Filament\Events\TenantSet;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
@@ -16,7 +16,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\MatchBehavior;
@@ -28,7 +28,7 @@ use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 use Relaticle\ImportWizard\Support\EntityLinkResolver;
 use Tests\Helpers\ImportExecutionFixture;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(ExecuteImportJob::class, EntityLinkResolver::class, CanonicalValue::class);
 
@@ -57,7 +57,7 @@ it('deduplicates Create rows with same matchable email value', function (): void
         ImportExecutionFixture::row(3, ['Name' => 'Ray', 'Email' => 'same@acme.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -81,7 +81,7 @@ it('does not dedup Create rows with different matchable values', function (): vo
         ImportExecutionFixture::row(3, ['Name' => 'Bob', 'Email' => 'bob@acme.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -100,7 +100,7 @@ it('deduplicates Create rows with multi-value matchable field', function (): voi
         ImportExecutionFixture::row(3, ['Name' => 'Second', 'Email' => 'shared@acme.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -121,7 +121,7 @@ it('deduplicates company Create rows by domain', function (): void {
         ImportExecutionFixture::row(3, ['Name' => 'Acme Corp', 'Domain' => 'acme.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -144,7 +144,7 @@ it('treats two spellings of one matchable value in a file as one record', functi
         ImportExecutionFixture::row(3, ['Name' => 'Second', $source => $second], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: $source, target: "custom_fields_{$fieldCode}"),
+        ColumnData::toField(source: $source, target: "custom_attributes_{$fieldCode}"),
     ], $entityType);
 
     ImportExecutionFixture::run($this);
@@ -162,7 +162,7 @@ it('treats two spellings of one matchable value in a file as one record', functi
 
 it('creates one linked company for two spellings of a domain in a file', function (string $first, string $second): void {
     $relationship = fn (string $name): string => json_encode([
-        ['relationship' => 'company', 'action' => 'create', 'id' => null, 'name' => $name, 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_fields_domains'],
+        ['relationship' => 'company', 'action' => 'create', 'id' => null, 'name' => $name, 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_attributes_domains'],
     ]);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Company'], [
@@ -170,7 +170,7 @@ it('creates one linked company for two spellings of a domain in a file', functio
         ImportExecutionFixture::row(3, ['Name' => 'Ben', 'Company' => $second], ['match_action' => RowMatchAction::Create->value, 'relationships' => $relationship($second)]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_fields_domains', entityLinkKey: 'company'),
+        ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -186,7 +186,7 @@ it('creates one linked company for two spellings of a domain in a file', functio
 
 it('updates the live record when a deleted record shares its import identity', function (ImportEntityType $entityType, string $fieldCode, string $value, bool $deletedFirst): void {
     $modelClass = $entityType->importer((string) $this->workspace->id)->modelClass();
-    $field = CustomField::query()->withoutGlobalScopes()
+    $field = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', $entityType->value)
         ->where('code', $fieldCode)
@@ -195,8 +195,8 @@ it('updates the live record when a deleted record shares its import identity', f
     $records = $modelClass::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
 
     foreach ($records as $record) {
-        CustomFieldValue::factory()->withJsonValue([$value])->create([
-            'custom_field_id' => $field->id,
+        CustomAttributeValue::factory()->withJsonValue([$value])->create([
+            'custom_attribute_id' => $field->id,
             'entity_type' => $entityType->value,
             'entity_id' => $record->id,
             'tenant_id' => $this->workspace->id,
@@ -211,7 +211,7 @@ it('updates the live record when a deleted record shares its import identity', f
         ImportExecutionFixture::row(2, ['Name' => 'Updated import record', 'Identity' => $value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Identity', target: "custom_fields_{$fieldCode}"),
+        ColumnData::toField(source: 'Identity', target: "custom_attributes_{$fieldCode}"),
     ], $entityType);
 
     new ResolveMatchesJob($this->import->id)->handle();
@@ -236,12 +236,12 @@ it('updates the live record when a deleted record shares its import identity', f
 
 it('re-imports a value written in another format as an update of the stored record', function (ImportEntityType $entityType, string $fieldCode, string $stored, string $csvValue): void {
     $modelClass = $entityType->importer((string) $this->workspace->id)->modelClass();
-    $field = WorkspaceCustomField::byCode($this->workspace->id, $entityType->value, $fieldCode);
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, $entityType->value, $fieldCode);
 
     $record = $modelClass::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue([$stored])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue([$stored])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => $entityType->value,
         'entity_id' => $record->id,
         'tenant_id' => $this->workspace->id,
@@ -251,7 +251,7 @@ it('re-imports a value written in another format as an update of the stored reco
         ImportExecutionFixture::row(2, ['Name' => 'Updated import record', 'Identity' => $csvValue]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Identity', target: "custom_fields_{$fieldCode}"),
+        ColumnData::toField(source: 'Identity', target: "custom_attributes_{$fieldCode}"),
     ], $entityType);
 
     new ResolveMatchesJob($this->import->id)->handle();
@@ -275,16 +275,16 @@ it('re-imports a value written in another format as an update of the stored reco
 
 // --- Multi-Choice Merge Tests ---
 
-it('merges multi-choice custom field values during update', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'merge_emails', 'email');
+it('merges multi-choice custom attribute values during update', function (): void {
+    $cf = ImportExecutionFixture::customAttribute($this, 'merge_emails', 'email');
 
     $person = People::factory()->create([
         'name' => 'Merge Test',
         'workspace_id' => $this->workspace->id,
     ]);
 
-    CustomFieldValue::factory()->withJsonValue(['old@work.com'])->create([
-        'custom_field_id' => $cf->id,
+    CustomAttributeValue::factory()->withJsonValue(['old@work.com'])->create([
+        'custom_attribute_id' => $cf->id,
         'entity_type' => 'people',
         'entity_id' => $person->id,
         'tenant_id' => $this->workspace->id,
@@ -298,7 +298,7 @@ it('merges multi-choice custom field values during update', function (): void {
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Email', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -307,13 +307,13 @@ it('merges multi-choice custom field values during update', function (): void {
     expect($import->updated_rows)->toBe(1)
         ->and($import->failed_rows)->toBe(0);
 
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $person->id, (string) $cf->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
     expect($cfv)->not->toBeNull()
         ->and(collect($cfv->json_value)->all())->toBe(['old@work.com', 'new@work.com']);
 });
 
-it('merges multi-choice custom field values during dedup', function (): void {
-    $emailField = CustomField::query()
+it('merges multi-choice custom attribute values during dedup', function (): void {
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -321,7 +321,7 @@ it('merges multi-choice custom field values during dedup', function (): void {
         ->first();
 
     if ($emailField === null) {
-        $this->markTestSkipped('No emails custom field configured');
+        $this->markTestSkipped('No emails custom attribute configured');
     }
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Email'], [
@@ -329,7 +329,7 @@ it('merges multi-choice custom field values during dedup', function (): void {
         ImportExecutionFixture::row(3, ['Name' => 'Dedup B', 'Email' => 'a@test.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -341,21 +341,21 @@ it('merges multi-choice custom field values during dedup', function (): void {
     $person = People::query()->where('workspace_id', $this->workspace->id)->where('name', 'Dedup B')->first();
     expect($person)->not->toBeNull();
 
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $person->id, (string) $emailField->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $emailField->id);
     expect($cfv)->not->toBeNull()
         ->and(collect($cfv->json_value)->all())->toBe(['a@test.com']);
 });
 
 it('does not duplicate existing multi-choice values during merge', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'dedup_emails', 'email');
+    $cf = ImportExecutionFixture::customAttribute($this, 'dedup_emails', 'email');
 
     $person = People::factory()->create([
         'name' => 'Dedup Merge',
         'workspace_id' => $this->workspace->id,
     ]);
 
-    CustomFieldValue::factory()->withJsonValue(['shared@work.com'])->create([
-        'custom_field_id' => $cf->id,
+    CustomAttributeValue::factory()->withJsonValue(['shared@work.com'])->create([
+        'custom_attribute_id' => $cf->id,
         'entity_type' => 'people',
         'entity_id' => $person->id,
         'tenant_id' => $this->workspace->id,
@@ -369,7 +369,7 @@ it('does not duplicate existing multi-choice values during merge', function (): 
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Email', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -378,14 +378,14 @@ it('does not duplicate existing multi-choice values during merge', function (): 
     expect($import->updated_rows)->toBe(1)
         ->and($import->failed_rows)->toBe(0);
 
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $person->id, (string) $cf->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
     expect($cfv)->not->toBeNull()
         ->and(collect($cfv->json_value)->all())->toBe(['shared@work.com', 'new@work.com']);
 });
 
-it('populates matching custom field when auto-creating person via email MatchOrCreate', function (): void {
+it('populates matching custom attribute when auto-creating person via email MatchOrCreate', function (): void {
     $relationships = json_encode([
-        ['relationship' => 'contact', 'action' => 'create', 'id' => null, 'name' => 'john@example.com', 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_fields_emails'],
+        ['relationship' => 'contact', 'action' => 'create', 'id' => null, 'name' => 'john@example.com', 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_attributes_emails'],
     ]);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Contact'], [
@@ -395,7 +395,7 @@ it('populates matching custom field when auto-creating person via email MatchOrC
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_fields_emails', entityLinkKey: 'contact'),
+        ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_attributes_emails', entityLinkKey: 'contact'),
     ], ImportEntityType::Opportunity);
 
     ImportExecutionFixture::run($this);
@@ -403,7 +403,7 @@ it('populates matching custom field when auto-creating person via email MatchOrC
     $person = People::query()->where('workspace_id', $this->workspace->id)->where('name', 'john@example.com')->first();
     expect($person)->not->toBeNull();
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -412,15 +412,15 @@ it('populates matching custom field when auto-creating person via email MatchOrC
 
     expect($emailField)->not->toBeNull();
 
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $person->id, (string) $emailField->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $emailField->id);
     expect($cfv)->not->toBeNull()
         ->and($cfv->json_value)->toBeInstanceOf(Collection::class)
         ->and($cfv->json_value->all())->toBe(['john@example.com']);
 });
 
-it('populates matching custom field when auto-creating company via domain MatchOrCreate', function (): void {
+it('populates matching custom attribute when auto-creating company via domain MatchOrCreate', function (): void {
     $relationships = json_encode([
-        ['relationship' => 'company', 'action' => 'create', 'id' => null, 'name' => 'example.com', 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_fields_domains'],
+        ['relationship' => 'company', 'action' => 'create', 'id' => null, 'name' => 'example.com', 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_attributes_domains'],
     ]);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Company'], [
@@ -430,7 +430,7 @@ it('populates matching custom field when auto-creating company via domain MatchO
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_fields_domains', entityLinkKey: 'company'),
+        ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -438,7 +438,7 @@ it('populates matching custom field when auto-creating company via domain MatchO
     $company = Company::query()->where('workspace_id', $this->workspace->id)->where('name', 'example.com')->first();
     expect($company)->not->toBeNull();
 
-    $domainField = CustomField::query()
+    $domainField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
@@ -447,7 +447,7 @@ it('populates matching custom field when auto-creating company via domain MatchO
 
     expect($domainField)->not->toBeNull();
 
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $company->id, (string) $domainField->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $company->id, (string) $domainField->id);
     expect($cfv)->not->toBeNull()
         ->and($cfv->json_value)->toBeInstanceOf(Collection::class)
         ->and($cfv->json_value->all())->toBe(['example.com']);
@@ -455,7 +455,7 @@ it('populates matching custom field when auto-creating company via domain MatchO
 
 it('stores an auto-created company domain in its canonical form and matches it on re-import', function (string $csvCell): void {
     $importCompanyRow = function (string $cell): void {
-        $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_fields_domains', entityLinkKey: 'company');
+        $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company');
 
         ImportExecutionFixture::readyStore($this, ['Name', 'Company'], [
             ImportExecutionFixture::row(2, ['Name' => 'John Doe', 'Company' => $cell], ['match_action' => RowMatchAction::Create->value]),
@@ -477,17 +477,17 @@ it('stores an auto-created company domain in its canonical form and matches it o
     $firstImport->delete();
 
     $companies = Company::query()->where('workspace_id', $this->workspace->id)->get();
-    $domainField = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $domainField = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
 
     expect($companies)->toHaveCount(1)
         ->and(People::query()->where('workspace_id', $this->workspace->id)->where('company_id', $companies->first()->id)->count())->toBe(2)
-        ->and(collect(ImportExecutionFixture::customFieldValue($this, (string) $companies->first()->id, (string) $domainField->id)->json_value)->all())->toBe(['acme.com']);
+        ->and(collect(ImportExecutionFixture::customAttributeValue($this, (string) $companies->first()->id, (string) $domainField->id)->json_value)->all())->toBe(['acme.com']);
 })->with([
     'url with path' => 'https://www.Acme.com/pricing',
     'bare host' => 'acme.com',
 ]);
 
-it('does not populate custom field when auto-creating via name matcher', function (): void {
+it('does not populate custom attribute when auto-creating via name matcher', function (): void {
     $relationships = json_encode([
         ['relationship' => 'company', 'action' => 'create', 'id' => null, 'name' => 'New Corp', 'behavior' => MatchBehavior::Create->value, 'matchField' => 'name'],
     ]);
@@ -502,20 +502,20 @@ it('does not populate custom field when auto-creating via name matcher', functio
         ColumnData::toEntityLink(source: 'Company', matcherKey: 'name', entityLinkKey: 'company'),
     ]);
 
-    $cfCountBefore = DB::table(config('custom-fields.database.table_names.custom_field_values'))->count();
+    $cfCountBefore = DB::table(config('custom-attributes.database.table_names.custom_attribute_values'))->count();
 
     ImportExecutionFixture::run($this);
 
     $company = Company::query()->where('workspace_id', $this->workspace->id)->where('name', 'New Corp')->first();
     expect($company)->not->toBeNull();
 
-    $cfCountAfter = DB::table(config('custom-fields.database.table_names.custom_field_values'))->count();
+    $cfCountAfter = DB::table(config('custom-attributes.database.table_names.custom_attribute_values'))->count();
     expect($cfCountAfter)->toBe($cfCountBefore);
 });
 
-it('deduplicates auto-created records while still populating matching custom field', function (): void {
+it('deduplicates auto-created records while still populating matching custom attribute', function (): void {
     $relationships = json_encode([
-        ['relationship' => 'contact', 'action' => 'create', 'id' => null, 'name' => 'jane@example.com', 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_fields_emails'],
+        ['relationship' => 'contact', 'action' => 'create', 'id' => null, 'name' => 'jane@example.com', 'behavior' => MatchBehavior::MatchOrCreate->value, 'matchField' => 'custom_attributes_emails'],
     ]);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Contact'], [
@@ -529,7 +529,7 @@ it('deduplicates auto-created records while still populating matching custom fie
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_fields_emails', entityLinkKey: 'contact'),
+        ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_attributes_emails', entityLinkKey: 'contact'),
     ], ImportEntityType::Opportunity);
 
     ImportExecutionFixture::run($this);
@@ -537,20 +537,20 @@ it('deduplicates auto-created records while still populating matching custom fie
     $people = People::query()->where('workspace_id', $this->workspace->id)->where('name', 'jane@example.com')->get();
     expect($people)->toHaveCount(1);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->first();
 
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $people->first()->id, (string) $emailField->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $people->first()->id, (string) $emailField->id);
     expect($cfv)->not->toBeNull()
         ->and($cfv->json_value->all())->toBe(['jane@example.com']);
 });
 
-it('does not auto-create record for custom field entity link', function (): void {
-    $recordCf = CustomField::query()
+it('does not auto-create record for custom attribute entity link', function (): void {
+    $recordCf = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -558,7 +558,7 @@ it('does not auto-create record for custom field entity link', function (): void
         ->first();
 
     if ($recordCf === null) {
-        $this->markTestSkipped('No record-type custom field configured for people');
+        $this->markTestSkipped('No record-type custom attribute configured for people');
     }
 
     $companyCountBefore = Company::query()->where('workspace_id', $this->workspace->id)->count();
@@ -583,17 +583,17 @@ it('does not auto-create record for custom field entity link', function (): void
     expect($companyCountAfter)->toBe($companyCountBefore);
 });
 
-// --- Unique Custom Field Value Tests ---
+// --- Unique Custom Attribute Value Tests ---
 
 it('fails an update row whose unique value another record already holds', function (ImportEntityType $entityType, string $fieldCode, string $value): void {
     $modelClass = $entityType->importer((string) $this->workspace->id)->modelClass();
-    $field = WorkspaceCustomField::byCode($this->workspace->id, $entityType->value, $fieldCode);
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, $entityType->value, $fieldCode);
 
     $holder = $modelClass::factory()->create(['workspace_id' => $this->workspace->id]);
     $target = $modelClass::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Untouched']);
 
-    CustomFieldValue::factory()->withJsonValue([$value])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue([$value])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => $entityType->value,
         'entity_id' => $holder->id,
         'tenant_id' => $this->workspace->id,
@@ -607,7 +607,7 @@ it('fails an update row whose unique value another record already holds', functi
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Identity', target: "custom_fields_{$fieldCode}"),
+        ColumnData::toField(source: 'Identity', target: "custom_attributes_{$fieldCode}"),
     ], $entityType);
 
     ImportExecutionFixture::run($this);
@@ -619,18 +619,18 @@ it('fails an update row whose unique value another record already holds', functi
         ->failed_rows->toBe(1)
         ->and($import->failedRows()->sole()->validation_error)->toContain($value)
         ->and($target->fresh()->name)->toBe('Untouched')
-        ->and(ImportExecutionFixture::customFieldValue($this, (string) $target->id, (string) $field->id))->toBeNull();
+        ->and(ImportExecutionFixture::customAttributeValue($this, (string) $target->id, (string) $field->id))->toBeNull();
 })->with([
     'person email' => [ImportEntityType::People, 'emails', 'maya@northline.example'],
     'company domain' => [ImportEntityType::Company, 'domains', 'northline.example'],
 ]);
 
 it('fails a create row whose unique value a stored record already holds', function (string $csvValue): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     $holder = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue(['northline.example'])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue(['northline.example'])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'company',
         'entity_id' => $holder->id,
         'tenant_id' => $this->workspace->id,
@@ -640,7 +640,7 @@ it('fails a create row whose unique value a stored record already holds', functi
         ImportExecutionFixture::row(2, ['Name' => 'Northline Copy', 'Domain' => $csvValue], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -656,7 +656,7 @@ it('fails a create row whose unique value a stored record already holds', functi
 ]);
 
 it('fails the second row when two rows matched by ID carry one unique value', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     [$first, $second] = Company::factory()->count(2)->create(['workspace_id' => $this->workspace->id])->all();
 
     ImportExecutionFixture::readyStore($this, ['ID', 'Domain'], [
@@ -670,7 +670,7 @@ it('fails the second row when two rows matched by ID carry one unique value', fu
         ]),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -678,16 +678,16 @@ it('fails the second row when two rows matched by ID carry one unique value', fu
     expect($this->import->fresh())
         ->updated_rows->toBe(1)
         ->failed_rows->toBe(1)
-        ->and(ImportExecutionFixture::customFieldValue($this, (string) $first->id, (string) $field->id)->json_value->all())->toBe(['northline.example'])
-        ->and(ImportExecutionFixture::customFieldValue($this, (string) $second->id, (string) $field->id))->toBeNull();
+        ->and(ImportExecutionFixture::customAttributeValue($this, (string) $first->id, (string) $field->id)->json_value->all())->toBe(['northline.example'])
+        ->and(ImportExecutionFixture::customAttributeValue($this, (string) $second->id, (string) $field->id))->toBeNull();
 });
 
 it('keeps a unique value on the record that already holds it', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     $holder = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue(['northline.example'])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue(['northline.example'])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'company',
         'entity_id' => $holder->id,
         'tenant_id' => $this->workspace->id,
@@ -701,7 +701,7 @@ it('keeps a unique value on the record that already holds it', function (): void
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -709,15 +709,15 @@ it('keeps a unique value on the record that already holds it', function (): void
     expect($this->import->fresh())
         ->updated_rows->toBe(1)
         ->failed_rows->toBe(0)
-        ->and(ImportExecutionFixture::customFieldValue($this, (string) $holder->id, (string) $field->id)->json_value->all())->toBe(['northline.example', 'northline.test']);
+        ->and(ImportExecutionFixture::customAttributeValue($this, (string) $holder->id, (string) $field->id)->json_value->all())->toBe(['northline.example', 'northline.test']);
 });
 
 it('checks a unique value against the import workspace when no panel tenant is set', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     $holder = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue(['northline.example'])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue(['northline.example'])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'company',
         'entity_id' => $holder->id,
         'tenant_id' => $this->workspace->id,
@@ -727,7 +727,7 @@ it('checks a unique value against the import workspace when no panel tenant is s
         ImportExecutionFixture::row(2, ['Name' => 'Northline Copy', 'Domain' => 'northline.example'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     Filament::setTenant(null);
@@ -740,11 +740,11 @@ it('checks a unique value against the import workspace when no panel tenant is s
 });
 
 it('fails every create row that repeats a unique value a stored record already holds', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     $holder = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue(['northline.example'])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue(['northline.example'])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'company',
         'entity_id' => $holder->id,
         'tenant_id' => $this->workspace->id,
@@ -755,7 +755,7 @@ it('fails every create row that repeats a unique value a stored record already h
         ImportExecutionFixture::row(3, ['Name' => 'Northline Again', 'Domain' => 'northline.example'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -767,12 +767,12 @@ it('fails every create row that repeats a unique value a stored record already h
 });
 
 it('fails a row whose unique single-value field is already stored on another record', function (string $type, string $taken, string $free): void {
-    $field = ImportExecutionFixture::customField($this, 'registration', $type, 'company');
-    $field->update(['settings' => new CustomFieldSettingsData(unique_per_entity_type: true)]);
+    $field = ImportExecutionFixture::customAttribute($this, 'registration', $type, 'company');
+    $field->update(['settings' => new CustomAttributeSettingsData(unique_per_entity_type: true)]);
     $holder = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'company',
         'entity_id' => $holder->id,
         'tenant_id' => $this->workspace->id,
@@ -785,7 +785,7 @@ it('fails a row whose unique single-value field is already stored on another rec
         ImportExecutionFixture::row(4, ['Name' => 'Southline Copy', 'Registration' => $free], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Registration', target: 'custom_fields_registration'),
+        ColumnData::toField(source: 'Registration', target: 'custom_attributes_registration'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -807,12 +807,12 @@ it('looks up stored unique values once per chunk rather than once per row', func
         fn (int $number): array => ImportExecutionFixture::row($number + 1, ['Name' => "Company {$number}", 'Domain' => "https://www.Company{$number}.example/pricing, company{$number}.test"], ['match_action' => RowMatchAction::Create->value]),
     )->all(), [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     $lookups = 0;
     DB::listen(function (QueryExecuted $query) use (&$lookups): void {
-        $lookups += (int) preg_match('/from "?custom_field_values.*custom_field_id/is', $query->sql);
+        $lookups += (int) preg_match('/from "?custom_attribute_values.*custom_attribute_id/is', $query->sql);
     });
 
     ImportExecutionFixture::run($this);
@@ -822,12 +822,12 @@ it('looks up stored unique values once per chunk rather than once per row', func
 });
 
 it('lets a record keep a unique value it already shares with another record', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     [$target, $other] = Company::factory()->count(2)->create(['workspace_id' => $this->workspace->id])->all();
 
     foreach ([$target, $other] as $company) {
-        CustomFieldValue::factory()->withJsonValue(['northline.example'])->create([
-            'custom_field_id' => $field->id,
+        CustomAttributeValue::factory()->withJsonValue(['northline.example'])->create([
+            'custom_attribute_id' => $field->id,
             'entity_type' => 'company',
             'entity_id' => $company->id,
             'tenant_id' => $this->workspace->id,
@@ -842,7 +842,7 @@ it('lets a record keep a unique value it already shares with another record', fu
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -854,11 +854,11 @@ it('lets a record keep a unique value it already shares with another record', fu
 });
 
 it('creates a record with a unique value only a deleted record holds', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'company', 'domains');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
     $deleted = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue(['northline.example'])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue(['northline.example'])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'company',
         'entity_id' => $deleted->id,
         'tenant_id' => $this->workspace->id,
@@ -870,7 +870,7 @@ it('creates a record with a unique value only a deleted record holds', function 
         ImportExecutionFixture::row(2, ['Name' => 'Northline', 'Domain' => 'northline.example'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -881,8 +881,8 @@ it('creates a record with a unique value only a deleted record holds', function 
 });
 
 it('frees a unique value for a later chunk once an earlier chunk replaced it', function (): void {
-    $field = ImportExecutionFixture::customField($this, 'registration', 'text', 'company');
-    $field->update(['settings' => new CustomFieldSettingsData(unique_per_entity_type: true)]);
+    $field = ImportExecutionFixture::customAttribute($this, 'registration', 'text', 'company');
+    $field->update(['settings' => new CustomAttributeSettingsData(unique_per_entity_type: true)]);
     [$first, $second] = Company::factory()->count(2)->create(['workspace_id' => $this->workspace->id])->all();
 
     $update = fn (int $number, Company $company, string $registration): array => ImportExecutionFixture::row($number, ['ID' => (string) $company->id, 'Registration' => $registration], [
@@ -902,7 +902,7 @@ it('frees a unique value for a later chunk once an earlier chunk replaced it', f
         $update(1002, $second, 'DE811907980'),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'Registration', target: 'custom_fields_registration'),
+        ColumnData::toField(source: 'Registration', target: 'custom_attributes_registration'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -910,5 +910,5 @@ it('frees a unique value for a later chunk once an earlier chunk replaced it', f
     expect($this->import->fresh())
         ->updated_rows->toBe(3)
         ->failed_rows->toBe(0)
-        ->and(ImportExecutionFixture::customFieldValue($this, (string) $second->id, (string) $field->id)->getAttribute($field->getValueColumn()))->toBe('DE811907980');
+        ->and(ImportExecutionFixture::customAttributeValue($this, (string) $second->id, (string) $field->id)->getAttribute($field->getValueColumn()))->toBe('DE811907980');
 });

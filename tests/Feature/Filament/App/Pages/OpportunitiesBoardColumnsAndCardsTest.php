@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Views\PlaceBoardCard;
 use App\Actions\Views\ReorderBoardStages;
 use App\Actions\Views\SetBoardColumnField;
@@ -11,7 +11,7 @@ use App\Actions\Views\SetCardAttributes;
 use App\Data\BoardStateData;
 use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
 use App\Filament\Actions\MoveCardAction;
@@ -23,8 +23,8 @@ use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Export;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -33,17 +33,17 @@ use App\Models\TablePreference;
 use App\Models\User;
 use App\Queries\Views\BoardCardAttributesQuery;
 use App\Queries\Views\BoardColumnFieldsQuery;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, OpportunitiesBoard::class, MoveCardAction::class, PreviewRecordAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
 
@@ -54,7 +54,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $this->stageField = CustomField::query()
+    $this->stageField = CustomAttribute::query()
         ->forEntity(Opportunity::class)
         ->where('code', OpportunityField::STAGE)
         ->first();
@@ -64,7 +64,7 @@ it('groups the board by a custom select', function (): void {
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
     $gold = $tier->options->firstWhere('name', 'Gold');
     $deal = opportunityInStage($this, 'Gold deal', 'Prospecting');
-    $deal->saveCustomFieldValue($tier, $gold->getKey());
+    $deal->saveCustomAttributeValue($tier, $gold->getKey());
 
     $component = livewire(OpportunitiesBoard::class)->call('setBoardColumnField', $tier->code);
 
@@ -127,7 +127,7 @@ it('refuses a card created or moved into a hidden column', function (): void {
     $component->call('moveCard', (string) $card->id, $prospecting)->assertReturned(false);
 
     expect(Opportunity::query()->where('name', 'Hidden column deal')->exists())->toBeFalse()
-        ->and($card->fresh()->customFieldValues()->where('custom_field_id', $this->stageField->getKey())->value($this->stageField->getValueColumn()))
+        ->and($card->fresh()->customAttributeValues()->where('custom_attribute_id', $this->stageField->getKey())->value($this->stageField->getValueColumn()))
         ->toBe($this->stageField->options->firstWhere('name', 'Qualification')->getKey());
 });
 
@@ -150,7 +150,7 @@ it('refuses to hide the last visible column', function (): void {
 it('refuses an option of another attribute or workspace', function (string $case): void {
     $foreign = User::factory()->withWorkspace()->create();
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
-    $foreignStage = CustomField::query()->withoutGlobalScopes()->where('tenant_id', $foreign->currentWorkspace->getKey())->where('entity_type', 'opportunity')->where('code', OpportunityField::STAGE)->firstOrFail();
+    $foreignStage = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $foreign->currentWorkspace->getKey())->where('entity_type', 'opportunity')->where('code', OpportunityField::STAGE)->firstOrFail();
 
     $optionId = match ($case) {
         'another attribute' => (string) $tier->options->first()->getKey(),
@@ -275,7 +275,7 @@ it('shows a no stage column first, holding exactly the opportunities with no sta
     opportunityInStage($this, 'Acme renewal', 'Prospecting');
     $bare = noStageOpportunity($this, 'Globex upsell');
     $cleared = opportunityInStage($this, 'Initech pilot', 'Prospecting');
-    $cleared->saveCustomFieldValue($this->stageField, null);
+    $cleared->saveCustomAttributeValue($this->stageField, null);
 
     $off = livewire(OpportunitiesBoard::class);
     expect(boardColumnOrder($off))->not->toContain(BoardStateData::NO_VALUE_COLUMN);
@@ -312,11 +312,11 @@ it('clears the stage when a card moves into the no stage column and sets it when
     $component = livewire(OpportunitiesBoard::class)->call('setBoardColumnVisible', BoardStateData::NO_VALUE_COLUMN, true);
 
     $component->call('moveCard', (string) $card->id, BoardStateData::NO_VALUE_COLUMN)->assertReturned(true);
-    expect($card->customFieldValues()->where('custom_field_id', $this->stageField->getKey())->exists())->toBeTrue()
-        ->and($card->customFieldValues()->where('custom_field_id', $this->stageField->getKey())->value($this->stageField->getValueColumn()))->toBeNull();
+    expect($card->customAttributeValues()->where('custom_attribute_id', $this->stageField->getKey())->exists())->toBeTrue()
+        ->and($card->customAttributeValues()->where('custom_attribute_id', $this->stageField->getKey())->value($this->stageField->getValueColumn()))->toBeNull();
 
     $component->call('moveCard', (string) $card->id, $qualification)->assertReturned(true);
-    expect($card->fresh()->getCustomFieldValue($this->stageField))->toBe($qualification);
+    expect($card->fresh()->getCustomAttributeValue($this->stageField))->toBe($qualification);
 });
 
 it('creates an opportunity with no stage from the no stage column', function (): void {
@@ -328,7 +328,7 @@ it('creates an opportunity with no stage from the no stage column', function ():
 
     $created = Opportunity::query()->where('name', 'Bare deal')->firstOrFail();
 
-    expect($created->customFieldValues()->where('custom_field_id', $this->stageField->getKey())->value($this->stageField->getValueColumn()))->toBeNull()
+    expect($created->customAttributeValues()->where('custom_attribute_id', $this->stageField->getKey())->value($this->stageField->getValueColumn()))->toBeNull()
         ->and((float) $created->order_column)->toBe((float) DecimalPosition::forEmptyColumn())
         ->and(noStageCardIds($component))->toContain($created->id);
 });
@@ -355,7 +355,7 @@ it('refuses the no stage column as a target while it is off', function (): void 
         ->set('mountedActions.0.data.name', 'Refused deal')
         ->call('callMountedAction');
 
-    expect($card->fresh()->getCustomFieldValue($this->stageField))->toBe((string) $this->stageField->options->firstWhere('name', 'Prospecting')->getKey())
+    expect($card->fresh()->getCustomAttributeValue($this->stageField))->toBe((string) $this->stageField->options->firstWhere('name', 'Prospecting')->getKey())
         ->and(Opportunity::query()->where('name', 'Refused deal')->exists())->toBeFalse();
 });
 
@@ -426,7 +426,7 @@ it('moves a card into the no stage column and to another company lane in one dro
         ->call('moveCard', (string) $card->id, BoardStateData::NO_VALUE_COLUMN, null, null, (string) $acme->id, (string) $globex->id)
         ->assertReturned(true);
 
-    expect($card->fresh()->getCustomFieldValue($this->stageField))->toBeNull()
+    expect($card->fresh()->getCustomAttributeValue($this->stageField))->toBeNull()
         ->and($card->fresh()->company_id)->toBe($globex->id);
 });
 
@@ -441,7 +441,7 @@ it('refuses the no stage column as a target when it is on only for another attri
 
     $component->call('moveCard', (string) $card->id, BoardStateData::NO_VALUE_COLUMN)->assertReturned(false);
 
-    expect($card->fresh()->getCustomFieldValue($this->stageField))->toBe((string) $this->stageField->options->firstWhere('name', 'Prospecting')->getKey());
+    expect($card->fresh()->getCustomAttributeValue($this->stageField))->toBe((string) $this->stageField->options->firstWhere('name', 'Prospecting')->getKey());
 });
 
 it('keeps the last real column locked while the no stage column is on', function (): void {
@@ -502,7 +502,7 @@ it('creates an opportunity from the header into the first visible stage', functi
         ->call('setBoardColumnVisible', $ids[0], false)
         ->call('setBoardColumnVisible', BoardStateData::NO_VALUE_COLUMN, true)
         ->mountAction('create')
-        ->assertSchemaStateSet(['custom_fields.'.OpportunityField::STAGE->value => $ids[1]])
+        ->assertSchemaStateSet(['custom_attributes.'.OpportunityField::STAGE->value => $ids[1]])
         ->setActionData(['name' => 'Header deal'])
         ->callMountedAction()
         ->assertHasNoActionErrors();
@@ -538,7 +538,7 @@ it('positions an opportunity created from the header in the stage the form was c
     opportunityInStage($this, 'Globex upsell', 'Qualification')->forceFill(['order_column' => 9000])->saveQuietly();
     $qualification = (string) $this->stageField->options->firstWhere('name', 'Qualification')->getKey();
 
-    headerCreateOpportunity('Header deal', ['custom_fields' => [OpportunityField::STAGE->value => $qualification]]);
+    headerCreateOpportunity('Header deal', ['custom_attributes' => [OpportunityField::STAGE->value => $qualification]]);
 
     expect(headerOpportunityPosition('Header deal'))->toBe((float) DecimalPosition::after('9000'));
 });
@@ -549,7 +549,7 @@ it('positions an opportunity created from the header with no stage in the no sta
     livewire(OpportunitiesBoard::class)
         ->call('setBoardColumnVisible', BoardStateData::NO_VALUE_COLUMN, true)
         ->mountAction('create')
-        ->setActionData(['name' => 'Header deal', 'custom_fields' => [OpportunityField::STAGE->value => null]])
+        ->setActionData(['name' => 'Header deal', 'custom_attributes' => [OpportunityField::STAGE->value => null]])
         ->callMountedAction()
         ->assertHasNoActionErrors();
 
@@ -600,8 +600,8 @@ function opportunityWithCardValues(object $test, string $name): Opportunity
 {
     $opportunity = opportunityInStage($test, $name, 'Prospecting');
     $workspaceId = $test->workspace->getKey();
-    $opportunity->saveCustomFieldValue(WorkspaceCustomField::byCode($workspaceId, 'opportunity', 'amount'), 5000);
-    $opportunity->saveCustomFieldValue(WorkspaceCustomField::byCode($workspaceId, 'opportunity', 'close_date'), Date::parse('2031-03-04', 'UTC'));
+    $opportunity->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($workspaceId, 'opportunity', 'amount'), 5000);
+    $opportunity->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($workspaceId, 'opportunity', 'close_date'), Date::parse('2031-03-04', 'UTC'));
 
     return $opportunity;
 }
@@ -610,7 +610,7 @@ it('draws the chosen attributes in their order', function (): void {
     $opportunity = opportunityWithCardValues($this, 'Order deal');
     $opportunity->update(['contact_id' => People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Priya Contact'])->getKey()]);
 
-    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['custom_fields.close_date', 'contact', 'created_at']));
+    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['custom_attributes.close_date', 'contact', 'created_at']));
 
     livewire(OpportunitiesBoard::class)
         ->assertSeeInOrder(['Mar 4', 'Priya Contact'])
@@ -642,9 +642,9 @@ it('draws an empty attribute with its label when empty attributes are kept', fun
 
 it('keeps an empty attribute in its chosen place among the filled ones', function (): void {
     $opportunity = opportunityInStage($this, 'Gap deal', 'Prospecting');
-    $opportunity->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'close_date'), Date::parse('2031-03-04', 'UTC'));
+    $opportunity->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'close_date'), Date::parse('2031-03-04', 'UTC'));
 
-    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['custom_fields.amount', 'custom_fields.close_date'], hideEmpty: false));
+    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['custom_attributes.amount', 'custom_attributes.close_date'], hideEmpty: false));
 
     expect(livewire(OpportunitiesBoard::class)->html())
         ->toMatch('/fi-sc-text[^>]*>\s*Amount\s*<.*fi-sc-text[^>]*>\s*Empty\s*<.*Mar 4/s');
@@ -655,8 +655,8 @@ it('draws a card with its title only when every attribute is removed', function 
 
     livewire(OpportunitiesBoard::class)
         ->call('removeCardAttribute', 'company')
-        ->call('removeCardAttribute', 'custom_fields.amount')
-        ->call('removeCardAttribute', 'custom_fields.close_date')
+        ->call('removeCardAttribute', 'custom_attributes.amount')
+        ->call('removeCardAttribute', 'custom_attributes.close_date')
         ->assertSee('Title only deal')
         ->assertDontSee('5,000')
         ->assertDontSee('Mar 4');
@@ -752,17 +752,17 @@ function cardAttributesStatus(Closure $call): ?int
 
 it('ignores a key the card cannot show without an error', function (string $case): void {
     $foreign = User::factory()->withWorkspace()->create();
-    $foreignField = resolve(CreateCustomField::class)->execute($foreign, ['name' => 'Foreign tier', 'type' => 'text', 'entity_type' => 'opportunity']);
-    $richText = resolve(CreateCustomField::class)->execute($this->user, ['name' => 'Notes', 'type' => 'rich-editor', 'entity_type' => 'opportunity']);
-    $record = resolve(CreateCustomField::class)->execute($this->user, ['name' => 'Employer', 'type' => 'record', 'entity_type' => 'opportunity', 'lookup_type' => 'company']);
-    $secret = CustomField::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'opportunity', 'code' => 'secret', 'name' => 'Secret', 'type' => 'text', 'settings' => new CustomFieldSettingsData(encrypted: true)]);
+    $foreignField = resolve(CreateCustomAttribute::class)->execute($foreign, ['name' => 'Foreign tier', 'type' => 'text', 'entity_type' => 'opportunity']);
+    $richText = resolve(CreateCustomAttribute::class)->execute($this->user, ['name' => 'Notes', 'type' => 'rich-editor', 'entity_type' => 'opportunity']);
+    $record = resolve(CreateCustomAttribute::class)->execute($this->user, ['name' => 'Employer', 'type' => 'record', 'entity_type' => 'opportunity', 'lookup_type' => 'company']);
+    $secret = CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'opportunity', 'code' => 'secret', 'name' => 'Secret', 'type' => 'text', 'settings' => new CustomAttributeSettingsData(encrypted: true)]);
 
     $key = match ($case) {
         'another entity' => 'assignees',
-        'another workspace' => 'custom_fields.'.$foreignField->code,
-        'rich editor' => 'custom_fields.'.$richText->code,
-        'record' => 'custom_fields.'.$record->code,
-        'encrypted' => 'custom_fields.'.$secret->code,
+        'another workspace' => 'custom_attributes.'.$foreignField->code,
+        'rich editor' => 'custom_attributes.'.$richText->code,
+        'record' => 'custom_attributes.'.$record->code,
+        'encrypted' => 'custom_attributes.'.$secret->code,
         'unknown' => 'bogus',
         'not a string' => ['x'],
     };
@@ -782,15 +782,15 @@ it('answers 422 when the action is given a key the card cannot show', function (
 
 it('skips a stored attribute that was deleted, deactivated or encrypted since', function (): void {
     $fields = collect(['Gone' => 'GONE-VALUE', 'Off' => 'OFF-VALUE', 'Locked' => 'LOCKED-VALUE'])
-        ->map(fn (string $value, string $name): CustomField => resolve(CreateCustomField::class)->execute($this->user, ['name' => $name, 'type' => 'text', 'entity_type' => 'opportunity']));
+        ->map(fn (string $value, string $name): CustomAttribute => resolve(CreateCustomAttribute::class)->execute($this->user, ['name' => $name, 'type' => 'text', 'entity_type' => 'opportunity']));
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Stale Corp']);
     $opportunity = opportunityInStage($this, 'Stale deal', 'Prospecting', $company);
 
     foreach (['Gone' => 'GONE-VALUE', 'Off' => 'OFF-VALUE', 'Locked' => 'LOCKED-VALUE'] as $name => $value) {
-        $opportunity->saveCustomFieldValue($fields[$name], $value);
+        $opportunity->saveCustomAttributeValue($fields[$name], $value);
     }
 
-    $keys = [...$fields->map(fn (CustomField $field): string => 'custom_fields.'.$field->code)->values()->all(), 'company'];
+    $keys = [...$fields->map(fn (CustomAttribute $field): string => 'custom_attributes.'.$field->code)->values()->all(), 'company'];
     $preference = rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: $keys));
     $updatedAt = $preference->updated_at;
 
@@ -798,8 +798,8 @@ it('skips a stored attribute that was deleted, deactivated or encrypted since', 
 
     $fields['Gone']->delete();
     $fields['Off']->forceFill(['active' => false])->save();
-    $fields['Locked']->forceFill(['settings' => new CustomFieldSettingsData(encrypted: true)])->save();
-    resolve(WorkspaceCustomFields::class)->forget($this->workspace->getKey());
+    $fields['Locked']->forceFill(['settings' => new CustomAttributeSettingsData(encrypted: true)])->save();
+    resolve(WorkspaceCustomAttributes::class)->forget($this->workspace->getKey());
 
     freshOpportunitiesBoard()->assertOk()->assertSee('Stale Corp')->assertDontSee(['GONE-VALUE', 'OFF-VALUE', 'LOCKED-VALUE']);
 
@@ -810,8 +810,8 @@ it('skips a stored attribute that was deleted, deactivated or encrypted since', 
 it('offers the column attribute to no card while it makes the columns', function (): void {
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
     $deal = opportunityInStage($this, 'Tiered deal', 'Prospecting');
-    $deal->saveCustomFieldValue($tier, $tier->options->firstWhere('name', 'Gold')->getKey());
-    $tierKey = 'custom_fields.'.$tier->code;
+    $deal->saveCustomAttributeValue($tier, $tier->options->firstWhere('name', 'Gold')->getKey());
+    $tierKey = 'custom_attributes.'.$tier->code;
 
     $component = livewire(OpportunitiesBoard::class)->call('addCardAttribute', $tierKey);
 
@@ -895,7 +895,7 @@ it('loads no card relations for a compact card', function (): void {
 it('shows the new view\'s card settings in the same request that opens it', function (): void {
     $workspaceId = $this->workspace->getKey();
     $opportunity = opportunityInStage($this, 'Switch deal', 'Prospecting');
-    $opportunity->saveCustomFieldValue(WorkspaceCustomField::byCode($workspaceId, 'opportunity', 'amount'), 5000);
+    $opportunity->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($workspaceId, 'opportunity', 'amount'), 5000);
     rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['contact']));
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
         'entity' => CrmEntity::Opportunity,
@@ -916,8 +916,8 @@ it('lists the card attributes in order with the two switches', function (): void
             'data-board-show-labels',
             'data-board-hide-empty',
             'data-card-attribute="company"',
-            'data-card-attribute="custom_fields.amount"',
-            'data-card-attribute="custom_fields.close_date"',
+            'data-card-attribute="custom_attributes.amount"',
+            'data-card-attribute="custom_attributes.close_date"',
             'data-board-add-attribute',
         ]);
 });
@@ -926,7 +926,7 @@ it('offers every attribute the card does not show in the add panel', function ()
     livewire(OpportunitiesBoard::class)
         ->assertSeeHtml('data-board-add-item="contact"')
         ->assertDontSeeHtml('data-board-add-item="company"')
-        ->assertDontSeeHtml('data-board-add-item="custom_fields.'.OpportunityField::STAGE->value.'"');
+        ->assertDontSeeHtml('data-board-add-item="custom_attributes.'.OpportunityField::STAGE->value.'"');
 });
 
 it('reads the two switches from the stored card settings', function (): void {
@@ -943,9 +943,9 @@ it('creates an attribute from the board and puts it on the card', function (): v
         ->assertNotified('Lead score added to this view');
 
     $opportunity = opportunityInStage($this, 'Scored deal', 'Prospecting');
-    $opportunity->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'lead_score'), 'Hot 87');
+    $opportunity->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'lead_score'), 'Hot 87');
 
-    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe([...CrmEntity::Opportunity->defaultCardAttributes(), 'custom_fields.lead_score']);
+    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe([...CrmEntity::Opportunity->defaultCardAttributes(), 'custom_attributes.lead_score']);
 
     livewire(OpportunitiesBoard::class)->assertSee('Hot 87');
 });
@@ -958,8 +958,8 @@ it('creates a rich text attribute from the board without putting it on the card'
 
     $stored = TablePreference::query()->first()?->board_state->cardAttributes ?? [];
 
-    expect(CustomField::query()->where('entity_type', 'opportunity')->where('name', 'Deal notes')->exists())->toBeTrue()
-        ->and($stored)->not->toContain('custom_fields.deal_notes');
+    expect(CustomAttribute::query()->where('entity_type', 'opportunity')->where('name', 'Deal notes')->exists())->toBeTrue()
+        ->and($stored)->not->toContain('custom_attributes.deal_notes');
 });
 
 it('creates a select attribute from grouped by and groups the columns by it', function (): void {
@@ -974,11 +974,11 @@ it('creates a select attribute from grouped by and groups the columns by it', fu
         ->callMountedAction()
         ->assertHasNoActionErrors()
         ->assertNotified('Tier created. The columns are now grouped by it.')
-        ->assertSeeHtml('data-column-id="'.CustomFieldOption::query()->where('name', 'Gold')->sole()->getKey().'"')
+        ->assertSeeHtml('data-column-id="'.CustomAttributeOption::query()->where('name', 'Gold')->sole()->getKey().'"')
         ->assertSeeHtml('data-column-id="'.BoardStateData::NO_VALUE_COLUMN.'"')
         ->assertSee('Untiered deal');
 
-    $tier = CustomField::query()->where('entity_type', 'opportunity')->where('name', 'Tier')->sole();
+    $tier = CustomAttribute::query()->where('entity_type', 'opportunity')->where('name', 'Tier')->sole();
     $state = TablePreference::query()->sole()->board_state;
 
     expect($tier->type)->toBe('select')
@@ -991,7 +991,7 @@ it('creates a select attribute from grouped by whatever type the form sends', fu
         ->callAction('createColumnAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'options' => [['name' => 'Hot']]])
         ->assertHasNoActionErrors();
 
-    expect(CustomField::query()->where('entity_type', 'opportunity')->where('name', 'Lead score')->sole()->type)->toBe('select');
+    expect(CustomAttribute::query()->where('entity_type', 'opportunity')->where('name', 'Lead score')->sole()->type)->toBe('select');
 });
 
 it('refuses a grouped by attribute without options', function (): void {
@@ -999,7 +999,7 @@ it('refuses a grouped by attribute without options', function (): void {
         ->callAction('createColumnAttribute', data: ['name' => 'Tier', 'options' => []])
         ->assertHasActionErrors(['options']);
 
-    expect(CustomField::query()->where('name', 'Tier')->exists())->toBeFalse()
+    expect(CustomAttribute::query()->where('name', 'Tier')->exists())->toBeFalse()
         ->and(TablePreference::query()->first()?->board_state->columnField)->toBeNull();
 });
 
@@ -1023,16 +1023,16 @@ it('offers a viewer the card settings but no create row', function (): void {
 
 it('keeps the column attribute on the card across a write while it makes the columns', function (string $change): void {
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
-    $tierKey = 'custom_fields.'.$tier->code;
+    $tierKey = 'custom_attributes.'.$tier->code;
     $deal = opportunityInStage($this, 'Tiered deal', 'Prospecting');
-    $deal->saveCustomFieldValue($tier, $tier->options->firstWhere('name', 'Gold')->getKey());
-    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company', $tierKey, 'custom_fields.amount']));
+    $deal->saveCustomAttributeValue($tier, $tier->options->firstWhere('name', 'Gold')->getKey());
+    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company', $tierKey, 'custom_attributes.amount']));
 
     $component = livewire(OpportunitiesBoard::class)->call('setBoardColumnField', $tier->code);
 
     match ($change) {
         'create' => $component->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text']),
-        'reorder' => $component->call('reorderCardAttributes', ['custom_fields.amount', 'company']),
+        'reorder' => $component->call('reorderCardAttributes', ['custom_attributes.amount', 'company']),
         'remove' => $component->call('removeCardAttribute', 'company'),
         'add' => $component->call('addCardAttribute', 'contact'),
     };
@@ -1052,31 +1052,31 @@ it('stores two adds in a row from one rendered page', function (): void {
 
 it('refills only the drawn slots when the order changes', function (): void {
     $tier = opportunitySelectField($this, 'Tier', ['Gold', 'Silver']);
-    $tierKey = 'custom_fields.'.$tier->code;
-    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company', $tierKey, 'custom_fields.amount']));
+    $tierKey = 'custom_attributes.'.$tier->code;
+    rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company', $tierKey, 'custom_attributes.amount']));
 
     livewire(OpportunitiesBoard::class)
         ->call('setBoardColumnField', $tier->code)
-        ->call('reorderCardAttributes', ['custom_fields.amount', 'company']);
+        ->call('reorderCardAttributes', ['custom_attributes.amount', 'company']);
 
-    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe(['custom_fields.amount', $tierKey, 'company']);
+    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe(['custom_attributes.amount', $tierKey, 'company']);
 });
 
 it('keeps a deactivated attribute on the stored card and draws it again once it is active', function (): void {
-    $score = resolve(CreateCustomField::class)->execute($this->user, ['name' => 'Lead score', 'type' => 'text', 'entity_type' => 'opportunity']);
-    $scoreKey = 'custom_fields.'.$score->code;
-    opportunityInStage($this, 'Scored deal', 'Prospecting')->saveCustomFieldValue($score, 'Hot 87');
+    $score = resolve(CreateCustomAttribute::class)->execute($this->user, ['name' => 'Lead score', 'type' => 'text', 'entity_type' => 'opportunity']);
+    $scoreKey = 'custom_attributes.'.$score->code;
+    opportunityInStage($this, 'Scored deal', 'Prospecting')->saveCustomAttributeValue($score, 'Hot 87');
     rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: ['company', $scoreKey]));
 
     $score->forceFill(['active' => false])->save();
-    resolve(WorkspaceCustomFields::class)->forget($this->workspace->getKey());
+    resolve(WorkspaceCustomAttributes::class)->forget($this->workspace->getKey());
 
     livewire(OpportunitiesBoard::class)->assertDontSee('Hot 87')->call('addCardAttribute', 'contact');
 
     expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe(['company', $scoreKey, 'contact']);
 
     $score->forceFill(['active' => true])->save();
-    resolve(WorkspaceCustomFields::class)->forget($this->workspace->getKey());
+    resolve(WorkspaceCustomAttributes::class)->forget($this->workspace->getKey());
 
     livewire(OpportunitiesBoard::class)->assertSee('Hot 87');
 });

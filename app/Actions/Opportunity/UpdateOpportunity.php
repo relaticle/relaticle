@@ -8,7 +8,7 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
-use App\Support\CustomFieldMerger;
+use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -27,14 +27,14 @@ final readonly class UpdateOpportunity
             'contact_id' => People::class,
         ]);
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_fields']);
+        $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes']);
 
-        $attributes = CustomFieldMerger::merge($opportunity, $attributes);
+        $attributes = CustomAttributeMerger::merge($opportunity, $attributes);
 
         return DB::transaction(function () use ($opportunity, $attributes): Opportunity {
             $opportunity->update($attributes);
 
-            return $opportunity->refresh()->load('customFieldValues.customField.options');
+            return $opportunity->refresh()->load('customAttributeValues.customAttribute.options');
         });
     }
 }

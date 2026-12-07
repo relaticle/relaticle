@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
@@ -14,7 +14,7 @@ use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\Company\CreateCompanyTool;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -152,7 +152,7 @@ test('viewer is read-only through the API too', function (): void {
 });
 
 test('viewer cannot move a task card across board columns', function (): void {
-    $statusField = CustomField::query()
+    $statusField = CustomAttribute::query()
         ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->forEntity(Task::class)
@@ -163,7 +163,7 @@ test('viewer cannot move a task card across board columns', function (): void {
     $inProgress = $statusField->options->firstWhere('name', 'In progress');
 
     $task = Task::factory()->recycle([$this->owner, $this->workspace])->create();
-    $task->saveCustomFieldValue($statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($statusField, $todo->getKey());
 
     $this->actingAs($this->viewer);
     Filament::setTenant($this->workspace);
@@ -173,8 +173,8 @@ test('viewer cannot move a task card across board columns', function (): void {
         ->assertNotified(__('filament/pages/boards.move_denied'))
         ->assertNotDispatched('kanban-card-moved');
 
-    $currentValue = $task->fresh()->customFieldValues()
-        ->where('custom_field_id', $statusField->getKey())
+    $currentValue = $task->fresh()->customAttributeValues()
+        ->where('custom_attribute_id', $statusField->getKey())
         ->value($statusField->getValueColumn());
 
     expect($currentValue)->toBe($todo->getKey());

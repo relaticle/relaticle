@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Data\TableStateData;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -34,9 +34,9 @@ beforeEach(function (): void {
 
 it('keeps a board card looking hovered while its menu is open', function (string $model, string $columnFieldCode, string $path, array $extras): void {
     TenantContextService::setTenantId($this->workspace->getKey());
-    $columnField = CustomField::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
+    $columnField = CustomAttribute::query()->forEntity($model)->where('code', $columnFieldCode)->firstOrFail();
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
-    $record->saveCustomFieldValue($columnField, $columnField->options->first()->getKey());
+    $record->saveCustomAttributeValue($columnField, $columnField->options->first()->getKey());
     TenantContextService::setTenantId(null);
 
     $card = "[data-card-id=\"{$record->getKey()}\"]";

@@ -10,7 +10,7 @@ use App\Actions\Views\SetBoardColumnVisibility;
 use App\Actions\Views\SetCardAttributes;
 use App\Data\BoardStateData;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
 use App\Filament\Actions\CreateTaskAction;
@@ -23,8 +23,8 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\SavedView;
 use App\Models\TablePreference;
@@ -46,7 +46,7 @@ use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Grouping;
 use Relaticle\Flowforge\Lane;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, TasksBoard::class, CreateTaskAction::class, ChecklistHtml::class, MoveCardAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
 
@@ -57,7 +57,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $this->statusField = CustomField::query()
+    $this->statusField = CustomAttribute::query()
         ->forEntity(Task::class)
         ->where('code', TaskField::STATUS)
         ->first();
@@ -80,10 +80,10 @@ it('displays tasks in the correct board columns', function (): void {
     $done = $this->statusField->options->firstWhere('name', 'Done');
 
     $todoTask = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $todoTask->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $todoTask->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     $doneTask = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $doneTask->saveCustomFieldValue($this->statusField, $done->getKey());
+    $doneTask->saveCustomAttributeValue($this->statusField, $done->getKey());
 
     $board = getTaskBoard();
 
@@ -109,7 +109,7 @@ it('renders the board when a task has multiple assignees', function (): void {
     $todo = $this->statusField->options->firstWhere('name', 'To do');
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     $secondMember = User::factory()->create();
     $this->workspace->users()->attach($secondMember);
@@ -141,13 +141,13 @@ it('renders the board and the list heading when the status field has no options'
         ->assertSeeHtml(TaskResource::getUrl('board'));
 });
 
-it('resolves the status custom field once per request across access check and board render', function (): void {
+it('resolves the status custom attribute once per request across access check and board render', function (): void {
     DB::enableQueryLog();
 
     livewire(TasksBoard::class)->assertOk();
 
     $statusFieldLookups = collect(DB::getQueryLog())
-        ->filter(fn (array $query): bool => str_contains((string) $query['query'], 'custom_fields')
+        ->filter(fn (array $query): bool => str_contains((string) $query['query'], 'custom_attributes')
             && in_array(TaskField::STATUS->value, $query['bindings'], true));
 
     DB::disableQueryLog();
@@ -160,14 +160,14 @@ it('moves a card between columns via moveCard', function (): void {
     $inProgress = $this->statusField->options->firstWhere('name', 'In progress');
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     livewire(TasksBoard::class)
         ->call('moveCard', (string) $task->id, (string) $inProgress->getKey())
         ->assertDispatched('kanban-card-moved');
 
-    $updatedValue = $task->fresh()->customFieldValues()
-        ->where('custom_field_id', $this->statusField->getKey())
+    $updatedValue = $task->fresh()->customAttributeValues()
+        ->where('custom_attribute_id', $this->statusField->getKey())
         ->value($this->statusField->getValueColumn());
 
     expect($updatedValue)->toBe($inProgress->getKey());
@@ -178,7 +178,7 @@ it('moves a card to the status picked from its move to sheet', function (): void
     $inProgress = $this->statusField->options->firstWhere('name', 'In progress');
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     livewire(TasksBoard::class)
         ->call('mountAction', 'moveTo', [], ['recordKey' => (string) $task->id])
@@ -187,8 +187,8 @@ it('moves a card to the status picked from its move to sheet', function (): void
         ->assertHasNoActionErrors()
         ->assertNotified(__('filament/pages/boards.move_to.moved', ['column' => 'In progress']));
 
-    $storedValue = $task->fresh()->customFieldValues()
-        ->where('custom_field_id', $this->statusField->getKey())
+    $storedValue = $task->fresh()->customAttributeValues()
+        ->where('custom_attribute_id', $this->statusField->getKey())
         ->value($this->statusField->getValueColumn());
 
     expect($storedValue)->toBe($inProgress->getKey());
@@ -199,7 +199,7 @@ it('keeps move to off a card a viewer cannot change', function (): void {
     $done = $this->statusField->options->firstWhere('name', 'Done');
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
@@ -211,8 +211,8 @@ it('keeps move to off a card a viewer cannot change', function (): void {
         ->assertActionNotMounted()
         ->call('callMountedAction', ['to' => (string) $done->getKey()]);
 
-    $storedValue = $task->fresh()->customFieldValues()
-        ->where('custom_field_id', $this->statusField->getKey())
+    $storedValue = $task->fresh()->customAttributeValues()
+        ->where('custom_attribute_id', $this->statusField->getKey())
         ->value($this->statusField->getValueColumn());
 
     expect($storedValue)->toBe($todo->getKey());
@@ -231,9 +231,9 @@ it('moves a card between two cards of another column', function (): void {
     $inProgress = $this->statusField->options->firstWhere('name', 'In progress');
 
     [$above, $below, $task] = Task::factory()->count(3)->recycle([$this->user, $this->workspace])->create()->all();
-    $above->saveCustomFieldValue($this->statusField, $inProgress->getKey());
-    $below->saveCustomFieldValue($this->statusField, $inProgress->getKey());
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $above->saveCustomAttributeValue($this->statusField, $inProgress->getKey());
+    $below->saveCustomAttributeValue($this->statusField, $inProgress->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
     $above->forceFill(['order_column' => 1000])->saveQuietly();
     $below->forceFill(['order_column' => 2000])->saveQuietly();
 
@@ -242,8 +242,8 @@ it('moves a card between two cards of another column', function (): void {
         ->assertDispatched('kanban-card-moved');
 
     $task->refresh();
-    $storedValue = $task->customFieldValues()
-        ->where('custom_field_id', $this->statusField->getKey())
+    $storedValue = $task->customAttributeValues()
+        ->where('custom_attribute_id', $this->statusField->getKey())
         ->value($this->statusField->getValueColumn());
 
     expect($storedValue)->toBe($inProgress->getKey())
@@ -258,7 +258,7 @@ it('moves a card to another assignee lane and keeps its other assignees', functi
     $this->workspace->users()->attach([$leaving->id, $joining->id, $staying->id], ['role' => 'member']);
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
     $task->assignees()->attach([$leaving->id, $staying->id]);
     Task::factory()->recycle([$this->user, $this->workspace])->create()->assignees()->attach($joining);
 
@@ -278,7 +278,7 @@ it('moves a card into the unassigned lane', function (): void {
     $this->workspace->users()->attach($assignee, ['role' => 'member']);
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
     $task->assignees()->attach($assignee);
 
     livewire(TasksBoard::class, ['groupBy' => 'assignee'])
@@ -307,10 +307,10 @@ it('offers an assignee lane only for workspace members', function (): void {
 it('rejects a move to a status option the board does not own', function (string $targetKind): void {
     $todo = $this->statusField->options->firstWhere('name', 'To do');
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     User::factory()->withWorkspace()->create();
-    $foreignOptionId = CustomField::query()
+    $foreignOptionId = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->forEntity(Task::class)
         ->where('code', TaskField::STATUS)
@@ -328,8 +328,8 @@ it('rejects a move to a status option the board does not own', function (string 
         ->assertNotified(__('flowforge::flowforge.unknown_column'))
         ->assertNotDispatched('kanban-card-moved');
 
-    $storedValue = $task->fresh()->customFieldValues()
-        ->where('custom_field_id', $this->statusField->getKey())
+    $storedValue = $task->fresh()->customAttributeValues()
+        ->where('custom_attribute_id', $this->statusField->getKey())
         ->value($this->statusField->getValueColumn());
 
     expect($storedValue)->toBe($todo->getKey());
@@ -337,7 +337,7 @@ it('rejects a move to a status option the board does not own', function (string 
 
 it('rejects a card created in a status option the board does not own', function (string $targetKind): void {
     User::factory()->withWorkspace()->create();
-    $foreignOptionId = CustomField::query()
+    $foreignOptionId = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->forEntity(Task::class)
         ->where('code', TaskField::STATUS)
@@ -370,8 +370,8 @@ it('creates a card in a status option the board owns', function (): void {
         ->assertOk();
 
     $task = Task::query()->where('title', 'Accepted task')->firstOrFail();
-    $storedValue = $task->customFieldValues()
-        ->where('custom_field_id', $this->statusField->getKey())
+    $storedValue = $task->customAttributeValues()
+        ->where('custom_attribute_id', $this->statusField->getKey())
         ->value($this->statusField->getValueColumn());
 
     expect($storedValue)->toBe($inProgress->getKey());
@@ -381,7 +381,7 @@ it('opens the edit action when a card is clicked', function (): void {
     $todo = $this->statusField->options->firstWhere('name', 'To do');
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $todo->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $todo->getKey());
 
     $component = livewire(TasksBoard::class);
 
@@ -404,18 +404,18 @@ it('buckets the due-date badge against the user calendar, not the server clock',
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    $dueField = CustomField::query()
+    $dueField = CustomAttribute::query()
         ->forEntity(Task::class)
         ->where('code', TaskField::DUE_DATE)
         ->first();
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
 
     // 23:30 UTC on the 18th is 08:30 on the 19th in Tokyo. At the moment above the
     // Tokyo calendar already reads the 18th at 22:50, so this is due *tomorrow* there
     // while a UTC reader would still call it today.
-    $task->saveCustomFieldValue($dueField, Date::parse('2026-08-18 23:30:00', 'UTC'));
+    $task->saveCustomAttributeValue($dueField, Date::parse('2026-08-18 23:30:00', 'UTC'));
 
     livewire(TasksBoard::class)
         ->assertSee('Due Tomorrow')
@@ -428,14 +428,14 @@ it('words the due-date badge in the language of the user', function (): void {
     $this->user->forceFill(['locale' => 'de', 'timezone' => 'UTC'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    $dueField = CustomField::query()
+    $dueField = CustomAttribute::query()
         ->forEntity(Task::class)
         ->where('code', TaskField::DUE_DATE)
         ->first();
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
-    $task->saveCustomFieldValue($dueField, Date::parse('2026-11-17 10:00:00', 'UTC'));
+    $task->saveCustomAttributeValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
+    $task->saveCustomAttributeValue($dueField, Date::parse('2026-11-17 10:00:00', 'UTC'));
 
     Locales::apply('de');
 
@@ -461,7 +461,7 @@ it('keeps a card\'s assignees and status when only its title is edited', functio
     $inProgress = $this->statusField->options->firstWhere('name', 'In progress');
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Draft the proposal']);
-    $task->saveCustomFieldValue($this->statusField, $inProgress->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $inProgress->getKey());
     $task->assignees()->attach($assignee);
 
     livewire(TasksBoard::class)
@@ -474,7 +474,7 @@ it('keeps a card\'s assignees and status when only its title is edited', functio
 
     expect($task->title)->toBe('Send the proposal')
         ->and($task->assignees->modelKeys())->toBe([$assignee->id])
-        ->and(DB::table('custom_field_values')->where('entity_id', $task->id)->where('custom_field_id', $this->statusField->id)->value('string_value'))->toBe((string) $inProgress->getKey());
+        ->and(DB::table('custom_attribute_values')->where('entity_id', $task->id)->where('custom_attribute_id', $this->statusField->id)->value('string_value'))->toBe((string) $inProgress->getKey());
 });
 
 it('notifies only the member newly assigned from a card edit', function (): void {
@@ -485,7 +485,7 @@ it('notifies only the member newly assigned from a card edit', function (): void
     $this->workspace->users()->attach([$kept->id, $added->id], ['role' => 'member']);
 
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $task->saveCustomFieldValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
+    $task->saveCustomAttributeValue($this->statusField, $this->statusField->options->firstWhere('name', 'To do')->getKey());
     $task->assignees()->attach($kept);
 
     livewire(TasksBoard::class)
@@ -601,7 +601,7 @@ it('reads checklist progress without a query per card', function (): void {
 
 function taskStatusCardIds(Testable $component, string $status): array
 {
-    $option = CustomFieldOption::query()->withoutGlobalScopes()->where('name', $status)->firstOrFail();
+    $option = CustomAttributeOption::query()->withoutGlobalScopes()->where('name', $status)->firstOrFail();
 
     return $component->instance()->getBoard()->getBoardRecords((string) $option->getKey())->pluck('id')->all();
 }
@@ -609,17 +609,17 @@ function taskStatusCardIds(Testable $component, string $status): array
 it('narrows the cards with a rule from the bar', function (string $field): void {
     $mate = User::factory()->create();
     $this->workspace->users()->attach($mate->id, ['role' => 'member']);
-    $priority = CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->firstOrFail();
+    $priority = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->firstOrFail();
 
     $keep = taskInStatus($this, 'Keep me', 'To do');
     $drop = taskInStatus($this, 'Drop me', 'To do');
     $keep->assignees()->attach($mate);
-    $keep->saveCustomFieldValue($priority, $priority->options->first()->getKey());
+    $keep->saveCustomAttributeValue($priority, $priority->options->first()->getKey());
 
     $rule = match ($field) {
         'title' => ['field' => 'title', 'condition' => 'contains', 'value' => 'Keep'],
         'assignees' => ['field' => 'assignees', 'condition' => 'is_any_of', 'value' => [$mate->getKey()]],
-        'custom_fields.priority' => ['field' => 'custom_fields.priority', 'condition' => 'is_not_empty'],
+        'custom_attributes.priority' => ['field' => 'custom_attributes.priority', 'condition' => 'is_not_empty'],
     };
 
     $component = livewire(TasksBoard::class);
@@ -629,7 +629,7 @@ it('narrows the cards with a rule from the bar', function (string $field): void 
     $component->call('setFilterRules', [$rule]);
 
     expect(taskStatusCardIds($component, 'To do'))->toBe([$keep->id]);
-})->with(['a native field' => 'title', 'a relation' => 'assignees', 'a custom attribute' => 'custom_fields.priority']);
+})->with(['a native field' => 'title', 'a relation' => 'assignees', 'a custom attribute' => 'custom_attributes.priority']);
 
 it('shows every card again when the bar is cleared', function (): void {
     $keep = taskInStatus($this, 'Keep me', 'To do');
@@ -681,7 +681,7 @@ it('offers the bar no deleted control and no groups, and lists the lanes in view
 
 function tasksToSort(object $test): void
 {
-    $dueDate = WorkspaceCustomField::byCode($test->workspace->getKey(), 'task', 'due_date');
+    $dueDate = WorkspaceCustomAttribute::byCode($test->workspace->getKey(), 'task', 'due_date');
 
     foreach ([
         ['Bravo', Date::parse('2026-01-01'), '2026-03-03', 1000],
@@ -690,13 +690,13 @@ function tasksToSort(object $test): void
     ] as [$title, $createdAt, $due, $position]) {
         $task = taskInStatus($test, $title, 'To do');
         $task->forceFill(['created_at' => $createdAt, 'order_column' => $position])->saveQuietly();
-        $task->saveCustomFieldValue($dueDate, $due);
+        $task->saveCustomAttributeValue($dueDate, $due);
     }
 }
 
 function taskStatusTitles(Testable $component, string $status): array
 {
-    $option = CustomFieldOption::query()->withoutGlobalScopes()->where('name', $status)->firstOrFail();
+    $option = CustomAttributeOption::query()->withoutGlobalScopes()->where('name', $status)->firstOrFail();
 
     return $component->instance()->getBoard()->getBoardRecords((string) $option->getKey())->pluck('title')->all();
 }
@@ -711,8 +711,8 @@ it('orders the cards of a column by the sort from the bar', function (string $co
 })->with([
     'newest first' => ['created_at', 'desc', ['Charlie', 'Alpha', 'Bravo']],
     'title a to z' => ['title', 'asc', ['Alpha', 'Bravo', 'Charlie']],
-    'latest due date first' => ['custom_fields.due_date', 'desc', ['Bravo', 'Alpha', 'Charlie']],
-    'earliest due date first' => ['custom_fields.due_date', 'asc', ['Charlie', 'Alpha', 'Bravo']],
+    'latest due date first' => ['custom_attributes.due_date', 'desc', ['Bravo', 'Alpha', 'Charlie']],
+    'earliest due date first' => ['custom_attributes.due_date', 'asc', ['Charlie', 'Alpha', 'Bravo']],
 ]);
 
 it('keeps the hand order while no sort is set', function (): void {
@@ -731,7 +731,7 @@ it('keeps the hand order while no sort is set', function (): void {
 it('offers the sort fields the shared sort language allows', function (): void {
     $keys = array_column(livewire(TasksBoard::class)->instance()->getFilterBarData()['sortable'], 'key');
 
-    expect($keys)->toContain('title', 'created_at', 'updated_at', 'custom_fields.due_date', 'custom_fields.priority')
+    expect($keys)->toContain('title', 'created_at', 'updated_at', 'custom_attributes.due_date', 'custom_attributes.priority')
         ->and($keys)->not->toContain('order_column');
 });
 
@@ -763,7 +763,7 @@ it('reads the sort from the url and ignores a garbage one', function (): void {
 
     expect(taskStatusTitles($sorted, 'To do'))->toBe(['Charlie', 'Alpha', 'Bravo']);
 
-    foreach (['x;drop', 'order_column:asc', 'title:sideways', ':', 'custom_fields.gone:asc'] as $garbage) {
+    foreach (['x;drop', 'order_column:asc', 'title:sideways', ':', 'custom_attributes.gone:asc'] as $garbage) {
         $component = Livewire::withQueryParams(['sort' => $garbage])->test(TasksBoard::class)->assertOk();
 
         expect(taskStatusTitles($component, 'To do'))->toBe(['Bravo', 'Charlie', 'Alpha'])
@@ -780,7 +780,7 @@ function tasksInAssigneeLanes(object $test): array
     $other = User::factory()->create();
     $test->workspace->users()->attach($other, ['role' => 'member']);
     Task::query()->get()->each(fn (Task $task) => $task->assignees()->attach($test->user));
-    $dueDate = WorkspaceCustomField::byCode($test->workspace->getKey(), 'task', 'due_date');
+    $dueDate = WorkspaceCustomAttribute::byCode($test->workspace->getKey(), 'task', 'due_date');
 
     foreach ([
         ['Foxtrot', Date::parse('2026-01-04'), '2026-03-04', 1000],
@@ -789,7 +789,7 @@ function tasksInAssigneeLanes(object $test): array
     ] as [$title, $createdAt, $due, $position]) {
         $task = taskInStatus($test, $title, 'To do');
         $task->forceFill(['created_at' => $createdAt, 'order_column' => $position])->saveQuietly();
-        $task->saveCustomFieldValue($dueDate, $due);
+        $task->saveCustomAttributeValue($dueDate, $due);
         $task->assignees()->attach($other);
     }
 
@@ -826,8 +826,8 @@ it('orders the cards of each lane cell by the sort from the bar', function (stri
     'newest first' => ['created_at', 'desc', ['Charlie', 'Alpha', 'Bravo'], ['Delta', 'Echo', 'Foxtrot']],
     'title a to z' => ['title', 'asc', ['Alpha', 'Bravo', 'Charlie'], ['Delta', 'Echo', 'Foxtrot']],
     'title z to a' => ['title', 'desc', ['Charlie', 'Bravo', 'Alpha'], ['Foxtrot', 'Echo', 'Delta']],
-    'latest due date first' => ['custom_fields.due_date', 'desc', ['Bravo', 'Alpha', 'Charlie'], ['Delta', 'Echo', 'Foxtrot']],
-    'earliest due date first' => ['custom_fields.due_date', 'asc', ['Charlie', 'Alpha', 'Bravo'], ['Foxtrot', 'Echo', 'Delta']],
+    'latest due date first' => ['custom_attributes.due_date', 'desc', ['Bravo', 'Alpha', 'Charlie'], ['Delta', 'Echo', 'Foxtrot']],
+    'earliest due date first' => ['custom_attributes.due_date', 'asc', ['Charlie', 'Alpha', 'Bravo'], ['Foxtrot', 'Echo', 'Delta']],
 ]);
 
 it('offers the bar a sort while lanes are shown and keeps it when lanes go away', function (): void {
@@ -939,7 +939,7 @@ it('keeps the counts right while sorted', function (string $column): void {
     expect($board->getBoardRecordCount($todo))->toBe(1)
         ->and($board->getBatchedBoardRecordCounts()[$todo])->toBe(1)
         ->and(taskStatusTitles($component, 'To do'))->toBe(['Alpha']);
-})->with(['a native field' => 'created_at', 'a custom attribute' => 'custom_fields.due_date']);
+})->with(['a native field' => 'created_at', 'a custom attribute' => 'custom_attributes.due_date']);
 
 it('keeps sorting when a garbage grouping arrives after mount', function (): void {
     tasksToSort($this);
@@ -1051,16 +1051,16 @@ it('leaves another member\'s task board in the field order', function (): void {
 });
 
 it('never writes the status options when statuses are reordered', function (): void {
-    $before = CustomFieldOption::query()->where('custom_field_id', $this->statusField->getKey())->pluck('sort_order', 'id')->all();
+    $before = CustomAttributeOption::query()->where('custom_attribute_id', $this->statusField->getKey())->pluck('sort_order', 'id')->all();
 
     livewire(TasksBoard::class)->call('reorderBoardStages', array_reverse(statusIds($this->statusField)));
 
-    expect(CustomFieldOption::query()->where('custom_field_id', $this->statusField->getKey())->pluck('sort_order', 'id')->all())->toBe($before);
+    expect(CustomAttributeOption::query()->where('custom_attribute_id', $this->statusField->getKey())->pluck('sort_order', 'id')->all())->toBe($before);
 });
 
 it('stores a status order once each and rejects an opportunity stage', function (): void {
     $order = statusIds($this->statusField);
-    $stage = CustomField::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
 
     $state = resolve(ReorderBoardStages::class)->execute($this->user, $this->workspace, CrmEntity::Task, [$order[1], $order[1], $order[0]]);
 

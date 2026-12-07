@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Queries\Crm;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use DateTimeInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
@@ -92,15 +92,15 @@ final readonly class CrmSummaryQuery
         }
 
         $rows = DB::table('opportunities as opp')
-            ->join('custom_field_values as stage_cfv', function (JoinClause $join) use ($fields): void {
+            ->join('custom_attribute_values as stage_cfv', function (JoinClause $join) use ($fields): void {
                 $join->on('stage_cfv.entity_id', '=', 'opp.id')
                     ->where('stage_cfv.entity_type', 'opportunity')
-                    ->where('stage_cfv.custom_field_id', $fields['stage_field_id']);
+                    ->where('stage_cfv.custom_attribute_id', $fields['stage_field_id']);
             })
-            ->leftJoin('custom_field_values as amount_cfv', function (JoinClause $join) use ($fields): void {
+            ->leftJoin('custom_attribute_values as amount_cfv', function (JoinClause $join) use ($fields): void {
                 $join->on('amount_cfv.entity_id', '=', 'opp.id')
                     ->where('amount_cfv.entity_type', 'opportunity')
-                    ->where('amount_cfv.custom_field_id', $fields['amount_field_id']);
+                    ->where('amount_cfv.custom_attribute_id', $fields['amount_field_id']);
             })
             ->where('opp.workspace_id', $workspaceId)
             ->whereNull('opp.deleted_at')
@@ -128,7 +128,7 @@ final readonly class CrmSummaryQuery
     /** @return array{stage_field_id: ?string, amount_field_id: ?string} */
     private function opportunityFieldMetadata(string $workspaceId): array
     {
-        $row = DB::table('custom_fields as field')
+        $row = DB::table('custom_attributes as field')
             ->where('field.tenant_id', $workspaceId)
             ->where('field.entity_type', 'opportunity')
             ->where('field.active', true)
@@ -157,20 +157,20 @@ final readonly class CrmSummaryQuery
         }
 
         $row = DB::table('tasks as task')
-            ->leftJoin('custom_field_values as due_cfv', function (JoinClause $join) use ($dueDateFieldId): void {
+            ->leftJoin('custom_attribute_values as due_cfv', function (JoinClause $join) use ($dueDateFieldId): void {
                 $join->on('due_cfv.entity_id', '=', 'task.id')
                     ->where('due_cfv.entity_type', 'task')
-                    ->where('due_cfv.custom_field_id', $dueDateFieldId);
+                    ->where('due_cfv.custom_attribute_id', $dueDateFieldId);
             })
             ->where('task.workspace_id', $workspaceId)
             ->whereNull('task.deleted_at')
             ->when($fields['terminal_option_ids'] !== [], function (QueryBuilder $query) use ($fields): void {
                 $query->whereNotExists(function (QueryBuilder $status) use ($fields): void {
                     $status->select(DB::raw(1))
-                        ->from('custom_field_values as status_cfv')
+                        ->from('custom_attribute_values as status_cfv')
                         ->whereColumn('status_cfv.entity_id', 'task.id')
                         ->where('status_cfv.entity_type', 'task')
-                        ->where('status_cfv.custom_field_id', $fields['status_field_id'])
+                        ->where('status_cfv.custom_attribute_id', $fields['status_field_id'])
                         ->whereIn('status_cfv.string_value', $fields['terminal_option_ids']);
                 });
             })
@@ -191,7 +191,7 @@ final readonly class CrmSummaryQuery
     /** @return array{due_field_id: ?string, status_field_id: ?string, terminal_option_ids: list<string>} */
     private function taskFieldMetadata(string $workspaceId): array
     {
-        $row = DB::table('custom_fields as field')
+        $row = DB::table('custom_attributes as field')
             ->where('field.tenant_id', $workspaceId)
             ->where('field.entity_type', 'task')
             ->where('field.active', true)
@@ -211,12 +211,12 @@ final readonly class CrmSummaryQuery
         ];
     }
 
-    private function field(string $workspaceId, string $entityType, ?string $fieldId): ?CustomField
+    private function field(string $workspaceId, string $entityType, ?string $fieldId): ?CustomAttribute
     {
         if ($fieldId === null) {
             return null;
         }
 
-        return resolve(WorkspaceCustomFields::class)->forEntity($workspaceId, $entityType)->firstWhere('id', $fieldId);
+        return resolve(WorkspaceCustomAttributes::class)->forEntity($workspaceId, $entityType)->firstWhere('id', $fieldId);
     }
 }

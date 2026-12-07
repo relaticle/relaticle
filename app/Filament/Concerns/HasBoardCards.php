@@ -9,11 +9,11 @@ use App\Actions\Views\SetCardAttributes;
 use App\Data\BoardStateData;
 use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\SavedView;
 use App\Queries\Views\BoardCardAttributesQuery;
 use Closure;
@@ -26,8 +26,8 @@ use Filament\Support\Enums\TextSize;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Relaticle\CustomAttributes\Facades\CustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\Flowforge\Components\CardFlex;
 
 trait HasBoardCards
@@ -37,7 +37,7 @@ trait HasBoardCards
     /** @var list<string>|null */
     private ?array $cardAttributeKeyList = null;
 
-    /** @var Collection<string, CustomField>|null */
+    /** @var Collection<string, CustomAttribute>|null */
     private ?Collection $cardAttributeFieldList = null;
 
     public function addCardAttribute(mixed $key = null): void
@@ -109,15 +109,15 @@ trait HasBoardCards
         return $this->viewSwitcherEntity();
     }
 
-    protected function attributeCreated(CustomField $field): void
+    protected function attributeCreated(CustomAttribute $field): void
     {
-        if (CustomFieldType::tryFrom($field->type)?->fitsOnCard() !== true) {
+        if (CustomAttributeType::tryFrom($field->type)?->fitsOnCard() !== true) {
             Notification::make()->success()->title(__('filament/pages/boards.view_settings.attribute_created_off_card', ['name' => e($field->name)]))->send();
 
             return;
         }
 
-        $this->addCardAttribute(FilterFieldCatalog::CUSTOM_FIELD_PREFIX.$field->code);
+        $this->addCardAttribute(FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$field->code);
         $this->notifyTableAttributeAdded($field);
     }
 
@@ -128,7 +128,7 @@ trait HasBoardCards
     {
         $shown = $this->cardAttributeKeys();
         $offered = $this->offeredCardAttributes();
-        $columnKey = FilterFieldCatalog::CUSTOM_FIELD_PREFIX.$this->boardColumnField()->code;
+        $columnKey = FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$this->boardColumnField()->code;
         $state = $this->storedBoardState();
 
         return [
@@ -174,7 +174,7 @@ trait HasBoardCards
         $entity = $this->viewSwitcherEntity();
         $chosen = $this->storedBoardState()->cardAttributes ?? $entity->defaultCardAttributes();
         $offered = $this->offeredCardAttributes();
-        $columnKey = FilterFieldCatalog::CUSTOM_FIELD_PREFIX.$this->boardColumnField()->code;
+        $columnKey = FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$this->boardColumnField()->code;
 
         return array_values(array_filter(
             array_unique($chosen),
@@ -183,7 +183,7 @@ trait HasBoardCards
     }
 
     /**
-     * @return Collection<string, CustomField>
+     * @return Collection<string, CustomAttribute>
      */
     protected function cardAttributeFields(): Collection
     {
@@ -216,10 +216,10 @@ trait HasBoardCards
 
     protected function cardAttributeLabel(string $key): string
     {
-        $field = $this->cardCustomField($key);
+        $field = $this->cardCustomAttribute($key);
 
         return match (true) {
-            $field instanceof CustomField => $field->name,
+            $field instanceof CustomAttribute => $field->name,
             $key === 'description' => __('filament/pages/boards.card_attributes.description'),
             $key === 'checklist' => __('filament/pages/boards.card_attributes.checklist'),
             default => $this->cardNativeField($key)->label ?? $key,
@@ -228,20 +228,20 @@ trait HasBoardCards
 
     protected function cardAttributeIcon(string $key): string
     {
-        $field = $this->cardCustomField($key);
+        $field = $this->cardCustomAttribute($key);
 
         return match (true) {
-            $field instanceof CustomField => $field->typeIcon(),
+            $field instanceof CustomAttribute => $field->typeIcon(),
             $key === 'description' => 'lucide-text-align-start',
             $key === 'checklist' => 'lucide-circle-check',
             default => $this->cardNativeField($key)->icon ?? 'lucide-text-align-start',
         };
     }
 
-    private function cardCustomField(string $key): ?CustomField
+    private function cardCustomAttribute(string $key): ?CustomAttribute
     {
-        return str_starts_with($key, FilterFieldCatalog::CUSTOM_FIELD_PREFIX)
-            ? $this->cardAttributeFields()->get(substr($key, strlen(FilterFieldCatalog::CUSTOM_FIELD_PREFIX)))
+        return str_starts_with($key, FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX)
+            ? $this->cardAttributeFields()->get(substr($key, strlen(FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX)))
             : null;
     }
 
@@ -318,7 +318,7 @@ trait HasBoardCards
 
     private function cardRow(string $key, ?Component $entry, bool $stacked, BoardStateData $state): CardFlex
     {
-        $field = $this->cardCustomField($key);
+        $field = $this->cardCustomAttribute($key);
         $shown = fn (Model $record): bool => $state->showLabels
             ? ! $state->hideEmpty || ! $this->cardAttributeIsEmpty($record, $key, $field)
             : $this->cardAttributeIsEmpty($record, $key, $field);
@@ -340,7 +340,7 @@ trait HasBoardCards
     private function cardPackageEntries(): Collection
     {
         $codes = $this->cardAttributeFields()->keys()
-            ->filter(fn (string $code): bool => in_array(FilterFieldCatalog::CUSTOM_FIELD_PREFIX.$code, $this->cardAttributeKeys(), true))
+            ->filter(fn (string $code): bool => in_array(FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$code, $this->cardAttributeKeys(), true))
             ->values()
             ->all();
 
@@ -349,7 +349,7 @@ trait HasBoardCards
         }
 
         /** @var Collection<string, Entry> */
-        return CustomFields::infolist()
+        return CustomAttributes::infolist()
             ->forModel($this->viewSwitcherEntity()->model())
             ->only($codes)
             ->hiddenLabels()
@@ -414,7 +414,7 @@ trait HasBoardCards
 
     private function cardEmptyText(string $key, bool $hideEmpty): Text
     {
-        $field = $this->cardCustomField($key);
+        $field = $this->cardCustomAttribute($key);
 
         return Text::make(__('filament/pages/boards.card_attributes.empty'))
             ->color('gray')
@@ -423,10 +423,10 @@ trait HasBoardCards
             ->visible(fn (Model $record): bool => ! $hideEmpty && $this->cardAttributeIsEmpty($record, $key, $field));
     }
 
-    private function cardAttributeIsEmpty(Model $record, string $key, ?CustomField $field): bool
+    private function cardAttributeIsEmpty(Model $record, string $key, ?CustomAttribute $field): bool
     {
         return match (true) {
-            $field instanceof CustomField && $record instanceof HasCustomFields => blank($record->getCustomFieldValue($field)),
+            $field instanceof CustomAttribute && $record instanceof HasCustomAttributes => blank($record->getCustomAttributeValue($field)),
             $key === 'created_at', $key === 'updated_at' => false,
             array_key_exists($key, self::CARD_RELATIONS) => blank($record->getRelationValue($key)),
             default => $this->derivedCardAttributeIsEmpty($record, $key),

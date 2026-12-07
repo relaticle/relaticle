@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Support;
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use Illuminate\Support\Facades\Validator;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\MatchableField;
@@ -160,7 +160,7 @@ final class EntityLinkValidator
      */
     private function getMatchFieldFormatRules(EntityLink $link, MatchableField $matcher): array
     {
-        if (! str_starts_with($matcher->field, 'custom_fields_')) {
+        if (! str_starts_with($matcher->field, 'custom_attributes_')) {
             return [];
         }
 
@@ -170,20 +170,20 @@ final class EntityLinkValidator
             return $this->formatRulesCache[$cacheKey];
         }
 
-        $code = substr($matcher->field, strlen('custom_fields_'));
+        $code = substr($matcher->field, strlen('custom_attributes_'));
 
-        $customField = CustomField::query()
+        $customAttribute = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspaceId)
             ->where('entity_type', $link->targetEntity)
             ->where('code', $code)
             ->first();
 
-        if ($customField === null) {
+        if ($customAttribute === null) {
             return $this->formatRulesCache[$cacheKey] = [];
         }
 
-        $fieldTypeInstance = CustomFieldsType::getFieldTypeInstance($customField->type);
+        $fieldTypeInstance = CustomAttributesType::getFieldTypeInstance($customAttribute->type);
 
         if ($fieldTypeInstance === null) {
             return $this->formatRulesCache[$cacheKey] = [];

@@ -9,7 +9,7 @@ use App\Features\OnboardSeed;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskAssignedNotification;
@@ -47,7 +47,7 @@ it('renders task rows and the count when the user has qualifying tasks', functio
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
-    $dueFieldId = DB::table('custom_fields')
+    $dueFieldId = DB::table('custom_attributes')
         ->where('tenant_id', $workspace->id)
         ->where('entity_type', 'task')
         ->where('code', 'due_date')
@@ -55,11 +55,11 @@ it('renders task rows and the count when the user has qualifying tasks', functio
 
     $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
     $task->assignees()->attach($user);
-    CustomFieldValue::query()->create([
+    CustomAttributeValue::query()->create([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $dueFieldId,
+        'custom_attribute_id' => $dueFieldId,
         'tenant_id' => $workspace->id,
         'datetime_value' => now()->subHour(),
     ]);
@@ -78,7 +78,7 @@ it('shows each due date on the viewer calendar and names the year only when it i
 
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'Asia/Yerevan']);
     $workspace = $user->currentWorkspace;
-    $dueFieldId = DB::table('custom_fields')
+    $dueFieldId = DB::table('custom_attributes')
         ->where('tenant_id', $workspace->id)
         ->where('entity_type', 'task')
         ->where('code', 'due_date')
@@ -87,11 +87,11 @@ it('shows each due date on the viewer calendar and names the year only when it i
     foreach (['This year' => '2026-09-15 21:30:00', 'Next year' => '2027-01-15 21:30:00'] as $title => $dueAt) {
         $task = Task::factory()->for($workspace)->create(['title' => $title]);
         $task->assignees()->attach($user);
-        CustomFieldValue::query()->create([
+        CustomAttributeValue::query()->create([
             'id' => (string) Str::ulid(),
             'entity_type' => 'task',
             'entity_id' => $task->id,
-            'custom_field_id' => $dueFieldId,
+            'custom_attribute_id' => $dueFieldId,
             'tenant_id' => $workspace->id,
             'datetime_value' => $dueAt,
         ]);
@@ -262,15 +262,15 @@ it('completes a task from the dashboard and drops it from the list', function ()
         ->assertDontSee('Ship the widget')
         ->assertSee(__('filament/pages/dashboard.tasks.empty.title'));
 
-    $doneId = DB::table('custom_field_options as o')
-        ->join('custom_fields as f', 'f.id', '=', 'o.custom_field_id')
+    $doneId = DB::table('custom_attribute_options as o')
+        ->join('custom_attributes as f', 'f.id', '=', 'o.custom_attribute_id')
         ->where('f.tenant_id', $workspace->id)
         ->where('f.entity_type', 'task')
         ->where('f.code', 'status')
         ->where('o.name', 'Done')
         ->value('o.id');
 
-    expect(DB::table('custom_field_values')->where('entity_id', $task->id)->value('string_value'))
+    expect(DB::table('custom_attribute_values')->where('entity_id', $task->id)->value('string_value'))
         ->toBe(trim((string) $doneId));
 });
 
@@ -284,7 +284,7 @@ it('leaves a task from another workspace untouched', function (): void {
 
     livewire(Dashboard::class)->call('completeTask', $foreign->id);
 
-    expect(DB::table('custom_field_values')->where('entity_id', $foreign->id)->count())->toBe(0);
+    expect(DB::table('custom_attribute_values')->where('entity_id', $foreign->id)->count())->toBe(0);
 });
 
 it('ignores a task id that no longer resolves', function (): void {
@@ -306,8 +306,8 @@ it('hides the completion control when the tenant has no Done status option', fun
     $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
     $task->assignees()->attach($user);
 
-    DB::table('custom_field_options')
-        ->whereIn('custom_field_id', DB::table('custom_fields')
+    DB::table('custom_attribute_options')
+        ->whereIn('custom_attribute_id', DB::table('custom_attributes')
             ->where('tenant_id', $workspace->id)
             ->where('entity_type', 'task')
             ->where('code', 'status')
@@ -335,14 +335,14 @@ it('writes the Done option of the task workspace, not the ambient tenant, when t
 
     resolve(CompleteTask::class)->execute($user, $task);
 
-    $written = DB::table('custom_field_values as v')
-        ->join('custom_fields as f', 'f.id', '=', 'v.custom_field_id')
+    $written = DB::table('custom_attribute_values as v')
+        ->join('custom_attributes as f', 'f.id', '=', 'v.custom_attribute_id')
         ->where('v.entity_id', $task->id)
         ->where('f.code', 'status')
         ->first(['f.tenant_id', 'v.string_value']);
 
-    $doneOfTaskWorkspace = DB::table('custom_field_options as o')
-        ->join('custom_fields as f', 'f.id', '=', 'o.custom_field_id')
+    $doneOfTaskWorkspace = DB::table('custom_attribute_options as o')
+        ->join('custom_attributes as f', 'f.id', '=', 'o.custom_attribute_id')
         ->where('f.tenant_id', $other->currentWorkspace->getKey())
         ->where('f.entity_type', 'task')->where('f.code', 'status')
         ->where('o.name', 'Done')
@@ -359,15 +359,15 @@ it('completes a task through a renamed completed status option', function (): vo
     $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
     $task->assignees()->attach($user);
 
-    $completedId = trim((string) DB::table('custom_field_options as o')
-        ->join('custom_fields as f', 'f.id', '=', 'o.custom_field_id')
+    $completedId = trim((string) DB::table('custom_attribute_options as o')
+        ->join('custom_attributes as f', 'f.id', '=', 'o.custom_attribute_id')
         ->where('f.tenant_id', $workspace->id)
         ->where('f.entity_type', 'task')
         ->where('f.code', 'status')
         ->where('o.settings->category', OptionCategory::Completed->value)
         ->value('o.id'));
 
-    DB::table('custom_field_options')->where('id', $completedId)->update(['name' => 'Shipped']);
+    DB::table('custom_attribute_options')->where('id', $completedId)->update(['name' => 'Shipped']);
 
     $this->actingAs($user);
     Filament::setTenant($workspace);
@@ -378,7 +378,7 @@ it('completes a task through a renamed completed status option', function (): vo
         ->assertDontSee('Ship the widget')
         ->assertSee(__('filament/pages/dashboard.tasks.empty.title'));
 
-    expect(DB::table('custom_field_values')->where('entity_id', $task->id)->value('string_value'))
+    expect(DB::table('custom_attribute_values')->where('entity_id', $task->id)->value('string_value'))
         ->toBe($completedId);
 });
 
@@ -389,8 +389,8 @@ it('hides the completion control when no status option carries the completed cat
     $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
     $task->assignees()->attach($user);
 
-    DB::table('custom_field_options')
-        ->whereIn('custom_field_id', DB::table('custom_fields')
+    DB::table('custom_attribute_options')
+        ->whereIn('custom_attribute_id', DB::table('custom_attributes')
             ->where('tenant_id', $workspace->id)
             ->where('entity_type', 'task')
             ->where('code', 'status')
@@ -407,7 +407,7 @@ it('hides the completion control when no status option carries the completed cat
 
 function taskStatusFieldId(string $teamId): string
 {
-    return trim((string) DB::table('custom_fields')
+    return trim((string) DB::table('custom_attributes')
         ->where('tenant_id', $teamId)
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -416,8 +416,8 @@ function taskStatusFieldId(string $teamId): string
 
 function taskStatusOptionId(string $statusFieldId, ?OptionCategory $category): string
 {
-    return trim((string) DB::table('custom_field_options')
-        ->where('custom_field_id', $statusFieldId)
+    return trim((string) DB::table('custom_attribute_options')
+        ->where('custom_attribute_id', $statusFieldId)
         ->where('settings->category', $category?->value)
         ->value('id'));
 }
@@ -426,10 +426,10 @@ function addTaskStatusOption(string $teamId, string $statusFieldId, string $name
 {
     $id = (string) Str::ulid();
 
-    DB::table('custom_field_options')->insert([
+    DB::table('custom_attribute_options')->insert([
         'id' => $id,
         'tenant_id' => $teamId,
-        'custom_field_id' => $statusFieldId,
+        'custom_attribute_id' => $statusFieldId,
         'name' => $name,
         'sort_order' => $sortOrder,
         'settings' => json_encode(['color' => null, 'category' => $category->value]),
@@ -442,11 +442,11 @@ function addTaskStatusOption(string $teamId, string $statusFieldId, string $name
 
 function setTaskStatus(Task $task, string $statusFieldId, string $optionId): void
 {
-    CustomFieldValue::query()->create([
+    CustomAttributeValue::query()->create([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $statusFieldId,
+        'custom_attribute_id' => $statusFieldId,
         'tenant_id' => $task->workspace_id,
         'string_value' => $optionId,
     ]);
@@ -458,8 +458,8 @@ it('keeps listing a finished task and warns when no status option is categorised
     $statusFieldId = taskStatusFieldId($workspace->id);
     $doneId = taskStatusOptionId($statusFieldId, OptionCategory::Completed);
 
-    DB::table('custom_field_options')
-        ->where('custom_field_id', $statusFieldId)
+    DB::table('custom_attribute_options')
+        ->where('custom_attribute_id', $statusFieldId)
         ->update(['settings' => json_encode(['color' => null, 'category' => null])]);
 
     $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
@@ -485,8 +485,8 @@ it('refuses to complete a task when no status option carries the completed categ
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
-    DB::table('custom_field_options')
-        ->where('custom_field_id', taskStatusFieldId($workspace->id))
+    DB::table('custom_attribute_options')
+        ->where('custom_attribute_id', taskStatusFieldId($workspace->id))
         ->update(['settings' => json_encode(['color' => null, 'category' => null])]);
 
     $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
@@ -543,7 +543,7 @@ it('excludes both completed statuses and completes into the first by sort order'
         ->call('completeTask', $open->id)
         ->assertDontSee('Ship the widget');
 
-    expect(DB::table('custom_field_values')->where('entity_id', $open->id)->value('string_value'))
+    expect(DB::table('custom_attribute_values')->where('entity_id', $open->id)->value('string_value'))
         ->toBe($doneId);
 });
 

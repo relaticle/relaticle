@@ -1,6 +1,6 @@
 name: Alfred Lin
 company: sequoia
-custom_fields:
+custom_attributes:
   emails:
     - alfred@sequoiacap.com
   phone_number: "+14155550201"

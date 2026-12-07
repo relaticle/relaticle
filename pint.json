@@ -2,16 +2,16 @@
     "preset": "laravel",
     "notPath": [
         "app/Models/PersonalAccessToken.php",
-        "packages/CustomAttributes/src/Data/CustomFieldOptionSettingsData.php",
+        "packages/CustomAttributes/src/Data/CustomAttributeOptionSettingsData.php",
         "packages/CustomAttributes/src/FieldTypeSystem/Definitions/DateFieldType.php",
         "packages/CustomAttributes/src/FieldTypeSystem/Definitions/DateTimeFieldType.php",
         "packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/DateTimeColumn.php",
-        "packages/CustomAttributes/src/Filament/Management/Pages/CustomFieldsManagementPage.php",
-        "packages/CustomAttributes/src/Models/CustomField.php",
-        "packages/CustomAttributes/src/Models/CustomFieldLink.php",
-        "packages/CustomAttributes/src/Models/CustomFieldOption.php",
-        "packages/CustomAttributes/src/Models/CustomFieldRelationship.php",
-        "packages/CustomAttributes/src/Models/CustomFieldValue.php"
+        "packages/CustomAttributes/src/Filament/Management/Pages/CustomAttributesManagementPage.php",
+        "packages/CustomAttributes/src/Models/CustomAttribute.php",
+        "packages/CustomAttributes/src/Models/CustomAttributeLink.php",
+        "packages/CustomAttributes/src/Models/CustomAttributeOption.php",
+        "packages/CustomAttributes/src/Models/CustomAttributeRelationship.php",
+        "packages/CustomAttributes/src/Models/CustomAttributeValue.php"
     ],
     "rules": {
         "declare_strict_types": true,

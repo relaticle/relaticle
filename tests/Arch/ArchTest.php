@@ -7,7 +7,7 @@ use App\Filament\Imports\BaseImporter;
 use App\Filament\Pages\Import\ImportPage;
 use App\Filament\RelationManagers\BaseActivityTimelineRelationManager;
 use App\Http\Requests\Api\V1\BaseCrmEntityRequest;
-use App\Http\Requests\Api\V1\IndexCustomFieldsRequest;
+use App\Http\Requests\Api\V1\IndexCustomAttributesRequest;
 use App\Http\Requests\Api\V1\IndexRequest;
 use App\Livewire\BaseLivewireComponent;
 use App\Mcp\Tools\BaseAttachTool;
@@ -48,7 +48,7 @@ arch()->preset()
         'App\Providers\Filament\AppPanelProvider',
         'Relaticle\Admin\AdminPanelProvider',
         'App\Enums\EnumValues',
-        'App\Enums\CustomFields\CustomFieldTrait',
+        'App\Enums\CustomAttributes\CustomAttributeTrait',
         'App\Mcp',
         'App\Http\Controllers\Mcp',
         'App\ActivityLog',
@@ -154,8 +154,8 @@ arch('avoid mutation')
         // Request-scoped media lookup cache, same shape: filled as list endpoints
         // prime it, reset per request via the scoped container binding.
         'App\Support\Media\MediaLookup',
-        // Job-scoped custom field cache per workspace, same shape as MediaLookup.
-        'App\Support\CustomFields\WorkspaceCustomFields',
+        // Job-scoped custom attribute cache per workspace, same shape as MediaLookup.
+        'App\Support\CustomAttributes\WorkspaceCustomAttributes',
         // Request/job-scoped creation-source cache, same shape as
         // RequestActivityBatch above: mutable by design, reset per request/job
         // via the scoped container binding in AppServiceProvider.
@@ -304,13 +304,13 @@ arch('package service layers avoid mutation')
         'Relaticle\EmailIntegration\Services\PrivacyService',
         'Relaticle\ImportWizard\Support\DataTypeInferencer',
         'Relaticle\ImportWizard\Support\EntityLinkResolver',
-        'Relaticle\ImportWizard\Support\EntityLinkStorage\CustomFieldValueStorage',
+        'Relaticle\ImportWizard\Support\EntityLinkStorage\CustomAttributeValueStorage',
         'Relaticle\ImportWizard\Support\EntityLinkStorage\ForeignKeyStorage',
         'Relaticle\ImportWizard\Support\EntityLinkStorage\MorphToManyStorage',
         'Relaticle\ImportWizard\Support\EntityLinkValidator',
         'Relaticle\ImportWizard\Support\Validation\ColumnValidator',
         'Relaticle\OnboardSeed\Support\BaseModelSeeder',
-        'Relaticle\OnboardSeed\Support\BulkCustomFieldValueWriter',
+        'Relaticle\OnboardSeed\Support\BulkCustomAttributeValueWriter',
         'Relaticle\OnboardSeed\Support\FixtureLoader',
         'Relaticle\OnboardSeed\Support\FixtureRegistry',
     ]);
@@ -447,13 +447,13 @@ foreach (['App', ...$packageRoots] as $codeRoot) {
         ->ignoring(['App\Queries', ...$packageQueryLayers]);
 }
 
-arch('CRM API write requests share the custom field contract')
+arch('CRM API write requests share the custom attribute contract')
     ->expect('App\Http\Requests\Api\V1')
     ->classes()
     ->toExtend(BaseCrmEntityRequest::class)
     ->ignoring([
         BaseCrmEntityRequest::class,
-        IndexCustomFieldsRequest::class,
+        IndexCustomAttributesRequest::class,
         IndexRequest::class,
     ]);
 
@@ -511,42 +511,42 @@ foreach (['App\Filament', 'App\Livewire', 'Relaticle\Chat\Livewire', 'Relaticle\
 }
 
 foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\Documentation'] as $layer) {
-    arch("{$layer} must not use custom-fields package models directly")
+    arch("{$layer} must not use custom-attributes package models directly")
         ->expect($layer)
         ->not
         ->toUse([
-            'Relaticle\CustomAttributes\Models\CustomField',
-            'Relaticle\CustomAttributes\Models\CustomFieldLink',
-            'Relaticle\CustomAttributes\Models\CustomFieldOption',
-            'Relaticle\CustomAttributes\Models\CustomFieldRelationship',
-            'Relaticle\CustomAttributes\Models\CustomFieldValue',
+            'Relaticle\CustomAttributes\Models\CustomAttribute',
+            'Relaticle\CustomAttributes\Models\CustomAttributeLink',
+            'Relaticle\CustomAttributes\Models\CustomAttributeOption',
+            'Relaticle\CustomAttributes\Models\CustomAttributeRelationship',
+            'Relaticle\CustomAttributes\Models\CustomAttributeValue',
         ])
         ->ignoring([
-            'App\Models\CustomField',
-            'App\Models\CustomFieldLink',
-            'App\Models\CustomFieldOption',
-            'App\Models\CustomFieldRelationship',
-            'App\Models\CustomFieldValue',
-            'App\Filament\CustomFields\DomainFieldType',
-            'App\Filament\CustomFields\RichTextColumn',
-            'App\Filament\CustomFields\ActionsFieldWriter',
+            'App\Models\CustomAttribute',
+            'App\Models\CustomAttributeLink',
+            'App\Models\CustomAttributeOption',
+            'App\Models\CustomAttributeRelationship',
+            'App\Models\CustomAttributeValue',
+            'App\Filament\CustomAttributes\DomainFieldType',
+            'App\Filament\CustomAttributes\RichTextColumn',
+            'App\Filament\CustomAttributes\ActionsFieldWriter',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
-            'App\Filament\CustomFields\DateTimeColumn',
-            'App\Filament\CustomFields\DateTimeEntry',
-            'App\Filament\CustomFields\RichContentEntry',
-            'App\Filament\CustomFields\RichEditorFieldType',
-            'App\Http\Resources\V1\Concerns\FormatsCustomFields',
-            'App\Observers\CustomFieldValueObserver',
-            'App\Rules\ValidCustomFields',
-            'App\Support\ActivityLog\CustomFieldChangeLog',
-            'App\Support\CustomFieldMerger',
+            'App\Filament\CustomAttributes\DateTimeColumn',
+            'App\Filament\CustomAttributes\DateTimeEntry',
+            'App\Filament\CustomAttributes\RichContentEntry',
+            'App\Filament\CustomAttributes\RichEditorFieldType',
+            'App\Http\Resources\V1\Concerns\FormatsCustomAttributes',
+            'App\Observers\CustomAttributeValueObserver',
+            'App\Rules\ValidCustomAttributes',
+            'App\Support\ActivityLog\CustomAttributeChangeLog',
+            'App\Support\CustomAttributeMerger',
             'App\Support\Media\UploadClaims',
             'Relaticle\ImportWizard\Data\EntityLink',
             'Relaticle\ImportWizard\Importers\BaseImporter',
             'Relaticle\ImportWizard\Jobs\ExecuteImportJob',
             'Relaticle\ImportWizard\Support\DataTypeInferencer',
-            'Relaticle\OnboardSeed\Support\BulkCustomFieldValueWriter',
+            'Relaticle\OnboardSeed\Support\BulkCustomAttributeValueWriter',
         ]);
 }
 

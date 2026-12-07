@@ -16,7 +16,7 @@ final class NumberFieldType extends BaseFieldType
     {
         return FieldSchema::numeric()
             ->key('number')
-            ->label(__('custom-fields::custom-fields.field_types.number'))
+            ->label(__('custom-attributes::custom-attributes.field_types.number'))
             ->icon('lucide-hash')
             ->formComponent(NumberComponent::class)
             ->tableColumn(TextColumn::class)

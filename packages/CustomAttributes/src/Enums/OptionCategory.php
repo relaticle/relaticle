@@ -16,10 +16,10 @@ enum OptionCategory: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Unstarted => __('custom-fields::custom-fields.enums.option_category.unstarted'),
-            self::Started => __('custom-fields::custom-fields.enums.option_category.started'),
-            self::Completed => __('custom-fields::custom-fields.enums.option_category.completed'),
-            self::Cancelled => __('custom-fields::custom-fields.enums.option_category.cancelled'),
+            self::Unstarted => __('custom-attributes::custom-attributes.enums.option_category.unstarted'),
+            self::Started => __('custom-attributes::custom-attributes.enums.option_category.started'),
+            self::Completed => __('custom-attributes::custom-attributes.enums.option_category.completed'),
+            self::Cancelled => __('custom-attributes::custom-attributes.enums.option_category.cancelled'),
         };
     }
 

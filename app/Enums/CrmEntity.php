@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * The five CRM record types, keyed by their polymorphic morph alias.
  *
  * The alias is the storage vocabulary: `activity_log.subject_type` and
- * `custom_field_values.entity_type` hold it, so a case value cannot be renamed
+ * `custom_attribute_values.entity_type` hold it, so a case value cannot be renamed
  * without migrating data. `urlType()` is the separate citation vocabulary that the
  * search and fetch tools publish, where People is spelled `person` because that is
  * what reads correctly in a chat client's citation. Both are public contracts; this
@@ -181,8 +181,8 @@ enum CrmEntity: string
     public function defaultCardAttributes(): array
     {
         return match ($this) {
-            self::Opportunity => ['company', 'custom_fields.amount', 'custom_fields.close_date'],
-            self::Task => ['description', 'checklist', 'custom_fields.priority', 'custom_fields.due_date', 'assignees'],
+            self::Opportunity => ['company', 'custom_attributes.amount', 'custom_attributes.close_date'],
+            self::Task => ['description', 'checklist', 'custom_attributes.priority', 'custom_attributes.due_date', 'assignees'],
             self::Company, self::People, self::Note => [],
         };
     }

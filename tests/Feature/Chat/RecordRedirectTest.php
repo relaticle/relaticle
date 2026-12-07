@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource;
@@ -10,7 +10,7 @@ use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -123,23 +123,23 @@ it('requires auth', function (): void {
     $this->get('/r/company/123')->assertRedirect(route('login'));
 });
 
-it('redirects to the management page for an own custom field', function (): void {
+it('redirects to the management page for an own custom attribute', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     TenantContextService::setTenantId($user->currentWorkspace->getKey());
 
-    $field = CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $user->currentWorkspace->getKey(),
+    $field = CustomAttribute::factory()->create([
+        config('custom-attributes.database.column_names.tenant_foreign_key') => $user->currentWorkspace->getKey(),
         'entity_type' => 'people',
     ]);
 
     TenantContextService::setTenantId(null);
 
-    $expectedUrl = CustomFields::getUrl(panel: 'app', tenant: $user->currentWorkspace).'?'.http_build_query([
+    $expectedUrl = CustomAttributes::getUrl(panel: 'app', tenant: $user->currentWorkspace).'?'.http_build_query([
         'currentEntityType' => 'people',
     ]);
 
     $this->actingAs($user)
-        ->get("/r/custom_field/{$field->getKey()}")
+        ->get("/r/custom_attribute/{$field->getKey()}")
         ->assertRedirect($expectedUrl);
 });
 
@@ -163,12 +163,12 @@ it('404s for an email reference, which has no record page to open', function (st
     $this->actingAs($user)->get("/r/{$type}/".(string) Str::ulid())->assertNotFound();
 })->with(['emails', 'email_drafts']);
 
-it('404s for a custom field belonging to another workspace', function (): void {
+it('404s for a custom attribute belonging to another workspace', function (): void {
     $owner = User::factory()->withPersonalWorkspace()->create();
     TenantContextService::setTenantId($owner->currentWorkspace->getKey());
 
-    $field = CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $owner->currentWorkspace->getKey(),
+    $field = CustomAttribute::factory()->create([
+        config('custom-attributes.database.column_names.tenant_foreign_key') => $owner->currentWorkspace->getKey(),
         'entity_type' => 'people',
     ]);
 
@@ -176,7 +176,7 @@ it('404s for a custom field belonging to another workspace', function (): void {
 
     $stranger = User::factory()->withPersonalWorkspace()->create();
 
-    $this->actingAs($stranger)->get("/r/custom_field/{$field->getKey()}")->assertNotFound();
+    $this->actingAs($stranger)->get("/r/custom_attribute/{$field->getKey()}")->assertNotFound();
 });
 
 /** @param  list<string>  $titles */

@@ -9,36 +9,36 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 
 final class RecordEntry extends AbstractInfolistEntry
 {
-    public function make(CustomField $customField, ?Model $record = null): ViewEntry
+    public function make(CustomAttribute $customAttribute, ?Model $record = null): ViewEntry
     {
-        $definition = $customField->relationshipDefinition();
+        $definition = $customAttribute->relationshipDefinition();
 
         // The entry has nothing to read without a definition, so it leaves the infolist alone.
-        if (! $definition instanceof CustomFieldRelationship) {
-            resolve(MissingRelationshipDefinitions::class)->report($customField);
+        if (! $definition instanceof CustomAttributeRelationship) {
+            resolve(MissingRelationshipDefinitions::class)->report($customAttribute);
 
-            return ViewEntry::make($customField->getFieldName())
-                ->label($customField->name)
-                ->view('custom-fields::infolists.record-entry')
+            return ViewEntry::make($customAttribute->getFieldName())
+                ->label($customAttribute->name)
+                ->view('custom-attributes::infolists.record-entry')
                 ->state(['records' => [], 'multiple' => false, 'chipsView' => null])
                 ->hidden();
         }
 
-        $entity = Entities::getEntity($definition->farEnd($customField)->entityType);
-        $isMultiSelect = $customField->allowsMultipleRecords();
+        $entity = Entities::getEntity($definition->farEnd($customAttribute)->entityType);
+        $isMultiSelect = $customAttribute->allowsMultipleRecords();
 
-        return ViewEntry::make($customField->getFieldName())
-            ->label($customField->name)
-            ->view('custom-fields::infolists.record-entry')
-            ->state(function (HasCustomFields $record) use ($customField, $entity, $isMultiSelect): array {
-                $value = $record->getCustomFieldValue($customField);
+        return ViewEntry::make($customAttribute->getFieldName())
+            ->label($customAttribute->name)
+            ->view('custom-attributes::infolists.record-entry')
+            ->state(function (HasCustomAttributes $record) use ($customAttribute, $entity, $isMultiSelect): array {
+                $value = $record->getCustomAttributeValue($customAttribute);
                 $recordIds = match (true) {
                     $value === null => [],
                     is_array($value) => $value,
@@ -48,9 +48,9 @@ final class RecordEntry extends AbstractInfolistEntry
                 $chips = resolve(RecordChips::class);
 
                 return [
-                    'records' => $chips->build($entity, $recordIds, $this->provenance($chips, $record, $customField)),
+                    'records' => $chips->build($entity, $recordIds, $this->provenance($chips, $record, $customAttribute)),
                     'multiple' => $isMultiSelect,
-                    'chipsView' => $customField->supportsPairing() ? 'custom-fields::records.chips' : null,
+                    'chipsView' => $customAttribute->supportsPairing() ? 'custom-attributes::records.chips' : null,
                 ];
             });
     }
@@ -61,14 +61,14 @@ final class RecordEntry extends AbstractInfolistEntry
      *
      * @return array<string, string>
      */
-    private function provenance(RecordChips $chips, HasCustomFields $record, CustomField $customField): array
+    private function provenance(RecordChips $chips, HasCustomAttributes $record, CustomAttribute $customAttribute): array
     {
-        if (! $customField->supportsPairing() || ! $record instanceof Model) {
+        if (! $customAttribute->supportsPairing() || ! $record instanceof Model) {
             return [];
         }
 
         $record->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']);
 
-        return $chips->provenance($record, $customField);
+        return $chips->provenance($record, $customAttribute);
     }
 }

@@ -7,16 +7,16 @@ namespace Relaticle\CustomAttributes\Services\ValueResolver;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldLink;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 
 /**
- * Scans a set of loaded host records for their custom-field lookup references
+ * Scans a set of loaded host records for their custom-attribute lookup references
  * and primes the LookupCache with one query per target entity type.
  *
- * Called by scopeWithCustomFieldValues's afterQuery hook so tables and
+ * Called by scopeWithCustomAttributeValues's afterQuery hook so tables and
  * infolists get batched lookup resolution for free.
  */
 final readonly class LookupPreloader
@@ -38,7 +38,7 @@ final readonly class LookupPreloader
         $idsByLookupType = [];
 
         foreach ($records as $record) {
-            if (! $record instanceof HasCustomFields) {
+            if (! $record instanceof HasCustomAttributes) {
                 continue;
             }
 
@@ -48,17 +48,17 @@ final readonly class LookupPreloader
                 }
             }
 
-            if (! $record->relationLoaded('customFieldValues')) {
+            if (! $record->relationLoaded('customAttributeValues')) {
                 continue;
             }
 
-            /** @var iterable<CustomFieldValue> $values */
-            $values = $record->getRelation('customFieldValues');
+            /** @var iterable<CustomAttributeValue> $values */
+            $values = $record->getRelation('customAttributeValues');
 
             foreach ($values as $value) {
-                $field = $value->customField;
+                $field = $value->customAttribute;
 
-                if (! $field instanceof CustomField) {
+                if (! $field instanceof CustomAttribute) {
                     continue;
                 }
 
@@ -115,7 +115,7 @@ final readonly class LookupPreloader
                 continue;
             }
 
-            /** @var iterable<CustomFieldLink> $links */
+            /** @var iterable<CustomAttributeLink> $links */
             $links = $record->getRelation($relation);
 
             foreach ($links as $link) {

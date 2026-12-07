@@ -1,6 +1,6 @@
 name: Tomas Lindqvist
 company: intercom
-custom_fields:
+custom_attributes:
   emails:
     - tomas@intercom.example
   phone_number: "+14155550123"

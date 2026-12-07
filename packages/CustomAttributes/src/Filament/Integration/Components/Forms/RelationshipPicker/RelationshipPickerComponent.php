@@ -12,8 +12,8 @@ use Livewire\Attributes\Renderless;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecords;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
 
 /**
@@ -25,7 +25,7 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
 {
     use SelectsRecords;
 
-    protected string $view = 'custom-fields::forms.relationship-picker';
+    protected string $view = 'custom-attributes::forms.relationship-picker';
 
     protected function setUp(): void
     {
@@ -42,11 +42,11 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
      */
     private function provenance(): array
     {
-        $customField = $this->getCustomField();
+        $customAttribute = $this->getCustomAttributeDefinition();
 
         // A component built outside a schema, as the import path does, has no record to read
         // provenance from and asking for one would fail before it could say so.
-        if (! $customField instanceof CustomField || ! isset($this->container)) {
+        if (! $customAttribute instanceof CustomAttribute || ! isset($this->container)) {
             return [];
         }
 
@@ -58,7 +58,7 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
 
         $record->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']);
 
-        return resolve(RecordChips::class)->provenance($record, $customField);
+        return resolve(RecordChips::class)->provenance($record, $customAttribute);
     }
 
     /**
@@ -82,7 +82,7 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
             return null;
         }
 
-        $label = __('custom-fields::custom-fields.record.create_new', ['entity' => $entity->getLabelSingular()]);
+        $label = __('custom-attributes::custom-attributes.record.create_new', ['entity' => $entity->getLabelSingular()]);
 
         return is_string($label) ? $label : null;
     }
@@ -93,16 +93,16 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
      */
     public function checksHolderConflicts(): bool
     {
-        $customField = $this->getCustomField();
-        $definition = $customField?->relationshipDefinition();
+        $customAttribute = $this->getCustomAttributeDefinition();
+        $definition = $customAttribute?->relationshipDefinition();
 
-        if (! $customField instanceof CustomField || ! $definition instanceof CustomFieldRelationship) {
+        if (! $customAttribute instanceof CustomAttribute || ! $definition instanceof CustomAttributeRelationship) {
             return false;
         }
 
         return resolve(CardinalityGuard::class)->endHoldsOne(
             $definition,
-            $definition->writeEnd($customField)->side->opposite(),
+            $definition->writeEnd($customAttribute)->side->opposite(),
         );
     }
 
@@ -114,16 +114,16 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
     #[Renderless]
     public function holderConflictFor(string $recordId): ?string
     {
-        $customField = $this->getCustomField();
-        $definition = $customField?->relationshipDefinition();
+        $customAttribute = $this->getCustomAttributeDefinition();
+        $definition = $customAttribute?->relationshipDefinition();
 
-        if (! $customField instanceof CustomField || ! $definition instanceof CustomFieldRelationship) {
+        if (! $customAttribute instanceof CustomAttribute || ! $definition instanceof CustomAttributeRelationship) {
             return null;
         }
 
         $violations = resolve(CardinalityGuard::class)->violations(
             $definition,
-            $definition->writeEnd($customField),
+            $definition->writeEnd($customAttribute),
             ($record = $this->getRecord()) instanceof Model ? $record->getKey() : null,
             [$recordId],
         );

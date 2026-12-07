@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\BackfillRichEditorAttachmentsCommand;
 use App\Enums\MediaCollection;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +20,7 @@ beforeEach(function (): void {
     Storage::fake('local');
     Storage::fake('public');
     $this->workspace = User::factory()->withPersonalWorkspace()->create()->personalWorkspace();
-    $this->body = CustomField::query()
+    $this->body = CustomAttribute::query()
         ->withoutGlobalScope(TenantScope::class)
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'note')
@@ -34,9 +34,9 @@ beforeEach(function (): void {
     $this->untagged = Note::factory()->create(['workspace_id' => $this->workspace->getKey()]);
 
     TenantContextService::withTenant($this->workspace->getKey(), function (): void {
-        $this->note->saveCustomFieldValue($this->body, '<p><img src="https://app.test/storage/legacy.png" alt="old" data-id="legacy.png"></p>');
-        $this->second->saveCustomFieldValue($this->body, '<p><img src="https://app.test/storage/second.png" data-id="second.png"></p>');
-        $this->untagged->saveCustomFieldValue($this->body, '<p><img src="https://app.test/storage/untagged.jpg"><img src="https://cdn.example.com/external.png"></p>');
+        $this->note->saveCustomAttributeValue($this->body, '<p><img src="https://app.test/storage/legacy.png" alt="old" data-id="legacy.png"></p>');
+        $this->second->saveCustomAttributeValue($this->body, '<p><img src="https://app.test/storage/second.png" data-id="second.png"></p>');
+        $this->untagged->saveCustomAttributeValue($this->body, '<p><img src="https://app.test/storage/untagged.jpg"><img src="https://cdn.example.com/external.png"></p>');
     });
 });
 
@@ -56,7 +56,7 @@ it('creates a media row on the record and rewrites the image with --force, outsi
         ->assertSuccessful();
 
     $media = Media::query()->where('model_id', $this->note->getKey())->firstOrFail();
-    $html = (string) TenantContextService::withTenant($this->workspace->getKey(), fn (): mixed => $this->note->refresh()->getCustomFieldValue($this->body));
+    $html = (string) TenantContextService::withTenant($this->workspace->getKey(), fn (): mixed => $this->note->refresh()->getCustomAttributeValue($this->body));
 
     expect($media->model_id)->toBe($this->note->getKey())
         ->and($media->collection_name)->toBe(MediaCollection::Attachments->value)
@@ -85,7 +85,7 @@ it('tags an untagged public-disk image with its new media uuid and leaves extern
     $this->artisan('media:backfill-rich-editor-attachments --force')->assertSuccessful();
 
     $media = Media::query()->where('model_id', $this->untagged->getKey())->firstOrFail();
-    $html = (string) TenantContextService::withTenant($this->workspace->getKey(), fn (): mixed => $this->untagged->refresh()->getCustomFieldValue($this->body));
+    $html = (string) TenantContextService::withTenant($this->workspace->getKey(), fn (): mixed => $this->untagged->refresh()->getCustomAttributeValue($this->body));
 
     expect($media->name)->toBe('untagged.jpg')
         ->and($html)->toBe('<p><img data-id="'.$media->uuid.'"><img src="https://cdn.example.com/external.png"></p>');

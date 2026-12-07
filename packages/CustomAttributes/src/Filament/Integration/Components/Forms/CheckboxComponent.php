@@ -6,12 +6,12 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 
 use Filament\Forms\Components\Checkbox;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class CheckboxComponent extends AbstractFormComponent
 {
-    public function create(CustomField $customField): Checkbox
+    public function create(CustomAttribute $customAttribute): Checkbox
     {
-        return Checkbox::make($customField->getFieldName())->inline(false);
+        return Checkbox::make($customAttribute->getFieldName())->inline(false);
     }
 }

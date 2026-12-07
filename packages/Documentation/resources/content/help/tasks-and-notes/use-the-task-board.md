@@ -3,7 +3,7 @@ title: Use the task board
 description: The task board shows a card per task in a column per Status to start with. Drag a card to another column, or use Move to, and its status changes.
 order: 2
 updated: "2026-12-06"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
 ---
 
 The task board starts with one column per **Status**, and dragging a card to another column changes the task's status. To open it, click **Tasks** in the sidebar and choose **Board** in the view switcher.
@@ -43,7 +43,7 @@ This layout, your filters, sort and lanes are saved for you alone. Choose **Crea
 
 ## Change the statuses
 
-The columns are the options of the task **Status** attribute: To do, In progress and Done to start with. Click **Add status** at the end of the board to add one. Click a column's header to rename it, change its color, hide or collapse it, or click **Delete status**. **Confetti** in that menu fires confetti on the screen of whoever moves a card into the status, for everyone in the workspace. You can also [edit the options under Custom attributes](/help/custom-fields/edit-the-options-in-a-select-field).
+The columns are the options of the task **Status** attribute: To do, In progress and Done to start with. Click **Add status** at the end of the board to add one. Click a column's header to rename it, change its color, hide or collapse it, or click **Delete status**. **Confetti** in that menu fires confetti on the screen of whoever moves a card into the status, for everyone in the workspace. You can also [edit the options under Custom attributes](/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Limits and what it can't do
 

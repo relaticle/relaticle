@@ -10,10 +10,10 @@
     class="fi-cf-record-chips flex flex-wrap items-center gap-1.5"
 >
     @forelse ($visibleChips as $chip)
-        @include('custom-fields::records.partials.chip', ['chip' => $chip])
+        @include('custom-attributes::records.partials.chip', ['chip' => $chip])
     @empty
         <span class="fi-cf-record-chips-empty text-sm text-gray-400 dark:text-gray-500">
-            {{ __('custom-fields::custom-fields.record.no_records') }}
+            {{ __('custom-attributes::custom-attributes.record.no_records') }}
         </span>
     @endforelse
 
@@ -30,7 +30,7 @@
                 aria-haspopup="true"
                 class="fi-cf-record-chips-overflow inline-flex items-center rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20"
             >
-                {{ trans_choice('custom-fields::custom-fields.record.more_records', count($hiddenChips), ['count' => count($hiddenChips)]) }}
+                {{ trans_choice('custom-attributes::custom-attributes.record.more_records', count($hiddenChips), ['count' => count($hiddenChips)]) }}
             </button>
 
             <div
@@ -42,7 +42,7 @@
             >
                 <div class="flex flex-col items-start gap-1">
                     @foreach ($hiddenChips as $chip)
-                        @include('custom-fields::records.partials.chip', ['chip' => $chip])
+                        @include('custom-attributes::records.partials.chip', ['chip' => $chip])
                     @endforeach
                 </div>
             </div>

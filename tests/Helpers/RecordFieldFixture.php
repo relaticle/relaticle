@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Helpers;
 
-use App\Enums\CustomFieldType;
-use App\Models\CustomField;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
 use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefinition;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -23,8 +23,8 @@ final class RecordFieldFixture
         string $code,
         RelationshipCardinality $cardinality = RelationshipCardinality::ManyToMany,
         ?string $name = null,
-    ): CustomField {
-        $field = self::field($workspace, $entityType, $code, $name ?? ucfirst($code), CustomFieldType::RECORD->value);
+    ): CustomAttribute {
+        $field = self::field($workspace, $entityType, $code, $name ?? ucfirst($code), CustomAttributeType::RECORD->value);
 
         self::definition(new RelationshipDefinitionData(
             code: $entityType.'_'.$code,
@@ -37,7 +37,7 @@ final class RecordFieldFixture
         return $field->refresh();
     }
 
-    /** @return array{0: CustomField, 1: CustomField} */
+    /** @return array{0: CustomAttribute, 1: CustomAttribute} */
     public static function paired(
         Workspace $workspace,
         string $entityType,
@@ -46,8 +46,8 @@ final class RecordFieldFixture
         string $farCode,
         RelationshipCardinality $cardinality = RelationshipCardinality::ManyToMany,
     ): array {
-        $near = self::field($workspace, $entityType, $code, ucfirst($code), CustomFieldType::RELATIONSHIP->value);
-        $far = self::field($workspace, $targetEntityType, $farCode, ucfirst($farCode), CustomFieldType::RELATIONSHIP->value);
+        $near = self::field($workspace, $entityType, $code, ucfirst($code), CustomAttributeType::RELATIONSHIP->value);
+        $far = self::field($workspace, $targetEntityType, $farCode, ucfirst($farCode), CustomAttributeType::RELATIONSHIP->value);
 
         self::definition(new RelationshipDefinitionData(
             code: $entityType.'_'.$code,
@@ -62,10 +62,10 @@ final class RecordFieldFixture
     }
 
     public static function pointAt(
-        CustomField $field,
+        CustomAttribute $field,
         string $targetEntityType,
         RelationshipCardinality $cardinality = RelationshipCardinality::ManyToMany,
-    ): CustomField {
+    ): CustomAttribute {
         TenantContextService::setTenantId($field->tenant_id);
 
         self::definition(new RelationshipDefinitionData(
@@ -79,16 +79,16 @@ final class RecordFieldFixture
         return $field->refresh();
     }
 
-    private static function definition(RelationshipDefinitionData $data): CustomFieldRelationship
+    private static function definition(RelationshipDefinitionData $data): CustomAttributeRelationship
     {
         return resolve(CreateRelationshipDefinition::class)->execute($data);
     }
 
-    private static function field(Workspace $workspace, string $entityType, string $code, string $name, string $type): CustomField
+    private static function field(Workspace $workspace, string $entityType, string $code, string $name, string $type): CustomAttribute
     {
         TenantContextService::setTenantId($workspace->getKey());
 
-        return CustomField::query()->create([
+        return CustomAttribute::query()->create([
             'tenant_id' => $workspace->getKey(),
             'entity_type' => $entityType,
             'code' => $code,

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
 use App\Http\Requests\Api\V1\IndexRequest;
@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     AssignedToMeFilter::class,
@@ -93,10 +93,10 @@ it('compares a date-time operand with an offset as the same instant in utc', fun
 
 it('compares an offset operand on a custom date-time field as the same instant in utc', function (): void {
     $ids = collect(['2026-01-01T04:30:00Z', '2026-01-01T05:30:00Z'])
-        ->mapWithKeys(fn (string $due): array => [$due => $this->postJson('/api/v1/tasks', ['title' => "Due {$due}", 'custom_fields' => ['due_date' => $due]])->assertCreated()->json('data.id')]);
+        ->mapWithKeys(fn (string $due): array => [$due => $this->postJson('/api/v1/tasks', ['title' => "Due {$due}", 'custom_attributes' => ['due_date' => $due]])->assertCreated()->json('data.id')]);
 
-    expect(listIds($this, 'tasks', ['custom_fields' => ['due_date' => ['$gte' => '2026-01-01T10:00:00+05:00']]]))->toBe([$ids['2026-01-01T05:30:00Z']])
-        ->and(listIds($this, 'tasks', ['custom_fields' => ['due_date' => ['$eq' => '2026-01-01T09:30:00+05:00']]]))->toBe([$ids['2026-01-01T04:30:00Z']]);
+    expect(listIds($this, 'tasks', ['custom_attributes' => ['due_date' => ['$gte' => '2026-01-01T10:00:00+05:00']]]))->toBe([$ids['2026-01-01T05:30:00Z']])
+        ->and(listIds($this, 'tasks', ['custom_attributes' => ['due_date' => ['$eq' => '2026-01-01T09:30:00+05:00']]]))->toBe([$ids['2026-01-01T04:30:00Z']]);
 });
 
 it('accepts a date operand as YYYY-MM-DD or ISO 8601', function (string $operand): void {
@@ -127,9 +127,9 @@ it('rejects a date operand in any other format', function (string $operand): voi
 ]);
 
 it('rejects a custom date operand in any other format', function (string $code, string $entity): void {
-    $this->getJson("/api/v1/{$entity}?".http_build_query(['filter' => ['custom_fields' => [$code => ['$gte' => '02/03/2026']]]]))
+    $this->getJson("/api/v1/{$entity}?".http_build_query(['filter' => ['custom_attributes' => [$code => ['$gte' => '02/03/2026']]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(["filter.custom_fields.{$code}.\$gte" => "{$code} \$gte must be a date as YYYY-MM-DD or an ISO 8601 date-time such as 2026-01-15T10:30:00Z."]);
+        ->assertJsonValidationErrors(["filter.custom_attributes.{$code}.\$gte" => "{$code} \$gte must be a date as YYYY-MM-DD or an ISO 8601 date-time such as 2026-01-15T10:30:00Z."]);
 })->with([
     'date' => ['close_date', 'opportunities'],
     'date-time' => ['due_date', 'tasks'],
@@ -137,9 +137,9 @@ it('rejects a custom date operand in any other format', function (string $code, 
 
 it('reads a bare date on a custom date-time field as the whole day', function (): void {
     $ids = collect(['2025-12-31T23:59:00', '2026-01-01T00:00:00', '2026-01-01T09:00:00', '2026-01-01T23:59:59', '2026-01-02T00:00:00'])
-        ->mapWithKeys(fn (string $due): array => [$due => $this->postJson('/api/v1/tasks', ['title' => "Due {$due}", 'custom_fields' => ['due_date' => $due]])->assertCreated()->json('data.id')]);
+        ->mapWithKeys(fn (string $due): array => [$due => $this->postJson('/api/v1/tasks', ['title' => "Due {$due}", 'custom_attributes' => ['due_date' => $due]])->assertCreated()->json('data.id')]);
     $on = fn (string ...$due): array => $ids->only($due)->sort()->values()->all();
-    $due = fn (string $operator, string $operand): array => listIds($this, 'tasks', ['custom_fields' => ['due_date' => [$operator => $operand]]]);
+    $due = fn (string $operator, string $operand): array => listIds($this, 'tasks', ['custom_attributes' => ['due_date' => [$operator => $operand]]]);
 
     expect($due('$eq', '2026-01-01'))->toBe($on('2026-01-01T00:00:00', '2026-01-01T09:00:00', '2026-01-01T23:59:59'))
         ->and($due('$lte', '2026-01-01'))->toBe($on('2025-12-31T23:59:00', '2026-01-01T00:00:00', '2026-01-01T09:00:00', '2026-01-01T23:59:59'))
@@ -151,12 +151,12 @@ it('reads a bare date on a custom date-time field as the whole day', function ()
 
 it('reads both bounds of a custom attribute range from one value row', function (): void {
     $ids = collect(['2025-12-31T23:59:00Z', '2026-01-01T09:00:00Z', '2026-01-02T00:00:00Z'])
-        ->mapWithKeys(fn (string $due): array => [$due => $this->postJson('/api/v1/tasks', ['title' => "Due {$due}", 'custom_fields' => ['due_date' => $due]])->assertCreated()->json('data.id')]);
-    $range = ['custom_fields' => ['due_date' => ['$gte' => '2026-01-01T00:00:00Z', '$lt' => '2026-01-02T00:00:00Z']]];
+        ->mapWithKeys(fn (string $due): array => [$due => $this->postJson('/api/v1/tasks', ['title' => "Due {$due}", 'custom_attributes' => ['due_date' => $due]])->assertCreated()->json('data.id')]);
+    $range = ['custom_attributes' => ['due_date' => ['$gte' => '2026-01-01T00:00:00Z', '$lt' => '2026-01-02T00:00:00Z']]];
 
     DB::enableQueryLog();
     $found = listIds($this, 'tasks', $range);
-    $statements = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains($sql, 'from "tasks"') && str_contains($sql, 'custom_field_values'));
+    $statements = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains($sql, 'from "tasks"') && str_contains($sql, 'custom_attribute_values'));
     DB::disableQueryLog();
 
     expect($found)->toBe([$ids['2026-01-01T09:00:00Z']])
@@ -199,14 +199,14 @@ it('returns nothing for a member id from another workspace', function (): void {
     expect(listIds($this, 'tasks', ['assignees' => ['$in' => [$stranger->id]]]))->toBe([]);
 });
 
-it('keeps a native name and a custom field coded name apart', function (): void {
-    $field = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Legal name', 'code' => 'name', 'type' => 'text']);
+it('keeps a native name and a custom attribute coded name apart', function (): void {
+    $field = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Legal name', 'code' => 'name', 'type' => 'text']);
     $byNative = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme']);
     $byCustom = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Other']);
-    $byCustom->saveCustomFieldValue($field, 'Acme Holdings');
+    $byCustom->saveCustomAttributeValue($field, 'Acme Holdings');
 
     expect(listIds($this, 'companies', ['name' => ['$eq' => 'Acme']]))->toBe([$byNative->id])
-        ->and(listIds($this, 'companies', ['custom_fields' => ['name' => ['$contains' => 'Acme']]]))->toBe([$byCustom->id]);
+        ->and(listIds($this, 'companies', ['custom_attributes' => ['name' => ['$contains' => 'Acme']]]))->toBe([$byCustom->id]);
 });
 
 it('caps a relation id list at one hundred values', function (): void {
@@ -218,9 +218,9 @@ it('caps a relation id list at one hundred values', function (): void {
 });
 
 it('keys an error by the path of the node to fix', function (): void {
-    $this->getJson('/api/v1/opportunities?'.http_build_query(['filter' => ['custom_fields' => ['amount' => ['$contains' => 'x']]]]))
+    $this->getJson('/api/v1/opportunities?'.http_build_query(['filter' => ['custom_attributes' => ['amount' => ['$contains' => 'x']]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.custom_fields.amount.$contains']);
+        ->assertJsonValidationErrors(['filter.custom_attributes.amount.$contains']);
 });
 
 it('rejects a stale_days value outside the supported range', function (int $days): void {
@@ -255,7 +255,7 @@ it('rejects a filter name or operator that is not valid utf-8', function (string
 })->with([
     'unknown name' => ['filter[%FF][$eq]=a'],
     'operator' => ['filter[name][%FF]=a'],
-    'custom field code' => ['filter[custom_fields][%FF][$eq]=a'],
+    'custom attribute code' => ['filter[custom_attributes][%FF][$eq]=a'],
     'nested relation name' => ['filter[people][%FF]=a'],
 ]);
 
@@ -282,19 +282,19 @@ it('rejects a relation id that is not a ULID', function (): void {
 });
 
 it('combines two $or groups with $and', function (): void {
-    $stage = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'stage');
-    $amount = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'amount');
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'stage');
+    $amount = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'amount');
     $big = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Big']);
     $small = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Small']);
-    $big->saveCustomFieldValue($stage, (string) $stage->options->first()->id);
-    $big->saveCustomFieldValue($amount, 90000);
-    $small->saveCustomFieldValue($stage, (string) $stage->options->first()->id);
-    $small->saveCustomFieldValue($amount, 10);
+    $big->saveCustomAttributeValue($stage, (string) $stage->options->first()->id);
+    $big->saveCustomAttributeValue($amount, 90000);
+    $small->saveCustomAttributeValue($stage, (string) $stage->options->first()->id);
+    $small->saveCustomAttributeValue($amount, 10);
     $label = (string) $stage->options->first()->name;
 
     expect(listIds($this, 'opportunities', ['$and' => [
-        ['$or' => [['custom_fields' => ['stage' => ['$in' => [$label]]]], ['name' => ['$eq' => 'nothing']]]],
-        ['$or' => [['custom_fields' => ['amount' => ['$gt' => 50000]]], ['name' => ['$eq' => 'nothing']]]],
+        ['$or' => [['custom_attributes' => ['stage' => ['$in' => [$label]]]], ['name' => ['$eq' => 'nothing']]]],
+        ['$or' => [['custom_attributes' => ['amount' => ['$gt' => 50000]]], ['name' => ['$eq' => 'nothing']]]],
     ]]))->toBe([$big->id]);
 });
 
@@ -318,41 +318,41 @@ it('returns companies without people under $not of a to-many relation', function
 });
 
 it('applies every condition in a relation node to the same related record', function (): void {
-    $jobTitle = WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'job_title');
+    $jobTitle = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'job_title');
     $match = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $split = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $match->id, 'name' => 'Berlin CTO'])->saveCustomFieldValue($jobTitle, 'CTO');
-    People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $split->id, 'name' => 'Berlin Sales'])->saveCustomFieldValue($jobTitle, 'Sales');
-    People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $split->id, 'name' => 'Paris CTO'])->saveCustomFieldValue($jobTitle, 'CTO');
+    People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $match->id, 'name' => 'Berlin CTO'])->saveCustomAttributeValue($jobTitle, 'CTO');
+    People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $split->id, 'name' => 'Berlin Sales'])->saveCustomAttributeValue($jobTitle, 'Sales');
+    People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $split->id, 'name' => 'Paris CTO'])->saveCustomAttributeValue($jobTitle, 'CTO');
 
     expect(listIds($this, 'companies', ['people' => [
         'name' => ['$contains' => 'Berlin'],
-        'custom_fields' => ['job_title' => ['$eq' => 'CTO']],
+        'custom_attributes' => ['job_title' => ['$eq' => 'CTO']],
     ]]))->toBe([$match->id]);
 });
 
 it('follows two relation hops', function (): void {
-    $icp = WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'icp');
+    $icp = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'icp');
     $icpCompany = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $icpCompany->saveCustomFieldValue($icp, true);
+    $icpCompany->saveCustomAttributeValue($icp, true);
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $icpCompany->id]);
     People::factory()->recycle([$this->user, $this->workspace])->create();
     Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $icpCompany->id, 'name' => 'Deal']);
 
     expect(listIds($this, 'people', ['company' => [
-        'custom_fields' => ['icp' => ['$eq' => true]],
+        'custom_attributes' => ['icp' => ['$eq' => true]],
         'opportunities' => ['name' => ['$eq' => 'Deal']],
     ]]))->toBe([$person->id]);
 });
 
 it('ignores a soft-deleted related record', function (): void {
-    $icp = WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'icp');
+    $icp = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'icp');
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $company->saveCustomFieldValue($icp, true);
+    $company->saveCustomAttributeValue($icp, true);
     Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
     $company->delete();
 
-    expect(listIds($this, 'opportunities', ['company' => ['custom_fields' => ['icp' => ['$eq' => true]]]]))->toBe([])
+    expect(listIds($this, 'opportunities', ['company' => ['custom_attributes' => ['icp' => ['$eq' => true]]]]))->toBe([])
         ->and(listIds($this, 'opportunities', ['company' => ['$in' => [$company->id]]]))->toBe([]);
 });
 
@@ -464,19 +464,19 @@ it('counts a person whose company is trashed as having no company', function ():
         ->and(listIds($this, 'people', ['company' => ['$is_empty' => false]]))->toBe([]);
 });
 
-it('treats a record custom field link to a deleted record as no link', function (): void {
-    $field = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'people', 'settings' => ['allow_multiple' => true]]);
+it('treats a record custom attribute link to a deleted record as no link', function (): void {
+    $field = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'people', 'settings' => ['allow_multiple' => true]]);
     $live = People::factory()->recycle([$this->user, $this->workspace])->create();
     $gone = People::factory()->recycle([$this->user, $this->workspace])->create();
     $orphaned = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $mixed = Company::factory()->recycle([$this->user, $this->workspace])->create();
     resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($orphaned, $mixed, $field, $live, $gone): void {
-        $orphaned->saveCustomFieldValue($field, [$gone->id]);
-        $mixed->saveCustomFieldValue($field, [$live->id, $gone->id]);
+        $orphaned->saveCustomAttributeValue($field, [$gone->id]);
+        $mixed->saveCustomAttributeValue($field, [$live->id, $gone->id]);
     });
     $gone->delete();
 
-    $partner = fn (array $condition): array => listIds($this, 'companies', ['custom_fields' => ['partner' => $condition]]);
+    $partner = fn (array $condition): array => listIds($this, 'companies', ['custom_attributes' => ['partner' => $condition]]);
 
     expect($partner(['$is_empty' => true]))->toBe([$orphaned->id])
         ->and($partner(['$is_empty' => false]))->toBe([$mixed->id])
@@ -489,16 +489,16 @@ it('treats a record custom field link to a deleted record as no link', function 
     expect($partner(['$has_any' => [$gone->id]]))->toEqualCanonicalizing([$orphaned->id, $mixed->id]);
 });
 
-it('does not count a record custom field link to another workspace record', function (): void {
-    $field = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'people']);
+it('does not count a record custom attribute link to another workspace record', function (): void {
+    $field = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'people']);
     $stranger = User::factory()->withPersonalWorkspace()->create();
     $foreign = People::factory()->recycle([$stranger, $stranger->personalWorkspace()])->create();
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    expect(fn (): mixed => resolve(CurrentWorkspace::class)->within($this->workspace, fn (): mixed => $company->saveCustomFieldValue($field, [$foreign->id])))
+    expect(fn (): mixed => resolve(CurrentWorkspace::class)->within($this->workspace, fn (): mixed => $company->saveCustomAttributeValue($field, [$foreign->id])))
         ->toThrow(ValidationException::class);
 
-    expect(listIds($this, 'companies', ['custom_fields' => ['partner' => ['$is_empty' => true]]]))->toBe([$company->id]);
+    expect(listIds($this, 'companies', ['custom_attributes' => ['partner' => ['$is_empty' => true]]]))->toBe([$company->id]);
 });
 
 it('keeps a top-level condition and an $or group in one workspace-bound conjunction', function (): void {
@@ -591,14 +591,14 @@ it('rejects a null or empty value for a name', function (): void {
         ->assertJsonValidationErrors(['filter.company' => 'company takes an operator object, for example {"$in":']);
 });
 
-it('ignores an empty custom_fields at the top level and rejects it inside a group', function (): void {
+it('ignores an empty custom_attributes at the top level and rejects it inside a group', function (): void {
     Company::factory()->recycle([$this->user, $this->workspace])->count(2)->create();
 
-    $this->getJson('/api/v1/companies?filter[custom_fields]=')->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/v1/companies?filter[custom_attributes]=')->assertOk()->assertJsonCount(2, 'data');
 
-    $this->postJson('/api/v1/opportunities/query', ['filter' => ['$not' => ['custom_fields' => null]]])
+    $this->postJson('/api/v1/opportunities/query', ['filter' => ['$not' => ['custom_attributes' => null]]])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.$not.custom_fields' => 'Custom attribute (custom field) filters must be an object keyed by field code.']);
+        ->assertJsonValidationErrors(['filter.$not.custom_attributes' => 'Custom attribute filters must be an object keyed by field code.']);
 });
 
 it('hints the sigil for a bare operator on a relation node', function (): void {
@@ -619,19 +619,19 @@ it('rejects an empty node at every level', function (array $filter, string $key,
         ->assertUnprocessable()
         ->assertJsonValidationErrors([$key => $message]);
 })->with([
-    'custom_fields under $not' => [['$not' => ['custom_fields' => []]], 'filter.$not.custom_fields', 'filter.$not.custom_fields needs at least one condition.'],
-    'custom_fields under $not in a relation' => [['people' => ['$not' => ['custom_fields' => []]]], 'filter.people.$not.custom_fields', 'filter.people.$not.custom_fields needs at least one condition.'],
-    'custom_fields in a relation' => [['people' => ['custom_fields' => []]], 'filter.people.custom_fields', 'filter.people.custom_fields needs at least one condition.'],
-    'custom_fields under $and' => [['$and' => [['custom_fields' => []]]], 'filter.$and.0.custom_fields', 'filter.$and.0.custom_fields needs at least one condition.'],
-    'a custom field code' => [['custom_fields' => ['stage' => []]], 'filter.custom_fields.stage', 'filter.custom_fields.stage needs at least one condition.'],
+    'custom_attributes under $not' => [['$not' => ['custom_attributes' => []]], 'filter.$not.custom_attributes', 'filter.$not.custom_attributes needs at least one condition.'],
+    'custom_attributes under $not in a relation' => [['people' => ['$not' => ['custom_attributes' => []]]], 'filter.people.$not.custom_attributes', 'filter.people.$not.custom_attributes needs at least one condition.'],
+    'custom_attributes in a relation' => [['people' => ['custom_attributes' => []]], 'filter.people.custom_attributes', 'filter.people.custom_attributes needs at least one condition.'],
+    'custom_attributes under $and' => [['$and' => [['custom_attributes' => []]]], 'filter.$and.0.custom_attributes', 'filter.$and.0.custom_attributes needs at least one condition.'],
+    'a custom attribute code' => [['custom_attributes' => ['stage' => []]], 'filter.custom_attributes.stage', 'filter.custom_attributes.stage needs at least one condition.'],
     'a native field' => [['$not' => ['name' => []]], 'filter.$not.name', 'name takes an operator object'],
     'a member relation' => [['$not' => ['creator' => []]], 'filter.$not.creator', 'filter.$not.creator needs at least one condition.'],
 ]);
 
-it('ignores an empty custom_fields object at the top level', function (): void {
+it('ignores an empty custom_attributes object at the top level', function (): void {
     Company::factory()->recycle([$this->user, $this->workspace])->count(2)->create();
 
-    $this->postJson('/api/v1/companies/query', ['filter' => ['custom_fields' => []]])->assertOk()->assertJsonCount(2, 'data');
+    $this->postJson('/api/v1/companies/query', ['filter' => ['custom_attributes' => []]])->assertOk()->assertJsonCount(2, 'data');
 });
 
 it('counts a member relation as a relation hop', function (): void {
@@ -655,31 +655,31 @@ it('names the replacement of a removed param at every level', function (array $f
 it('matches an email domain and a phone in any format over GET', function (): void {
     $ana = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ana']);
     $bob = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Bob']);
-    $ana->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'emails'), ['Ana@Acme.com']);
-    $ana->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'phone_number'), ['+1 (415) 555-0100']);
-    $bob->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'people', 'emails'), ['bob@globex.com']);
+    $ana->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'emails'), ['Ana@Acme.com']);
+    $ana->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'phone_number'), ['+1 (415) 555-0100']);
+    $bob->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'emails'), ['bob@globex.com']);
 
-    expect(listIds($this, 'people', ['custom_fields' => ['emails' => ['domain' => ['$in' => 'acme.com,initech.com']]]]))->toBe([$ana->getKey()])
-        ->and(listIds($this, 'people', ['custom_fields' => ['emails' => ['$has_any' => ['ANA@acme.com']]]]))->toBe([$ana->getKey()])
-        ->and(listIds($this, 'people', ['custom_fields' => ['phone_number' => ['$has_any' => ['+1 415 555 0100']]]]))->toBe([$ana->getKey()]);
+    expect(listIds($this, 'people', ['custom_attributes' => ['emails' => ['domain' => ['$in' => 'acme.com,initech.com']]]]))->toBe([$ana->getKey()])
+        ->and(listIds($this, 'people', ['custom_attributes' => ['emails' => ['$has_any' => ['ANA@acme.com']]]]))->toBe([$ana->getKey()])
+        ->and(listIds($this, 'people', ['custom_attributes' => ['phone_number' => ['$has_any' => ['+1 415 555 0100']]]]))->toBe([$ana->getKey()]);
 });
 
 it('keys a national phone operand by its position', function (): void {
-    $this->getJson('/api/v1/people?'.http_build_query(['filter' => ['custom_fields' => ['phone_number' => ['$has_any' => ['+14155550100', '415 555 0100']]]]]))
+    $this->getJson('/api/v1/people?'.http_build_query(['filter' => ['custom_attributes' => ['phone_number' => ['$has_any' => ['+14155550100', '415 555 0100']]]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.custom_fields.phone_number.$has_any.1' => 'phone_number needs a country code, for example +1 415 555 0100.']);
+        ->assertJsonValidationErrors(['filter.custom_attributes.phone_number.$has_any.1' => 'phone_number needs a country code, for example +1 415 555 0100.']);
 });
 
 it('rejects a phone operand that carries a plus but is not a number', function (string $operand): void {
-    $this->getJson('/api/v1/people?'.http_build_query(['filter' => ['custom_fields' => ['phone_number' => ['$has_any' => ['+14155550100', $operand]]]]]))
+    $this->getJson('/api/v1/people?'.http_build_query(['filter' => ['custom_attributes' => ['phone_number' => ['$has_any' => ['+14155550100', $operand]]]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.custom_fields.phone_number.$has_any.1' => "phone_number: {$operand} is not a valid phone number."]);
+        ->assertJsonValidationErrors(['filter.custom_attributes.phone_number.$has_any.1' => "phone_number: {$operand} is not a valid phone number."]);
 })->with(['too short' => ['+1 415 555 010'], 'letters' => ['+abc']]);
 
 it('names the sigil for a bare operator under domain', function (): void {
-    $this->getJson('/api/v1/people?'.http_build_query(['filter' => ['custom_fields' => ['emails' => ['domain' => ['in' => ['acme.com']]]]]]))
+    $this->getJson('/api/v1/people?'.http_build_query(['filter' => ['custom_attributes' => ['emails' => ['domain' => ['in' => ['acme.com']]]]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.custom_fields.emails.domain.in' => 'Operators start with $. Use $in.']);
+        ->assertJsonValidationErrors(['filter.custom_attributes.emails.domain.in' => 'Operators start with $. Use $in.']);
 });
 
 it('answers a query body with the same records as the query string', function (): void {
@@ -734,46 +734,46 @@ it('sorts, includes and paginates a query body like the query string', function 
 });
 
 it('keeps a lone true in a list operand as text over the query string', function (): void {
-    $labels = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Labels', 'code' => 'labels', 'type' => 'tags-input']);
+    $labels = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Labels', 'code' => 'labels', 'type' => 'tags-input']);
     $tagged = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    Company::factory()->recycle([$this->user, $this->workspace])->create()->saveCustomFieldValue($labels, ['false']);
-    $tagged->saveCustomFieldValue($labels, ['true']);
+    Company::factory()->recycle([$this->user, $this->workspace])->create()->saveCustomAttributeValue($labels, ['false']);
+    $tagged->saveCustomAttributeValue($labels, ['true']);
 
-    $ids = $this->getJson('/api/v1/companies?filter[custom_fields][labels][$has_any]=true')->assertOk()->json('data.*.id');
+    $ids = $this->getJson('/api/v1/companies?filter[custom_attributes][labels][$has_any]=true')->assertOk()->json('data.*.id');
 
     expect($ids)->toBe([$tagged->id]);
 });
 
 it('matches tags without regard to case or surrounding spaces', function (): void {
-    $labels = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Labels', 'code' => 'labels', 'type' => 'tags-input']);
+    $labels = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Labels', 'code' => 'labels', 'type' => 'tags-input']);
     $variants = collect(['VIP', 'vip', ' vip '])->map(function (string $tag) use ($labels): string {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-        $company->saveCustomFieldValue($labels, [$tag]);
+        $company->saveCustomAttributeValue($labels, [$tag]);
 
         return $company->id;
     })->sort()->values()->all();
     $other = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $other->saveCustomFieldValue($labels, ['lead']);
+    $other->saveCustomAttributeValue($labels, ['lead']);
 
-    expect(listIds($this, 'companies', ['custom_fields' => ['labels' => ['$has_any' => ['vip']]]]))->toBe($variants)
-        ->and(listIds($this, 'companies', ['custom_fields' => ['labels' => ['$has_any' => [' Vip ']]]]))->toBe($variants)
-        ->and(listIds($this, 'companies', ['custom_fields' => ['labels' => ['$has_none' => ['VIP']]]]))->toBe([$other->id]);
+    expect(listIds($this, 'companies', ['custom_attributes' => ['labels' => ['$has_any' => ['vip']]]]))->toBe($variants)
+        ->and(listIds($this, 'companies', ['custom_attributes' => ['labels' => ['$has_any' => [' Vip ']]]]))->toBe($variants)
+        ->and(listIds($this, 'companies', ['custom_attributes' => ['labels' => ['$has_none' => ['VIP']]]]))->toBe([$other->id]);
 });
 
 it('keeps a boolean true boolean and a text true text in a query body', function (): void {
-    $toggle = WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'icp');
-    $motto = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Motto', 'code' => 'motto', 'type' => 'text']);
+    $toggle = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'icp');
+    $motto = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Motto', 'code' => 'motto', 'type' => 'text']);
     $icp = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Icp']);
     $plain = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Plain']);
-    $icp->saveCustomFieldValue($toggle, true);
-    $icp->saveCustomFieldValue($motto, 'false');
-    $plain->saveCustomFieldValue($toggle, false);
-    $plain->saveCustomFieldValue($motto, 'true');
+    $icp->saveCustomAttributeValue($toggle, true);
+    $icp->saveCustomAttributeValue($motto, 'false');
+    $plain->saveCustomAttributeValue($toggle, false);
+    $plain->saveCustomAttributeValue($motto, 'true');
 
     $ids = fn (array $filter): array => collect($this->postJson('/api/v1/companies/query', ['filter' => $filter])->assertOk()->json('data'))->pluck('id')->all();
 
-    expect($ids(['custom_fields' => ['icp' => ['$eq' => true]]]))->toBe([$icp->id])
-        ->and($ids(['custom_fields' => ['motto' => ['$eq' => 'true']]]))->toBe([$plain->id]);
+    expect($ids(['custom_attributes' => ['icp' => ['$eq' => true]]]))->toBe([$icp->id])
+        ->and($ids(['custom_attributes' => ['motto' => ['$eq' => 'true']]]))->toBe([$plain->id]);
 });
 
 it('returns every record for an empty query body', function (): void {
@@ -1012,7 +1012,7 @@ it('rejects a field a record does not publish', function (): void {
         ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'workspace_id'));
 });
 
-it('refuses a sort by a custom field that holds a list instead of failing', function (): void {
+it('refuses a sort by a custom attribute that holds a list instead of failing', function (): void {
     $this->getJson('/api/v1/people?sort=emails')
         ->assertBadRequest()
         ->assertJsonPath('message', 'Requested sort(s) `emails` is not allowed. Allowed sort(s) are `name, created_at, updated_at, job_title`.');
@@ -1020,9 +1020,9 @@ it('refuses a sort by a custom field that holds a list instead of failing', func
 
 it('pages with a cursor under a filter and a native sort', function (): void {
     foreach (['Delta', 'Alpha', 'Echo', 'Bravo', 'Charlie'] as $name) {
-        $this->postJson('/api/v1/opportunities', ['name' => "Deal {$name}", 'custom_fields' => ['amount' => 20000]])->assertCreated();
+        $this->postJson('/api/v1/opportunities', ['name' => "Deal {$name}", 'custom_attributes' => ['amount' => 20000]])->assertCreated();
     }
-    $body = ['filter' => ['name' => ['$contains' => 'Deal'], 'custom_fields' => ['amount' => ['$gte' => 20000]]], 'sort' => '-name', 'per_page' => 2];
+    $body = ['filter' => ['name' => ['$contains' => 'Deal'], 'custom_attributes' => ['amount' => ['$gte' => 20000]]], 'sort' => '-name', 'per_page' => 2];
 
     $one = $this->postJson('/api/v1/opportunities/query', [...$body, 'cursor' => true])->assertOk();
     $two = $this->postJson('/api/v1/opportunities/query', [...$body, 'cursor' => $one->json('meta.next_cursor')])->assertOk();
@@ -1030,7 +1030,7 @@ it('pages with a cursor under a filter and a native sort', function (): void {
     expect(collect([...$one->json('data'), ...$two->json('data')])->pluck('attributes.name')->all())->toBe(['Deal Echo', 'Deal Delta', 'Deal Charlie', 'Deal Bravo']);
 });
 
-it('names the sorts cursor paging takes when asked for a custom field sort', function (string $entity, string $sort): void {
+it('names the sorts cursor paging takes when asked for a custom attribute sort', function (string $entity, string $sort): void {
     $this->postJson("/api/v1/{$entity}/query", ['sort' => $sort, 'cursor' => true])
         ->assertBadRequest()
         ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'created_at') && str_contains($message, ltrim($sort, '-')));

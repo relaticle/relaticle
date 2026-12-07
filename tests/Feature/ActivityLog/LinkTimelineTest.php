@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Listeners\CustomFields\LogLinkChangeListener;
+use App\Listeners\CustomAttributes\LogLinkChangeListener;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\People;
@@ -31,15 +31,15 @@ beforeEach(function (): void {
         return Activity::query()
             ->where('subject_type', $record->getMorphClass())
             ->where('subject_id', $record->getKey())
-            ->where('event', 'custom_field_changes')
+            ->where('event', 'custom_attribute_changes')
             ->get()
-            ->map(fn (Activity $activity): array => $activity->properties['custom_field_changes'][0])
+            ->map(fn (Activity $activity): array => $activity->properties['custom_attribute_changes'][0])
             ->all();
     };
 });
 
 it('writes one timeline entry on each record when a link opens', function (): void {
-    $this->person->update(['custom_fields' => ['vendors' => [$this->company->getKey()]]]);
+    $this->person->update(['custom_attributes' => ['vendors' => [$this->company->getKey()]]]);
 
     $near = ($this->entriesFor)($this->person);
     $far = ($this->entriesFor)($this->company);
@@ -54,10 +54,10 @@ it('writes one timeline entry on each record when a link opens', function (): vo
 });
 
 it('writes one timeline entry on each record when a link closes', function (): void {
-    $this->person->update(['custom_fields' => ['vendors' => [$this->company->getKey()]]]);
+    $this->person->update(['custom_attributes' => ['vendors' => [$this->company->getKey()]]]);
     Activity::withoutGlobalScopes()->delete();
 
-    $this->person->update(['custom_fields' => ['vendors' => []]]);
+    $this->person->update(['custom_attributes' => ['vendors' => []]]);
 
     $near = ($this->entriesFor)($this->person);
     $far = ($this->entriesFor)($this->company);
@@ -70,9 +70,9 @@ it('writes one timeline entry on each record when a link closes', function (): v
 });
 
 it('credits the link to the user who wrote it', function (): void {
-    $this->person->update(['custom_fields' => ['vendors' => [$this->company->getKey()]]]);
+    $this->person->update(['custom_attributes' => ['vendors' => [$this->company->getKey()]]]);
 
-    $activity = Activity::query()->where('event', 'custom_field_changes')->firstOrFail();
+    $activity = Activity::query()->where('event', 'custom_attribute_changes')->firstOrFail();
 
     expect($activity->causer_id)->toBe($this->user->getKey())
         ->and($activity->workspace_id)->toBe($this->workspace->getKey());
@@ -81,7 +81,7 @@ it('credits the link to the user who wrote it', function (): void {
 it('names each side with its own field when both ends render one', function (): void {
     [$near, $far] = RecordFieldFixture::paired($this->workspace, 'people', 'company', 'employer', 'staff', RelationshipCardinality::ManyToOne);
 
-    $this->person->update(['custom_fields' => [$near->code => [$this->company->getKey()]]]);
+    $this->person->update(['custom_attributes' => [$near->code => [$this->company->getKey()]]]);
 
     $personEntries = ($this->entriesFor)($this->person);
     $companyEntries = ($this->entriesFor)($this->company);
@@ -93,7 +93,7 @@ it('names each side with its own field when both ends render one', function (): 
 });
 
 it('leaves no second entry from the value observer', function (): void {
-    $this->person->update(['custom_fields' => ['vendors' => [$this->company->getKey()]]]);
+    $this->person->update(['custom_attributes' => ['vendors' => [$this->company->getKey()]]]);
 
-    expect(Activity::query()->where('event', 'custom_field_changes')->count())->toBe(2);
+    expect(Activity::query()->where('event', 'custom_attribute_changes')->count())->toBe(2);
 });

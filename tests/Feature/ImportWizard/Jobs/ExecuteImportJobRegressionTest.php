@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Support\Locales;
@@ -48,19 +48,19 @@ afterEach(function (): void {
 // --- Issue #282 Bug 2: imported tags-input values become options ---
 
 it('adds a new imported tags-input value to the field option list', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'labels282', 'tags-input', 'company', ['Existing']);
+    $cf = ImportExecutionFixture::customAttribute($this, 'labels282', 'tags-input', 'company', ['Existing']);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Labels'], [
         ImportExecutionFixture::row(2, ['Name' => 'Tagged Co 282', 'Labels' => 'Existing, BrandNewTag'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Labels', target: 'custom_fields_labels282'),
+        ColumnData::toField(source: 'Labels', target: 'custom_attributes_labels282'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
 
     $company = Company::where('workspace_id', $this->workspace->id)->where('name', 'Tagged Co 282')->first();
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $company->id, (string) $cf->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $company->id, (string) $cf->id);
 
     expect(collect($cfv->json_value)->all())->toContain('BrandNewTag');
 
@@ -73,13 +73,13 @@ it('adds a new imported tags-input value to the field option list', function ():
 });
 
 it('does not duplicate an imported tag that already exists as an option (case-insensitive)', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'labels282b', 'tags-input', 'company', ['VIP']);
+    $cf = ImportExecutionFixture::customAttribute($this, 'labels282b', 'tags-input', 'company', ['VIP']);
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Labels'], [
         ImportExecutionFixture::row(2, ['Name' => 'Dup Co 282', 'Labels' => 'vip'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Labels', target: 'custom_fields_labels282b'),
+        ColumnData::toField(source: 'Labels', target: 'custom_attributes_labels282b'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -87,14 +87,14 @@ it('does not duplicate an imported tag that already exists as an option (case-in
     expect($cf->refresh()->options()->withoutGlobalScopes()->count())->toBe(1);
 });
 
-it('does not create options when importing an arbitrary email custom field', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'contact_emails282', 'email', 'company');
+it('does not create options when importing an arbitrary email custom attribute', function (): void {
+    $cf = ImportExecutionFixture::customAttribute($this, 'contact_emails282', 'email', 'company');
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Emails'], [
         ImportExecutionFixture::row(2, ['Name' => 'Email Co 282', 'Emails' => 'a@b.com, c@d.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Emails', target: 'custom_fields_contact_emails282'),
+        ColumnData::toField(source: 'Emails', target: 'custom_attributes_contact_emails282'),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -105,21 +105,21 @@ it('does not create options when importing an arbitrary email custom field', fun
 // --- Issue #282 Bug 1: soft-deleted records must not be matched ---
 
 it('does not match a soft-deleted company by domain (resolver)', function (): void {
-    $domainField = CustomField::query()->withoutGlobalScopes()
+    $domainField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)->where('entity_type', 'company')->where('code', 'domains')->first();
 
     expect($domainField)->not->toBeNull();
 
     $live = Company::factory()->create(['name' => 'Live Co', 'workspace_id' => $this->workspace->id]);
-    CustomFieldValue::forceCreate(['custom_field_id' => $domainField->id, 'entity_type' => 'company', 'entity_id' => $live->id, 'tenant_id' => $this->workspace->id, 'json_value' => ['live282.com']]);
+    CustomAttributeValue::forceCreate(['custom_attribute_id' => $domainField->id, 'entity_type' => 'company', 'entity_id' => $live->id, 'tenant_id' => $this->workspace->id, 'json_value' => ['live282.com']]);
 
     $trashed = Company::factory()->create(['name' => 'Trashed Co', 'workspace_id' => $this->workspace->id]);
-    CustomFieldValue::forceCreate(['custom_field_id' => $domainField->id, 'entity_type' => 'company', 'entity_id' => $trashed->id, 'tenant_id' => $this->workspace->id, 'json_value' => ['ghost282.com']]);
+    CustomAttributeValue::forceCreate(['custom_attribute_id' => $domainField->id, 'entity_type' => 'company', 'entity_id' => $trashed->id, 'tenant_id' => $this->workspace->id, 'json_value' => ['ghost282.com']]);
     $trashed->delete();
 
     $resolver = new EntityLinkResolver((string) $this->workspace->id);
     $link = new EntityLink(key: 'self', source: EntityLinkSource::Relationship, targetEntity: 'company', targetModelClass: Company::class);
-    $matcher = MatchableField::domain('custom_fields_domains');
+    $matcher = MatchableField::domain('custom_attributes_domains');
 
     $resolved = $resolver->batchResolve($link, $matcher, ['live282.com', 'ghost282.com']);
 
@@ -128,20 +128,20 @@ it('does not match a soft-deleted company by domain (resolver)', function (): vo
 });
 
 it('creates a new company when re-importing a domain whose company was soft-deleted', function (): void {
-    $domainField = CustomField::query()->withoutGlobalScopes()
+    $domainField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)->where('entity_type', 'company')->where('code', 'domains')->first();
 
     expect($domainField)->not->toBeNull();
 
     $original = Company::factory()->create(['name' => 'Acme Original 282', 'workspace_id' => $this->workspace->id]);
-    CustomFieldValue::forceCreate(['custom_field_id' => $domainField->id, 'entity_type' => 'company', 'entity_id' => $original->id, 'tenant_id' => $this->workspace->id, 'json_value' => ['acme282.com']]);
+    CustomAttributeValue::forceCreate(['custom_attribute_id' => $domainField->id, 'entity_type' => 'company', 'entity_id' => $original->id, 'tenant_id' => $this->workspace->id, 'json_value' => ['acme282.com']]);
     $original->delete();
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Domain'], [
         ImportExecutionFixture::row(2, ['Name' => 'Acme Reimport 282', 'Domain' => 'acme282.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Domain', target: 'custom_fields_domains'),
+        ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
     (new ResolveMatchesJob($this->import->id))->handle();
@@ -162,19 +162,19 @@ it('creates a new company when re-importing a domain whose company was soft-dele
 it('parses an imported datetime in the importer timezone, matching what the form would store', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
 
-    $cf = ImportExecutionFixture::customField($this, 'meeting_tokyo', 'date-time');
+    $cf = ImportExecutionFixture::customAttribute($this, 'meeting_tokyo', 'date-time');
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Meeting'], [
         ImportExecutionFixture::row(2, ['Name' => 'John', 'Meeting' => '2026-08-19 08:30:00'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Meeting', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Meeting', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
     $person = People::where('workspace_id', $this->workspace->id)->where('name', 'John')->first();
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $person->id, (string) $cf->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
 
     // 08:30 on the 19th in Tokyo is 23:30 the previous evening in UTC, the exact value
     // TaskResourceTest asserts the form stores for this same typed string.
@@ -186,22 +186,22 @@ it('parses an imported datetime in the importer timezone, matching what the form
  * The other half of the rule: a date-only field has no time of day, so it must never be
  * shifted. Converting it would move the calendar day for every importer west of UTC.
  */
-it('does not shift a date-only custom field for an importer in another timezone', function (): void {
+it('does not shift a date-only custom attribute for an importer in another timezone', function (): void {
     $this->user->forceFill(['timezone' => 'America/Los_Angeles'])->save();
 
-    $cf = ImportExecutionFixture::customField($this, 'start_date_la', 'date');
+    $cf = ImportExecutionFixture::customAttribute($this, 'start_date_la', 'date');
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Start'], [
         ImportExecutionFixture::row(2, ['Name' => 'John', 'Start' => '2026-08-19'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Start', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Start', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
     $person = People::where('workspace_id', $this->workspace->id)->where('name', 'John')->first();
-    $cfv = ImportExecutionFixture::customFieldValue($this, (string) $person->id, (string) $cf->id);
+    $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
 
     expect($cfv)->not->toBeNull()
         ->and($cfv->date_value->format('Y-m-d'))->toBe('2026-08-19');
@@ -213,14 +213,14 @@ it('does not shift a date-only custom field for an importer in another timezone'
  * summary then said 0 failed. Silently discarding data is worse than refusing the row.
  */
 it('fails a row whose datetime cannot be parsed instead of dropping the value', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'meeting_bad', 'date-time');
+    $cf = ImportExecutionFixture::customAttribute($this, 'meeting_bad', 'date-time');
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Meeting'], [
         ImportExecutionFixture::row(2, ['Name' => 'Valid Row', 'Meeting' => '2026-08-19 08:30:00'], ['match_action' => RowMatchAction::Create->value]),
         ImportExecutionFixture::row(3, ['Name' => 'Bad Row', 'Meeting' => 'not-a-date'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Meeting', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Meeting', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);

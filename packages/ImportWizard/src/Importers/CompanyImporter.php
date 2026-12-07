@@ -71,7 +71,7 @@ final class CompanyImporter extends BaseImporter
     {
         return [
             MatchableField::id(),
-            MatchableField::domain('custom_fields_domains'),
+            MatchableField::domain('custom_attributes_domains'),
         ];
     }
 

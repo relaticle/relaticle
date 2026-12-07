@@ -66,7 +66,7 @@ Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maxi
 
 `sort` takes a native field or a custom attribute that holds one value. A field that holds a list, such as email, phone, link or tags, cannot be sorted.
 
-List responses include `page`, `per_page`, `total`, `has_more`, and `next_page`. Create and update tools accept `custom_fields` as key-value pairs. A write stores a phone in E.164 form, a domain as a bare host, and a date-time as its UTC instant. A date with no time written to a date and time attribute is stored as the start of that day in the timezone of the token user. A time with no offset is still read as UTC.
+List responses include `page`, `per_page`, `total`, `has_more`, and `next_page`. Create and update tools accept `custom_attributes` as key-value pairs. A write stores a phone in E.164 form, a domain as a bare host, and a date-time as its UTC instant. A date with no time written to a date and time attribute is stored as the start of that day in the timezone of the token user. A time with no offset is still read as UTC.
 
 ## Filter records
 
@@ -80,12 +80,12 @@ Every key in a filter is one of these:
 | `$eq`, `$in`, `$contains` and the other operators | A test on the field or relation around it |
 | A native field such as `name` or `created_at` | A condition on one of the record's own columns |
 | A relation such as `company` or `assignees` | A condition on linked records |
-| `custom_fields` | Conditions on your custom attributes, keyed by field code |
+| `custom_attributes` | Conditions on your custom attributes, keyed by field code |
 | A sub-field such as `domain` | One part of an email or link value |
 
 A key that starts with `$` is a keyword. Every other key is a name. There is no shorthand: `{"stage": "Won"}` is an error, and so is an operator without its `$`.
 
-Native fields and relations sit at the top level. Custom attributes sit under `custom_fields`, so a custom attribute coded `name` never collides with the native `name`.
+Native fields and relations sit at the top level. Custom attributes sit under `custom_attributes`, so a custom attribute coded `name` never collides with the native `name`.
 
 ### Native fields and relations
 
@@ -156,10 +156,10 @@ Opportunities worth at least 10,000 that sit in Proposal/Price Quote or Negotiat
 
 ```json
 {
-  "custom_fields": {"amount": {"$gte": 10000}},
+  "custom_attributes": {"amount": {"$gte": 10000}},
   "$or": [
-    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
-    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+    {"custom_attributes": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_attributes": {"stage": {"$eq": "Negotiation/Review"}}}
   ]
 }
 ```
@@ -167,13 +167,13 @@ Opportunities worth at least 10,000 that sit in Proposal/Price Quote or Negotiat
 Opportunities at companies with the `icp` toggle on. `company` is a relation, so its node holds conditions on the company, including its custom attributes.
 
 ```json
-{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+{"company": {"custom_attributes": {"icp": {"$eq": true}}}}
 ```
 
 People with an email address at one domain. This works the same for a link field.
 
 ```json
-{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+{"custom_attributes": {"emails": {"domain": {"$in": ["canva.com"]}}}}
 ```
 
 Stage labels and field codes belong to your workspace. Call `get-crm-schema-tool` to read yours.
@@ -184,11 +184,11 @@ Stage labels and field codes belong to your workspace. Call `get-crm-schema-tool
 
 - Each native field and relation by name, with its `type`, `operators` and an `example`. Relations add the related `entity`. `creation_source` adds its `values`. Relations, member relations, `stale_days` and `assigned_to_me` add an `operand` that states what they accept.
 - `types` maps each custom attribute type present in your workspace to its `operators`, its `matching` rule, its `partial_matching` rule where it has one, and any `sub_fields`. A type whose values you type freely also carries an `example`, and a choice type carries it on the field instead.
-- `custom_fields` lists each filterable custom attribute by code, with its `name` and `type`. A choice field also carries its `options` and an `example` built from them.
+- `custom_attributes` lists each filterable custom attribute by code, with its `name` and `type`. A choice field also carries its `options` and an `example` built from them.
 
 ### Filter errors
 
-An invalid filter returns an error that names the part to fix. For example, an unknown custom attribute code returns `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` A bare operator returns `Operators start with $. Use $eq.`
+An invalid filter returns an error that names the part to fix. For example, an unknown custom attribute code returns `"stagee" is not a filterable custom attribute on opportunity. Available: amount, close_date, stage.` A bare operator returns `Operators start with $. Use $eq.`
 
 The flat names of the earlier filter no longer exist. Inside `filter`, keys such as `search`, `created_after`, `company_id` and `assignee_ids` return an error that names the replacement, for example `company_id was replaced. Use company (or companies) with $in.` The same names sent beside `filter` return that error too.
 
@@ -206,7 +206,7 @@ The server exposes five schema resources that describe each entity's fields, inc
 | `relaticle://schema/note` | Note fields and custom attributes |
 | `relaticle://summary/crm` | Record counts, the pipeline by stage and task status |
 
-Resource support varies by MCP client. Use `get-crm-schema-tool` before a custom attribute (custom field) write when your client does not expose resources automatically.
+Resource support varies by MCP client. Use `get-crm-schema-tool` before a custom attribute write when your client does not expose resources automatically.
 
 ## CRM Overview prompt
 

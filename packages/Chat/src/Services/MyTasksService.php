@@ -8,7 +8,7 @@ use App\Enums\CrmEntity;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -51,10 +51,10 @@ final readonly class MyTasksService
             ->when($meta->terminalOptionIds !== [], function (Builder $query) use ($meta): void {
                 $query->whereNotExists(function (Builder $sub) use ($meta): void {
                     $sub->select(DB::raw(1))
-                        ->from('custom_field_values as st')
+                        ->from('custom_attribute_values as st')
                         ->whereColumn('st.entity_id', 't.id')
                         ->where('st.entity_type', 'task')
-                        ->where('st.custom_field_id', $meta->statusFieldId)
+                        ->where('st.custom_attribute_id', $meta->statusFieldId)
                         ->whereIn('st.string_value', $meta->terminalOptionIds);
                 });
             });
@@ -62,10 +62,10 @@ final readonly class MyTasksService
         if ($dueFieldId !== null) {
             $query
                 ->select(['t.id', 't.title', 't.created_at', 'due.datetime_value as due_at'])
-                ->leftJoin('custom_field_values as due', function (JoinClause $join) use ($dueFieldId): void {
+                ->leftJoin('custom_attribute_values as due', function (JoinClause $join) use ($dueFieldId): void {
                     $join->on('due.entity_id', '=', 't.id')
                         ->where('due.entity_type', '=', 'task')
-                        ->where('due.custom_field_id', '=', $dueFieldId);
+                        ->where('due.custom_attribute_id', '=', $dueFieldId);
                 })
                 ->orderByRaw('due.datetime_value ASC NULLS LAST');
         } else {
@@ -107,7 +107,7 @@ final readonly class MyTasksService
     }
 
     /**
-     * Resolves the per-tenant custom-field IDs the main query needs.
+     * Resolves the per-tenant custom-attribute IDs the main query needs.
      *
      * One round-trip pulls both the `due_date` and `status` field IDs, and a second
      * reads the status options that close a task. Memoized on the
@@ -125,7 +125,7 @@ final readonly class MyTasksService
             return $cached;
         }
 
-        $row = DB::table('custom_fields as cf')
+        $row = DB::table('custom_attributes as cf')
             ->where('cf.tenant_id', $workspace->getKey())
             ->where('cf.entity_type', 'task')
             ->whereIn('cf.code', ['due_date', 'status'])
@@ -140,7 +140,7 @@ final readonly class MyTasksService
         $meta = new MyTasksFieldMetadata(
             dueFieldId: $row?->due_field_id !== null ? (string) $row->due_field_id : null,
             statusFieldId: $statusFieldId,
-            terminalOptionIds: $statusFieldId === null ? [] : resolve(WorkspaceCustomFields::class)
+            terminalOptionIds: $statusFieldId === null ? [] : resolve(WorkspaceCustomAttributes::class)
                 ->forEntity($workspace, CrmEntity::Task->value)
                 ->firstWhere('id', $statusFieldId)
                 ?->terminalOptionIds() ?? [],
@@ -166,7 +166,7 @@ final readonly class MyTasksService
 }
 
 /**
- * @internal Memoization holder for resolved custom-field IDs per workspace.
+ * @internal Memoization holder for resolved custom-attribute IDs per workspace.
  */
 final readonly class MyTasksFieldMetadata
 {

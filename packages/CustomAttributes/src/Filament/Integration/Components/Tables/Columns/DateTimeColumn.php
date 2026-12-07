@@ -6,12 +6,12 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Colu
 
 use Filament\Tables\Columns\Column as BaseColumn;
 use Filament\Tables\Columns\TextColumn as BaseTextColumn;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSortable;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 class DateTimeColumn extends AbstractTableColumn
 {
@@ -19,25 +19,25 @@ class DateTimeColumn extends AbstractTableColumn
     use ConfiguresSearchable;
     use ConfiguresSortable;
 
-    public function make(CustomField $customField): BaseColumn
+    public function make(CustomAttribute $customAttribute): BaseColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName());
+        $column = BaseTextColumn::make($customAttribute->getFieldName());
 
-        $this->configureLabel($column, $customField);
-        $this->configureSortable($column, $customField);
-        $this->configureSearchable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSortable($column, $customAttribute);
+        $this->configureSearchable($column, $customAttribute);
 
-        $column->getStateUsing(function (mixed $record) use ($customField) {
-            $value = $record->getCustomFieldValue($customField);
+        $column->getStateUsing(function (mixed $record) use ($customAttribute) {
+            $value = $record->getCustomAttributeValue($customAttribute);
 
-            if ($value && $customField->isDateTimeField()) {
-                $format = CustomFields::dateTimeDisplayFormat() ?? 'M j, Y H:i';
+            if ($value && $customAttribute->isDateTimeField()) {
+                $format = CustomAttributes::dateTimeDisplayFormat() ?? 'M j, Y H:i';
 
                 return $value->format($format);
             }
 
-            if ($value && $customField->isDateField()) {
-                $format = CustomFields::dateDisplayFormat() ?? 'M j, Y';
+            if ($value && $customAttribute->isDateField()) {
+                $format = CustomAttributes::dateDisplayFormat() ?? 'M j, Y';
 
                 return $value->format($format);
             }

@@ -6,8 +6,8 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms;
 
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectInput\RecordSelectInputComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 
 /**
@@ -26,25 +26,25 @@ trait ConfiguresRecordSelects
      * @param  TComponent  $component
      * @return TComponent
      */
-    protected function configureRecordSelect(RecordSelectInputComponent|RelationshipPickerComponent $component, CustomField $customField): RecordSelectInputComponent|RelationshipPickerComponent
+    protected function configureRecordSelect(RecordSelectInputComponent|RelationshipPickerComponent $component, CustomAttribute $customAttribute): RecordSelectInputComponent|RelationshipPickerComponent
     {
-        $definition = $customField->relationshipDefinition();
-        $allowMultiple = $customField->allowsMultipleRecords();
+        $definition = $customAttribute->relationshipDefinition();
+        $allowMultiple = $customAttribute->allowsMultipleRecords();
         $maxValues = $allowMultiple ? self::MAX_MULTIPLE_RECORDS : 1;
 
         $component
-            ->customField($customField)
-            ->lookupType($customField->targetEntityType())
+            ->customAttribute($customAttribute)
+            ->lookupType($customAttribute->targetEntityType())
             ->allowMultiple($allowMultiple)
             ->maxValues($maxValues)
-            ->placeholder(__('custom-fields::custom-fields.record.search_placeholder'))
-            ->addLabel(__('custom-fields::custom-fields.record.add_record_placeholder'))
+            ->placeholder(__('custom-attributes::custom-attributes.record.search_placeholder'))
+            ->addLabel(__('custom-attributes::custom-attributes.record.add_record_placeholder'))
             ->rules($this->recordValueRules($definition, $maxValues));
 
         // A hidden field is never dehydrated, so a form that cannot show the field cannot
         // write it either, which is what a missing definition should mean on a write path.
-        if (! $definition instanceof CustomFieldRelationship) {
-            resolve(MissingRelationshipDefinitions::class)->report($customField);
+        if (! $definition instanceof CustomAttributeRelationship) {
+            resolve(MissingRelationshipDefinitions::class)->report($customAttribute);
 
             $component->hidden();
         }
@@ -59,9 +59,9 @@ trait ConfiguresRecordSelects
      *
      * @return array<int, string>
      */
-    private function recordValueRules(?CustomFieldRelationship $definition, int $maxValues): array
+    private function recordValueRules(?CustomAttributeRelationship $definition, int $maxValues): array
     {
-        return $definition instanceof CustomFieldRelationship
+        return $definition instanceof CustomAttributeRelationship
             ? ['array']
             : ['array', 'max:'.$maxValues];
     }

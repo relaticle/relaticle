@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Http\Requests\Api\V1\StoreCompanyRequest;
 use App\Http\Requests\Api\V1\StoreNoteRequest;
@@ -36,12 +36,12 @@ use App\Mcp\Tools\Task\GetTaskTool as McpGetTask;
 use App\Mcp\Tools\Task\ListTasksTool as McpListTasks;
 use App\Models\Opportunity;
 use App\Models\User;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\Filters\LogicFilter;
 use App\Queries\FilterTree;
 use App\Queries\FilterVocabulary;
-use App\Support\CustomFields\CustomFieldOptionMap;
+use App\Support\CustomAttributes\CustomAttributeOptionMap;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
@@ -177,7 +177,7 @@ it('narrows a list to the same records through the table filter and the api', fu
     Filament::setTenant($workspace);
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    $field = app(CreateCustomField::class)->execute($user, array_filter([
+    $field = app(CreateCustomAttribute::class)->execute($user, array_filter([
         'entity_type' => 'opportunity',
         'name' => 'Segment',
         'code' => 'segment',
@@ -193,12 +193,12 @@ it('narrows a list to the same records through the table filter and the api', fu
     $midMarket = Opportunity::factory()->recycle([$user, $workspace])->create(['name' => 'Mid-Market Deal']);
     $smb = Opportunity::factory()->recycle([$user, $workspace])->create(['name' => 'SMB Deal']);
     $blank = Opportunity::factory()->recycle([$user, $workspace])->create(['name' => 'Unsegmented Deal']);
-    $enterprise->saveCustomFieldValue($field, $value('Enterprise'));
-    $midMarket->saveCustomFieldValue($field, $value('Mid-Market'));
-    $smb->saveCustomFieldValue($field, $value('SMB'));
+    $enterprise->saveCustomAttributeValue($field, $value('Enterprise'));
+    $midMarket->saveCustomAttributeValue($field, $value('Mid-Market'));
+    $smb->saveCustomAttributeValue($field, $value('SMB'));
 
     openList(ListOpportunities::class)
-        ->set('tableFilters.conditions.rules', [['field' => 'custom_fields.segment', 'condition' => $operator === '$in' ? 'is_any_of' : 'has_any_of', 'value' => [$stored('Enterprise'), $stored('Mid-Market')]]])
+        ->set('tableFilters.conditions.rules', [['field' => 'custom_attributes.segment', 'condition' => $operator === '$in' ? 'is_any_of' : 'has_any_of', 'value' => [$stored('Enterprise'), $stored('Mid-Market')]]])
         ->assertCanSeeTableRecords([$enterprise, $midMarket])
         ->assertCanNotSeeTableRecords([$smb, $blank]);
 
@@ -207,7 +207,7 @@ it('narrows a list to the same records through the table filter and the api', fu
     $operand = $usesOptions
         ? 'Enterprise,Mid-Market'
         : ['Enterprise', 'Mid-Market'];
-    $query = http_build_query(['filter' => ['custom_fields' => ['segment' => [$operator => $operand]]]]);
+    $query = http_build_query(['filter' => ['custom_attributes' => ['segment' => [$operator => $operand]]]]);
 
     $apiIds = collect($this->getJson("/api/v1/opportunities?{$query}")->assertOk()->json('data'))
         ->pluck('id')
@@ -222,11 +222,11 @@ it('narrows a list to the same records through the table filter and the api', fu
     'free-text tags' => ['tags-input', '$has_any', false],
 ]);
 
-it('names every custom field filter operator in the mcp list tool description', function (): void {
+it('names every custom attribute filter operator in the mcp list tool description', function (): void {
     $description = resolve(McpListOpportunities::class)->schema(new JsonSchemaTypeFactory)['filter']->toArray()['description'];
 
-    $publishedOperators = collect(CustomFieldType::cases())
-        ->flatMap(fn (CustomFieldType $type): array => array_keys(CustomFieldFilterSchema::operatorsForType($type->value)))
+    $publishedOperators = collect(CustomAttributeType::cases())
+        ->flatMap(fn (CustomAttributeType $type): array => array_keys(CustomAttributeFilterSchema::operatorsForType($type->value)))
         ->filter(fn (string $operator): bool => str_starts_with($operator, '$'))
         ->unique()
         ->all();
@@ -268,7 +268,7 @@ function jsonFragments(string $text): array
 
 function normalizedJson(string $json): string
 {
-    return CustomFieldFilterSchema::json(json_decode($json, true, flags: JSON_THROW_ON_ERROR));
+    return CustomAttributeFilterSchema::json(json_decode($json, true, flags: JSON_THROW_ON_ERROR));
 }
 
 /**
@@ -295,17 +295,17 @@ it('publishes the same names, types and fields on the registry, mcp and chat', f
 
     $registry = array_map(fn (AllowedFilter $filter): string => $filter->getName(), new EntityFilters($user)->for($entity));
     $published = mcpFilterableFields($user, $entity);
-    $customFields = (array) $published['custom_fields'];
+    $customAttributes = (array) $published['custom_attributes'];
     $types = (array) $published['types'];
-    unset($published['custom_fields'], $published['types']);
+    unset($published['custom_attributes'], $published['types']);
 
     $chatDescription = FilterDescription::of($chatTool);
     $lines = FilterDescription::lines($chatDescription);
 
-    expect(array_values(array_diff($registry, LogicFilter::KEYWORDS)))->toEqualCanonicalizing([...array_keys($published), 'custom_fields'])
+    expect(array_values(array_diff($registry, LogicFilter::KEYWORDS)))->toEqualCanonicalizing([...array_keys($published), 'custom_attributes'])
         ->and(array_keys($lines['names']))->toEqualCanonicalizing(array_keys($published))
         ->and(array_keys($lines['types']))->toEqualCanonicalizing(array_keys($types))
-        ->and(array_keys($lines['fields']))->toEqualCanonicalizing(array_keys($customFields))
+        ->and(array_keys($lines['fields']))->toEqualCanonicalizing(array_keys($customAttributes))
         ->and(FilterDescription::of($mcpTool))->toContain(EntityFilters::grammar($entity))
         ->and($chatDescription)->toStartWith('Names for this entity type:')
         ->and($chatDescription)->not->toContain(EntityFilters::rules());
@@ -329,7 +329,7 @@ it('publishes exactly the filter names the list query accepts for each entity', 
 
     $universe = collect(CrmEntity::cases())
         ->flatMap(fn (CrmEntity $case): array => array_keys(EntityFilters::definitions($case)))
-        ->push('custom_fields')
+        ->push('custom_attributes')
         ->unique()
         ->values();
     $publishedText = preg_replace('/\([^)]*\)|\{[^}]*\}/', '', EntityFilters::grammar($entity));
@@ -352,7 +352,7 @@ it('states every filter limit from the constants on every surface', function (Cr
         FilterTree::MAX_CONDITIONS.' conditions',
         FilterTree::MAX_LOGIC_DEPTH.' levels of $and, $or and $not',
         FilterTree::MAX_HOPS.' levels of relations',
-        CustomFieldFilterSchema::MAX_LIST_VALUES.' values',
+        CustomAttributeFilterSchema::MAX_LIST_VALUES.' values',
     ];
 
     expect(EntityFilters::grammar($entity))->toContain(...$limits)
@@ -365,29 +365,29 @@ it('states the matching, emptiness and operand rules on every surface', function
     $this->actingAs($user);
 
     $rules = [
-        CustomFieldFilterSchema::EMPTINESS_RULE,
-        CustomFieldFilterSchema::EMPTY_MATCH_RULE,
-        CustomFieldFilterSchema::RECORD_LINK_RULE,
-        CustomFieldFilterSchema::PARTIAL_MATCH_RULE,
-        CustomFieldType::TAGS_INPUT->filterMatching(),
-        CustomFieldType::PHONE->filterMatching(),
-        CustomFieldType::PHONE->partialMatching(),
-        CustomFieldType::LINK->partialMatching(),
+        CustomAttributeFilterSchema::EMPTINESS_RULE,
+        CustomAttributeFilterSchema::EMPTY_MATCH_RULE,
+        CustomAttributeFilterSchema::RECORD_LINK_RULE,
+        CustomAttributeFilterSchema::PARTIAL_MATCH_RULE,
+        CustomAttributeType::TAGS_INPUT->filterMatching(),
+        CustomAttributeType::PHONE->filterMatching(),
+        CustomAttributeType::PHONE->partialMatching(),
+        CustomAttributeType::LINK->partialMatching(),
     ];
 
     $usage = resolve($schemaResource)->toSchema($user)['usage'];
 
     expect(FilterDescription::of($mcpTool))->toContain(...$rules)
         ->and((new CrmAssistant)->staticInstructions())->toContain(...$rules)
-        ->and($usage)->toContain(CustomFieldFilterSchema::EMPTINESS_RULE, CustomFieldFilterSchema::EMPTY_MATCH_RULE, CustomFieldFilterSchema::PARTIAL_MATCH_RULE, EntityFilters::limits())
-        ->and($usage)->not->toContain(CustomFieldType::PHONE->filterMatching(), CustomFieldType::TAGS_INPUT->filterMatching(), CustomFieldType::PHONE->partialMatching(), CustomFieldType::LINK->partialMatching());
+        ->and($usage)->toContain(CustomAttributeFilterSchema::EMPTINESS_RULE, CustomAttributeFilterSchema::EMPTY_MATCH_RULE, CustomAttributeFilterSchema::PARTIAL_MATCH_RULE, EntityFilters::limits())
+        ->and($usage)->not->toContain(CustomAttributeType::PHONE->filterMatching(), CustomAttributeType::TAGS_INPUT->filterMatching(), CustomAttributeType::PHONE->partialMatching(), CustomAttributeType::LINK->partialMatching());
 })->with(array_map(fn (array $row): array => [$row[7], $row[8]], crmSurfaces()));
 
-it('states the custom_fields rule and the choice rule once on every surface that carries them', function (CrmEntity $entity, string $chatTool, string $schemaResource, string $mcpTool): void {
+it('states the custom_attributes rule and the choice rule once on every surface that carries them', function (CrmEntity $entity, string $chatTool, string $schemaResource, string $mcpTool): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => $entity->value,
         'name' => 'Segment',
         'code' => 'segment',
@@ -396,11 +396,11 @@ it('states the custom_fields rule and the choice rule once on every surface that
     ]);
 
     $usage = resolve($schemaResource)->toSchema($user)['usage'];
-    $choiceRule = CustomFieldOptionMap::choiceRule();
+    $choiceRule = CustomAttributeOptionMap::choiceRule();
 
-    expect(substr_count(FilterDescription::of($mcpTool), EntityFilters::CUSTOM_FIELDS_RULE))->toBe(1)
-        ->and(substr_count(FilterDescription::of($chatTool), EntityFilters::CUSTOM_FIELDS_RULE))->toBe(1)
-        ->and(substr_count($usage, EntityFilters::CUSTOM_FIELDS_RULE))->toBe(1)
+    expect(substr_count(FilterDescription::of($mcpTool), EntityFilters::CUSTOM_ATTRIBUTES_RULE))->toBe(1)
+        ->and(substr_count(FilterDescription::of($chatTool), EntityFilters::CUSTOM_ATTRIBUTES_RULE))->toBe(1)
+        ->and(substr_count($usage, EntityFilters::CUSTOM_ATTRIBUTES_RULE))->toBe(1)
         ->and(substr_count(FilterDescription::of($chatTool), $choiceRule))->toBe(1)
         ->and(substr_count($usage, $choiceRule))->toBe(1)
         ->and($choiceRule)->toBe('Checkbox-list, radio, toggle-buttons, select, status and multi-select values take an option label or ID.');
@@ -411,7 +411,7 @@ it('publishes filter examples the list query accepts on every surface', function
     $this->actingAs($user);
     Sanctum::actingAs($user);
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => $entity->value,
         'name' => 'Probe',
         'code' => 'probe',
@@ -419,7 +419,7 @@ it('publishes filter examples the list query accepts on every surface', function
     ]);
 
     foreach ([['probe_a', ['Alpha', 'Beta']], ['probe_b', ['Gamma']]] as [$code, $options]) {
-        app(CreateCustomField::class)->execute($user, [
+        app(CreateCustomAttribute::class)->execute($user, [
             'entity_type' => $entity->value,
             'name' => $code,
             'code' => $code,
@@ -431,38 +431,38 @@ it('publishes filter examples the list query accepts on every surface', function
     RecordFieldFixture::record($user->currentWorkspace, $entity->value, 'company', 'probe_lookup', name: 'Probe lookup');
 
     $vocabulary = resolve(FilterVocabulary::class)->for($user, $entity);
-    $customFields = $vocabulary['custom_fields'];
+    $customAttributes = $vocabulary['custom_attributes'];
     $types = $vocabulary['types'];
-    unset($vocabulary['custom_fields'], $vocabulary['types']);
+    unset($vocabulary['custom_attributes'], $vocabulary['types']);
 
     $filters = [EntityFilters::example($entity)];
-    $known = [CustomFieldFilterSchema::json(EntityFilters::example($entity)), CustomFieldFilterSchema::json(CustomFieldFilterSchema::DOMAIN_EXAMPLE)];
+    $known = [CustomAttributeFilterSchema::json(EntityFilters::example($entity)), CustomAttributeFilterSchema::json(CustomAttributeFilterSchema::DOMAIN_EXAMPLE)];
 
     foreach ($vocabulary as $name => $entry) {
         $filters[] = [$name => $entry['example']];
-        array_push($known, CustomFieldFilterSchema::json($entry['example']), CustomFieldFilterSchema::json([$name => $entry['example']]));
+        array_push($known, CustomAttributeFilterSchema::json($entry['example']), CustomAttributeFilterSchema::json([$name => $entry['example']]));
     }
 
     foreach ($vocabulary as $name => $entry) {
-        foreach (['nested_example', 'nested_custom_field_example'] as $key) {
+        foreach (['nested_example', 'nested_custom_attribute_example'] as $key) {
             if (isset($entry[$key])) {
                 $filters[] = [$name => $entry[$key]];
-                array_push($known, CustomFieldFilterSchema::json($entry[$key]), CustomFieldFilterSchema::json([$name => $entry[$key]]));
+                array_push($known, CustomAttributeFilterSchema::json($entry[$key]), CustomAttributeFilterSchema::json([$name => $entry[$key]]));
             }
         }
     }
 
     foreach ($types as $entry) {
-        isset($entry['example']) && $known[] = CustomFieldFilterSchema::json($entry['example']);
+        isset($entry['example']) && $known[] = CustomAttributeFilterSchema::json($entry['example']);
     }
 
-    foreach ($customFields as $code => $field) {
+    foreach ($customAttributes as $code => $field) {
         $example = $field['example'] ?? $types[$field['type']]['example'];
-        $filters[] = ['custom_fields' => [$code => $example]];
-        array_push($known, CustomFieldFilterSchema::json($example), CustomFieldFilterSchema::json(['custom_fields' => [$code => $example]]));
+        $filters[] = ['custom_attributes' => [$code => $example]];
+        array_push($known, CustomAttributeFilterSchema::json($example), CustomAttributeFilterSchema::json(['custom_attributes' => [$code => $example]]));
 
         if (isset($types[$field['type']]['sub_fields'])) {
-            $filters[] = ['custom_fields' => [$code => $types[$field['type']]['sub_fields']['domain']['example']]];
+            $filters[] = ['custom_attributes' => [$code => $types[$field['type']]['sub_fields']['domain']['example']]];
         }
     }
 
@@ -475,12 +475,12 @@ it('publishes filter examples the list query accepts on every surface', function
 
     $relations = array_filter($vocabulary, fn (array $entry): bool => $entry['type'] === 'relation');
 
-    expect($relations === [] || array_all($relations, fn (array $entry): bool => isset($entry['nested_example']) && isset($entry['nested_custom_field_example'])))->toBeTrue()
-        ->and($types['text']['example'])->toBe(CustomFieldType::TEXT->filterExample())
+    expect($relations === [] || array_all($relations, fn (array $entry): bool => isset($entry['nested_example']) && isset($entry['nested_custom_attribute_example'])))->toBeTrue()
+        ->and($types['text']['example'])->toBe(CustomAttributeType::TEXT->filterExample())
         ->and($types['select'])->not->toHaveKey('example')
-        ->and($customFields['probe_a']['example'])->toBe(['$in' => ['Alpha']])
-        ->and($customFields['probe_b']['example'])->toBe(['$in' => ['Gamma']])
-        ->and($customFields['probe_lookup']['example'])->toBe(CustomFieldType::RECORD->filterExample());
+        ->and($customAttributes['probe_a']['example'])->toBe(['$in' => ['Alpha']])
+        ->and($customAttributes['probe_b']['example'])->toBe(['$in' => ['Gamma']])
+        ->and($customAttributes['probe_lookup']['example'])->toBe(CustomAttributeType::RECORD->filterExample());
 
     foreach ($texts as $text) {
         foreach (jsonFragments($text) as $fragment) {
@@ -498,6 +498,6 @@ it('publishes filter examples the list query accepts on every surface', function
 it('describes the real shape of filterable_fields in the mcp list tool', function (string $mcpTool): void {
     $description = FilterDescription::of($mcpTool);
 
-    expect($description)->toContain('filterable_fields.custom_fields', 'filterable_fields.types')
+    expect($description)->toContain('filterable_fields.custom_attributes', 'filterable_fields.types')
         ->and($description)->not->toContain('with their operators and options');
 })->with(array_map(fn (array $row): array => [$row[8]], crmSurfaces()));

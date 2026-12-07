@@ -12,7 +12,7 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Exceptions\ProposalNotResolvable;
 use Relaticle\Chat\Models\PendingAction;
-use Relaticle\Chat\Services\Tools\CustomFieldsRequestValidator;
+use Relaticle\Chat\Services\Tools\CustomAttributesRequestValidator;
 use Relaticle\Chat\Services\Tools\ProposalDisplayBuilder;
 use Relaticle\Chat\Support\ProposalOwnership;
 use Relaticle\Chat\Support\ProposalPayload;
@@ -21,7 +21,7 @@ use RuntimeException;
 
 /**
  * Orchestrates editing a chat create-proposal before approval: re-validate the
- * edited core + custom fields, rewrite the clean action_data, and re-render
+ * edited core + custom attributes, rewrite the clean action_data, and re-render
  * display_data, never executing the action and never dispatching a
  * continuation. Driven by the docked ProposalCard's saveField flow.
  */
@@ -29,7 +29,7 @@ final readonly class ProposalEditor
 {
     public function __construct(
         private ProposalDisplayBuilder $displayBuilder,
-        private CustomFieldsRequestValidator $customFieldsValidator,
+        private CustomAttributesRequestValidator $customAttributesValidator,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class ProposalEditor
     public function applyEdit(PendingAction $pendingAction, User $user, array $input, ?int $index = null): PendingAction
     {
         // Before the pin below, not after: this method validates core fields
-        // against the actor's workspace while writing custom fields under the
+        // against the actor's workspace while writing custom attributes under the
         // proposal's, so a cross-tenant caller would split one record in two.
         $workspace = ProposalOwnership::assert($pendingAction, $user);
 
@@ -55,13 +55,13 @@ final readonly class ProposalEditor
             $record = $this->resolveRecord($locked, $index);
             $entity = $locked->entity_type;
 
-            [$editedCore, $editedCustomFields] = $this->splitInput($entity, $input);
+            [$editedCore, $editedCustomAttributes] = $this->splitInput($entity, $input);
 
             $this->validateCore($user, $entity, $editedCore);
 
-            $cleanFields = $this->validateCustomFields($user, $entity, $editedCustomFields);
+            $cleanFields = $this->validateCustomAttributes($user, $entity, $editedCustomAttributes);
 
-            $rebuiltRecord = $this->rebuildRecord($user, $entity, $record, $editedCore, $editedCustomFields, $cleanFields);
+            $rebuiltRecord = $this->rebuildRecord($user, $entity, $record, $editedCore, $editedCustomAttributes, $cleanFields);
 
             $rebuiltDisplay = $this->displayBuilder->build(
                 $user,
@@ -78,7 +78,7 @@ final readonly class ProposalEditor
 
     /**
      * Split the edited fields into core (title/name + company account_owner_id)
-     * and custom (everything else, keyed by custom-field code).
+     * and custom (everything else, keyed by custom-attribute code).
      *
      * @param  array<string, mixed>  $input
      * @return array{0: array<string, mixed>, 1: array<string, mixed>}
@@ -123,16 +123,16 @@ final readonly class ProposalEditor
     }
 
     /**
-     * @param  array<string, mixed>  $editedCustomFields
+     * @param  array<string, mixed>  $editedCustomAttributes
      * @return array<string, mixed>
      */
-    private function validateCustomFields(User $user, ProposalEntity $entity, array $editedCustomFields): array
+    private function validateCustomAttributes(User $user, ProposalEntity $entity, array $editedCustomAttributes): array
     {
-        if ($editedCustomFields === []) {
+        if ($editedCustomAttributes === []) {
             return [];
         }
 
-        $result = $this->customFieldsValidator->validate($user, $entity->value, $editedCustomFields);
+        $result = $this->customAttributesValidator->validate($user, $entity->value, $editedCustomAttributes);
 
         throw_if($result->error !== null, RuntimeException::class, (string) $result->error);
 
@@ -142,7 +142,7 @@ final readonly class ProposalEditor
     /**
      * @param  array<string, mixed>  $record
      * @param  array<string, mixed>  $editedCore
-     * @param  array<string, mixed>  $editedCustomFields
+     * @param  array<string, mixed>  $editedCustomAttributes
      * @param  array<string, mixed>  $cleanFields
      * @return array<string, mixed>
      */
@@ -151,7 +151,7 @@ final readonly class ProposalEditor
         ProposalEntity $entity,
         array $record,
         array $editedCore,
-        array $editedCustomFields,
+        array $editedCustomAttributes,
         array $cleanFields,
     ): array {
         $titleKey = $entity->titleKey();
@@ -165,14 +165,14 @@ final readonly class ProposalEditor
             $record['account_owner_id'] = is_string($ownerId) && $ownerId !== '' ? $ownerId : $user->getKey();
         }
 
-        if ($editedCustomFields !== []) {
-            $merged = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
+        if ($editedCustomAttributes !== []) {
+            $merged = is_array($record['custom_attributes'] ?? null) ? $record['custom_attributes'] : [];
 
-            // Only the edited codes change; every other custom field on the record is
+            // Only the edited codes change; every other custom attribute on the record is
             // preserved. A code edited to an empty/invalid value (dropped by the
             // validator, so absent from $cleanFields) is removed individually, never
             // the whole map.
-            foreach (array_keys($editedCustomFields) as $code) {
+            foreach (array_keys($editedCustomAttributes) as $code) {
                 if (array_key_exists($code, $cleanFields)) {
                     $merged[$code] = $cleanFields[$code];
 
@@ -183,9 +183,9 @@ final readonly class ProposalEditor
             }
 
             if ($merged === []) {
-                unset($record['custom_fields']);
+                unset($record['custom_attributes']);
             } else {
-                $record['custom_fields'] = $merged;
+                $record['custom_attributes'] = $merged;
             }
         }
 
