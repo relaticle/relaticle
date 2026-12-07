@@ -50,10 +50,10 @@ final readonly class LlmsTxt
         return $this->inEnglish(fn (): array => [
             ...$this->header(
                 __(':name help center', ['name' => config()->string('app.name')]),
-                __('Every help center article for people who use Relaticle, grouped by category. Each page is also served as Markdown at its URL plus .md.'),
+                __('Every help center article for people who use Relaticle, grouped by category. Each link points at the page\'s Markdown. Remove .md for the HTML page.'),
             ),
             '',
-            $this->entry(DocUrl::areaTitle(DocUrl::HELP), DocUrl::area(DocUrl::HELP), __('The help center home, with every category.')),
+            $this->entry(DocUrl::areaTitle(DocUrl::HELP), DocUrl::area(DocUrl::HELP).'.md', __('The help center home, with every category.')),
             ...$this->areaSections(DocUrl::HELP),
         ]);
     }
@@ -63,10 +63,10 @@ final readonly class LlmsTxt
         return $this->inEnglish(fn (): array => [
             ...$this->header(
                 __(':name developer documentation', ['name' => config()->string('app.name')]),
-                __('Every developer guide for self-hosting, the REST API, the MCP server, and contributing, plus the API reference and the OpenAPI spec. Each page is also served as Markdown at its URL plus .md.'),
+                __('Every developer guide for self-hosting, the REST API, the MCP server, and contributing, plus the API reference and the OpenAPI spec. Each link points at the page\'s Markdown. Remove .md for the HTML page.'),
             ),
             '',
-            $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::area(DocUrl::DOCS), __('The developer documentation home, with every guide.')),
+            $this->entry(DocUrl::areaTitle(DocUrl::DOCS), DocUrl::area(DocUrl::DOCS).'.md', __('The developer documentation home, with every guide.')),
             ...$this->areaSections(DocUrl::DOCS),
             ...$this->section(__('API and MCP'), $this->apiEntries()),
         ]);
@@ -145,14 +145,14 @@ final readonly class LlmsTxt
     private function categoryEntries(DocCategory $category): array
     {
         $pages = array_values($this->repository->pagesIn($category->path)
-            ->map(fn (DocPage $page): string => $this->entry($page->title, DocUrl::page($page), $page->description))
+            ->map(fn (DocPage $page): string => $this->entry($page->title, DocUrl::markdown($page), $page->description))
             ->all());
 
         if ($pages === [] || $category->area !== DocUrl::HELP) {
             return $pages;
         }
 
-        return [$this->entry($category->title, DocUrl::category($category), $category->description), ...$pages];
+        return [$this->entry($category->title, DocUrl::markdown($category), $category->description), ...$pages];
     }
 
     /** @return list<string> */
@@ -164,7 +164,7 @@ final readonly class LlmsTxt
             '- '.__('Good fits: logging a lead or meeting, moving an opportunity between pipeline stages, listing open tasks for a person, updating a person\'s details, attaching a note to a company.'),
             '- '.$this->facts->expand('{{ fact:mcp.email }}'),
             '- '.__('Not a fit: reading synced meetings, marketing automation, or invoicing.'),
-            '- '.__('How to call it: the REST API at :api with a Bearer access token created in Settings > Access Tokens (abilities: :abilities), or the MCP server at :mcp over OAuth.', [
+            '- '.__('How to call it: the REST API at :api with a Bearer access token created under Access Tokens in the avatar menu (abilities: :abilities), or the MCP server at :mcp over OAuth.', [
                 'api' => url()->getApiUrl('v1'),
                 'abilities' => implode(', ', WorkspaceCapability::tokenPermissions(WorkspaceCapability::forOwner())),
                 'mcp' => url()->getMcpUrl(),

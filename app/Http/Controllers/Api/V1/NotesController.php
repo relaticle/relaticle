@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
+use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Response;
 use Knuckles\Scribe\Attributes\ResponseFromApiResource;
 
@@ -29,6 +30,7 @@ use Knuckles\Scribe\Attributes\ResponseFromApiResource;
  */
 final readonly class NotesController
 {
+    #[Endpoint('List notes')]
     #[ResponseFromApiResource(NoteResource::class, Note::class, collection: true, paginate: 15)]
     public function index(IndexRequest $request, NotesQuery $query, #[CurrentUser] User $user): AnonymousResourceCollection
     {
@@ -37,6 +39,7 @@ final readonly class NotesController
         );
     }
 
+    #[Endpoint('Create a note')]
     #[ResponseFromApiResource(NoteResource::class, Note::class, status: 201)]
     public function store(StoreNoteRequest $request, CreateNote $action, #[CurrentUser] User $user): JsonResponse
     {
@@ -47,6 +50,7 @@ final readonly class NotesController
             ->setStatusCode(201);
     }
 
+    #[Endpoint('Get a note')]
     #[ResponseFromApiResource(NoteResource::class, Note::class)]
     public function show(Note $note): NoteResource
     {
@@ -57,6 +61,7 @@ final readonly class NotesController
         return new NoteResource($note);
     }
 
+    #[Endpoint('Update a note')]
     #[ResponseFromApiResource(NoteResource::class, Note::class)]
     public function update(UpdateNoteRequest $request, Note $note, UpdateNote $action, #[CurrentUser] User $user): NoteResource
     {
@@ -65,6 +70,7 @@ final readonly class NotesController
         return new NoteResource($note);
     }
 
+    #[Endpoint('Delete a note')]
     #[Response(status: 204)]
     public function destroy(Note $note, DeleteNote $action, #[CurrentUser] User $user): HttpResponse
     {
