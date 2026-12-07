@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Relaticle\Cloud\Docs\Http\Controllers\ApiReferenceController;
 use Relaticle\Documentation\Http\Controllers\OpenApiSpecController;
 use Relaticle\Documentation\Support\DocUrl;
+use Symfony\Component\DomCrawler\Crawler;
 
 mutates(ApiReferenceController::class, OpenApiSpecController::class);
 
@@ -30,6 +31,19 @@ it('serves the api reference inside the docs shell', function (): void {
         ->assertSee('aria-current="page"', escape: false)
         ->assertDontSee('data-api-reference-pending', escape: false)
         ->assertDontSee('cdn.jsdelivr.net', escape: false);
+});
+
+it('renders its heading and intro without javascript, above the script-loaded reference', function (): void {
+    storeApiSpec();
+
+    $crawler = new Crawler($this->get('/developers/api')->assertOk()->getContent());
+    $heading = $crawler->filter('h1');
+
+    expect($heading)->toHaveCount(1)
+        ->and($heading->text())->toBe(__('API Reference'))
+        ->and($heading->closest('noscript'))->toBeNull()
+        ->and($heading->closest('#api-reference'))->toBeNull()
+        ->and($crawler->filter('header p')->text())->toBe(__('cloud::docs.api_reference.markdown_intro'));
 });
 
 it('renders no docs drawer on the api reference, which brings its own navigation', function (): void {
