@@ -230,14 +230,14 @@ it('ends the self-hosted page on the closing band with a cloud signup', function
         ->and($signup->closest('section')?->filter('a[href="https://github.com/relaticle/relaticle"]'))->toHaveCount(1);
 });
 
-it('gives each product page its own social card instead of the sitewide one', function (string $path, string $image): void {
+it('gives each product page its own social card instead of the sitewide one', function (string $path, string $image, int $version): void {
     $html = $this->get($path)->assertOk()->getContent();
 
-    expect($html)->toContain('content="'.url("/images/{$image}").'?v=2"')
+    expect($html)->toContain('content="'.url("/images/{$image}")."?v={$version}\"")
         ->and($html)->not->toContain('/images/open-graph.jpg');
 
     expect(public_path("images/{$image}"))->toBeReadableFile();
 })->with([
-    ['/ai', 'open-graph-ai.jpg'],
-    ['/self-hosted', 'open-graph-self-hosted.jpg'],
+    ['/ai', 'open-graph-ai.jpg', 3],
+    ['/self-hosted', 'open-graph-self-hosted.jpg', 2],
 ]);
