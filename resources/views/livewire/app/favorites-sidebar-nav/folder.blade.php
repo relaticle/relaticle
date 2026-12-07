@@ -33,7 +33,7 @@
             <span title="{{ $folder->name }}" class="fi-sidebar-item-label truncate">{{ $folder->name }}</span>
         </button>
 
-        <x-filament::dropdown placement="bottom-end" teleport class="absolute inset-y-0 end-1 my-auto flex h-6 items-center max-sm:h-11">
+        <x-filament::dropdown placement="bottom-end" width="fi-sidebar-favorites-folder-menu" teleport class="absolute inset-y-0 end-1 my-auto flex h-6 items-center max-sm:h-11">
             <x-slot name="trigger">
                 <button
                     type="button"
