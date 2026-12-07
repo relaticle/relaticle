@@ -923,7 +923,7 @@ final class ProcessChatMessage implements ShouldQueue
             ];
         }
 
-        if ($anchor !== null && $anchorKey !== null && ! isset($seen[$anchorKey])) {
+        if ($anchor !== null && ! isset($seen[$anchorKey])) {
             $ledger[] = [
                 'type' => (string) $anchor->type,
                 'id' => (string) $anchor->record_id,
