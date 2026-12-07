@@ -36,6 +36,8 @@
     --spacing-menu-max: 28rem;
     --radius-menu: 0.625rem;
     --radius-menu-item: 0.375rem;
+
+    --z-index-infinity: calc(infinity);
 }
 
 /* ─── Record page tokens ─── */

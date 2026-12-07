@@ -1352,9 +1352,10 @@ html.fi-record-stacked .fi-record-layout {
 .fi-record-rail {
     @apply record-split:sticky record-split:top-0 record-split:max-h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:px-5 record-split:py-5;
 
-    /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge. */
+    /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
+       Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
     &:has(.fi-record-rail-actions .fi-dropdown-panel[style*='display: block']) {
-        @apply overflow-visible;
+        @apply z-infinity overflow-visible;
     }
 }
 
