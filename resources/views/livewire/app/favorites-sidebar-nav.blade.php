@@ -70,9 +70,9 @@
     >
         @foreach ($items as $item)
             @if ($item->isFolder())
-                @include('livewire.app.favorites-sidebar-nav.folder', ['folder' => $item])
+                @include('livewire.app.favorites-sidebar-nav.folder', ['folder' => $item, 'folders' => $folders])
             @else
-                @include('livewire.app.favorites-sidebar-nav.favorite', ['favorite' => $item])
+                @include('livewire.app.favorites-sidebar-nav.favorite', ['favorite' => $item, 'siblings' => $items, 'index' => $loop->index])
             @endif
         @endforeach
     </ul>

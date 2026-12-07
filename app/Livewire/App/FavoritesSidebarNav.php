@@ -163,6 +163,7 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
         return view('livewire.app.favorites-sidebar-nav', [
             'items' => $items,
             'hasFavorites' => $items->isNotEmpty(),
+            'folders' => $items->filter(fn (Favorite $item): bool => $item->isFolder())->values(),
             'workspace' => $workspace,
             'currentUrl' => Livewire::originalUrl(),
         ]);

@@ -133,6 +133,8 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
     'board stage row menu' => ['[data-stage-actions] >> nth=0', '.fi-board-stages-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger', '[data-board-columns-trigger]']],
     'chat model picker' => ['[data-chat-context="dashboard"] [data-model-picker] > button', '[data-chat-context="dashboard"] [data-model-menu]', '[data-model-option]', '[data-model-option-icon]', ''],
     'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
+    'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
+    'favorite row folder picker' => ['.fi-sidebar-favorite-menu button[aria-haspopup=menu]', '.fi-sidebar-favorite-folder-picker', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['[data-favorite-kind="record"] button[aria-label$=" options"]'], ['pitch' => []], false, true],
 ]);
 
 it('draws one keyboard focus ring on a header trigger, the filter button, a chip part and a column header', function (): void {
@@ -263,7 +265,7 @@ it('marks the current item with a trailing check and no fill', function (string 
 
     $favorited = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    if ($surface === 'favorite folder picker') {
+    if (str_starts_with($surface, 'favorite ')) {
         favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
         favoriteFor($this->user, $this->workspace, $favorited, 2);
     }
@@ -290,7 +292,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board lanes' => ['[data-board-grouping][aria-checked="true"]', '[data-board-grouping][aria-checked="false"]'],
         'filter group' => ['[data-group-option][aria-checked="true"]', '[data-group-option][aria-checked="false"]'],
         'chat model picker' => ['[data-chat-context="dashboard"] [data-model-option][aria-selected="true"]', '[data-chat-context="dashboard"] [data-model-option][aria-selected="false"]:not([aria-disabled="true"])'],
-        'favorite folder picker' => ['.fi-dropdown-list-item:has(.fi-menu-check)', '.fi-dropdown-panel:has(.fi-menu-check) .fi-dropdown-list-item:not(:has(.fi-menu-check))'],
+        'favorite folder picker', 'favorite row folder picker' => ['.fi-dropdown-list-item:has(.fi-menu-check)', '.fi-dropdown-panel:has(.fi-menu-check) .fi-dropdown-list-item:not(:has(.fi-menu-check))'],
     };
 
     match ($surface) {
@@ -301,7 +303,8 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board lanes' => $page->click('.fi-view-settings-trigger')->click('[data-board-lanes-trigger]'),
         'filter group' => $page->click('[data-filter-group]')->click('[data-group="priority_group"]'),
         'chat model picker' => $page->click('[data-chat-context="dashboard"] [data-model-picker] > button'),
-        'favorite folder picker' => $page->click('.fi-record-rail-actions [aria-label="Actions"], .fi-record-rail-actions .fi-dropdown-trigger >> nth=0')->click(__('favorites.actions.move'))->wait(0.4),
+        'favorite folder picker' => $page->click('.fi-record-rail-actions [aria-label="Actions"], .fi-record-rail-actions .fi-dropdown-trigger >> nth=0')->click('.fi-dropdown-panel:visible .fi-dropdown-list-item:has-text("'.__('favorites.actions.move').'")')->wait(0.4),
+        'favorite row folder picker' => $page->click('[data-favorite-kind="record"] button[aria-label$=" options"]')->click('.fi-sidebar-favorite-menu button[aria-haspopup=menu]')->wait(0.4),
     };
 
     $page->hover('.fi-sidebar-nav .fi-sidebar-item-btn >> nth=0');
@@ -314,7 +317,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'otherCheck' => false,
     ]);
     $page->assertNoJavaScriptErrors();
-})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'favorite folder picker']);
+})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'favorite folder picker', 'favorite row folder picker']);
 
 it('keeps the chat model picker below the window top and scrolls only its list', function (): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}", 1440, 220);

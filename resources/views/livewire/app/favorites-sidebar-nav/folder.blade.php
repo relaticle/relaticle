@@ -76,7 +76,7 @@
         class="fi-sidebar-favorites-folder-items"
     >
         @forelse ($folder->children as $favorite)
-            @include('livewire.app.favorites-sidebar-nav.favorite', ['favorite' => $favorite])
+            @include('livewire.app.favorites-sidebar-nav.favorite', ['favorite' => $favorite, 'siblings' => $folder->children, 'index' => $loop->index])
         @empty
             <li
                 x-sort:ignore
