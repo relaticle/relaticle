@@ -52,6 +52,18 @@ it('stars a :dataset from its record page', function (string $page, Closure $mak
         ->and($favorite->parent_id)->toBeNull();
 })->with('favoritable pages');
 
+it('offers no favorite actions on a trashed :dataset', function (string $page, Closure $make): void {
+    $record = $make($this->user, $this->workspace);
+    $record->delete();
+
+    livewire($page, ['record' => $record->getKey()])
+        ->assertActionDoesNotExist($this->star)
+        ->assertActionHidden(($this->menu)('addFavorite'));
+
+    expect(fn (): mixed => resolve(AddFavoriteRecord::class)->execute($this->user, $record))->toThrow(HttpException::class)
+        ->and(Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->exists())->toBeFalse();
+})->with('favoritable pages');
+
 it('labels the action by state', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 

@@ -49,7 +49,9 @@ final class FavoriteMenuActions
                     $removeFavoriteRecord->execute(self::member(), $record);
                     $livewire->dispatch('refresh-favorites');
                 }),
-        ])->dropdown(false);
+        ])
+            ->dropdown(false)
+            ->hidden($record->trashed());
     }
 
     private static function add(Component $livewire, Company|People|Opportunity $record, ?Favorite $folder): void
