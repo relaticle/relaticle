@@ -8,6 +8,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 
 final class DocsSearchGapRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ final class DocsSearchGapRequest extends FormRequest
     {
         return [
             'query' => ['required', 'string', 'max:500'],
-            'locale' => ['required', 'string', Rule::in(config('app.available_locales'))],
+            'locale' => ['required', 'string', Rule::in(LocalizedUrl::locales())],
         ];
     }
 }

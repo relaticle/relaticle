@@ -217,7 +217,7 @@ final class CloudServiceProvider extends ServiceProvider
         config([
             'ink.features.public_routes' => (bool) config('relaticle.features.blog', false),
             'ink.features.mcp' => false,
-            'ink.locales' => config('app.available_locales'),
+            'ink.locales' => LocalizedUrl::locales(),
             'ink.default_locale' => LocalizedUrl::DEFAULT_LOCALE,
             'ink.middleware' => array_values(array_unique([...config('ink.middleware', ['web']), AddVaryAcceptHeader::class, SetPublicLocale::class])),
             'ink.views' => [
@@ -302,7 +302,7 @@ final class CloudServiceProvider extends ServiceProvider
             $this->loadRoutesFrom($file);
         });
 
-        foreach (array_diff(config('app.available_locales'), [LocalizedUrl::DEFAULT_LOCALE]) as $locale) {
+        foreach (array_diff(LocalizedUrl::locales(), [LocalizedUrl::DEFAULT_LOCALE]) as $locale) {
             Route::middleware(['web', SetPublicLocale::class.':'.$locale])
                 ->prefix($locale)
                 ->name("{$locale}.")

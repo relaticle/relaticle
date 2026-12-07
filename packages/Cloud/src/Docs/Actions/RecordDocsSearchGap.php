@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Docs\Actions;
 
 use Relaticle\Cloud\Docs\Models\DocSearchGap;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 
 final readonly class RecordDocsSearchGap
 {
@@ -23,7 +24,7 @@ final readonly class RecordDocsSearchGap
         if (
             mb_strlen($query) < self::MIN_LENGTH
             || ! in_array($source, DocSearchGap::SOURCES, true)
-            || ! in_array($locale, config('app.available_locales'), true)
+            || ! in_array($locale, LocalizedUrl::locales(), true)
             || $this->looksPersonal($query)
         ) {
             return;

@@ -59,6 +59,14 @@ function translatedLocales(): array
     return array_values(array_diff($config['available_locales'], ['en']));
 }
 
+/** @return list<string> */
+function cloudSiteLocales(): array
+{
+    $config = dirname(__DIR__, 2).'/packages/Cloud/config/marketing.php';
+
+    return is_file($config) ? (require $config)['locales'] : [];
+}
+
 /** @return array<string, array<string, mixed>> */
 function vendorLangFiles(string $namespace, string $overrideRoot, string $locale): array
 {
@@ -131,6 +139,10 @@ function localeRootRows(): array
 
     foreach (translatedLocales() as $locale) {
         foreach (translationRoots() as $root) {
+            if ($root === 'packages/Cloud/lang' && ! in_array($locale, cloudSiteLocales(), true)) {
+                continue;
+            }
+
             $rows["{$locale} {$root}"] = [$locale, $root];
         }
     }

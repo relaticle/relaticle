@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Http\Controllers\OpenApiSpecController;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocPage;
@@ -37,7 +38,7 @@ final class ExportSearchRecordsCommand extends Command
         File::ensureDirectoryExists($path);
         File::delete(File::glob("{$path}/records-*.json"));
 
-        foreach (config()->array('app.available_locales') as $locale) {
+        foreach (LocalizedUrl::locales() as $locale) {
             $records = [
                 ...$this->pageRecords($index, $repository, $locale),
                 ...($locale === self::API_LOCALE ? $this->operationRecords() : []),
