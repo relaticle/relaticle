@@ -44,7 +44,8 @@
         aria-label="{{ $accessibleName }}"
         x-data="filamentSidebarTooltip"
         x-tooltip="getTooltip({ content: @js($accessibleName) })"
-        class="fi-sidebar-item-btn pe-8 max-sm:pe-13 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-aria-expanded/favorite-item:bg-(--surface-sidebar-hover-bg)"
+        @if ($favorite->parent_id !== null) x-bind:class="{ 'ps-7': $store.sidebar.isOpen }" @endif
+        class="fi-sidebar-item-btn pe-8 max-sm:pe-13 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-[[aria-haspopup=menu][aria-expanded=true]]/favorite-item:bg-(--surface-sidebar-hover-bg)"
     >
         @if (filled($logo))
             <span x-data="{ broken: false }" class="contents">

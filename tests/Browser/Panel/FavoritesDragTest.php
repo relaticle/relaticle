@@ -121,3 +121,33 @@ it('keeps a favorite logo at icon size when the sidebar collapses', function ():
     expect($page->wait(0.8)->script($logoSize))->toBe([16, 16]);
     $page->assertNoJavaScriptErrors();
 });
+
+it('fills only the open record inside a folder, across the full row', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $folder = favoriteFolderFor($user, $workspace, 'Q4 renewals', 2);
+    $company = Company::factory()->recycle([$user, $workspace])->create();
+    favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(), 1);
+    favoriteFor($user, $workspace, $company, 1, $folder);
+
+    $rows = <<<'JS'
+        (() => {
+            const box = (selector) => document.querySelector(`.fi-sidebar-favorites ${selector}`).getBoundingClientRect();
+            const fill = (selector) => getComputedStyle(document.querySelector(`.fi-sidebar-favorites ${selector}`)).backgroundColor;
+            return {
+                folderFill: fill('.fi-sidebar-favorites-folder .fi-sidebar-item-btn'),
+                sameEdges: box('[data-favorite-folder] .fi-sidebar-item-btn').left === box('.fi-sidebar-favorites-folder .fi-sidebar-item-btn').left
+                    && box('[data-favorite-folder] .fi-sidebar-item-btn').width === box('.fi-sidebar-favorites-folder .fi-sidebar-item-btn').width,
+                childIndented: box('[data-favorite-folder] .fi-sidebar-item-icon').left > box('.fi-sidebar-favorites-folder .fi-sidebar-item-icon').left,
+            };
+        })()
+        JS;
+
+    $page = visitAs($user, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900);
+    $page->hover('.fi-topbar');
+
+    expect($page->wait(0.5)->script($rows))->toBe(['folderFill' => 'rgba(0, 0, 0, 0)', 'sameEdges' => true, 'childIndented' => true]);
+    $page->assertNoJavaScriptErrors();
+});

@@ -26,7 +26,7 @@
             x-on:click="$store.sidebar.toggleCollapsedGroup(@js($folderKey))"
             x-bind:aria-expanded="! {{ $isClosed }}"
             aria-controls="{{ $itemsId }}"
-            class="fi-sidebar-item-btn w-full pe-8 max-sm:pe-13 text-start group-hover/favorite-folder:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-aria-expanded/favorite-folder:bg-(--surface-sidebar-hover-bg)"
+            class="fi-sidebar-item-btn w-full pe-8 max-sm:pe-13 text-start group-hover/favorite-folder:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-[[aria-haspopup=menu][aria-expanded=true]]/favorite-folder:bg-(--surface-sidebar-hover-bg)"
         >
             <x-lucide-folder-open :x-show="'! '.$isClosed" class="fi-icon fi-size-lg fi-sidebar-item-icon" />
             <x-lucide-folder :x-show="$isClosed" x-cloak class="fi-icon fi-size-lg fi-sidebar-item-icon" />
@@ -72,7 +72,6 @@
         {{-- A folder may not hold a folder, so this list only accepts favorites. --}}
         x-sort:config="{ group: { name: 'favorites', put: (to, from, item) => item.dataset.favoriteKind === 'record' }, delay: 200, delayOnTouchOnly: true, animation: $dragAnimation() }"
         data-favorite-folder="{{ $folder->getKey() }}"
-        x-bind:class="{ 'ps-5': $store.sidebar.isOpen }"
         class="fi-sidebar-favorites-folder-items"
     >
         @forelse ($folder->children as $favorite)
@@ -89,7 +88,7 @@
                 x-transition:leave-end="fi-transition-leave-end"
                 data-favorite-folder-empty
                 role="status"
-                class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400"
+                class="py-2 ps-7 pe-3 text-xs text-gray-500 dark:text-gray-400"
             >
                 {{ __('favorites.folders.empty') }}
             </li>
