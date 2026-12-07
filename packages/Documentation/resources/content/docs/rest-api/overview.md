@@ -2,7 +2,7 @@
 title: Read and write CRM records with the REST API
 description: The Relaticle REST API reads and writes the companies, people, opportunities, tasks and notes of one workspace. Each request sends a personal access token.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
 ---
 
@@ -39,6 +39,7 @@ Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted 
 | Tasks | `/v1/tasks` |
 | Notes | `/v1/notes` |
 | Custom attributes (custom fields) | `/v1/custom-fields` (read only) |
+| Authentication | `/v1/user`, the member a token acts as. See [Authenticate REST API requests](/developers/rest-api/authentication) |
 
 Each record resource supports list (`GET /v1/companies`), create (`POST`), read (`GET /v1/companies/{id}`), update (`PUT` or `PATCH`) and delete (`DELETE`). A create returns `201` with the new record, and a delete returns `204` with no body. Write a custom attribute by its code inside `custom_fields`, as `GET /v1/custom-fields` lists them:
 

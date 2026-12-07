@@ -38,7 +38,9 @@ You can also ask Rela to delete an attribute, and each step waits for approval. 
 
 ## System attributes
 
-A **System** badge marks **Emails** on people, **Domains** on companies, **Amount**, **Close Date** and **Stage** on opportunities, **Status** and **Priority** on tasks, and **Body** on notes. Their row menu offers only **Edit**, where you can change their settings and the options of a select such as **Stage**.
+A **System** badge marks **Emails** on people, **Domains** on companies, **Amount**, **Close Date** and **Stage** on opportunities, **Status** and **Priority** on tasks, and **Body** on notes. Their row menu offers only **Edit**, where you can change their settings and the options of a select such as **Stage**. You can't rename, deactivate or delete them.
+
+Every other attribute also offers **Deactivate**, and you can rename it. That includes ones that ship with Relaticle, such as **Job Title**, **Phone Number** and **LinkedIn** on people and **ICP** on companies.
 
 ## Limits and what it can't do
 

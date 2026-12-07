@@ -42,6 +42,7 @@ final readonly class HelpController
             $request,
             fn (): View => view('cloud::help.hub', [
                 'nav' => $this->navigation->forArea(self::AREA),
+                'topics' => $this->hub->topics(),
                 'questions' => $this->hub->questions(self::AREA),
                 'startHere' => $this->hub->startHere(),
                 'apiReference' => $this->navigation->apiReference(),

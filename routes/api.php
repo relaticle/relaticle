@@ -18,11 +18,13 @@ use App\Http\Middleware\SetCurrentSource;
 use App\Http\Resources\V1\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Knuckles\Scribe\Attributes\Endpoint;
+use Knuckles\Scribe\Attributes\Group;
 
 Route::prefix('v1')
     ->middleware([ForceJsonResponse::class, 'auth:sanctum,api', SetApiWorkspaceContext::class, 'throttle:api', EnsureTokenHasAbility::class, SetCurrentSource::class.':api', EnsureHostedWorkspaceAccess::class])
     ->group(function (): void {
-        Route::get('user', function (Request $request) {
+        Route::get('user', #[Group('Authentication', 'Check which member an access token acts as.')] #[Endpoint('Get the member a token acts as', 'Returns the member the token acts as. Use it to test a new token.')] function (Request $request) {
             return new UserResource($request->user());
         });
 

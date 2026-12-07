@@ -31,51 +31,27 @@
     </div>
 
     <div class="mx-auto mt-16 max-w-5xl space-y-16">
-        <section data-hub-section="agent-prompt"
-                 aria-labelledby="hub-agent-prompt"
-                 x-data="{ copied: false, timer: null }"
-                 class="overflow-hidden rounded-xl border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)]">
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[var(--surface-card-border)] px-5 py-4">
-                <div class="min-w-0">
-                    <h2 id="hub-agent-prompt" class="font-display text-[15px] font-semibold tracking-tight text-gray-950 dark:text-white">
-                        {{ __('cloud::docs.hub.agent_prompt') }}
-                    </h2>
-                    <p class="mt-0.5 text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">{{ __('cloud::docs.hub.agent_prompt_intro') }}</p>
-                </div>
-                <button type="button"
-                        data-copy-prompt
-                        x-on:click="navigator.clipboard.writeText($refs.prompt.textContent.trim()).then(() => { copied = true; clearTimeout(timer); timer = setTimeout(() => copied = false, 2000); }, () => {})"
-                        class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:border-white/20 dark:hover:text-white">
-                    <x-lucide-copy x-show="! copied" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
-                    <x-lucide-check x-cloak x-show="copied" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span x-text="copied ? @js(__('Copied')) : @js(__('cloud::docs.hub.copy_prompt'))">{{ __('cloud::docs.hub.copy_prompt') }}</span>
-                </button>
-            </div>
-            <p x-ref="prompt" data-agent-prompt class="px-5 py-4 font-mono text-[13px] leading-relaxed break-words text-gray-700 dark:text-gray-300">{{ __('cloud::docs.hub.agent_prompt_text', ['url' => DocUrl::llmsTxt(DocUrl::DOCS)]) }}</p>
-        </section>
-
         <section data-hub-section="paths" aria-labelledby="hub-paths">
             <h2 id="hub-paths" class="font-display text-lg font-semibold tracking-tight text-gray-950 dark:text-white">
                 {{ __('cloud::docs.hub.paths') }}
             </h2>
 
-            <ul class="mt-5 grid gap-3 md:grid-cols-3">
-                @foreach($paths as $section)
+            <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+                @foreach([...array_map(fn (array $section): array => [...$section, 'topic' => $section['path']], $paths), [...$apiReference, 'topic' => 'api-reference']] as $card)
                     <li>
-                        <a href="{{ $section['url'] }}"
+                        <a href="{{ $card['url'] }}"
                            data-hub-category
-                           class="group flex h-full flex-col rounded-xl border border-[var(--surface-card-border)] p-5 transition-colors hover:border-gray-300 hover:bg-[var(--surface-row-hover-bg)] dark:hover:border-white/15">
-                            <span class="inline-flex size-9 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
-                                <x-cloud::docs.doc-icon :topic="$section['path']" class="size-[18px]" />
+                           class="group flex h-full items-start gap-4 rounded-xl border border-[var(--surface-card-border)] p-5 transition-colors hover:border-gray-300 hover:bg-[var(--surface-row-hover-bg)] dark:hover:border-white/15">
+                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
+                                <x-cloud::docs.doc-icon :topic="$card['topic']" class="size-[18px]" />
                             </span>
-                            <span class="font-display mt-4 block text-[15px] font-semibold tracking-tight text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-                                {{ $section['title'] }}
+                            <span class="min-w-0 flex-1">
+                                <span class="font-display block text-[15px] font-semibold tracking-tight text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
+                                    {{ $card['title'] }}
+                                </span>
+                                <span class="mt-1 block text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $card['description'] }}</span>
                             </span>
-                            <span class="mt-1 block flex-1 text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $section['description'] }}</span>
-                            <span class="mt-4 inline-flex items-center gap-1 text-xs font-medium text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-                                {{ __('Read guide') }}
-                                <x-lucide-arrow-right class="size-3 transition-transform group-hover:translate-x-0.5" />
-                            </span>
+                            <x-lucide-arrow-right class="mt-1 size-4 shrink-0 text-gray-300 transition-all group-hover:translate-x-0.5 group-hover:text-primary-500 dark:text-gray-600" />
                         </a>
                     </li>
                 @endforeach
@@ -94,23 +70,7 @@
             @endif
         </section>
 
-        <x-cloud::docs.hub-agents :guide="$assistantGuide" />
-
-        <section data-hub-section="api-reference" aria-labelledby="hub-api-reference">
-            <a href="{{ $apiReference['url'] }}"
-               class="group flex items-center gap-4 rounded-xl border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] p-5 transition-colors hover:border-gray-300 dark:hover:border-white/15">
-                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--surface-card-border)] bg-white text-gray-900 dark:bg-white/[0.04] dark:text-white">
-                    <x-cloud::docs.doc-icon topic="api-reference" class="size-[18px]" />
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span id="hub-api-reference" class="font-display block text-[15px] font-semibold tracking-tight text-gray-900 transition-colors group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-                        {{ $apiReference['title'] }}
-                    </span>
-                    <span class="mt-0.5 block text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">{{ $apiReference['description'] }}</span>
-                </span>
-                <x-lucide-arrow-right class="size-4 shrink-0 text-gray-300 transition-all group-hover:translate-x-0.5 group-hover:text-primary-500 dark:text-gray-600" />
-            </a>
-        </section>
+        <x-cloud::docs.hub-agents />
 
         <section class="rounded-xl border border-gray-200/80 bg-[var(--surface-card-bg)] p-6 sm:flex sm:items-center sm:justify-between sm:gap-6 dark:border-white/[0.06]">
             <div>

@@ -4,7 +4,7 @@ description: Inhaber und Administratoren verwalten Einladungen, Rollen und Mitgl
 order: 1
 updated: "2026-12-06"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: 972d10c56a05
+source: 26d8ab44cdc2
 ---
 
 Inhaber und Administratoren laden Mitglieder ein, ändern Rollen und entfernen Mitglieder im Tab **Mitglieder** der **Einstellungen des Arbeitsbereichs**, mit bis zu {{ fact:members.max_invites }} E-Mail-Adressen auf einmal. Nur der Inhaber kann jemanden zum Administrator machen, die Rolle eines Administrators ändern oder einen anderen Administrator entfernen.
@@ -13,13 +13,7 @@ Inhaber und Administratoren laden Mitglieder ein, ändern Rollen und entfernen M
 {{ fact:roles.can.members.manage }}
 :::
 
-::::steps
-1. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs** und den Tab **Mitglieder**.
-2. Klicken Sie auf **Mitglieder einladen**.
-3. Fügen Sie die Adressen in **E-Mail-Adressen** ein, getrennt durch Komma, Leerzeichen oder Zeilenumbruch.
-4. Wählen Sie unter **Einladen als** die Rolle, mit der alle beitreten. **Rollen vergleichen** daneben öffnet die Tabelle unten.
-5. Klicken Sie auf **Einladungen senden**.
-::::
+Wie Sie Personen einladen, beschreibt [Ihr Team einladen](/de/help/getting-started/invite-your-team).
 
 ## Die vier Rollen
 
@@ -47,10 +41,5 @@ Jeder außer dem Inhaber kann austreten. Öffnen Sie **Einstellungen des Arbeits
 
 | Grenze | Details |
 |---|---|
-| Adressen pro Einladung | Bis zu {{ fact:members.max_invites }}. Bei mehr erscheint „Sie können höchstens {{ fact:members.max_invites }} Mitglieder auf einmal einladen.“ |
-| Einladungen pro Person | {{ fact:members.invites_per_window }} alle {{ fact:members.invite_window_seconds }} Sekunden und {{ fact:members.sender_invites_per_hour }} pro Stunde über alle Arbeitsbereiche. Wird das Limit überschritten, erscheint „Zu viele Einladungen gesendet“ mit der Wartezeit |
-| Einladungen pro Arbeitsbereich | {{ fact:members.workspace_invites_per_hour }} pro Stunde und {{ fact:members.workspace_invites_per_day }} pro Tag, von allen Absendern zusammen |
-| Gültigkeit einer Einladung | {{ fact:members.invitation_expiry_days }} Tage |
-| Wiederholte Einladungen | Eine Adresse mit einer nicht abgelaufenen Einladung oder schon im Arbeitsbereich wird abgelehnt |
-| Arbeitsbereich mit geplanter Löschung | Keine Einladungen, bis die Löschung abgebrochen ist |
+| Einladungen | [Ihr Team einladen](/de/help/getting-started/invite-your-team#grenzen-und-was-nicht-geht) nennt die Grenzen für das Senden |
 | Inhaber | Kann nicht entfernt werden, nicht austreten und hat keine Rolle, die sich ändern lässt |

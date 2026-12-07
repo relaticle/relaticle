@@ -135,7 +135,7 @@ it('keeps the docs header on one row with no label cut off, signed out and signe
     }
 });
 
-it('draws both hubs with no sidebar, no header search field and every link target once per landmark', function (string $path): void {
+it('draws both hubs with no sidebar, no header search field, a phone drawer and every link target once per landmark', function (string $path): void {
     $this->withVite();
     config()->set('documentation.public_url', '');
 
@@ -170,9 +170,12 @@ it('draws both hubs with no sidebar, no header search field and every link targe
             ->assertVisible('main [data-hub-section="search"]')
             ->assertMissing('aside nav[aria-label="Documentation navigation"]')
             ->assertMissing('header [data-docs-search-field]')
-            ->assertScript('document.querySelector("dialog#docs-drawer")', null)
+            ->assertScript('document.querySelector("dialog#docs-drawer").open', false)
             ->assertScript($duplicates, '[]');
     }
+
+    $page->click('button[aria-controls="docs-drawer"]')
+        ->assertVisible('dialog#docs-drawer[open] nav[aria-label="Documentation navigation"] details >> nth=0');
 
     $page->assertNoJavaScriptErrors();
 })->with(['/help', '/developers']);

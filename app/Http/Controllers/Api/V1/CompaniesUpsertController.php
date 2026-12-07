@@ -13,17 +13,16 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Knuckles\Scribe\Attributes\BodyParam;
+use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Response;
 use Knuckles\Scribe\Attributes\ResponseFromApiResource;
 
 /**
  * @group Companies
- *
- * Create a company, or update the one already holding the matched value. Returns 201 when
- * created and 200 when updated. Requires both the `create` and `update` abilities.
  */
 final readonly class CompaniesUpsertController
 {
+    #[Endpoint('Create or update a company', 'Create a company, or update the one already holding the matched value. Returns 201 when created and 200 when updated. Requires both the `create` and `update` abilities.')]
     #[ResponseFromApiResource(CompanyResource::class, Company::class, status: 201)]
     #[Response(['message' => 'More than one record holds this domains value. Merge the duplicates, then retry.', 'matches' => ['01jz8x0m6v1b4n7q2r5t8w9y3a', '01jz8x0m6v1b4n7q2r5t8w9y3b']], 409, 'More than one company holds the matched value, so nothing was written. `matches` lists up to 25 of their IDs.')]
     #[BodyParam('match', 'object', 'The unique field and value that identify an existing company.', required: true, example: ['field' => 'domains', 'value' => 'acme.com'])]

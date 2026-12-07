@@ -2,9 +2,9 @@
 title: Agregar Relaticle a Cursor
 description: Agregue el MCP server de Relaticle a Cursor en .cursor/mcp.json, con un encabezado que lee su token de acceso personal desde una variable de entorno.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/vs-code]
-source: fc2cc02078cb
+source: a16deb45e5c6
 ---
 
 Agregue Relaticle a `.cursor/mcp.json` con la URL `{{ fact:mcp.url }}` y un encabezado `Authorization` que lea un token de acceso personal desde su entorno. Cursor carga las herramientas de Relaticle en cuanto usted aprueba el servidor nuevo.
@@ -12,7 +12,7 @@ Agregue Relaticle a `.cursor/mcp.json` con la URL `{{ fact:mcp.url }}` y un enca
 ## Agregar el servidor
 
 ::::steps
-1. Cree un token para el espacio de trabajo, como describe [Crear un token de acceso personal](/es/developers/mcp#crear-un-token-de-acceso-personal), con los permisos que necesita el agente.
+1. Cree un token para el espacio de trabajo, como describe [Crear un token](/es/developers/rest-api/authentication#crear-un-token), con los permisos que necesita el agente.
 2. Guárdelo en una variable de entorno en el perfil de su shell, para que Cursor pueda leerlo:
 
    ```bash

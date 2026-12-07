@@ -2,9 +2,9 @@
 title: Ajouter Relaticle à Claude Code
 description: Ajoutez le MCP server de Relaticle à Claude Code en une commande, puis connectez-vous sur l'écran de consentement ou passez un jeton d'accès dans un en-tête.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
-source: 0aa9762697e3
+source: dbbe4e3e116c
 ---
 
 Lancez `claude mcp add relaticle --transport http {{ fact:mcp.url }}`, puis `claude mcp login relaticle` pour vous connecter sur l'écran de consentement de Relaticle et choisir un espace de travail. Pour éviter le navigateur, passez un jeton d'accès personnel dans un en-tête `Authorization` en ajoutant le serveur.
@@ -34,7 +34,7 @@ Vous pouvez aussi vous connecter depuis `/mcp` dans une session Claude Code. Cla
 ## Utiliser un jeton d'accès personnel
 
 ::::steps
-1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton d'accès personnel](/fr/developers/mcp#créer-un-jeton-daccès-personnel), avec les autorisations dont l'agent a besoin.
+1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton), avec les autorisations dont l'agent a besoin.
 2. Placez-le dans une variable d'environnement, par exemple dans le profil de votre shell :
 
    ```bash

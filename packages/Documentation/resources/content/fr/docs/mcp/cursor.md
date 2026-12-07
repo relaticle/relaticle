@@ -2,9 +2,9 @@
 title: Ajouter Relaticle à Cursor
 description: Ajoutez le MCP server de Relaticle à Cursor dans .cursor/mcp.json, avec un en-tête qui lit votre jeton d'accès personnel depuis une variable d'environnement.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/vs-code]
-source: fc2cc02078cb
+source: a16deb45e5c6
 ---
 
 Ajoutez Relaticle à `.cursor/mcp.json` avec l'URL `{{ fact:mcp.url }}` et un en-tête `Authorization` qui lit un jeton d'accès personnel depuis votre environnement. Cursor charge les outils de Relaticle dès que vous approuvez le nouveau serveur.
@@ -12,7 +12,7 @@ Ajoutez Relaticle à `.cursor/mcp.json` avec l'URL `{{ fact:mcp.url }}` et un en
 ## Ajouter le serveur
 
 ::::steps
-1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton d'accès personnel](/fr/developers/mcp#créer-un-jeton-daccès-personnel), avec les autorisations dont l'agent a besoin.
+1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton), avec les autorisations dont l'agent a besoin.
 2. Placez-le dans une variable d'environnement dans le profil de votre shell, pour que Cursor puisse le lire :
 
    ```bash

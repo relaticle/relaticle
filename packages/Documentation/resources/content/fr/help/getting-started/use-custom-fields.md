@@ -4,7 +4,7 @@ description: Un attribut personnalisé garde une valeur sans place prévue, comm
 order: 5
 updated: "2026-12-06"
 related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: ecc896cf2b74
+source: d8900caaa166
 ---
 
 Un attribut personnalisé garde une valeur pour laquelle Relaticle n'a pas de place prévue, comme l'origine d'un lead, et il apparaît dans les formulaires de ce type d'enregistrement dès que vous l'enregistrez. Ouvrez **Paramètres de l'espace de travail**, **Attributs personnalisés**, choisissez le type d'enregistrement, cliquez sur **Ajouter un attribut**, choisissez un **Type**, saisissez un **Nom** et cliquez sur **Créer**.
@@ -28,16 +28,6 @@ L'attribut apparaît aussitôt dans les formulaires, les pages et les listes de 
 
 ![Le formulaire Create Opportunity avec le nouvel attribut Lead Source juste sous Stage](/help-assets/getting-started/use-custom-fields-2.png)
 
-## Réglages
-
-Un attribut ne propose que les réglages que son type accepte : **Activer les couleurs des options** sur Liste déroulante, Sélection multiple et Étiquettes, **Autoriser plusieurs valeurs** sur E-mail, Numéro de téléphone, Lien et Enregistrement, et **Unique par type d'enregistrement** sur la plupart des types texte, nombre et contact. Aucun réglage ne masque un attribut. Les **Paramètres de la vue** de chaque liste choisissent ses colonnes. [Contrôler où apparaît un attribut](/fr/help/custom-fields/control-where-a-field-appears) explique les deux.
-
-## Attributs système
-
-Un badge **Système** marque **E-mails** sur les personnes, **Domaines** sur les entreprises, **Montant**, **Date de clôture** et **Étape** sur les opportunités, **Statut** et **Priorité** sur les tâches, et **Contenu** sur les notes. Le menu de leur ligne ne propose que **Modifier**, où vous pouvez changer leurs réglages et les options d'une sélection comme **Étape**. Vous ne pouvez ni les renommer, ni les désactiver, ni les supprimer.
-
-Tout autre attribut propose aussi **Désactiver**, et vous pouvez le renommer. C'est aussi le cas des attributs fournis avec Relaticle, comme **Poste**, **Numéro de téléphone** et **LinkedIn** sur les personnes et **ICP** sur les entreprises.
-
 ## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
@@ -46,4 +36,6 @@ Tout autre attribut propose aussi **Désactiver**, et vous pouvez le renommer. C
 | Types à choix | Il leur faut au moins une option avant que **Créer** les enregistre |
 | Filtrage | Tout attribut peut être filtré, sauf Texte long, Éditeur de texte enrichi et Sélecteur de couleur, les anciens attributs chiffrés et ceux désactivés |
 | Retrait | Désactivez d'abord l'attribut. **Supprimer** n'apparaît qu'une fois désactivé, et efface chaque valeur enregistrée. Voir [Ajouter, modifier, désactiver, supprimer](/fr/help/custom-fields/add-and-manage-fields) |
+| Réglages | Chaque type propose les siens. [Contrôler où apparaît un attribut](/fr/help/custom-fields/control-where-a-field-appears) les liste |
+| Attributs système | Impossible à retirer. [Ajouter, modifier, désactiver, supprimer](/fr/help/custom-fields/add-and-manage-fields#attributs-système) les liste |
 | Types | [Types d'attributs disponibles](/fr/help/custom-fields/field-types-you-can-add) les liste tous |

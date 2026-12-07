@@ -38,17 +38,9 @@ final readonly class DocsHub
         'upgrade' => 'upgrade',
     ];
 
-    private const array START_HERE = [
-        'help/getting-started/create-your-first-company',
-        'help/getting-started/add-your-first-person',
-        'help/getting-started/track-a-deal-through-the-pipeline',
-        'help/getting-started/import-your-existing-data',
-        'help/getting-started/invite-your-team',
-    ];
+    private const string START_HERE = 'help/getting-started';
 
     private const array PATHS = ['docs/mcp', 'docs/rest-api', 'docs/self-hosting'];
-
-    private const string ASSISTANT_GUIDE = 'help/ai-assistant/connect-claude-or-chatgpt';
 
     public function __construct(
         private DocsRepository $repository,
@@ -80,9 +72,15 @@ final readonly class DocsHub
     /** @return list<DocPage> */
     public function startHere(): array
     {
+        return array_values($this->repository->pagesIn(self::START_HERE)->all());
+    }
+
+    /** @return list<NavSection> */
+    public function topics(): array
+    {
         return array_values(array_filter(
-            array_map($this->repository->find(...), self::START_HERE),
-            fn (?DocPage $page): bool => $page instanceof DocPage,
+            $this->navigation->forArea(DocUrl::HELP),
+            fn (array $section): bool => $section['path'] !== self::START_HERE,
         ));
     }
 
@@ -92,11 +90,6 @@ final readonly class DocsHub
         $sections = array_column($this->navigation->forArea(DocUrl::DOCS), null, 'path');
 
         return array_values(array_filter(array_map(fn (string $path): ?array => $sections[$path] ?? null, self::PATHS)));
-    }
-
-    public function assistantGuide(): ?DocPage
-    {
-        return $this->repository->find(self::ASSISTANT_GUIDE);
     }
 
     private function sectionUrl(DocPage $page, ?string $englishAnchor): string

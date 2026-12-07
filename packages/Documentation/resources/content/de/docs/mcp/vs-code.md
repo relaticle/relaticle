@@ -2,9 +2,9 @@
 title: Relaticle zu VS Code hinzufügen
 description: Fügen Sie den MCP-Server von Relaticle für Copilot zu VS Code hinzu, mit einem Header, der Ihr Zugriffstoken aus einer Umgebungsvariable Ihres Rechners liest.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
-source: 22547f403835
+source: ac23ef066227
 ---
 
 Führen Sie in VS Code **MCP: Add Server** aus, wählen Sie **HTTP**, geben Sie `{{ fact:mcp.url }}` ein und speichern Sie unter **Copilot Global**, dann fügen Sie einen `Authorization`-Header hinzu, der ein persönliches Zugriffstoken aus Ihrer Umgebung liest. Copilot kann die Tools von Relaticle danach in jedem Projekt nutzen, das Sie auf diesem Rechner öffnen.
@@ -12,7 +12,7 @@ Führen Sie in VS Code **MCP: Add Server** aus, wählen Sie **HTTP**, geben Sie 
 ## Den Server hinzufügen
 
 ::::steps
-1. Erstellen Sie ein Token für den Arbeitsbereich, wie [Persönliches Zugriffstoken erstellen](/de/developers/mcp#persönliches-zugriffstoken-erstellen) beschreibt, mit den Berechtigungen, die der Agent braucht.
+1. Erstellen Sie ein Token für den Arbeitsbereich, wie [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschreibt, mit den Berechtigungen, die der Agent braucht.
 2. Speichern Sie es auf dem Rechner, auf dem VS Code läuft, in einer Umgebungsvariable, zum Beispiel in Ihrem Shell-Profil:
 
    ```bash

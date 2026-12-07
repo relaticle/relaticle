@@ -2,9 +2,9 @@
 title: Relaticle zu Claude Code hinzufügen
 description: Fügen Sie den MCP-Server von Relaticle mit einem Befehl zu Claude Code hinzu und melden Sie sich per Zustimmungsbildschirm oder mit einem Token im Header an.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/cursor]
-source: 0aa9762697e3
+source: dbbe4e3e116c
 ---
 
 Führen Sie `claude mcp add relaticle --transport http {{ fact:mcp.url }}` aus und dann `claude mcp login relaticle`, um sich auf dem Zustimmungsbildschirm von Relaticle anzumelden und einen Arbeitsbereich zu wählen. Ohne Browser übergeben Sie beim Hinzufügen ein persönliches Zugriffstoken in einem `Authorization`-Header.
@@ -34,7 +34,7 @@ Sie können sich auch über `/mcp` in einer Claude-Code-Sitzung anmelden. Claude
 ## Ein persönliches Zugriffstoken verwenden
 
 ::::steps
-1. Erstellen Sie ein Token für den Arbeitsbereich, wie [Persönliches Zugriffstoken erstellen](/de/developers/mcp#persönliches-zugriffstoken-erstellen) beschreibt, mit den Berechtigungen, die der Agent braucht.
+1. Erstellen Sie ein Token für den Arbeitsbereich, wie [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschreibt, mit den Berechtigungen, die der Agent braucht.
 2. Speichern Sie es in einer Umgebungsvariable, zum Beispiel in Ihrem Shell-Profil:
 
    ```bash

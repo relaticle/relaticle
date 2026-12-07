@@ -2,7 +2,7 @@
 title: Build a CRM agent with Laravel Agent Kit
 description: Build a Slack or Telegram sales agent with Laravel Agent Kit that reads Relaticle through the MCP server and asks before each change it makes.
 order: 6
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/mcp/any-mcp-client]
 ---
 
@@ -36,18 +36,11 @@ OPENAI_API_KEY=sk-your-key
 
 ## Create an access token
 
-The agent signs in to Relaticle with a personal access token. One token reaches one workspace, so create it for the workspace the agent should work in.
-
-::::steps
-1. In Relaticle, open **Access Tokens** from your avatar menu.
-2. Under **Create Access Token**, enter a **Token Name** and choose the **Workspace**.
-3. Under **Permissions**, tick **Read**, **Create** and **Update**. Leave **Delete** and the email permissions off.
-4. Click **Create** and copy the token from the **Access Token** window. Relaticle shows it once.
-::::
+The agent signs in to Relaticle with a personal access token. One token reaches one workspace, so create it for the workspace the agent should work in, as [Create a token](/developers/rest-api/authentication#create-a-token) describes. Under **Permissions**, tick **Read**, **Create** and **Update**, and leave **Delete** and the email permissions off.
 
 A new token has only **Read** ticked. An agent with a read-only token can still answer questions. Every write it tries returns `Invalid ability provided.`
 
-The agent works as the member who created the token, with that member's role. The token expires after the **Expiration** you pick, **180 Days** by default.
+The agent works as the member who created the token, with that member's role.
 
 Add the token to `.env`:
 

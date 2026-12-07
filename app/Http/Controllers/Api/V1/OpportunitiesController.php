@@ -20,6 +20,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
 use Knuckles\Scribe\Attributes\BodyParam;
+use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Response;
 use Knuckles\Scribe\Attributes\ResponseFromApiResource;
 
@@ -30,6 +31,7 @@ use Knuckles\Scribe\Attributes\ResponseFromApiResource;
  */
 final readonly class OpportunitiesController
 {
+    #[Endpoint('List opportunities')]
     #[ResponseFromApiResource(OpportunityResource::class, Opportunity::class, collection: true, paginate: 15)]
     public function index(IndexRequest $request, OpportunitiesQuery $query, #[CurrentUser] User $user): AnonymousResourceCollection
     {
@@ -38,6 +40,7 @@ final readonly class OpportunitiesController
         );
     }
 
+    #[Endpoint('Create an opportunity')]
     #[ResponseFromApiResource(OpportunityResource::class, Opportunity::class, status: 201)]
     #[BodyParam('name', 'string', required: true, example: 'Enterprise Deal')]
     #[BodyParam('company_id', 'string', required: false, example: null)]
@@ -51,6 +54,7 @@ final readonly class OpportunitiesController
             ->setStatusCode(201);
     }
 
+    #[Endpoint('Get an opportunity')]
     #[ResponseFromApiResource(OpportunityResource::class, Opportunity::class)]
     public function show(Opportunity $opportunity): OpportunityResource
     {
@@ -61,6 +65,7 @@ final readonly class OpportunitiesController
         return new OpportunityResource($opportunity);
     }
 
+    #[Endpoint('Update an opportunity')]
     #[ResponseFromApiResource(OpportunityResource::class, Opportunity::class)]
     #[BodyParam('name', 'string', required: false, example: 'Enterprise Deal')]
     #[BodyParam('company_id', 'string', required: false, example: null)]
@@ -72,6 +77,7 @@ final readonly class OpportunitiesController
         return new OpportunityResource($opportunity);
     }
 
+    #[Endpoint('Delete an opportunity')]
     #[Response(status: 204)]
     public function destroy(Opportunity $opportunity, DeleteOpportunity $action, #[CurrentUser] User $user): HttpResponse
     {

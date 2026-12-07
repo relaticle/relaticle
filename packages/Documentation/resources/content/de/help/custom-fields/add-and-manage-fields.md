@@ -4,7 +4,7 @@ description: Legen Sie Attribute unter Benutzerdefinierte Attribute an. Deaktivi
 order: 2
 updated: "2026-12-06"
 related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: 4f84413b7520
+source: 7297251f3937
 ---
 
 Legen Sie ein Attribut unter **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** mit **Attribut hinzufügen** und einem Namen von bis zu {{ fact:attributes.max_name_length }} Zeichen an, und ändern Sie es mit **Bearbeiten** im Menü seiner Zeile. Zum Entfernen wählen Sie dort zuerst **Deaktivieren**, was seine Werte behält, und dann **Löschen** in der Gruppe **Inaktiv**, was jeden Wert endgültig entfernt.
@@ -39,7 +39,9 @@ Sie können auch Rela bitten, ein Attribut zu löschen, und jeder Schritt wartet
 
 ## Systemattribute
 
-Ein **System**-Abzeichen tragen **E-Mail-Adressen** bei Personen, **Domains** bei Unternehmen, **Betrag**, **Abschlussdatum** und **Phase** bei Verkaufschancen, **Status** und **Priorität** bei Aufgaben sowie **Inhalt** bei Notizen. Ihr Zeilenmenü bietet nur **Bearbeiten**, wo Sie ihre Einstellungen und die Optionen einer Auswahl wie **Phase** ändern können.
+Ein **System**-Abzeichen tragen **E-Mail-Adressen** bei Personen, **Domains** bei Unternehmen, **Betrag**, **Abschlussdatum** und **Phase** bei Verkaufschancen, **Status** und **Priorität** bei Aufgaben sowie **Inhalt** bei Notizen. Ihr Zeilenmenü bietet nur **Bearbeiten**, wo Sie ihre Einstellungen und die Optionen einer Auswahl wie **Phase** ändern können. Umbenennen, deaktivieren oder löschen können Sie sie nicht.
+
+Jedes andere Attribut bietet zusätzlich **Deaktivieren**, und Sie können es umbenennen. Das gilt auch für Attribute, die Relaticle mitbringt, etwa **Position**, **Telefonnummer** und **LinkedIn** bei Personen und **ICP** bei Unternehmen.
 
 ## Grenzen und was nicht geht
 

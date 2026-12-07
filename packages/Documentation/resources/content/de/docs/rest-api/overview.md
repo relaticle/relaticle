@@ -2,9 +2,9 @@
 title: CRM-Einträge per REST-API lesen und schreiben
 description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs, mit einem Zugriffstoken.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 1429bb5335e4
+source: 799eadccf046
 ---
 
 Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
@@ -40,6 +40,7 @@ Relaticle Cloud stellt die API unter `https://api.relaticle.com/v1` bereit. Eine
 | Aufgaben | `/v1/tasks` |
 | Notizen | `/v1/notes` |
 | Benutzerdefinierte Attribute (Custom Fields) | `/v1/custom-fields` (nur lesen) |
+| Authentifizierung | `/v1/user`, das Mitglied, als das ein Token handelt. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
 
 Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_fields`, so wie `GET /v1/custom-fields` die Codes auflistet:
 

@@ -45,7 +45,6 @@ final readonly class DocumentationController
                 'nav' => $this->navigation->forArea(DocUrl::DOCS),
                 'paths' => $this->hub->paths(),
                 'questions' => $this->hub->questions(DocUrl::DOCS),
-                'assistantGuide' => $this->hub->assistantGuide(),
                 'apiReference' => $this->navigation->apiReference(),
             ]),
             $this->llmsTxt->developers(...),

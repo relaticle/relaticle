@@ -34,7 +34,7 @@ return [
     'intro_text' => <<<INTRO
     Welcome to the Relaticle API documentation. This API follows the [JSON:API](https://jsonapi.org/) specification.
 
-    All endpoints require authentication via Bearer token. Generate an access token from **Settings > Access Tokens** in the Relaticle app. Tokens carry scoped abilities (`read`, `create`, `update`, `delete`). Listing and showing records, and the `POST` filter query endpoints, need `read`. Every other write needs `create` (`POST`), `update` (`PUT`, `PATCH`) or `delete` (`DELETE`).
+    All endpoints require authentication via Bearer token. Create an access token under **Access Tokens** in your avatar menu in the Relaticle app. Tokens carry scoped abilities (`read`, `create`, `update`, `delete`). Listing and showing records, and the `POST` filter query endpoints, need `read`. Every other write needs `create` (`POST`), `update` (`PUT`, `PATCH`) or `delete` (`DELETE`).
 
     The API is versioned in the URL path (`/v1/`). Breaking changes ship under a new path version; the previous version keeps working for at least six months after the new one is announced.
 
@@ -145,7 +145,7 @@ return [
         'placeholder' => '{YOUR_API_TOKEN}',
 
         // Any extra authentication-related info for your users. Markdown and HTML are supported.
-        'extra_info' => 'Generate an access token from **Settings > Access Tokens** in the Relaticle app.',
+        'extra_info' => 'Create an access token under **Access Tokens** in your avatar menu in the Relaticle app.',
     ],
 
     // Example requests for each endpoint will be shown in each of these languages.
@@ -198,6 +198,7 @@ return [
         // See https://scribe.knuckles.wtf/blog/laravel-v4#easier-sorting and https://scribe.knuckles.wtf/laravel/reference/config#order for details
         // Note: does not work for `external` docs types
         'order' => [
+            'Authentication',
             'Companies',
             'People',
             'Opportunities',

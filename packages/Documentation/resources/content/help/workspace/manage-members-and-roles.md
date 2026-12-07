@@ -12,13 +12,7 @@ Owners and admins invite people, change roles and remove members on the **Member
 {{ fact:roles.can.members.manage }}
 :::
 
-::::steps
-1. Click your workspace name at the top of the sidebar, then **Workspace Settings**, then the **Members** tab.
-2. Click **Invite workspace members**.
-3. Paste the addresses into **Email addresses**, separated by a comma, a space or a new line.
-4. Pick the role they all join with in **Invite as**. **Compare roles** beside it opens the table below.
-5. Click **Send invitations**.
-::::
+To invite people, follow the steps in [Invite your team](/help/getting-started/invite-your-team).
 
 ## The four roles
 
@@ -46,10 +40,5 @@ Everyone except the owner can leave. Open **Workspace Settings**, stay on **Gene
 
 | Limit | Detail |
 |---|---|
-| Addresses per invitation | Up to {{ fact:members.max_invites }}. More is refused with "You can invite up to {{ fact:members.max_invites }} people at a time." |
-| Invitations per person | {{ fact:members.invites_per_window }} every {{ fact:members.invite_window_seconds }} seconds, and {{ fact:members.sender_invites_per_hour }} an hour across workspaces. More shows "Too many invitations sent" with the time to wait |
-| Invitations per workspace | {{ fact:members.workspace_invites_per_hour }} an hour and {{ fact:members.workspace_invites_per_day }} a day, from all senders together |
-| Invitation lifetime | {{ fact:members.invitation_expiry_days }} days |
-| Repeat invitations | An address with an unexpired invitation, or already in the workspace, is refused |
-| Workspace scheduled for deletion | No invitations until the deletion is cancelled |
+| Invitations | [Invite your team](/help/getting-started/invite-your-team#limits-and-what-it-cant-do) lists the limits on sending them |
 | Owner | Can't be removed, can't leave and has no role to change |

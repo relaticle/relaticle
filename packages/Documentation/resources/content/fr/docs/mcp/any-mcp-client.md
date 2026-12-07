@@ -2,9 +2,9 @@
 title: Ajouter Relaticle à un client MCP avec un jeton
 description: Connectez un client MCP à Relaticle en Streamable HTTP en envoyant un jeton d'accès personnel comme jeton bearer, puis testez la connexion avec curl.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/reference, docs/rest-api/overview]
-source: a95393f8eb15
+source: c46c807d8283
 ---
 
 Pointez le client vers `{{ fact:mcp.url }}` en Streamable HTTP et envoyez un jeton d'accès personnel sous la forme `Authorization: Bearer YOUR_TOKEN` à chaque requête. Le jeton donne accès au seul espace de travail choisi à sa création, avec les autorisations que vous avez cochées.
@@ -21,7 +21,7 @@ Pointez le client vers `{{ fact:mcp.url }}` en Streamable HTTP et envoyez un jet
 ## Se connecter et tester
 
 ::::steps
-1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton d'accès personnel](/fr/developers/mcp#créer-un-jeton-daccès-personnel), avec les autorisations dont l'agent a besoin.
+1. Créez un jeton pour l'espace de travail, comme le décrit [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton), avec les autorisations dont l'agent a besoin.
 2. Saisissez l'URL et l'en-tête dans les paramètres MCP de votre client. Gardez le jeton dans une variable d'environnement ou le coffre à secrets du client, pas dans un fichier partagé.
 3. Testez le jeton depuis un terminal. Cette requête liste les outils auxquels il a accès :
 

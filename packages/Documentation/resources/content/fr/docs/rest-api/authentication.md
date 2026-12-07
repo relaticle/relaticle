@@ -2,9 +2,9 @@
 title: Authentifier les requêtes à l'API REST
 description: Envoyez un jeton d'accès personnel comme jeton Bearer à chaque requête à l'API REST. Le jeton atteint un espace de travail, avec les autorisations cochées.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-06"
 related: [docs/rest-api/overview, docs/rest-api/errors, docs/mcp/any-mcp-client]
-source: a1c7dafe4067
+source: 4a64ad316940
 ---
 
 Envoyez un jeton d'accès personnel à chaque requête à l'API REST sous la forme `Authorization: Bearer YOUR_TOKEN`. Le jeton atteint le seul espace de travail que vous avez choisi en le créant, et seulement les endpoints que ses autorisations permettent.
@@ -15,11 +15,13 @@ Chaque membre d'un espace de travail peut créer un jeton pour celui-ci, et le j
 
 ## Créer un jeton
 
+Le même jeton sert pour l'API REST et le [serveur MCP](/fr/developers/mcp).
+
 ::::steps
 1. Dans Relaticle, ouvrez le menu de votre avatar et sélectionnez **Jetons d'accès**.
 2. Sous **Créer un jeton d'accès**, saisissez un **Nom du jeton** et choisissez l'**Espace de travail**.
 3. Choisissez une **Expiration**. La valeur par défaut est **180 jours**, et **Sans expiration** est aussi proposé.
-4. Sous **Autorisations**, gardez **Lire** coché et cochez **Créer**, **Mettre à jour** ou **Supprimer** selon les écritures de votre intégration.
+4. Sous **Autorisations**, gardez **Lire** coché et cochez **Créer**, **Mettre à jour** ou **Supprimer** selon les écritures de votre intégration. Cochez **Lire les e-mails**, **Rédiger des brouillons d'e-mail** ou **Envoyer des e-mails** uniquement pour un agent MCP qui gère les e-mails.
 5. Cliquez sur **Créer**, puis copiez le jeton depuis la fenêtre **Jeton d'accès**. Relaticle ne l'affiche qu'une fois.
 ::::
 

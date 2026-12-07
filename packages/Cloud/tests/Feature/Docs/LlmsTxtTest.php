@@ -128,7 +128,7 @@ it('lists every help page in /help/llms.txt and every developer page in /develop
     expect($pages->keys())->toContain('help/workspace/billing-and-plans');
 
     foreach ($pages as $page) {
-        $link = '('.DocUrl::page($page).')';
+        $link = '('.DocUrl::markdown($page).')';
 
         expect($page->area === DocUrl::HELP ? $help : $developers)->toContain($link)
             ->and($page->area === DocUrl::HELP ? $developers : $help)->not->toContain($link);
@@ -156,7 +156,7 @@ it('covers every docs url in the sitemap', function (): void {
     expect($docsUrls)->not->toBeEmpty();
 
     foreach ($docsUrls as $url) {
-        expect($indexes)->toContain('('.$url.')');
+        expect($indexes)->toContain('('.$url.'.md)');
     }
 });
 
@@ -168,8 +168,8 @@ it('groups the developer index by category and lists each page at its two-level 
         expect($developers)->toContain("\n## ".$repository->findCategory($path, 'en')->title."\n");
     }
 
-    expect($developers)->toContain('('.DocUrl::area(DocUrl::DOCS).'/mcp/laravel-agent-kit)')
-        ->and($developers)->toContain('('.DocUrl::area(DocUrl::DOCS).'/mcp)')
-        ->and($developers)->not->toContain('/developers/laravel-agent-kit)')
-        ->and($developers)->not->toContain('/overview)');
+    expect($developers)->toContain('('.DocUrl::area(DocUrl::DOCS).'/mcp/laravel-agent-kit.md)')
+        ->and($developers)->toContain('('.DocUrl::area(DocUrl::DOCS).'/mcp.md)')
+        ->and($developers)->not->toContain('/developers/laravel-agent-kit.md)')
+        ->and($developers)->not->toContain('/overview.md)');
 });
