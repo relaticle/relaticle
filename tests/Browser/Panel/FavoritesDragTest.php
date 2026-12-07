@@ -102,3 +102,22 @@ it('keeps the favorites list mounted while folders are created back to back', fu
 
     $page->assertNoJavaScriptErrors();
 });
+
+it('keeps a favorite logo at icon size when the sidebar collapses', function (): void {
+    $this->withVite();
+    config(['services.brandfetch.client_id' => 'test-client']);
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $company = Company::factory()->recycle([$user, $workspace])->create();
+    $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    favoriteFor($user, $workspace, $company, 1);
+
+    $logoSize = "(() => { const box = document.querySelector('.fi-sidebar-favorites img').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)]; })()";
+
+    $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
+    $page->script("Alpine.store('sidebar').close()");
+
+    expect($page->wait(0.8)->script($logoSize))->toBe([16, 16]);
+    $page->assertNoJavaScriptErrors();
+});
