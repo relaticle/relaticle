@@ -5,8 +5,6 @@
     x-on:chat:editor-arrow-up.window="if ($event.detail?.context === @js($context ?? 'conversation')) maybeEditLastUserMessage()"
     @if (($context ?? 'conversation') === 'conversation')
         x-on:keydown.window="onChatPageKeydown($event)"
-        x-on:chat:open-switcher.window="openSwitcher()"
-        x-on:chat:open-search.window="openMessageSearch()"
     @endif
     x-on:chat:context-updated.window="
         pageContext = ($event.detail.type && $event.detail.id) ? { type: $event.detail.type, id: $event.detail.id } : null;
