@@ -13,7 +13,6 @@
     $beforeActions = \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE, scopes: $this->getRenderHookScopes());
     $afterActions = \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, scopes: $this->getRenderHookScopes());
     $headingStart = $isAppPanel && method_exists($this, 'getHeadingStart') ? $this->getHeadingStart() : null;
-    $headingEnd = $isAppPanel && method_exists($this, 'getHeadingEnd') ? $this->getHeadingEnd() : null;
     $viewSwitcher = $isAppPanel && method_exists($this, 'getViewSwitcher') ? $this->getViewSwitcher() : null;
     $viewSettings = $isAppPanel && method_exists($this, 'getViewSettings') ? $this->getViewSettings() : null;
     $hasInlineHeaderContent = $breadcrumbs
@@ -35,7 +34,7 @@
     }}
 >
     @if ($isAppPanel && filled($heading))
-        @include('filament.app.topbar-page-heading', ['heading' => $heading, 'headingStart' => $headingStart, 'headingEnd' => $headingEnd])
+        @include('filament.app.topbar-page-heading', ['heading' => $heading, 'headingStart' => $headingStart])
     @endif
 
     @if ($hasInlineHeaderContent)
