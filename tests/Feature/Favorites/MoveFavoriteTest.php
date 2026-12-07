@@ -9,6 +9,7 @@ use App\Models\Favorite;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
+use Relaticle\Flowforge\Services\DecimalPosition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(MoveFavorite::class, FavoritesSidebarNav::class);
@@ -36,6 +37,19 @@ it('places a favorite between its new neighbours and writes only that row', func
     expect(favoriteOrder($this->user, $this->workspace))->toBe([$a->getKey(), $c->getKey(), $b->getKey()])
         ->and($a->fresh()->updated_at)->toEqual($a->updated_at)
         ->and($b->fresh()->updated_at)->toEqual($b->updated_at);
+});
+
+it('places a favorite dropped above a row right before it, even when another row was added above meanwhile', function (): void {
+    [$first, $last] = [movedFavorite(2), movedFavorite(3)];
+    $addedElsewhere = movedFavorite(0);
+    $addedElsewhere->update(['position' => DecimalPosition::before($first->position)]);
+
+    Livewire::test(FavoritesSidebarNav::class)->call('move', $last->getKey(), null, null, $first->getKey());
+
+    $positions = Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->pluck('position');
+
+    expect(favoriteOrder($this->user, $this->workspace))->toBe([$addedElsewhere->getKey(), $last->getKey(), $first->getKey()])
+        ->and($positions->unique())->toHaveCount(3);
 });
 
 it('moves a favorite into an empty folder, between folders and back out', function (): void {

@@ -20,6 +20,7 @@ final readonly class FavoritesQuery
             ->whereNull('parent_id')
             ->with(['record', 'children.record'])
             ->orderBy('position')
+            ->orderBy('id')
             ->get()
             ->each(fn (Favorite $favorite): Favorite => $favorite->setRelation(
                 'children',

@@ -21,9 +21,13 @@ final readonly class MoveFavorite
 
         $parentId = $folder?->getKey();
         $after = $this->sibling($user, $after, $favorite, $parentId);
-        $before = $after instanceof Favorite
-            ? $this->siblings($user, $favorite, $parentId)->where('position', '>', $after->position)->first()
-            : $this->sibling($user, $before, $favorite, $parentId);
+        $before = $this->sibling($user, $before, $favorite, $parentId);
+
+        if ($after instanceof Favorite) {
+            $before = $this->siblings($user, $favorite, $parentId)->where('position', '>', $after->position)->first();
+        } elseif ($before instanceof Favorite) {
+            $after = $this->siblings($user, $favorite, $parentId)->where('position', '<', $before->position)->reorder('position', 'desc')->first();
+        }
 
         if (! $after instanceof Favorite && ! $before instanceof Favorite) {
             if ($favorite->parent_id !== $parentId) {
@@ -84,6 +88,7 @@ final readonly class MoveFavorite
         return Favorite::query()->ownedBy($user, $favorite->workspace_id)
             ->where('parent_id', $parentId)
             ->whereKeyNot($favorite->getKey())
-            ->orderBy('position');
+            ->orderBy('position')
+            ->orderBy('id');
     }
 }

@@ -39,6 +39,7 @@ function favoriteOrder(User $user, Workspace $workspace, ?Favorite $folder = nul
         ->ownedBy($user, $workspace->getKey())
         ->where('parent_id', $folder?->getKey())
         ->orderBy('position')
+        ->orderBy('id')
         ->pluck('id')
         ->all();
 }

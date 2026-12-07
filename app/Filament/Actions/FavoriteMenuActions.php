@@ -23,7 +23,7 @@ final class FavoriteMenuActions
 {
     public static function group(Company|People|Opportunity $record): ActionGroup
     {
-        $folders = Favorite::query()->ownedBy(self::member(), $record->workspace_id)->folders()->orderBy('position')->get();
+        $folders = Favorite::query()->ownedBy(self::member(), $record->workspace_id)->folders()->orderBy('position')->orderBy('id')->get();
         $isFavorite = fn (): bool => self::favorite($record) instanceof Favorite;
 
         return ActionGroup::make([

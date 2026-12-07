@@ -18,7 +18,7 @@ final readonly class DeleteFavoriteFolder
         DB::transaction(function () use ($user, $folder): void {
             $position = Favorite::nextPosition($user, $folder->workspace_id, null);
 
-            foreach (Favorite::query()->ownedBy($user, $folder->workspace_id)->where('parent_id', $folder->getKey())->orderBy('position')->get() as $child) {
+            foreach (Favorite::query()->ownedBy($user, $folder->workspace_id)->where('parent_id', $folder->getKey())->orderBy('position')->orderBy('id')->get() as $child) {
                 $child->update(['parent_id' => null, 'position' => $position]);
                 $position = DecimalPosition::after($position);
             }
