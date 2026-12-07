@@ -120,7 +120,7 @@ return [
         'seat_price' => 40.0,
         'stack' => __('Closed-source SaaS, proprietary stack'),
         'self_host' => __('No self-hosting option'),
-        'ai' => __('Ask Attio, AI research and enrichment, plus an official Attio-hosted MCP server (mcp.attio.com) on every plan that searches, creates and updates records and notes, creates and updates lists, and creates, updates and deletes tasks'),
+        'ai' => __('Ask Attio, AI research and enrichment, plus an official Attio-hosted MCP server (mcp.attio.com) on every plan that searches, creates and updates records and notes, creates and updates lists, creates, updates and deletes tasks and saved views, and searches emails and meetings, with read-only SQL queries on the Ultra plan'),
         'extensibility' => __('REST API, App SDK, and an app marketplace with native and third-party integrations'),
         'source_urls' => [
             'website' => 'https://attio.com',
@@ -130,7 +130,7 @@ return [
             'exports' => 'https://attio.com/help/reference/imports-exports/exporting-lists-and-views',
             'backup' => 'https://attio.com/help/reference/imports-exports/back-up-your-workspace-data',
         ],
-        'verified' => '2026-11-23',
+        'verified' => '2026-12-07',
     ],
     'hubspot' => [
         'name' => 'HubSpot',
@@ -144,14 +144,14 @@ return [
         'seat_price' => 7.0,
         'stack' => __('Closed-source SaaS, proprietary stack'),
         'self_host' => __('No self-hosting option'),
-        'ai' => __('Breeze Assistant included in the free plan, plus a HubSpot-hosted MCP server that reads CRM records and creates or updates some of them, generally available since April 2026'),
+        'ai' => __('Breeze Assistant included in the free plan, plus a HubSpot-hosted MCP server, generally available since April 2026, that reads CRM records, creates and edits records including custom object records, creates custom object types and custom properties, and creates and edits landing pages'),
         'extensibility' => __('Official App Marketplace for third-party integrations, agents, and templates'),
         'source_urls' => [
             'website' => 'https://www.hubspot.com',
             'pricing' => 'https://www.hubspot.com/pricing',
             'mcp' => 'https://developers.hubspot.com/changelog/remote-hubspot-mcp-server-is-now-generally-available',
         ],
-        'verified' => '2026-11-19',
+        'verified' => '2026-12-07',
     ],
     'folk' => [
         'name' => 'Folk',
