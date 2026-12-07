@@ -29,7 +29,7 @@
         x-bind:aria-label="$store.sidebar.isOpen ? null : @js($name)"
         x-data="filamentSidebarTooltip"
         x-tooltip="getTooltip({ content: @js($name) })"
-        class="fi-sidebar-item-btn pe-8 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg)"
+        class="fi-sidebar-item-btn pe-8 max-sm:pe-13 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg)"
     >
         {{ \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large) }}
         <span

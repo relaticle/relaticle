@@ -26,7 +26,7 @@
             x-on:click="$store.sidebar.toggleCollapsedGroup(@js($folderKey))"
             x-bind:aria-expanded="! {{ $isClosed }}"
             aria-controls="{{ $itemsId }}"
-            class="fi-sidebar-item-btn w-full pe-8 text-start group-hover/favorite-folder:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-aria-expanded/favorite-folder:bg-(--surface-sidebar-hover-bg)"
+            class="fi-sidebar-item-btn w-full pe-8 max-sm:pe-13 text-start group-hover/favorite-folder:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-aria-expanded/favorite-folder:bg-(--surface-sidebar-hover-bg)"
         >
             <x-lucide-folder-open :x-show="'! '.$isClosed" class="fi-icon fi-size-lg fi-sidebar-item-icon" />
             <x-lucide-folder :x-show="$isClosed" x-cloak class="fi-icon fi-size-lg fi-sidebar-item-icon" />
