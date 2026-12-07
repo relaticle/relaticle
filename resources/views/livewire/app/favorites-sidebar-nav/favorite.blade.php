@@ -2,6 +2,7 @@
     $entity = \App\Enums\CrmEntity::tryFromModel($favorite->record);
     $name = $favorite->record->{$entity->titleColumn()};
     $url = app(\App\Support\CanonicalRecordUrl::class)->build($entity, $favorite->record_id, $workspace);
+    $isActive = $url !== null && $currentUrl === $url;
 @endphp
 
 <li
@@ -11,11 +12,12 @@
     data-favorite-kind="record"
     @class([
         'fi-sidebar-item group/favorite-item relative',
-        'fi-active' => $url !== null && \Livewire\Livewire::originalUrl() === $url,
+        'fi-active' => $isActive,
     ])
 >
     <a
         @if ($url !== null) href="{{ $url }}" @endif
+        @if ($isActive) aria-current="page" @endif
         {{-- Not wire:navigate: it cancels mousedown, so the row could never be dragged, and it navigated on every drop. --}}
         x-on:click="
             $store.sidebar.isMobile && $store.sidebar.close()
@@ -30,7 +32,17 @@
         class="fi-sidebar-item-btn pe-8 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg)"
     >
         {{ \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large) }}
-        <span x-show="$store.sidebar.isOpen" title="{{ $name }}" class="fi-sidebar-item-label flex min-w-0 items-baseline gap-2">
+        <span
+            x-show="$store.sidebar.isOpen"
+            x-transition:enter="fi-transition-enter"
+            x-transition:enter-start="fi-transition-enter-start"
+            x-transition:enter-end="fi-transition-enter-end"
+            x-transition:leave="fi-transition-leave"
+            x-transition:leave-start="fi-transition-leave-start"
+            x-transition:leave-end="fi-transition-leave-end"
+            title="{{ $name }}"
+            class="fi-sidebar-item-label flex min-w-0 items-baseline gap-2"
+        >
             <span class="truncate">{{ $name }}</span>
             <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ $entity->label() }}</span>
         </span>

@@ -25,6 +25,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
+use Livewire\Livewire;
 
 final class FavoritesSidebarNav extends BaseLivewireComponent
 {
@@ -163,6 +164,7 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
             'items' => $items,
             'hasFavorites' => $items->isNotEmpty(),
             'workspace' => $workspace,
+            'currentUrl' => Livewire::originalUrl(),
         ]);
     }
 }

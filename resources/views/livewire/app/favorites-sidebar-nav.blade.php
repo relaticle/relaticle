@@ -59,6 +59,9 @@
     <ul
         x-show="$store.sidebar.isOpen ? ! $store.sidebar.groupIsCollapsed(label) : true"
         x-collapse.duration.200ms
+        x-transition:enter="fi-transition-enter"
+        x-transition:enter-start="fi-transition-enter-start"
+        x-transition:enter-end="fi-transition-enter-end"
         x-ref="favorites"
         x-sort.ghost="move"
         x-sort:group="favorites"
