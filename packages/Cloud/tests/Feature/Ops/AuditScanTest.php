@@ -18,9 +18,10 @@ afterEach(function (): void {
 /**
  * @param  array<int, array{exe: string, path: string, ses: string, auid?: string, proctitle?: string}>  $reads
  * @param  array<int, string>  $cronSessions
- * @return array<int, array{at: int, exe: string, auid: string, path: string}>
+ * @param  array<string, string>  $sshSessions
+ * @return array<int, array{at: int, exe: string, auid: string, path: string, command: string, origin: string}>
  */
-function runAuditScan(string $dir, array $reads, array $cronSessions): array
+function runAuditScan(string $dir, array $reads, array $cronSessions, array $sshSessions = []): array
 {
     $stamp = gmdate('m/d/Y H:i:s', time() - 60);
     $records = collect($reads)->map(fn (array $read, int $serial): string => implode("\n", [
@@ -33,6 +34,7 @@ function runAuditScan(string $dir, array $reads, array $cronSessions): array
 
     File::put("{$dir}/records", $records."\n");
     File::put("{$dir}/cron-sessions", implode("\n", $cronSessions)."\n");
+    File::put("{$dir}/ssh-sessions", collect($sshSessions)->map(fn (string $addr, string $ses): string => "{$ses} {$addr}")->implode("\n")."\n");
     File::put("{$dir}/ausearch", <<<'SH'
         #!/bin/bash
         dir="$(dirname "$0")"
@@ -43,6 +45,8 @@ function runAuditScan(string $dir, array $reads, array $cronSessions): array
         done
         if [[ -n "$session" ]]; then
             grep -qx "$session" "$dir/cron-sessions" && echo "type=USER_START msg=audit(01/01/2026 00:00:00.000:1) : pid=1 uid=root auid=forge ses=$session exe=/usr/sbin/cron"
+            addr="$(awk -v s="$session" '$1 == s { print $2 }' "$dir/ssh-sessions")"
+            [[ -n "$addr" ]] && echo "type=USER_START msg=audit(01/01/2026 00:00:00.000:2) : pid=2 uid=root auid=forge ses=$session subj=unconfined msg='op=PAM:session_open grantors=pam_unix acct=forge exe=/usr/sbin/sshd hostname=$addr addr=$addr terminal=ssh res=success'"
             exit 0
         fi
         cat "$dir/records"
@@ -87,6 +91,21 @@ it('reports a cron sftp read outside the backups directory', function (): void {
         '/home/forge/relaticle.com/.env',
         '/home/forge/backups-copy/relaticle.dump',
     ]);
+});
+
+it('names the artisan command and the ssh login behind a read, without its arguments', function (): void {
+    $unexpected = runAuditScan($this->scanDir, [
+        ['exe' => '/usr/bin/php8.5', 'path' => '/home/forge/relaticle.com/bootstrap/cache/config.php', 'ses' => '77', 'proctitle' => 'php8.5 -d memory_limit=1G artisan tinker --execute echo-secret-code'],
+        ['exe' => '/usr/bin/cat', 'path' => '/home/forge/relaticle.com/.env', 'ses' => '41'],
+        ['exe' => '/usr/bin/php8.5', 'path' => '/home/forge/relaticle.com/.env', 'ses' => '88', 'proctitle' => 'php8.5 artisan config:show'],
+    ], cronSessions: ['41'], sshSessions: ['77' => '203.0.113.9']);
+
+    expect(collect($unexpected)->map(fn (array $read): array => [$read['command'], $read['origin']])->all())->toBe([
+        ['artisan tinker', 'ssh from 203.0.113.9'],
+        ['cat', 'cron'],
+        ['artisan config:show', 'login session 88'],
+    ])
+        ->and(File::get("{$this->scanDir}/state/status.json"))->not->toContain('echo-secret-code');
 });
 
 it('still reports other programs reading a backup from a cron session', function (): void {
