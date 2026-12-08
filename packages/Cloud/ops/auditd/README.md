@@ -14,6 +14,12 @@ auditd records every read, write and attribute change of the production secret f
 7. Set `HEALTH_SECRET_ACCESS_STATUS_PATH=/var/lib/relaticle-audit/status.json` in the production settings, then deploy.
 8. Test: after a deploy, run `cat .env` from the site root over SSH. The Oh Dear check turns red within 5 minutes. A later deploy alone must not turn it red.
 
+## What the alert says
+
+Each unexpected read records the program, the artisan command name if there is one (never its arguments), and the session that ran it: `cron`, `ssh from <address>`, or `no login session`. The check names the newest read, so a read like `artisan tinker` from your own address explains itself.
+
+The server runs its own copy of the scan. After a change to `relaticle-audit-scan.sh`, copy it to `/usr/local/sbin/` again with a root Forge Recipe. A deploy alone does not update it.
+
 ## What counts as expected
 
 - A PHP 8.5 or PHP-FPM 8.5 process with no login session: FPM, Horizon and Reverb under supervisor.

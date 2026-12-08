@@ -76,11 +76,13 @@ UNSET = ("unset", "4294967295")
 ARTISAN = r"^(?:\S*/)?php[\d.]*\s+(?:\S*/)?artisan\s+"
 CRON_ARTISAN = re.compile(ARTISAN + r"(?!tinker\b)[a-z][a-z0-9:_-]*(?:\s.*)?$")
 BLOG_MCP = re.compile(ARTISAN + r"blog:mcp\s*$")
+# Names the artisan command for the alert only, so PHP flags before `artisan` may match. Arguments are never kept.
+ARTISAN_NAME = re.compile(r"(?:^|\s)(?:\S*/)?artisan\s+([a-z][a-z0-9:_-]*)")
 # The nightly backup script lists the directory to prune it and uploads the new dump with sftp.
 BACKUP_JOB_EXES = {"/usr/bin/sftp", "/usr/bin/find"}
 
 now = int(time.time())
-cron_sessions = {}
+session_starts = {}
 
 
 def load(path, default):
@@ -144,10 +146,11 @@ def events():
             yield event
 
 
-def started_by_cron(ses):
+def session_start(ses):
+    """The program that opened the login session (cron, sshd) and the address it came from."""
     if ses in ("", *UNSET):
-        return False
-    if ses not in cron_sessions:
+        return {"exe": "", "addr": ""}
+    if ses not in session_starts:
         try:
             out = subprocess.run(
                 [AUSEARCH, "--input-logs", "-i", "--start", "boot", "-m", "USER_START", "--session", ses],
@@ -155,12 +158,32 @@ def started_by_cron(ses):
             ).stdout
         except (OSError, subprocess.SubprocessError):
             out = ""
-        cron_sessions[ses] = any(
-            re.search(r'\bexe="?/usr/sbin/cron"?(\s|$)', line)
-            for line in out.splitlines()
-            if line.startswith("type=USER_START")
-        )
-    return cron_sessions[ses]
+        starts = [line for line in out.splitlines() if line.startswith("type=USER_START")]
+        session_starts[ses] = {
+            "exe": field(starts[0], "exe").rstrip("'") if starts else "",
+            "addr": field(starts[0], "addr").rstrip("'") if starts else "",
+        }
+    return session_starts[ses]
+
+
+def started_by_cron(ses):
+    return session_start(ses)["exe"] == "/usr/sbin/cron"
+
+
+def command(event):
+    found = ARTISAN_NAME.search(event["proctitle"]) if event["exe"] in PHP_EXES else None
+    return "artisan " + found.group(1) if found else os.path.basename(event["exe"])
+
+
+def origin(event):
+    if event["auid"] in UNSET:
+        return "no login session"
+    start = session_start(event["ses"])
+    if start["exe"] == "/usr/sbin/cron":
+        return "cron"
+    if os.path.basename(start["exe"]).startswith("sshd"):
+        return "ssh from " + start["addr"] if start["addr"] not in ("", "?") else "ssh"
+    return "login session " + (os.path.basename(start["exe"]) or event["ses"] or "unknown")
 
 
 def deploy_windows(floor):
@@ -210,7 +233,7 @@ found = list(events()) if os.path.getsize(RAW) else []
 windows = deploy_windows(floor)
 
 unexpected = [
-    {"at": e["at"], "exe": e["exe"], "auid": e["auid"], "path": e["path"]}
+    {"at": e["at"], "exe": e["exe"], "auid": e["auid"], "path": e["path"], "command": command(e), "origin": origin(e)}
     for e in found
     if not expected(e, windows)
 ]

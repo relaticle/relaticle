@@ -624,6 +624,18 @@ it('filters users by signup date', function (): void {
         ->assertSee('Signed up until: 2026-09-21');
 });
 
+it('filters to exactly the users in a pasted list of ids and emails', function (): void {
+    $byId = User::factory()->create();
+    $byEmail = User::factory()->create(['email' => 'farm.account@example.com']);
+    $unlisted = User::factory()->create();
+
+    livewire(ListUsers::class)
+        ->filterTable('listed', ['values' => "{$byId->getKey()},\n  Farm.Account@Example.com  no-such-id"])
+        ->assertCanSeeTableRecords([$byId, $byEmail])
+        ->assertCanNotSeeTableRecords([$unlisted])
+        ->assertSee('Pasted list (3)');
+});
+
 it('shows how each user signed up', function (): void {
     $password = OverviewData::owner();
     $google = OverviewData::owner();
