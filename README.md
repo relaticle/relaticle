@@ -37,6 +37,8 @@
 
 Relaticle is a self-hosted CRM your AI agents can work in. Connect Claude, ChatGPT, or an open-source model over MCP to read, write, and analyze your CRM data. Custom fields, REST API, and multi-workspace isolation.
 
+The MCP server is part of this repository and ships in every install, hosted or self-hosted. An agent can search, create, update and delete the companies, people, opportunities, tasks and notes of one workspace. Each connection acts as one member, within that member's role. A personal access token you create in Relaticle can only read until you tick create, update or delete. Writes over MCP apply as soon as they arrive; Rela, the built-in AI assistant, is the part that asks before it writes.
+
 **Built for:** people who sell to a named list of companies without a sales team. Connect Claude, ChatGPT, or your own agent to work in the CRM.
 
 **Core Strengths:**
