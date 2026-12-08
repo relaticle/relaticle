@@ -139,8 +139,8 @@ return [
         'stars_verified' => '2026-08-13',
         'contributors' => 'n/a',
         'contributors_verified' => '2026-08-13',
-        'pricing' => __('Free CRM (up to 2 users); Starter $7/seat/mo at a limited-time discount and Professional from $90/seat/mo, billed annually ($10 and $100 monthly); Enterprise from $175/seat/mo; see hubspot.com/pricing'),
-        'pricing_verified' => '2026-11-19',
+        'pricing' => __('Free CRM (up to 2 users); Starter $7/seat/mo at a limited-time discount and Professional from $90/seat/mo, billed annually ($10 and $100 monthly); Enterprise from $150/seat/mo, billed annually; see hubspot.com/pricing/sales'),
+        'pricing_verified' => '2026-12-08',
         'seat_price' => 7.0,
         'stack' => __('Closed-source SaaS, proprietary stack'),
         'self_host' => __('No self-hosting option'),
@@ -148,10 +148,10 @@ return [
         'extensibility' => __('Official App Marketplace for third-party integrations, agents, and templates'),
         'source_urls' => [
             'website' => 'https://www.hubspot.com',
-            'pricing' => 'https://www.hubspot.com/pricing',
+            'pricing' => 'https://www.hubspot.com/pricing/sales',
             'mcp' => 'https://developers.hubspot.com/changelog/remote-hubspot-mcp-server-is-now-generally-available',
         ],
-        'verified' => '2026-12-07',
+        'verified' => '2026-12-08',
     ],
     'folk' => [
         'name' => 'Folk',
