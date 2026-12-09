@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeLink;
 use App\Models\CustomAttributeValue;
+use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
@@ -134,4 +135,44 @@ it('links the company a single domain cell names to a many-to-many record field'
         ->and($link->source)->toBe(WriteSource::Import)
         ->and($link->created_by_id)->toBe($this->user->getKey())
         ->and($opportunity->getCustomAttributeValue($partners))->toBe([(string) $apple->getKey()]);
+});
+
+function importNoteCompaniesByDomain(object $test, string $cell): Note
+{
+    $column = ColumnData::toEntityLink(source: 'Companies', matcherKey: 'custom_attributes_domains', entityLinkKey: 'companies');
+
+    ImportExecutionFixture::readyStore($test, ['Title', 'Companies'], [
+        ImportExecutionFixture::row(2, ['Title' => 'Domain Note', 'Companies' => $cell], [
+            'match_action' => RowMatchAction::Create->value,
+        ]),
+    ], [
+        ColumnData::toField(source: 'Title', target: 'title'),
+        $column,
+    ], ImportEntityType::Note);
+
+    (new ValidateColumnJob($test->import->id, $column))->handle();
+    ImportExecutionFixture::run($test);
+
+    return Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $test->workspace->id)->where('title', 'Domain Note')->sole();
+}
+
+function companyNamed(object $test, string $name): Company
+{
+    return Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $test->workspace->id)->where('name', $name)->sole();
+}
+
+it('creates the companies a multi-value cell names beside the ones it matches', function (): void {
+    $airbnb = companyWithDomain($this, 'Airbnb', 'airbnb.com');
+
+    $note = importNoteCompaniesByDomain($this, 'airbnb.com, newco.com');
+
+    expect($note->companies()->withoutGlobalScope(WorkspaceScope::class)->pluck('companies.id')->all())
+        ->toEqualCanonicalizing([$airbnb->getKey(), companyNamed($this, 'newco.com')->getKey()]);
+});
+
+it('creates every company a multi-value cell names when none exists yet', function (): void {
+    $note = importNoteCompaniesByDomain($this, 'first.com, second.com');
+
+    expect($note->companies()->withoutGlobalScope(WorkspaceScope::class)->pluck('companies.id')->all())
+        ->toEqualCanonicalizing([companyNamed($this, 'first.com')->getKey(), companyNamed($this, 'second.com')->getKey()]);
 });

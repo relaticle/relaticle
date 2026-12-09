@@ -1350,20 +1350,22 @@ final class ExecuteImportJob implements ShouldQueue
      */
     private function resolveLinkIds(Collection $matches, EntityLink $link, array $context): array
     {
-        $existingIds = $matches
-            ->filter(fn (RelationshipMatch $match): bool => $match->isExisting() && $match->id !== null)
-            ->map(fn (RelationshipMatch $match): string => (string) $match->id)
+        if (! $link->allowMultiple) {
+            $resolvedId = $this->resolveGroupedMatches($matches, $link, $context);
+
+            return $resolvedId === null ? [] : [$resolvedId];
+        }
+
+        return $matches
+            ->map(fn (RelationshipMatch $match): ?string => match (true) {
+                $match->isExisting() => $match->id,
+                $this->isCreationMatch($match) => $this->resolveCreation($match, $link, $context),
+                default => null,
+            })
+            ->filter()
             ->unique()
             ->values()
             ->all();
-
-        if ($link->allowMultiple && $existingIds !== []) {
-            return $existingIds;
-        }
-
-        $resolvedId = $this->resolveGroupedMatches($matches, $link, $context);
-
-        return $resolvedId === null ? [] : [$resolvedId];
     }
 
     /**
@@ -1383,7 +1385,15 @@ final class ExecuteImportJob implements ShouldQueue
 
         $creationMatch = $this->resolveCreationMatch($matches);
 
-        if (! $creationMatch instanceof RelationshipMatch || blank($creationMatch->name)) {
+        return $creationMatch instanceof RelationshipMatch
+            ? $this->resolveCreation($creationMatch, $link, $context)
+            : null;
+    }
+
+    /** @param  array<string, mixed>  $context */
+    private function resolveCreation(RelationshipMatch $creationMatch, EntityLink $link, array $context): ?string
+    {
+        if (blank($creationMatch->name)) {
             return null;
         }
 
@@ -1433,9 +1443,12 @@ final class ExecuteImportJob implements ShouldQueue
             fn (RelationshipMatch $m): bool => $m->isCreate() && $m->behavior === MatchBehavior::Create
         );
 
-        return $preferred ?? $matches->first(
-            fn (RelationshipMatch $m): bool => $m->isCreate() && $m->behavior === MatchBehavior::MatchOrCreate
-        );
+        return $preferred ?? $matches->first($this->isCreationMatch(...));
+    }
+
+    private function isCreationMatch(RelationshipMatch $match): bool
+    {
+        return $match->isCreate() && in_array($match->behavior, [MatchBehavior::Create, MatchBehavior::MatchOrCreate], true);
     }
 
     /** @param  array<string, mixed>  $context */
