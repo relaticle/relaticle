@@ -12,7 +12,7 @@ use Spatie\LaravelData\Data;
  *
  * The contract is the ordered id list every consumer already sends. The map form adds the
  * one thing a list cannot: the caller's confirmation that taking a record away from the
- * holder of a single end is meant (spec 2.3).
+ * holder of a single end is meant.
  */
 final class RecordLinkPayload extends Data
 {

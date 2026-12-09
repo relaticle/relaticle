@@ -75,18 +75,12 @@ final readonly class LinkWriter
     }
 
     /**
-     * Only the duplicate-edge index becomes a field error. Anything else a listener or a host
-     * hook violated inside the transaction stays the exception it was. Postgres names the
-     * index; SQLite names the columns, so there the statement's table identifies it, the edge
-     * ledger carrying no second unique key.
+     * Only the duplicate-edge index becomes a field error. Any other key a listener violated
+     * inside the transaction stays the exception it was.
      */
     private function isDuplicateActiveEdge(UniqueConstraintViolationException $exception): bool
     {
-        if (str_contains(strtolower($exception->getMessage()), CustomAttributeLink::ACTIVE_EDGE_INDEX)) {
-            return true;
-        }
-
-        return str_contains(strtolower($exception->getSql()), strtolower(CustomAttributes::newLinkModel()->getTable()));
+        return str_contains(strtolower($exception->getMessage()), CustomAttributeLink::ACTIVE_EDGE_INDEX);
     }
 
     /**
@@ -106,9 +100,8 @@ final readonly class LinkWriter
         $targets = $this->normalize($targetIds);
         $current = $this->activeLinksFor($definition, $record->getMorphClass(), (string) $record->getKey(), $end->side)->get();
 
-        // An edge the payload keeps is never touched (spec 2.1), so only the ids being added
-        // are held to reachability: a target soft-deleted after it was linked would otherwise
-        // make its own record unsaveable.
+        // Only added ids are held to reachability, or a target trashed after it was linked
+        // would make its own record unsaveable.
         $added = array_values(array_diff($targets, $current->map(fn (CustomAttributeLink $link): string => (string) $this->reader->otherEndId($link, $record))->all()));
 
         $this->assertTargetsExist($definition, $field, $end, $added);

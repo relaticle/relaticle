@@ -21,9 +21,8 @@ final readonly class DeleteRelationshipDefinition
         DB::transaction(function () use ($definition, $deleteFields): void {
             $slots = $this->slots($definition);
 
-            // Hosts run without foreign keys often enough (sqlite defaults them off) that the
-            // cascade cannot be the only thing removing the edges. The definition delete is not
-            // tenant-scoped either, so neither is this one: no context may strand an edge.
+            // Production lacks some declared foreign keys, so the cascade alone may strand edges.
+            // The definition delete is not tenant-scoped, so neither is this one.
             CustomAttributes::newLinkModel()
                 ->newQuery()
                 ->withoutGlobalScope(TenantScope::class)

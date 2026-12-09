@@ -14,7 +14,7 @@ use Relaticle\CustomAttributes\Models\CustomAttributeLink;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 
 /**
- * The friendly half of cardinality enforcement (spec 2.1): what a payload would break, in
+ * The friendly half of cardinality enforcement: what a payload would break, in
  * the same words on every path, before the ledger is touched.
  *
  * @internal

@@ -17,7 +17,7 @@ use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
- * The ends of a relationship are locked once it exists (spec 2.3), so the only thing left to
+ * The ends of a relationship are locked once it exists, so the only thing left to
  * change is its cardinality. Narrowing an end to a single record keeps that record's first
  * edge and closes the rest, which the caller has to confirm.
  */

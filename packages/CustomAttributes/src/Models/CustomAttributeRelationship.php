@@ -147,9 +147,4 @@ class CustomAttributeRelationship extends Model
             ? $cardinality->inverse()
             : $cardinality;
     }
-
-    public function isHeadless(): bool
-    {
-        return $this->from_field_id === null && $this->to_field_id === null;
-    }
 }

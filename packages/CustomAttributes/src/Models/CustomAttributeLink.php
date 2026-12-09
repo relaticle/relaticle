@@ -6,7 +6,6 @@ namespace Relaticle\CustomAttributes\Models;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -105,15 +104,6 @@ class CustomAttributeLink extends Model
     public function createdBy(): MorphTo
     {
         return $this->morphTo(__FUNCTION__, 'created_by_type', 'created_by_id');
-    }
-
-    /**
-     * @param  Builder<self>  $query
-     */
-    #[\Illuminate\Database\Eloquent\Attributes\Scope]
-    protected function active(Builder $query): void
-    {
-        $query->whereNull('active_until');
     }
 
     /**
