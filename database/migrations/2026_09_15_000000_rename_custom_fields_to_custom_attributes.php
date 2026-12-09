@@ -17,6 +17,8 @@ return new class extends Migration
         'saved_views.state' => 'view',
         'table_layouts.state' => 'view',
         'table_preferences.state' => 'view',
+        'table_preferences.own_state' => 'view',
+        'table_preferences.board_state' => 'view',
         'imports.column_mappings' => 'import',
     ];
 
