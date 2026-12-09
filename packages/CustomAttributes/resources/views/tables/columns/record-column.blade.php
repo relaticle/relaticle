@@ -19,6 +19,7 @@
             this.$refs.panel?.close();
         }
     }"
+    x-id="['panel']"
     x-on:keydown.esc="isOpen() && (closePanel(), $event.stopPropagation())"
     x-on:click.outside="closePanel()"
     @if ($hiddenCount > 0)
@@ -69,6 +70,7 @@
                 x-transition:enter-start="opacity-0"
                 x-transition:leave-end="opacity-0"
                 x-ref="panel"
+                data-menu-panel
                 role="menu"
                 :id="$id('panel')"
                 aria-label="{{ __('custom-attributes::custom-attributes.values.all_records') }}"

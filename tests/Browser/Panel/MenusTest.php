@@ -6,9 +6,13 @@ use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 beforeEach(function (): void {
@@ -75,9 +79,18 @@ function runMenuSteps(AwaitableWebpage $page, array $steps): void
     }
 }
 
-it('draws every menu with the shared row, icon and corner spec', function (string $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false): void {
+it('draws every menu with the shared row, icon and corner spec', function (string $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
     if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
+    }
+
+    if ($links) {
+        RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer', RelationshipCardinality::OneToMany);
+        $this->actingAs($this->user);
+        TenantContextService::setTenantId($this->workspace->getKey());
+        Company::factory()->recycle([$this->user, $this->workspace])->create()->update(['custom_attributes' => [
+            'contacts' => People::factory()->count(3)->recycle([$this->user, $this->workspace])->create()->modelKeys(),
+        ]]);
     }
 
     if ($favorites) {
@@ -134,6 +147,7 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
     'chat model picker' => ['[data-chat-context="dashboard"] [data-model-picker] > button', '[data-chat-context="dashboard"] [data-model-menu]', '[data-model-option]', '[data-model-option-icon]', ''],
     'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
     'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
+    'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
     'favorite row folder picker' => ['.fi-sidebar-favorite-menu button[aria-haspopup=menu]', '.fi-sidebar-favorite-folder-picker', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['[data-favorite-kind="record"] button[aria-label$=" options"]'], ['pitch' => []], false, true],
 ]);
 
