@@ -178,7 +178,7 @@ it('removes the payment failure notice of a purged workspace and keeps the owner
     expect($owner->notifications()->pluck('data')->pluck('workspace_id')->all())->toBe([$kept->getKey()]);
 });
 
-it('removes a purged workspace\'s custom attributes, options and values, and leaves other workspaces alone', function (): void {
+it('removes a purged workspace\'s custom attributes, options, values, relationships and links, and leaves other workspaces alone', function (): void {
     $doomed = User::factory()->withWorkspace()->create()->currentWorkspace;
     $kept = User::factory()->withWorkspace()->create()->currentWorkspace;
 
@@ -186,6 +186,8 @@ it('removes a purged workspace\'s custom attributes, options and values, and lea
         DB::table('custom_attributes')->where('tenant_id', $workspace->getKey())->count(),
         DB::table('custom_attribute_options')->where('tenant_id', $workspace->getKey())->count(),
         DB::table('custom_attribute_values')->where('tenant_id', $workspace->getKey())->count(),
+        DB::table('custom_attribute_relationships')->where('tenant_id', $workspace->getKey())->count(),
+        DB::table('custom_attribute_links')->where('tenant_id', $workspace->getKey())->count(),
     ];
 
     foreach ([$doomed, $kept] as $workspace) {
@@ -199,6 +201,29 @@ it('removes a purged workspace\'s custom attributes, options and values, and lea
             'custom_attribute_id' => $field->id,
             'string_value' => 'orphan',
         ]);
+
+        $relationshipId = (string) Str::ulid();
+
+        DB::table('custom_attribute_relationships')->insert([
+            'id' => $relationshipId,
+            'tenant_id' => $workspace->getKey(),
+            'code' => 'employer',
+            'from_entity_type' => 'people',
+            'to_entity_type' => 'company',
+            'cardinality' => 'many_to_one',
+            'from_field_id' => $field->id,
+        ]);
+
+        DB::table('custom_attribute_links')->insert([
+            'id' => (string) Str::ulid(),
+            'tenant_id' => $workspace->getKey(),
+            'relationship_id' => $relationshipId,
+            'from_entity_type' => 'people',
+            'from_entity_id' => (string) Str::ulid(),
+            'to_entity_type' => 'company',
+            'to_entity_id' => (string) Str::ulid(),
+            'active_from' => now(),
+        ]);
     }
 
     $keptBefore = $rows($kept);
@@ -208,7 +233,7 @@ it('removes a purged workspace\'s custom attributes, options and values, and lea
 
     resolve(DeleteWorkspace::class)->delete($doomed);
 
-    expect($rows($doomed))->toBe([0, 0, 0])
+    expect($rows($doomed))->toBe([0, 0, 0, 0, 0])
         ->and($rows($kept))->toBe($keptBefore);
 });
 

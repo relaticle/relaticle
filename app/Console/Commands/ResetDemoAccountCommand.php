@@ -235,6 +235,7 @@ final class ResetDemoAccountCommand extends Command
         DB::table('taskables')->whereIn('task_id', $taskIds)->delete();
         DB::table('task_user')->whereIn('task_id', $taskIds)->delete();
         DB::table('noteables')->whereIn('note_id', $noteIds)->delete();
+        DB::table('custom_attribute_links')->where('tenant_id', $workspaceId)->delete();
         DB::table('custom_attribute_values')->where('tenant_id', $workspaceId)->delete();
         DB::table('chat_message_feedback')->where('workspace_id', $workspaceId)->delete();
         DB::table('pending_actions')->where('workspace_id', $workspaceId)->delete();
