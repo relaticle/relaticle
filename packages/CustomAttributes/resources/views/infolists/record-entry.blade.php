@@ -21,7 +21,7 @@
                 </div>
             @endif
         @empty
-            <span class="text-gray-400 dark:text-gray-500">{{ __('custom-attributes::custom-attributes.record.no_records') }}</span>
+            <span class="text-gray-400 dark:text-gray-500">{{ $getPlaceholder() }}</span>
         @endforelse
     </div>
 </x-dynamic-component>

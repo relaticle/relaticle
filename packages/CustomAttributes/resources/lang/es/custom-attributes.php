@@ -145,7 +145,6 @@ return [
         'short_search' => 'Escriba al menos :count caracteres para buscar',
         'no_results' => 'No se encontraron registros',
         'no_options' => 'No hay registros disponibles',
-        'no_records' => 'Sin enlazar',
         'more_records' => '{1} :count más|[2,*] :count más',
         'search_label' => 'Buscar registros',
         'select_label' => 'Seleccionar registros',

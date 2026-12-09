@@ -145,7 +145,6 @@ return [
         'short_search' => 'Digita almeno :count caratteri per cercare',
         'no_results' => 'Nessun record trovato',
         'no_options' => 'Nessun record disponibile',
-        'no_records' => 'Non collegato',
         'more_records' => '{1} altro :count|[2,*] altri :count',
         'search_label' => 'Cerca record',
         'select_label' => 'Seleziona record',

@@ -145,7 +145,6 @@ return [
         'short_search' => 'Type at least :count characters to search',
         'no_results' => 'No records found',
         'no_options' => 'No records available',
-        'no_records' => 'Not linked',
         'more_records' => '{1} :count more|[2,*] :count more',
         'search_label' => 'Search records',
         'select_label' => 'Select records',

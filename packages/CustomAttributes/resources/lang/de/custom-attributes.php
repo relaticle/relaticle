@@ -145,7 +145,6 @@ return [
         'short_search' => 'Geben Sie mindestens :count Zeichen ein, um zu suchen',
         'no_results' => 'Keine Einträge gefunden',
         'no_options' => 'Keine Einträge verfügbar',
-        'no_records' => 'Nicht verknüpft',
         'more_records' => '{1} :count weiterer|[2,*] :count weitere',
         'search_label' => 'Datensätze suchen',
         'select_label' => 'Datensätze auswählen',

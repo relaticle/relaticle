@@ -145,7 +145,6 @@ return [
         'short_search' => 'Saisissez au moins :count caractères pour rechercher',
         'no_results' => 'Aucun enregistrement trouvé',
         'no_options' => 'Aucun enregistrement disponible',
-        'no_records' => 'Non lié',
         'more_records' => '{1} :count de plus|[2,*] :count de plus',
         'search_label' => 'Rechercher des enregistrements',
         'select_label' => 'Sélectionner des enregistrements',

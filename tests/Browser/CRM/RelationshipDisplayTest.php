@@ -61,3 +61,13 @@ it('lists linked records on the record page like a one-way record attribute, wit
         ->assertScript("{$link('Contacts')}.title.startsWith('Linked by')", true)
         ->assertNoJavaScriptErrors();
 });
+
+it('shows an empty relationship on the record page with the placeholder every other attribute shows', function (): void {
+    $entry = fn (string $label): string => "[...document.querySelectorAll('.fi-record-rail .fi-in-entry')].find((element) => element.innerText.startsWith('{$label}')).innerText.replace('{$label}', '').trim()";
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->acme->getKey()}", 1440, 900)
+        ->waitForText('Acme Logistics')
+        ->assertScript($entry('Contacts'), __('filament/record-page.empty'))
+        ->assertScript($entry('Contacts').' === '.$entry('LinkedIn'), true)
+        ->assertNoJavaScriptErrors();
+});
