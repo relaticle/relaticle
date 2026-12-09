@@ -144,34 +144,37 @@ final readonly class LinkWriter
     }
 
     /**
-     * Per-end exclusivity cannot be a static index, so writers serialize on the definition row,
-     * which always exists. The stored row decides, never the memoised one, and many to many
-     * skips the lock: there the duplicate-edge index is the whole wall (spec 1.2).
+     * Many-to-many writers share the row so they never wait on each other, yet a narrowing,
+     * which takes it for update, waits for them. Every other cardinality serializes its writers.
      */
     private function lock(CustomAttributeRelationship $definition): CustomAttributeRelationship
     {
-        $stored = $this->findDefinition($definition->getKey(), locked: false);
+        $stored = $this->findDefinition($definition->getKey());
 
         if ($stored->cardinality === RelationshipCardinality::ManyToMany) {
-            return $stored;
+            $shared = $this->findDefinition($definition->getKey(), lockForUpdate: false);
+
+            if ($shared->cardinality === RelationshipCardinality::ManyToMany) {
+                return $shared;
+            }
         }
 
-        return $this->findDefinition($definition->getKey(), locked: true);
+        return $this->findDefinition($definition->getKey(), lockForUpdate: true);
     }
 
     /**
      * The key is the identity, so the read drops the tenant scope: a definition reached from a
      * cross-tenant context must lock or fail, never fall back to an unlocked copy.
      */
-    private function findDefinition(int|string $key, bool $locked): CustomAttributeRelationship
+    private function findDefinition(int|string $key, ?bool $lockForUpdate = null): CustomAttributeRelationship
     {
         $query = CustomAttributes::newRelationshipModel()
             ->newQuery()
             ->withoutGlobalScope(TenantScope::class)
             ->whereKey($key);
 
-        if ($locked) {
-            $query->lockForUpdate();
+        if ($lockForUpdate !== null) {
+            $query->lock($lockForUpdate);
         }
 
         return $query->first() ?? throw RelationshipDefinitionDoesNotExistException::whenLinking($key);

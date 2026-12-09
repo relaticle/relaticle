@@ -10,6 +10,7 @@ use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
 use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
@@ -94,6 +95,21 @@ it('closes the edge a later payload drops and keeps it out of the read', functio
         ->and(CustomAttributeLink::query()->whereNull('active_until')->count())->toBe(1)
         ->and(People::query()->whereKey($person->getKey())->sole()->getCustomAttributeValue($this->field))
         ->toBe([$kept->getKey()]);
+});
+
+it('holds a share lock on a many-to-many definition while it writes, so a narrowing waits for the write', function (): void {
+    $person = People::factory()->for($this->workspace)->create();
+    $company = Company::factory()->for($this->workspace)->create();
+
+    DB::enableQueryLog();
+
+    $person->update(['custom_attributes' => ['vendors' => [$company->getKey()]]]);
+
+    $definitionReads = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->filter(fn (string $sql): bool => str_contains($sql, 'from "custom_attribute_relationships"') && str_contains($sql, 'for '));
+
+    expect($definitionReads->contains(fn (string $sql): bool => str_ends_with($sql, 'for share')))->toBeTrue();
 });
 
 it('clears every edge when the payload is empty', function (): void {
