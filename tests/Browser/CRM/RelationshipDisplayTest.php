@@ -71,3 +71,19 @@ it('shows an empty relationship on the record page with the placeholder every ot
         ->assertScript($entry('Contacts').' === '.$entry('LinkedIn'), true)
         ->assertNoJavaScriptErrors();
 });
+
+it('draws a linked record in a relationship cell like the native company link, in light and dark', function (): void {
+    $this->people->each(fn (People $person) => $person->forceFill(['company_id' => $this->globex->getKey()])->save());
+
+    $name = fn (string $cell): string => "[...document.querySelectorAll('tr')].find((row) => row.innerText.includes('Nora Hale')).querySelector('[class~=\"fi-ta-cell-{$cell}\"] .fi-record-chip .truncate')";
+    $look = fn (string $cell): string => "(() => { const style = getComputedStyle({$name($cell)}); return [style.color, style.textDecorationLine, style.fontSize].join('|'); })()";
+
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1440, 900)
+        ->waitForText('Nora Hale')
+        ->assertScript("{$look('custom-attributes.employer')} === {$look('company.name')}", true);
+
+    $page->script("document.documentElement.classList.add('dark')");
+
+    $page->assertScript("{$look('custom-attributes.employer')} === {$look('company.name')}", true)
+        ->assertNoJavaScriptErrors();
+});

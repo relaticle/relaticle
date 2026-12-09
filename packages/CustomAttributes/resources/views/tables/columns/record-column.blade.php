@@ -44,15 +44,17 @@
                         href="{{ $record['url'] }}"
                         @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
                         x-on:click.stop
-                        class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
+                        class="min-w-0 max-w-full text-primary-600 hover:underline dark:text-primary-400"
                     >
-                        @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                        <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 max-w-30 truncate">{{ $record['name'] }}</span>
+                        <span class="fi-record-chip inline-flex min-w-0 max-w-full items-center gap-2 align-middle">
+                            @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
+                            <span class="truncate">{{ $record['name'] }}</span>
+                        </span>
                     </a>
                 @else
-                    <span @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2 py-0.5 px-1 shrink-0">
+                    <span @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="fi-record-chip inline-flex min-w-0 max-w-full items-center gap-2 align-middle">
                         @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                        <span class="text-sm text-gray-950 dark:text-white max-w-30 truncate">{{ $record['name'] }}</span>
+                        <span class="truncate">{{ $record['name'] }}</span>
                     </span>
                 @endif
             @endforeach
@@ -90,7 +92,7 @@
                                     class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full"
                                 >
                                     @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                                    <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate">{{ $record['name'] }}</span>
+                                    <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
                                 </a>
                             @else
                                 <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 w-full">
@@ -113,16 +115,18 @@
                 href="{{ $record['url'] }}"
                 @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
                 x-on:click.stop
-                class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                class="min-w-0 max-w-full text-primary-600 hover:underline dark:text-primary-400"
             >
-                @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate">{{ $record['name'] }}</span>
+                <span class="fi-record-chip inline-flex min-w-0 max-w-full items-center gap-2 align-middle">
+                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
+                    <span class="truncate">{{ $record['name'] }}</span>
+                </span>
             </a>
         @else
-            <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2">
+            <span @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="fi-record-chip inline-flex min-w-0 max-w-full items-center gap-2 align-middle">
                 @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
-            </div>
+                <span class="truncate">{{ $record['name'] }}</span>
+            </span>
         @endif
     @endif
 </div>
