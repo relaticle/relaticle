@@ -456,12 +456,6 @@ If you need a custom field to be **un-settable** from chat, mark it `active=fals
 This is production code for a commercial SaaS product with paying customers.
 Bugs directly impact revenue and user trust.
 
-Treat every change like it's going through senior code review:
-
-- No lazy shortcuts or placeholder code
-- Handle errors and edge cases properly
-- Write code that won't embarrass you in 6 months
-
 A rule that cannot name the artifact failing when you break it is decoration. Every
 rule here names a class, a test, or a command, because the one abstract rule this file
 used to carry ("never store the same fact in two places") was in force for the three
@@ -582,8 +576,6 @@ Do not add new PHPStan ignores without approval. All parameters and return types
   justified on its own merits and covered by its own dedicated test.
 - After any fix, re-run the original failing repro (test, browser flow, query)
   and show the new output before claiming it is fixed. "Should work now" is not done.
-- Before reporting an investigation or cleanup complete, do a second independent
-  verification pass: re-grep all references, re-run the checks, re-walk the repro.
 - Debug production errors by reproducing them locally first (failing test, seeded
   data, or browser repro with the real queue). Production access (Tinkerwell/SSH)
   is for short read-only queries that capture the failing payload or state.
