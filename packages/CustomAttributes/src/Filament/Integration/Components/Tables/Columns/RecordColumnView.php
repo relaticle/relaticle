@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns;
 
 use Filament\Tables\Columns\Column;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Relaticle\CustomAttributes\Data\AvatarConfiguration;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
@@ -99,31 +97,14 @@ final class RecordColumnView extends Column
         if ($missing !== [] && $this->entity instanceof EntityConfigurationData) {
             $this->relatedRecords += array_fill_keys($missing, null);
 
-            foreach ($this->withAvatarRelations($this->entity->newQuery()->whereKey($missing)->get()) as $relatedRecord) {
+            $records = resolve(RecordChips::class)->withAvatarRelations($this->entity, $this->entity->newQuery()->whereKey($missing)->get());
+
+            foreach ($records as $relatedRecord) {
                 $this->relatedRecords[$relatedRecord->getKey()] = $relatedRecord;
             }
         }
 
         return $this->relatedRecords;
-    }
-
-    /**
-     * @param  EloquentCollection<int, Model>  $records
-     * @return EloquentCollection<int, Model>
-     */
-    private function withAvatarRelations(EloquentCollection $records): EloquentCollection
-    {
-        $probe = $records->withRelationshipAutoloading()->first();
-        $avatar = $this->entity?->getAvatarConfiguration();
-
-        if (! $probe instanceof Model || ! $avatar instanceof AvatarConfiguration || ! $avatar->hasAttribute()) {
-            return $records;
-        }
-
-        // Only the avatar accessor knows the relations it reads, and media's forced loadMissing skips autoloading.
-        $probe->getAttribute($avatar->attribute);
-
-        return $records->loadMissing(array_keys($probe->getRelations()));
     }
 
     /**

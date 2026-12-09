@@ -172,6 +172,45 @@ it('renders linked company logos without a query per row', function (): void {
     expect($renderQueryCount(2))->toBe($renderQueryCount(5));
 });
 
+it('renders the companies a person links to on their page and in the edit form without a query per company', function (): void {
+    config()->set('services.brandfetch.client_id', 'test-client');
+    Model::preventLazyLoading();
+
+    $vendors = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendors', RelationshipCardinality::ManyToMany, 'Vendors');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $renderQueryCount = function (int $companies) use ($person, $vendors): array {
+        foreach (range(Company::query()->count() + 1, $companies) as $index) {
+            Company::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_attributes' => [CompanyField::DOMAINS->value => ["vendor-{$index}.com"]],
+            ]);
+        }
+
+        $person->update(['custom_attributes' => [$vendors->code => Company::query()->pluck('id')->all()]]);
+
+        $count = function (Closure $render): int {
+            $render();
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $render();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        return [
+            'page' => $count(fn () => livewire(ViewPeople::class, ['record' => $person->getKey()])
+                ->assertSee("https://cdn.brandfetch.io/domain/vendor-{$companies}.com/")),
+            'form' => $count(fn () => livewire(ViewPeople::class, ['record' => $person->getKey()])
+                ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+                ->assertSee("https://cdn.brandfetch.io/domain/vendor-{$companies}.com/")),
+        ];
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
+});
+
 it('can sort `:dataset` column', function (string $column): void {
     $records = People::factory(3)->recycle([$this->user, $this->workspace])->create();
 

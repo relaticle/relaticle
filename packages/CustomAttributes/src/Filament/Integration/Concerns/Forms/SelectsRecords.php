@@ -11,6 +11,7 @@ use Filament\Forms\Components\Field;
 use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Filament\Support\Concerns\HasExtraAlpineAttributes;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Livewire\Attributes\Renderless;
@@ -18,6 +19,7 @@ use Relaticle\CustomAttributes\Data\AvatarConfiguration;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\QueryBuilders\EntitySearchQuery;
 
@@ -396,18 +398,23 @@ trait SelectsRecords
     /**
      * Format records for JavaScript consumption.
      *
-     * @param  iterable<Model>  $records
+     * @param  EloquentCollection<int, Model>  $records
      * @param  array<string, string>  $provenance
      * @return array<string, array{id: string, label: string, avatar: ?string, avatarShape: string, provenance: ?string}>
      */
     private function formatRecordsForJs(
-        iterable $records,
+        EloquentCollection $records,
         string $keyName,
         string $titleAttribute,
         ?AvatarConfiguration $avatarConfig,
         array $provenance = []
     ): array {
         $result = [];
+        $entity = $this->getEntityConfiguration();
+
+        if ($entity instanceof EntityConfigurationData) {
+            $records = resolve(RecordChips::class)->withAvatarRelations($entity, $records);
+        }
 
         foreach ($records as $record) {
             $id = (string) $record->getAttribute($keyName);

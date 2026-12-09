@@ -6,6 +6,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Support;
 
 use Filament\Models\Contracts\HasName;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Data\AvatarConfiguration;
@@ -38,7 +39,31 @@ final readonly class RecordChips
             return [];
         }
 
-        return $this->chips($entity, $entity->newQuery()->whereKey($recordIds)->get()->all(), $recordIds, $provenance);
+        $records = $this->withAvatarRelations($entity, $entity->newQuery()->whereKey($recordIds)->get());
+
+        return $this->chips($entity, $records->all(), $recordIds, $provenance);
+    }
+
+    /**
+     * Loads the relations the avatar reads for every record at once, so a list of chips or
+     * options costs no query per record.
+     *
+     * @param  EloquentCollection<int, Model>  $records
+     * @return EloquentCollection<int, Model>
+     */
+    public function withAvatarRelations(EntityConfigurationData $entity, EloquentCollection $records): EloquentCollection
+    {
+        $probe = $records->withRelationshipAutoloading()->first();
+        $avatar = $entity->getAvatarConfiguration();
+
+        if (! $probe instanceof Model || ! $avatar instanceof AvatarConfiguration || ! $avatar->hasAttribute()) {
+            return $records;
+        }
+
+        // Only the avatar accessor knows the relations it reads, and media's forced loadMissing skips autoloading.
+        $probe->getAttribute($avatar->attribute);
+
+        return $records->loadMissing(array_keys($probe->getRelations()));
     }
 
     /**
