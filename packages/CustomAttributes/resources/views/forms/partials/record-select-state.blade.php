@@ -263,7 +263,7 @@
 
     openPanel() {
         if (this.isDisabled || this.open) return;
-        this.$refs.panel?.open(this.$refs.trigger);
+        this.$refs.panel?.open(this.$refs.anchor ?? this.$refs.trigger);
         this.open = true;
     },
 

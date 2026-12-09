@@ -82,21 +82,8 @@
             "
             x-bind:class="{ 'ring-2 ring-primary-600 dark:ring-primary-500': open }"
         >
-            <button
-                type="button"
-                x-ref="trigger"
-                x-on:click="toggle()"
-                x-on:keydown.enter.prevent="toggle()"
-                x-on:keydown.space.prevent="toggle()"
-                :disabled="isDisabled"
-                role="combobox"
-                :aria-expanded="open ? 'true' : 'false'"
-                aria-haspopup="listbox"
-                :aria-controls="$id('panel')"
-                :aria-activedescendant="activeDescendant"
-                class="flex min-h-[2.25rem] w-full items-center gap-1.5 rounded px-3 py-1.5 text-left focus:outline-none"
-            >
-                <div class="flex flex-1 flex-wrap items-center gap-1.5 overflow-hidden">
+            <div x-ref="anchor" x-on:click="toggle()" class="fi-linked-records-field">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-hidden">
                     <template x-if="!hasValues">
                         <span class="text-sm text-gray-400 dark:text-gray-500">{{ $emptyStateLabel }}</span>
                     </template>
@@ -142,12 +129,24 @@
                     </template>
                 </div>
 
-                <x-filament::icon
-                    icon="lucide-chevron-down"
-                    class="size-4 shrink-0 text-gray-400 transition-transform duration-200 dark:text-gray-500"
-                    x-bind:class="{ 'rotate-180': open }"
-                />
-            </button>
+                <button
+                    type="button"
+                    id="{{ $getId() }}"
+                    x-ref="trigger"
+                    x-on:keydown.enter.prevent="toggle()"
+                    x-on:keydown.space.prevent="toggle()"
+                    :disabled="isDisabled"
+                    role="combobox"
+                    :aria-expanded="open ? 'true' : 'false'"
+                    aria-haspopup="listbox"
+                    :aria-controls="$id('panel')"
+                    :aria-activedescendant="activeDescendant"
+                    aria-label="{{ $getLabel() }}"
+                    class="fi-linked-records-trigger"
+                >
+                    <x-filament::icon icon="lucide-chevron-down" />
+                </button>
+            </div>
         </x-filament::input.wrapper>
 
         <div

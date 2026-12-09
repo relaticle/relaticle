@@ -99,3 +99,16 @@ it('leaves the record with its holder when the steal is cancelled', function ():
 
     expect(employerOf($this->nora, $this->employer))->toBe([$this->globex->getKey()]);
 });
+
+it('removes a chip from the keyboard without opening the panel', function (): void {
+    $ivan = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ivan Petrov']);
+    $this->acme->update(['custom_attributes' => ['contacts' => [$ivan->getKey()]]]);
+
+    openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->assertScript(PICKER_CHIPS, 'Ivan Petrov')
+        ->assertScript("document.querySelector('".PICKER_TRIGGER."').querySelector('button, a') === null", true)
+        ->keys(PICKER.' [aria-label="Remove Ivan Petrov"]', 'Enter')
+        ->assertScript(PICKER_CHIPS, '')
+        ->assertScript("Alpine.\$data(document.querySelector('".PICKER."')).open", false)
+        ->assertNoJavaScriptErrors();
+});

@@ -73,25 +73,14 @@
             "
             x-bind:class="{ 'ring-2 ring-primary-600 dark:ring-primary-500': open }"
         >
-            {{-- Single Value Mode --}}
-            <template x-if="!allowMultiple">
-                <button
-                    type="button"
-                    x-ref="trigger"
-                    x-on:click="toggle()"
-                    x-on:keydown.enter.prevent="toggle()"
-                    x-on:keydown.space.prevent="toggle()"
-                    :disabled="isDisabled"
-                    role="combobox"
-                    :aria-expanded="open ? 'true' : 'false'"
-                    aria-haspopup="listbox"
-                    :aria-controls="$id('panel')"
-                    :aria-activedescendant="activeDescendant"
-                    class="flex w-full min-h-[2.25rem] items-center gap-2 py-1.5 px-3 text-left focus:outline-none rounded"
-                >
-                    {{-- Selected Record or Placeholder --}}
-                    <template x-if="hasValues && selectedRecords[0]">
-                        <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div x-ref="anchor" x-on:click="toggle()" class="fi-linked-records-field">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-hidden">
+                    <template x-if="!hasValues">
+                        <span class="truncate text-sm text-gray-400 dark:text-gray-500">{{ $emptyStateLabel }}</span>
+                    </template>
+
+                    <template x-if="!allowMultiple && hasValues && selectedRecords[0]">
+                        <div class="flex min-w-0 flex-1 items-center gap-2">
                             <template x-if="selectedRecords[0].avatar">
                                 <img
                                     :src="selectedRecords[0].avatar"
@@ -114,17 +103,11 @@
                             <span class="text-sm text-gray-950 dark:text-white truncate" x-text="selectedRecords[0].label"></span>
                         </div>
                     </template>
-                    <template x-if="!hasValues">
-                        <span class="text-sm text-gray-400 dark:text-gray-500 flex-1">
-                            {{ $emptyStateLabel }}
-                        </span>
-                    </template>
 
-                    {{-- Clear button for single select --}}
-                    <template x-if="hasValues && !isDisabled">
+                    <template x-if="!allowMultiple && hasValues && !isDisabled">
                         <button
                             type="button"
-                            x-on:click.stop="state = []"
+                            x-on:click.stop="commit([])"
                             aria-label="{{ __('custom-attributes::custom-attributes.record.clear') }}"
                             class="shrink-0 rounded p-0.5 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
                         >
@@ -132,95 +115,69 @@
                         </button>
                     </template>
 
-                    {{-- Chevron --}}
-                    <x-filament::icon icon="lucide-chevron-down"
-                        class="size-4 text-gray-400 dark:text-gray-500 shrink-0 transition-transform duration-200"
-                        x-bind:class="{ 'rotate-180': open }"
-                    />
-                </button>
-            </template>
-
-            {{-- Multiple Values Mode --}}
-            <template x-if="allowMultiple">
-                <div>
-                    <button
-                        type="button"
-                        x-ref="trigger"
-                        x-on:click="toggle()"
-                        x-on:keydown.enter.prevent="toggle()"
-                        x-on:keydown.space.prevent="toggle()"
-                        :disabled="isDisabled"
-                        role="combobox"
-                        :aria-expanded="open ? 'true' : 'false'"
-                        aria-haspopup="listbox"
-                        :aria-controls="$id('panel')"
-                        :aria-activedescendant="activeDescendant"
-                        class="flex w-full min-h-[2.25rem] items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none rounded"
-                    >
-                        {{-- Content area --}}
-                        <div class="flex flex-1 items-center gap-1.5 flex-wrap overflow-hidden">
-                            {{-- Empty State --}}
-                            <template x-if="!hasValues">
-                                <span class="text-sm text-gray-400 dark:text-gray-500">
-                                    {{ $emptyStateLabel }}
-                                </span>
+                    <template x-for="(record, index) in (allowMultiple ? visibleRecords : [])" :key="'pill-' + record.id">
+                        <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                            <template x-if="record.avatar">
+                                <img
+                                    :src="record.avatar"
+                                    :class="record.avatarShape || 'rounded-full'"
+                                    class="h-5 w-5 object-cover"
+                                    alt=""
+                                />
                             </template>
-
-                            {{-- Visible Records as Pills --}}
-                            <template x-for="(record, index) in visibleRecords" :key="'pill-' + record.id">
-                                <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                                    <template x-if="record.avatar">
-                                        <img
-                                            :src="record.avatar"
-                                            :class="record.avatarShape || 'rounded-full'"
-                                            class="h-5 w-5 object-cover"
-                                            alt=""
-                                        />
-                                    </template>
-                                    @if ($fallbackIcon)
-                                        <template x-if="! record.avatar">
-                                            <span
-                                                data-record-icon
-                                                :class="record.avatarShape || 'rounded-full'"
-                                                class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
-                                            >
-                                                <x-filament::icon :icon="$fallbackIcon" class="h-3 w-3" />
-                                            </span>
-                                        </template>
-                                    @endif
-                                    <span x-text="record.label" class="truncate max-w-[100px]"></span>
-
-                                    @include('custom-attributes::forms.partials.record-move-buttons')
-
-                                    <button
-                                        type="button"
-                                        x-on:click.stop="removeRecord(record.id)"
-                                        :aria-label="@js(__('custom-attributes::custom-attributes.record.remove', ['record' => ':record'])).replace(':record', record.label)"
-                                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                                        :disabled="isDisabled"
+                            @if ($fallbackIcon)
+                                <template x-if="! record.avatar">
+                                    <span
+                                        data-record-icon
+                                        :class="record.avatarShape || 'rounded-full'"
+                                        class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
                                     >
-                                        <x-filament::icon icon="lucide-x" class="size-3" />
-                                    </button>
-                                </span>
-                            </template>
+                                        <x-filament::icon :icon="$fallbackIcon" class="h-3 w-3" />
+                                    </span>
+                                </template>
+                            @endif
+                            <span x-text="record.label" class="truncate max-w-[100px]"></span>
 
-                            {{-- Overflow indicator --}}
-                            <template x-if="hiddenCount > 0">
-                                <span
-                                    class="text-xs text-gray-500 dark:text-gray-400"
-                                    x-text="countLabel(overflowLabels, hiddenCount)"
-                                ></span>
-                            </template>
-                        </div>
+                            @include('custom-attributes::forms.partials.record-move-buttons')
 
-                        {{-- Chevron --}}
-                        <x-filament::icon icon="lucide-chevron-down"
-                            class="size-4 text-gray-400 dark:text-gray-500 shrink-0 transition-transform duration-200"
-                            x-bind:class="{ 'rotate-180': open }"
-                        />
-                    </button>
+                            <button
+                                type="button"
+                                x-on:click.stop="removeRecord(record.id)"
+                                :aria-label="@js(__('custom-attributes::custom-attributes.record.remove', ['record' => ':record'])).replace(':record', record.label)"
+                                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                                :disabled="isDisabled"
+                            >
+                                <x-filament::icon icon="lucide-x" class="size-3" />
+                            </button>
+                        </span>
+                    </template>
+
+                    <template x-if="allowMultiple && hiddenCount > 0">
+                        <span
+                            class="text-xs text-gray-500 dark:text-gray-400"
+                            x-text="countLabel(overflowLabels, hiddenCount)"
+                        ></span>
+                    </template>
                 </div>
-            </template>
+
+                <button
+                    type="button"
+                    id="{{ $getId() }}"
+                    x-ref="trigger"
+                    x-on:keydown.enter.prevent="toggle()"
+                    x-on:keydown.space.prevent="toggle()"
+                    :disabled="isDisabled"
+                    role="combobox"
+                    :aria-expanded="open ? 'true' : 'false'"
+                    aria-haspopup="listbox"
+                    :aria-controls="$id('panel')"
+                    :aria-activedescendant="activeDescendant"
+                    aria-label="{{ $getLabel() }}"
+                    class="fi-linked-records-trigger"
+                >
+                    <x-filament::icon icon="lucide-chevron-down" />
+                </button>
+            </div>
         </x-filament::input.wrapper>
 
         {{-- Dropdown Panel --}}
