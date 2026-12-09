@@ -32,6 +32,7 @@ return [
         'https://staging-backend.composio.dev',
         'https://manus.im',
         'https://app.rakazo.com',
+        'https://mcp.docker.com',
         'http://localhost',
     ],
 

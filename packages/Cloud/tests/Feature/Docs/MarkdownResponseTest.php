@@ -42,7 +42,7 @@ it('serves every page as markdown from its source', function (string $locale): v
             ->and($markdown)->not->toContain('](</')
             ->and($markdown)->not->toMatch('/^ {0,3}\[[^\]]+\]:[ \t]*<?\//m');
     });
-})->with(['en', 'de', 'es', 'fr']);
+})->with(['en', 'de', 'es', 'fr', 'it']);
 
 it('writes directives in plain form, rewrites every link form outside code and omits a missing update date', function (): void {
     $root = storage_path('framework/testing/doc-markdown-'.Str::random(8));

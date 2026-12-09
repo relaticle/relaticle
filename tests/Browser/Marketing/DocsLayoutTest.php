@@ -122,7 +122,7 @@ it('keeps the docs header on one row with no label cut off, signed out and signe
 
     $user = User::factory()->withPersonalWorkspace()->create();
 
-    foreach (['en', 'de', 'es', 'fr'] as $locale) {
+    foreach (['en', 'de', 'es', 'fr', 'it'] as $locale) {
         $prefix = $locale === 'en' ? '' : "/{$locale}";
 
         foreach (["{$prefix}/help", "{$prefix}/developers/api", "{$prefix}/help/no-such-category/no-such-article"] as $path) {

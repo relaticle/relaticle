@@ -23,7 +23,7 @@
 
 - Merge to main and tag only on explicit instruction, never on your own. One standing instruction
   exists (founder, 2026-12-02): the `relaticle-seo` skill merges its own pull request when it
-  changes only copy in existing marketing views, `competitor-facts.php` and the four
+  changes only copy in existing marketing views, `competitor-facts.php` and the
   `packages/Cloud/lang/*.json` files, never a protected page (home, pricing, security, terms,
   privacy) and never a test. Every check on the head commit is green first, and it merges at most
   three a day. The skill's own gate enforces this, and no test in this repository reads for it.
