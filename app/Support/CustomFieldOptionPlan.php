@@ -20,8 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class CustomFieldOptionPlan
 {
+    public const int DESCRIPTION_MAX_LENGTH = 500;
+
     /**
-     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}>  $targets
+     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}>  $targets
      * @param  list<array{option: CustomFieldOption, replacement: ?int, clears: bool}>  $removals
      */
     private function __construct(
@@ -148,31 +150,8 @@ final readonly class CustomFieldOptionPlan
         self::assertChoiceField($field);
 
         $options = self::validatedOptions($data);
-
         $current = self::currentOptions($field);
-        $targets = [];
-        $vanished = [];
-
-        foreach ($options as $option) {
-            $existing = isset($option['id']) ? $current->get($option['id']) : null;
-
-            if (isset($option['id']) && ! $existing instanceof CustomFieldOption) {
-                $vanished[] = __('An option behind ":name" no longer exists on this field. Read its current options and propose again.', ['name' => $option['name']]);
-
-                continue;
-            }
-
-            if ($existing instanceof CustomFieldOption && $existing->name !== ($option['was'] ?? null)) {
-                throw OptionsChangedException::withMessages(['options' => self::changedSinceProposal($field)]);
-            }
-
-            $targets[] = ['option' => $existing, 'name' => $option['name'], 'color' => filled($option['color'] ?? null) ? $option['color'] : null, 'celebrate' => isset($option['celebrate']) ? (bool) $option['celebrate'] : null];
-        }
-
-        if ($vanished !== []) {
-            throw OptionsChangedException::withMessages(['options' => $vanished]);
-        }
-
+        $targets = self::targets($field, $options, $current);
         $removed = $current->except(array_column($options, 'id'));
 
         self::assertRemovalsUnchanged($field, $data, $removed);
@@ -236,6 +215,55 @@ final readonly class CustomFieldOptionPlan
         return new self($targets, $removals, ! $keepsColors && self::turnsOnColors($field, $targets), $field->getValueColumn() === 'json_value', $field);
     }
 
+    /**
+     * @param  list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool, description?: ?string}>  $options
+     * @param  Collection<string, CustomFieldOption>  $current
+     * @return list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}>
+     *
+     * @throws ValidationException
+     */
+    private static function targets(CustomField $field, array $options, Collection $current): array
+    {
+        $targets = [];
+        $vanished = [];
+
+        foreach ($options as $option) {
+            $existing = isset($option['id']) ? $current->get($option['id']) : null;
+
+            if (isset($option['id']) && ! $existing instanceof CustomFieldOption) {
+                $vanished[] = __('An option behind ":name" no longer exists on this field. Read its current options and propose again.', ['name' => $option['name']]);
+
+                continue;
+            }
+
+            if ($existing instanceof CustomFieldOption && $existing->name !== ($option['was'] ?? null)) {
+                throw OptionsChangedException::withMessages(['options' => self::changedSinceProposal($field)]);
+            }
+
+            $targets[] = [
+                'option' => $existing,
+                'name' => $option['name'],
+                'color' => filled($option['color'] ?? null) ? $option['color'] : null,
+                'celebrate' => isset($option['celebrate']) ? (bool) $option['celebrate'] : null,
+                // Absent keeps the stored description, an empty string clears it.
+                'description' => array_key_exists('description', $option) ? (string) ($option['description'] ?? '') : null,
+            ];
+        }
+
+        if ($vanished !== []) {
+            throw OptionsChangedException::withMessages(['options' => $vanished]);
+        }
+
+        // An encrypted field's option names are ciphertext; a plaintext description would tell what they hide.
+        if ($field->settings->encrypted && array_filter(array_column($targets, 'description')) !== []) {
+            throw ValidationException::withMessages([
+                'options' => __('The options of an encrypted attribute cannot have a description.'),
+            ]);
+        }
+
+        return $targets;
+    }
+
     private static function onlyDeletedRecordsHold(CustomField $field, string $optionId): bool
     {
         return CustomFieldValue::query()->holdingOption($field, $optionId)->exists()
@@ -297,7 +325,7 @@ final readonly class CustomFieldOptionPlan
 
     /**
      * @param  array<string, mixed>  $data
-     * @return list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool}>
+     * @return list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool, description?: ?string}>
      *
      * @throws ValidationException
      */
@@ -305,8 +333,9 @@ final readonly class CustomFieldOptionPlan
     {
         return Validator::make($data, [
             'options' => ['required', 'array', 'list', 'max:'.CustomFieldDefinitionValidator::maxOptions()],
-            'options.*' => ['array:id,name,was,color,celebrate'],
+            'options.*' => ['array:id,name,was,color,celebrate,description'],
             'options.*.celebrate' => ['nullable', 'boolean'],
+            'options.*.description' => ['nullable', 'string', 'max:'.self::DESCRIPTION_MAX_LENGTH],
             'options.*.color' => ['nullable', 'string', Rule::enum(OptionColor::class)],
             'options.*.id' => ['sometimes', 'string', 'distinct'],
             'options.*.was' => ['required_with:options.*.id', 'string'],
@@ -319,6 +348,7 @@ final readonly class CustomFieldOptionPlan
             'options.max' => __('Too many options. At most :max per field.'),
             'options.*.id.distinct' => __('Each existing option can appear only once.'),
             'options.*.color.enum' => __('An option color must be one of the palette colors.'),
+            'options.*.description.max' => __('An option description can be at most :max characters.'),
         ] + CustomFieldDefinitionValidator::optionNameMessages())->validate()['options'];
     }
 
@@ -410,7 +440,7 @@ final readonly class CustomFieldOptionPlan
             $key = match (true) {
                 ! $target['option'] instanceof CustomFieldOption => 'added',
                 $target['option']->name !== $target['name'] => 'renamed',
-                ($target['color'] !== null && ($this->enablesColors || self::recolors($target))) || self::changesCelebration($target) => 'changed',
+                ($target['color'] !== null && ($this->enablesColors || self::recolors($target))) || self::changesCelebration($target) || self::changesDescription($target) => 'changed',
                 default => null,
             };
 
@@ -511,7 +541,7 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
-     * @param  array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}  $target
+     * @param  array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}  $target
      */
     private static function changesCelebration(array $target): bool
     {
@@ -521,7 +551,25 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
-     * @param  array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}  $target
+     * @param  array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}  $target
+     */
+    public static function changesDescription(array $target): bool
+    {
+        return $target['option'] instanceof CustomFieldOption
+            && $target['description'] !== null
+            && self::storedDescription($target['description']) !== $target['option']->describes();
+    }
+
+    /**
+     * The value a target's description is stored as: an empty string clears it.
+     */
+    public static function storedDescription(string $description): ?string
+    {
+        return $description === '' ? null : $description;
+    }
+
+    /**
+     * @param  array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}  $target
      */
     private static function recolors(array $target): bool
     {
@@ -531,7 +579,7 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
-     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}>  $targets
+     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}>  $targets
      */
     private static function turnsOnColors(CustomField $field, array $targets): bool
     {
@@ -588,7 +636,7 @@ final readonly class CustomFieldOptionPlan
     }
 
     /**
-     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}>  $targets
+     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}>  $targets
      */
     private static function targetIndex(array $targets, mixed $reference): ?int
     {
@@ -626,7 +674,7 @@ final readonly class CustomFieldOptionPlan
 
     /**
      * @param  Collection<string, CustomFieldOption>  $current
-     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}>  $targets
+     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}>  $targets
      */
     private static function keepsDone(Collection $current, array $targets): bool
     {
@@ -647,7 +695,7 @@ final readonly class CustomFieldOptionPlan
 
     /**
      * @param  Collection<string, CustomFieldOption>  $current
-     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool}>  $targets
+     * @param  list<array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}>  $targets
      */
     private static function sameList(CustomField $field, Collection $current, array $targets): bool
     {
@@ -664,6 +712,6 @@ final readonly class CustomFieldOptionPlan
             $targets,
         );
 
-        return $before === $after && array_filter($targets, self::recolors(...)) === [] && array_filter($targets, self::changesCelebration(...)) === [] && ! self::turnsOnColors($field, $targets);
+        return $before === $after && array_filter($targets, self::recolors(...)) === [] && array_filter($targets, self::changesCelebration(...)) === [] && array_filter($targets, self::changesDescription(...)) === [] && ! self::turnsOnColors($field, $targets);
     }
 }
