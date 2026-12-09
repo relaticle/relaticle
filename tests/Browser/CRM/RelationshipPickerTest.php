@@ -57,6 +57,8 @@ it('moves a record from its holder after the steal is confirmed from the keyboar
         ->assertScript("document.activeElement === document.querySelector('".PICKER_SEARCH."')", true)
         ->type(PICKER_SEARCH, 'Nora')
         ->assertScript("document.querySelectorAll('".PICKER." [role=option]').length", 1)
+        ->assertScript("document.getElementById(document.querySelector('".PICKER_TRIGGER."').getAttribute('aria-controls'))?.getAttribute('role')", 'listbox')
+        ->assertScript("document.getElementById(document.querySelector('".PICKER_SEARCH."').getAttribute('aria-activedescendant'))?.innerText.includes('Nora Hale')", true)
         ->keys(PICKER_SEARCH, 'Enter')
         ->assertSeeIn(PICKER, 'Move this record?')
         ->assertScript("document.querySelector('".PICKER." [role=alert]') !== null", true)
@@ -111,4 +113,31 @@ it('removes a chip from the keyboard without opening the panel', function (): vo
         ->assertScript(PICKER_CHIPS, '')
         ->assertScript("Alpine.\$data(document.querySelector('".PICKER."')).open", false)
         ->assertNoJavaScriptErrors();
+});
+
+it('links a one-way record from the keyboard and clears it with its own button', function (): void {
+    $partner = RecordFieldFixture::record($this->workspace, 'company', 'people', 'partner', RelationshipCardinality::ManyToOne);
+    $trigger = '[role="combobox"][aria-label="Partner"]';
+    $field = "document.querySelector('{$trigger}').closest('.fi-linked-records-field')";
+    $options = "document.getElementById(document.querySelector('{$trigger}').getAttribute('aria-controls')).querySelectorAll('[role=option]').length";
+
+    $page = openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->assertScript("document.querySelector('{$trigger}').querySelector('button, a') === null", true)
+        ->keys($trigger, 'Enter')
+        ->type('input:focus', 'Nora')
+        ->assertScript($options, 1)
+        ->keys('input:focus', 'Enter')
+        ->assertScript("{$field}.innerText.trim()", 'Nora Hale')
+        ->assertScript("document.activeElement === document.querySelector('{$trigger}')", true)
+        ->keys(".fi-linked-records-field:has({$trigger}) [aria-label=\"Clear selection\"]", 'Enter')
+        ->assertScript("{$field}.innerText.includes('Nora Hale')", false)
+        ->keys($trigger, 'Enter')
+        ->type('input:focus', 'Nora')
+        ->assertScript($options, 1)
+        ->keys('input:focus', 'Enter')
+        ->assertNoJavaScriptErrors();
+
+    $page->click('Save changes')->assertScript('document.querySelector(\''.PICKER.'\') === null', true);
+
+    expect(Company::query()->whereKey($this->acme->getKey())->sole()->getCustomAttributeValue($partner))->toBe([$this->nora->getKey()]);
 });

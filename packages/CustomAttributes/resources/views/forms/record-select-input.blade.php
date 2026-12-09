@@ -55,6 +55,7 @@
         wire:ignore.self
         x-cloak
         x-data="{!! $pickerState !!}"
+        x-id="['panel', 'option']"
         x-on:click.outside="close()"
         x-on:keydown.esc="open && (close(), $event.stopPropagation())"
         x-on:keydown="onKeydown($event)"
@@ -164,8 +165,6 @@
                     type="button"
                     id="{{ $getId() }}"
                     x-ref="trigger"
-                    x-on:keydown.enter.prevent="toggle()"
-                    x-on:keydown.space.prevent="toggle()"
                     :disabled="isDisabled"
                     role="combobox"
                     :aria-expanded="open ? 'true' : 'false'"
@@ -225,7 +224,7 @@
                 <template x-for="(record, index) in sortedOptions" :key="'option-' + record.id">
                     <button
                         type="button"
-                        :id="$id('option-' + index)"
+                        :id="$id('option', index)"
                         x-on:click.stop="allowMultiple ? toggleRecord(record) : selectRecord(record)"
                         x-on:mouseenter="activeIndex = index"
                         :disabled="allowMultiple && !isSelected(record.id) && !canAddMore"

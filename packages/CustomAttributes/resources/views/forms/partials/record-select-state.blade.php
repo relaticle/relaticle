@@ -102,7 +102,7 @@
         if (!this.open || this.activeIndex < 0 || this.activeIndex >= this.sortedOptions.length) {
             return null;
         }
-        return this.$id('option-' + this.activeIndex);
+        return this.$id('option', this.activeIndex);
     },
 
     getInitialActiveIndex() {
@@ -272,7 +272,7 @@
         this.$refs.panel?.close();
         this.open = false;
         if (refocus) {
-            this.$refs.trigger?.focus();
+            this.$nextTick(() => this.$refs.trigger?.focus());
         }
     },
 
