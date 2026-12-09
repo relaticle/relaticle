@@ -556,6 +556,7 @@ describe('Blog languages', function () {
             'de' => url("/de/blog/{$german->slug}"),
             'es' => url('/es'),
             'fr' => url('/fr'),
+            'it' => url('/it'),
         ]);
     });
 });

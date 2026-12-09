@@ -277,6 +277,6 @@ it('writes the same files twice', function (): void {
 
     File::deleteDirectory($second);
 
-    expect(array_keys($first))->toBe(['records-de.json', 'records-en.json', 'records-es.json', 'records-fr.json'])
+    expect(array_keys($first))->toBe(['records-de.json', 'records-en.json', 'records-es.json', 'records-fr.json', 'records-it.json'])
         ->and($again)->toBe($first);
 });

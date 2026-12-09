@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     // The public site's languages, a subset of app.available_locales: each needs packages/Cloud/lang
     // and the help content translated before it joins, or the site serves English under its prefix.
-    'locales' => ['en', 'de', 'es', 'fr'],
+    'locales' => ['en', 'de', 'es', 'fr', 'it'],
 
     'testimonials' => [],
 

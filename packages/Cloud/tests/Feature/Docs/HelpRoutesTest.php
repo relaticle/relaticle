@@ -74,7 +74,7 @@ it('links every hub question and start step to a real page in every locale', fun
     }
 
     expect(array_column($questions, 'url'))->toBe(array_values(array_unique(array_column($questions, 'url'))));
-})->with(['en', 'de', 'es', 'fr']);
+})->with(['en', 'de', 'es', 'fr', 'it']);
 
 it('opens the docker and upgrade questions at the heading their english section translates to', function (string $locale): void {
     $repository = app(DocsRepository::class);
@@ -95,7 +95,7 @@ it('opens the docker and upgrade questions at the heading their english section 
             $translated[array_search('quick-start', $english, true)],
             $translated[array_search('upgrade', $english, true)],
         ]);
-})->with(['en', 'de', 'es', 'fr']);
+})->with(['en', 'de', 'es', 'fr', 'it']);
 
 it('finds the page of every hub question with its search words in every locale', function (string $locale): void {
     $questions = Locales::within($locale, fn (): array => [
@@ -118,7 +118,7 @@ it('finds the page of every hub question with its search words in every locale',
         expect($words[0])->not->toBeEmpty()
             ->and($matching)->not->toBeEmpty();
     }
-})->with(['en', 'de', 'es', 'fr']);
+})->with(['en', 'de', 'es', 'fr', 'it']);
 
 it('opens the help hub with search, start here, then categories', function (): void {
     $document = HTMLDocument::createFromString($this->get('/help')->assertOk()->getContent(), LIBXML_NOERROR);
@@ -288,7 +288,7 @@ it('renders each hub without the sidebar or the header search field, with the ph
         ->and($document->querySelectorAll('main [data-hub-section="search"]')->length)->toBe(1)
         ->and($targets)->not->toBeEmpty()
         ->and($targets)->toBe(array_values(array_unique($targets)));
-})->with(['en', 'de', 'es', 'fr'])->with(['/help', '/developers']);
+})->with(['en', 'de', 'es', 'fr', 'it'])->with(['/help', '/developers']);
 
 it('keeps the header search field on every page that is not a hub', function (string $path): void {
     $document = HTMLDocument::createFromString($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR);
@@ -373,7 +373,7 @@ it('renders a missing docs page inside the docs shell with search and the area c
         ->and($document->querySelector('main h1')?->textContent)->toContain(Locales::within($locale, fn (): string => __('Page not found')))
         ->and($document->querySelector('meta[name="robots"]')?->getAttribute('content'))->toContain('noindex')
         ->and($links)->toContain(...$categories);
-})->with(['en', 'de', 'es', 'fr'])->with([
+})->with(['en', 'de', 'es', 'fr', 'it'])->with([
     'a missing help article' => [DocUrl::HELP, '/help/import/no-such-article'],
     'a developer path no route matches' => [DocUrl::DOCS, '/developers/rest-api/no/such-page'],
 ]);
