@@ -48,3 +48,16 @@ it('draws a relationship cell like the other text cells, empty ones included, an
         ->assertScript("getComputedStyle({$cell('Acme Logistics')}).display", 'none')
         ->assertScript("getComputedStyle({$cell('Globex Freight')}).display !== 'none'", true);
 });
+
+it('lists linked records on the record page like a one-way record attribute, with where each link came from', function (): void {
+    RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
+    $this->globex->update(['custom_attributes' => ['partners' => [$this->people->first()->getKey()]]]);
+
+    $link = fn (string $entry): string => "[...document.querySelectorAll('.fi-record-rail .fi-in-entry')].find((element) => element.innerText.startsWith('{$entry}')).querySelector('a')";
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->globex->getKey()}", 1440, 900)
+        ->waitForText('Nora Hale')
+        ->assertScript("{$link('Contacts')}.className === {$link('Partners')}.className", true)
+        ->assertScript("{$link('Contacts')}.title.startsWith('Linked by')", true)
+        ->assertNoJavaScriptErrors();
+});

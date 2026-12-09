@@ -27,7 +27,7 @@ final class RecordEntry extends AbstractInfolistEntry
             return ViewEntry::make($customAttribute->getFieldName())
                 ->label($customAttribute->name)
                 ->view('custom-attributes::infolists.record-entry')
-                ->state(['records' => [], 'multiple' => false, 'chipsView' => null])
+                ->state(['records' => [], 'multiple' => false])
                 ->hidden();
         }
 
@@ -50,7 +50,6 @@ final class RecordEntry extends AbstractInfolistEntry
                 return [
                     'records' => $chips->build($entity, $recordIds, $this->provenance($chips, $record, $customAttribute)),
                     'multiple' => $isMultiSelect,
-                    'chipsView' => $customAttribute->supportsPairing() ? 'custom-attributes::records.chips' : null,
                 ];
             });
     }

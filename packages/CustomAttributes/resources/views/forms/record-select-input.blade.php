@@ -117,45 +117,12 @@
                     </template>
 
                     <template x-for="(record, index) in (allowMultiple ? visibleRecords : [])" :key="'pill-' + record.id">
-                        <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                            <template x-if="record.avatar">
-                                <img
-                                    :src="record.avatar"
-                                    :class="record.avatarShape || 'rounded-full'"
-                                    class="h-5 w-5 object-cover"
-                                    alt=""
-                                />
-                            </template>
-                            @if ($fallbackIcon)
-                                <template x-if="! record.avatar">
-                                    <span
-                                        data-record-icon
-                                        :class="record.avatarShape || 'rounded-full'"
-                                        class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
-                                    >
-                                        <x-filament::icon :icon="$fallbackIcon" class="h-3 w-3" />
-                                    </span>
-                                </template>
-                            @endif
-                            <span x-text="record.label" class="truncate max-w-[100px]"></span>
-
-                            @include('custom-attributes::forms.partials.record-move-buttons')
-
-                            <button
-                                type="button"
-                                x-on:click.stop="removeRecord(record.id)"
-                                :aria-label="@js(__('custom-attributes::custom-attributes.record.remove', ['record' => ':record'])).replace(':record', record.label)"
-                                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                                :disabled="isDisabled"
-                            >
-                                <x-filament::icon icon="lucide-x" class="size-3" />
-                            </button>
-                        </span>
+                        @include('custom-attributes::forms.partials.record-chip')
                     </template>
 
                     <template x-if="allowMultiple && hiddenCount > 0">
                         <span
-                            class="text-xs text-gray-500 dark:text-gray-400"
+                            class="fi-linked-records-count"
                             x-text="countLabel(overflowLabels, hiddenCount)"
                         ></span>
                     </template>

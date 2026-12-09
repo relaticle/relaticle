@@ -153,3 +153,25 @@ it('marks a company without a logo with the company icon, never its initial', fu
         ->assertScript($mark(PICKER.' [role=option]'), 'true:Globex Freight|true:Acme Logistics')
         ->assertNoJavaScriptErrors();
 });
+
+it('draws the chips of every record input with the relations field chip', function (): void {
+    RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
+    $ivan = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ivan Petrov']);
+    $this->acme->update(['custom_attributes' => ['contacts' => [$ivan->getKey()], 'partners' => [$ivan->getKey()]]]);
+
+    $chips = <<<'JS'
+        [...document.querySelectorAll('.fi-modal .fi-linked-records-field .fi-cf-record-chip')].map((chip) => {
+            const style = getComputedStyle(chip);
+
+            return [chip.matches('.fi-linked-records-chip'), style.height, style.fontSize, style.borderRadius, style.backgroundColor].join(' ');
+        })
+        JS;
+
+    $page = openCompanyEditForm($this->user, $this->workspace->slug, $this->acme);
+    $styles = $page->script($chips);
+
+    expect($styles)->toHaveCount(2)
+        ->and(array_unique($styles))->toHaveCount(1)
+        ->and($styles[0])->toStartWith('true 24px 12px 6px ');
+    $page->assertNoJavaScriptErrors();
+});

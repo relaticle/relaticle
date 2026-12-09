@@ -51,8 +51,6 @@
         'overflowLabels' => $overflowLabels,
         'countLabels' => $countLabels,
     ])->render();
-
-    $chipClasses = 'fi-cf-record-chip inline-flex max-w-full items-center gap-1.5 rounded-md bg-gray-50 py-1 ps-1 pe-1.5 text-sm text-gray-950 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-white dark:ring-white/10';
 @endphp
 
 <x-dynamic-component
@@ -91,44 +89,12 @@
                     </template>
 
                     <template x-for="(record, index) in visibleRecords" :key="'chip-' + record.id">
-                        <span
-                            class="{{ $chipClasses }}"
-                            :title="record.provenance"
-                            :data-provenance="record.provenance"
-                        >
-                            <template x-if="record.avatar">
-                                <img :src="record.avatar" :class="record.avatarShape || 'rounded-full'" class="h-5 w-5 shrink-0 object-cover" alt="" />
-                            </template>
-                            @if ($fallbackIcon)
-                                <template x-if="!record.avatar">
-                                    <span
-                                        data-record-icon
-                                        :class="record.avatarShape || 'rounded-full'"
-                                        class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
-                                    >
-                                        <x-filament::icon :icon="$fallbackIcon" class="size-3" />
-                                    </span>
-                                </template>
-                            @endif
-                            <span class="max-w-[10rem] truncate" x-text="record.label"></span>
-
-                            @include('custom-attributes::forms.partials.record-move-buttons')
-
-                            <button
-                                type="button"
-                                x-on:click.stop="removeRecord(record.id)"
-                                :aria-label="@js(__('custom-attributes::custom-attributes.record.remove', ['record' => ':record'])).replace(':record', record.label)"
-                                :disabled="isDisabled"
-                                class="rounded p-0.5 text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:hover:text-gray-200"
-                            >
-                                <x-filament::icon icon="lucide-x" class="size-3" />
-                            </button>
-                        </span>
+                        @include('custom-attributes::forms.partials.record-chip')
                     </template>
 
                     <template x-if="hiddenCount > 0">
                         <span
-                            class="text-xs text-gray-500 dark:text-gray-400"
+                            class="fi-linked-records-count"
                             x-text="countLabel(overflowLabels, hiddenCount)"
                         ></span>
                     </template>
