@@ -237,12 +237,22 @@
         if (!pending) return;
 
         this.confirmedStealIds = [...this.confirmedStealIds, pending.record.id];
-        this.pendingSteal = null;
+        this.dismissSteal();
 
         await this.selectRecord(pending.record);
+
+        if (this.isSelected(pending.record.id)) {
+            this.announceSelection(pending.record, false);
+        }
     },
 
     cancelSteal() {
+        this.dismissSteal();
+    },
+
+    // Focus leaves the confirmation before it is removed, or the browser drops it on the body.
+    dismissSteal() {
+        this.$refs.searchInput?.focus();
         this.pendingSteal = null;
     },
 
@@ -257,19 +267,22 @@
         this.open = true;
     },
 
-    close() {
+    close(refocus = true) {
         if (!this.open) return;
         this.$refs.panel?.close();
         this.open = false;
-        this.$refs.trigger?.focus();
+        if (refocus) {
+            this.$refs.trigger?.focus();
+        }
     },
 
     closePanel() {
         this.close();
     },
 
+    // Keys typed on the panel's own buttons, such as the move confirmation, act on that button.
     onKeydown(event) {
-        if (this.isDisabled) return;
+        if (this.isDisabled || event.target !== this.$refs.trigger) return;
 
         switch (event.key) {
             case 'ArrowDown':
@@ -320,11 +333,12 @@
                     this.openPanel();
                 }
                 break;
-            case 'Tab':
-                if (this.open) {
-                    this.close();
-                }
-                break;
+        }
+    },
+
+    onFocusout(event) {
+        if (this.open && event.relatedTarget && !this.$el.contains(event.relatedTarget)) {
+            this.close(false);
         }
     },
 

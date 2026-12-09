@@ -68,6 +68,7 @@
         x-on:click.outside="close()"
         x-on:keydown.esc="open && (close(), $event.stopPropagation())"
         x-on:keydown="onKeydown($event)"
+        x-on:focusout="onFocusout($event)"
         class="relative w-full"
     >
         <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
@@ -182,7 +183,7 @@
             </div>
 
             <template x-if="pendingSteal">
-                <div class="border-b border-warning-200 bg-warning-50 px-3 py-2 text-sm dark:border-warning-400/20 dark:bg-warning-400/10">
+                <div role="alert" class="border-b border-warning-200 bg-warning-50 px-3 py-2 text-sm dark:border-warning-400/20 dark:bg-warning-400/10">
                     <p class="font-medium text-warning-800 dark:text-warning-200">{{ __('custom-attributes::custom-attributes.record.steal_heading') }}</p>
                     <p class="mt-1 text-warning-700 dark:text-warning-300" x-text="pendingSteal.message"></p>
                     <div class="mt-2 flex gap-2">

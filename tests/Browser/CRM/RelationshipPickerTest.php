@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\People;
+use App\Models\User;
+use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
+
+mutates(RelationshipPickerComponent::class);
+
+const PICKER = '[data-surface="record-picker"]';
+
+const PICKER_TRIGGER = '[data-surface="record-picker"] [role="combobox"]';
+
+const PICKER_SEARCH = '[data-surface="record-picker"] input[type="text"]';
+
+const PICKER_CHIPS = "[...document.querySelectorAll('[data-surface=\"record-picker\"] .fi-cf-record-chip')].map((chip) => chip.querySelector('[x-text=\"record.label\"]').innerText.trim()).join('|')";
+
+beforeEach(function (): void {
+    $this->withVite();
+
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->ownedWorkspaces()->first();
+
+    [$this->contacts, $this->employer] = RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer', RelationshipCardinality::OneToMany);
+
+    $this->acme = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Logistics']);
+    $this->globex = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Freight']);
+    $this->nora = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Hale']);
+
+    $this->actingAs($this->user);
+    TenantContextService::setTenantId($this->workspace->getKey());
+    $this->globex->update(['custom_attributes' => ['contacts' => [$this->nora->getKey()]]]);
+});
+
+function openCompanyEditForm(User $user, string $slug, Company $company): AwaitableWebpage
+{
+    return visitAs($user, "/app/{$slug}/companies/{$company->getKey()}", 1440, 900)
+        ->click('.fi-record-rail button:has-text("Edit")')
+        ->assertVisible(PICKER_TRIGGER);
+}
+
+function employerOf(People $person, CustomAttribute $employer): mixed
+{
+    return People::query()->whereKey($person->getKey())->sole()->getCustomAttributeValue($employer);
+}
+
+it('moves a record from its holder after the steal is confirmed from the keyboard', function (): void {
+    $page = openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->keys(PICKER_TRIGGER, 'Enter')
+        ->assertScript("document.activeElement === document.querySelector('".PICKER_SEARCH."')", true)
+        ->type(PICKER_SEARCH, 'Nora')
+        ->assertScript("document.querySelectorAll('".PICKER." [role=option]').length", 1)
+        ->keys(PICKER_SEARCH, 'Enter')
+        ->assertSeeIn(PICKER, 'Move this record?')
+        ->assertScript("document.querySelector('".PICKER." [role=alert]') !== null", true)
+        ->keys(PICKER_SEARCH, 'Tab')
+        ->assertScript('document.activeElement?.innerText.trim()', 'Move it here')
+        ->keys('button:focus', 'Enter')
+        ->assertScript(PICKER_CHIPS, 'Nora Hale')
+        ->assertNoJavaScriptErrors();
+
+    $page->click('Save changes')->assertScript('document.querySelector(\''.PICKER.'\') === null', true);
+
+    expect(employerOf($this->nora, $this->employer))->toBe([$this->acme->getKey()]);
+});
+
+it('moves a record from its holder after the steal is confirmed with the mouse', function (): void {
+    $page = openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->click(PICKER_TRIGGER)
+        ->click(PICKER.' [role=option]:has-text("Nora Hale")')
+        ->assertSeeIn(PICKER.' [role=alert]', 'Nora Hale is already linked to Globex Freight.')
+        ->assertScript(PICKER_CHIPS, '')
+        ->click('Move it here')
+        ->assertScript(PICKER_CHIPS, 'Nora Hale')
+        ->assertScript("document.activeElement === document.querySelector('".PICKER_SEARCH."')", true)
+        ->assertNoJavaScriptErrors();
+
+    $page->click('Save changes')->assertScript('document.querySelector(\''.PICKER.'\') === null', true);
+
+    expect(employerOf($this->nora, $this->employer))->toBe([$this->acme->getKey()]);
+});
+
+it('leaves the record with its holder when the steal is cancelled', function (): void {
+    openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->click(PICKER_TRIGGER)
+        ->click(PICKER.' [role=option]:has-text("Nora Hale")')
+        ->click('Leave it where it is')
+        ->assertScript("document.querySelector('".PICKER." [role=alert]') === null", true)
+        ->assertScript(PICKER_CHIPS, '')
+        ->assertScript("document.activeElement === document.querySelector('".PICKER_SEARCH."')", true)
+        ->assertNoJavaScriptErrors();
+
+    expect(employerOf($this->nora, $this->employer))->toBe([$this->globex->getKey()]);
+});

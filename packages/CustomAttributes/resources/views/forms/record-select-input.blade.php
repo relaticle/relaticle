@@ -58,6 +58,7 @@
         x-on:click.outside="close()"
         x-on:keydown.esc="open && (close(), $event.stopPropagation())"
         x-on:keydown="onKeydown($event)"
+        x-on:focusout="onFocusout($event)"
         class="relative w-full"
     >
         {{-- Hidden live region for screen reader announcements --}}
