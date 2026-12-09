@@ -212,6 +212,8 @@
             @if (filled($createUrl))
                 <a
                     href="{{ $createUrl }}"
+                    target="_blank"
+                    rel="noopener"
                     class="flex items-center gap-2 border-t border-gray-100 px-3 py-2 text-sm text-primary-600 hover:bg-gray-50 dark:border-gray-800 dark:text-primary-400 dark:hover:bg-white/5"
                 >
                     <x-filament::icon icon="lucide-plus" class="size-4 shrink-0" aria-hidden="true" />
