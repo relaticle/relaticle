@@ -112,6 +112,21 @@ it('holds a share lock on a many-to-many definition while it writes, so a narrow
     expect($definitionReads->contains(fn (string $sql): bool => str_ends_with($sql, 'for share')))->toBeTrue();
 });
 
+it('reads a record field whose definition is missing as an empty list', function (): void {
+    $orphan = CustomAttribute::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'code' => 'orphaned_vendors',
+        'name' => 'Orphaned vendors',
+        'type' => 'record',
+        'sort_order' => 2,
+        'active' => true,
+    ]);
+    $person = People::factory()->for($this->workspace)->create();
+
+    expect($person->getCustomAttributeValue($orphan))->toBe([]);
+});
+
 it('clears every edge when the payload is empty', function (): void {
     $person = People::factory()->for($this->workspace)->create();
     $company = Company::factory()->for($this->workspace)->create();

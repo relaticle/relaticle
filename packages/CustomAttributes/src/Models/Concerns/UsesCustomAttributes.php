@@ -21,12 +21,14 @@ use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\QueryBuilders\CustomAttributeQueryBuilder;
 use Relaticle\CustomAttributes\Rules\UniqueCustomAttributeValue;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 use Relaticle\CustomAttributes\Services\Relationships\LinkWriter;
+use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupPreloader;
 
@@ -284,6 +286,12 @@ trait UsesCustomAttributes
     public function getCustomAttributeValue(CustomAttribute $customAttribute): mixed
     {
         if ($this->writesLinksFor($customAttribute)) {
+            if (! $customAttribute->relationshipDefinition() instanceof CustomAttributeRelationship) {
+                resolve(MissingRelationshipDefinitions::class)->report($customAttribute);
+
+                return [];
+            }
+
             return resolve(LinkReader::class)->orderedIdsFor($this, $customAttribute);
         }
 
