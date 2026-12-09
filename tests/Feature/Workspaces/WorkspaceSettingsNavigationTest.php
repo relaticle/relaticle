@@ -26,6 +26,7 @@ use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -326,6 +327,28 @@ test('the custom attributes form links a record field to many records, then to o
 
     expect($field->fresh()->allowsMultipleRecords())->toBeFalse();
 });
+
+test('the relationship form reads its cardinality as a sentence with the record names in sentence case', function (string $locale, string $sentence): void {
+    app()->setLocale($locale);
+
+    livewire(ManageFieldsTable::class, ['entityType' => 'people'])
+        ->mountAction('createField')
+        ->fillForm([
+            'type' => 'relationship',
+            'relationship.target_entity_type' => 'company',
+            'relationship.cardinality' => RelationshipCardinality::ManyToOne->value,
+        ])
+        ->assertSchemaComponentExists(
+            'relationship.cardinality',
+            checkComponentUsing: fn (Select $cardinality): bool => str_contains($cardinality->getContainer()->getParentComponent()->toHtml(), $sentence),
+        );
+})->with([
+    'en' => ['en', 'Many people link to one company.'],
+    'de' => ['de', 'Viele Datensätze aus Personen sind mit einem aus Unternehmen verknüpft.'],
+    'es' => ['es', 'Muchos registros de personas enlazan con uno de empresa.'],
+    'fr' => ['fr', 'Plusieurs enregistrements de personnes sont liés à un de entreprise.'],
+    'it' => ['it', 'Molti record di persone sono collegati a un record di azienda.'],
+]);
 
 test('the custom attributes form pairs a relationship field with one on the linked record', function (): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'people'])

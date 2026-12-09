@@ -89,9 +89,24 @@ final class RelationshipConfigurator extends Component
         };
 
         return __('custom-attributes::custom-attributes.field.form.record.sentence.'.$cardinality->value, [
-            'source' => $sourceIsPlural ? $source->getLabelPlural() : $source->getLabelSingular(),
-            'target' => $targetIsPlural ? $target->getLabelPlural() : $target->getLabelSingular(),
+            'source' => $this->sentenceLabel($source, $sourceIsPlural),
+            'target' => $this->sentenceLabel($target, $targetIsPlural),
         ]);
+    }
+
+    /**
+     * The registry's labels are headings, so a name read mid-sentence comes from the host
+     * resource's model label, which each locale writes for sentence use.
+     */
+    private function sentenceLabel(EntityConfigurationData $entity, bool $plural): string
+    {
+        $resourceClass = $entity->getResourceClass();
+
+        if ($resourceClass === null || ! method_exists($resourceClass, 'getModelLabel') || ! method_exists($resourceClass, 'getPluralModelLabel')) {
+            return $plural ? $entity->getLabelPlural() : $entity->getLabelSingular();
+        }
+
+        return $plural ? $resourceClass::getPluralModelLabel() : $resourceClass::getModelLabel();
     }
 
     /**
