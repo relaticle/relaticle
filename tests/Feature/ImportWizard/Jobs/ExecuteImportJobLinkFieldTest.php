@@ -217,3 +217,28 @@ it('replaces the company an update import names on a single-valued link field', 
 
     expect($person->fresh()->getCustomAttributeValue($this->field))->toBe([(string) $globex->id]);
 });
+
+it('leaves no attribute value behind for a row whose link write fails', function (): void {
+    $nickname = ImportExecutionFixture::customAttribute($this, 'nickname', 'text');
+    $relationships = json_encode([
+        ['relationship' => 'custom_attributes_employer', 'action' => 'update', 'id' => (string) $this->company->id, 'name' => null],
+    ]);
+    $this->company->delete();
+
+    ImportExecutionFixture::readyStore($this, ['Name', 'Nickname', 'Employer'], [
+        ImportExecutionFixture::row(2, ['Name' => 'Alice Doe', 'Nickname' => 'Ali', 'Employer' => 'Acme Robotics'], [
+            'match_action' => RowMatchAction::Create->value,
+            'relationships' => $relationships,
+        ]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Nickname', target: 'custom_attributes_nickname'),
+        ColumnData::toEntityLink(source: 'Employer', matcherKey: 'name', entityLinkKey: 'custom_attributes_employer'),
+    ]);
+
+    ImportExecutionFixture::run($this);
+
+    expect($this->import->fresh()->failed_rows)->toBe(1)
+        ->and(People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace->id)->exists())->toBeFalse()
+        ->and(CustomAttributeValue::query()->withoutGlobalScopes()->where('custom_attribute_id', $nickname->id)->exists())->toBeFalse();
+});

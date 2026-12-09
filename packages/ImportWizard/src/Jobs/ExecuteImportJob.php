@@ -15,6 +15,7 @@ use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CanonicalValue;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Bus\Batch;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -433,7 +434,7 @@ final class ExecuteImportJob implements ShouldQueue
                 return;
             }
 
-            DB::transaction(function () use ($row, $importer, $data, $existing, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, &$results): void {
+            $this->inRowTransaction(function () use ($row, $importer, $data, $existing, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, &$results): void {
                 $pendingRelationships = $this->resolveEntityLinkRelationships($row, $data, $importer, $context);
 
                 $prepared = $importer->prepareForSave($data, $existing, $context);
@@ -490,6 +491,21 @@ final class ExecuteImportJob implements ShouldQueue
             $this->markProcessed($row);
             $this->recordFailedRow($row->row_number, $row->raw_data->all(), $e);
             report($e);
+        }
+    }
+
+    // The chunk flush writes what a row staged, so a row that rolls back must drop it too.
+    /** @param  Closure(): void  $callback */
+    private function inRowTransaction(Closure $callback): void
+    {
+        $staged = [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords];
+
+        try {
+            DB::transaction($callback);
+        } catch (\Throwable $throwable) {
+            [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords] = $staged;
+
+            throw $throwable;
         }
     }
 
