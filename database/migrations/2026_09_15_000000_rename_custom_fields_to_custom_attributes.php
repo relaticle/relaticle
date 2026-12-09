@@ -5,18 +5,27 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** @var list<string> */
+    /** @var array<string, string> */
     private const array JSON_COLUMNS = [
-        'pending_actions.action_data',
-        'pending_actions.display_data',
-        'pending_actions.result_data',
-        'saved_views.state',
-        'table_layouts.state',
-        'table_preferences.state',
-        'imports.column_mappings',
+        'pending_actions.action_data' => 'proposal',
+        'pending_actions.display_data' => 'proposal',
+        'pending_actions.result_data' => 'proposal',
+        'saved_views.state' => 'view',
+        'table_layouts.state' => 'view',
+        'table_preferences.state' => 'view',
+        'imports.column_mappings' => 'import',
+    ];
+
+    // Only these keys hold identifiers the app wrote; every other string is user data and stays as it is.
+    /** @var array<string, list<string>> */
+    private const array IDENTIFIER_KEYS = [
+        'proposal' => ['_model_class', 'type'],
+        'view' => ['name', 'field', 'grouping', 'sort', 'pinned', 'cardAttributes'],
+        'import' => ['target', 'entityLink'],
     ];
 
     public function up(): void
@@ -72,27 +81,74 @@ return new class extends Migration
             DB::table('activity_log')->whereIn('id', $rows->pluck('id'))->update([
                 'event' => 'custom_attribute_changes',
                 'description' => DB::raw("replace(description, 'custom_field_changes', 'custom_attribute_changes')"),
-                'properties' => DB::raw("replace(properties::text, '\"custom_field_changes\"', '\"custom_attribute_changes\"')::json"),
+                'properties' => DB::raw("case when jsonb_typeof(properties::jsonb) = 'object' and jsonb_exists(properties::jsonb, 'custom_field_changes') then ((properties::jsonb - 'custom_field_changes') || jsonb_build_object('custom_attribute_changes', properties::jsonb -> 'custom_field_changes'))::json else properties end"),
             ]);
         });
 
         DB::table('pending_actions')->where('entity_type', 'custom_field')->update(['entity_type' => 'custom_attribute']);
         DB::table('pending_actions')->where('action_class', 'like', '%CustomField%')->update(['action_class' => DB::raw("replace(action_class, 'CustomField', 'CustomAttribute')")]);
 
-        foreach (self::JSON_COLUMNS as $qualified) {
+        foreach (self::JSON_COLUMNS as $qualified => $shape) {
             [$table, $column] = explode('.', $qualified);
-            $type = DB::scalar('select data_type from information_schema.columns where table_schema = current_schema() and table_name = ? and column_name = ?', [$table, $column]);
 
-            if ($type === null) {
+            if (! Schema::hasColumn($table, $column)) {
                 continue;
             }
 
-            DB::table($table)->select('id')->where(DB::raw("{$column}::text"), 'like', '%ustom%ield%')->chunkById(500, function (Collection $rows) use ($table, $column, $type): void {
-                DB::table($table)->whereIn('id', $rows->pluck('id'))->update([
-                    $column => DB::raw("replace(replace({$column}::text, 'custom_field', 'custom_attribute'), 'CustomField', 'CustomAttribute')::{$type}"),
-                ]);
-            });
+            DB::table($table)->select(['id', $column])->where(DB::raw("{$column}::text"), 'like', '%ustom%ield%')->eachById(function (object $row) use ($table, $column, $shape): void {
+                $stored = json_decode((string) $row->{$column}, flags: JSON_THROW_ON_ERROR);
+                $flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
+                $renamed = json_encode($this->renameIdentifiers($stored, self::IDENTIFIER_KEYS[$shape]), $flags);
+
+                if ($renamed !== json_encode($stored, $flags)) {
+                    DB::table($table)->where('id', $row->id)->update([$column => $renamed]);
+                }
+            }, 500);
         }
+    }
+
+    /**
+     * @param  list<string>  $identifierKeys
+     */
+    private function renameIdentifiers(mixed $value, array $identifierKeys, bool $isIdentifier = false): mixed
+    {
+        if (is_string($value)) {
+            return $isIdentifier ? $this->renamedIdentifier($value) : $value;
+        }
+
+        if (is_array($value)) {
+            return array_map(fn (mixed $item): mixed => $this->renameIdentifiers($item, $identifierKeys, $isIdentifier), $value);
+        }
+
+        if (! $value instanceof stdClass) {
+            return $value;
+        }
+
+        $renamed = new stdClass;
+
+        foreach (get_object_vars($value) as $key => $item) {
+            $key = (string) $key;
+
+            // Its members are keyed by attribute codes, which users choose, so they move unchanged.
+            if (in_array($key, ['custom_fields', 'custom_attributes'], true)) {
+                $renamed->custom_attributes = $item;
+
+                continue;
+            }
+
+            $renamed->{preg_replace('/^custom_fields\./', 'custom_attributes.', $key)} = $this->renameIdentifiers($item, $identifierKeys, in_array($key, $identifierKeys, true));
+        }
+
+        return $renamed;
+    }
+
+    private function renamedIdentifier(string $value): string
+    {
+        return match (true) {
+            in_array($value, ['custom_field', 'custom_field_option'], true) => $this->renamed($value),
+            preg_match('/^(App|Relaticle)(\\\\\w+)+$/', $value) === 1 => str_replace('CustomField', 'CustomAttribute', $value),
+            default => (string) preg_replace('/(^|,)custom_fields([._])/', '$1custom_attributes$2', $value),
+        };
     }
 
     /**
