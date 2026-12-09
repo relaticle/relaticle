@@ -255,6 +255,12 @@ it('tells the model how to look a record up without rendering it', function (): 
         ->toContain('N counts tool calls in this turn, including calls that render nothing');
 });
 
+it('names workspace-defined properties once as custom attributes', function (): void {
+    expect(resolve(CrmAssistant::class)->staticInstructions())
+        ->toContain('AND workspace-defined custom attributes (set via custom_attributes).')
+        ->not->toContain('also called custom attributes');
+});
+
 it('routes bulk updates through one records[] call instead of one approval per record', function (): void {
     expect(resolve(CrmAssistant::class)->staticInstructions())
         ->toContain('`records: [{..}, {..}]` on create and update tools')
