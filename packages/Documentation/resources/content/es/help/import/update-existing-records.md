@@ -4,7 +4,7 @@ description: Una fila que coincide por ID del registro, correo, teléfono o domi
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 0301a74420b0
+source: 2135a40ac59f
 ---
 
 Una importación actualiza un registro en lugar de agregar una copia cuando una fila coincide con él: personas por ID del registro, correo o teléfono, empresas por ID del registro o dominio, y oportunidades y tareas por ID del registro. Antes de **Iniciar importación**, el resumen muestra cuántos registros se crearán y cuántos se actualizarán.

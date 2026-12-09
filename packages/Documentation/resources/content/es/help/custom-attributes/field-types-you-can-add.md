@@ -4,7 +4,7 @@ description: Puede agregar atributos de texto, número, moneda, correo, teléfon
 order: 1
 updated: "2026-12-06"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 126b2af7fb74
+source: 90d04e2ca8dd
 ---
 
 Puede agregar atributos de texto, número, moneda, correo electrónico, teléfono, enlace, fecha, opciones, sí o no, color y enlace a un registro. El **Tipo** que elija decide cómo se ingresan, muestran, filtran y ordenan los valores, y no se puede cambiar después de guardar el atributo.
@@ -54,7 +54,8 @@ Cada uno de estos, salvo Etiquetas, necesita al menos una opción antes de que *
 | Casilla | Una sola marca |
 | Interruptor | Un interruptor de encendido y apagado, como una marca ICP en las empresas |
 | Selector de color | Un valor de color |
-| Registro | Un enlace a otro registro. **Tipo de búsqueda** fija a qué tipo de registro apunta |
+| Registro | Un enlace de un solo sentido a otro registro. **Tipo de registro relacionado** fija a qué tipo de registro apunta |
+| Relación | Un enlace que ambos registros pueden mostrar. **Cuántos registros** fija cuántos registros tiene cada lado. Asigne un nombre en **Atributo en el tipo relacionado** para mostrar el enlace también desde el otro lado |
 
 ## Límites y lo que no puede hacer
 

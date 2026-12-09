@@ -3,8 +3,8 @@ title: Modifica le opzioni di un attributo a scelta
 description: Rinomina, riordina, colora, aggiungi o rimuovi le scelte di un menu a tendina, fasi e stati delle attività compresi, dalle impostazioni o dalla bacheca.
 order: 4
 updated: "2026-12-06"
-related: [help/custom-fields/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
-source: d90b064d9702
+related: [help/custom-attributes/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
+source: 43aadf48c726
 ---
 
 Scegli **Modifica** nel menu della riga dell'attributo in **Impostazioni dello spazio di lavoro**, **Attributi personalizzati**, cambia le opzioni e fai clic su **Salva modifiche**: moduli, filtri e bacheche usano le nuove opzioni. Rinominare un'opzione la lascia su ogni record che l'aveva, mentre un'opzione rimossa viene tolta dai record che la usavano.
@@ -23,7 +23,7 @@ Scegli **Modifica** nel menu della riga dell'attributo in **Impostazioni dello s
 7. Fai clic su **Salva modifiche**.
 ::::
 
-![Le opzioni di Stage nel modulo Edit attribute, ogni fase della pipeline con la maniglia per riordinare, il riquadro del colore, il nome e il cestino, e Add option sotto](/help-assets/custom-fields/edit-the-options-in-a-select-field-1.png)
+![Le opzioni di Stage nel modulo Edit attribute, ogni fase della pipeline con la maniglia per riordinare, il riquadro del colore, il nome e il cestino, e Add option sotto](/help-assets/custom-attributes/edit-the-options-in-a-select-field-1.png)
 
 Le bacheche costruiscono le loro colonne dalle opzioni. Un ordine delle colonne che imposti su una bacheca, e le colonne che nascondi lì, si applicano in aggiunta. Rinominare Prospezione in Nuovo lead cambia il titolo di quella colonna, e una nuova opzione aggiunge una colonna.
 

@@ -4,7 +4,7 @@ description: Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon,
 order: 1
 updated: "2026-12-06"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 126b2af7fb74
+source: 90d04e2ca8dd
 ---
 
 Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise auf Einträge anlegen. Der **Typ**, den Sie wählen, bestimmt, wie Werte eingegeben, angezeigt, gefiltert und sortiert werden, und lässt sich nach dem Speichern nicht mehr ändern.
@@ -54,7 +54,8 @@ Jeder dieser Typen außer Tags braucht mindestens eine Option, bevor **Erstellen
 | Checkbox | Ein einzelnes Häkchen |
 | Schalter | Ein An-Aus-Schalter, etwa eine ICP-Markierung bei Unternehmen |
 | Farbwähler | Einen Farbwert |
-| Eintrag | Einen Verweis auf einen anderen Eintrag. **Verweistyp** legt fest, auf welchen Eintragstyp er zeigt |
+| Eintrag | Einen einseitigen Verweis auf einen anderen Eintrag. **Verknüpfter Datensatztyp** legt fest, auf welchen Eintragstyp er zeigt |
+| Beziehung | Eine Verknüpfung, die beide Einträge zeigen können. **Wie viele Datensätze** legt fest, wie viele Einträge jede Seite enthält. Benennen Sie ein **Attribut am verknüpften Datensatztyp**, um die Verknüpfung auch von der anderen Seite zu zeigen |
 
 ## Grenzen und was nicht geht
 

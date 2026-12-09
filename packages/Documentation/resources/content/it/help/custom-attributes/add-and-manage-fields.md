@@ -3,8 +3,8 @@ title: Aggiungi, modifica, disattiva, elimina attributi
 description: Aggiungi un attributo in Impostazioni dello spazio di lavoro, Attributi personalizzati. Disattivalo per ritirarlo con i suoi valori, poi eliminalo da Inattivo.
 order: 2
 updated: "2026-12-06"
-related: [help/custom-fields/field-types-you-can-add, help/custom-fields/control-where-a-field-appears, help/getting-started/use-custom-fields]
-source: 7297251f3937
+related: [help/custom-attributes/field-types-you-can-add, help/custom-attributes/control-where-a-field-appears, help/getting-started/use-custom-attributes]
+source: 262c88238877
 ---
 
 Aggiungi un attributo in **Impostazioni dello spazio di lavoro**, **Attributi personalizzati** con **Aggiungi attributo**, dandogli un nome di massimo {{ fact:attributes.max_name_length }} caratteri, e cambialo con **Modifica** nel menu della sua riga. Per toglierne uno da lì, prima scegli **Disattiva**, che conserva i suoi valori, poi **Elimina** dal gruppo **Inattivo**, che cancella ogni valore per sempre.
@@ -21,7 +21,7 @@ Aggiungi un attributo in **Impostazioni dello spazio di lavoro**, **Attributi pe
 5. Attiva le impostazioni che il tipo offre, come **Attiva i colori delle opzioni**, poi fai clic su **Crea**.
 ::::
 
-![La scheda degli attributi personalizzati delle aziende, con Domains segnato come System e Unique, poi LinkedIn, ICP, Customer Tier e VAT Number](/help-assets/custom-fields/add-and-manage-fields-1.png)
+![La scheda degli attributi personalizzati delle aziende, con Domains segnato come System e Unique, poi LinkedIn, ICP, Customer Tier e VAT Number](/help-assets/custom-attributes/add-and-manage-fields-1.png)
 
 L'attributo compare subito nei moduli, nelle pagine dei record e negli elenchi di quel tipo di record, per tutti nello spazio di lavoro. Da un elenco o da una bacheca puoi anche fare clic su **Impostazioni della vista**, **Aggiungi attributo alla vista**, **Crea nuovo attributo** per aggiungerne uno con meno impostazioni.
 

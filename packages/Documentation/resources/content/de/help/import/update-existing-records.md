@@ -4,7 +4,7 @@ description: Ein Import aktualisiert einen Eintrag statt eine Kopie anzulegen, w
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 0301a74420b0
+source: 2135a40ac59f
 ---
 
 Ein Import aktualisiert einen Eintrag, statt eine Kopie anzulegen, wenn eine Zeile zu ihm passt: Personen über Eintrags-ID, E-Mail oder Telefon, Unternehmen über Eintrags-ID oder Domain, Verkaufschancen und Aufgaben über die Eintrags-ID. Vor **Import starten** zeigt die Zusammenfassung, wie viele Einträge erstellt und wie viele aktualisiert werden.

@@ -3,7 +3,7 @@ title: Scegli dove compare un attributo
 description: Ogni attributo attivo compare in moduli, pagine dei record, elenchi, esportazioni e Rela. Le impostazioni della vista scelgono le colonne di un elenco.
 order: 3
 updated: "2026-12-06"
-related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
+related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
 source: 87474a958c4c
 ---
 

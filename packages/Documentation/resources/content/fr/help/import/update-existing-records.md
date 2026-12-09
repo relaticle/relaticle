@@ -4,7 +4,7 @@ description: Une ligne qui correspond par ID de l'enregistrement, e-mail, télé
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 0301a74420b0
+source: 2135a40ac59f
 ---
 
 Un import met à jour un enregistrement au lieu d'ajouter une copie quand une ligne lui correspond : les personnes par ID de l'enregistrement, e-mail ou téléphone, les entreprises par ID de l'enregistrement ou domaine, les opportunités et les tâches par ID de l'enregistrement. Avant **Démarrer l'import**, le récapitulatif indique combien d'enregistrements seront créés et mis à jour.

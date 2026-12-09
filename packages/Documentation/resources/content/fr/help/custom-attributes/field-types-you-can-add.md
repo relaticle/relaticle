@@ -4,7 +4,7 @@ description: Ajoutez des attributs texte, nombre, devise, e-mail, téléphone, l
 order: 1
 updated: "2026-12-06"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 126b2af7fb74
+source: 90d04e2ca8dd
 ---
 
 Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le **Type** choisi décide comment les valeurs sont saisies, affichées, filtrées et triées, et il ne peut plus changer une fois l'attribut enregistré.
@@ -54,7 +54,8 @@ Chacun de ces types, sauf Étiquettes, demande au moins une option avant que **C
 | Case à cocher | Une seule case |
 | Interrupteur | Un interrupteur marche et arrêt, comme une marque ICP sur les entreprises |
 | Sélecteur de couleur | Une valeur de couleur |
-| Enregistrement | Un lien vers un autre enregistrement. **Type de recherche** fixe le type d'enregistrement visé |
+| Enregistrement | Un lien à sens unique vers un autre enregistrement. **Type d'enregistrement lié** fixe le type d'enregistrement visé |
+| Relation | Un lien que les deux enregistrements peuvent afficher. **Combien d'enregistrements** fixe le nombre d'enregistrements de chaque côté. Nommez un **Attribut sur le type lié** pour afficher aussi le lien depuis l'autre côté |
 
 ## Limites et ce qui n'est pas possible
 

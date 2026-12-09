@@ -3,8 +3,8 @@ title: Tipi di attributo che puoi aggiungere
 description: Aggiungi attributi di testo, numero, valuta, email, telefono, link, data, scelta, sì o no, colore e collegamento a record. Il tipo resta fisso.
 order: 1
 updated: "2026-12-06"
-related: [help/custom-fields/add-and-manage-fields, help/custom-fields/control-where-a-field-appears, help/custom-fields/edit-the-options-in-a-select-field]
-source: 369c9f3b1f81
+related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
+source: 90d04e2ca8dd
 ---
 
 Puoi aggiungere attributi di testo, numero, valuta, email, telefono, link, data, scelta, sì o no, colore e collegamento a un record. Il **Tipo** che scegli decide come i valori vengono inseriti, mostrati, filtrati e ordinati, e non si può cambiare dopo che hai salvato l'attributo.
@@ -36,7 +36,7 @@ Puoi aggiungere attributi di testo, numero, valuta, email, telefono, link, data,
 
 ## Scelte
 
-Ognuno di questi tipi tranne Inserimento tag ha bisogno di almeno un'opzione prima che **Crea** lo salvi. [Modifica le opzioni di un attributo a scelta](/it/help/custom-fields/edit-the-options-in-a-select-field) spiega come cambiarle dopo.
+Ognuno di questi tipi tranne Inserimento tag ha bisogno di almeno un'opzione prima che **Crea** lo salvi. [Modifica le opzioni di un attributo a scelta](/it/help/custom-attributes/edit-the-options-in-a-select-field) spiega come cambiarle dopo.
 
 | Tipo | Usalo per |
 |---|---|
@@ -54,7 +54,8 @@ Ognuno di questi tipi tranne Inserimento tag ha bisogno di almeno un'opzione pri
 | Casella di controllo | Una singola spunta |
 | Interruttore | Un interruttore acceso o spento, come un indicatore ICP sulle aziende |
 | Selettore colore | Un valore di colore |
-| Record | Un collegamento a un altro record. **Tipo di ricerca** imposta a quale tipo di record punta |
+| Record | Un collegamento a senso unico a un altro record. **Tipo di record collegato** imposta a quale tipo di record punta |
+| Relazione | Un collegamento che entrambi i record possono mostrare. **Quanti record** imposta quanti record contiene ciascun lato. Dai un nome all'**Attributo sul tipo di record collegato** per mostrare il collegamento anche dall'altro lato |
 
 ## Limiti e cosa non è possibile
 

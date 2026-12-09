@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-06"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e2386031877f
+source: 22b1315e11cc
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -67,7 +67,7 @@ I tool di elenco delle entità accettano `filter`, `sort`, `include`, `per_page`
 
 `sort` accetta un campo nativo o un attributo personalizzato che contiene un solo valore. Un campo che contiene un elenco, come email, telefono, link o tag, non si può ordinare.
 
-Le risposte degli elenchi includono `page`, `per_page`, `total`, `has_more` e `next_page`. I tool di creazione e aggiornamento accettano `custom_fields` come coppie chiave-valore. Una scrittura salva un telefono in formato E.164, un dominio come host semplice e una data con ora come istante UTC. Una data senza ora scritta in un attributo data e ora viene salvata come inizio di quel giorno nel fuso orario dell'utente del token. Un'ora senza offset viene comunque letta come UTC.
+Le risposte degli elenchi includono `page`, `per_page`, `total`, `has_more` e `next_page`. I tool di creazione e aggiornamento accettano `custom_attributes` come coppie chiave-valore. Una scrittura salva un telefono in formato E.164, un dominio come host semplice e una data con ora come istante UTC. Una data senza ora scritta in un attributo data e ora viene salvata come inizio di quel giorno nel fuso orario dell'utente del token. Un'ora senza offset viene comunque letta come UTC.
 
 ## Filtrare i record
 
@@ -81,12 +81,12 @@ Ogni chiave di un filtro è una di queste:
 | `$eq`, `$in`, `$contains` e gli altri operatori | Una verifica sul campo o sulla relazione che li contiene |
 | Un campo nativo come `name` o `created_at` | Una condizione su una delle colonne proprie del record |
 | Una relazione come `company` o `assignees` | Una condizione sui record collegati |
-| `custom_fields` | Condizioni sui tuoi attributi personalizzati, per codice del campo |
+| `custom_attributes` | Condizioni sui tuoi attributi personalizzati, per codice del campo |
 | Un sottocampo come `domain` | Una parte di un valore email o link |
 
 Una chiave che inizia con `$` è una parola chiave. Ogni altra chiave è un nome. Non esistono forme abbreviate: `{"stage": "Won"}` è un errore, e lo è anche un operatore senza il suo `$`.
 
-Campi nativi e relazioni stanno al livello più alto. Gli attributi personalizzati stanno sotto `custom_fields`, quindi un attributo personalizzato con codice `name` non entra mai in conflitto con il campo nativo `name`.
+Campi nativi e relazioni stanno al livello più alto. Gli attributi personalizzati stanno sotto `custom_attributes`, quindi un attributo personalizzato con codice `name` non entra mai in conflitto con il campo nativo `name`.
 
 ### Campi nativi e relazioni
 
@@ -98,7 +98,7 @@ Campi nativi e relazioni stanno al livello più alto. Gli attributi personalizza
 | Attività | Campi nativi `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Relazioni con record `companies`, `people`, `opportunities`. Relazioni con membri `creator`, `assignees`. |
 | Note | Campi nativi `title`, `created_at`, `updated_at`, `creation_source`. Relazioni con record `companies`, `people`, `opportunities`. Relazione con membri `creator`. |
 
-`name` e `title` accettano gli operatori di testo. `created_at` e `updated_at` accettano gli operatori di data e ora. Un operando di data è `YYYY-MM-DD` o una data con ora ISO 8601 come `2026-10-01T09:30:00Z`, e qualsiasi altro formato è un errore. Una data con ora e offset, come `2026-10-01T13:00:00+05:00`, viene letta come lo stesso istante in UTC. Una data senza ora copre l'intera giornata nel fuso orario dell'utente del token, restituito dal tool di identità, su questi campi e su un campo personalizzato data e ora. `creation_source` è una scelta singola con i valori `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` e `system`. `stale_days` trova le opportunità per giorni interi senza attività, come in `{"$gte": 30}`. `assigned_to_me` accetta `{"$eq": true}`.
+`name` e `title` accettano gli operatori di testo. `created_at` e `updated_at` accettano gli operatori di data e ora. Un operando di data è `YYYY-MM-DD` o una data con ora ISO 8601 come `2026-10-01T09:30:00Z`, e qualsiasi altro formato è un errore. Una data con ora e offset, come `2026-10-01T13:00:00+05:00`, viene letta come lo stesso istante in UTC. Una data senza ora copre l'intera giornata nel fuso orario dell'utente del token, restituito dal tool di identità, su questi campi e su un attributo personalizzato data e ora. `creation_source` è una scelta singola con i valori `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` e `system`. `stale_days` trova le opportunità per giorni interi senza attività, come in `{"$gte": 30}`. `assigned_to_me` accetta `{"$eq": true}`.
 
 ### Combinare le condizioni
 
@@ -123,8 +123,9 @@ I campi nativi accettano gli operatori del tipo di campo a cui corrispondono. `$
 
 | Tipo di campo | Operatori |
 |---|---|
-| Scelta singola (menu a tendina, pulsanti di opzione, pulsanti di selezione), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
-| Scelta multipla (selezione multipla, elenco di caselle di controllo), tag, record | `$has_any`, `$has_none`, `$is_empty` |
+| Scelta singola (menu a tendina, stato, pulsanti di opzione, pulsanti di selezione), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Scelta multipla (selezione multipla, elenco di caselle di controllo), tag | `$has_any`, `$has_none`, `$is_empty` |
+| Record, relazione | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Email, telefono, link, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Testo | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Numero, valuta, data, data e ora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
@@ -141,7 +142,7 @@ I campi testo lungo, testo formattato e colore non accettano filtri. Lo stesso v
 - I valori di dominio corrispondono come host semplice o come URL completo, con o senza `www.`, quindi `https://www.acme.com/about` trova `acme.com`.
 - I valori di telefono corrispondono in qualsiasi formato. Un operando di telefono richiede il prefisso internazionale, come `+1 415 555 0100`. Un operando senza prefisso restituisce l'errore `phone_number needs a country code, for example +1 415 555 0100.`
 - I tag corrispondono al valore salvato esatto.
-- Un campo record accetta gli ID dei record a cui è collegato.
+- Un campo record o relazione accetta gli ID dei record a cui è collegato. `$contains` su questo campo trova una parte del nome di un record collegato.
 - `$contains`, `$starts_with` e `$ends_with` ignorano maiuscole e minuscole. Su un campo con più valori, corrispondono quando un valore qualsiasi corrisponde. Confrontano l'operando così come è scritto con il valore così come è salvato. Un telefono è salvato come `+14155550100`, con un interno come `;ext=12` e senza spazi, quindi `+1415` corrisponde e `+1 415` no. Un link conserva lo schema solo se è stato scritto, quindi `https://acme` corrisponde a `https://acme.com/team` e `acme` no. Un dominio è salvato come host semplice, senza schema né `www.`.
 - `$not_in` e `$has_none` corrispondono anche ai record in cui il campo è vuoto.
 - Un collegamento di un campo record a un record eliminato conta come nessun collegamento.
@@ -156,10 +157,10 @@ Opportunità di almeno 10.000 che si trovano in Proposal/Price Quote o Negotiati
 
 ```json
 {
-  "custom_fields": {"amount": {"$gte": 10000}},
+  "custom_attributes": {"amount": {"$gte": 10000}},
   "$or": [
-    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
-    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+    {"custom_attributes": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_attributes": {"stage": {"$eq": "Negotiation/Review"}}}
   ]
 }
 ```
@@ -167,13 +168,13 @@ Opportunità di almeno 10.000 che si trovano in Proposal/Price Quote o Negotiati
 Opportunità di aziende con l'interruttore `icp` attivo. `company` è una relazione, quindi il suo nodo contiene condizioni sull'azienda, compresi i suoi attributi personalizzati.
 
 ```json
-{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+{"company": {"custom_attributes": {"icp": {"$eq": true}}}}
 ```
 
 Persone con un indirizzo email su un dominio. Funziona allo stesso modo per un campo link.
 
 ```json
-{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+{"custom_attributes": {"emails": {"domain": {"$in": ["canva.com"]}}}}
 ```
 
 Le etichette delle fasi e i codici dei campi appartengono al tuo spazio di lavoro. Chiama `get-crm-schema-tool` per leggere i tuoi.
@@ -184,11 +185,11 @@ Le etichette delle fasi e i codici dei campi appartengono al tuo spazio di lavor
 
 - Ogni campo nativo e ogni relazione per nome, con il suo `type`, gli `operators` e un `example`. Le relazioni aggiungono l'`entity` collegata. `creation_source` aggiunge i suoi `values`. Relazioni, relazioni con membri, `stale_days` e `assigned_to_me` aggiungono un `operand` che indica cosa accettano.
 - `types` associa a ogni tipo di attributo personalizzato presente nel tuo spazio di lavoro i suoi `operators`, la sua regola `matching`, la sua regola `partial_matching` se ne ha una, e gli eventuali `sub_fields`. Un tipo i cui valori scrivi liberamente porta anche un `example`, mentre un tipo a scelta lo porta sul campo.
-- `custom_fields` elenca ogni attributo personalizzato filtrabile per codice, con il suo `name` e il suo `type`. Un campo a scelta porta anche le sue `options` e un `example` costruito da esse.
+- `custom_attributes` elenca ogni attributo personalizzato filtrabile per codice, con il suo `name` e il suo `type`. Un campo a scelta porta anche le sue `options` e un `example` costruito da esse.
 
 ### Errori dei filtri
 
-Un filtro non valido restituisce un errore che indica la parte da correggere. Per esempio, un codice di attributo personalizzato sconosciuto restituisce `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Un operatore senza `$` restituisce `Operators start with $. Use $eq.`
+Un filtro non valido restituisce un errore che indica la parte da correggere. Per esempio, un codice di attributo personalizzato sconosciuto restituisce `"stagee" is not a filterable custom attribute on opportunity. Available: amount, close_date, stage.` Un operatore senza `$` restituisce `Operators start with $. Use $eq.`
 
 I nomi piatti del filtro precedente non esistono più. Dentro `filter`, chiavi come `search`, `created_after`, `company_id` e `assignee_ids` restituiscono un errore che indica il sostituto, per esempio `company_id was replaced. Use company (or companies) with $in.` Gli stessi nomi inviati accanto a `filter` restituiscono lo stesso errore.
 
@@ -206,7 +207,7 @@ Il server espone cinque risorse di schema che descrivono i campi di ogni entità
 | `relaticle://schema/note` | Campi e attributi personalizzati delle note |
 | `relaticle://summary/crm` | Conteggi dei record, pipeline per fase e stato delle attività |
 
-Il supporto alle risorse varia da un client MCP all'altro. Usa `get-crm-schema-tool` prima di scrivere un attributo personalizzato (custom field) quando il tuo client non espone le risorse in automatico.
+Il supporto alle risorse varia da un client MCP all'altro. Usa `get-crm-schema-tool` prima di scrivere un attributo personalizzato quando il tuo client non espone le risorse in automatico.
 
 ## Prompt CRM Overview
 

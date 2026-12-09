@@ -3,8 +3,8 @@ title: Usa gli attributi personalizzati
 description: Un attributo personalizzato aggiunge un valore che Relaticle non prevede, come la fonte del lead. Aggiungilo in Impostazioni dello spazio di lavoro.
 order: 5
 updated: "2026-12-06"
-related: [help/custom-fields/add-and-manage-fields, help/custom-fields/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
-source: d8900caaa166
+related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/field-types-you-can-add, help/getting-started/find-anything-with-search-and-filters]
+source: 37f90361282a
 ---
 
 Un attributo personalizzato aggiunge un valore per cui Relaticle non ha un posto predefinito, come la fonte del lead, e compare nei moduli di quel tipo di record appena lo salvi. Apri **Impostazioni dello spazio di lavoro**, **Attributi personalizzati**, scegli il tipo di record, fai clic su **Aggiungi attributo**, scegli un **Tipo**, inserisci un **Nome** e fai clic su **Salva**.
@@ -22,11 +22,11 @@ Un attributo personalizzato aggiunge un valore per cui Relaticle non ha un posto
 6. Fai clic su **Salva**.
 ::::
 
-![La scheda Custom attributes per le opportunità, con Amount, Close Date e Stage contrassegnati come System, e un attributo Lead Source di tipo Select](/help-assets/getting-started/use-custom-fields-1.png)
+![La scheda Custom attributes per le opportunità, con Amount, Close Date e Stage contrassegnati come System, e un attributo Lead Source di tipo Select](/help-assets/getting-started/use-custom-attributes-1.png)
 
 L'attributo compare subito nei moduli, nelle pagine dei record e negli elenchi di quel tipo di record.
 
-![Il modulo Create Opportunity con il nuovo attributo Lead Source subito sotto Stage](/help-assets/getting-started/use-custom-fields-2.png)
+![Il modulo Create Opportunity con il nuovo attributo Lead Source subito sotto Stage](/help-assets/getting-started/use-custom-attributes-2.png)
 
 ## Limiti e cosa non è possibile
 
@@ -35,7 +35,7 @@ L'attributo compare subito nei moduli, nelle pagine dei record e negli elenchi d
 | Nomi | Fino a {{ fact:attributes.max_name_length }} caratteri, unici all'interno di un tipo di record. Un nome già in uso viene rifiutato, anche se cambiano maiuscole e minuscole |
 | Tipi a scelta | Richiedono almeno un'opzione, altrimenti **Salva** non li salva |
 | Filtri | Ogni attributo si può filtrare, tranne gli attributi Area di testo, Editor di testo formattato e Selettore colore, quelli crittografati più vecchi e quelli disattivati |
-| Rimozione | Prima disattiva l'attributo. **Elimina** compare solo dopo la disattivazione e rimuove ogni valore salvato. Vedi [Aggiungi, modifica, disattiva ed elimina attributi](/it/help/custom-fields/add-and-manage-fields) |
-| Impostazioni | Ogni tipo ha le sue. [Controlla dove compare un attributo](/it/help/custom-fields/control-where-a-field-appears) le elenca |
-| Attributi di sistema | Non si possono rimuovere. [Aggiungi, modifica, disattiva ed elimina attributi](/it/help/custom-fields/add-and-manage-fields#attributi-di-sistema) li elenca |
-| Tipi | [Tipi di attributo che puoi aggiungere](/it/help/custom-fields/field-types-you-can-add) li elenca tutti |
+| Rimozione | Prima disattiva l'attributo. **Elimina** compare solo dopo la disattivazione e rimuove ogni valore salvato. Vedi [Aggiungi, modifica, disattiva ed elimina attributi](/it/help/custom-attributes/add-and-manage-fields) |
+| Impostazioni | Ogni tipo ha le sue. [Controlla dove compare un attributo](/it/help/custom-attributes/control-where-a-field-appears) le elenca |
+| Attributi di sistema | Non si possono rimuovere. [Aggiungi, modifica, disattiva ed elimina attributi](/it/help/custom-attributes/add-and-manage-fields#attributi-di-sistema) li elenca |
+| Tipi | [Tipi di attributo che puoi aggiungere](/it/help/custom-attributes/field-types-you-can-add) li elenca tutti |
