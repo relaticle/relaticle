@@ -109,6 +109,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Currency Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Default currency for currency attributes. A null currency list means
+    | every currency PHP's intl extension knows, keyed by ISO code.
+    |
+    */
+    'currency' => [
+        'default_code' => env('CUSTOM_ATTRIBUTES_DEFAULT_CURRENCY', 'USD'),
+        'currencies' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Database Configuration
     |--------------------------------------------------------------------------
     |
