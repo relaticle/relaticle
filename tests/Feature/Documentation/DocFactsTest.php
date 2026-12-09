@@ -209,7 +209,7 @@ it('has a docs description for every MCP tool in each locale file', function (st
         ->all();
 
     expect($missing)->toBe([]);
-})->with(['en', 'de', 'es', 'fr']);
+})->with(['en', 'de', 'es', 'fr', 'it']);
 
 it('states the API limits the API enforces', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -518,7 +518,7 @@ it('gives the ChatGPT plugin step only where a plugin is configured', function (
     expect(app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}'))->toContain('](https://chatgpt.example.test/plugin)');
 
     Config::set('chat.chatgpt_plugin_url', null);
-    foreach (['en', 'de', 'es', 'fr'] as $locale) {
+    foreach (['en', 'de', 'es', 'fr', 'it'] as $locale) {
         $selfHosted = Locales::within($locale, fn (): string => app(DocFacts::class)->expand('{{ fact:mcp.chatgpt_install }}'));
 
         expect($selfHosted)->toContain('`https://crm.example.test/mcp`')

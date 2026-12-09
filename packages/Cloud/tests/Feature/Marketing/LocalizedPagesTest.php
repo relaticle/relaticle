@@ -53,7 +53,7 @@ dataset('public paths', [
     '/developers/mcp',
 ]);
 
-dataset('prefixes', ['de', 'es', 'fr']);
+dataset('prefixes', ['de', 'es', 'fr', 'it']);
 
 function publicPageUrl(string $locale, string $path): string
 {
@@ -116,14 +116,7 @@ it('does not treat /developers as a German URL', function (): void {
     $this->get('/developers')->assertOk()->assertSee('lang="en"', false);
 });
 
-it('serves no public page under a language only the app speaks', function (string $path): void {
-    expect(config('app.available_locales'))->toContain('it')
-        ->and(LocalizedUrl::locales())->not->toContain('it');
-
-    $this->get("/it{$path}")->assertNotFound();
-})->with(['', '/pricing', '/help', '/blog']);
-
-it('emits hreflang for all four languages plus x-default and a self canonical', function (): void {
+it('emits hreflang for every language plus x-default and a self canonical', function (): void {
     $html = (string) $this->get('/de/pricing')->assertOk()->getContent();
 
     expect(hreflangLinks($html))->toBe([
@@ -131,6 +124,7 @@ it('emits hreflang for all four languages plus x-default and a self canonical', 
         'de' => url('/de/pricing'),
         'es' => url('/es/pricing'),
         'fr' => url('/fr/pricing'),
+        'it' => url('/it/pricing'),
         'x-default' => url('/pricing'),
     ]);
 
@@ -159,12 +153,14 @@ it('points hreflang and the switcher at the same docs page the reader is on', fu
         'de' => url("/de{$path}"),
         'es' => url("/es{$path}"),
         'fr' => url("/fr{$path}"),
+        'it' => url("/it{$path}"),
         'x-default' => url($path),
     ])->and($switcher->each(fn (Crawler $a): string => $a->attr('href')))->toBe([
         url($path),
         url("/de{$path}"),
         url("/es{$path}"),
         url("/fr{$path}"),
+        url("/it{$path}"),
     ]);
 })->with(['/developers/mcp', '/developers/rest-api', '/developers/mcp/laravel-agent-kit', '/help/import/prepare-your-csv']);
 
@@ -235,7 +231,7 @@ it('links the API reference at its one English URL from every localized develope
         ->and($hrefs)->not->toContain(url("/{$locale}/developers/api"));
 
     $this->get('/developers/api')->assertOk();
-})->with(['de', 'es', 'fr']);
+})->with(['de', 'es', 'fr', 'it']);
 
 it('leaves a link to the unprefixed-only API reference English', function (): void {
     app()->setLocale('de');
@@ -322,7 +318,7 @@ it('renders the language switcher with every language and a check on the current
 
     $items = $switcher->filter('a[hreflang]');
 
-    expect($items->each(fn (Crawler $a): string => $a->attr('hreflang')))->toBe(['en', 'de', 'es', 'fr'])
+    expect($items->each(fn (Crawler $a): string => $a->attr('hreflang')))->toBe(['en', 'de', 'es', 'fr', 'it'])
         ->and($items->eq(1)->attr('href'))->toBe(url('/de/pricing'))
         ->and($items->eq(1)->attr('aria-current'))->toBe('true')
         ->and($items->eq(0)->attr('href'))->toBe(url('/pricing'))
@@ -463,7 +459,7 @@ it('renders the language switcher as an accessible disclosure', function (): voi
         ->and($list->attr('aria-label'))->not->toBeNull()
         ->and($switcher->attr('x-on:focusout'))->toContain('relatedTarget')
         ->and($switcher->filter('a[lang]'))->toHaveCount(0)
-        ->and($switcher->filter('a span[lang]'))->toHaveCount(4)
+        ->and($switcher->filter('a span[lang]'))->toHaveCount(5)
         ->and($button->filter('span')->text())->toBe('Deutsch');
 });
 
@@ -521,7 +517,7 @@ it('shows the English-governs notice on translated legal pages', function (strin
 
     expect($notice($path))->toBe(0);
 
-    foreach (['de', 'es', 'fr'] as $locale) {
+    foreach (['de', 'es', 'fr', 'it'] as $locale) {
         expect($notice(publicPageUrl($locale, $path)))->toBe(1);
     }
 })->with(['/privacy-policy', '/terms-of-service']);
