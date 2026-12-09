@@ -177,7 +177,9 @@ final readonly class CustomAttributesRequestValidator
                 static fn (mixed $id): bool => ! PlanReference::is($id),
             ));
 
-            $fieldsPayload[$code] = $kept;
+            $fieldsPayload[$code] = is_array($value) && array_key_exists('ids', $value)
+                ? [...$value, 'ids' => $kept]
+                : $kept;
         }
 
         return $fieldsPayload;

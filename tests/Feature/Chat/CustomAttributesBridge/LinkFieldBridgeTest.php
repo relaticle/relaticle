@@ -242,3 +242,56 @@ it('links a person to a company proposed in the same turn, and approves both', f
         ->and($link->from_entity_id)->toBe($person->getKey())
         ->and($link->to_entity_id)->toBe($company->getKey());
 });
+
+it('keeps the replace confirmation when a link value also references a step of the same turn', function (): void {
+    $field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendors', RelationshipCardinality::OneToMany);
+
+    $holder = People::factory()->for($this->workspace)->create(['name' => 'Bob Holder']);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Alice Doe']);
+    $held = Company::factory()->for($this->workspace)->create(['name' => 'Held Supplier']);
+    $holder->update(['custom_attributes' => [$field->code => [$held->getKey()]]]);
+
+    $conversationId = '019dfa11-6666-7000-8000-000000000002';
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => 'user',
+        'participant_id' => (string) $this->user->getKey(),
+        'workspace_id' => $this->workspace->getKey(),
+        'title' => '',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $turnId = '01TURNCCCCCCCCCCCCCCCCCCCC';
+
+    $create = new CreateCompanyTool;
+    $create->setConversationId($conversationId);
+    $create->setTurnId($turnId);
+    $create->handle(new Request(['records' => [['name' => 'Acme Robotics']]]));
+
+    $companyStep = PendingAction::query()->where('entity_type', 'company')->latest('id')->firstOrFail();
+
+    $update = new UpdatePersonTool;
+    $update->setConversationId($conversationId);
+    $update->setTurnId($turnId);
+    $result = json_decode($update->handle(new Request([
+        'records' => [[
+            'id' => (string) $person->getKey(),
+            'custom_attributes' => [$field->code => [
+                'ids' => [(string) $held->getKey(), PlanReference::to((string) $companyStep->getKey())],
+                'replace' => true,
+            ]],
+        ]],
+    ])), true);
+
+    expect($result['error'] ?? null)->toBeNull();
+
+    $approval = resolve(ProposalPlanService::class)->approveAll($companyStep, $this->user);
+
+    $acme = Company::query()->where('name', 'Acme Robotics')->sole();
+
+    expect($approval['failed'])->toBeNull()
+        ->and(CustomAttributeLink::query()->whereNull('active_until')->where('from_entity_id', $person->getKey())->pluck('to_entity_id')->all())
+        ->toEqualCanonicalizing([$held->getKey(), $acme->getKey()])
+        ->and(CustomAttributeLink::query()->whereNull('active_until')->where('from_entity_id', $holder->getKey())->exists())->toBeFalse();
+});
