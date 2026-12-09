@@ -697,6 +697,29 @@ it('hides a teammate email whose only participant is protected', function (): vo
     expect(listedEmails($this->viewer))->toBe([]);
 });
 
+it('does not let a shared teammate email whose only participant is protected take a place on the page', function (): void {
+    WorkspaceEmailBlocklist::factory()->protected()->email('vip@acme.test')->create([
+        'workspace_id' => $this->workspace->id,
+        'created_by' => $this->viewer->id,
+    ]);
+
+    $hidden = ($this->emailFrom)($this->coworker, ['privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'sent_at' => now()->subHour()], 'vip@acme.test');
+    $own = ($this->emailFrom)($this->viewer, ['sent_at' => now()->subHours(2)]);
+
+    EmailShare::factory()->tier(EmailPrivacyTier::FULL)->create([
+        'workspace_id' => $this->workspace->id,
+        'email_id' => $hidden->id,
+        'shared_with' => $this->viewer->id,
+        'shared_by' => $this->coworker->id,
+    ]);
+
+    expect(array_column(listedEmails($this->viewer, ['per_page' => 1]), 'id'))->toBe([$own->id]);
+
+    RelaticleServer::actingAs($this->viewer)
+        ->tool(GetEmailTool::class, ['id' => $hidden->id])
+        ->assertHasErrors(["Email with ID [{$hidden->id}] not found."]);
+});
+
 it('hides a teammate email that matches the mailbox blocklist', function (): void {
     EmailBlocklist::factory()->email('spam@acme.test')->create([
         'user_id' => $this->coworker->id,

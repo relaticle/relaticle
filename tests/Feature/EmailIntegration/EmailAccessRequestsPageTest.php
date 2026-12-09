@@ -699,6 +699,43 @@ describe('subject privacy', function (): void {
             ->assertCanSeeTableRecords([$request]);
     });
 
+    it('does not match the subject of a shared email the workspace hides from teammates', function (): void {
+        $owner = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'name' => 'Pat Owner']);
+
+        $ownerAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $owner->id,
+        ]));
+
+        $email = Email::factory()->internal()->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $owner->id,
+            'connected_account_id' => $ownerAccount->getKey(),
+            'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
+            'subject' => 'Board restructuring draft',
+        ]);
+
+        $request = EmailAccessRequest::factory()->approved()->create([
+            'owner_id' => $owner->id,
+            'requester_id' => $this->user->id,
+            'email_id' => $email->getKey(),
+        ]);
+
+        EmailShare::factory()->tier(EmailPrivacyTier::FULL)->create([
+            'email_id' => $email->getKey(),
+            'workspace_id' => $this->workspace->id,
+            'shared_by' => $owner->id,
+            'shared_with' => $this->user->id,
+        ]);
+
+        livewire(AccessRequestsTable::class)
+            ->call('setTab', 'outgoing')
+            ->searchTable('Board restructuring')
+            ->assertCanNotSeeTableRecords([$request])
+            ->searchTable('Pat Owner')
+            ->assertCanSeeTableRecords([$request]);
+    });
+
     it('matches the subject when searching incoming requests as the owner', function (): void {
         $requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
