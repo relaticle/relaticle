@@ -336,14 +336,15 @@ trait UsesCustomAttributes
         }
 
         $customAttributeValue->setValue($value);
-        $customAttributeValue->source = CustomAttributes::writeContext()->source;
-        $customAttributeValue->updated_at = now();
+
+        if (! $customAttributeValue->exists || $customAttributeValue->isDirty()) {
+            $customAttributeValue->source = CustomAttributes::writeContext()->source;
+            $customAttributeValue->updated_at = now();
+        }
+
         $customAttributeValue->save();
 
-        // Provenance columns change on every write, so they never count as the value changing.
-        $changed = array_diff_key($customAttributeValue->getChanges(), array_flip([$customAttributeValue->getUpdatedAtColumn(), 'source']));
-
-        if ($changed !== [] || ($customAttributeValue->wasRecentlyCreated && filled($value))) {
+        if ($customAttributeValue->wasChanged() || ($customAttributeValue->wasRecentlyCreated && filled($value))) {
             self::$changedCustomAttributeValues[spl_object_id($this)] = true;
         }
     }
