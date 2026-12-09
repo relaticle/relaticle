@@ -16,11 +16,13 @@
             alt=""
             class="h-5 w-5 shrink-0 object-cover {{ $chip['avatarShape'] }}"
         />
-    @else
+    @elseif (filled($chip['icon']))
         <span
-            aria-hidden="true"
-            class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-200 text-[0.625rem] font-semibold uppercase text-gray-600 dark:bg-white/10 dark:text-gray-300 {{ $chip['avatarShape'] }}"
-        >{{ mb_substr($chip['name'], 0, 1) }}</span>
+            data-record-icon
+            class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10 {{ $chip['avatarShape'] }}"
+        >
+            <x-filament::icon :icon="$chip['icon']" class="size-3" />
+        </span>
     @endif
 
     <span class="truncate">{{ $chip['name'] }}</span>

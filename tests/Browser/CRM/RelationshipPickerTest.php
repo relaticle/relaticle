@@ -141,3 +141,15 @@ it('links a one-way record from the keyboard and clears it with its own button',
 
     expect(Company::query()->whereKey($this->acme->getKey())->sole()->getCustomAttributeValue($partner))->toBe([$this->nora->getKey()]);
 });
+
+it('marks a company without a logo with the company icon, never its initial', function (): void {
+    $mark = fn (string $selector): string => "[...document.querySelectorAll('{$selector}')].map((element) => [element.querySelector('[data-record-icon] svg') !== null, element.innerText.trim()].join(':')).join('|')";
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/people/{$this->nora->getKey()}", 1440, 900)
+        ->click('.fi-record-rail button:has-text("Edit")')
+        ->assertVisible(PICKER_TRIGGER)
+        ->assertScript($mark(PICKER.' .fi-cf-record-chip'), 'true:Globex Freight')
+        ->click(PICKER_TRIGGER)
+        ->assertScript($mark(PICKER.' [role=option]'), 'true:Globex Freight|true:Acme Logistics')
+        ->assertNoJavaScriptErrors();
+});

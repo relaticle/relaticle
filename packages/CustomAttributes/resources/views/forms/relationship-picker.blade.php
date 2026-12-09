@@ -15,6 +15,7 @@
     $checksHolderConflicts = $checksHolderConflicts();
     $createUrl = $getCreateUrl();
     $createLabel = $getCreateLabel();
+    $fallbackIcon = $getFallbackIcon();
 
     // A confirmed move travels as a map naming the record it was given for, so a failed
     // validation round trip brings back that record and not whichever one sorts first.
@@ -98,14 +99,17 @@
                             <template x-if="record.avatar">
                                 <img :src="record.avatar" :class="record.avatarShape || 'rounded-full'" class="h-5 w-5 shrink-0 object-cover" alt="" />
                             </template>
-                            <template x-if="!record.avatar">
-                                <span
-                                    aria-hidden="true"
-                                    class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-200 text-[0.625rem] font-semibold uppercase text-gray-600 dark:bg-white/10 dark:text-gray-300"
-                                    :class="record.avatarShape || 'rounded-full'"
-                                    x-text="(record.label || '').slice(0, 1)"
-                                ></span>
-                            </template>
+                            @if ($fallbackIcon)
+                                <template x-if="!record.avatar">
+                                    <span
+                                        data-record-icon
+                                        :class="record.avatarShape || 'rounded-full'"
+                                        class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
+                                    >
+                                        <x-filament::icon :icon="$fallbackIcon" class="size-3" />
+                                    </span>
+                                </template>
+                            @endif
                             <span class="max-w-[10rem] truncate" x-text="record.label"></span>
 
                             @include('custom-attributes::forms.partials.record-move-buttons')
@@ -218,14 +222,17 @@
                         <template x-if="record.avatar">
                             <img :src="record.avatar" :class="record.avatarShape || 'rounded-full'" class="h-5 w-5 shrink-0 object-cover" alt="" />
                         </template>
-                        <template x-if="!record.avatar">
-                            <span
-                                aria-hidden="true"
-                                class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-200 text-[0.625rem] font-semibold uppercase text-gray-600 dark:bg-white/10 dark:text-gray-300"
-                                :class="record.avatarShape || 'rounded-full'"
-                                x-text="(record.label || '').slice(0, 1)"
-                            ></span>
-                        </template>
+                        @if ($fallbackIcon)
+                            <template x-if="!record.avatar">
+                                <span
+                                    data-record-icon
+                                    :class="record.avatarShape || 'rounded-full'"
+                                    class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
+                                >
+                                    <x-filament::icon :icon="$fallbackIcon" class="size-3" />
+                                </span>
+                            </template>
+                        @endif
 
                         <span class="flex-1 truncate text-sm text-gray-700 dark:text-gray-200" x-text="record.label"></span>
 

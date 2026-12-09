@@ -212,6 +212,20 @@ trait SelectsRecords
     }
 
     /**
+     * The entity's icon, drawn where a record that could carry an image has none.
+     */
+    public function getFallbackIcon(): ?string
+    {
+        $entity = $this->getEntityConfiguration();
+
+        if (! $entity?->getAvatarConfiguration()?->hasAttribute()) {
+            return null;
+        }
+
+        return $entity->getIcon();
+    }
+
+    /**
      * Prepare entity query with common attributes.
      *
      * @return array{entity: EntityConfigurationData, model: Model, query: Builder<Model>, keyName: string, titleAttribute: string, avatarConfig: ?AvatarConfiguration}|null
