@@ -11,11 +11,13 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
 use Relaticle\CustomAttributes\Data\RelationshipDefinitionData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefinition;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(CustomAttributeRelationship::class, CustomAttributeLink::class);
 
@@ -125,6 +127,19 @@ it('reads a record field whose definition is missing as an empty list', function
     $person = People::factory()->for($this->workspace)->create();
 
     expect($person->getCustomAttributeValue($orphan))->toBe([]);
+});
+
+it('names a trashed holder by its name when a one-to-one target is already taken', function (): void {
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'employer', RelationshipCardinality::OneToOne);
+    $company = Company::factory()->for($this->workspace)->create(['name' => 'Globex Freight']);
+    $holder = People::factory()->for($this->workspace)->create(['name' => 'Nora Hale']);
+    $holder->update(['custom_attributes' => ['employer' => [$company->getKey()]]]);
+    $holder->delete();
+
+    $newcomer = People::factory()->for($this->workspace)->create();
+
+    expect(fn () => $newcomer->update(['custom_attributes' => ['employer' => [$company->getKey()]]]))
+        ->toThrow(ValidationException::class, 'Globex Freight is already linked to Nora Hale.');
 });
 
 it('clears every edge when the payload is empty', function (): void {

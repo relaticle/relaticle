@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Services\Relationships;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Data\LinkEnd;
@@ -50,16 +52,21 @@ final readonly class CardinalityGuard
             return $messages;
         }
 
-        foreach ($this->holders($definition, $end, $recordId, $targets) as $targetId => $holderId) {
-            // The confirmation belongs to the record it was given for, so every other holder
-            // in the same payload is still reported.
-            if (in_array((string) $targetId, $confirmed, true)) {
-                continue;
-            }
+        // The confirmation belongs to the record it was given for, so every other holder
+        // in the same payload is still reported.
+        $holders = array_filter(
+            $this->holders($definition, $end, $recordId, $targets),
+            static fn (int|string $targetId): bool => ! in_array((string) $targetId, $confirmed, true),
+            ARRAY_FILTER_USE_KEY,
+        );
 
+        $recordLabels = $this->labels($far->entityType, array_keys($holders));
+        $holderLabels = $this->labels($end->entityType, array_values($holders));
+
+        foreach ($holders as $targetId => $holderId) {
             $messages[] = __('custom-attributes::custom-attributes.relationships.errors.already_linked', [
-                'record' => $this->label($far->entityType, $targetId),
-                'holder' => $this->label($end->entityType, $holderId),
+                'record' => $recordLabels[(string) $targetId] ?? (string) $targetId,
+                'holder' => $holderLabels[(string) $holderId] ?? (string) $holderId,
             ]);
         }
 
@@ -162,18 +169,29 @@ final readonly class CardinalityGuard
             ->whereNull('active_until');
     }
 
-    private function label(string $entityType, int|string $key): string
+    /**
+     * @param  array<int, int|string>  $keys
+     * @return array<string, string>
+     */
+    private function labels(string $entityType, array $keys): array
     {
         $entity = Entities::getEntity($entityType);
 
-        if (! $entity instanceof EntityConfigurationData) {
-            return (string) $key;
+        if (! $entity instanceof EntityConfigurationData || $keys === []) {
+            return [];
         }
 
-        $record = $entity->newQuery()->whereKey($key)->first();
-        $title = $record?->getAttribute($entity->getPrimaryAttribute());
+        $attribute = $entity->getPrimaryAttribute();
 
-        return is_scalar($title) && (string) $title !== '' ? (string) $title : (string) $key;
+        // A trashed record still holds its edges, so it is named like any other.
+        return $entity->newQuery()
+            ->withoutGlobalScope(SoftDeletingScope::class)
+            ->whereKey(array_unique($keys))
+            ->get()
+            ->mapWithKeys(static fn (Model $record): array => [(string) $record->getKey() => $record->getAttribute($attribute)])
+            ->filter(static fn (mixed $title): bool => is_scalar($title) && (string) $title !== '')
+            ->map(static fn (mixed $title): string => (string) $title)
+            ->all();
     }
 
     /**
