@@ -51,7 +51,7 @@ it('points every on-this-page link at a heading id that exists in the rendered a
 });
 
 it('resolves section links from each localized landing page and guide contents', function (): void {
-    foreach (config('app.available_locales') as $locale) {
+    foreach (LocalizedUrl::locales() as $locale) {
         $fragments = [];
 
         foreach (['selfHosted', 'aiNativeCrm'] as $route) {

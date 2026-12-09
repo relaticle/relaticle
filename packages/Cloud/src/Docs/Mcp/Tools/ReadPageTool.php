@@ -32,7 +32,7 @@ final class ReadPageTool extends Tool
     {
         return [
             'path' => $schema->string()->required(),
-            'locale' => $schema->string()->enum(config('app.available_locales'))->default(LocalizedUrl::DEFAULT_LOCALE),
+            'locale' => $schema->string()->enum(LocalizedUrl::locales())->default(LocalizedUrl::DEFAULT_LOCALE),
         ];
     }
 
@@ -40,7 +40,7 @@ final class ReadPageTool extends Tool
     {
         $validated = $request->validate([
             'path' => ['required', 'string', 'max:500'],
-            'locale' => ['sometimes', 'string', Rule::in(config('app.available_locales'))],
+            'locale' => ['sometimes', 'string', Rule::in(LocalizedUrl::locales())],
         ]);
 
         $markdown = $this->markdown->find($validated['path'], $validated['locale'] ?? LocalizedUrl::DEFAULT_LOCALE);

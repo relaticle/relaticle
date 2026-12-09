@@ -116,6 +116,13 @@ it('does not treat /developers as a German URL', function (): void {
     $this->get('/developers')->assertOk()->assertSee('lang="en"', false);
 });
 
+it('serves no public page under a language only the app speaks', function (string $path): void {
+    expect(config('app.available_locales'))->toContain('it')
+        ->and(LocalizedUrl::locales())->not->toContain('it');
+
+    $this->get("/it{$path}")->assertNotFound();
+})->with(['', '/pricing', '/help', '/blog']);
+
 it('emits hreflang for all four languages plus x-default and a self canonical', function (): void {
     $html = (string) $this->get('/de/pricing')->assertOk()->getContent();
 

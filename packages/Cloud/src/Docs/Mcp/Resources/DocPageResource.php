@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Docs\Mcp\Resources;
 
-use App\Support\Locales;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -16,6 +15,7 @@ use Laravel\Mcp\Server\Resource;
 use Laravel\Mcp\Support\UriTemplate;
 use Relaticle\Cloud\Docs\Mcp\Tools\ReadPageTool;
 use Relaticle\Cloud\Docs\Queries\DocMarkdownQuery;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 
 #[Name('doc_page')]
 #[Title('Relaticle docs page')]
@@ -35,7 +35,7 @@ final class DocPageResource extends Resource implements HasUriTemplate
         $locale = (string) $request->string('locale');
         $path = rawurldecode((string) $request->string('path'));
 
-        $markdown = Locales::isListed($locale) ? $this->markdown->find(ltrim($path, '/'), $locale) : null;
+        $markdown = in_array($locale, LocalizedUrl::locales(), true) ? $this->markdown->find(ltrim($path, '/'), $locale) : null;
 
         return $markdown === null
             ? Response::error(ReadPageTool::notFound("docs://{$locale}/{$path}"))

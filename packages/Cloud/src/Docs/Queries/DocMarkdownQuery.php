@@ -76,7 +76,7 @@ final readonly class DocMarkdownQuery
     {
         $segment = explode('/', ltrim($urlPath, '/'))[0];
 
-        return Locales::isListed($segment) ? $segment : LocalizedUrl::DEFAULT_LOCALE;
+        return in_array($segment, LocalizedUrl::locales(), true) ? $segment : LocalizedUrl::DEFAULT_LOCALE;
     }
 
     private function urlPath(string $url): string

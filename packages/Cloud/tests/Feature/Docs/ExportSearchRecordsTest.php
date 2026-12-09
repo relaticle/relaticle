@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Support\BuildSearchIndex;
 use Relaticle\Documentation\Support\DocCategory;
 use Relaticle\Documentation\Support\DocPage;
@@ -37,7 +38,7 @@ it('writes one record per page per locale with its sections in order and its are
 
     $this->artisan('docs:search-records', ['--path' => $this->outputPath])->assertSuccessful();
 
-    foreach (config('app.available_locales') as $locale) {
+    foreach (LocalizedUrl::locales() as $locale) {
         $records = exportedSearchRecords($this->outputPath, $locale);
         $sections = app(BuildSearchIndex::class)($locale, withCode: true)['records'];
 

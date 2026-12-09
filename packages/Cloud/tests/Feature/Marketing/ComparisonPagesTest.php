@@ -7,6 +7,7 @@ use Illuminate\Support\Str;
 use Relaticle\Cloud\Marketing\Http\Controllers\AlternativesController;
 use Relaticle\Cloud\Marketing\Http\Controllers\ComparisonController;
 use Relaticle\Cloud\Marketing\Support\CompetitorFacts;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Symfony\Component\DomCrawler\Crawler;
 
 mutates(AlternativesController::class, ComparisonController::class);
@@ -74,7 +75,7 @@ it('renders question-shaped headings and primary source links on comparison page
 });
 
 it('keeps editorial pricing citations followable in each language', function (string $path): void {
-    foreach (config('app.available_locales') as $locale) {
+    foreach (LocalizedUrl::locales() as $locale) {
         $prefix = $locale === 'en' ? '' : '/'.$locale;
         $html = $this->get($prefix.$path)->assertOk()->getContent();
         $link = (new Crawler($html))->filter('a[href="https://relaticle.com/pricing"][target="_blank"]');
