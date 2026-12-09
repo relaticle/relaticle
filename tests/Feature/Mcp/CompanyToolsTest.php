@@ -330,6 +330,21 @@ describe('custom attributes serialization', function (): void {
             ->assertOk()
             ->assertSee('"custom_attributes":{}');
     });
+
+    it('keeps the eager loaded link rows out of list items', function (): void {
+        Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+        RelaticleServer::actingAs($this->user)
+            ->tool(ListCompaniesTool::class)
+            ->assertOk()
+            ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+                ->has('items.0', fn (AssertableJson $item): AssertableJson => $item
+                    ->missing('outgoingLinks')
+                    ->missing('incomingLinks')
+                    ->missing('customAttributeValues')
+                    ->etc())
+                ->etc());
+    });
 });
 
 describe('validation', function (): void {

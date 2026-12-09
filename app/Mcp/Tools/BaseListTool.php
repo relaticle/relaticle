@@ -45,6 +45,9 @@ abstract class BaseListTool extends Tool
     /** @var list<string> */
     private const array ARGUMENTS = ['filter', 'sort', 'include', 'per_page', 'page'];
 
+    /** @var list<string> */
+    private const array CUSTOM_ATTRIBUTE_RELATIONS = ['customAttributeValues', 'outgoingLinks', 'incomingLinks'];
+
     abstract protected function entity(): CrmEntity;
 
     /** @return class-string<JsonResource> */
@@ -140,7 +143,7 @@ abstract class BaseListTool extends Tool
             $this->linkRecord($items[$index], $model, $user);
 
             foreach ($model->getRelations() as $relation => $relatedData) {
-                if ($relation === 'customAttributeValues') {
+                if (in_array($relation, self::CUSTOM_ATTRIBUTE_RELATIONS, true)) {
                     continue;
                 }
 
