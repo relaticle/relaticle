@@ -192,3 +192,45 @@ it('refuses a description on an encrypted field', function (): void {
 
     expect(fn () => optionDescriptionSave($this->owner, $tier, $options))->toThrow(ValidationException::class);
 });
+
+it('refuses a description of "0" on an encrypted field', function (): void {
+    $tier = optionDescriptionField($this->workspace->getKey(), 'tier', ['Gold', 'Silver'], encrypted: true);
+    $options = optionDescriptionCurrent($tier);
+    $options[0]['description'] = '0';
+
+    expect(fn () => optionDescriptionSave($this->owner, $tier, $options))->toThrow(ValidationException::class);
+});
+
+it('lets an encrypted field send an empty description', function (): void {
+    $tier = optionDescriptionField($this->workspace->getKey(), 'tier', ['Gold', 'Silver'], encrypted: true);
+    $options = optionDescriptionCurrent($tier);
+    $options[0]['name'] = 'Platinum';
+    $options[0]['description'] = '';
+
+    optionDescriptionSave($this->owner, $tier, $options);
+
+    // An encrypted field stores its option names as ciphertext: found by id, not by name.
+    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($options[0]['id'])->settings->description)->toBeNull();
+});
+
+it('shows a description change in the confirmation', function (): void {
+    $options = optionDescriptionCurrent($this->stage);
+    $options[0]['description'] = 'Ricerca di un nuovo cliente.';
+    $options[] = ['name' => 'Proposal', 'description' => 'Offerta inviata.'];
+
+    $fields = CustomFieldOptionPlan::validated($this->stage, ['options' => $options, 'removed' => []])->display()['fields'];
+
+    expect($fields)->toContain(['label' => 'Description', 'value' => 'Prospecting: Ricerca di un nuovo cliente.'])
+        ->and($fields)->toContain(['label' => 'Description', 'value' => 'Proposal: Offerta inviata.']);
+});
+
+it('shows a cleared description in the confirmation', function (): void {
+    $options = optionDescriptionCurrent($this->stage);
+    $options[0]['description'] = 'Ricerca di un nuovo cliente.';
+    optionDescriptionSave($this->owner, $this->stage, $options);
+    $options[0]['description'] = '';
+
+    $fields = CustomFieldOptionPlan::validated($this->stage, ['options' => $options, 'removed' => []])->display()['fields'];
+
+    expect($fields)->toContain(['label' => 'Description', 'value' => 'Prospecting: —']);
+});

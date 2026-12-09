@@ -255,7 +255,8 @@ final readonly class CustomFieldOptionPlan
         }
 
         // An encrypted field's option names are ciphertext; a plaintext description would tell what they hide.
-        if ($field->settings->encrypted && array_filter(array_column($targets, 'description')) !== []) {
+        $described = array_filter(array_column($targets, 'description'), static fn (?string $text): bool => (string) $text !== '');
+        if ($field->settings->encrypted && $described !== []) {
             throw ValidationException::withMessages([
                 'options' => __('The options of an encrypted attribute cannot have a description.'),
             ]);
@@ -390,6 +391,10 @@ final readonly class CustomFieldOptionPlan
                     $rows[] = $this->confettiRow($target['name'], true);
                 }
 
+                if ((string) $target['description'] !== '') {
+                    $rows[] = $this->descriptionRow($target['name'], (string) $target['description']);
+                }
+
                 continue;
             }
 
@@ -403,6 +408,10 @@ final readonly class CustomFieldOptionPlan
 
             if (self::changesCelebration($target)) {
                 $rows[] = $this->confettiRow($target['name'], (bool) $target['celebrate']);
+            }
+
+            if (self::changesDescription($target)) {
+                $rows[] = $this->descriptionRow($target['name'], (string) $target['description']);
             }
         }
 
@@ -592,6 +601,14 @@ final readonly class CustomFieldOptionPlan
     private function confettiRow(string $name, bool $on): array
     {
         return ['label' => __('Confetti'), 'value' => $name.': '.($on ? __('On') : __('Off'))];
+    }
+
+    /**
+     * @return array{label: string, value: string}
+     */
+    private function descriptionRow(string $name, string $description): array
+    {
+        return ['label' => __('Description'), 'value' => $name.': '.($description === '' ? '—' : $description)];
     }
 
     private function colorRow(string $name, string $color): string
