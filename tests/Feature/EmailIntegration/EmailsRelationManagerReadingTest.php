@@ -20,6 +20,7 @@ use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailRead;
 use Relaticle\EmailIntegration\Models\EmailShare;
+use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
@@ -737,6 +738,53 @@ it('omits the emails tab badge when the viewer cannot see the linked mail', func
     $this->actingAs($this->viewer);
 
     expect(EmailsRelationManager::getBadge($this->person, ViewPeople::class))->toBeNull();
+});
+
+it('keeps an email the workspace hides from teammates off the record even when the owner shares it', function (): void {
+    WorkspaceEmailBlocklist::factory()->protected()->email('vip@acme.test')->create([
+        'workspace_id' => $this->workspace->id,
+        'created_by' => $this->owner->id,
+    ]);
+
+    $ownerEmail = function (bool $internal, string $sender): Email {
+        $email = Email::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->owner->id,
+            'connected_account_id' => $this->account->getKey(),
+            'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
+            'is_internal' => $internal,
+        ]);
+
+        EmailParticipant::factory()->from()->create(['email_id' => $email->getKey(), 'email_address' => $sender]);
+        $this->person->emails()->attach($email->getKey());
+
+        return $email;
+    };
+
+    $listed = $ownerEmail(false, 'client@acme.test');
+    $internal = $ownerEmail(true, 'client@acme.test');
+    $protected = $ownerEmail(false, 'vip@acme.test');
+
+    foreach ([$internal, $protected] as $hidden) {
+        EmailShare::factory()->tier(EmailPrivacyTier::FULL)->create([
+            'workspace_id' => $this->workspace->id,
+            'email_id' => $hidden->getKey(),
+            'shared_by' => $this->owner->id,
+            'shared_with' => $this->viewer->id,
+        ]);
+    }
+
+    $this->actingAs($this->viewer);
+
+    livewire(EmailsRelationManager::class, [
+        'ownerRecord' => $this->person,
+        'pageClass' => ViewPeople::class,
+    ])
+        ->assertSeeHtml("email-list-row-{$listed->getKey()}")
+        ->assertDontSeeHtml("email-list-row-{$internal->getKey()}")
+        ->assertDontSeeHtml("email-list-row-{$protected->getKey()}");
+
+    expect(EmailsRelationManager::getBadge($this->person, ViewPeople::class))->toBe('1');
 });
 
 describe('sender avatar', function (): void {
