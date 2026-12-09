@@ -216,6 +216,11 @@ return [
     'uppercase' => ':Attribute muss in Großbuchstaben sein.',
     'url' => ':Attribute muss eine URL sein.',
     'uuid' => ':Attribute muss eine UUID sein.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields wurde umbenannt. Senden Sie Werte benutzerdefinierter Attribute als custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'E-Mail-Adresse',
         'name' => 'Name',

@@ -42,7 +42,7 @@ final readonly class ValidCustomAttributes implements ValidationRule
 
         $customAttributes = $this->resolveCustomAttributes($submittedCodes);
 
-        $rules = ['custom_attributes' => ['sometimes', 'array', $this]];
+        $rules = ['custom_attributes' => ['sometimes', 'array', $this], 'custom_fields' => ['prohibited']];
 
         if ($customAttributes->isNotEmpty()) {
             $validationService = resolve(ValidationService::class);

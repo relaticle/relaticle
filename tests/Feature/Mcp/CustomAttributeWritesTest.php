@@ -101,6 +101,22 @@ it('rejects an unknown label and lists the valid ones', function (): void {
         ->assertSee('To do, In progress, Done');
 });
 
+it('refuses the retired custom_fields key on create and update', function (): void {
+    $task = Task::factory()->create(['workspace_id' => $this->workspace->getKey()]);
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(CreateTaskTool::class, ['title' => 'Old key', 'custom_fields' => ['status' => 'done']])
+        ->assertHasErrors()
+        ->assertSee('custom_attributes');
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(UpdateTaskTool::class, ['id' => $task->getKey(), 'custom_fields' => ['status' => 'done']])
+        ->assertHasErrors()
+        ->assertSee('custom_attributes');
+
+    expect(Task::query()->where('title', 'Old key')->exists())->toBeFalse();
+});
+
 it('rejects a label shared by two options and asks for the id', function (): void {
     CustomAttributeOption::query()->create([
         'tenant_id' => $this->workspace->getKey(),

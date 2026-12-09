@@ -44,6 +44,20 @@ it('stores a task with a select value given as a label', function (): void {
         ->assertJsonPath('data.attributes.custom_attributes.status.label', 'Done');
 });
 
+it('refuses the retired custom_fields key and names custom_attributes', function (): void {
+    $task = Task::factory()->create(['workspace_id' => $this->workspace->getKey()]);
+
+    $this->postJson('/api/v1/tasks', ['title' => 'Old key', 'custom_fields' => ['status' => 'Done']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['custom_fields' => 'custom_attributes']);
+
+    $this->patchJson("/api/v1/tasks/{$task->getKey()}", ['custom_fields' => ['status' => 'Done']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['custom_fields']);
+
+    expect(Task::query()->where('title', 'Old key')->exists())->toBeFalse();
+});
+
 it('returns 422 with the field key for an unknown label', function (): void {
     $this->postJson('/api/v1/tasks', ['title' => 'Rest bad', 'custom_attributes' => ['status' => 'Blocked']])
         ->assertUnprocessable()

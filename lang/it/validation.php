@@ -216,6 +216,11 @@ return [
     'uppercase' => 'Il campo :attribute deve essere in maiuscolo.',
     'url' => 'Il campo :attribute deve essere un URL valido.',
     'uuid' => 'Il campo :attribute deve essere un UUID valido.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields è stato rinominato. Invia i valori degli attributi personalizzati come custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'email',
         'name' => 'nome',
