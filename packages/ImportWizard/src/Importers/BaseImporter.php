@@ -17,6 +17,7 @@ use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
 use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
+use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 use Relaticle\CustomAttributes\Services\Relationships\LinkWriter;
 use Relaticle\CustomAttributes\Services\ValidationService;
 use Relaticle\ImportWizard\Data\EntityLink;
@@ -297,6 +298,10 @@ abstract class BaseImporter implements ImporterContract
             $ids = RecordLinkPayload::fromValue($data[$field->code])->ids;
 
             unset($data[$field->code]);
+
+            if ($field->allowsMultipleRecords() && ! $record->wasRecentlyCreated) {
+                $ids = [...resolve(LinkReader::class)->orderedIdsFor($record, $field), ...$ids];
+            }
 
             resolve(LinkWriter::class)->apply($record, $field, $ids, array_map(strval(...), $ids));
         }

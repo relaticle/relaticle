@@ -12,6 +12,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Event;
 use Laravel\Jetstream\Events\TeamCreated;
@@ -175,4 +176,44 @@ it('creates every company a multi-value cell names when none exists yet', functi
 
     expect($note->companies()->withoutGlobalScope(WorkspaceScope::class)->pluck('companies.id')->all())
         ->toEqualCanonicalizing([companyNamed($this, 'first.com')->getKey(), companyNamed($this, 'second.com')->getKey()]);
+});
+
+function updatePersonLinkByImport(object $test, People $person, string $linkKey, Company $company): void
+{
+    ImportExecutionFixture::readyStore($test, ['Name', 'Company'], [
+        ImportExecutionFixture::row(2, ['Name' => $person->name, 'Company' => $company->name], [
+            'match_action' => RowMatchAction::Update->value,
+            'matched_id' => (string) $person->id,
+            'relationships' => json_encode([
+                ['relationship' => $linkKey, 'action' => 'update', 'id' => (string) $company->id, 'name' => null],
+            ]),
+        ]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toEntityLink(source: 'Company', matcherKey: 'name', entityLinkKey: $linkKey),
+    ]);
+
+    ImportExecutionFixture::run($test);
+}
+
+it('adds the companies an update import names to the links a many-valued field already holds', function (): void {
+    $partners = RecordFieldFixture::record($this->workspace, 'people', 'company', 'partners');
+    $globex = Company::factory()->for($this->workspace)->create(['name' => 'Globex']);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Alice Doe']);
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn () => $person->saveCustomAttributeValue($partners, [(string) $this->company->id]));
+
+    updatePersonLinkByImport($this, $person, 'custom_attributes_partners', $globex);
+
+    expect($person->fresh()->getCustomAttributeValue($partners))
+        ->toBe([(string) $this->company->id, (string) $globex->id]);
+});
+
+it('replaces the company an update import names on a single-valued link field', function (): void {
+    $globex = Company::factory()->for($this->workspace)->create(['name' => 'Globex']);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Alice Doe']);
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn () => $person->saveCustomAttributeValue($this->field, [(string) $this->company->id]));
+
+    updatePersonLinkByImport($this, $person, 'custom_attributes_employer', $globex);
+
+    expect($person->fresh()->getCustomAttributeValue($this->field))->toBe([(string) $globex->id]);
 });
