@@ -33,7 +33,7 @@ return [
                 'duplicate' => 'Each option needs a different name.',
                 'too_long' => 'Option names can be up to :max characters.',
                 'category' => 'Category',
-                'category_placeholder' => 'Uncategorised',
+                'category_placeholder' => 'Uncategorized',
             ],
             'add_field' => 'Add attribute',
             'search_placeholder' => 'Search attributes...',
