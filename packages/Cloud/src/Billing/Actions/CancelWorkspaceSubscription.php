@@ -9,6 +9,7 @@ use App\Enums\SubscriptionType;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Subscription;
+use Stripe\Exception\InvalidRequestException;
 use Throwable;
 
 final readonly class CancelWorkspaceSubscription
@@ -52,6 +53,7 @@ final readonly class CancelWorkspaceSubscription
         }
     }
 
+    // An immediate cancel runs inside the deletion, so a failure rethrows and rolls the deletion back for a retry.
     private function attempt(Workspace $workspace, Subscription $subscription, bool $immediately, callable $cancel): void
     {
         try {
@@ -63,6 +65,20 @@ final readonly class CancelWorkspaceSubscription
                 'immediately' => $immediately,
                 'exception' => $exception->getMessage(),
             ]);
+
+            throw_if($immediately && ! $this->endedInStripe($subscription), $exception);
+        }
+    }
+
+    // A retry after a rolled-back deletion finds rows still active whose Stripe subscription an earlier attempt already ended.
+    private function endedInStripe(Subscription $subscription): bool
+    {
+        try {
+            return in_array($subscription->asStripeSubscription()->status, [StripeSubscriptionStatus::Canceled->value, StripeSubscriptionStatus::IncompleteExpired->value], true);
+        } catch (InvalidRequestException $exception) {
+            return $exception->getStripeCode() === 'resource_missing';
+        } catch (Throwable) {
+            return false;
         }
     }
 }

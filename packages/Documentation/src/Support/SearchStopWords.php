@@ -45,6 +45,15 @@ final readonly class SearchStopWords
         'une', 'vos', 'votre', 'vous',
     ];
 
+    private const array ITALIAN = [
+        'a', 'al', 'alla', 'alle', 'come', 'con', 'cosa', 'da', 'dal', 'dalla', 'del',
+        'della', 'delle', 'dei', 'di', 'dove', 'e', 'gli', 'ha', 'hai', 'ho', 'i', 'il',
+        'in', 'io', 'la', 'le', 'lo', 'ma', 'mi', 'mio', 'mia', 'nel', 'nella', 'non',
+        'o', 'per', 'perché', 'posso', 'può', 'puoi', 'quale', 'quali', 'quando', 'questo',
+        'questa', 'se', 'si', 'sono', 'su', 'sul', 'sulla', 'ti', 'tu', 'tuo', 'tua',
+        'un', 'una', 'uno', 'voglio',
+    ];
+
     /** @return list<string> */
     public static function for(string $locale): array
     {
@@ -52,6 +61,7 @@ final readonly class SearchStopWords
             'de' => self::GERMAN,
             'es' => self::SPANISH,
             'fr' => self::FRENCH,
+            'it' => self::ITALIAN,
             default => self::ENGLISH,
         };
     }

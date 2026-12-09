@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Support\IndexNow;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Ink\Models\Post;
 use Spatie\Crawler\Faking\FakeHandler;
@@ -331,7 +332,7 @@ it('discovers links from the homepage and publishes one root with language alter
     foreach ($homes[0]->children('http://www.w3.org/1999/xhtml')->link as $alternate) {
         $alternates[(string) $alternate->attributes()['hreflang']] = (string) $alternate->attributes()['href'];
     }
-    foreach (config('app.available_locales') as $locale) {
+    foreach (LocalizedUrl::locales() as $locale) {
         expect($alternates[$locale])->toBe(route($locale === 'en' ? 'home' : $locale.'.home'));
     }
     expect($alternates['x-default'])->toBe(route('home'));

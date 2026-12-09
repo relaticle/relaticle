@@ -35,7 +35,7 @@ final class SearchDocsTool extends Tool
         return [
             'query' => $schema->string()->required(),
             'limit' => $schema->integer()->min(1)->max(DocsSearchQuery::MAX_RESULTS)->default(DocsSearchQuery::DEFAULT_RESULTS),
-            'locale' => $schema->string()->enum(config('app.available_locales'))->default(LocalizedUrl::DEFAULT_LOCALE),
+            'locale' => $schema->string()->enum(LocalizedUrl::locales())->default(LocalizedUrl::DEFAULT_LOCALE),
         ];
     }
 
@@ -44,7 +44,7 @@ final class SearchDocsTool extends Tool
         $validated = $request->validate([
             'query' => ['required', 'string', 'max:255'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:'.DocsSearchQuery::MAX_RESULTS],
-            'locale' => ['sometimes', 'string', Rule::in(config('app.available_locales'))],
+            'locale' => ['sometimes', 'string', Rule::in(LocalizedUrl::locales())],
         ]);
 
         $locale = $validated['locale'] ?? LocalizedUrl::DEFAULT_LOCALE;

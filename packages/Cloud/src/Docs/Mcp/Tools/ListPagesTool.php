@@ -36,7 +36,7 @@ final class ListPagesTool extends Tool
     {
         return [
             'area' => $schema->string()->enum([DocUrl::HELP, DocUrl::DOCS]),
-            'locale' => $schema->string()->enum(config('app.available_locales'))->default(LocalizedUrl::DEFAULT_LOCALE),
+            'locale' => $schema->string()->enum(LocalizedUrl::locales())->default(LocalizedUrl::DEFAULT_LOCALE),
         ];
     }
 
@@ -44,7 +44,7 @@ final class ListPagesTool extends Tool
     {
         $validated = $request->validate([
             'area' => ['sometimes', 'string', Rule::in([DocUrl::HELP, DocUrl::DOCS])],
-            'locale' => ['sometimes', 'string', Rule::in(config('app.available_locales'))],
+            'locale' => ['sometimes', 'string', Rule::in(LocalizedUrl::locales())],
         ]);
 
         $locale = $validated['locale'] ?? LocalizedUrl::DEFAULT_LOCALE;

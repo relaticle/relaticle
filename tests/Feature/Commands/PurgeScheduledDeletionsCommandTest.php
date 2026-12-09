@@ -8,6 +8,7 @@ use App\Enums\MediaCollection;
 use App\Features\Billing;
 use App\Jobs\PurgeUser;
 use App\Jobs\PurgeWorkspace;
+use App\Models\Company;
 use App\Models\Note;
 use App\Models\User;
 use App\Models\Workspace;
@@ -301,6 +302,27 @@ it('removes every workspace upload during permanent deletion and preserves other
     Storage::disk('local')->assertMissing([$attachmentPath, $pendingPath]);
     Storage::disk('local')->assertExists($unrelated->getPathRelativeToRoot());
 })->with(['workspace deletion' => false, 'owner deletion' => true]);
+
+it('removes the logos of a purged workspace\'s companies, trashed ones included, and keeps other workspaces\' logos', function (): void {
+    Storage::fake('public');
+    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $logo = fn (Company $company): Media => $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    $live = $logo(Company::factory()->create(['workspace_id' => $workspace->getKey()]));
+    $trashedCompany = Company::factory()->create(['workspace_id' => $workspace->getKey()]);
+    $trashed = $logo($trashedCompany);
+    $trashedCompany->delete();
+    $unrelated = $logo(Company::factory()->create(['workspace_id' => $otherWorkspace->getKey()]));
+    $workspace->update(['scheduled_deletion_at' => now()->subDay()]);
+
+    $this->artisan('app:purge-scheduled-deletions')->assertSuccessful();
+
+    expect($live->fresh())->toBeNull()
+        ->and($trashed->fresh())->toBeNull()
+        ->and($unrelated->fresh())->not->toBeNull();
+    Storage::disk('public')->assertMissing([$live->getPathRelativeToRoot(), $trashed->getPathRelativeToRoot()]);
+    Storage::disk('public')->assertExists($unrelated->getPathRelativeToRoot());
+});
 
 it('keeps the members and custom attributes of a workspace whose purge fails', function (): void {
     $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;

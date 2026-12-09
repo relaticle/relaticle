@@ -19,6 +19,12 @@ final readonly class LocalizedUrl
     // The listings whose canonical keeps `?page` (blog/index.blade.php).
     private const array PAGINATED_ROUTES = ['blog.index', 'blog.category', 'blog.tag'];
 
+    /** @return list<string> */
+    public static function locales(): array
+    {
+        return config('marketing.locales');
+    }
+
     /**
      * @param  array<string, mixed>  $parameters
      */
@@ -34,7 +40,7 @@ final readonly class LocalizedUrl
     {
         $alternates = [];
 
-        foreach (config('app.available_locales') as $locale) {
+        foreach (self::locales() as $locale) {
             $url = self::siblingIn($locale, self::pageQuery());
 
             if ($url !== null) {
@@ -55,7 +61,7 @@ final readonly class LocalizedUrl
     {
         $alternates = [];
 
-        foreach (config('app.available_locales') as $locale) {
+        foreach (self::locales() as $locale) {
             $localizedName = self::nameIn($name, $locale);
 
             if ($localizedName !== null) {
@@ -77,7 +83,7 @@ final readonly class LocalizedUrl
     {
         $segment = explode('/', trim($path, '/'))[0];
 
-        return in_array($segment, array_diff(config('app.available_locales'), [self::DEFAULT_LOCALE]), true) ? $segment : null;
+        return in_array($segment, array_diff(self::locales(), [self::DEFAULT_LOCALE]), true) ? $segment : null;
     }
 
     public static function localizeLinks(string $html): string
@@ -204,7 +210,7 @@ final readonly class LocalizedUrl
     {
         $languages = [];
 
-        foreach (config('app.available_locales') as $locale) {
+        foreach (self::locales() as $locale) {
             $languages[$locale] = [
                 'native' => mb_ucfirst(Locale::getDisplayLanguage($locale, $locale)),
                 'english' => Locale::getDisplayLanguage($locale, 'en'),
@@ -220,6 +226,7 @@ final readonly class LocalizedUrl
             'de' => 'de_DE',
             'es' => 'es_LA',
             'fr' => 'fr_FR',
+            'it' => 'it_IT',
             default => 'en_US',
         };
     }
@@ -300,7 +307,7 @@ final readonly class LocalizedUrl
 
     private static function baseName(string $name): string
     {
-        $locales = implode('|', array_diff(config('app.available_locales'), [self::DEFAULT_LOCALE]));
+        $locales = implode('|', array_diff(self::locales(), [self::DEFAULT_LOCALE]));
 
         return preg_replace(["/^(?:{$locales})\\./", "/^blog\\.(?:{$locales})\\./"], ['', 'blog.'], $name, 1) ?? $name;
     }

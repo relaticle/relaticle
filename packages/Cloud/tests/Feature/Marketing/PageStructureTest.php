@@ -6,6 +6,7 @@ use App\Features\Billing;
 use Illuminate\Support\Facades\Http;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Marketing\Enums\ConnectableAssistant;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Ink\Models\Post;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -159,12 +160,12 @@ it('keeps the title, description and heading of :path within search-result bound
     config()->set('services.azure.client_id', 'azure-client');
 
     if ($path === '/blog') {
-        foreach (config('app.available_locales') as $locale) {
+        foreach (LocalizedUrl::locales() as $locale) {
             Post::factory()->published()->create(['locale' => $locale]);
         }
     }
 
-    foreach ($translated ? config('app.available_locales') : ['en'] as $locale) {
+    foreach ($translated ? LocalizedUrl::locales() : ['en'] as $locale) {
         $url = rtrim(($locale === 'en' ? '' : '/'.$locale).$path, '/') ?: '/';
         $html = $this->get($url)->assertOk()->getContent();
         $page = new Crawler($html);
@@ -184,7 +185,7 @@ it('keeps the title, description and heading of :path within search-result bound
 
         if ($translated) {
             $languages = $page->filter('link[rel="alternate"][hreflang]')->each(fn (Crawler $link): string => (string) $link->attr('hreflang'));
-            $expected = [...config('app.available_locales'), 'x-default'];
+            $expected = [...LocalizedUrl::locales(), 'x-default'];
 
             sort($languages);
             sort($expected);
@@ -206,7 +207,7 @@ it('keeps /pricing within search-result bounds when billing is off', function ()
     Feature::define(Billing::class, false);
     Feature::purge(Billing::class);
 
-    foreach (config('app.available_locales') as $locale) {
+    foreach (LocalizedUrl::locales() as $locale) {
         $url = ($locale === 'en' ? '' : '/'.$locale).'/pricing';
 
         expectSearchResultBounds($url, $this->get($url)->assertOk()->getContent());

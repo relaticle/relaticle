@@ -8,6 +8,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 
 final class DocFeedbackRequest extends FormRequest
 {
@@ -16,7 +17,7 @@ final class DocFeedbackRequest extends FormRequest
     {
         return [
             'path' => ['required', 'string', 'max:120'],
-            'locale' => ['required', 'string', Rule::in(config('app.available_locales'))],
+            'locale' => ['required', 'string', Rule::in(LocalizedUrl::locales())],
             'helpful' => ['required', 'boolean'],
             'comment' => ['nullable', 'string', 'max:500'],
         ];
