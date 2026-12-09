@@ -365,7 +365,7 @@ final class FieldForm implements FormInterface
             ]))
             ->schema(self::optionFields())
             ->rules([
-                fn (Get $get): RequiresCompletedOption => new RequiresCompletedOption((string) $get('type')),
+                fn (Get $get, ?CustomAttribute $record): RequiresCompletedOption => new RequiresCompletedOption((string) $get('type'), $record),
             ])
             ->columnSpanFull()
             ->requiredUnless('type', function (callable $get) {

@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\StatusFieldType;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * Takes the whole option list after the write: name strings, arrays with `category` or
@@ -17,11 +18,18 @@ final readonly class RequiresCompletedOption implements ValidationRule
 {
     public function __construct(
         private string $fieldType,
+        private ?CustomAttribute $field = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if ($this->fieldType !== StatusFieldType::KEY) {
+            return;
+        }
+
+        // A field saved before categories existed may stay uncategorized. Only a field that
+        // already has a completed option must keep one.
+        if ($this->field?->exists && $this->field->optionsInCategory(OptionCategory::Completed)->isEmpty()) {
             return;
         }
 

@@ -622,7 +622,7 @@ final readonly class CustomAttributeOptionPlan
             $targets,
         );
 
-        return array_values(Validator::make(['options' => $options], ['options' => [new RequiresCompletedOption($field->type)]])
+        return array_values(Validator::make(['options' => $options], ['options' => [new RequiresCompletedOption($field->type, $field)]])
             ->errors()
             ->all());
     }

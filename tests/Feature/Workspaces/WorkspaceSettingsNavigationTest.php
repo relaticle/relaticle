@@ -388,6 +388,40 @@ test('the custom attributes edit form keeps a stage celebration while it saves c
     }
 })->with(['option colors off' => [false], 'option colors on' => [true]]);
 
+test('the custom attributes edit form saves a stage field that has no completed option yet', function (): void {
+    $field = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();
+    $field->options->each(fn (CustomAttributeOption $option): bool => $option->update(['settings' => new StageOptionSettings(color: $option->settings->color)]));
+    $renamed = $field->options->first();
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'opportunity'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()]);
+
+    $table->fillForm(['options' => collect($table->get('mountedActions.0.data.options'))
+        ->map(fn (array $item): array => $item['id'] === (string) $renamed->getKey() ? [...$item, 'name' => 'First touch'] : $item)
+        ->all()])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($renamed->fresh()->name)->toBe('First touch')
+        ->and($field->fresh()->optionsInCategory(OptionCategory::Completed))->toBeEmpty();
+});
+
+test('the custom attributes edit form still refuses to drop the last completed stage', function (): void {
+    $field = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();
+    $completed = $field->optionsInCategory(OptionCategory::Completed)->pluck('id')->map(strval(...))->all();
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'opportunity'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()]);
+
+    $table->fillForm(['options' => collect($table->get('mountedActions.0.data.options'))
+        ->map(fn (array $item): array => in_array($item['id'], $completed, true) ? [...$item, 'settings' => [...$item['settings'] ?? [], 'category' => null]] : $item)
+        ->all()])
+        ->callMountedAction()
+        ->assertHasActionErrors(['options']);
+
+    expect($field->fresh()->optionsInCategory(OptionCategory::Completed)->pluck('id')->map(strval(...))->all())->toBe($completed);
+});
+
 function mountFieldsTableThenDemoteAdmin(object $test): array
 {
     $admin = User::factory()->create(['current_workspace_id' => $test->workspace->getKey()]);
