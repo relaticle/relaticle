@@ -97,7 +97,7 @@ return new class extends Migration
             return;
         }
 
-        $targets = $this->existingIds($targetType, $ids);
+        $targets = $this->existingIds($targetType, $ids, (string) $field->tenant_id);
         $linked = $this->linkedTargets($definition, $value, $readsFromEnd);
         $position = 0;
 
@@ -133,7 +133,7 @@ return new class extends Migration
      * @param  array<int, mixed>  $ids
      * @return list<string>
      */
-    private function existingIds(string $entityType, array $ids): array
+    private function existingIds(string $entityType, array $ids, string $workspaceId): array
     {
         // Only the morph map knows a target's table. Soft-deleted rows count, so their links survive.
         $class = Relation::getMorphedModel($entityType) ?? $entityType;
@@ -145,6 +145,7 @@ return new class extends Migration
         $table = (new $class)->getTable();
 
         return DB::table($table)
+            ->where('workspace_id', $workspaceId)
             ->whereIn('id', array_values(array_filter($ids, is_scalar(...))))
             ->pluck('id')
             ->map(static fn (mixed $key): string => (string) $key)
