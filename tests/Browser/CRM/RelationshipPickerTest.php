@@ -14,6 +14,8 @@ use Tests\Helpers\RecordFieldFixture;
 
 mutates(RelationshipPickerComponent::class);
 
+pest()->group('webkit');
+
 const PICKER = '[data-surface="record-picker"]';
 
 const PICKER_TRIGGER = '[data-surface="record-picker"] [role="combobox"]';
@@ -62,7 +64,6 @@ it('moves a record from its holder after the steal is confirmed from the keyboar
         ->keys(PICKER_SEARCH, 'Enter')
         ->assertSeeIn(PICKER, 'Move this record?')
         ->assertScript("document.querySelector('".PICKER." [role=alert]') !== null", true)
-        ->keys(PICKER_SEARCH, 'Tab')
         ->assertScript('document.activeElement?.innerText.trim()', 'Move it here')
         ->keys('button:focus', 'Enter')
         ->assertScript(PICKER_CHIPS, 'Nora Hale')

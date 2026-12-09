@@ -41,10 +41,11 @@
                 this.search = '';
                 this.searchResults = [];
                 this.activeIndex = this.getInitialActiveIndex();
-                this.$nextTick(() => {
+                // The float shows the panel in an animation frame, and WebKit ignores focus on a hidden input.
+                this.$nextTick(() => requestAnimationFrame(() => {
                     this.$refs.searchInput?.focus();
                     this.scrollActiveIntoView();
-                });
+                }));
             } else {
                 // When closing in multi-select, reorder state to match visual order
                 if (this.allowMultiple) {
@@ -336,8 +337,12 @@
         }
     },
 
+    // WebKit never focuses a pressed button and hands focus to its nearest focusable ancestor,
+    // such as the modal, so only focus that lands beside the picker closes it.
     onFocusout(event) {
-        if (this.open && event.relatedTarget && !this.$el.contains(event.relatedTarget)) {
+        const target = event.relatedTarget;
+
+        if (this.open && target && !this.$el.contains(target) && !target.contains(this.$el)) {
             this.close(false);
         }
     },
@@ -455,6 +460,8 @@
 
         if (conflict) {
             this.pendingSteal = { record: record, message: conflict };
+            // Safari's Tab skips buttons, so the confirmation takes focus: Enter moves, Escape cancels.
+            this.$nextTick(() => this.$refs.stealConfirm?.focus());
             return;
         }
 

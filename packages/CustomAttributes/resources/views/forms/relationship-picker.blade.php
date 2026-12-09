@@ -155,7 +155,7 @@
                     <p class="font-medium text-warning-800 dark:text-warning-200">{{ __('custom-attributes::custom-attributes.record.steal_heading') }}</p>
                     <p class="mt-1 text-warning-700 dark:text-warning-300" x-text="pendingSteal.message"></p>
                     <div class="mt-2 flex gap-2">
-                        <button type="button" x-on:click.stop="confirmSteal()" class="rounded-md bg-warning-600 px-2 py-1 text-xs font-medium text-white hover:bg-warning-500">
+                        <button type="button" x-ref="stealConfirm" x-on:click.stop="confirmSteal()" class="rounded-md bg-warning-600 px-2 py-1 text-xs font-medium text-white hover:bg-warning-500">
                             {{ __('custom-attributes::custom-attributes.record.steal_confirm') }}
                         </button>
                         <button type="button" x-on:click.stop="cancelSteal()" class="rounded-md px-2 py-1 text-xs font-medium text-warning-800 hover:bg-warning-100 dark:text-warning-200 dark:hover:bg-warning-400/20">
