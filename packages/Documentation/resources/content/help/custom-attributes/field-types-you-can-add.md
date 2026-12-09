@@ -53,7 +53,8 @@ Each of these except Tags needs at least one option before **Create** saves it. 
 | Checkbox | A single tick |
 | Toggle | An on and off switch, such as an ICP flag on companies |
 | Color picker | A color value |
-| Record | A link to another record. **Lookup Type** sets which record type it points to |
+| Record | A one-way link to another record. **Related record type** sets which record type it points to |
+| Relationship | A link both records can show. **How many records** sets how many records each side holds. Name an **Attribute on the related record type** to show the link from the other side too |
 
 ## Limits and what it can't do
 
