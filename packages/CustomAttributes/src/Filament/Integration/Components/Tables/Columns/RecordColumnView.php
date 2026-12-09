@@ -51,17 +51,6 @@ final class RecordColumnView extends Column
     }
 
     /**
-     * Chips are what a paired relationship draws. A record column keeps the row of linked
-     * names it has always drawn.
-     */
-    public function getChipsView(): ?string
-    {
-        return $this->customAttribute?->supportsPairing() === true
-            ? 'custom-attributes::records.chips'
-            : null;
-    }
-
-    /**
      * @return array<int, array{id: string, name: string, avatarUrl: ?string, avatarShape: string, icon: ?string, url: ?string, provenance: ?string}>
      */
     public function getRecords(Model $record): array

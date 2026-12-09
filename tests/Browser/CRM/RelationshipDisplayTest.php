@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Company;
+use App\Models\People;
+use App\Models\User;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RecordColumnView;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
+
+mutates(RecordColumnView::class);
+
+const CONTACTS_CELL = '[class~="fi-ta-cell-custom-attributes.contacts"]';
+
+beforeEach(function (): void {
+    $this->withVite();
+
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->ownedWorkspaces()->first();
+
+    RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer', RelationshipCardinality::OneToMany);
+
+    $this->acme = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Logistics']);
+    $this->globex = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Freight']);
+    $this->people = People::factory()->count(3)->recycle([$this->user, $this->workspace])
+        ->sequence(['name' => 'Nora Hale'], ['name' => 'Ivan Petrov'], ['name' => 'Lena Ortiz'])
+        ->create();
+
+    $this->actingAs($this->user);
+    TenantContextService::setTenantId($this->workspace->getKey());
+    $this->globex->update(['custom_attributes' => ['contacts' => $this->people->modelKeys()]]);
+});
+
+it('draws a relationship cell like the other text cells, empty ones included, and hides the empty one on a phone', function (): void {
+    $cell = fn (string $company): string => "[...document.querySelectorAll('tr')].find((row) => row.innerText.includes('{$company}')).querySelector('".CONTACTS_CELL."')";
+
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
+        ->waitForText('Globex Freight')
+        ->assertScript("{$cell('Globex Freight')}.querySelector('.fi-ta-text') !== null", true)
+        ->assertScript("{$cell('Acme Logistics')}.querySelector('.fi-ta-text') !== null", true)
+        ->assertScript("{$cell('Acme Logistics')}.innerText.trim()", '')
+        ->assertScript("{$cell('Globex Freight')}.querySelector('a[title^=\"Linked by\"]') !== null", true)
+        ->assertNoJavaScriptErrors();
+
+    $page->resize(390, 844)
+        ->assertScript("getComputedStyle({$cell('Acme Logistics')}).display", 'none')
+        ->assertScript("getComputedStyle({$cell('Globex Freight')}).display !== 'none'", true);
+});

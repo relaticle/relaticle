@@ -5,12 +5,8 @@
     $maxVisible = 1;
     $visibleRecords = array_slice($records, 0, $maxVisible);
     $hiddenCount = max(0, count($records) - $maxVisible);
-    $chipsView = $getChipsView();
 @endphp
 
-@if ($chipsView !== null)
-    @include($chipsView, ['chips' => $records, 'maxVisible' => $maxVisible])
-@else
 <div
     x-data="{
         isOpen() {
@@ -45,6 +41,7 @@
                 @if ($record['url'])
                     <a
                         href="{{ $record['url'] }}"
+                        @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
                         x-on:click.stop
                         class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                     >
@@ -52,7 +49,7 @@
                         <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 max-w-30 truncate">{{ $record['name'] }}</span>
                     </a>
                 @else
-                    <span class="inline-flex items-center gap-2 py-0.5 px-1 shrink-0">
+                    <span @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2 py-0.5 px-1 shrink-0">
                         @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                         <span class="text-sm text-gray-950 dark:text-white max-w-30 truncate">{{ $record['name'] }}</span>
                     </span>
@@ -86,6 +83,7 @@
                             @if ($record['url'])
                                 <a
                                     href="{{ $record['url'] }}"
+                                    @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
                                     x-on:click.stop
                                     class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full"
                                 >
@@ -93,7 +91,7 @@
                                     <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate">{{ $record['name'] }}</span>
                                 </a>
                             @else
-                                <div class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 w-full">
+                                <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 w-full">
                                     @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                                     <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
                                 </div>
@@ -111,6 +109,7 @@
         @if ($record['url'])
             <a
                 href="{{ $record['url'] }}"
+                @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
                 x-on:click.stop
                 class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             >
@@ -118,11 +117,10 @@
                 <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2 truncate">{{ $record['name'] }}</span>
             </a>
         @else
-            <div class="inline-flex items-center gap-2">
+            <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2">
                 @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                 <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
             </div>
         @endif
     @endif
 </div>
-@endif
