@@ -7,7 +7,6 @@ namespace Relaticle\CustomAttributes\Filament\Management\Forms\Components;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
-use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\Entities;
@@ -89,11 +88,9 @@ final class RelationshipConfigurator extends Component
             RelationshipCardinality::ManyToMany => [true, true],
         };
 
-        // A host resource label can be lowercase for Filament's sentence use, and both names
-        // sit mid-sentence here only after a count word that opens it.
         return __('custom-attributes::custom-attributes.field.form.record.sentence.'.$cardinality->value, [
-            'source' => Str::ucfirst($sourceIsPlural ? $source->getLabelPlural() : $source->getLabelSingular()),
-            'target' => Str::ucfirst($targetIsPlural ? $target->getLabelPlural() : $target->getLabelSingular()),
+            'source' => $sourceIsPlural ? $source->getLabelPlural() : $source->getLabelSingular(),
+            'target' => $targetIsPlural ? $target->getLabelPlural() : $target->getLabelSingular(),
         ]);
     }
 
