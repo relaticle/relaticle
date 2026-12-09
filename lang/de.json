@@ -126,6 +126,7 @@
     "Cannot edit: sending too fast": "Bearbeiten nicht möglich: zu schnelles Senden",
     "Cannot regenerate: pending approval": "Neu generieren nicht möglich: Genehmigung ausstehend",
     "Cannot regenerate: sending too fast": "Neu generieren nicht möglich: zu schnelles Senden",
+    "Category": "Kategorie",
     "Change Field Options": "Attributoptionen ändern",
     "Change options of \":field\"": "Optionen von „:field“ ändern",
     "Change options of :count fields": "Optionen von :count Attributen ändern",

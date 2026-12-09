@@ -126,6 +126,7 @@
     "Cannot edit: sending too fast": "Modification impossible : envoi trop rapide",
     "Cannot regenerate: pending approval": "Régénération impossible : approbation en attente",
     "Cannot regenerate: sending too fast": "Régénération impossible : envoi trop rapide",
+    "Category": "Catégorie",
     "Change Field Options": "Modifier les options de l'attribut",
     "Change options of \":field\"": "Modifier les options de « :field »",
     "Change options of :count fields": "Modifier les options de :count attributs",

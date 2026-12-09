@@ -34,7 +34,7 @@ final readonly class CustomAttributeOptionPlan
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{options: list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool}>, replacements: array<string, string|int|null>, removed: list<string>}
+     * @return array{options: list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool, category?: string}>, replacements: array<string, string|int|null>, removed: list<string>}
      *
      * @throws ValidationException
      */
@@ -70,7 +70,7 @@ final readonly class CustomAttributeOptionPlan
             }
 
             if (! $existing instanceof CustomAttributeOption) {
-                $options[] = ['name' => $item['name'], ...self::colorEntry($item['color']), ...self::celebrateEntry($item['celebrate'])];
+                $options[] = ['name' => $item['name'], ...self::colorEntry($item['color']), ...self::celebrateEntry($item['celebrate']), ...self::categoryEntry($item['category'])];
 
                 continue;
             }
@@ -84,7 +84,7 @@ final readonly class CustomAttributeOptionPlan
             }
 
             $claimedIds[] = $id;
-            $options[] = ['id' => $id, 'name' => $item['name'], 'was' => (string) $existing->name, ...self::colorEntry($item['color']), ...self::celebrateEntry($item['celebrate'])];
+            $options[] = ['id' => $id, 'name' => $item['name'], 'was' => (string) $existing->name, ...self::colorEntry($item['color']), ...self::celebrateEntry($item['celebrate']), ...self::categoryEntry($item['category'])];
         }
 
         [$replacements, $replacementErrors] = self::toolReplacements($input, $current, $options);
@@ -359,6 +359,10 @@ final readonly class CustomAttributeOptionPlan
                     $rows[] = $this->confettiRow($target['name'], true);
                 }
 
+                if ($target['category'] instanceof OptionCategory) {
+                    $rows[] = $this->categoryRow($target['name'], $target['category']);
+                }
+
                 continue;
             }
 
@@ -372,6 +376,12 @@ final readonly class CustomAttributeOptionPlan
 
             if (self::changesCelebration($target)) {
                 $rows[] = $this->confettiRow($target['name'], (bool) $target['celebrate']);
+            }
+
+            $category = $this->changedCategory($target);
+
+            if ($category instanceof OptionCategory) {
+                $rows[] = $this->categoryRow($target['name'], $category);
             }
         }
 
@@ -400,7 +410,7 @@ final readonly class CustomAttributeOptionPlan
             $key = match (true) {
                 ! $target['option'] instanceof CustomAttributeOption => 'added',
                 $target['option']->name !== $target['name'] => 'renamed',
-                ($target['color'] !== null && ($this->enablesColors || self::recolors($target))) || self::changesCelebration($target) => 'changed',
+                ($target['color'] !== null && ($this->enablesColors || self::recolors($target))) || self::changesCelebration($target) || $this->changedCategory($target) instanceof OptionCategory => 'changed',
                 default => null,
             };
 
@@ -468,12 +478,12 @@ final readonly class CustomAttributeOptionPlan
     }
 
     /**
-     * @return array{name: string, current: string, color: string, celebrate: ?bool}
+     * @return array{name: string, current: string, color: string, celebrate: ?bool, category: string}
      */
     private static function toolItem(mixed $item): array
     {
         if (! is_array($item)) {
-            return ['name' => self::text($item), 'current' => '', 'color' => '', 'celebrate' => null];
+            return ['name' => self::text($item), 'current' => '', 'color' => '', 'celebrate' => null, 'category' => ''];
         }
 
         return [
@@ -481,6 +491,7 @@ final readonly class CustomAttributeOptionPlan
             'current' => self::text($item['current'] ?? null),
             'color' => self::text($item['color'] ?? null),
             'celebrate' => isset($item['celebrate']) ? filter_var($item['celebrate'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null,
+            'category' => self::text($item['category'] ?? null),
         ];
     }
 
@@ -490,6 +501,14 @@ final readonly class CustomAttributeOptionPlan
     private static function celebrateEntry(?bool $celebrate): array
     {
         return $celebrate === null ? [] : ['celebrate' => $celebrate];
+    }
+
+    /**
+     * @return array{category?: string}
+     */
+    private static function categoryEntry(string $category): array
+    {
+        return $category === '' ? [] : ['category' => $category];
     }
 
     /**
@@ -526,6 +545,26 @@ final readonly class CustomAttributeOptionPlan
     private static function turnsOnColors(CustomAttribute $field, array $targets): bool
     {
         return ! $field->settings->enable_option_colors && array_filter(array_column($targets, 'color')) !== [];
+    }
+
+    /**
+     * @param  array{option: ?CustomAttributeOption, category: ?OptionCategory}  $target
+     */
+    private function changedCategory(array $target): ?OptionCategory
+    {
+        if (! $target['option'] instanceof CustomAttributeOption || $target['category'] === $target['option']->settings->category) {
+            return null;
+        }
+
+        return $target['category'];
+    }
+
+    /**
+     * @return array{label: string, value: string}
+     */
+    private function categoryRow(string $name, OptionCategory $category): array
+    {
+        return ['label' => __('Category'), 'value' => $name.': '.$category->getLabel()];
     }
 
     /**

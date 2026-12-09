@@ -24,6 +24,7 @@ use Relaticle\Chat\Tools\Concerns\ReportsValidationFailures;
 use Relaticle\Chat\Tools\Concerns\RequiresWorkspaceCapability;
 use Relaticle\Chat\Tools\Concerns\WithConversationContext;
 use Relaticle\Chat\Tools\CustomAttribute\Concerns\ResolvesOwnedCustomAttribute;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 final class SetCustomAttributeOptionsTool implements Tool
 {
@@ -40,7 +41,7 @@ final class SetCustomAttributeOptionsTool implements Tool
 
     public function description(): string
     {
-        return 'Propose changing the options of existing choice fields (select, multi-select, radio, checkbox-list, toggle-buttons): rename, reorder, recolor, turn board confetti on or off, add and remove them in ONE proposal. Pass the complete list each field should end with, in order. An existing option you leave out is removed, so list every option that stays. Owners and admins only. Call ListCustomAttributesTool first: it returns each field\'s current options. A status field keeps at least one Completed option: renaming one keeps its category, and removing the last one is refused. Returns a proposal for user approval.';
+        return 'Propose changing the options of existing choice fields (select, multi-select, radio, checkbox-list, toggle-buttons): rename, reorder, recolor, turn board confetti on or off, add and remove them in ONE proposal. Pass the complete list each field should end with, in order. An existing option you leave out is removed, so list every option that stays. Owners and admins only. Call ListCustomAttributesTool first: it returns each field\'s current options. On a status field, set an option\'s category with `category`. A status field that has a Completed option keeps at least one: renaming one keeps its category, and removing the last one is refused. Returns a proposal for user approval.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -66,6 +67,9 @@ final class SetCustomAttributeOptionsTool implements Tool
                                 ->description('Optional color of the option, shown on boards and badges. One of: '.implode(', ', array_map(static fn (OptionColor $color): string => "{$color->name} ({$color->value})", OptionColor::cases())).'. Leave it out to keep the current color.'),
                             'celebrate' => $schema->boolean()
                                 ->description('Optional. true makes the board fire confetti for anyone who moves a card into this stage. false turns it off. Leave it out to keep the current setting.'),
+                            'category' => $schema->string()
+                                ->enum(array_map(static fn (OptionCategory $category): string => $category->value, OptionCategory::cases()))
+                                ->description('Status fields only (ListCustomAttributesTool shows each option\'s category in square brackets). What the option means: unstarted, started, completed (done or won) or cancelled (dropped or lost). Leave it out to keep the current category.'),
                         ]))
                         ->description('The COMPLETE option list in display order. An existing option stays when an item names it in `name` or `current`. Every other existing option is removed.')
                         ->required(),

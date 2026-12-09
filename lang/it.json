@@ -127,6 +127,7 @@
     "Cannot edit: sending too fast": "Impossibile modificare: invii troppo rapidi",
     "Cannot regenerate: pending approval": "Impossibile rigenerare: approvazione in sospeso",
     "Cannot regenerate: sending too fast": "Impossibile rigenerare: invii troppo rapidi",
+    "Category": "Categoria",
     "Change Field Options": "Modifica opzioni del campo",
     "Change options of \":field\"": "Modifica le opzioni di \":field\"",
     "Change options of :count fields": "Modifica le opzioni di :count campi",

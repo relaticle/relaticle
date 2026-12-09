@@ -430,6 +430,33 @@ it('renames the task Status option Done and keeps it completed', function (): vo
         ->toBe([(string) $status->options->firstWhere('name', 'Shipped')->getKey()]);
 });
 
+it('sets the category of a status option the user names and shows it on the card', function (): void {
+    $decoded = setOptionsPropose($this->convId, [[
+        'entity_type' => 'task',
+        'code' => 'status',
+        'options' => [
+            ['name' => 'To do'],
+            ['name' => 'In progress', 'category' => 'cancelled'],
+            ['name' => 'Done'],
+            ['name' => 'Dropped', 'category' => 'cancelled'],
+        ],
+    ]]);
+
+    expect($decoded['display']['fields'])
+        ->toContain(['label' => 'Category', 'value' => 'In progress: Cancelled'])
+        ->toContain(['label' => 'Category', 'value' => 'Dropped: Cancelled'])
+        ->and(setOptionsPending($this->convId)->display_data['changes'])->toBe('1 added, 1 changed');
+
+    resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
+
+    $status = setOptionsTaskStatus($this->workspace);
+
+    expect($status->optionIdsIn(OptionCategory::Cancelled))->toBe([
+        (string) $status->options->firstWhere('name', 'In progress')->getKey(),
+        (string) $status->options->firstWhere('name', 'Dropped')->getKey(),
+    ]);
+});
+
 it('refuses to remove the last completed option of the task Status field', function (): void {
     $removed = setOptionsPropose($this->convId, [[
         'entity_type' => 'task',
