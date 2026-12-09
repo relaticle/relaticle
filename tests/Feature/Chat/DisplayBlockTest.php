@@ -614,6 +614,40 @@ it('names the records a task links to on its record card', function (): void {
     expect(blockFieldValues($card, 'Linked Company'))->toBe(['Acme Robotics']);
 });
 
+it('caps the records a link field names on a card and in a table cell', function (): void {
+    $user = $this->user;
+    $workspaceId = $user->currentWorkspace->getKey();
+
+    $field = CustomAttribute::query()->create([
+        'tenant_id' => $workspaceId,
+        'entity_type' => 'task',
+        'code' => 'linked_companies',
+        'name' => 'Linked Companies',
+        'type' => 'record',
+        'sort_order' => 60,
+        'active' => true,
+        'system_defined' => false,
+    ]);
+
+    RecordFieldFixture::pointAt($field, 'company');
+    $field->settings = CustomAttributeSettingsData::from(['visible_in_list' => true, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
+    $field->save();
+
+    TenantContextService::setTenantId($workspaceId);
+
+    $companies = collect(range(1, 13))->map(fn (int $index): Company => Company::factory()->for($user->currentWorkspace)->create(['name' => "Linked {$index}"]));
+    $task = Task::factory()->for($user->currentWorkspace)->create();
+    $task->saveCustomAttributeValue($field, $companies->map->getKey()->all());
+
+    $expected = [...$companies->take(10)->map->name->all(), '+3 more'];
+
+    $card = displayBlockOf(app(GetTaskTool::class)->handle(new Request(['id' => (string) $task->getKey()])));
+    $table = displayBlockOf(app(ListTasksTool::class)->handle(new Request([])));
+
+    expect(blockFieldValues($card, 'Linked Companies'))->toBe($expected)
+        ->and($table['rows'][0]['cells']['linked_companies'])->toBe(implode(', ', $expected));
+});
+
 // --- (c) blocks are re-derived from persisted tool results on reload ---
 
 it('derives display_blocks from persisted tool results on reload', function (): void {

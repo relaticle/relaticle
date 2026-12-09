@@ -41,7 +41,7 @@ abstract class BaseReadShowTool implements Tool
     private const string CUSTOM_ATTRIBUTE_RELATION = 'customAttributeValues.customAttribute.options';
 
     /** @var list<string> */
-    private const array LINK_RELATIONS = ['outgoingLinks.toEntity', 'incomingLinks.fromEntity'];
+    private const array LINK_RELATIONS = ['outgoingLinks', 'incomingLinks'];
 
     /**
      * Characters kept per free-text value on the record card.
@@ -69,8 +69,6 @@ abstract class BaseReadShowTool implements Tool
     /** @return array<int, string> */
     protected function eagerLoad(): array
     {
-        // The far end of every link comes with the link, so the card can name the records
-        // this one points at without a query per chip.
         return [self::CUSTOM_ATTRIBUTE_RELATION, ...self::LINK_RELATIONS];
     }
 

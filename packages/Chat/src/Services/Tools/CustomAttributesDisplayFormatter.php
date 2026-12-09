@@ -9,9 +9,11 @@ use App\Enums\CustomAttributeType;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\CustomAttributes\CanonicalValue;
+use App\Support\CustomAttributes\RecordNameResolver as StoredRecordNames;
 use App\Support\PlainText;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
@@ -22,7 +24,6 @@ use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\CustomAttributes\Models\CustomAttributeLink;
 use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
@@ -31,6 +32,8 @@ use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 final readonly class CustomAttributesDisplayFormatter
 {
+    private const int LINK_CHIP_LIMIT = 10;
+
     /**
      * Build proposal-card rows for the chat UI from a validated custom_attributes
      * payload. Values are already in their canonical form (option IDs for
@@ -268,54 +271,54 @@ final readonly class CustomAttributesDisplayFormatter
     }
 
     /**
-     * The names a record's links already carry, read from the relations the caller
-     * loaded for the whole page. A display block is a summary, so an unloaded relation
-     * skips the field rather than paying a query per row for it.
-     *
+     * @param  list<Model>  $records
+     * @param  list<CustomAttribute>  $fields
+     */
+    public function primeLinkNames(array $records, array $fields): void
+    {
+        $linkFields = array_filter($fields, static fn (CustomAttribute $field): bool => $field->targetEntityType() !== null);
+
+        if ($records === [] || $linkFields === []) {
+            return;
+        }
+
+        new EloquentCollection($records)->loadMissing(['outgoingLinks', 'incomingLinks']);
+
+        $reader = resolve(LinkReader::class);
+        $wanted = [];
+
+        foreach ($linkFields as $field) {
+            foreach ($records as $record) {
+                $wanted[(string) $field->targetEntityType()][] = array_slice($reader->orderedIdsFor($record, $field), 0, self::LINK_CHIP_LIMIT);
+            }
+        }
+
+        foreach ($wanted as $entityType => $ids) {
+            resolve(StoredRecordNames::class)->resolve($entityType, array_merge(...$ids));
+        }
+    }
+
+    /**
      * @return list<string>
      */
     private function loadedLinkNames(Model $model, CustomAttribute $field): array
     {
-        if (! $field->relationshipDefinition() instanceof CustomAttributeRelationship) {
+        $entityType = $field->targetEntityType();
+
+        if ($entityType === null || ! $model->relationLoaded('outgoingLinks') || ! $model->relationLoaded('incomingLinks')) {
             return [];
         }
 
-        if (! $model->relationLoaded('outgoingLinks') || ! $model->relationLoaded('incomingLinks')) {
-            return [];
-        }
+        $ids = resolve(LinkReader::class)->orderedIdsFor($model, $field);
 
-        $names = [];
+        $names = array_values(array_filter(
+            array_column(resolve(StoredRecordNames::class)->resolve($entityType, array_slice($ids, 0, self::LINK_CHIP_LIMIT)), 'name'),
+            static fn (?string $name): bool => $name !== null && $name !== '',
+        ));
 
-        foreach (resolve(LinkReader::class)->orderedLinksFor($model, $field) as $link) {
-            $relation = $this->farEndRelation($link, $model);
+        $hidden = count($ids) - self::LINK_CHIP_LIMIT;
 
-            if (! $link->relationLoaded($relation)) {
-                return [];
-            }
-
-            $far = $link->getRelation($relation);
-
-            if (! $far instanceof Model) {
-                continue;
-            }
-
-            $column = CrmEntity::tryFrom($far->getMorphClass())?->titleColumn() ?? 'name';
-            $name = $far->getAttribute($column);
-
-            if (is_string($name) && $name !== '') {
-                $names[] = $name;
-            }
-        }
-
-        return $names;
-    }
-
-    private function farEndRelation(CustomAttributeLink $link, Model $model): string
-    {
-        $isFromEnd = $link->from_entity_type === $model->getMorphClass()
-            && (string) $link->from_entity_id === (string) $model->getKey();
-
-        return $isFromEnd ? 'toEntity' : 'fromEntity';
+        return $hidden > 0 ? [...$names, __('+:count more', ['count' => $hidden])] : $names;
     }
 
     private function isLinkField(CustomAttribute $field): bool
