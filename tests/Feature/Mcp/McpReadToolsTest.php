@@ -33,6 +33,7 @@ use App\Support\CanonicalRecordUrl;
 use App\Support\CurrentSource;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 mutates(
     OpportunityAggregatesQuery::class,
@@ -483,6 +484,41 @@ it('reports won and lost value on the stage category, not the stage name', funct
             ->where('opportunities.total_won_value', 100)
             ->where('opportunities.total_lost_value', 30)
             ->where('opportunities.total_pipeline_value', 630)
+            ->etc());
+});
+
+it('reports no won value when no stage option is categorised as won', function (): void {
+    $stage = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'stage')
+        ->firstOrFail();
+    $amount = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'amount')
+        ->firstOrFail();
+    $options = $stage->options()->withoutGlobalScopes()->get();
+
+    CustomAttributeOption::query()->withoutGlobalScopes()
+        ->where('custom_attribute_id', $stage->getKey())
+        ->where('settings->category', OptionCategory::Completed->value)
+        ->update(['settings->category' => null]);
+
+    foreach ([['Closed Won', 100], ['Closed Lost', 30]] as [$name, $value]) {
+        $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+        $opportunity->saveCustomAttributeValue($stage, $options->firstWhere('name', $name)->getKey());
+        $opportunity->saveCustomAttributeValue($amount, $value);
+    }
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(GetCrmSummaryTool::class)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('opportunities.total_won_value', null)
+            ->where('opportunities.total_lost_value', 30)
             ->etc());
 });
 

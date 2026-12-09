@@ -78,7 +78,8 @@ final readonly class CrmSummaryQuery
     }
 
     // Won is a completed stage option and lost a cancelled one, so a renamed or translated stage still counts.
-    /** @return array{total_won_value: float, total_lost_value: float} */
+    // A stage with no option in that category cannot say, so its value is null rather than zero.
+    /** @return array{total_won_value: ?float, total_lost_value: ?float} */
     private function outcomeValues(string $workspaceId): array
     {
         $fields = $this->opportunityFieldMetadata($workspaceId);
@@ -88,7 +89,7 @@ final readonly class CrmSummaryQuery
         $closedOptionIds = [...$wonOptionIds, ...$lostOptionIds];
 
         if ($fields['amount_field_id'] === null || $closedOptionIds === []) {
-            return ['total_won_value' => 0.0, 'total_lost_value' => 0.0];
+            return ['total_won_value' => null, 'total_lost_value' => null];
         }
 
         $rows = DB::table('opportunities as opp')
@@ -122,7 +123,10 @@ final readonly class CrmSummaryQuery
             $lost += (float) $row->total_amount;
         }
 
-        return ['total_won_value' => $won, 'total_lost_value' => $lost];
+        return [
+            'total_won_value' => $wonOptionIds === [] ? null : $won,
+            'total_lost_value' => $lostOptionIds === [] ? null : $lost,
+        ];
     }
 
     /** @return array{stage_field_id: ?string, amount_field_id: ?string} */
