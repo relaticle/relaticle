@@ -42,6 +42,7 @@ mutates(GetCompanyTool::class);
 mutates(ListOpportunitiesTool::class);
 mutates(GetOpportunityTool::class);
 mutates(ListTasksTool::class);
+mutates(GetTaskTool::class);
 mutates(ConversationMessagesQuery::class);
 mutates(SupersededAwareConversationStore::class);
 
@@ -585,6 +586,33 @@ it('names record custom attributes in a list table with one lookup per page, not
         ->toBe(collect(range(1, $rows))->map(fn (int $index): string => "Linked {$index}")->sort()->values()->all())
         ->and($companyLookups)->toHaveCount(1);
 })->with([3, 12]);
+
+it('names the records a task links to on its record card', function (): void {
+    $user = $this->user;
+    $workspaceId = $user->currentWorkspace->getKey();
+
+    $field = CustomAttribute::query()->create([
+        'tenant_id' => $workspaceId,
+        'entity_type' => 'task',
+        'code' => 'linked_company',
+        'name' => 'Linked Company',
+        'type' => 'record',
+        'sort_order' => 60,
+        'active' => true,
+        'system_defined' => false,
+    ]);
+
+    RecordFieldFixture::pointAt($field, 'company');
+    TenantContextService::setTenantId($workspaceId);
+
+    $company = Company::factory()->for($user->currentWorkspace)->create(['name' => 'Acme Robotics']);
+    $task = Task::factory()->for($user->currentWorkspace)->create();
+    $task->saveCustomAttributeValue($field, [$company->getKey()]);
+
+    $card = displayBlockOf(app(GetTaskTool::class)->handle(new Request(['id' => (string) $task->getKey()])));
+
+    expect(blockFieldValues($card, 'Linked Company'))->toBe(['Acme Robotics']);
+});
 
 // --- (c) blocks are re-derived from persisted tool results on reload ---
 
