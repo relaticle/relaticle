@@ -319,7 +319,7 @@
                 event.preventDefault();
                 if (this.open && this.activeIndex >= 0 && this.activeIndex < this.sortedOptions.length) {
                     const record = this.sortedOptions[this.activeIndex];
-                    this.allowMultiple ? this.toggleRecord(record) : this.selectRecord(record);
+                    this.pickRecord(record);
                 } else if (!this.open) {
                     this.openPanel();
                 }
@@ -367,10 +367,10 @@
                 event.stopPropagation();
                 if (this.activeIndex >= 0 && this.activeIndex < this.sortedOptions.length) {
                     const record = this.sortedOptions[this.activeIndex];
-                    this.allowMultiple ? this.toggleRecord(record) : this.selectRecord(record);
+                    this.pickRecord(record);
                 } else if (this.sortedOptions.length > 0) {
                     const record = this.sortedOptions[0];
-                    this.allowMultiple ? this.toggleRecord(record) : this.selectRecord(record);
+                    this.pickRecord(record);
                 }
                 break;
             case 'Escape':
@@ -418,8 +418,8 @@
 
     announceSelection(record, wasSelected) {
         if (this.$refs.announcer) {
-            const action = wasSelected ? @js(__('custom-attributes::custom-attributes.record.announce_deselected')) : @js(__('custom-attributes::custom-attributes.record.announce_selected'));
-            let message = record.label + ' ' + action;
+            const template = wasSelected ? @js(__('custom-attributes::custom-attributes.record.announce_deselected')) : @js(__('custom-attributes::custom-attributes.record.announce_selected'));
+            let message = template.replace(':record', () => record.label);
             if (this.allowMultiple) {
                 message += '. ' + this.countLabel(this.countLabels, this.ids.length);
             }
@@ -429,10 +429,12 @@
 
     // A selection can wait on the server's answer about the record's current holder, so the
     // announcement is made once the selection has landed, never before it.
-    async toggleRecord(record) {
+    async pickRecord(record) {
         if (this.isSelected(record.id)) {
-            this.removeRecord(record.id);
-            this.announceSelection(record, true);
+            if (this.allowMultiple) {
+                this.removeRecord(record.id);
+                this.announceSelection(record, true);
+            }
 
             return;
         }

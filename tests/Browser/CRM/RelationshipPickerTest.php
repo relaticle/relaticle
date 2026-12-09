@@ -128,6 +128,7 @@ it('links a one-way record from the keyboard and clears it with its own button',
         ->assertScript($options, 1)
         ->keys('input:focus', 'Enter')
         ->assertScript("{$field}.innerText.trim()", 'Nora Hale')
+        ->assertScript("document.querySelector('{$trigger}').closest('[x-id]').querySelector('[aria-live]').textContent", 'Nora Hale selected')
         ->assertScript("document.activeElement === document.querySelector('{$trigger}')", true)
         ->keys(".fi-linked-records-field:has({$trigger}) [aria-label=\"Clear selection\"]", 'Enter')
         ->assertScript("{$field}.innerText.includes('Nora Hale')", false)

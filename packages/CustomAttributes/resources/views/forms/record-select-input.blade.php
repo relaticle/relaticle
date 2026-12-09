@@ -192,7 +192,7 @@
                     <button
                         type="button"
                         :id="$id('option', index)"
-                        x-on:click.stop="allowMultiple ? toggleRecord(record) : selectRecord(record)"
+                        x-on:click.stop="pickRecord(record)"
                         x-on:mouseenter="activeIndex = index"
                         :disabled="allowMultiple && !isSelected(record.id) && !canAddMore"
                         role="option"
