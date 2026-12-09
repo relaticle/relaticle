@@ -30,6 +30,7 @@ Sind mehrere Abgleichspalten zugeordnet, nutzt der Import für jede Zeile nur di
 | Eine leere Zelle in einer zugeordneten Spalte | Leert das Attribut. Name, Titel und Verknüpfungen behalten ihren Wert |
 | Eine nicht zugeordnete Spalte oder ein unter **Prüfen** übersprungener Wert | Lässt den gespeicherten Wert, wie er ist |
 | Neue E-Mail-Adressen, Domains oder Optionen einer Mehrfachauswahl | Kommen zu den vorhandenen hinzu |
+| Einträge in einer Spalte, die mehrere verknüpft | Kommen zu den schon verknüpften hinzu. Eine Spalte, die einen Eintrag verknüpft, ersetzt ihn |
 | Zwei Zeilen, die zum selben Eintrag passen | Die spätere Zeile aktualisiert, was die frühere geschrieben hat |
 | Eine Eintrags-ID, zu der es keinen Eintrag gibt | Die Zeile wird übersprungen. Der **Importverlauf** zählt sie unter **Übersprungen** |
 
