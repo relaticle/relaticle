@@ -76,7 +76,7 @@ use Laravel\Mcp\Transport\JsonRpcResponse;
 use Override;
 
 #[Name('Relaticle CRM')]
-#[Version('2.0.0')]
+#[Version('3.0.0')]
 #[Instructions('Relaticle is an open-source CRM for small B2B teams. This connection works in one workspace, the one the user authorized. It holds companies (the businesses the team sells to), people (contacts at those companies), opportunities (deals, usually with a stage, an amount and a close date), and tasks and notes linked to any of them. The email tools read and send through the mailboxes the user connected. When the user names a record, call search first and act on the id it returns. Before setting a custom attribute, such as an opportunity stage, call get-crm-schema-tool for that entity: field codes and option labels differ per workspace. For counts and pipeline totals, call get-crm-summary-tool or aggregate-opportunities-tool instead of paging through lists. Creates, updates and deletes apply at once, within the user\'s role, and deleted records can be restored in Relaticle. Send email only when the user asked for it.')]
 #[Icon('brand/logomark.svg', 'image/svg+xml', ['any'])]
 #[Icon('web-app-manifest-512x512.png', 'image/png', ['512x512'])]
