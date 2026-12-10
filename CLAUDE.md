@@ -799,6 +799,11 @@ finished in 150s.
   class 23% slower, so the `Record Shard Timings` job fails only a class past 160s or 115s:
   `php bin/shard-timings.php --over-budget`. Split the file. Move tests to a second file in the
   same directory and keep every name. `FilterBarTest` became four files that way.
+- A slow runner slows every class in its shard: one ran `MenusTest` in 143s where it takes 86s.
+  `bin/shard-timings.php` compares each shard's classes with the last recording. A shard that ran
+  slower than the other shards of its kind has its times scaled back to their pace before they are
+  recorded. A class that grew alone keeps its time, and so does a suite that slowed in every shard.
+  `tests/Arch/ShardTimingsTest.php` fails when any of that changes.
 - Helpers that two test files share are plain functions in `tests/Helpers/functions/`, and a
   dataset they share sits in a `Datasets` directory beside the tests. Pest loads both at boot. A
   function declared in two test files is a fatal error in any run that loads both.
