@@ -124,6 +124,18 @@ it('links every company a domain cell names to a many-to-many record field, in c
         ->and(ImportExecutionFixture::freshStore($this)->query()->sole()->hasValidationError('Partner companies'))->toBeFalse();
 });
 
+it('reads a comma-separated cell as one value on a single-valued record field and still imports the row', function (): void {
+    $partner = RecordFieldFixture::record($this->workspace, 'opportunity', 'company', 'partner_companies', RelationshipCardinality::ManyToOne, name: 'Partner companies');
+    companyWithDomain($this, 'Apple', 'apple.com');
+    companyWithDomain($this, 'Airbnb', 'airbnb.com');
+
+    $opportunity = importPartnersByDomain($this, 'airbnb.com, apple.com');
+
+    expect($opportunity->getCustomAttributeValue($partner))->toBe([])
+        ->and(ImportExecutionFixture::freshStore($this)->query()->sole()->hasValidationError('Partner companies'))->toBeTrue()
+        ->and($this->import->fresh()->failed_rows)->toBe(0);
+});
+
 it('links the company a single domain cell names to a many-to-many record field', function (): void {
     $partners = RecordFieldFixture::record($this->workspace, 'opportunity', 'company', 'partner_companies', name: 'Partner companies');
     $apple = companyWithDomain($this, 'Apple', 'apple.com');
