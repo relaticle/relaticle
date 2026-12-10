@@ -149,11 +149,7 @@ final class SetCustomFieldOptionsTool implements Tool
                 '_model_class' => CustomField::class,
                 ...$payload,
             ];
-            $items[] = [
-                'title' => __('Change Field Options'),
-                'summary' => __('Change options of ":field"', ['field' => $field->name]),
-                ...$plan->display(),
-            ];
+            $items[] = $this->displayItem($field, ProposalEntity::from($entityType), $plan);
         }
 
         $isBatch = count($actionRecords) > 1;
@@ -181,5 +177,21 @@ final class SetCustomFieldOptionsTool implements Tool
             PendingActionEnvelope::for($pending, 'SetCustomFieldOptions', $isBatch ? ['_batch' => true, 'records' => $publicRecords] : $publicRecords[0]),
             JSON_UNESCAPED_SLASHES,
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function displayItem(CustomField $field, ProposalEntity $entity, CustomFieldOptionPlan $plan): array
+    {
+        $display = $plan->display();
+
+        return [
+            'title' => __('Change Field Options'),
+            'name' => (string) $field->name,
+            'summary' => __('Change options of ":field"', ['field' => $field->name]),
+            ...$display,
+            'fields' => [$entity->recordTypeRow(), ...$display['fields']],
+        ];
     }
 }

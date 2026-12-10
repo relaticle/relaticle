@@ -11,7 +11,7 @@
      Surface: the solid data-block tier (see _block-records-table). --}}
 <div
     :data-block="block.block"
-    class="overflow-hidden rounded-xl border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]"
+    class="overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]"
 >
     <div class="flex items-center gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-white/5">
         <template x-if="!block.url && window.ChatModules.recordChipIcon(block.type)">
@@ -40,7 +40,7 @@
     <template x-if="Array.isArray(block.fields) && block.fields.length > 0">
         <div class="divide-y divide-gray-100 dark:divide-white/5">
             <template x-for="(field, fieldIdx) in block.fields" :key="fieldIdx">
-                <div class="px-4 py-2" data-record-field-row>
+                <div class="px-4 py-0.5" data-record-field-row>
                     @include('chat::livewire.chat.partials._proposal-field')
                 </div>
             </template>

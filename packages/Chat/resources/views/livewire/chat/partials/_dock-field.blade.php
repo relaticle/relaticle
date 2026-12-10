@@ -2,8 +2,7 @@
 
      Expects: $row (display row), $isEditable, $isEditing, $stepId, plus the leave-out
      flags $isExcludable / $isExcluded and $clamp. The label column is fixed so values
-     align down the card, and a change renders as old -> new (stacked when the pair is
-     longer than 28 characters).
+     align down the card, and a change renders as old -> new.
 
      The x leaves the attribute out of the write: an excluded field is simply not
      written, and the required identity field has no x. --}}
@@ -12,13 +11,9 @@
     $isExcluded = $isExcluded ?? false;
     $clamp = $clamp ?? true;
     $refLinks = $refLinks ?? [];
-    $pairLength = mb_strlen((string) ($row['old'] ?? '')) + mb_strlen((string) ($row['new'] ?? $row['value'] ?? ''));
 @endphp
-<div class="group/field flex items-start gap-3">
-    <span @class([
-        'w-24 shrink-0 truncate py-1.5 text-xs leading-5 text-gray-500 sm:w-32 dark:text-gray-400',
-        'line-through opacity-60' => $isExcluded,
-    ])>{{ $row['label'] ?? '' }}</span>
+<div class="chat-field group/field">
+    <span @class(['chat-field-label', 'line-through opacity-60' => $isExcluded])>{{ $row['label'] ?? '' }}</span>
 
     @if ($isEditing)
         {{-- Filament loads field scripts lazily, so the editor grows after it mounts.
@@ -34,25 +29,14 @@
                 <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
 
-            <div class="mt-2 flex items-center gap-2">
-                <x-filament::button
-                    type="button"
-                    size="xs"
-                    wire:click="saveField"
-                    wire:loading.attr="disabled"
-                    wire:target="saveField"
-                >
+            <div class="mt-2 flex items-center gap-1">
+                <x-chat::button variant="primary" wire:click="saveField" wire:loading.attr="disabled" wire:target="saveField">
                     {{ __('Save') }}
-                </x-filament::button>
+                </x-chat::button>
 
-                <x-filament::button
-                    type="button"
-                    color="gray"
-                    size="xs"
-                    wire:click="cancelField"
-                >
+                <x-chat::button wire:click="cancelField">
                     {{ __('Cancel') }}
-                </x-filament::button>
+                </x-chat::button>
             </div>
         </div>
     @else
@@ -60,15 +44,15 @@
             'flex min-w-0 flex-1 items-start gap-1.5',
             'line-through opacity-60' => $isExcluded,
         ])>
-            <span class="min-w-0 flex-1 py-1.5 leading-5">
-                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => $pairLength > 28, 'clampable' => $clamp, 'refLinks' => $refLinks])
+            <span class="chat-field-value">
+                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => $clamp, 'refLinks' => $refLinks])
             </span>
 
             @if ($isEditable)
                 <button
                     type="button"
                     wire:click="editField(@js($row['code'] ?? ''), @js($stepId))"
-                    class="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
+                    class="chat-icon-button size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100"
                     aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
                 >
                     <x-lucide-square-pen class="h-3.5 w-3.5" aria-hidden="true" />
@@ -81,9 +65,8 @@
                 type="button"
                 wire:click="toggleField(@js($row['code'] ?? ''))"
                 @class([
-                    'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500',
-                    'text-gray-400 hover:bg-gray-100 hover:text-gray-700 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $isExcluded,
-                    'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $isExcluded,
+                    'chat-icon-button size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 [&>svg]:size-4' => ! $isExcluded,
+                    'chat-link inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isExcluded,
                 ])
                 aria-label="{{ $isExcluded ? __('Keep :field', ['field' => $row['label'] ?? '']) : __('Leave out :field', ['field' => $row['label'] ?? '']) }}"
             >

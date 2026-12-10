@@ -62,7 +62,7 @@
                     :aria-busy="uploading"
                     aria-label="{{ __('Attach a CSV, TXT or MD file') }}"
                     title="{{ __('Attach a CSV, TXT or MD file') }}"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full max-sm:size-10 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-progress dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+                    class="chat-composer-button text-gray-500 hover:bg-[var(--surface-control-hover-bg)] hover:text-gray-900 disabled:cursor-progress dark:text-gray-400 dark:hover:text-white"
                 >
                     <x-lucide-paperclip x-show="!uploading" class="h-4 w-4" aria-hidden="true" />
                     <x-lucide-refresh-cw x-show="uploading" x-cloak class="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -72,22 +72,22 @@
                     x-show="attachment"
                     x-cloak
                     data-chat-attachment-chip
-                    class="absolute bottom-full start-0 mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700 ring-1 ring-inset ring-gray-900/10 dark:bg-white/10 dark:text-gray-200 dark:ring-white/10"
+                    class="chat-chip absolute bottom-full start-0 mb-2"
                 >
-                    <x-lucide-paperclip class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span class="truncate" x-text="attachment?.name"></span>
+                    <x-lucide-paperclip aria-hidden="true" />
+                    <span class="chat-chip-label" x-text="attachment?.name"></span>
                     <span x-show="attachment?.kind !== 'text'" class="shrink-0 text-gray-500 dark:text-gray-400" x-text="attachment ? (attachment.row_count === 1 ? @js(__(':count row', ['count' => 1])) : @js(__(':count rows')).replace(':count', attachment.row_count)) : ''"></span>
-                    <button type="button" x-on:click="remove()" class="-my-2 -me-2 inline-flex size-8 shrink-0 items-center justify-center rounded-full transition hover:bg-gray-900/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 dark:hover:bg-white/20" aria-label="{{ __('Remove attachment') }}" data-chat-attachment-remove>
+                    <button type="button" x-on:click="remove()" class="chat-icon-button -my-2 -me-1.5 size-8 rounded-full [&>svg]:size-3" aria-label="{{ __('Remove attachment') }}" data-chat-attachment-remove>
                         <x-lucide-x class="h-3 w-3" aria-hidden="true" />
                     </button>
                 </div>
 
-                <div x-show="attachError" x-cloak role="alert" class="absolute bottom-full end-0 mb-2 flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                <x-chat::notice tone="error" :icon="false" x-show="attachError" x-cloak role="alert" class="absolute bottom-full end-0 mb-2 items-center py-1 pe-1">
                     <span x-text="attachError"></span>
-                    <button type="button" x-on:click="attachError = null" class="-my-2 -me-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md transition hover:bg-red-600/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 dark:hover:bg-red-400/20" aria-label="{{ __('Dismiss') }}">
-                        <x-lucide-x class="h-3.5 w-3.5" aria-hidden="true" />
+                    <button type="button" x-on:click="attachError = null" class="chat-icon-button text-current hover:text-current" aria-label="{{ __('Dismiss') }}">
+                        <x-lucide-x aria-hidden="true" />
                     </button>
-                </div>
+                </x-chat::notice>
             </div>
         </div>
 
@@ -147,13 +147,13 @@
                         :aria-pressed="recording"
                         :aria-label="recording ? @js(__('Stop recording')) : @js(__('Start voice input'))"
                         :title="recording ? @js(__('Stop recording')) : @js(__('Start voice input'))"
-                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full max-sm:size-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-progress"
+                        class="chat-composer-button disabled:cursor-progress"
                         :aria-busy="transcribing"
                         :class="recording
                             ? 'bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-500/20 dark:text-red-400 dark:hover:bg-red-500/30'
                             : ({{ $composerEmpty }}
                                 ? 'bg-primary-600 text-white hover:bg-primary-700'
-                                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white')"
+                                : 'text-gray-500 hover:bg-[var(--surface-control-hover-bg)] hover:text-gray-900 dark:text-gray-400 dark:hover:text-white')"
                     >
                         <span x-show="!transcribing" :class="recording ? 'motion-safe:animate-pulse' : ''">
                             <x-lucide-mic class="h-4 w-4" aria-hidden="true" />
@@ -164,22 +164,12 @@
                     {{-- Floated above the bar so a failure never reflows the
                          composer. Absolute against the rounded container's
                          `relative`, opposite the attachment error's own edge. --}}
-                    <div
-                        x-show="voiceError"
-                        x-cloak
-                        role="alert"
-                        class="absolute bottom-full start-0 mb-2 flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300"
-                    >
+                    <x-chat::notice tone="error" :icon="false" x-show="voiceError" x-cloak role="alert" class="absolute bottom-full start-0 mb-2 items-center py-1 pe-1">
                         <span x-text="voiceError"></span>
-                        <button
-                            type="button"
-                            x-on:click="voiceError = null"
-                            class="-me-1 shrink-0 rounded p-0.5 transition hover:bg-red-600/10 dark:hover:bg-red-400/20"
-                            aria-label="{{ __('Dismiss') }}"
-                        >
-                            <x-lucide-x class="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                    </div>
+                        <x-chat::icon-button x-on:click="voiceError = null" class="text-current hover:text-current" :label="__('Dismiss')">
+                            <x-lucide-x aria-hidden="true" />
+                        </x-chat::icon-button>
+                    </x-chat::notice>
                 @endif
 
                 {{-- The slot's width and the button's scale share one duration and
@@ -192,7 +182,7 @@
                 >
                     <button
                         type="submit"
-                        class="flex h-7 w-7 shrink-0 origin-right items-center justify-center rounded-full max-sm:size-10 bg-primary-600 text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-700 dark:disabled:text-gray-500"
+                        class="chat-composer-button origin-right bg-primary-600 text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-700 dark:disabled:text-gray-500"
                         :class="{{ $composerEmpty }} ? 'scale-0 opacity-0' : 'scale-100 opacity-100 transition duration-200 ease-out motion-reduce:transition-none'"
                         :disabled="({{ $sendDisabled }}) || recording || transcribing"
                         aria-label="{{ __('Send message') }}"
@@ -208,7 +198,7 @@
                     x-cloak
                     type="button"
                     x-on:click="cancelStream()"
-                    class="flex h-7 w-7 items-center justify-center rounded-full max-sm:size-10 bg-gray-900 text-white transition hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:bg-gray-200 dark:text-gray-900 dark:hover:bg-gray-300"
+                    class="chat-composer-button bg-gray-900 text-white hover:bg-gray-700 dark:bg-gray-200 dark:text-gray-900 dark:hover:bg-gray-300"
                     aria-label="{{ __('Stop generation') }}"
                 >
                     <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

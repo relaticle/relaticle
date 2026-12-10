@@ -78,9 +78,9 @@
              ignore the pointer, so a click anywhere lands on the toggle; only
              the record chip takes the pointer back. --}}
         <div
-            class="group relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition"
+            class="chat-line group relative transition-colors"
             :class="[
-                line.expandable ? 'hover:bg-gray-50 dark:hover:bg-white/5' : '',
+                line.expandable ? 'hover:bg-[var(--surface-row-hover-bg)]' : '',
                 line.struck ? 'text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-300',
             ]"
         >
@@ -91,7 +91,7 @@
                     x-on:click="open = !open"
                     :aria-expanded="open ? 'true' : 'false'"
                     :aria-label="(open ? @js(__('Hide details of :line')) : @js(__('Show details of :line'))).replace(':line', () => [line.verb, line.chip?.label ?? line.label, line.meta].filter(Boolean).join(' '))"
-                    class="absolute inset-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
+                    class="chat-line-trigger"
                 ></button>
             </template>
 
@@ -133,7 +133,7 @@
             <template x-if="line.expandable">
                 <span
                     data-proposal-toggle-icon
-                    class="pointer-events-none relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition group-hover:bg-gray-100 dark:group-hover:bg-white/10"
+                    class="pointer-events-none relative inline-flex size-6 shrink-0 items-center justify-center rounded-chat-control transition-colors group-hover:bg-[var(--surface-control-hover-bg)]"
                     :class="open ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'"
                     aria-hidden="true"
                 >
@@ -143,76 +143,74 @@
         </div>
 
         <template x-if="line.expandable">
-            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="ms-6 mt-1 overflow-hidden rounded-lg border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]">
-                <template x-if="Array.isArray(action.display?.fields) && action.display.fields.length > 0">
-                    <div class="divide-y divide-gray-100 dark:divide-white/5">
-                        <template x-for="(field, fieldIdx) in (action.display?.fields || [])" :key="fieldIdx">
-                            <div class="flex items-start justify-between gap-3 px-4 py-2" data-proposal-field-row :data-left-out="isExcluded(action.excluded, field) ? 'true' : 'false'">
-                                <div class="min-w-0 flex-1" :class="isExcluded(action.excluded, field) ? 'text-gray-400 line-through opacity-60 dark:text-gray-500' : ''">
+            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="overflow-hidden pb-1 pe-2 ps-[1.875rem]">
+                <template x-for="(field, fieldIdx) in (action.display?.fields || [])" :key="fieldIdx">
+                    <div class="flex items-start gap-3" data-proposal-field-row :data-left-out="isExcluded(action.excluded, field) ? 'true' : 'false'">
+                        <div class="min-w-0 flex-1" :class="isExcluded(action.excluded, field) ? 'line-through opacity-60' : ''">
+                            @include('chat::livewire.chat.partials._proposal-field')
+                        </div>
+                        <template x-if="isExcluded(action.excluded, field)">
+                            <span class="shrink-0 py-1.5 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $leftOutLabel }}</span>
+                        </template>
+                    </div>
+                </template>
+
+                {{-- One block per record of a batch: its name, which links to it, then the values it wrote. --}}
+                <template x-for="(item, itemIdx) in (action.display?.items || [])" :key="itemIdx">
+                    <div class="py-1" data-proposal-item>
+                        <div class="flex min-w-0 items-center gap-2 py-1">
+                            <template x-if="itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx)">
+                                <a
+                                    class="chat-chip min-w-0"
+                                    data-proposal-record-chip
+                                    data-proposal-record-link
+                                    :data-record-type="action.entity_type"
+                                    :href="itemResult(action, itemIdx).record.url"
+                                    wire:navigate
+                                    :title="@js(__('View :label')).replace(':label', proposalItemLabel(item, action) || item.summary)"
+                                >
+                                    <template x-if="window.ChatModules.recordChipIcon(action.entity_type)">
+                                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3'])
+                                    </template>
+                                    <span class="chat-chip-label" x-text="proposalItemLabel(item, action) || item.summary"></span>
+                                </a>
+                            </template>
+
+                            <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
+                                <span
+                                    class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white"
+                                    :data-proposal-record-chip="window.ChatModules.recordChipIcon(action.entity_type) && proposalItemLabel(item, action) ? '' : null"
+                                    :data-record-type="action.entity_type"
+                                    x-text="proposalItemLabel(item, action) || item.summary"
+                                ></span>
+                            </template>
+
+                            <template x-if="itemResult(action, itemIdx) && showsItemOutcomes(action)">
+                                <span class="flex shrink-0 items-center text-xs">
+                                    @include('chat::livewire.chat.partials._proposal-item-chips')
+                                </span>
+                            </template>
+                        </div>
+
+                        <template x-for="(field, fieldIdx) in itemDetailFields(item, action)" :key="fieldIdx">
+                            <div class="flex items-start gap-3" data-proposal-field-row :data-left-out="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'true' : 'false'">
+                                <div class="min-w-0 flex-1" :class="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'line-through opacity-60' : ''">
                                     @include('chat::livewire.chat.partials._proposal-field')
                                 </div>
-                                <template x-if="isExcluded(action.excluded, field)">
-                                    <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ $leftOutLabel }}</span>
+                                <template x-if="isExcluded(itemResult(action, itemIdx)?.excluded, field)">
+                                    <span class="shrink-0 py-1.5 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $leftOutLabel }}</span>
                                 </template>
                             </div>
                         </template>
                     </div>
                 </template>
 
-                {{-- Batch items (records[] proposals): per-item summary, fields, and outcome. --}}
-                <template x-if="Array.isArray(action.display?.items) && action.display.items.length > 0">
-                    <div class="divide-y divide-gray-100 px-4 dark:divide-white/5">
-                        <template x-for="(item, itemIdx) in action.display.items" :key="itemIdx">
-                            <div class="py-3">
-                                <div class="flex items-center justify-between gap-2">
-                                    <template x-if="window.ChatModules.recordChipIcon(action.entity_type) && proposalItemLabel(item, action)">
-                                        <span
-                                            class="min-w-0 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white"
-                                            data-proposal-record-chip
-                                            :data-record-type="action.entity_type"
-                                            x-text="proposalItemLabel(item, action)"
-                                        ></span>
-                                    </template>
-
-                                    <template x-if="!window.ChatModules.recordChipIcon(action.entity_type) || !proposalItemLabel(item, action)">
-                                        <div class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" x-text="item.summary"></div>
-                                    </template>
-
-                                    <template x-if="itemResult(action, itemIdx)">
-                                        <span class="flex shrink-0 items-center gap-2 text-xs">
-                                            @include('chat::livewire.chat.partials._proposal-item-chips')
-                                        </span>
-                                    </template>
-                                </div>
-                                <div class="mt-2 divide-y divide-gray-100 border-t border-gray-100 dark:divide-white/5 dark:border-white/5">
-                                    <template x-for="(field, fieldIdx) in itemDetailFields(item, action)" :key="fieldIdx">
-                                        <div class="flex items-start justify-between gap-3 py-2" data-proposal-field-row :data-left-out="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'true' : 'false'">
-                                            <div class="min-w-0 flex-1" :class="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'text-gray-400 line-through opacity-60 dark:text-gray-500' : ''">
-                                                @include('chat::livewire.chat.partials._proposal-field')
-                                            </div>
-                                            <template x-if="isExcluded(itemResult(action, itemIdx)?.excluded, field)">
-                                                <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ $leftOutLabel }}</span>
-                                            </template>
-                                        </div>
-                                    </template>
-                                </div>
-
-                                <template x-if="itemResult(action, itemIdx) && itemResult(action, itemIdx).record && itemResult(action, itemIdx).record.url && !hasSharedRecordLink(action, itemIdx)">
-                                    <div class="mt-1.5 text-xs">
-                                        @include('chat::livewire.chat.partials._proposal-record-link', ['record' => 'itemResult(action, itemIdx).record'])
-                                    </div>
-                                </template>
-                            </div>
-                        </template>
-
-                        <template x-for="link in sharedRecordLinks(action)" :key="link.url">
-                            <div class="py-2 text-xs" data-proposal-shared-link>
-                                <a :href="link.url" wire:navigate class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400">
-                                    <span x-text="link.label"></span>
-                                    <x-lucide-external-link class="h-3 w-3" aria-hidden="true" />
-                                </a>
-                            </div>
-                        </template>
+                <template x-for="link in sharedRecordLinks(action)" :key="link.url">
+                    <div class="py-1.5 text-xs" data-proposal-shared-link>
+                        <a :href="link.url" wire:navigate class="chat-link inline-flex items-center gap-1 text-primary-600 dark:text-primary-400">
+                            <span x-text="link.label"></span>
+                            <x-lucide-external-link class="h-3 w-3" aria-hidden="true" />
+                        </a>
                     </div>
                 </template>
             </div>

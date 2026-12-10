@@ -9,10 +9,10 @@ use App\Enums\CustomFieldType;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
+use App\Support\CustomFieldOptionPlan;
 use App\Support\CustomFieldSettingsSchema;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -236,7 +236,7 @@ final class CreateCustomFieldTool implements Tool
         $typeLabel = CustomFieldsType::getFieldType($type)->label ?? $type;
 
         $fields = [
-            ['label' => __('Record type'), 'value' => Str::ucfirst(ProposalEntity::from($entityType)->inlineName()), 'group' => Str::ucfirst(ProposalEntity::from($entityType)->plural(2))],
+            ProposalEntity::from($entityType)->recordTypeRow(),
             ['label' => __('Name'), 'value' => $name],
             ['label' => __('Type'), 'value' => $typeLabel, 'icon' => CustomFieldType::from($type)->iconPath()],
         ];
@@ -250,7 +250,7 @@ final class CreateCustomFieldTool implements Tool
         }
 
         if ($optionNames !== []) {
-            $fields[] = ['label' => __('Options'), 'value' => implode(', ', $optionNames)];
+            $fields[] = CustomFieldOptionPlan::listRow(__('Options'), $optionNames);
         }
 
         foreach ($this->settings($validated) as $key => $value) {
@@ -261,6 +261,7 @@ final class CreateCustomFieldTool implements Tool
 
         return [
             'title' => ProposalEntity::CustomField->createTitle(),
+            'name' => $name,
             'summary' => $optionNames === []
                 ? __('Create ":name" (:type) on :entity', $replace)
                 : __('Create ":name" (:type) on :entity with options: :options', $replace),

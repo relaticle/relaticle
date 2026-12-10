@@ -50,14 +50,10 @@
 
 <div class="flex min-h-0 flex-col">
     @if ($proposal)
-        {{-- Surface: the solid data-block tier (crisp hairline card, no shadow)
-             shared with the read-result blocks, plus a soft primary halo unique
-             to the dock (Attio-style): this is the one card on screen asking
-             for a decision, and the halo is what separates it from the passive
-             data blocks above without shouting. --}}
+        {{-- The block surface the read results use, lifted by a small shadow: the primary button carries the decision. --}}
         {{-- fi-fixed-positioning-context makes a Select open its options with
              position: fixed, so the steps scroller below cannot clip them. --}}
-        <div class="fi-fixed-positioning-context flex min-h-0 flex-col overflow-hidden rounded-xl border border-primary-200 bg-[var(--surface-block-bg)] ring-[3px] ring-primary-100 dark:border-primary-400/30 dark:ring-primary-400/10">
+        <div class="fi-fixed-positioning-context flex min-h-0 flex-col overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] shadow-sm">
             @if ($isPlan)
                 <div class="flex shrink-0 items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 dark:border-white/5">
                     <p class="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white">
@@ -83,9 +79,9 @@
             </div>
 
             @error('resolve')
-                <p class="mx-4 mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-400/10 dark:text-red-400" role="alert">
-                    {{ $message }}
-                </p>
+                <x-chat::notice tone="error" class="mx-4 mb-3" role="alert">
+                    <span>{{ $message }}</span>
+                </x-chat::notice>
             @enderror
 
             {{-- Footer: the decision. Separated by a hairline so it reads as one
@@ -106,7 +102,7 @@
                     @disabled($editingFieldCode !== null)
                     @if ($editingFieldCode !== null) title="{{ __('Finish editing the field first') }}" @endif
                     @class([
-                        'inline-flex h-8 items-center max-sm:h-10 rounded-md px-2.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white dark:disabled:hover:bg-transparent',
+                        'chat-button motion-safe:active:scale-[0.98]',
                         'opacity-50' => $editingFieldCode !== null,
                     ])
                 >
@@ -128,9 +124,9 @@
                     @disabled($primaryBlocked)
                     @if ($primaryBlocked) title="{{ $primaryBlockedHint }}" @endif
                     @class([
-                        'inline-flex h-8 items-center max-sm:h-10 gap-1.5 rounded-md px-2.5 text-xs font-medium shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
-                        'bg-red-600 text-white hover:bg-red-500 focus-visible:outline-red-500' => $isDestructive,
-                        'bg-primary-600 text-white hover:bg-primary-500 focus-visible:outline-primary-500' => ! $isDestructive,
+                        'chat-button shadow-sm motion-safe:active:scale-[0.98]',
+                        'chat-button-danger' => $isDestructive,
+                        'chat-button-primary' => ! $isDestructive,
                         'opacity-50' => $primaryBlocked,
                     ])
                 >

@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Tools\CustomField;
 
 use App\Actions\CustomFields\DeleteCustomField;
-use App\Enums\CrmEntity;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomField;
+use App\Models\CustomFieldOption;
 use App\Models\CustomFieldValue;
 use App\Models\User;
 use App\Support\CustomFieldDefinitionValidator;
+use App\Support\CustomFieldOptionPlan;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
@@ -166,27 +167,29 @@ final class DeleteCustomFieldTool implements Tool
     }
 
     /**
-     * @return array{title: string, summary: string, fields: list<array{label: string, value: string}>}
+     * @return array{title: string, name: string, summary: string, fields: list<array<string, mixed>>}
      */
     private function displayItem(CustomField $field): array
     {
         $holders = CustomFieldValue::query()->holdingAValue($field)->count();
-        $options = $field->options()->get()->each->setRelation('customField', $field)->pluck('name')->all();
+        $options = $field->options()->get()->each->setRelation('customField', $field)
+            ->map(static fn (CustomFieldOption $option): string => (string) $option->name)->all();
 
         $rows = [
             ['label' => __('Name'), 'value' => (string) $field->name],
-            ['label' => __('Record type'), 'value' => CrmEntity::from((string) $field->entity_type)->singularName()],
+            ProposalEntity::from((string) $field->entity_type)->recordTypeRow(),
             ['label' => __('Values deleted'), 'value' => $holders === 0
                 ? __('None. No record holds a value for it.')
                 : trans_choice('{1} The value on :count record|[2,*] The values on :count records', $holders, ['count' => Number::format($holders)])],
         ];
 
         if ($options !== []) {
-            $rows[] = ['label' => __('Options deleted'), 'value' => implode(', ', $options)];
+            $rows[] = CustomFieldOptionPlan::listRow(__('Options deleted'), $options);
         }
 
         return [
             'title' => __('Delete Custom Attribute'),
+            'name' => (string) $field->name,
             'summary' => __('Delete custom attribute ":name"', ['name' => $field->name]),
             'fields' => $rows,
         ];

@@ -62,7 +62,7 @@
                 </p>
             </template>
 
-            <div id="chat-switcher-options" role="listbox" aria-label="{{ __('Conversations') }}">
+            <div id="chat-switcher-options" class="p-1" role="listbox" aria-label="{{ __('Conversations') }}">
                 <template x-for="(item, idx) in filteredSwitcherItems()" :key="item.id">
                     <button
                         type="button"
@@ -71,8 +71,8 @@
                         x-on:click="openSwitcherItem(item)"
                         x-on:mouseenter="switcherActiveIndex = idx"
                         :aria-selected="idx === switcherActiveIndex"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-gray-700 transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200"
-                        :class="idx === switcherActiveIndex ? 'bg-gray-50 dark:bg-white/5' : ''"
+                        class="chat-menu-row"
+                        :class="idx === switcherActiveIndex ? 'bg-[var(--surface-row-hover-bg)]' : ''"
                     >
                         <x-lucide-message-square class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
                         <span class="truncate" :title="item.title || @js(__('Untitled chat'))" x-text="item.title || @js(__('Untitled chat'))"></span>

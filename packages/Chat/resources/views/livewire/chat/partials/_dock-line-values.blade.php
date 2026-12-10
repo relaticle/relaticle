@@ -53,27 +53,26 @@
 @endphp
 
 @if ($pairs !== [])
-    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        @foreach ($pairs as $row)
-            @if (! $loop->first)
-                <span class="text-gray-300 dark:text-gray-600" aria-hidden="true">&middot;</span>
-            @endif
-
-            <span class="group/pair inline-flex min-w-0 max-w-full items-baseline gap-1.5" data-proposal-field-row>
-                <span @class(['shrink-0 text-xs text-gray-500 dark:text-gray-400', 'sr-only' => is_string($row['icon'] ?? null) && $row['icon'] !== ''])>{{ $row['label'] ?? '' }}</span>
-                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => mb_strlen((string) ($row['old'] ?? '')) + mb_strlen((string) ($row['new'] ?? $row['value'] ?? '')) > 28, 'clampable' => false, 'refLinks' => $refLinks])
-                @if ($editFor($row))
-                    <button
-                        type="button"
-                        wire:click="{{ $editCall($row) }}"
-                        class="inline-flex h-5 w-5 shrink-0 pointer-coarse:size-8 items-center justify-center self-center rounded text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 pointer-fine:sm:-ms-1.5 pointer-fine:sm:w-0 pointer-fine:sm:overflow-hidden pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:ms-0 pointer-fine:sm:group-hover/pair:w-5 pointer-fine:sm:group-hover/pair:opacity-100 pointer-fine:sm:focus-visible:ms-0 pointer-fine:sm:focus-visible:w-5 pointer-fine:sm:focus-visible:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
-                        aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
-                    >
-                        <x-lucide-square-pen class="h-3 w-3 shrink-0" aria-hidden="true" />
-                    </button>
-                @endif
-            </span>
-        @endforeach
+    {{-- Each pair draws its separator before itself; the clip hides the one on a pair that starts a line. --}}
+    <div class="overflow-hidden">
+        <div class="-ms-4 flex flex-wrap items-baseline gap-y-1">
+            @foreach ($pairs as $row)
+                <span class="group/pair relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600" data-proposal-field-row>
+                    <span @class(['shrink-0 text-xs text-gray-500 dark:text-gray-400', 'sr-only' => is_string($row['icon'] ?? null) && $row['icon'] !== ''])>{{ $row['label'] ?? '' }}</span>
+                    @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false, 'refLinks' => $refLinks])
+                    @if ($editFor($row))
+                        <button
+                            type="button"
+                            wire:click="{{ $editCall($row) }}"
+                            class="chat-icon-button size-5 self-center pointer-coarse:size-8 pointer-fine:sm:-ms-1.5 pointer-fine:sm:w-0 pointer-fine:sm:overflow-hidden pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:ms-0 pointer-fine:sm:group-hover/pair:w-5 pointer-fine:sm:group-hover/pair:opacity-100 pointer-fine:sm:focus-visible:ms-0 pointer-fine:sm:focus-visible:w-5 pointer-fine:sm:focus-visible:opacity-100"
+                            aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
+                        >
+                            <x-lucide-square-pen class="h-3 w-3 shrink-0" aria-hidden="true" />
+                        </button>
+                    @endif
+                </span>
+            @endforeach
+        </div>
     </div>
 @endif
 
@@ -81,13 +80,13 @@
     <div class="group/pair mt-1 flex min-w-0 items-start gap-1.5" data-proposal-field-row>
         <div class="min-w-0 flex-1">
             <p class="text-xs text-gray-500 dark:text-gray-400">{{ $row['label'] ?? '' }}</p>
-            @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => false, 'clampable' => true, 'refLinks' => $refLinks])
+            @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => true, 'refLinks' => $refLinks])
         </div>
         @if ($editFor($row))
             <button
                 type="button"
                 wire:click="{{ $editCall($row) }}"
-                class="inline-flex h-5 w-5 shrink-0 pointer-coarse:size-8 items-center justify-center rounded text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
+                class="chat-icon-button size-5 pointer-coarse:size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100"
                 aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
             >
                 <x-lucide-square-pen class="h-3 w-3" aria-hidden="true" />

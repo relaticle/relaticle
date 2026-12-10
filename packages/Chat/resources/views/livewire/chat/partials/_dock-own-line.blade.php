@@ -21,7 +21,7 @@
             type="button"
             x-on:click="open = ! open"
             x-bind:aria-expanded="open"
-            class="min-w-0 flex-1 rounded-md text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+            class="chat-line block flex-1 p-0 hover:bg-transparent"
         >
             <span class="block truncate text-sm leading-6">
                 <span class="text-gray-500 dark:text-gray-400">{{ $step['followUpLabel'] }}</span>
@@ -48,7 +48,7 @@
         @foreach ($step['fields'] as $row)
             <dt class="leading-5 text-gray-500 dark:text-gray-400">{{ $row['label'] ?? '' }}</dt>
             <dd class="min-w-0 break-words leading-5">
-                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => false, 'clampable' => false])
+                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false])
             </dd>
         @endforeach
     </dl>

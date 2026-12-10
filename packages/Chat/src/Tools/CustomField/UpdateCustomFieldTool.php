@@ -145,7 +145,7 @@ final class UpdateCustomFieldTool implements Tool
                 $displayFields[] = ['label' => __('Name'), 'old' => $field->name, 'new' => $newName];
             }
 
-            if ($newActive !== null) {
+            if ($newActive !== null && $newActive !== (bool) $field->active) {
                 $actionData['active'] = $newActive;
                 $displayFields[] = [
                     'label' => __('Active'),
@@ -174,11 +174,7 @@ final class UpdateCustomFieldTool implements Tool
             }
 
             $actionRecords[] = $actionData;
-            $items[] = [
-                'title' => __('Update Custom Attribute'),
-                'summary' => __('Update custom attribute ":name"', ['name' => $field->name]),
-                'fields' => $displayFields,
-            ];
+            $items[] = $this->displayItem($field, ProposalEntity::from($entityType), $newName, $displayFields);
         }
 
         $isBatch = count($actionRecords) > 1;
@@ -206,5 +202,19 @@ final class UpdateCustomFieldTool implements Tool
             PendingActionEnvelope::for($pending, 'UpdateCustomField', $isBatch ? ['_batch' => true, 'records' => $publicRecords] : $publicRecords[0]),
             JSON_UNESCAPED_SLASHES,
         );
+    }
+
+    /**
+     * @param  list<array<string, string>>  $displayFields
+     * @return array{title: string, name: string, summary: string, fields: list<array<string, string>>}
+     */
+    private function displayItem(CustomField $field, ProposalEntity $entity, ?string $newName, array $displayFields): array
+    {
+        return [
+            'title' => __('Update Custom Attribute'),
+            'name' => $newName ?? (string) $field->name,
+            'summary' => __('Update custom attribute ":name"', ['name' => $field->name]),
+            'fields' => [$entity->recordTypeRow(), ...$displayFields],
+        ];
     }
 }

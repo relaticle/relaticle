@@ -1950,7 +1950,7 @@ describe('a saved draft or a queued email', function (): void {
             ->assertSeeText('Delete draft')
             ->assertDontSeeHtml('data-proposal-shortcut')
             ->assertDontSeeHtml('<kbd')
-            ->assertSeeHtml('bg-red-600');
+            ->assertSeeHtml('chat-button-danger');
     });
 
     it('deletes no draft when the shortcut event reaches the delete card', function (): void {
