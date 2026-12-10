@@ -434,6 +434,14 @@ jobs:
           pattern: junit-*
           path: junit
 
+      # The script reads the last recording to tell a slow runner from a class that grew.
+      - name: Restore the last recording
+        uses: actions/cache/restore@v6
+        with:
+          path: tests/.pest/shards.json
+          key: pest-timings-${{ github.run_id }}
+          restore-keys: pest-timings-
+
       - name: Write shards.json
         run: php bin/shard-timings.php junit
 
