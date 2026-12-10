@@ -405,7 +405,7 @@ trait HasBoardStageOrder
     {
         $name = trim($name);
         $field = $this->boardColumnField();
-        $options = [...$this->stageOptionEntries($field), ['name' => $name, 'color' => $color ?? OptionColor::Gray->value]];
+        $options = [...$this->stageOptionEntries($field), ['name' => $name, 'color' => $color ?? OptionColor::FOR_NEW_OPTION->value]];
 
         try {
             resolve(SetCustomAttributeOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'removed' => []], keepsColors: $color === null);

@@ -19,6 +19,8 @@ enum OptionColor: string
     case Olive = '#cfb701';
     case Gray = '#a2a4a7';
 
+    public const self FOR_NEW_OPTION = self::Gray;
+
     public function label(): string
     {
         return __('colors.option.'.strtolower($this->name));

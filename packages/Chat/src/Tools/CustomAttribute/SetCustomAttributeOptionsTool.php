@@ -141,7 +141,7 @@ final class SetCustomAttributeOptionsTool implements Tool
             }
 
             try {
-                $payload = CustomAttributeOptionPlan::fromToolInput($field, $record);
+                $payload = $this->withNewOptionColor($field, CustomAttributeOptionPlan::fromToolInput($field, $record));
                 $plan = CustomAttributeOptionPlan::validated($field, $payload);
             } catch (ValidationException $exception) {
                 return $this->validationError($exception);
@@ -185,5 +185,23 @@ final class SetCustomAttributeOptionsTool implements Tool
             PendingActionEnvelope::for($pending, 'SetCustomAttributeOptions', $isBatch ? ['_batch' => true, 'records' => $publicRecords] : $publicRecords[0]),
             JSON_UNESCAPED_SLASHES,
         );
+    }
+
+    /**
+     * @param  array{options: list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool, category?: string}>, replacements: array<string, string|int|null>, removed: list<string>}  $payload
+     * @return array{options: list<array{id?: string, name: string, was?: string, color?: string, celebrate?: bool, category?: string}>, replacements: array<string, string|int|null>, removed: list<string>}
+     */
+    private function withNewOptionColor(CustomAttribute $field, array $payload): array
+    {
+        if (! $field->settings->enable_option_colors) {
+            return $payload;
+        }
+
+        $payload['options'] = array_map(
+            static fn (array $option): array => isset($option['id']) || isset($option['color']) ? $option : [...$option, 'color' => OptionColor::FOR_NEW_OPTION->value],
+            $payload['options'],
+        );
+
+        return $payload;
     }
 }

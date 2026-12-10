@@ -477,7 +477,11 @@ it('adds a task status beside Done', function (): void {
 
     resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
 
-    expect(setOptionsNames(setOptionsTaskStatus($this->workspace)))->toBe(['To do', 'In progress', 'In review', 'Done']);
+    $status = setOptionsTaskStatus($this->workspace);
+
+    expect(setOptionsNames($status))->toBe(['To do', 'In progress', 'In review', 'Done'])
+        ->and($status->settings->enable_option_colors)->toBeTrue()
+        ->and(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail(setOptionsId($status, 'In review'))->settings->color)->toBe(OptionColor::Gray->value);
 });
 
 it('files two fields as one batch that approves per item', function (): void {
