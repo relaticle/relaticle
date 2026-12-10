@@ -33,7 +33,7 @@ export function createMentionSuggestion({ texts }) {
             popupEl.setAttribute('aria-label', t.listLabel);
             // z-[70]: must sit above the side panel (z-50), whose composer also
             // hosts this picker.
-            popupEl.className = 'absolute z-[70] mb-2 max-h-64 overflow-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900';
+            popupEl.className = 'chat-menu-panel absolute z-[70] mb-2 max-h-64 overflow-auto';
             popupEl.style.minWidth = '14rem';
         }
 
@@ -46,11 +46,11 @@ export function createMentionSuggestion({ texts }) {
             html = `<div class="px-3 py-3 text-center text-xs text-gray-500 dark:text-gray-400">${escapeHtml(t.noMatches).replace(':query', escapeHtml(query))}</div>`;
         } else {
             html = results.map((item, idx) => {
-                const active = idx === activeIdx ? 'bg-primary-50 dark:bg-primary-900/30' : '';
+                const active = idx === activeIdx ? 'bg-[var(--surface-row-hover-bg)]' : '';
                 return `<button type="button" role="option" data-idx="${idx}"
-                    class="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700 ${active}">
+                    class="chat-menu-row justify-between ${active}" aria-selected="${idx === activeIdx}">
                     <span class="truncate">${escapeHtml(item.label)}</span>
-                    <span class="text-xs uppercase text-gray-400">${escapeHtml(typeLabel(item.type))}</span>
+                    <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">${escapeHtml(typeLabel(item.type))}</span>
                 </button>`;
             }).join('');
         }

@@ -92,6 +92,17 @@
   (`_dock-field`, `_dock-value`) and receipts and record cards in Alpine (`_proposal-field`), so a change to one is made to
   the other. The arrow and the new value wrap as one group, never by a character count. No test reads for this, so a
   reviewer reads for a field row that leaves the set.
+- Every bordered block in a reply or the dock (records table, record card, plan, feedback box) is a `chat-block`, and
+  its top row is a `chat-block-header` holding a `chat-block-icon`, a `chat-block-title` and an optional
+  `chat-block-meta`. Decision buttons sit in a `chat-block-footer`. User bubbles, the composer and the inline edit box
+  round with `rounded-chat-bubble`. `tests/Arch/ConventionsTest.php` fails `rounded-chat-block` or `rounded-2xl` written
+  in a chat view or script.
+- A reply keeps one rhythm and one left edge. Turns sit `chat-turn` apart and the parts of one reply (tool caption,
+  text, blocks, sources, receipts, actions) `chat-part` apart. Prose, captions, line icons and blocks start on the same
+  x: `chat-line` bleeds its hover padding outward, and `chat-actions` pulls the first icon button onto the text edge.
+  Small status text (the tools a turn ran, a receipt's head, the sources label) is a `chat-caption`. Menus draw on
+  `chat-menu-panel` with `chat-menu-row` rows. No test reads for spacing or alignment, so a reviewer reads for a margin
+  or `px-1` that moves a part off the edge.
 
 ## Scripts
 

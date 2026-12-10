@@ -1,6 +1,6 @@
 {{-- Input area --}}
-<div class="bg-[var(--surface-shell-bg)] px-4 pb-4">
-    <div class="mx-auto max-w-3xl border-t border-[var(--surface-shell-divider)] pt-4">
+<div class="relative bg-[var(--surface-shell-bg)] px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-t before:from-[var(--surface-shell-bg)]">
+    <div class="mx-auto max-w-3xl pt-2">
         {{-- Docked pending proposal: a nested Livewire component hosts the active proposal so it can
              render real Filament field editors in place (Phase C). Alpine stays the source of truth for
              whether a proposal is pending and pushes the active id to the card via `proposal:set-active`. --}}

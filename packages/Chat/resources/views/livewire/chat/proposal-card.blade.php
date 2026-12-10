@@ -53,10 +53,11 @@
         {{-- The block surface the read results use, lifted by a small shadow: the primary button carries the decision. --}}
         {{-- fi-fixed-positioning-context makes a Select open its options with
              position: fixed, so the steps scroller below cannot clip them. --}}
-        <div class="fi-fixed-positioning-context flex min-h-0 flex-col overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] shadow-sm">
+        <div class="chat-block fi-fixed-positioning-context flex min-h-0 flex-col shadow-sm">
             @if ($isPlan)
-                <div class="flex shrink-0 items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 dark:border-white/5">
-                    <p class="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white">
+                <div class="chat-block-header">
+                    <span class="chat-block-icon" aria-hidden="true"><x-lucide-list-todo /></span>
+                    <p class="chat-block-title flex-1">
                         {{ $approvableRecordCount === $totalRecordCount
                             ? trans_choice(':count change|:count changes', $totalRecordCount, ['count' => $totalRecordCount])
                             : __(':count of :total changes', ['count' => $approvableRecordCount, 'total' => $totalRecordCount]) }}
@@ -87,7 +88,7 @@
             {{-- Footer: the decision. Separated by a hairline so it reads as one
                  deliberate step: a plain-text discard and a brand-colored confirm,
                  with the genuinely destructive delete in red. --}}
-            <div class="flex shrink-0 items-center gap-2 border-t border-gray-100 px-4 py-2 dark:border-white/5">
+            <div class="chat-block-footer">
                 <div class="ms-auto flex items-center gap-2">
                 <button
                     type="button"
