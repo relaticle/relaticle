@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -56,10 +57,16 @@ final readonly class LinkWriter
                 $events = $this->diff($record, $definition, $field, $targetIds, $confirmed);
 
                 // A rolled back write never happened, so its listeners must never hear about it.
-                DB::afterCommit(static function () use ($events): void {
-                    foreach ($events as $event) {
-                        event($event);
-                    }
+                // They hear it in the context of the write, which an outer scope may restore before the commit.
+                $data = Context::all();
+                $hidden = Context::allHidden();
+
+                DB::afterCommit(static function () use ($events, $data, $hidden): void {
+                    Context::scope(static function () use ($events): void {
+                        foreach ($events as $event) {
+                            event($event);
+                        }
+                    }, $data, $hidden);
                 });
 
                 return $events !== [];

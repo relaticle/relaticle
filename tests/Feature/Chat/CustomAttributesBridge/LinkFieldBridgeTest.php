@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\OnboardSeed;
+use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomAttributeLink;
 use App\Models\People;
@@ -189,9 +190,12 @@ it('links a record through the update tool and its approval', function (): void 
     resolve(PendingActionService::class)->approve($pending, $this->user);
 
     $link = CustomAttributeLink::query()->sole();
+    $sources = Activity::query()->where('event', 'custom_attribute_changes')->get()
+        ->map(fn (Activity $row): ?string => $row->properties[Activity::SOURCE_PROPERTY] ?? null);
 
     expect($link->from_entity_id)->toBe($person->getKey())
-        ->and($link->to_entity_id)->toBe($company->getKey());
+        ->and($link->to_entity_id)->toBe($company->getKey())
+        ->and($sources->all())->toBe(['chat', 'chat']);
 });
 
 it('links a person to a company proposed in the same turn, and approves both', function (): void {
