@@ -13,6 +13,7 @@ use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Data\ImportFieldCollection;
@@ -23,6 +24,7 @@ use Relaticle\ImportWizard\Livewire\Steps\UploadStep;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 use Tests\Helpers\ImportExecutionFixture;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(MappingStep::class, ColumnData::class, ImportField::class, ImportFieldCollection::class);
 
@@ -159,6 +161,16 @@ it('auto-maps Company header to company entity link', function (): void {
     $columns = $component->get('columns');
     expect($columns)->toHaveKey('Company')
         ->and($columns['Company']['entityLink'])->toBe('company');
+});
+
+it('auto-maps a header to the custom link attribute it names before a built-in link that guesses it', function (): void {
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'employer', RelationshipCardinality::ManyToOne, name: 'Employer');
+
+    createStoreWithHeaders($this, ['Name', 'Employer'], [
+        ['Name' => 'John', 'Employer' => 'Acme Inc'],
+    ]);
+
+    expect(mountMappingStep($this)->get('columns')['Employer']['entityLink'])->toBe('custom_attributes_employer');
 });
 
 it('auto-maps the person column of an opportunity export to the contact link', function (string $header): void {

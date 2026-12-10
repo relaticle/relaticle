@@ -262,11 +262,11 @@ final class EntityLink extends Data
         )));
     }
 
-    public function matchesHeader(string $header): bool
+    public function matchesHeader(string $header, bool $byNameOnly = false): bool
     {
         $normalized = $this->normalizeHeader($header);
 
-        $candidates = array_merge([$this->key, $this->label], $this->guesses);
+        $candidates = $byNameOnly ? [$this->key, $this->label] : array_merge([$this->key, $this->label], $this->guesses);
 
         return array_any($candidates, fn (string $candidate): bool => $this->normalizeHeader($candidate) === $normalized);
     }
