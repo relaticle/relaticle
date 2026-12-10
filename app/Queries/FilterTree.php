@@ -28,6 +28,7 @@ final readonly class FilterTree
         'assignee_ids' => 'assignees with $in',
         'notable_type' => 'companies, people or opportunities with $in',
         'notable_id' => 'companies, people or opportunities with $in',
+        'custom_fields' => 'custom_attributes',
     ];
 
     public static function trimmed(mixed $filter): mixed

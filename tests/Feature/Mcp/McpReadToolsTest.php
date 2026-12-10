@@ -313,6 +313,7 @@ it('names the replacement for an argument a list tool no longer takes', function
     'created_before' => [ListNotesTool::class, 'created_before', 'created_at with $lte'],
     'company_id' => [ListOpportunitiesTool::class, 'company_id', 'company (or companies) with $in'],
     'assignee_ids' => [ListTasksTool::class, 'assignee_ids', 'assignees with $in'],
+    'custom_fields' => [ListPeopleTool::class, 'custom_fields', 'custom_attributes'],
 ]);
 
 it('rejects an argument a list tool does not take instead of listing every record', function (string $toolClass, string $argument): void {

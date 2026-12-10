@@ -531,6 +531,7 @@ it('names the replacement of a removed param', function (string $param, string $
     'created_after' => ['created_after', 'created_at with $gte'],
     'company_id' => ['company_id', 'company (or companies) with $in'],
     'search' => ['search', 'name or title with $contains'],
+    'custom_fields' => ['custom_fields', 'custom_attributes'],
 ]);
 
 it('counts every operator in the tree toward the twenty-condition cap', function (): void {
