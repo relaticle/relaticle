@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -153,6 +154,24 @@ it('marks a company without a logo with the company icon, never its initial', fu
         ->assertScript($mark(PICKER.' .fi-cf-record-chip'), 'true:Globex Freight')
         ->click(PICKER_TRIGGER)
         ->assertScript($mark(PICKER.' [role=option]'), 'true:Globex Freight|true:Acme Logistics')
+        ->assertNoJavaScriptErrors();
+});
+
+it('marks an opportunity with the opportunity icon in the table cell, the chip and the options', function (): void {
+    RecordFieldFixture::record($this->workspace, 'company', 'opportunity', 'deals', RelationshipCardinality::ManyToMany, 'Deals');
+    $deal = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Fleet renewal']);
+    $this->acme->update(['custom_attributes' => ['deals' => [$deal->getKey()]]]);
+
+    $icon = fn (string $selector): string => "[...document.querySelectorAll('{$selector}')].filter((element) => element.innerText.includes('Fleet renewal')).map((element) => element.querySelector('[data-record-icon] svg') !== null).join('|')";
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
+        ->waitForText('Acme Logistics')
+        ->assertScript($icon('[class~="fi-ta-cell-custom-attributes.deals"]'), 'true');
+
+    openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->assertScript($icon('.fi-modal .fi-cf-record-chip'), 'true')
+        ->click('.fi-modal [role="combobox"][aria-label="Deals"]')
+        ->assertScript($icon('.fi-modal [role=option]'), 'true')
         ->assertNoJavaScriptErrors();
 });
 

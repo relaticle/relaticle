@@ -89,7 +89,7 @@ final readonly class RecordChips
                     'name' => is_scalar($name) ? (string) $name : '',
                     'avatarUrl' => $avatarUrl,
                     'avatarShape' => $avatarConfiguration?->getCssClass() ?? 'rounded-full',
-                    'icon' => blank($avatarUrl) && $avatarConfiguration?->hasAttribute() ? $entity->getIcon() : null,
+                    'icon' => blank($avatarUrl) ? $entity->getIcon() : null,
                     'url' => $this->recordUrl($record, $entity),
                     'provenance' => $provenance[$id] ?? null,
                 ];

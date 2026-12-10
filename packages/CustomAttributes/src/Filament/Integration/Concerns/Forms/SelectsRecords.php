@@ -218,13 +218,7 @@ trait SelectsRecords
      */
     public function getFallbackIcon(): ?string
     {
-        $entity = $this->getEntityConfiguration();
-
-        if (! $entity?->getAvatarConfiguration()?->hasAttribute()) {
-            return null;
-        }
-
-        return $entity->getIcon();
+        return $this->getEntityConfiguration()?->getIcon();
     }
 
     /**
