@@ -2,9 +2,9 @@
 title: Appeler les outils MCP et filtrer
 description: Tous les outils du MCP server de Relaticle, le langage de filtre de ses listes, ses ressources de schéma, son prompt CRM Overview et ses limites de débit.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 22b1315e11cc
+source: e8dcc21e459a
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -68,6 +68,8 @@ Les outils de liste des entités acceptent `filter`, `sort`, `include`, `per_pag
 `sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, ne peut pas être trié.
 
 Les réponses de liste incluent `page`, `per_page`, `total`, `has_more` et `next_page`. Les outils de création et de modification acceptent `custom_attributes` sous forme de paires clé-valeur. Une écriture stocke un téléphone au format E.164, un domaine sous forme de simple hôte et une date et heure sous forme de son instant UTC. Une date sans heure écrite dans un attribut de type date et heure est stockée comme le début de ce jour dans le fuseau horaire de l'utilisateur du jeton. Une heure sans décalage est toujours lue comme UTC.
+
+Un attribut de lien vers un enregistrement accepte une liste d'ID d'enregistrements, et la liste remplace tous les liens de l'attribut. Passez la liste complète. `[]` ou `null` retire tous les liens. Certains liens ne permettent à un enregistrement d'appartenir qu'à un seul autre enregistrement. Nommer un enregistrement déjà tenu par un autre échoue avec le nom de cet autre enregistrement. Pour le déplacer, passez `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrer les enregistrements
 
@@ -255,6 +257,7 @@ Les attributs personnalisés sont propres à chaque espace de travail. Si vous n
 | Points d'accès de connexion OAuth | 20 par minute et par adresse IP |
 | Enregistrements par page | 25, et 15 quand `per_page` est omis |
 | Taille du filtre | 20 conditions, 3 niveaux de logique, 2 niveaux de relations et 100 valeurs dans une liste |
+| Attribut de lien vers un enregistrement | {{ fact:links.max_ids }} ID d'enregistrements dans une valeur |
 | Destinataires d'un e-mail | {{ fact:mcp.email_max_recipients }} au total, champs À, Cc et Cci confondus |
 | E-mails d'assistant prévus | {{ fact:mcp.email_max_due }} par utilisateur dans les prochaines 24 heures |
 | Fichiers en attente | Supprimés après 24 heures si aucun enregistrement ne les réclame |

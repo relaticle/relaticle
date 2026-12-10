@@ -2,9 +2,9 @@
 title: MCP-Tools aufrufen und Einträge filtern
 description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner Listen-Tools, seine Schema-Ressourcen, sein Prompt CRM Overview und seine Ratenlimits.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 22b1315e11cc
+source: e8dcc21e459a
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -68,6 +68,8 @@ Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (
 `sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut, das einen Wert hält. Ein Feld, das eine Liste hält, etwa E-Mail, Telefon, Link oder Tags, lässt sich nicht sortieren.
 
 Listenantworten enthalten `page`, `per_page`, `total`, `has_more` und `next_page`. Die Tools zum Erstellen und Aktualisieren akzeptieren `custom_attributes` als Schlüssel-Wert-Paare. Ein Schreibvorgang speichert eine Telefonnummer in E.164-Form, eine Domain als reinen Host und einen Zeitpunkt mit Uhrzeit als seinen UTC-Zeitpunkt. Ein Datum ohne Uhrzeit, das in ein Attribut vom Typ Datum und Uhrzeit geschrieben wird, wird als Beginn dieses Tages in der Zeitzone des Token-Benutzers gespeichert. Eine Uhrzeit ohne Offset wird weiterhin als UTC gelesen.
+
+Ein Verweis-Attribut nimmt eine Liste von Eintrags-IDs an, und die Liste ersetzt alle Verknüpfungen des Attributs. Übergeben Sie die ganze Liste. `[]` oder `null` entfernt alle Verknüpfungen. Manche Verknüpfungen erlauben, dass ein Eintrag nur zu einem anderen Eintrag gehört. Ein Eintrag, den schon ein anderer Eintrag hält, schlägt mit dem Namen dieses Eintrags fehl. Um den Eintrag zu verschieben, übergeben Sie `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Einträge filtern
 
@@ -255,6 +257,7 @@ Benutzerdefinierte Attribute gelten pro Arbeitsbereich. Wenn Sie sie nicht sehen
 | OAuth-Anmeldeendpunkte | 20 pro Minute und IP-Adresse |
 | Einträge pro Seite | 25, und 15, wenn `per_page` fehlt |
 | Filtergröße | 20 Bedingungen, 3 Logikebenen, 2 Beziehungsebenen und 100 Werte in einer Liste |
+| Verweis-Attribut | {{ fact:links.max_ids }} Eintrags-IDs in einem Wert |
 | E-Mail-Empfänger | {{ fact:mcp.email_max_recipients }} insgesamt über An, CC und BCC |
 | Fällige Assistenten-E-Mails | {{ fact:mcp.email_max_due }} pro Benutzer innerhalb der nächsten 24 Stunden |
 | Ausstehende Uploads | Nach 24 Stunden gelöscht, wenn kein Eintrag sie zuordnet |

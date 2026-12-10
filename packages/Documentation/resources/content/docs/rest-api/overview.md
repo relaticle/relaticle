@@ -2,7 +2,7 @@
 title: Read and write CRM records with the REST API
 description: The Relaticle REST API reads and writes the companies, people, opportunities, tasks and notes of one workspace. Each request sends a personal access token.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
 ---
 
@@ -49,6 +49,8 @@ curl https://api.relaticle.com/v1/companies \
   -H "Content-Type: application/json" \
   -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+A record link attribute takes a list of record IDs, and the list replaces every link the attribute holds. Send the whole list. `[]` or `null` removes every link. Some links let a record belong to only one other record. Naming a record that another record already holds returns `422` with the holder's name. To move the record, send `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filter a list
 
@@ -126,6 +128,7 @@ The value matches case-insensitively, including inside multi-value fields. A dom
 | Requests | {{ fact:api.workspace_limit }} a minute per workspace, and {{ fact:api.read_limit }} reads and {{ fact:api.write_limit }} writes per token, higher on larger plans. See [Stay within the REST API rate limits](/developers/rest-api/rate-limits) |
 | Page size | 1 to {{ fact:api.max_page_size }} records, {{ fact:api.page_size }} by default |
 | Query body | {{ fact:api.query_body_limit }} |
+| Record link attribute | {{ fact:links.max_ids }} record IDs in one value |
 | Custom attributes | Read only. Create and change them in the app |
 | Email and meetings | No endpoints. Email reaches agents through the [MCP server](/developers/mcp) |
 | Relaticle Cloud | Works for a workspace with a subscription or a running trial. A paused workspace answers `402` |

@@ -14,6 +14,7 @@ use App\Features\Billing;
 use App\Features\EmailIntegration;
 use App\Models\Note;
 use App\Models\WorkspaceInvitation;
+use App\Rules\OwnedLinkTargets;
 use App\Services\Notifications\DigestService;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\Media\UploadAllowlist;
@@ -65,6 +66,7 @@ final readonly class CoreFacts
         $facts->define('api.query_body_limit', fn (): string => DocFacts::fileSize(ListQuery::REST_MAX_BODY_KILOBYTES * 1024));
         // PHP forbids reading ResolvesUpsertMatch's constants directly, and every class using it lives in App\Http.
         $facts->define('api.upsert_match_limit', fn (): string => (string) Number::format((int) new ReflectionClassConstant(ResolvesUpsertMatch::class, 'REPORTED_MATCH_LIMIT')->getValue()));
+        $facts->define('links.max_ids', fn (): string => (string) Number::format(OwnedLinkTargets::MAX_IDS));
 
         $facts->define('roles.matrix', self::roleMatrix(...));
 

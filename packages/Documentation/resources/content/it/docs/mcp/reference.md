@@ -2,9 +2,9 @@
 title: Chiamare i tool MCP e filtrare i record
 description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei tool di elenco, le risorse di schema, il prompt CRM Overview e i limiti di frequenza.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 22b1315e11cc
+source: e8dcc21e459a
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -68,6 +68,8 @@ I tool di elenco delle entità accettano `filter`, `sort`, `include`, `per_page`
 `sort` accetta un campo nativo o un attributo personalizzato che contiene un solo valore. Un campo che contiene un elenco, come email, telefono, link o tag, non si può ordinare.
 
 Le risposte degli elenchi includono `page`, `per_page`, `total`, `has_more` e `next_page`. I tool di creazione e aggiornamento accettano `custom_attributes` come coppie chiave-valore. Una scrittura salva un telefono in formato E.164, un dominio come host semplice e una data con ora come istante UTC. Una data senza ora scritta in un attributo data e ora viene salvata come inizio di quel giorno nel fuso orario dell'utente del token. Un'ora senza offset viene comunque letta come UTC.
+
+Un attributo di collegamento a record accetta un elenco di ID di record, e l'elenco sostituisce tutti i collegamenti dell'attributo. Passa l'elenco completo. `[]` o `null` rimuove tutti i collegamenti. Alcuni collegamenti permettono a un record di appartenere a un solo altro record. Indicare un record che un altro record ha già non riesce e restituisce il nome di quel record. Per spostarlo, passa `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrare i record
 
@@ -255,6 +257,7 @@ Gli attributi personalizzati sono specifici di ogni spazio di lavoro. Se non li 
 | Endpoint di accesso OAuth | 20 al minuto per indirizzo IP |
 | Record per pagina | 25, e 15 quando `per_page` è omesso |
 | Dimensione del filtro | 20 condizioni, 3 livelli di logica, 2 livelli di relazioni e 100 valori in un elenco |
+| Attributo di collegamento a record | {{ fact:links.max_ids }} ID di record in un valore |
 | Destinatari email | {{ fact:mcp.email_max_recipients }} in totale tra A, CC e CCN |
 | Email dell'assistente in partenza | {{ fact:mcp.email_max_due }} per utente nelle prossime 24 ore |
 | Caricamenti in sospeso | Eliminati dopo 24 ore se nessun record li assegna |

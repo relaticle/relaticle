@@ -2,7 +2,7 @@
 title: Call MCP tools and filter records
 description: Every tool of the Relaticle MCP server, the filter language its list tools read, its schema resources, its CRM Overview prompt and its rate limits.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
 ---
 
@@ -67,6 +67,8 @@ Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maxi
 `sort` takes a native field or a custom attribute that holds one value. A field that holds a list, such as email, phone, link or tags, cannot be sorted.
 
 List responses include `page`, `per_page`, `total`, `has_more`, and `next_page`. Create and update tools accept `custom_attributes` as key-value pairs. A write stores a phone in E.164 form, a domain as a bare host, and a date-time as its UTC instant. A date with no time written to a date and time attribute is stored as the start of that day in the timezone of the token user. A time with no offset is still read as UTC.
+
+A record link attribute takes a list of record IDs, and the list replaces every link the attribute holds. Send the whole list. `[]` or `null` removes every link. Some links let a record belong to only one other record. Naming a record that another record already holds fails with the holder's name. To move the record, pass `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filter records
 
@@ -254,6 +256,7 @@ Custom attributes are workspace-specific. If you don't see them, confirm they're
 | OAuth sign-in endpoints | 20 per minute per IP address |
 | Records per page | 25, with 15 when `per_page` is left out |
 | Filter size | 20 conditions, 3 levels of logic, 2 levels of relations and 100 values in a list |
+| Record link attribute | {{ fact:links.max_ids }} record IDs in one value |
 | Email recipients | {{ fact:mcp.email_max_recipients }} in total across To, CC and BCC |
 | Assistant emails due | {{ fact:mcp.email_max_due }} per user within the next 24 hours |
 | Pending uploads | Purged after 24 hours unless a record claims them |

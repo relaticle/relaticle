@@ -2,9 +2,9 @@
 title: Lire et écrire des enregistrements par API REST
 description: L'API REST de Relaticle lit et écrit les entreprises, personnes, opportunités, tâches et notes d'un espace de travail, avec un jeton d'accès personnel.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: e1ef983bf6b0
+source: 83a11167f3aa
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -50,6 +50,8 @@ curl https://api.relaticle.com/v1/companies \
   -H "Content-Type: application/json" \
   -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+Un attribut de lien vers un enregistrement accepte une liste d'ID d'enregistrements, et la liste remplace tous les liens de l'attribut. Envoyez la liste complète. `[]` ou `null` retire tous les liens. Certains liens ne permettent à un enregistrement d'appartenir qu'à un seul autre enregistrement. Nommer un enregistrement déjà tenu par un autre renvoie `422` avec le nom de cet autre enregistrement. Pour le déplacer, envoyez `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrer une liste
 
@@ -127,6 +129,7 @@ La valeur est comparée sans tenir compte de la casse, y compris dans les champs
 | Requêtes | {{ fact:api.workspace_limit }} par minute et par espace de travail, et {{ fact:api.read_limit }} lectures et {{ fact:api.write_limit }} écritures par jeton, davantage sur les offres supérieures. Voir [Respecter les limites de l'API REST](/fr/developers/rest-api/rate-limits) |
 | Taille de page | De 1 à {{ fact:api.max_page_size }} enregistrements, {{ fact:api.page_size }} par défaut |
 | Corps de requête de filtre | {{ fact:api.query_body_limit }} |
+| Attribut de lien vers un enregistrement | {{ fact:links.max_ids }} ID d'enregistrements dans une valeur |
 | Attributs personnalisés | Lecture seule. Créez-les et modifiez-les dans l'application |
 | E-mails et réunions | Aucun endpoint. Les e-mails passent par le [MCP server](/fr/developers/mcp) pour les agents |
 | Relaticle Cloud | Fonctionne pour un espace de travail avec un abonnement ou un essai en cours. Un espace de travail en pause répond `402` |

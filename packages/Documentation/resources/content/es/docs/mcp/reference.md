@@ -2,9 +2,9 @@
 title: Llamar a herramientas MCP y filtrar registros
 description: Las herramientas del MCP server de Relaticle, el lenguaje de filtros de sus listas, sus recursos de esquema, su prompt CRM Overview y sus límites.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 22b1315e11cc
+source: e8dcc21e459a
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -68,6 +68,8 @@ Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per
 `sort` acepta un campo nativo o un atributo personalizado que guarde un solo valor. Un campo que guarda una lista, como correo, teléfono, enlace o etiquetas, no se puede ordenar.
 
 Las respuestas de lista incluyen `page`, `per_page`, `total`, `has_more` y `next_page`. Las herramientas de creación y actualización aceptan `custom_attributes` como pares clave-valor. Una escritura guarda un teléfono en formato E.164, un dominio como host simple y una fecha y hora como su instante UTC. Una fecha sin hora escrita en un atributo de fecha y hora se guarda como el inicio de ese día en la zona horaria del usuario del token. Una hora sin desfase se sigue leyendo como UTC.
+
+Un atributo de registro acepta una lista de IDs de registros, y la lista reemplaza todos los vínculos del atributo. Pase la lista completa. `[]` o `null` quita todos los vínculos. Algunos vínculos permiten que un registro pertenezca a un solo registro. Nombrar un registro que ya tiene otro registro falla con el nombre de ese registro. Para moverlo, pase `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrar registros
 
@@ -255,6 +257,7 @@ Los atributos personalizados son específicos de cada espacio de trabajo. Si no 
 | Endpoints de inicio de sesión de OAuth | 20 por minuto por dirección IP |
 | Registros por página | 25, y 15 cuando se omite `per_page` |
 | Tamaño del filtro | 20 condiciones, 3 niveles de lógica, 2 niveles de relaciones y 100 valores en una lista |
+| Atributo de registro | {{ fact:links.max_ids }} IDs de registros en un valor |
 | Destinatarios de correo | {{ fact:mcp.email_max_recipients }} en total entre Para, CC y CCO |
 | Correos del asistente programados | {{ fact:mcp.email_max_due }} por usuario en las próximas 24 horas |
 | Cargas pendientes | Se eliminan a las 24 horas si ningún registro las reclama |

@@ -2,9 +2,9 @@
 title: Leer y escribir registros con la API REST
 description: La API REST de Relaticle lee y escribe las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo, con un token de acceso personal.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: e1ef983bf6b0
+source: 83a11167f3aa
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -50,6 +50,8 @@ curl https://api.relaticle.com/v1/companies \
   -H "Content-Type: application/json" \
   -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+Un atributo de registro acepta una lista de IDs de registros, y la lista reemplaza todos los vínculos del atributo. Envíe la lista completa. `[]` o `null` quita todos los vínculos. Algunos vínculos permiten que un registro pertenezca a un solo registro. Nombrar un registro que ya tiene otro registro devuelve `422` con el nombre de ese registro. Para moverlo, envíe `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrar una lista
 
@@ -127,6 +129,7 @@ El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de 
 | Solicitudes | {{ fact:api.workspace_limit }} por minuto por espacio de trabajo, y {{ fact:api.read_limit }} lecturas y {{ fact:api.write_limit }} escrituras por token, más en planes mayores. Consulte [Respetar los límites de uso de la API REST](/es/developers/rest-api/rate-limits) |
 | Tamaño de página | De 1 a {{ fact:api.max_page_size }} registros, {{ fact:api.page_size }} por defecto |
 | Cuerpo de consulta | {{ fact:api.query_body_limit }} |
+| Atributo de registro | {{ fact:links.max_ids }} IDs de registros en un valor |
 | Atributos personalizados | Solo lectura. Créelos y cámbielos en la aplicación |
 | Correo y reuniones | Sin endpoints. El correo llega a los agentes a través del [MCP server](/es/developers/mcp) |
 | Relaticle Cloud | Funciona para un espacio de trabajo con suscripción o con una prueba en curso. Un espacio de trabajo en pausa responde `402` |

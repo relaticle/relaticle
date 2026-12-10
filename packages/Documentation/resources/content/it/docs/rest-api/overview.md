@@ -2,9 +2,9 @@
 title: Leggere e scrivere record del CRM con l'API REST
 description: L'API REST di Relaticle legge e scrive aziende, persone, opportunità, attività e note di uno spazio di lavoro. Ogni richiesta invia un token di accesso.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: e1ef983bf6b0
+source: 83a11167f3aa
 ---
 
 L'API REST di Relaticle su `https://api.relaticle.com/v1` legge, crea, aggiorna ed elimina le aziende, le persone, le opportunità, le attività e le note di uno spazio di lavoro. Autentica le tue richieste con un token di accesso personale.
@@ -50,6 +50,8 @@ curl https://api.relaticle.com/v1/companies \
   -H "Content-Type: application/json" \
   -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+Un attributo di collegamento a record accetta un elenco di ID di record, e l'elenco sostituisce tutti i collegamenti dell'attributo. Invia l'elenco completo. `[]` o `null` rimuove tutti i collegamenti. Alcuni collegamenti permettono a un record di appartenere a un solo altro record. Indicare un record che un altro record ha già restituisce `422` con il nome di quel record. Per spostarlo, invia `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtra una lista
 
@@ -127,6 +129,7 @@ Il confronto del valore non distingue maiuscole e minuscole, anche dentro i camp
 | Richieste | {{ fact:api.workspace_limit }} al minuto per spazio di lavoro, e {{ fact:api.read_limit }} letture e {{ fact:api.write_limit }} scritture per token, di più sui piani superiori. Vedi [Rispettare i limiti di frequenza dell'API REST](/it/developers/rest-api/rate-limits) |
 | Dimensione della pagina | Da 1 a {{ fact:api.max_page_size }} record, {{ fact:api.page_size }} per impostazione predefinita |
 | Corpo della query | {{ fact:api.query_body_limit }} |
+| Attributo di collegamento a record | {{ fact:links.max_ids }} ID di record in un valore |
 | Attributi personalizzati | Sola lettura. Creali e modificali nell'app |
 | Email e riunioni | Nessun endpoint. Le email arrivano agli agenti tramite il [server MCP](/it/developers/mcp) |
 | Relaticle Cloud | Funziona per uno spazio di lavoro con un abbonamento o una prova in corso. Uno spazio di lavoro in pausa risponde `402` |

@@ -15,6 +15,7 @@ use App\Models\Company;
 use App\Models\Note;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Rules\OwnedLinkTargets;
 use App\Services\Notifications\DigestService;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\Locales;
@@ -409,6 +410,10 @@ it('states the email tools and the tool count a connection can reach on this ins
         ->and($facts->expand('{{ fact:mcp.tool_count }}'))->toBe((string) ($emailOn ? count($registered) : $withoutEmail))
         ->and($facts->expand('{{ fact:mcp.tool_count_without_email }}'))->toBe((string) $withoutEmail);
 })->with(['email on' => true, 'email off' => false]);
+
+it('states how many record ids one link attribute value takes', function (): void {
+    expect(app(DocFacts::class)->expand('{{ fact:links.max_ids }}'))->toBe(Number::format(OwnedLinkTargets::MAX_IDS));
+});
 
 it('reads the agent email limits from the code that enforces them', function (): void {
     Config::set('email-integration.outbox.agent_max_held_per_user', 7);

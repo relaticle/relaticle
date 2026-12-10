@@ -167,3 +167,11 @@ it('says which record type a link takes when an id names another type', function
     expect($response->json('errors')['custom_attributes.vendor'][0])
         ->toBe('Vendor: '.$this->alice->getKey().' must be Company records.');
 });
+
+it('clears a link field written as null', function (): void {
+    $this->patchJson('/api/v1/people/'.$this->alice->getKey(), [
+        'custom_attributes' => ['vendor' => null],
+    ])->assertOk();
+
+    expect($this->alice->fresh()->getCustomAttributeValue($this->field))->toBe([]);
+});
