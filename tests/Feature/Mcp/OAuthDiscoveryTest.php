@@ -60,6 +60,7 @@ it('registers a client that redirects to a known connector host', function (stri
     'manus' => 'https://manus.im/api/webhook/mcp/callback',
     'rakazo' => 'https://app.rakazo.com/mcp/oauth/callback',
     'docker' => 'https://mcp.docker.com/oauth/callback',
+    'devin' => 'https://api.devin.ai/mcp/oauth/callback',
     'openbot' => 'http://127.0.0.1:28417/mcp-auth',
     'localhost on any port' => 'http://localhost:33418/callback',
     'ipv4 loopback' => 'http://127.0.0.1:52100/callback',
