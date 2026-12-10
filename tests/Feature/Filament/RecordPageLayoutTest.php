@@ -560,6 +560,29 @@ it('names the open task due soonest as the next due task and skips a done one', 
     expect(Str::after($html, 'fi-record-overview-related'))->not->toContain('Kickoff call');
 });
 
+it('counts only the open tasks the overview lists and still offers the done ones through view all', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $statusField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->with('options')->firstOrFail();
+
+    $task = fn (string $title): Task => tap(
+        Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => $title]),
+        fn (Task $task) => $company->tasks()->attach($task),
+    );
+
+    $task('Book the demo');
+    $task('Kickoff call')
+        ->saveCustomAttributeValue($statusField, $statusField->optionsInCategory(OptionCategory::Completed)->firstOrFail()->getKey());
+
+    $related = Str::after(livewire(ViewCompany::class, ['record' => $company->getKey()])->html(), 'fi-record-overview-related');
+    $tasksSection = Str::after($related, __('filament/record-page.overview.tasks'));
+
+    expect(Str::betweenFirst($tasksSection, 'fi-record-overview-count">', '<'))->toBe('1')
+        ->and(Str::before($tasksSection, __('filament/record-page.overview.emails')))
+        ->toContain('fi-record-overview-view-all')
+        ->toContain('Book the demo')
+        ->not->toContain('Kickoff call');
+});
+
 it('lists open tasks on the overview by due date with an undated one last', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $dueField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
