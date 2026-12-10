@@ -479,7 +479,7 @@ it('shows the old value in the dock when a setting changes from zero', function 
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtml('dark:decoration-gray-600">0</span>');
+        ->assertSeeHtml('class="chat-value-old">0</span>');
 });
 
 it('renders a single (non-batch) proposal without a stepper', function (): void {
@@ -559,7 +559,7 @@ it('deletes nothing when the shortcut event reaches a single delete card', funct
         ->and(Task::query()->whereKey($task->getKey())->exists())->toBeTrue();
 });
 
-it('stacks an old and new value that are longer than 28 characters together', function (): void {
+it('keeps the arrow with the new value so a long change wraps as one', function (): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp'],
         ['title' => 'Update Company', 'summary' => 'Update company "Acme Corp"', 'fields' => [
@@ -571,7 +571,12 @@ it('stacks an old and new value that are longer than 28 characters together', fu
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtml('flex min-w-0 gap-x-1.5 gap-y-0.5 flex-col')
+        ->assertSeeHtmlInOrder([
+            'class="chat-value-old">Enterprise software</span>',
+            '<span class="flex min-w-0 max-w-full items-center gap-x-1.5">',
+            'chat-value-arrow',
+            'Industrial automation',
+        ])
         ->assertSeeText('Update company');
 });
 
@@ -619,7 +624,7 @@ describe('an edit made after the proposal', function (): void {
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM, after Rela proposed this. Approving replaces that change.')
-            ->assertSeeHtml('line-through decoration-gray-300 dark:text-gray-500 dark:decoration-gray-600">$20,000.00</span>')
+            ->assertSeeHtml('class="chat-value-old">$20,000.00</span>')
             ->assertDontSee('$10,000.00')
             ->assertSee('Overwrite')
             ->assertDontSeeHtml('data-proposal-shortcut')
@@ -721,7 +726,7 @@ describe('an edit made after the proposal', function (): void {
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertSee('Maya Chen set Name to Figma Renewal FY27 at 2:32 PM, after Rela proposed this.')
-            ->assertSeeHtml('dark:decoration-gray-600">Figma Renewal FY27</span>')
+            ->assertSeeHtml('class="chat-value-old">Figma Renewal FY27</span>')
             ->assertSee('Overwrite');
     });
 
@@ -736,7 +741,7 @@ describe('an edit made after the proposal', function (): void {
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertSee('Maya Chen set Company to Notion at 2:32 PM, after Rela proposed this.')
-            ->assertSeeHtml('dark:decoration-gray-600">Notion</span>')
+            ->assertSeeHtml('class="chat-value-old">Notion</span>')
             ->assertSee('Overwrite');
     });
 
