@@ -1430,7 +1430,7 @@ final class ExecuteImportJob implements ShouldQueue
             }
         }
 
-        if ($link->storageType === EntityLinkStorage::CustomAttributeValue) {
+        if ($link->storageType === EntityLinkStorage::CustomAttributeValue && $creationMatch->behavior === MatchBehavior::Create) {
             return $this->resolveRecordFieldByName($link, $creationName, $context, $dedupKeys);
         }
 
@@ -1530,7 +1530,7 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /**
-     * Record custom attributes should never auto-create target entities, only match existing ones.
+     * A record custom attribute matched by name links an existing record and never creates one.
      *
      * @param  array<string, mixed>  $context
      * @param  list<string>  $dedupKeys

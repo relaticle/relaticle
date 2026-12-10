@@ -150,6 +150,21 @@ it('links the company a single domain cell names to a many-to-many record field'
         ->and($opportunity->getCustomAttributeValue($partners))->toBe([(string) $apple->getKey()]);
 });
 
+it('creates and links the company a domain cell names when none holds that domain', function (): void {
+    $partners = RecordFieldFixture::record($this->workspace, 'opportunity', 'company', 'partner_companies', name: 'Partner companies');
+    $apple = companyWithDomain($this, 'Apple', 'apple.com');
+
+    $opportunity = importPartnersByDomain($this, 'apple.com, newco.com');
+
+    $newco = companyNamed($this, 'newco.com');
+    $domains = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->id)->where('entity_type', 'company')->where('code', 'domains')->sole();
+
+    expect($opportunity->getCustomAttributeValue($partners))->toBe([(string) $apple->getKey(), (string) $newco->getKey()])
+        ->and($newco->getCustomAttributeValue($domains))->toBe(['newco.com'])
+        ->and(ImportExecutionFixture::freshStore($this)->query()->sole()->hasValidationError('Partner companies'))->toBeFalse()
+        ->and($this->import->fresh()->only(['created_rows', 'failed_rows']))->toBe(['created_rows' => 1, 'failed_rows' => 0]);
+});
+
 function importNoteCompaniesByDomain(object $test, string $cell): Note
 {
     $column = ColumnData::toEntityLink(source: 'Companies', matcherKey: 'custom_attributes_domains', entityLinkKey: 'companies');

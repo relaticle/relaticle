@@ -30,21 +30,13 @@ final class EntityLinkValidator
 
     public function validate(EntityLink $link, MatchableField $matcher, mixed $value): ?string
     {
-        if ($matcher->behavior === MatchBehavior::Create) {
-            return null;
-        }
-
         $normalized = trim((string) ($value ?? ''));
 
         if ($normalized === '') {
             return null;
         }
 
-        $id = $this->resolver->resolve($link, $matcher, $normalized);
-
-        return $id === null
-            ? $this->buildErrorMessage($link, $matcher, $normalized)
-            : null;
+        return $this->batchValidate($link, $matcher, [$normalized])[$normalized] ?? null;
     }
 
     /**
@@ -72,22 +64,21 @@ final class EntityLinkValidator
                 continue;
             }
 
-            if ($formatRules !== []) {
-                $formatError = $this->validateFormat($trimmed, $matcher, $formatRules);
+            $formatError = $this->tooManyValuesError($link, $matcher, $trimmed)
+                ?? ($formatRules === [] ? null : $this->validateFormat($trimmed, $matcher, $formatRules));
 
-                if ($formatError !== null) {
-                    $results[$value] = $formatError;
-                    $this->lastFormatErrors[$value] = $formatError;
+            if ($formatError !== null) {
+                $results[$value] = $formatError;
+                $this->lastFormatErrors[$value] = $formatError;
 
-                    continue;
-                }
+                continue;
             }
 
             $toValidate[] = $trimmed;
         }
 
-        if ($toValidate === []) {
-            return $results;
+        if ($toValidate === [] || $matcher->behavior->createsOnNoMatch()) {
+            return $results + array_fill_keys($toValidate, null);
         }
 
         $lookupsByValue = array_combine($toValidate, array_map(fn (string $value): array => $link->lookupValues($matcher, $value), $toValidate));
@@ -214,6 +205,15 @@ final class EntityLinkValidator
         }
 
         return null;
+    }
+
+    private function tooManyValuesError(EntityLink $link, MatchableField $matcher, string $cell): ?string
+    {
+        if ($link->allowMultiple || ! $matcher->multiValue || count(array_filter(array_map(trim(...), explode(',', $cell)), fn (string $part): bool => $part !== '')) < 2) {
+            return null;
+        }
+
+        return trans_choice('import-wizard-new::validation.too_many_values', 1, ['max' => 1]);
     }
 
     private function buildErrorMessage(EntityLink $link, MatchableField $matcher, string $value): string
