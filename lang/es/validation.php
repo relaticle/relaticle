@@ -39,6 +39,8 @@ return [
         'foreign_records' => ':field: los registros :ids no pertenecen a este espacio de trabajo.',
         'unsupported_lookup' => ':field: el tipo de búsqueda ":type" no se puede escribir por API, MCP ni chat.',
         'record_ids' => ':field: indique un arreglo de IDs de registros.',
+        'too_many_records' => ':field: vincule como máximo :max registros en un valor.',
+        'more_records' => ':ids y :count más',
         'upload' => 'Este archivo no está disponible para :field. Suba un archivo nuevo o conserve el archivo ya adjunto a este campo.',
         'expected' => [
             'string_list' => 'un arreglo de cadenas de texto',

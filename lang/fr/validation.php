@@ -39,6 +39,8 @@ return [
         'foreign_records' => ':field : les enregistrements :ids n\'appartiennent pas à cet espace de travail.',
         'unsupported_lookup' => ':field : le type de recherche « :type » ne peut pas être écrit par l\'API, MCP ou le chat.',
         'record_ids' => ':field : indiquez un tableau d\'ID d\'enregistrements.',
+        'too_many_records' => ':field : liez au plus :max enregistrements dans une valeur.',
+        'more_records' => ':ids et :count de plus',
         'upload' => 'Ce fichier n\'est pas disponible pour :field. Téléversez un nouveau fichier ou conservez celui déjà joint à ce champ.',
         'expected' => [
             'string_list' => 'un tableau de chaînes',

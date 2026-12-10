@@ -39,6 +39,8 @@ return [
         'foreign_records' => ':field: i record :ids non appartengono a questo spazio di lavoro.',
         'unsupported_lookup' => ':field: il tipo di riferimento ":type" non può essere scritto tramite API, MCP o chat.',
         'record_ids' => ':field: passa un array di ID di record.',
+        'too_many_records' => ':field: collega al massimo :max record in un valore.',
+        'more_records' => ':ids e altri :count',
         'upload' => 'Questo file non è disponibile per :field. Carica un nuovo file o mantieni quello già allegato a questo campo.',
         'expected' => [
             'string_list' => 'un array di stringhe',

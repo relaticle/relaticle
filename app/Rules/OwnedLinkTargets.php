@@ -18,6 +18,10 @@ use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 // The package only checks that a target exists, so this stops one workspace linking another's records by id.
 final readonly class OwnedLinkTargets implements ValidationRule
 {
+    public const int MAX_IDS = 1_000;
+
+    private const int NAMED_IDS = 5;
+
     public function __construct(
         private CustomAttribute $field,
         private string $tenantId,
@@ -48,14 +52,12 @@ final readonly class OwnedLinkTargets implements ValidationRule
             return;
         }
 
-        // RecordLinkPayload drops anything that is not an id, so a nested array would
-        // pass as an empty list. The raw payload is checked before it is normalised.
-        foreach ($this->rawItems($value) as $item) {
-            if (! is_string($item) && ! is_int($item)) {
-                $fail(__('validation.custom_attribute.record_ids', ['field' => $this->field->name]));
+        $payloadError = $this->payloadError($value);
 
-                return;
-            }
+        if ($payloadError !== null) {
+            $fail($payloadError);
+
+            return;
         }
 
         $ids = array_values(array_unique(array_map(strval(...), RecordLinkPayload::fromValue($value)->ids)));
@@ -78,8 +80,39 @@ final readonly class OwnedLinkTargets implements ValidationRule
 
         $fail(__('validation.custom_attribute.foreign_records', [
             'field' => $this->field->name,
-            'ids' => implode(', ', $missing),
+            'ids' => $this->namedIds($missing),
         ]));
+    }
+
+    // RecordLinkPayload drops anything that is not an id, so a nested array would
+    // pass as an empty list. The raw payload is checked before it is normalised.
+    private function payloadError(mixed $value): ?string
+    {
+        $rawItems = $this->rawItems($value);
+
+        if (count($rawItems) > self::MAX_IDS) {
+            return __('validation.custom_attribute.too_many_records', ['field' => $this->field->name, 'max' => self::MAX_IDS]);
+        }
+
+        foreach ($rawItems as $item) {
+            if (! is_string($item) && ! is_int($item)) {
+                return __('validation.custom_attribute.record_ids', ['field' => $this->field->name]);
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  list<string>  $ids */
+    private function namedIds(array $ids): string
+    {
+        $named = implode(', ', array_slice($ids, 0, self::NAMED_IDS));
+
+        if (count($ids) <= self::NAMED_IDS) {
+            return $named;
+        }
+
+        return __('validation.custom_attribute.more_records', ['ids' => $named, 'count' => count($ids) - self::NAMED_IDS]);
     }
 
     /** @return array<array-key, mixed> */

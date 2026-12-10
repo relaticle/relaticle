@@ -9,8 +9,12 @@ use App\Models\Company;
 use App\Models\CustomAttributeLink;
 use App\Models\People;
 use App\Models\User;
+use App\Rules\OwnedLinkTargets;
 use App\Support\CurrentWorkspace;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -123,4 +127,34 @@ it('refuses to link a record from another workspace', function (): void {
     $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
         'custom_attributes' => ['vendor' => [(string) $foreign->getKey()]],
     ])->assertInvalid(['custom_attributes.vendor']);
+});
+
+it('refuses more link ids than one value holds before it queries them', function (): void {
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'suppliers');
+    $ids = array_map(fn (): string => (string) Str::ulid(), range(1, OwnedLinkTargets::MAX_IDS + 1));
+    $largestBindingCount = 0;
+    DB::listen(function (QueryExecuted $query) use (&$largestBindingCount): void {
+        $largestBindingCount = max($largestBindingCount, count($query->bindings));
+    });
+
+    $response = $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
+        'custom_attributes' => ['suppliers' => $ids],
+    ])->assertInvalid(['custom_attributes.suppliers']);
+
+    expect($largestBindingCount)->toBeLessThan(OwnedLinkTargets::MAX_IDS)
+        ->and(strlen((string) $response->getContent()))->toBeLessThan(1_000);
+});
+
+it('names at most five records that are not in this workspace', function (): void {
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'suppliers');
+    $ids = array_map(fn (): string => (string) Str::ulid(), range(1, 8));
+
+    $response = $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
+        'custom_attributes' => ['suppliers' => $ids],
+    ])->assertInvalid(['custom_attributes.suppliers']);
+
+    expect($response->json('errors')['custom_attributes.suppliers'][0])
+        ->toContain($ids[4])
+        ->not->toContain($ids[5])
+        ->toContain('and 3 more');
 });

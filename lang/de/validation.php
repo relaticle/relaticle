@@ -39,6 +39,8 @@ return [
         'foreign_records' => ':field: Die Einträge :ids gehören nicht zu diesem Arbeitsbereich.',
         'unsupported_lookup' => ':field: Der Lookup-Typ „:type“ kann nicht per API, MCP oder Chat geschrieben werden.',
         'record_ids' => ':field: Übergeben Sie ein Array von Eintrags-IDs.',
+        'too_many_records' => ':field: Verknüpfen Sie höchstens :max Einträge in einem Wert.',
+        'more_records' => ':ids und :count weitere',
         'upload' => 'Diese Datei ist für :field nicht verfügbar. Laden Sie eine neue Datei hoch oder behalten Sie die bereits angehängte Datei.',
         'expected' => [
             'string_list' => 'ein Array von Zeichenfolgen',
