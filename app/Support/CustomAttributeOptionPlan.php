@@ -340,7 +340,7 @@ final readonly class CustomAttributeOptionPlan
     }
 
     /**
-     * @return list<array{label: string, value?: string, old?: string, new?: string}>
+     * @return list<array{label: string, value?: string, old?: string, new?: string, type?: string, values?: list<string>}>
      */
     private function displayRows(): array
     {
@@ -386,20 +386,29 @@ final readonly class CustomAttributeOptionPlan
         }
 
         if ($added !== []) {
-            array_unshift($rows, ['label' => __('Added'), 'value' => implode(', ', $added)]);
+            array_unshift($rows, self::listRow(__('Added'), $added));
         }
 
         if ($this->removals !== []) {
-            $rows[] = ['label' => __('Removed'), 'value' => implode(', ', array_map($this->removalText(...), $this->removals))];
+            $rows[] = self::listRow(__('Removed'), array_map($this->removalText(...), $this->removals));
         }
 
         $order = array_column($this->targets, 'name');
 
         if ($order !== $added) {
-            $rows[] = ['label' => __('New order'), 'value' => implode(', ', $order)];
+            $rows[] = self::listRow(__('New order'), $order);
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     * @return array{label: string, value: string, type: 'badges', values: list<string>}
+     */
+    public static function listRow(string $label, array $names): array
+    {
+        return ['label' => $label, 'value' => implode(', ', $names), 'type' => 'badges', 'values' => array_values($names)];
     }
 
     private function changeSummary(): string

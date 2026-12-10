@@ -8,7 +8,13 @@
 // Matches WebSources::LIMIT, which caps the persisted list the stream end reconciles to.
 const SOURCES_LIMIT = 10;
 
-export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
+const toolKey = (toolName) => String(toolName)
+    .replace(/Tool$/, '')
+    .replace(/([a-z\d])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .toLowerCase();
+
+export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {} } = {}) => ({
     channel: null,
     // Per-instance view of the shared (memoised) Echo channel. Never written onto the
     // channel object itself: siblings on the same conversation share one.
@@ -24,6 +30,7 @@ export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
     // to its raw identifier, so the shimmer read "Running add_custom_attribute_options…"
     // at the user. Ship a label with every new tool.
     toolLabels,
+    toolTraceLabels,
     // Set as the FIRST line of destroy() in chat-interface.blade.php. unsubscribe()
     // (window.Echo.leave) stops NEW events from being delivered but cannot cancel a
     // handler already mid-execution. handleStreamEnd/handleStreamFailed/the watchdog
@@ -61,6 +68,7 @@ export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
             // so this stays empty until reconcileLatestAssistant() fills it from
             // the persisted tool results at stream end.
             display_blocks: [],
+            tools: [],
             // Web pages the reply cited, filled live by `.citation` and replaced
             // by the persisted list at stream end.
             sources: [],
@@ -130,6 +138,7 @@ export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
             b._needsSeparator = false;
             b.pending_actions = [];
             b.display_blocks = [];
+            b.tools = [];
             b.sources = [];
             b.paywall = null;
             b.streamError = null;
@@ -283,11 +292,7 @@ export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
     friendlyToolStatus(toolName) {
         if (!toolName) return this.streamTexts.runningTool;
 
-        const normalized = String(toolName)
-            .replace(/Tool$/, '')
-            .replace(/([a-z\d])([A-Z])/g, '$1_$2')
-            .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
-            .toLowerCase();
+        const normalized = toolKey(toolName);
 
         const label = this.toolLabels[normalized];
         if (label) return label;
@@ -295,6 +300,14 @@ export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
         // A tool shipped without a label must still never leak its identifier:
         // read it back as words ("Running add custom attribute options…").
         return this.streamTexts.runningName.replace(':name', normalized.replace(/_/g, ' '));
+    },
+
+    // The persisted line of what a finished turn looked at. A tool with no label is left out, never named.
+    toolTrace(msg) {
+        return (msg?.tools || [])
+            .map((tool) => [this.toolTraceLabels[toolKey(tool.name)], tool.count])
+            .filter(([label]) => label)
+            .map(([label, count]) => (Number.isInteger(count) ? `${label} (${count})` : label));
     },
 
     startStreamTimeout(timeoutMs = null) {
@@ -588,6 +601,9 @@ export const streamModule = ({ texts = {}, toolLabels = {} } = {}) => ({
         }
         if (Array.isArray(authoritative.sources)) {
             assistantMsg.sources = authoritative.sources;
+        }
+        if (Array.isArray(authoritative.tools)) {
+            assistantMsg.tools = authoritative.tools;
         }
         // Picks up a `.next_steps` broadcast the client never received. The
         // suggester usually finishes AFTER this reconcile, in which case the

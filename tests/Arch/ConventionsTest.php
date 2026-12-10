@@ -24,6 +24,34 @@ use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
  * Each check enforces a rule stated in .ai/guidelines/relaticle/.
  */
 
+/**
+ * The opening tag at $offset, read past quoted attributes and Blade parentheses, so a `>` inside either does not end it.
+ */
+function bladeOpeningTag(string $contents, int $offset): string
+{
+    $quoted = false;
+    $depth = 0;
+
+    for ($index = $offset, $length = strlen($contents); $index < $length; $index++) {
+        $character = $contents[$index];
+        $quoted = $character === '"' ? ! $quoted : $quoted;
+
+        if (! $quoted) {
+            $depth += match ($character) {
+                '(' => 1,
+                ')' => -1,
+                default => 0,
+            };
+
+            if ($character === '>' && $depth === 0) {
+                return substr($contents, $offset, $index - $offset);
+            }
+        }
+    }
+
+    return substr($contents, $offset);
+}
+
 /** @return list<string> */
 function migrationFiles(): array
 {
@@ -1703,5 +1731,55 @@ it('draws UI icons from Lucide, never from Heroicons', function (): void {
     expect($offenders)->toBe(
         [],
         'UI icons are Lucide (.ai/guidelines/relaticle/ui.md). Use lucide-<name>. Offending files: '.implode(', ', $offenders),
+    );
+});
+
+it('draws every chat button from the chat classes', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/packages/Chat/resources/views/livewire', FilesystemIterator::SKIP_DOTS)) as $file) {
+        $contents = (string) preg_replace_callback('/\{\{--.*?--\}\}/s', fn (array $comment): string => str_repeat("\n", substr_count($comment[0], "\n")), (string) file_get_contents($file->getPathname()));
+
+        preg_match_all('/<button\b/', $contents, $openings, PREG_OFFSET_CAPTURE);
+
+        foreach ($openings[0] as [, $offset]) {
+            $tag = bladeOpeningTag($contents, $offset);
+            preg_match_all('/(?<![:\w-])class="([^"]*)"/', $tag, $static);
+            preg_match('/@class\((.*)\)/s', $tag, $conditional);
+            preg_match_all("/'([^']*)'/", $conditional[1] ?? '', $conditionalClasses);
+            $classes = implode(' ', [...$static[1], ...$conditionalClasses[1]]);
+
+            if (preg_match('/(^|\s)(chat|fi)-[\w-]+/', $classes) !== 1) {
+                $offenders[] = str_replace($root.'/', '', $file->getPathname()).':'.(substr_count(substr($contents, 0, $offset), "\n") + 1);
+            }
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'A chat button uses x-chat::icon-button, x-chat::button or a chat-* class from resources/css/theme.css (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
+    );
+});
+
+it('draws every chat block and bubble from the chat classes', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    foreach (['packages/Chat/resources/views/livewire', 'packages/Chat/resources/js'] as $directory) {
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+            foreach (file($file->getPathname()) ?: [] as $index => $line) {
+                if (preg_match('/(?<![\\w-])rounded-(chat-block|2xl)(?![\\w-])/', $line) === 1) {
+                    $offenders[] = $directory.'/'.str_replace($root.'/'.$directory.'/', '', $file->getPathname()).':'.($index + 1);
+                }
+            }
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'A chat block uses chat-block and a bubble or composer uses rounded-chat-bubble (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
     );
 });

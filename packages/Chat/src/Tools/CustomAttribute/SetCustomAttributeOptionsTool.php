@@ -153,11 +153,7 @@ final class SetCustomAttributeOptionsTool implements Tool
                 '_model_class' => CustomAttribute::class,
                 ...$payload,
             ];
-            $items[] = [
-                'title' => __('Change Field Options'),
-                'summary' => __('Change options of ":field"', ['field' => $field->name]),
-                ...$plan->display(),
-            ];
+            $items[] = $this->displayItem($field, ProposalEntity::from($entityType), $plan);
         }
 
         $isBatch = count($actionRecords) > 1;
@@ -203,5 +199,21 @@ final class SetCustomAttributeOptionsTool implements Tool
         );
 
         return $payload;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function displayItem(CustomAttribute $field, ProposalEntity $entity, CustomAttributeOptionPlan $plan): array
+    {
+        $display = $plan->display();
+
+        return [
+            'title' => __('Change Field Options'),
+            'name' => (string) $field->name,
+            'summary' => __('Change options of ":field"', ['field' => $field->name]),
+            ...$display,
+            'fields' => [$entity->recordTypeRow(), ...$display['fields']],
+        ];
     }
 }

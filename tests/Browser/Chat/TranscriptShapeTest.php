@@ -387,11 +387,11 @@ it('paints a cited record as the same chip on the streamed and the reloaded pipe
         })();
     JS);
 
-    $page->assertCount('.chat-chip', 2);
+    $page->assertCount('.chat-chip[data-record-type]', 2);
 
     $chips = json_decode((string) $page->script(<<<'JS'
         (() => {
-            const chips = Array.from(document.querySelectorAll('.chat-chip'));
+            const chips = Array.from(document.querySelectorAll('.chat-chip[data-record-type]'));
 
             return JSON.stringify({
                 markup: chips.map((c) => c.outerHTML),

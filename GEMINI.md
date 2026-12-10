@@ -799,6 +799,11 @@ finished in 150s.
   class 23% slower, so the `Record Shard Timings` job fails only a class past 160s or 115s:
   `php bin/shard-timings.php --over-budget`. Split the file. Move tests to a second file in the
   same directory and keep every name. `FilterBarTest` became four files that way.
+- A slow runner slows every class in its shard: one ran `MenusTest` in 143s where it takes 86s.
+  `bin/shard-timings.php` compares each shard's classes with the last recording. A shard that ran
+  slower than the other shards of its kind has its times scaled back to their pace before they are
+  recorded. A class that grew alone keeps its time, and so does a suite that slowed in every shard.
+  `tests/Arch/ShardTimingsTest.php` fails when any of that changes.
 - Helpers that two test files share are plain functions in `tests/Helpers/functions/`, and a
   dataset they share sits in a `Datasets` directory beside the tests. Pest loads both at boot. A
   function declared in two test files is a fatal error in any run that loads both.
@@ -901,6 +906,35 @@ finished in 150s.
 - A menu marks its current item with `fi-menu-check`, a 16px check at the row's end, and never with a fill or a text
   color. A fill on a row means hover or keyboard focus. The same test fails a current row that is filled, recolored or
   missing its check in Views, the sort chooser and a column menu.
+
+## Chat components
+
+- The chat draws every control from one set in `resources/css/theme.css`, sized by the `chat-*` radius and spacing
+  tokens: `chat-icon-button`, `chat-button` (with `chat-button-primary` and `chat-button-danger`), `chat-composer-button`,
+  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The anonymous Blade components in
+  `packages/Chat/resources/views/components` wrap the common ones: `x-chat::icon-button`, `x-chat::button`, `x-chat::line`,
+  `x-chat::chip` and `x-chat::notice`.
+- The classes sit in `@layer components`, so a utility on the element still wins for one use. `chat-chip` stays unlayered
+  because the reply renderers emit it as bare HTML, so a utility cannot resize it.
+- A new chat control uses one of them, and a new kind of control is added to the set first.
+  `tests/Arch/ConventionsTest.php` fails a `<button>` under `packages/Chat/resources/views/livewire` that carries no
+  `chat-` or Filament `fi-` class.
+- A record field draws from one row set wherever the chat shows it: `chat-field`, `chat-field-label`, `chat-field-value`,
+  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. The pending card renders it in Blade
+  (`_dock-field`, `_dock-value`) and receipts and record cards in Alpine (`_proposal-field`), so a change to one is made to
+  the other. The arrow and the new value wrap as one group, never by a character count. No test reads for this, so a
+  reviewer reads for a field row that leaves the set.
+- Every bordered block in a reply or the dock (records table, record card, plan, feedback box) is a `chat-block`, and
+  its top row is a `chat-block-header` holding a `chat-block-icon`, a `chat-block-title` and an optional
+  `chat-block-meta`. Decision buttons sit in a `chat-block-footer`. User bubbles, the composer and the inline edit box
+  round with `rounded-chat-bubble`. `tests/Arch/ConventionsTest.php` fails `rounded-chat-block` or `rounded-2xl` written
+  in a chat view or script.
+- A reply keeps one rhythm and one left edge. Turns sit `chat-turn` apart and the parts of one reply (tool caption,
+  text, blocks, sources, receipts, actions) `chat-part` apart. Prose, captions, line icons and blocks start on the same
+  x: `chat-line` bleeds its hover padding outward, and `chat-actions` pulls the first icon button onto the text edge.
+  Small status text (the tools a turn ran, a receipt's head, the sources label) is a `chat-caption`. Menus draw on
+  `chat-menu-panel` with `chat-menu-row` rows. No test reads for spacing or alignment, so a reviewer reads for a margin
+  or `px-1` that moves a part off the edge.
 
 ## Scripts
 

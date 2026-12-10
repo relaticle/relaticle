@@ -194,16 +194,16 @@
         {!! __(':person has been created and linked to :company.', ['person' => $heroChip('people', 'Sarah Chen'), 'company' => $heroChip('company', 'Kovra Systems')]) !!}
     </div>
 
-    {{-- record_card block: header chip, then label/value field rows. No avatar
-         circle -- that component was deleted; fields are the real shape. --}}
-    <div class="mcp-el mcp-card my-3 w-full overflow-hidden rounded-xl border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]">
-        <div class="flex items-center gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-white/5">
-            <span class="chat-chip min-w-0" data-record-title-chip data-record-type="people">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+    {{-- record_card block: the shared block header (glyph tile, title), then
+         label/value field rows. --}}
+    <div class="mcp-el mcp-card chat-block my-3 w-full">
+        <div class="chat-block-header">
+            <span class="chat-block-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                     <path stroke-linecap="round" stroke-linejoin="round" d="{{ $heroChipIcons['people'] }}"/>
                 </svg>
-                <span class="chat-chip-label">Sarah Chen</span>
             </span>
+            <span class="chat-block-title" data-record-title data-record-type="people">Sarah Chen</span>
         </div>
 
         <div class="divide-y divide-gray-100 dark:divide-white/5">

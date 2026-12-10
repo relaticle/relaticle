@@ -164,7 +164,7 @@ it('paints persisted read results as a real table and card, and drops an unknown
             // only the cells Alpine actually painted, in document order.
             const cells = Array.from(table.querySelectorAll('tbody tr td'));
             const tableChips = Array.from(table.querySelectorAll('.chat-chip'));
-            const cardChip = card.querySelector('.chat-chip');
+            const cardTitle = card.querySelector('[data-record-title]');
             const cardLink = card.querySelector('a[target="_blank"]');
 
             return JSON.stringify({
@@ -177,8 +177,8 @@ it('paints persisted read results as a real table and card, and drops an unknown
                 tableChipType: tableChips[0]?.getAttribute('data-record-type') ?? null,
                 tableChipNavigating: tableChips.some((c) => c.hasAttribute('wire:navigate')),
                 footer: table.textContent.includes('Showing 1 of 12'),
-                cardChipLabel: cardChip?.textContent.trim() ?? null,
-                cardChipHref: cardChip?.getAttribute('href') ?? null,
+                cardTitle: cardTitle?.textContent.trim() ?? null,
+                cardTitleHref: cardTitle?.getAttribute('href') ?? null,
                 cardFieldRows: card.querySelectorAll('[data-record-field-row]').length,
                 cardBadges: Array.from(card.querySelectorAll('span')).map((el) => el.textContent.trim()),
                 cardLinkHref: cardLink?.getAttribute('href') ?? null,
@@ -203,8 +203,8 @@ it('paints persisted read results as a real table and card, and drops an unknown
         ->and($shape['tableChipNavigating'])->toBeFalse()
         ->and($shape['footer'])->toBeTrue();
 
-    expect($shape['cardChipLabel'])->toBe('Acme Corporation')
-        ->and($shape['cardChipHref'])->toBe('/r/company/01ACME')
+    expect($shape['cardTitle'])->toBe('Acme Corporation')
+        ->and($shape['cardTitleHref'])->toBe('/r/company/01ACME')
         ->and($shape['cardFieldRows'])->toBe(2)
         // Real chips per option, not one comma-joined string.
         ->and($shape['cardBadges'])->toContain('Enterprise', 'Manufacturing')

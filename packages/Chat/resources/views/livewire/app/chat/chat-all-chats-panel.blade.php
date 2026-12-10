@@ -82,7 +82,7 @@
                         type="button"
                         @click="$wire.close()"
                         aria-label="{{ __('Close all chats panel') }}"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition max-sm:size-11 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-gray-200"
+                        class="chat-icon-button text-gray-500 max-sm:size-11 hover:text-gray-700 dark:hover:text-gray-200"
                     >
                         <x-lucide-x class="h-4 w-4" />
                     </button>
@@ -219,7 +219,7 @@
                                 x-show="!editing"
                                 aria-label="{{ __('Rename chat') }}"
                                 title="{{ __('Rename chat') }}"
-                                class="absolute inset-y-0 end-12 my-auto flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-primary-400"
+                                class="chat-icon-button absolute inset-y-0 end-12 my-auto size-8 text-gray-500 hover:text-primary-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-primary-400"
                             >
                                 <x-lucide-square-pen class="h-4 w-4" />
                             </button>
@@ -231,7 +231,7 @@
                                 x-show="!editing"
                                 aria-label="{{ __('Delete chat') }}"
                                 title="{{ __('Delete chat') }}"
-                                class="absolute inset-y-0 end-3 my-auto flex size-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-danger-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-danger-400"
+                                class="chat-icon-button absolute inset-y-0 end-3 my-auto size-8 text-gray-500 hover:text-danger-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-danger-400"
                             >
                                 <x-lucide-trash class="h-4 w-4" />
                             </button>

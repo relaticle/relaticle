@@ -207,6 +207,19 @@ it('proposes no change for a phone that only differs by formatting', function ()
         ->and(PendingAction::query()->count())->toBe(0);
 });
 
+it('proposes no change for a :dataset already stored', function (string $toolClass, string $modelClass, string $code, string $stored, string $proposed): void {
+    $model = $modelClass::factory()->for($this->workspace)->create();
+    $model->saveCustomAttributes([$code => $stored]);
+
+    $response = json_decode(runUpdateToolForCustomAttributesTest($toolClass, $model, [$code => $proposed]), true);
+
+    expect($response['error'] ?? null)->toContain('Nothing to update')
+        ->and(PendingAction::query()->count())->toBe(0);
+})->with([
+    'date' => [UpdateOpportunityTool::class, Opportunity::class, 'close_date', '2027-01-29', '2027-01-29'],
+    'date-time given with an offset' => [UpdateTaskTool::class, Task::class, 'due_date', '2026-06-15 09:30:00', '2026-06-15T13:30:00+04:00'],
+]);
+
 it('shows the value an approval will store for a link or phone proposal', function (string $toolClass, string $modelClass, string $actionClass, string $code, array $stored, array $proposed): void {
     $model = $modelClass::factory()->for($this->workspace)->create();
     $model->saveCustomAttributes([$code => $stored]);

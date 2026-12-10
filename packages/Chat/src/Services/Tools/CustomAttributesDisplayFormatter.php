@@ -428,6 +428,14 @@ final readonly class CustomAttributesDisplayFormatter
 
     private function comparable(CustomAttribute $field, mixed $value): mixed
     {
+        $dataType = CustomAttributesType::getFieldType($field->type)?->dataType;
+
+        if (in_array($dataType, [FieldDataType::DATE, FieldDataType::DATE_TIME], true) && ($value instanceof DateTimeInterface || (is_string($value) && $value !== ''))) {
+            $date = $this->toDate($value)->utc();
+
+            return $dataType === FieldDataType::DATE ? $date->toDateString() : $date->toIso8601String();
+        }
+
         return match (true) {
             is_string($value) => CanonicalValue::of($field, $value),
             is_array($value) => collect($value)

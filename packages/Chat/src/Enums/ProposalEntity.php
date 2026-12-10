@@ -6,6 +6,7 @@ namespace Relaticle\Chat\Enums;
 
 use App\Enums\CrmEntity;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 enum ProposalEntity: string
 {
@@ -49,6 +50,14 @@ enum ProposalEntity: string
     public function plural(int $count): string
     {
         return trans_choice("enums/proposal-entity.plural.{$this->value}", $count);
+    }
+
+    /**
+     * @return array{label: string, value: string, group: string}
+     */
+    public function recordTypeRow(): array
+    {
+        return ['label' => __('Record type'), 'value' => Str::ucfirst($this->inlineName()), 'group' => Str::ucfirst($this->plural(2))];
     }
 
     public function titleKey(): string

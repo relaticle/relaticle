@@ -16,7 +16,7 @@
         type="button"
         x-ref="modelTrigger"
         x-on:click="toggleMenu()"
-        class="inline-flex h-7 items-center gap-1 rounded-md border px-2 max-sm:h-10 text-xs font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+        class="chat-button h-chat-control gap-1 border px-2 max-sm:h-chat-touch"
         :class="menuOpen
             ? 'border-gray-200 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-gray-700 dark:text-white'
             : 'border-transparent bg-transparent text-gray-600 hover:border-gray-200 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:bg-gray-700 dark:hover:text-white'"
@@ -40,7 +40,7 @@
         x-transition:enter="motion-safe:transition motion-safe:ease-out motion-safe:duration-100"
         x-transition:enter-start="motion-safe:opacity-0"
         x-transition:enter-end="motion-safe:opacity-100"
-        class="absolute bottom-full end-0 z-10 mb-2 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-64 flex-col overflow-hidden rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="chat-menu-panel absolute bottom-full end-0 z-10 mb-2 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-64 flex-col overflow-hidden"
         data-model-menu
         data-menu-panel
     >
@@ -52,7 +52,7 @@
                     :aria-selected="selectedModel === opt.value"
                     :aria-disabled="! allowedModels.includes(opt.value)"
                     x-on:click="selectModel(opt.value); if (allowedModels.includes(opt.value)) menuOpen = false"
-                    class="flex h-menu-row w-full items-center gap-2 rounded-menu-item px-2 text-start text-sm transition hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-0 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                    class="chat-menu-row"
                     :class="allowedModels.includes(opt.value) ? 'text-gray-950 dark:text-white' : 'cursor-default text-gray-500 dark:text-gray-400'"
                     data-model-option
                 >

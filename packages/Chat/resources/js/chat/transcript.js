@@ -1793,6 +1793,17 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return !!url && this.sharedRecordLinks(action).some((link) => link.url === url);
     },
 
+    // When every record of a batch ended the same way the line's verb already says so, so each repeats it only when they differ.
+    showsItemOutcomes(action) {
+        const outcomes = (action.display?.items || []).map((item, index) => {
+            const result = this.itemResult(action, index);
+
+            return result ? `${result.status}:${result.outcome ?? ''}` : '';
+        });
+
+        return new Set(outcomes).size > 1;
+    },
+
     // A created item's header already shows its name. An update keeps the row, which holds a rename.
     itemDetailFields(item, action) {
         if (action.operation === 'update' || !window.ChatModules.recordChipIcon(action.entity_type) || !this.proposalItemLabel(item, action)) {

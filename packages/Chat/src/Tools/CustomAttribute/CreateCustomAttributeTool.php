@@ -9,6 +9,7 @@ use App\Enums\CustomAttributeType;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Support\CustomAttributeDefinitionValidator;
+use App\Support\CustomAttributeOptionPlan;
 use App\Support\CustomAttributeSettingsSchema;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
@@ -239,7 +240,7 @@ final class CreateCustomAttributeTool implements Tool
         $typeLabel = CustomAttributesType::getFieldType($type)->label ?? $type;
 
         $fields = [
-            ['label' => __('Record type'), 'value' => Str::ucfirst(ProposalEntity::from($entityType)->inlineName()), 'group' => Str::ucfirst(ProposalEntity::from($entityType)->plural(2))],
+            ProposalEntity::from($entityType)->recordTypeRow(),
             ['label' => __('Name'), 'value' => $name],
             ['label' => __('Type'), 'value' => $typeLabel, 'icon' => CustomAttributeType::from($type)->iconPath()],
         ];
@@ -253,7 +254,7 @@ final class CreateCustomAttributeTool implements Tool
         }
 
         if ($optionNames !== []) {
-            $fields[] = ['label' => __('Options'), 'value' => implode(', ', $optionNames)];
+            $fields[] = CustomAttributeOptionPlan::listRow(__('Options'), $optionNames);
         }
 
         foreach ($this->settings($validated) as $key => $value) {
@@ -264,6 +265,7 @@ final class CreateCustomAttributeTool implements Tool
 
         return [
             'title' => ProposalEntity::CustomAttribute->createTitle(),
+            'name' => $name,
             'summary' => $optionNames === []
                 ? __('Create ":name" (:type) on :entity', $replace)
                 : __('Create ":name" (:type) on :entity with options: :options', $replace),

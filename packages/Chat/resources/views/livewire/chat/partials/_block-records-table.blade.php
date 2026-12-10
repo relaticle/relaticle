@@ -29,31 +29,31 @@
      reads as a firm object on the flat transcript. --}}
 <div
     :data-block="block.block"
-    class="overflow-hidden rounded-xl border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]"
+    class="chat-block"
 >
     {{-- Header strip: title left, remainder count right. The open-list link
          used to live here too, but at narrow widths three items (title, the
          count, the link) fought for one row and truncated the title first -
          see the bottom bar below instead. --}}
-    <div class="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-white/5">
+    <div class="chat-block-header justify-between">
         <span class="flex min-w-0 items-center gap-2">
             {{-- Same glyph as the chips in the reply and the proposal cards: one
                  record type reads as one thing wherever chat draws it. --}}
             <template x-if="window.ChatModules.recordChipIcon(block.type)">
-                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400" aria-hidden="true">
-                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                <span class="chat-block-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                         <path stroke-linecap="round" stroke-linejoin="round" :d="window.ChatModules.recordChipIcon(block.type)"></path>
                     </svg>
                 </span>
             </template>
 
-            <span class="truncate text-sm font-semibold text-gray-900 dark:text-white" x-text="blockTitle(block)"></span>
+            <span class="chat-block-title" x-text="blockTitle(block)"></span>
             <template x-if="blockSortLabel(block)">
                 <span class="truncate text-sm text-gray-500 dark:text-gray-400" data-block-sort x-text="'· ' + blockSortLabel(block)"></span>
             </template>
         </span>
         <template x-if="blockHasMore(msg, block)">
-            <span class="shrink-0 text-[length:var(--text-micro)] text-gray-400 dark:text-gray-500" x-text="blockFooter(msg, block)"></span>
+            <span class="chat-block-meta" x-text="blockFooter(msg, block)"></span>
         </template>
     </div>
 
@@ -92,7 +92,7 @@
                     <template x-for="column in (block.columns || [])" :key="column.key">
                         <th
                             scope="col"
-                            class="whitespace-nowrap px-4 py-2 text-start text-[length:var(--text-micro)] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500"
+                            class="whitespace-nowrap px-4 py-2 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
                             x-text="blockColumnLabel(block, column)"
                         ></th>
                     </template>
@@ -164,7 +164,7 @@
                     :aria-expanded="blockIsExpanded(msg, block) ? 'true' : 'false'"
                     :aria-controls="blockKey(msg, block)"
                     x-on:click="toggleBlockExpanded(msg, block)"
-                    class="text-[length:var(--text-micro)] font-medium text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-gray-200"
+                    class="chat-link text-[length:var(--text-micro)] text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                     x-text="blockToggleLabel(msg, block)"
                 ></button>
             </template>

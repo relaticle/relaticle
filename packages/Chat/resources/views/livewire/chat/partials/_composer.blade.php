@@ -1,6 +1,6 @@
 {{-- Input area --}}
-<div class="border-t border-[var(--surface-shell-divider)] bg-[var(--surface-shell-bg)] px-4 py-4">
-    <div class="mx-auto max-w-3xl">
+<div class="relative bg-[var(--surface-shell-bg)] px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-t before:from-[var(--surface-shell-bg)]">
+    <div class="mx-auto max-w-3xl pt-2">
         {{-- Docked pending proposal: a nested Livewire component hosts the active proposal so it can
              render real Filament field editors in place (Phase C). Alpine stays the source of truth for
              whether a proposal is pending and pushes the active id to the card via `proposal:set-active`. --}}
@@ -44,18 +44,18 @@
             x-cloak
             class="mb-2 flex items-center gap-1.5 text-xs"
         >
-            <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-primary-700 ring-1 ring-inset ring-primary-600/20 dark:bg-primary-400/10 dark:text-primary-300 dark:ring-primary-400/30">
-                <span class="shrink-0" x-html="pageContextIcon()"></span>
+            <span class="chat-chip">
+                <span class="shrink-0 [&>svg]:size-3 [&>svg]:text-gray-400" x-html="pageContextIcon()"></span>
 
-                <span class="truncate" :title="pageContextLabel" x-text="pageContextLabel"></span>
+                <span class="chat-chip-label" :title="pageContextLabel" x-text="pageContextLabel"></span>
 
                 <button
                     type="button"
                     x-on:click="pageContextDismissed = true"
                     x-bind:aria-label="@js(__('Stop referring to :label')).replace(':label', pageContextLabel)"
-                    class="-me-0.5 shrink-0 rounded p-0.5 transition hover:bg-primary-600/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500 dark:hover:bg-primary-400/20"
+                    class="chat-icon-button -my-1 size-5 rounded-full [&>svg]:size-3"
                 >
-                    <x-lucide-x class="h-3.5 w-3.5" aria-hidden="true" />
+                    <x-lucide-x aria-hidden="true" />
                 </button>
             </span>
         </div>

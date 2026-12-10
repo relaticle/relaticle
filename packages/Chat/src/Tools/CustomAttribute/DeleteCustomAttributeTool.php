@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Tools\CustomAttribute;
 
 use App\Actions\CustomAttributes\DeleteCustomAttribute;
-use App\Enums\CrmEntity;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Support\CustomAttributeDefinitionValidator;
+use App\Support\CustomAttributeOptionPlan;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
@@ -166,27 +167,29 @@ final class DeleteCustomAttributeTool implements Tool
     }
 
     /**
-     * @return array{title: string, summary: string, fields: list<array{label: string, value: string}>}
+     * @return array{title: string, name: string, summary: string, fields: list<array<string, mixed>>}
      */
     private function displayItem(CustomAttribute $field): array
     {
         $holders = CustomAttributeValue::query()->holdingAValue($field)->count();
-        $options = $field->options()->get()->each->setRelation('customAttribute', $field)->pluck('name')->all();
+        $options = $field->options()->get()->each->setRelation('customAttribute', $field)
+            ->map(static fn (CustomAttributeOption $option): string => (string) $option->name)->all();
 
         $rows = [
             ['label' => __('Name'), 'value' => (string) $field->name],
-            ['label' => __('Record type'), 'value' => CrmEntity::from((string) $field->entity_type)->singularName()],
+            ProposalEntity::from((string) $field->entity_type)->recordTypeRow(),
             ['label' => __('Values deleted'), 'value' => $holders === 0
                 ? __('None. No record holds a value for it.')
                 : trans_choice('{1} The value on :count record|[2,*] The values on :count records', $holders, ['count' => Number::format($holders)])],
         ];
 
         if ($options !== []) {
-            $rows[] = ['label' => __('Options deleted'), 'value' => implode(', ', $options)];
+            $rows[] = CustomAttributeOptionPlan::listRow(__('Options deleted'), $options);
         }
 
         return [
             'title' => __('Delete Custom Attribute'),
+            'name' => (string) $field->name,
             'summary' => __('Delete custom attribute ":name"', ['name' => $field->name]),
             'fields' => $rows,
         ];
