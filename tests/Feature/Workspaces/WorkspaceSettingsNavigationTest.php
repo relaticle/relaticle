@@ -39,6 +39,7 @@ use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
 use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
@@ -764,6 +765,15 @@ test('custom attribute tabs name each record type in the user language', functio
         'note' => 'Notizen',
         'task' => 'Aufgaben',
     ]);
+});
+
+test('record type names follow the locale after another locale resolved them', function (): void {
+    expect(Entities::getEntity('people')->getLabelPlural())->toBe('People');
+
+    Locales::apply('de');
+
+    expect(Entities::getEntity('people')->getLabelPlural())->toBe('Personen')
+        ->and(Entities::getEntity('company')->getLabelSingular())->toBe('Unternehmen');
 });
 
 test('custom attribute tabs name each record type the way the sidebar does', function (): void {

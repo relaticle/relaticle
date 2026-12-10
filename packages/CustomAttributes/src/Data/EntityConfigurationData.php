@@ -96,14 +96,19 @@ final class EntityConfigurationData extends Data
         return $this->alias;
     }
 
+    // The entity cache outlives a locale, so a resource's labels are read on each call.
     public function getLabelSingular(): string
     {
-        return $this->labelSingular;
+        $resource = $this->resourceClass;
+
+        return is_string($resource) && is_subclass_of($resource, Resource::class) ? $resource::getModelLabel() : $this->labelSingular;
     }
 
     public function getLabelPlural(): string
     {
-        return $this->labelPlural;
+        $resource = $this->resourceClass;
+
+        return is_string($resource) && is_subclass_of($resource, Resource::class) ? $resource::getBreadcrumb() : $this->labelPlural;
     }
 
     public function getIcon(): string
