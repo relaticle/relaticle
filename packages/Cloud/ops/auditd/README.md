@@ -24,6 +24,7 @@ The server runs its own copy of the scan. After a change to `relaticle-audit-sca
 ## What counts as expected
 
 - A PHP 8.5 or PHP-FPM 8.5 process with no login session: FPM, Horizon and Reverb under supervisor.
+- `auditctl` with no login session: the rules load at boot, and `-e 2` refuses any later load.
 - A PHP 8.5 `artisan` command whose session cron started. The scan asks auditd for the session's `USER_START` record and requires `/usr/sbin/cron`. Other programs in that session stay unexpected, and so does `artisan tinker`.
 - `php8.5 artisan blog:mcp`.
 - `sftp` or `find` reading `/home/forge/backups` in a session cron started: the nightly backup uploads the new dump and prunes old ones.

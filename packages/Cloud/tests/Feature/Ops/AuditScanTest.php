@@ -164,3 +164,14 @@ it('expects every read from an ssh login with a trusted key, from any address', 
         ['cat', 'cron'],
     ]);
 });
+
+it('expects the boot load of the audit rules and reports auditctl from a login', function (): void {
+    $unexpected = runAuditScan($this->scanDir, [
+        ['exe' => '/usr/sbin/auditctl', 'path' => '/home/forge/backups', 'ses' => 'unset', 'auid' => 'unset'],
+        ['exe' => '/usr/sbin/auditctl', 'path' => '/home/forge/relaticle.com/.env', 'ses' => '77', 'auid' => 'root'],
+    ], cronSessions: [], sshSessions: ['77' => '203.0.113.9']);
+
+    expect(collect($unexpected)->map(fn (array $read): array => [$read['command'], $read['origin']])->all())->toBe([
+        ['auditctl', 'ssh from 203.0.113.9'],
+    ]);
+});

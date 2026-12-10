@@ -268,6 +268,9 @@ def expected(event, windows, trusted):
     title = event["proctitle"]
     if event["auid"] in UNSET and exe in PHP_EXES:
         return True
+    # The rules end with -e 2, so auditctl only loads them at boot, outside any login session.
+    if event["auid"] in UNSET and exe == "/usr/sbin/auditctl":
+        return True
     if exe == "/usr/bin/php8.5" and BLOG_MCP.search(title):
         return True
     if exe == "/usr/bin/php8.5" and CRON_ARTISAN.search(title) and started_by_cron(event["ses"]):
