@@ -82,7 +82,7 @@
                         type="button"
                         @click="$wire.close()"
                         aria-label="{{ __('Close all chats panel') }}"
-                        class="chat-icon-button text-gray-500 max-sm:size-11"
+                        class="chat-icon-button text-gray-500 max-sm:size-11 hover:text-gray-700 dark:hover:text-gray-200"
                     >
                         <x-lucide-x class="h-4 w-4" />
                     </button>

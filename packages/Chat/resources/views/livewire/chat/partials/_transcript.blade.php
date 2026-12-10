@@ -670,7 +670,7 @@
             aria-label="{{ __('Scroll to latest messages') }}"
             title="{{ __('Scroll to latest messages') }}"
             {{-- Solid block surface: it floats over the transcript, and a translucent one let the bubble beneath read through. --}}
-            class="chat-icon-button size-8 rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] text-gray-600 shadow-md hover:bg-[var(--surface-block-bg)] dark:text-gray-300 [&>svg]:size-4"
+            class="chat-icon-button size-8 rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] text-gray-600 shadow-md hover:bg-[var(--surface-block-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white [&>svg]:size-4"
             x-transition:enter="motion-safe:transition motion-safe:ease-out motion-safe:duration-150"
             x-transition:enter-start="motion-safe:opacity-0 motion-safe:translate-y-1"
             x-transition:enter-end="motion-safe:opacity-100 motion-safe:translate-y-0"
