@@ -37,6 +37,7 @@ return [
         'single_option' => ':field: Übergeben Sie eine einzelne Optionsbezeichnung oder ID.',
         'option_list' => ':field: Übergeben Sie ein Array von Optionsbezeichnungen oder IDs.',
         'foreign_records' => ':field: Die Einträge :ids gehören nicht zu diesem Arbeitsbereich.',
+        'wrong_record_type' => ':field: :ids müssen Einträge vom Typ :type sein.',
         'unsupported_lookup' => ':field: Der Lookup-Typ „:type“ kann nicht per API, MCP oder Chat geschrieben werden.',
         'record_ids' => ':field: Übergeben Sie ein Array von Eintrags-IDs.',
         'too_many_records' => ':field: Verknüpfen Sie höchstens :max Einträge in einem Wert.',

@@ -37,6 +37,7 @@ return [
         'single_option' => ':field : indiquez un seul libellé ou ID d\'option.',
         'option_list' => ':field : indiquez un tableau de libellés ou d\'ID d\'options.',
         'foreign_records' => ':field : les enregistrements :ids n\'appartiennent pas à cet espace de travail.',
+        'wrong_record_type' => ':field : :ids doivent être des enregistrements de type :type.',
         'unsupported_lookup' => ':field : le type de recherche « :type » ne peut pas être écrit par l\'API, MCP ou le chat.',
         'record_ids' => ':field : indiquez un tableau d\'ID d\'enregistrements.',
         'too_many_records' => ':field : liez au plus :max enregistrements dans une valeur.',

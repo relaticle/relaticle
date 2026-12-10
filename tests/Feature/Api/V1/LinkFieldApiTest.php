@@ -158,3 +158,12 @@ it('names at most five records that are not in this workspace', function (): voi
         ->not->toContain($ids[5])
         ->toContain('and 3 more');
 });
+
+it('says which record type a link takes when an id names another type', function (): void {
+    $response = $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
+        'custom_attributes' => ['vendor' => [(string) $this->alice->getKey()]],
+    ])->assertInvalid(['custom_attributes.vendor']);
+
+    expect($response->json('errors')['custom_attributes.vendor'][0])
+        ->toBe('Vendor: '.$this->alice->getKey().' must be Company records.');
+});

@@ -37,6 +37,7 @@ return [
         'single_option' => ':field: passa una sola etichetta o un solo ID di opzione.',
         'option_list' => ':field: passa un array di etichette o ID di opzioni.',
         'foreign_records' => ':field: i record :ids non appartengono a questo spazio di lavoro.',
+        'wrong_record_type' => ':field: :ids devono essere record di tipo :type.',
         'unsupported_lookup' => ':field: il tipo di riferimento ":type" non può essere scritto tramite API, MCP o chat.',
         'record_ids' => ':field: passa un array di ID di record.',
         'too_many_records' => ':field: collega al massimo :max record in un valore.',

@@ -37,6 +37,7 @@ return [
         'single_option' => ':field: indique una sola etiqueta o ID de opción.',
         'option_list' => ':field: indique un arreglo de etiquetas o IDs de opciones.',
         'foreign_records' => ':field: los registros :ids no pertenecen a este espacio de trabajo.',
+        'wrong_record_type' => ':field: :ids deben ser registros de tipo :type.',
         'unsupported_lookup' => ':field: el tipo de búsqueda ":type" no se puede escribir por API, MCP ni chat.',
         'record_ids' => ':field: indique un arreglo de IDs de registros.',
         'too_many_records' => ':field: vincule como máximo :max registros en un valor.',

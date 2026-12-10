@@ -66,22 +66,75 @@ final readonly class OwnedLinkTargets implements ValidationRule
             return;
         }
 
-        $query = $modelClass::query()
-            ->withoutGlobalScope(WorkspaceScope::class)
-            ->whereIn((new $modelClass)->getKeyName(), $ids)
-            ->where('workspace_id', $this->tenantId);
+        $missing = array_values(array_diff($ids, $this->idsInWorkspace($modelClass, $ids)));
 
-        $owned = $query->pluck((new $modelClass)->getKeyName())->map(strval(...))->all();
-        $missing = array_values(array_diff($ids, $owned));
+        foreach ($this->missingIdErrors(CrmEntity::from($entityType), $missing) as $error) {
+            $fail($error);
+        }
+    }
 
+    /**
+     * @param  list<string>  $missing
+     * @return list<string>
+     */
+    private function missingIdErrors(CrmEntity $target, array $missing): array
+    {
         if ($missing === []) {
-            return;
+            return [];
         }
 
-        $fail(__('validation.custom_attribute.foreign_records', [
-            'field' => $this->field->name,
-            'ids' => $this->namedIds($missing),
-        ]));
+        $otherTypeIds = $this->idsOfOtherTypes($target, $missing);
+        $foreign = array_values(array_diff($missing, $otherTypeIds));
+        $errors = [];
+
+        if ($otherTypeIds !== []) {
+            $errors[] = __('validation.custom_attribute.wrong_record_type', [
+                'field' => $this->field->name,
+                'ids' => $this->namedIds($otherTypeIds),
+                'type' => $target->label(),
+            ]);
+        }
+
+        if ($foreign !== []) {
+            $errors[] = __('validation.custom_attribute.foreign_records', [
+                'field' => $this->field->name,
+                'ids' => $this->namedIds($foreign),
+            ]);
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function idsInWorkspace(string $modelClass, array $ids): array
+    {
+        $keyName = (new $modelClass)->getKeyName();
+
+        return array_values($modelClass::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->whereIn($keyName, $ids)
+            ->where('workspace_id', $this->tenantId)
+            ->pluck($keyName)
+            ->map(strval(...))
+            ->all());
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function idsOfOtherTypes(CrmEntity $target, array $ids): array
+    {
+        $found = collect(CrmEntity::cases())
+            ->reject(fn (CrmEntity $entity): bool => $entity === $target)
+            ->flatMap(fn (CrmEntity $entity): array => $this->idsInWorkspace($entity->model(), $ids))
+            ->all();
+
+        return array_values(array_intersect($ids, $found));
     }
 
     // RecordLinkPayload drops anything that is not an id, so a nested array would

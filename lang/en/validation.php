@@ -37,6 +37,7 @@ return [
         'single_option' => ':field: pass a single option label or ID.',
         'option_list' => ':field: pass an array of option labels or IDs.',
         'foreign_records' => ':field: records :ids do not belong to this workspace.',
+        'wrong_record_type' => ':field: :ids must be :type records.',
         'unsupported_lookup' => ':field: lookup type ":type" cannot be written by API, MCP, or chat.',
         'record_ids' => ':field: pass an array of record IDs.',
         'too_many_records' => ':field: link at most :max records in one value.',
