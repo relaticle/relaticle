@@ -18,6 +18,8 @@ use Relaticle\CustomAttributes\Services\ValidationService;
 
 final readonly class ValidCustomAttributes implements ValidationRule
 {
+    public const string RETIRED_KEY = 'custom_fields';
+
     /**
      * @param  string|int|null  $ignoreEntityId  the record being updated, excluded from
      *                                           unique-value checks so resubmitting its own
@@ -42,7 +44,7 @@ final readonly class ValidCustomAttributes implements ValidationRule
 
         $customAttributes = $this->resolveCustomAttributes($submittedCodes);
 
-        $rules = ['custom_attributes' => ['sometimes', 'array', $this], 'custom_fields' => ['prohibited']];
+        $rules = ['custom_attributes' => ['sometimes', 'array', $this], self::RETIRED_KEY => ['prohibited']];
 
         if ($customAttributes->isNotEmpty()) {
             $validationService = resolve(ValidationService::class);

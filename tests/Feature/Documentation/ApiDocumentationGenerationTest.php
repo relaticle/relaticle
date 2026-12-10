@@ -54,6 +54,20 @@ it('generates the complete API documentation with company ownership fields', fun
     expect($spec['paths']['/api/v1/companies/{id}']['put']['requestBody']['content']['application/json']['schema']['properties'])
         ->toHaveKey('account_owner_id');
 
+    $writeBodies = collect($spec['paths'])
+        ->flatMap(fn (array $operations, string $path): array => collect($operations)
+            ->only(['post', 'put', 'patch'])
+            ->filter(fn (array $operation): bool => isset($operation['requestBody']['content']['application/json']['schema']['properties']['custom_attributes']))
+            ->mapWithKeys(fn (array $operation, string $method): array => ["{$method} {$path}" => $operation['requestBody']['content']['application/json']['schema']['properties']])
+            ->all());
+
+    expect($writeBodies)->toHaveCount(12);
+
+    foreach ($writeBodies as $endpoint => $properties) {
+        expect(array_keys($properties))->not->toContain('custom_fields')
+            ->and($properties['custom_attributes']['description'] ?? '')->toContain('attribute code', '"replace": true');
+    }
+
     $customAttributeFilter = collect($spec['paths']['/api/v1/opportunities']['get']['parameters'])
         ->firstWhere('name', 'filter[custom_attributes][{code}][{operator}]');
     $publishedOperators = collect(CustomAttributeType::cases())

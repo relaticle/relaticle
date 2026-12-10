@@ -10,6 +10,7 @@ use App\Rules\ValidCustomAttributes;
 use App\Support\CustomAttributes\CustomAttributeInput;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 abstract class BaseCrmEntityRequest extends FormRequest
@@ -38,7 +39,21 @@ abstract class BaseCrmEntityRequest extends FormRequest
             $rules = $this->crmRules();
         });
 
-        return $rules;
+        return Arr::except($rules, ValidCustomAttributes::RETIRED_KEY);
+    }
+
+    /**
+     * @return array<string, array{description: string}>
+     */
+    public function bodyParameters(): array
+    {
+        return [
+            'custom_attributes' => [
+                'description' => 'Custom attribute values, as an object keyed by attribute code as `GET /v1/custom-attributes` lists them. Send `null` to clear a value. '
+                    .'A link attribute takes a list of record IDs and replaces the links the record holds with that list, so send the whole list to keep the others; `[]` clears it. '
+                    .'To move a record that a single-record link already holds elsewhere, send `{"ids": ["..."], "replace": true}`.',
+            ],
+        ];
     }
 
     /**
