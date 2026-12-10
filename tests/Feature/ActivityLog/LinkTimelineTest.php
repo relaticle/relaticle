@@ -7,6 +7,7 @@ use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
+use App\Support\ActivityLog\MergedActivityRenderer;
 use Filament\Facades\Filament;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -91,6 +92,22 @@ it('names each side with its own field when both ends render one', function (): 
         ->and($companyEntries)->toHaveCount(1)
         ->and($companyEntries[0]['label'])->toBe('Staff');
 });
+
+it('reads a moved link as one change from the old record to the new one', function (): void {
+    [$employer] = RecordFieldFixture::paired($this->workspace, 'people', 'company', 'employer', 'staff', RelationshipCardinality::ManyToOne);
+    $next = Company::factory()->for($this->workspace)->create(['name' => 'Bolt Freight']);
+    $this->person->update(['custom_attributes' => [$employer->code => [$this->company->getKey()]]]);
+    Activity::withoutGlobalScopes()->delete();
+
+    $this->person->update(['custom_attributes' => [$employer->code => [$next->getKey()]]]);
+
+    $entries = $this->person->timeline()->get();
+    $html = (new MergedActivityRenderer)->render($entries->first())->render();
+
+    expect($entries)->toHaveCount(1)
+        ->and($html)->not->toContain(__('activity-log::messages.entry.attributes', ['count' => 2]))
+        ->toMatch('/Acme Robotics\s*<\/span>.*Bolt Freight/s');
+})->mutates(MergedActivityRenderer::class);
 
 it('leaves no second entry from the value observer', function (): void {
     $this->person->update(['custom_attributes' => ['vendors' => [$this->company->getKey()]]]);
