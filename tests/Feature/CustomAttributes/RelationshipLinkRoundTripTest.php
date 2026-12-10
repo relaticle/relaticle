@@ -153,6 +153,18 @@ it('refuses two targets for an end that holds a single record', function (): voi
         ->and($person->fresh()->getCustomAttributeValue($field))->toBe([]);
 });
 
+it('lets a record keep the single-side target it already holds while it adds another', function (): void {
+    $field = RecordFieldFixture::record($this->workspace, 'company', 'people', 'staff', RelationshipCardinality::OneToMany);
+    $company = Company::factory()->for($this->workspace)->create();
+    $kept = People::factory()->for($this->workspace)->create();
+    $added = People::factory()->for($this->workspace)->create();
+
+    $company->update(['custom_attributes' => ['staff' => [$kept->getKey()]]]);
+    $company->update(['custom_attributes' => ['staff' => [$kept->getKey(), $added->getKey()]]]);
+
+    expect($company->fresh()->getCustomAttributeValue($field))->toBe([$kept->getKey(), $added->getKey()]);
+});
+
 it('clears every edge when the payload is empty', function (): void {
     $person = People::factory()->for($this->workspace)->create();
     $company = Company::factory()->for($this->workspace)->create();
