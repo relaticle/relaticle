@@ -66,7 +66,7 @@
                     <button
                         type="button"
                         wire:click="{{ $editCall($row) }}"
-                        class="inline-flex h-5 w-5 shrink-0 pointer-coarse:size-8 items-center justify-center self-center rounded text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 pointer-fine:sm:-ms-1.5 pointer-fine:sm:w-0 pointer-fine:sm:overflow-hidden pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:ms-0 pointer-fine:sm:group-hover/pair:w-5 pointer-fine:sm:group-hover/pair:opacity-100 pointer-fine:sm:focus-visible:ms-0 pointer-fine:sm:focus-visible:w-5 pointer-fine:sm:focus-visible:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
+                        class="chat-icon-button size-5 self-center pointer-coarse:size-8 pointer-fine:sm:-ms-1.5 pointer-fine:sm:w-0 pointer-fine:sm:overflow-hidden pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:ms-0 pointer-fine:sm:group-hover/pair:w-5 pointer-fine:sm:group-hover/pair:opacity-100 pointer-fine:sm:focus-visible:ms-0 pointer-fine:sm:focus-visible:w-5 pointer-fine:sm:focus-visible:opacity-100"
                         aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
                     >
                         <x-lucide-square-pen class="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -87,7 +87,7 @@
             <button
                 type="button"
                 wire:click="{{ $editCall($row) }}"
-                class="inline-flex h-5 w-5 shrink-0 pointer-coarse:size-8 items-center justify-center rounded text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100 dark:hover:bg-white/10 dark:hover:text-gray-300"
+                class="chat-icon-button size-5 pointer-coarse:size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100"
                 aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
             >
                 <x-lucide-square-pen class="h-3 w-3" aria-hidden="true" />

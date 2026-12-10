@@ -78,9 +78,9 @@
              ignore the pointer, so a click anywhere lands on the toggle; only
              the record chip takes the pointer back. --}}
         <div
-            class="group relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition"
+            class="chat-line group relative transition-colors"
             :class="[
-                line.expandable ? 'hover:bg-gray-50 dark:hover:bg-white/5' : '',
+                line.expandable ? 'hover:bg-[var(--surface-row-hover-bg)]' : '',
                 line.struck ? 'text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-300',
             ]"
         >
@@ -91,7 +91,7 @@
                     x-on:click="open = !open"
                     :aria-expanded="open ? 'true' : 'false'"
                     :aria-label="(open ? @js(__('Hide details of :line')) : @js(__('Show details of :line'))).replace(':line', () => [line.verb, line.chip?.label ?? line.label, line.meta].filter(Boolean).join(' '))"
-                    class="absolute inset-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
+                    class="chat-line-trigger"
                 ></button>
             </template>
 
@@ -133,7 +133,7 @@
             <template x-if="line.expandable">
                 <span
                     data-proposal-toggle-icon
-                    class="pointer-events-none relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition group-hover:bg-gray-100 dark:group-hover:bg-white/10"
+                    class="pointer-events-none relative inline-flex size-6 shrink-0 items-center justify-center rounded-chat-control transition-colors group-hover:bg-[var(--surface-control-hover-bg)]"
                     :class="open ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'"
                     aria-hidden="true"
                 >
@@ -143,7 +143,7 @@
         </div>
 
         <template x-if="line.expandable">
-            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="ms-6 mt-1 overflow-hidden rounded-lg border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]">
+            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="ms-6 mt-1 overflow-hidden rounded-chat-control border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]">
                 <template x-if="Array.isArray(action.display?.fields) && action.display.fields.length > 0">
                     <div class="divide-y divide-gray-100 dark:divide-white/5">
                         <template x-for="(field, fieldIdx) in (action.display?.fields || [])" :key="fieldIdx">

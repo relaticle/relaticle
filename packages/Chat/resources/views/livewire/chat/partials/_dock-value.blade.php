@@ -43,11 +43,11 @@
                 </span>
             @else
                 @foreach ($values as $badge)
-                    <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-gray-700 dark:bg-white/10 dark:text-gray-300">{{ $badge }}</span>
+                    <span class="chat-chip">{{ $badge }}</span>
                 @endforeach
             @endif
         @elseif ($type === 'boolean' && $hasNew)
-            <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-gray-600 dark:bg-white/10 dark:text-gray-400">{{ $newValue }}</span>
+            <span class="chat-chip">{{ $newValue }}</span>
         @elseif ($hasNew)
             @if (is_string($row['icon'] ?? null) && $row['icon'] !== '')
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">
@@ -72,7 +72,7 @@
                         x-cloak
                         x-on:click="open = ! open"
                         x-bind:aria-expanded="open"
-                        class="text-xs font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400"
+                        class="chat-link text-xs text-primary-600 dark:text-primary-400"
                     >
                         <span x-show="! open">{{ __('more') }}</span>
                         <span x-show="open" x-cloak>{{ __('less') }}</span>
@@ -82,7 +82,7 @@
                 @php($parts = \Relaticle\Chat\Support\RecordNameResolver::chipParts((string) $newValue, $refLinks))
                 @foreach ($parts as $part)
                     @if ($part['isNew'])
-                        <span class="inline-flex max-w-full items-center gap-1 rounded-md bg-primary-50 px-1.5 text-xs font-medium leading-5 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300" data-proposal-ref>
+                        <span class="chat-chip chat-chip-new" data-proposal-ref>
                             <span class="truncate">{{ $part['text'] }}</span>
                             <span class="font-normal opacity-80">{{ __('new') }}</span>
                         </span>

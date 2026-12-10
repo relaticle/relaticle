@@ -14,14 +14,14 @@
         <template x-if="field.type === 'badges' && Array.isArray(field.values) && field.values.length > 0">
             <span class="flex flex-wrap gap-1">
                 <template x-for="(badge, badgeIdx) in field.values" :key="badgeIdx">
-                    <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-gray-700 dark:bg-white/10 dark:text-gray-300" x-text="badge"></span>
+                    <span class="chat-chip" x-text="badge"></span>
                 </template>
             </span>
         </template>
 
         <template x-if="field.type === 'boolean'">
             <span
-                class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-gray-600 dark:bg-white/10 dark:text-gray-400"
+                class="chat-chip"
                 x-text="field.new ?? field.value"
             ></span>
         </template>

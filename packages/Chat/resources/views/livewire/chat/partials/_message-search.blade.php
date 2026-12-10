@@ -70,7 +70,7 @@
                 </p>
             </template>
 
-            <div id="chat-message-search-options" role="listbox" aria-label="{{ __('Matching messages') }}">
+            <div id="chat-message-search-options" class="p-1" role="listbox" aria-label="{{ __('Matching messages') }}">
                 <template x-for="(match, idx) in searchResults" :key="match.message_id">
                     <button
                         type="button"
@@ -79,8 +79,8 @@
                         x-on:click="jumpToMessage(match.message_id)"
                         x-on:mouseenter="searchActiveIndex = idx"
                         :aria-selected="idx === searchActiveIndex"
-                        class="flex w-full items-start gap-2 px-3 py-2 text-start text-sm text-gray-700 transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200"
-                        :class="idx === searchActiveIndex ? 'bg-gray-50 dark:bg-white/5' : ''"
+                        class="chat-menu-row items-start"
+                        :class="idx === searchActiveIndex ? 'bg-[var(--surface-row-hover-bg)]' : ''"
                     >
                         <x-lucide-message-square class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
                         <span class="line-clamp-2 [overflow-wrap:anywhere]" x-text="match.snippet"></span>

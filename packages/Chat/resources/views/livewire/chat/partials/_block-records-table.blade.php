@@ -29,7 +29,7 @@
      reads as a firm object on the flat transcript. --}}
 <div
     :data-block="block.block"
-    class="overflow-hidden rounded-xl border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]"
+    class="overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]"
 >
     {{-- Header strip: title left, remainder count right. The open-list link
          used to live here too, but at narrow widths three items (title, the
@@ -92,7 +92,7 @@
                     <template x-for="column in (block.columns || [])" :key="column.key">
                         <th
                             scope="col"
-                            class="whitespace-nowrap px-4 py-2 text-start text-[length:var(--text-micro)] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500"
+                            class="whitespace-nowrap px-4 py-2 text-start text-xs font-medium text-gray-500 dark:text-gray-400"
                             x-text="blockColumnLabel(block, column)"
                         ></th>
                     </template>
@@ -159,7 +159,7 @@
                     :aria-expanded="blockIsExpanded(msg, block) ? 'true' : 'false'"
                     :aria-controls="blockKey(msg, block)"
                     x-on:click="toggleBlockExpanded(msg, block)"
-                    class="text-[length:var(--text-micro)] font-medium text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-gray-200"
+                    class="chat-link text-[length:var(--text-micro)] text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                     x-text="blockToggleLabel(msg, block)"
                 ></button>
             </template>

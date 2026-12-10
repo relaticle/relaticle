@@ -75,6 +75,19 @@
   color. A fill on a row means hover or keyboard focus. The same test fails a current row that is filled, recolored or
   missing its check in Views, the sort chooser and a column menu.
 
+## Chat components
+
+- The chat draws every control from one set in `resources/css/theme.css`, sized by the `chat-*` radius and spacing
+  tokens: `chat-icon-button`, `chat-button` (with `chat-button-primary` and `chat-button-danger`), `chat-composer-button`,
+  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The anonymous Blade components in
+  `packages/Chat/resources/views/components` wrap the common ones: `x-chat::icon-button`, `x-chat::button`, `x-chat::line`,
+  `x-chat::chip` and `x-chat::notice`.
+- The classes sit in `@layer components`, so a utility on the element still wins for one use. `chat-chip` stays unlayered
+  because the reply renderers emit it as bare HTML, so a utility cannot resize it.
+- A new chat control uses one of them, and a new kind of control is added to the set first.
+  `tests/Arch/ConventionsTest.php` fails a `<button>` under `packages/Chat/resources/views/livewire` that carries no
+  `chat-` or Filament `fi-` class.
+
 ## Scripts
 
 - `vite.config.js` builds every script that imports a package. Never add a second bundler, a build script in `bin/`, or a

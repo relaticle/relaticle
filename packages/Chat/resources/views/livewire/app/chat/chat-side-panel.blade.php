@@ -257,8 +257,8 @@
                             aria-label="{{ __('View history') }}"
                             title="{{ __('View history') }}"
                             :aria-expanded="historyOpen"
-                            class="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition max-sm:size-11 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-                            :class="{ 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300': historyOpen }"
+                            class="chat-icon-button max-sm:size-11"
+                            :class="{ 'bg-[var(--surface-control-hover-bg)] text-gray-700 dark:text-gray-200': historyOpen }"
                         >
                             <x-lucide-rotate-ccw-clock class="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -271,7 +271,7 @@
                             x-transition:enter-end="motion-safe:opacity-100 motion-safe:scale-100"
                             role="dialog"
                             aria-label="{{ __('Chat history') }}"
-                            class="absolute end-0 z-20 mt-1.5 w-80 max-w-[calc(100vw-2rem)] max-sm:inset-x-2 max-sm:w-auto origin-top-right overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                            class="absolute end-0 z-20 mt-1.5 w-80 max-w-[calc(100vw-2rem)] max-sm:inset-x-2 max-sm:w-auto origin-top-right overflow-hidden rounded-menu border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
                         >
                             <div class="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
                                 <x-lucide-search class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
@@ -288,13 +288,13 @@
                                     @click="startNewChat()"
                                     aria-label="{{ __('New chat') }}"
                                     title="{{ __('New chat') }}"
-                                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-white/5 dark:hover:text-primary-400"
+                                    class="chat-icon-button hover:text-primary-600 dark:hover:text-primary-400"
                                 >
                                     <x-lucide-plus class="h-4 w-4" aria-hidden="true" />
                                 </button>
                             </div>
 
-                            <div class="max-h-72 overflow-y-auto py-1">
+                            <div class="max-h-72 overflow-y-auto p-1">
                                 <template x-if="historyLoading">
                                     <p class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400" role="status">{{ __('Loading…') }}</p>
                                 </template>
@@ -316,8 +316,8 @@
                                     <button
                                         type="button"
                                         @click="selectConversation(item.id)"
-                                        class="flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200 dark:hover:bg-white/5"
-                                        :class="{ 'bg-gray-50 font-medium dark:bg-white/5': item.id === currentConversationId }"
+                                        class="chat-menu-row"
+                                        :class="{ 'bg-[var(--surface-row-hover-bg)] font-medium': item.id === currentConversationId }"
                                         :aria-current="item.id === currentConversationId ? 'true' : null"
                                     >
                                         <x-lucide-message-square class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
@@ -336,8 +336,8 @@
                             aria-label="{{ __('Chat actions') }}"
                             title="{{ __('Chat actions') }}"
                             :aria-expanded="menuOpen"
-                            class="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition max-sm:size-11 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-                            :class="{ 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300': menuOpen }"
+                            class="chat-icon-button max-sm:size-11"
+                            :class="{ 'bg-[var(--surface-control-hover-bg)] text-gray-700 dark:text-gray-200': menuOpen }"
                         >
                             <x-lucide-ellipsis-vertical class="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -350,14 +350,14 @@
                             x-transition:enter-end="motion-safe:opacity-100 motion-safe:scale-100"
                             role="menu"
                             aria-label="{{ __('Chat actions') }}"
-                            class="absolute end-0 z-20 mt-1.5 w-56 origin-top-right overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                            class="absolute end-0 z-20 mt-1.5 w-56 origin-top-right overflow-hidden rounded-menu border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900"
                         >
                             <button
                                 type="button"
                                 role="menuitem"
                                 @click="openInFullPage()"
                                 x-show="fullPageUrl()"
-                                class="flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200 dark:hover:bg-white/5"
+                                class="chat-menu-row gap-2.5"
                             >
                                 <x-lucide-maximize-2 class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
                                 {{ __('Open in full page') }}
@@ -368,7 +368,7 @@
                                 role="menuitem"
                                 @click="copyConversationId()"
                                 x-show="currentConversationId"
-                                class="flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200 dark:hover:bg-white/5"
+                                class="chat-menu-row gap-2.5"
                             >
                                 <x-lucide-copy class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
                                 <span x-text="copied ? @js(__('Copied!')) : @js(__('Copy chat ID'))"></span>
@@ -381,7 +381,7 @@
                                 role="menuitem"
                                 @click="deleteCurrentConversation()"
                                 x-show="currentConversationId"
-                                class="flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm text-danger-600 transition hover:bg-danger-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-danger-500 dark:text-danger-400 dark:hover:bg-danger-500/10"
+                                class="chat-menu-row gap-2.5 text-danger-600 hover:bg-danger-50 focus-visible:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-500/10 dark:focus-visible:bg-danger-500/10"
                             >
                                 <x-lucide-trash class="h-4 w-4 shrink-0" aria-hidden="true" />
                                 {{ __('Delete') }}
@@ -393,7 +393,7 @@
                         @click="open = false"
                         type="button"
                         aria-label="{{ __('Close chat panel') }}"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition max-sm:size-11 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                        class="chat-icon-button max-sm:size-11"
                     >
                         <x-lucide-x class="h-5 w-5" aria-hidden="true" />
                     </button>

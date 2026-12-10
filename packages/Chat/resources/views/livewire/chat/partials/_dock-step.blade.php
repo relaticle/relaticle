@@ -135,9 +135,8 @@
                     wire:loading.attr="disabled"
                     @disabled($editingFieldCode !== null)
                     @class([
-                        'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60',
-                        'text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $isLeftOut,
-                        'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $isLeftOut,
+                        'chat-icon-button size-8 [&>svg]:size-4' => ! $isLeftOut,
+                        'chat-link inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isLeftOut,
                     ])
                     aria-label="{{ $isLeftOut ? __('Keep :name', ['name' => $lineName]) : __('Leave out :name', ['name' => $lineName]) }}"
                 >
@@ -151,7 +150,7 @@
         </div>
 
         @if ($isTaken)
-            <p class="mb-3 me-4 ms-[3.125rem] flex flex-wrap items-baseline gap-x-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/20" data-proposal-left-out-note>
+            <p class="chat-notice chat-notice-warning mb-3 me-4 ms-[3.125rem] flex-wrap items-baseline gap-x-2" data-proposal-left-out-note>
                 <span>{{ $linkedIsLeftOut
                     ? trans_choice(':name is left out, so this :entity is left out too. It links to :name.|These :count :entities are left out, so this :entity is left out too. It links to them.', $linked['count'], ['name' => $linked['name'], 'entity' => $step['entityNoun'], 'count' => $linked['count'], 'entities' => $linked['entities']])
                     : trans_choice(':name is left out with :roots, so this :entity is left out too. It links to :name.|These :count :entities are left out with :roots, so this :entity is left out too. It links to them.', $linked['count'], ['name' => $linked['name'], 'roots' => $joinNames($linkedRoots), 'entity' => $step['entityNoun'], 'count' => $linked['count'], 'entities' => $linked['entities']]) }}</span>
@@ -159,7 +158,7 @@
                     type="button"
                     wire:click="keepLeftOut(@js($takenRoots))"
                     wire:loading.attr="disabled"
-                    class="font-medium underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                    class="chat-link"
                 >{{ count($takenRoots) === 1
                     ? trans_choice('Keep :name|Keep these :count :entities', $kept['count'], ['name' => $kept['name'], 'count' => $kept['count'], 'entities' => $kept['entities']])
                     : __('Keep :names', ['names' => $joinNames($takenRoots)]) }}</button>
@@ -242,9 +241,8 @@
                                                 wire:loading.attr="disabled"
                                                 @disabled($editingFieldCode !== null)
                                                 @class([
-                                                    'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60',
-                                                    'text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-200' => ! $rowOut,
-                                                    'px-1.5 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400' => $rowOut,
+                                                    'chat-icon-button size-8 [&>svg]:size-4' => ! $rowOut,
+                                                    'chat-link inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $rowOut,
                                                 ])
                                                 aria-label="{{ $rowOut ? __('Keep :name', ['name' => $item['label']]) : __('Leave out :name', ['name' => $item['label']]) }}"
                                             >

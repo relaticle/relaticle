@@ -14,6 +14,7 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\CreditService;
 use Tests\Helpers\AnthropicSse;
 use Tests\Helpers\ChatDocument;
@@ -325,6 +326,35 @@ it('returns display blocks from a client-supplied id when the server property is
 
     expect($result['content'])->toBe('Here are your companies and contacts.')
         ->and(array_column($result['display_blocks'], 'title'))->toBe(['Companies', 'People']);
+});
+
+it('lists the tools a turn ran, leaving out proposals and calls that failed', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+
+    $conversationId = latestAssistantSeedConversation($user);
+    latestAssistantSeedMessage($user, $conversationId, [
+        'content' => 'Two of them need a follow-up.',
+        'steps' => storedToolSteps([
+            ['id' => 'toolu_1', 'name' => 'ListCompaniesTool', 'result' => json_encode(['data' => [], 'total' => 6])],
+            ['id' => 'toolu_2', 'name' => 'GetCompanyTool', 'result' => json_encode(['data' => ['id' => 'a'], 'total' => 1])],
+            ['id' => 'toolu_3', 'name' => 'GetCompanyTool', 'result' => json_encode(['data' => ['id' => 'b'], 'total' => 1])],
+            ['id' => 'toolu_4', 'name' => 'ListPeopleTool', 'result' => json_encode(['error' => 'Unknown filter'])],
+            ['id' => 'toolu_5', 'name' => 'CreateTaskTool', 'result' => json_encode(['type' => 'pending_action', 'pending_action_id' => (string) Str::ulid()])],
+            ['id' => 'toolu_6', 'name' => 'SearchDocsTool', 'result' => 'Plain text answer'],
+        ]),
+    ]);
+
+    $expected = [
+        ['name' => 'ListCompaniesTool', 'count' => 6],
+        ['name' => 'GetCompanyTool', 'count' => null],
+        ['name' => 'SearchDocsTool', 'count' => null],
+    ];
+
+    $component = Livewire::test(ChatInterface::class);
+
+    expect($component->instance()->latestAssistantMessage($conversationId)['tools'])->toBe($expected)
+        ->and(resolve(ConversationMessagesQuery::class)->get($user, $conversationId)[0]['tools'])->toBe($expected);
 });
 
 it('does not leak another tenant assistant message via a client-supplied id', function (): void {
