@@ -4,7 +4,7 @@ description: Puede agregar atributos de texto, número, moneda, correo, teléfon
 order: 1
 updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 90d04e2ca8dd
+source: 63dbbdb9ea96
 ---
 
 Puede agregar atributos de texto, número, moneda, correo electrónico, teléfono, enlace, fecha, opciones, sí o no, color y enlace a un registro. El **Tipo** que elija decide cómo se ingresan, muestran, filtran y ordenan los valores, y no se puede cambiar después de guardar el atributo.

@@ -4,7 +4,7 @@ description: Ajoutez des attributs texte, nombre, devise, e-mail, téléphone, l
 order: 1
 updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 90d04e2ca8dd
+source: 63dbbdb9ea96
 ---
 
 Vous pouvez ajouter des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le **Type** choisi décide comment les valeurs sont saisies, affichées, filtrées et triées, et il ne peut plus changer une fois l'attribut enregistré.

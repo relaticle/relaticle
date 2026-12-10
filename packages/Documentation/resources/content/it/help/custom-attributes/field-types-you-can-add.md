@@ -4,7 +4,7 @@ description: Aggiungi attributi di testo, numero, valuta, email, telefono, link,
 order: 1
 updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 90d04e2ca8dd
+source: 63dbbdb9ea96
 ---
 
 Puoi aggiungere attributi di testo, numero, valuta, email, telefono, link, data, scelta, sì o no, colore e collegamento a un record. Il **Tipo** che scegli decide come i valori vengono inseriti, mostrati, filtrati e ordinati, e non si può cambiare dopo che hai salvato l'attributo.
