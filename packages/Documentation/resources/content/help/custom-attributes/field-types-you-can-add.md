@@ -2,7 +2,7 @@
 title: Attribute types you can add
 description: Add text, number, currency, email, phone, link, date, choice, yes or no, color and record link attributes. The type can't be changed after saving.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
 ---
 
@@ -40,6 +40,7 @@ Each of these except Tags needs at least one option before **Create** saves it. 
 | Type | Use it for |
 |---|---|
 | Select | One choice from a list, such as a tier or an industry |
+| Status | One choice from a list, such as the stage of a renewal. Each option can have a **Category**: Not started, Started, Completed or Cancelled |
 | Multi-select | Several choices from a list |
 | Radio | One choice, with every option visible at once |
 | Toggle buttons | One choice, shown as a row of buttons |

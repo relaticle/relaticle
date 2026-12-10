@@ -2,7 +2,7 @@
 title: Tipi di attributo che puoi aggiungere
 description: Aggiungi attributi di testo, numero, valuta, email, telefono, link, data, scelta, sì o no, colore e collegamento a record. Il tipo resta fisso.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
 source: 90d04e2ca8dd
 ---
@@ -41,6 +41,7 @@ Ognuno di questi tipi tranne Inserimento tag ha bisogno di almeno un'opzione pri
 | Tipo | Usalo per |
 |---|---|
 | Menu a tendina | Una scelta da un elenco, come un livello o un settore |
+| Stato | Una scelta da un elenco, come la fase di un rinnovo. Ogni opzione può avere una **Categoria**: Non iniziato, Iniziato, Completato o Annullato |
 | Selezione multipla | Più scelte da un elenco |
 | Pulsanti di opzione | Una scelta, con tutte le opzioni visibili insieme |
 | Pulsanti di selezione | Una scelta, mostrata come una fila di pulsanti |

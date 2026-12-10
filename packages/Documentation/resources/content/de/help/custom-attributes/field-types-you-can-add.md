@@ -2,7 +2,7 @@
 title: Attributtypen, die Sie hinzufügen können
 description: Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise anlegen. Der Typ bleibt fest.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
 source: 90d04e2ca8dd
 ---
@@ -41,6 +41,7 @@ Jeder dieser Typen außer Tags braucht mindestens eine Option, bevor **Erstellen
 | Typ | Wofür |
 |---|---|
 | Auswahl | Eine Option aus einer Liste, etwa eine Stufe oder eine Branche |
+| Status | Eine Option aus einer Liste, etwa die Phase einer Verlängerung. Jede Option kann eine **Kategorie** haben: Nicht begonnen, Begonnen, Abgeschlossen oder Abgebrochen |
 | Mehrfachauswahl | Mehrere Optionen aus einer Liste |
 | Optionsfeld | Eine Option, wobei alle Optionen gleichzeitig sichtbar sind |
 | Umschaltflächen | Eine Option, als Reihe von Schaltflächen angezeigt |

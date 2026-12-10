@@ -2,7 +2,7 @@
 title: Tipos de atributo que puede agregar
 description: Puede agregar atributos de texto, número, moneda, correo, teléfono, enlace, fecha, opciones, sí o no, color y registro. El tipo no cambia tras guardar.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
 source: 90d04e2ca8dd
 ---
@@ -41,6 +41,7 @@ Cada uno de estos, salvo Etiquetas, necesita al menos una opción antes de que *
 | Tipo | Úselo para |
 |---|---|
 | Selección | Una opción de una lista, como un nivel o un sector |
+| Estado | Una opción de una lista, como la fase de una renovación. Cada opción puede tener una **Categoría**: Sin empezar, Empezado, Completado o Cancelado |
 | Selección múltiple | Varias opciones de una lista |
 | Opciones excluyentes | Una opción, con todas visibles a la vez |
 | Botones de alternancia | Una opción, mostrada como una fila de botones |

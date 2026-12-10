@@ -2,7 +2,7 @@
 title: Types d'attributs disponibles
 description: Ajoutez des attributs texte, nombre, devise, e-mail, téléphone, lien, date, choix, oui ou non, couleur et lien vers un enregistrement. Le type reste fixe.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
 source: 90d04e2ca8dd
 ---
@@ -41,6 +41,7 @@ Chacun de ces types, sauf Étiquettes, demande au moins une option avant que **C
 | Type | À utiliser pour |
 |---|---|
 | Liste déroulante | Un choix dans une liste, comme un niveau ou un secteur |
+| Statut | Un choix dans une liste, comme l'étape d'un renouvellement. Chaque option peut avoir une **Catégorie** : Pas commencé, Commencé, Terminé ou Annulé |
 | Sélection multiple | Plusieurs choix dans une liste |
 | Boutons radio | Un choix, avec toutes les options visibles à la fois |
 | Boutons à bascule | Un choix, affiché comme une rangée de boutons |
