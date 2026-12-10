@@ -120,7 +120,7 @@
     },
 
     get hasValues() {
-        return this.ids.length > 0;
+        return this.selectedRecords.length > 0;
     },
 
     get selectedRecords() {
@@ -130,9 +130,10 @@
             const snapshotSelected = this.selectedSnapshot.filter(id => this.ids.includes(id));
             const newlySelected = this.ids.filter(id => !this.selectedSnapshot.includes(id));
             const orderedIds = [...snapshotSelected, ...newlySelected];
-            return orderedIds.map(id => this.recordsCache[id] || { id, label: id, avatar: null }).filter(Boolean);
+            return orderedIds.map(id => this.recordsCache[id]).filter(Boolean);
         }
-        return this.ids.map(id => this.recordsCache[id] || { id, label: id, avatar: null }).filter(Boolean);
+        // A linked record that was deleted has no name to draw; its id stays in the state.
+        return this.ids.map(id => this.recordsCache[id]).filter(Boolean);
     },
 
     get visibleRecords() {
@@ -426,7 +427,7 @@
             const template = wasSelected ? @js(__('custom-attributes::custom-attributes.record.announce_deselected')) : @js(__('custom-attributes::custom-attributes.record.announce_selected'));
             let message = template.replace(':record', () => record.label);
             if (this.allowMultiple) {
-                message += '. ' + this.countLabel(this.countLabels, this.ids.length);
+                message += '. ' + this.countLabel(this.countLabels, this.selectedRecords.length);
             }
             this.$refs.announcer.textContent = message;
         }
@@ -499,6 +500,6 @@
         ids.splice(to, 0, ids.splice(from, 1)[0]);
 
         this.selectedSnapshot = [...ids];
-        this.commit(ids);
+        this.commit([...ids, ...this.ids.filter(id => !ids.includes(id))]);
     }
 }

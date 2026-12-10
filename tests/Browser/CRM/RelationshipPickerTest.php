@@ -177,3 +177,24 @@ it('draws the chips of every record input with the relations field chip', functi
         ->and($styles[0])->toStartWith('true 24px 12px 6px ');
     $page->assertNoJavaScriptErrors();
 });
+
+it('draws no chip for a linked record that was deleted and keeps its link through a reorder', function (): void {
+    $ivan = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ivan Petrov']);
+    $lena = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Lena Ortiz']);
+    $gone = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Gone Person']);
+    $this->acme->update(['custom_attributes' => ['contacts' => [$ivan->getKey(), $gone->getKey(), $lena->getKey()]]]);
+    $gone->delete();
+
+    $page = openCompanyEditForm($this->user, $this->workspace->slug, $this->acme)
+        ->assertScript(PICKER_CHIPS, 'Ivan Petrov|Lena Ortiz')
+        ->assertScript("document.querySelector('".PICKER." .fi-linked-records-field').innerText.includes('".$gone->getKey()."')", false)
+        ->click(PICKER.' [aria-label="Move Lena Ortiz earlier"]')
+        ->assertScript(PICKER_CHIPS, 'Lena Ortiz|Ivan Petrov')
+        ->assertNoJavaScriptErrors();
+
+    $page->click('Save changes')->assertScript('document.querySelector(\''.PICKER.'\') === null', true);
+
+    expect(Company::query()->whereKey($this->acme->getKey())->sole()->getCustomAttributeValue($this->contacts))
+        ->toContain($gone->getKey())
+        ->toContain($lena->getKey());
+});
