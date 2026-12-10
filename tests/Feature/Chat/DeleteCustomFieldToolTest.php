@@ -279,7 +279,7 @@ it('names the options of an encrypted field in plain text on the card', function
 
     $result = proposeFieldDelete($this->convId, [['entity_type' => 'company', 'code' => 'tier']]);
 
-    expect($result['display']['fields'])->toContain(['label' => 'Options deleted', 'value' => 'Gold, Silver']);
+    expect($result['display']['fields'])->toContain(['label' => 'Options deleted', 'value' => 'Gold, Silver', 'type' => 'badges', 'values' => ['Gold', 'Silver']]);
 });
 
 it('proposes deleting an active field whose only value rows are empty', function (): void {

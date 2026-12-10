@@ -215,6 +215,19 @@ it('allows renaming a field to its own current name', function (): void {
     expect($decoded['type'])->toBe('pending_action');
 });
 
+it('proposes nothing when asked to deactivate a field that is already inactive', function (): void {
+    $this->field->update(['active' => false]);
+
+    $decoded = json_decode(makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
+        'entity_type' => 'company',
+        'code' => $this->field->code,
+        'active' => false,
+    ]]])), true);
+
+    expect($decoded['error'])->toContain('Nothing to update')
+        ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
+});
+
 it('rejects approval when the new name was taken after the proposal', function (): void {
     $tool = makeUpdateFieldTool($this->convId);
     $tool->handle(new Request(['records' => [[
@@ -296,7 +309,9 @@ it('batches several field definitions into one per-item proposal', function (): 
     expect($result['data']['_batch'])->toBeTrue()
         ->and($pending->action_data['records'])->toHaveCount(2)
         ->and($pending->action_data['records'][1]['_model_class'])->toBe(CustomField::class)
-        ->and($pending->display_data['summary'])->toBe('Update 2 custom attributes');
+        ->and($pending->display_data['summary'])->toBe('Update 2 custom attributes')
+        ->and(array_column($result['summary']['records'], 'label'))->toBe(['Sector', 'Region'])
+        ->and($pending->display_data['items'][1]['fields'][0])->toEqual(['label' => 'Record type', 'value' => 'Company', 'group' => 'Companies']);
 
     $service = resolve(PendingActionService::class);
     $service->approveItem($pending, $this->owner, 0);
@@ -543,7 +558,7 @@ it('keeps the decimals when only the currency changes on a field still using its
 
     $pending = PendingAction::query()->where('conversation_id', $this->convId)->latest('id')->firstOrFail();
 
-    expect($pending->display_data['fields'])->toHaveCount(1);
+    expect($pending->display_data['fields'])->toHaveCount(2);
 
     resolve(PendingActionService::class)->approve($pending, $this->owner);
 

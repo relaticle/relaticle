@@ -278,7 +278,7 @@ it('removes an option only deleted records hold and clears their value', functio
     ]]);
 
     expect($decoded)->not->toHaveKey('error')
-        ->and($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned']);
+        ->and($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned', 'type' => 'badges', 'values' => ['Churned']]);
 
     resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
 
@@ -369,8 +369,8 @@ it('moves select records to the replacement, trashed ones included, and logs eac
 
     expect($decoded['data']['removed'])->toBe([$churnedId])
         ->and($decoded['display']['fields'])
-        ->toContain(['label' => 'Added', 'value' => 'Lost'])
-        ->toContain(['label' => 'Removed', 'value' => 'Churned (records move to Lost)']);
+        ->toContain(['label' => 'Added', 'value' => 'Lost', 'type' => 'badges', 'values' => ['Lost']])
+        ->toContain(['label' => 'Removed', 'value' => 'Churned (records move to Lost)', 'type' => 'badges', 'values' => ['Churned (records move to Lost)']]);
 
     resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
 
@@ -891,7 +891,7 @@ it('clears the values of a removed select option when the replacement is null an
     ]]);
 
     expect($decoded)->not->toHaveKey('error')
-        ->and($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned (2 records lose their value)']);
+        ->and($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned (2 records lose their value)', 'type' => 'badges', 'values' => ['Churned (2 records lose their value)']]);
 
     resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
 
@@ -938,7 +938,7 @@ it('shows the plain option name on the card when a cleared option holds no recor
         'replacements' => ['Churned' => null],
     ]]);
 
-    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned']);
+    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned', 'type' => 'badges', 'values' => ['Churned']]);
 });
 
 it('still refuses a removal of a used option that carries neither a replacement nor the clear marker', function (): void {
@@ -988,7 +988,7 @@ it('counts only live records in the clear count on the card', function (): void 
         'replacements' => ['Churned' => null],
     ]]);
 
-    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned (1 record loses its value)']);
+    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned (1 record loses its value)', 'type' => 'badges', 'values' => ['Churned (1 record loses its value)']]);
 });
 
 it('shows no count when only trashed records hold the cleared option', function (): void {
@@ -1001,7 +1001,7 @@ it('shows no count when only trashed records hold the cleared option', function 
         'replacements' => ['Churned' => null],
     ]]);
 
-    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned']);
+    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'Churned', 'type' => 'badges', 'values' => ['Churned']]);
 });
 
 it('says records lose the option, not their value, on a multi-select field', function (): void {
@@ -1016,7 +1016,7 @@ it('says records lose the option, not their value, on a multi-select field', fun
         'replacements' => ['SMB' => null],
     ]]);
 
-    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'SMB (2 records lose this option)']);
+    expect($decoded['display']['fields'])->toContain(['label' => 'Removed', 'value' => 'SMB (2 records lose this option)', 'type' => 'badges', 'values' => ['SMB (2 records lose this option)']]);
 });
 
 it('refuses at proposal to clear more records than the cap allows, trashed ones counted', function (): void {
