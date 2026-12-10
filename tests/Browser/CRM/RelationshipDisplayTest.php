@@ -87,3 +87,17 @@ it('draws a linked record in a relationship cell like the native company link, i
     $page->assertScript("{$look('custom-attributes.employer')} === {$look('company.name')}", true)
         ->assertNoJavaScriptErrors();
 });
+
+it('ships only the visible chip of a capped relationship cell and loads the rest when the count opens', function (): void {
+    $cell = "[...document.querySelectorAll('tr')].find((row) => row.innerText.includes('Globex Freight')).querySelector('".CONTACTS_CELL."')";
+
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
+        ->waitForText('Globex Freight')
+        ->assertScript("{$cell}.innerText.includes('Nora Hale')", true)
+        ->assertScript("document.documentElement.outerHTML.includes('Ivan Petrov')", false)
+        ->assertScript("document.documentElement.outerHTML.includes('Lena Ortiz')", false)
+        ->click(CONTACTS_CELL.' [aria-haspopup=menu] span[aria-hidden=true]');
+
+    $page->assertScript("[...document.querySelectorAll('[data-menu-panel] [role=menuitem]')].map((item) => item.innerText.trim()).join('|')", 'Nora Hale|Ivan Petrov|Lena Ortiz')
+        ->assertNoJavaScriptErrors();
+});

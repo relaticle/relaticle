@@ -1,18 +1,23 @@
 @php
     $currentRecord = $getRecord();
-    $records = $getRecords($currentRecord);
+    $visibleRecords = $getRecords($currentRecord);
+    $records = $visibleRecords;
     $multiple = $isMultiple();
-    $maxVisible = 1;
-    $visibleRecords = array_slice($records, 0, $maxVisible);
-    $hiddenCount = max(0, count($records) - $maxVisible);
+    $hiddenCount = $multiple ? $getHiddenCount($currentRecord) : 0;
+    $entityIcon = $getEntityIcon();
 @endphp
 
 <div
     x-data="{
+        records: [],
         isOpen() {
             return this.$refs.panel?._x_isShown === true;
         },
-        togglePanel() {
+        async togglePanel() {
+            if (! this.isOpen() && this.records.length === 0) {
+                this.records = await $wire.callTableColumnMethod(@js($getName()), @js($getRecordKey()), 'getAllRecordsForJs') ?? [];
+            }
+
             this.$refs.panel?.toggle(this.$refs.trigger);
         },
         closePanel() {
@@ -79,29 +84,35 @@
                 class="absolute z-50 w-56 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
             >
                 <div class="max-h-menu-max overflow-y-auto">
-                    @foreach ($records as $record)
+                    <template x-for="record in records" :key="record.id">
                         <div
                             role="menuitem"
                             class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
                         >
-                            @if ($record['url'])
-                                <a
-                                    href="{{ $record['url'] }}"
-                                    @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
-                                    x-on:click.stop
-                                    class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full"
-                                >
-                                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                                    <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
-                                </a>
-                            @else
-                                <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2 py-0.5 px-1 -mx-1 w-full">
-                                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                                    <span class="text-sm text-gray-950 dark:text-white truncate">{{ $record['name'] }}</span>
-                                </div>
-                            @endif
+                            <a
+                                x-bind:href="record.url"
+                                x-bind:title="record.provenance"
+                                x-on:click.stop
+                                class="inline-flex w-full min-w-0 items-center gap-2 rounded px-1 py-0.5 -mx-1"
+                            >
+                                <template x-if="record.avatarUrl">
+                                    <img x-bind:src="record.avatarUrl" alt="" x-bind:class="record.avatarShape" class="h-5 w-5 shrink-0 object-cover" />
+                                </template>
+                                @if ($entityIcon)
+                                    <template x-if="! record.avatarUrl && record.icon">
+                                        <span
+                                            data-record-icon
+                                            x-bind:class="record.avatarShape"
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center bg-gray-100 text-gray-600 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
+                                        >
+                                            <x-filament::icon :icon="$entityIcon" class="h-3 w-3" />
+                                        </span>
+                                    </template>
+                                @endif
+                                <span class="truncate text-sm text-gray-950 dark:text-white" x-text="record.name"></span>
+                            </a>
                         </div>
-                    @endforeach
+                    </template>
                 </div>
             </div>
         @endif
