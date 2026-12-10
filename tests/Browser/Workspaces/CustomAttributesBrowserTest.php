@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Filament\Pages\Workspace\CustomAttributes;
+use App\Models\CustomAttribute;
 use App\Models\User;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
 mutates(CustomAttributes::class);
 
@@ -31,5 +33,43 @@ it('picks the record type from a menu above the fields and keeps the name column
     $page->wait(1.2)
         ->assertScript($menuLabel, 'People')
         ->assertScript('new URLSearchParams(location.search).get("currentEntityType")', 'people')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the color of an option with no color yet on one line', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+
+    $field = CustomAttribute::forceCreate([
+        'tenant_id' => $workspace->id,
+        'code' => 'pipeline_stage',
+        'name' => 'Pipeline stage',
+        'type' => 'select',
+        'entity_type' => 'company',
+        'sort_order' => 50,
+        'active' => true,
+        'system_defined' => false,
+        'settings' => new CustomAttributeSettingsData(enable_option_colors: true),
+    ]);
+
+    $field->options()->forceCreate([
+        'custom_attribute_id' => $field->id,
+        'tenant_id' => $workspace->id,
+        'name' => 'Qualified',
+        'sort_order' => 1,
+    ]);
+
+    $openEdit = '[...document.querySelectorAll(".fi-page-content .fi-ta-row")].find((row) => row.innerText.includes("Pipeline stage")).querySelector("button[wire\\\\:click*=editField]").click()';
+    $colorCell = 'document.querySelector(".fi-modal table tbody tr .fi-select-input-value-ctn > span")';
+
+    $page = visitAs($user, "/app/{$workspace->slug}/workspace/custom-attributes?currentEntityType=company", 1440, 900);
+
+    $page->script($openEdit);
+
+    $page->wait(1.5)
+        ->assertScript("{$colorCell}.innerText.trim()", 'No color')
+        ->assertScript("{$colorCell}.getBoundingClientRect().height <= parseFloat(getComputedStyle({$colorCell}).lineHeight)", true)
         ->assertNoJavaScriptErrors();
 });

@@ -338,8 +338,10 @@ final class FieldForm implements FormInterface
             Select::make('settings.color')
                 ->label(__('custom-attributes::custom-attributes.field.form.options.color'))
                 ->options(fn (?string $state): array => self::colorOptions($state))
+                ->placeholder(__('custom-attributes::custom-attributes.field.form.options.color_placeholder'))
                 ->native(false)
                 ->allowHtml()
+                ->wrapOptionLabels(false)
                 ->selectablePlaceholder(false)
                 ->visible(fn (Get $get): bool => self::optionColorsEnabled($get('../../settings.enable_option_colors'))),
             Select::make('settings.category')

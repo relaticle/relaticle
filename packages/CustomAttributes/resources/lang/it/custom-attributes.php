@@ -30,6 +30,7 @@ return [
                 'add' => 'Aggiungi opzione',
                 'name' => 'Opzione',
                 'color' => 'Colore',
+                'color_placeholder' => 'Senza colore',
                 'duplicate' => 'Ogni opzione deve avere un nome diverso.',
                 'too_long' => 'I nomi delle opzioni possono avere al massimo :max caratteri.',
                 'category' => 'Categoria',
