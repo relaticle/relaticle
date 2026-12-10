@@ -54,6 +54,7 @@ it('registers a client that redirects to a known connector host', function (stri
     'grok' => 'https://grok.com/connectors-oauth-exchange-code/',
     'grok bot cloud' => 'https://www.cursor.com/bot/mcp/oauth/callback',
     'muse' => 'https://muse.ai/api/hatch/oauth/callback',
+    'muse via meta' => 'https://agent.meta.ai/api/hatch/oauth/callback',
     'muse review' => 'https://platform.muse.ai/oauth/credential-test/callback',
     'composio' => 'https://backend.composio.dev/api/v1/auth-apps/add',
     'composio staging' => 'https://staging-backend.composio.dev/api/v1/auth-apps/add',
