@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Support\RecordNameResolver;
@@ -109,7 +110,7 @@ final readonly class CustomAttributesDisplayFormatter
      *
      * @param  list<CustomAttribute>  $fields  already scoped to the record's tenant, with options loaded
      * @param  int  $valueLimit  characters kept per free-text value, after whitespace is squeezed onto one line
-     * @return list<array{label: string, code: string, value: string, type: string, values?: list<string>}>
+     * @return list<array{label: string, code: string, value: string, type: string, values?: list<string>, more?: string}>
      */
     public function formatStored(Model $model, array $fields, int $valueLimit, string $timezone): array
     {
@@ -299,14 +300,14 @@ final readonly class CustomAttributesDisplayFormatter
     }
 
     /**
-     * @return list<string>
+     * @return array{names: list<string>, more: string|null}
      */
     private function loadedLinkNames(Model $model, CustomAttribute $field): array
     {
         $entityType = $field->targetEntityType();
 
         if ($entityType === null || ! $model->relationLoaded('outgoingLinks') || ! $model->relationLoaded('incomingLinks')) {
-            return [];
+            return ['names' => [], 'more' => null];
         }
 
         $ids = resolve(LinkReader::class)->orderedIdsFor($model, $field);
@@ -318,7 +319,7 @@ final readonly class CustomAttributesDisplayFormatter
 
         $hidden = count($ids) - self::LINK_CHIP_LIMIT;
 
-        return $hidden > 0 ? [...$names, __('+:count more', ['count' => $hidden])] : $names;
+        return ['names' => $names, 'more' => $hidden > 0 ? Lang::string('+:count more', ['count' => $hidden]) : null];
     }
 
     private function isLinkField(CustomAttribute $field): bool
@@ -500,11 +501,11 @@ final readonly class CustomAttributesDisplayFormatter
      * The records a link field holds, as the badges row a record card draws. Null when
      * the record links nothing: a display block is a summary, not a form.
      *
-     * @return array{label: string, code: string, value: string, type: string, values: list<string>}|null
+     * @return array{label: string, code: string, value: string, type: string, values: list<string>, more?: string}|null
      */
     private function storedLinkRow(Model $model, CustomAttribute $field): ?array
     {
-        $names = $this->loadedLinkNames($model, $field);
+        ['names' => $names, 'more' => $more] = $this->loadedLinkNames($model, $field);
 
         if ($names === []) {
             return null;
@@ -515,7 +516,8 @@ final readonly class CustomAttributesDisplayFormatter
             'code' => $field->code,
             'value' => implode(', ', $names),
             'type' => 'badges',
-            'values' => $names,
+            'values' => $more === null ? $names : [...$names, $more],
+            ...($more === null ? [] : ['more' => $more]),
         ];
     }
 

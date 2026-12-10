@@ -645,7 +645,8 @@ it('caps the records a link field names on a card and in a table cell', function
     $table = displayBlockOf(app(ListTasksTool::class)->handle(new Request([])));
 
     expect(blockFieldValues($card, 'Linked Companies'))->toBe($expected)
-        ->and($table['rows'][0]['cells']['linked_companies'])->toBe(implode(', ', $expected));
+        ->and($table['rows'][0]['cells']['linked_companies'])->toBe(implode(', ', $companies->take(10)->map->name->all()))
+        ->and($table['rows'][0]['more'])->toBe(['linked_companies' => '+3 more']);
 });
 
 // --- (c) blocks are re-derived from persisted tool results on reload ---

@@ -587,7 +587,7 @@ abstract class BaseReadListTool implements Tool
      * @param  list<Model>  $records
      * @param  list<CustomAttribute>  $fields
      * @param  list<string>  $includes
-     * @return list<array{id: string, url: string, cells: array<string, mixed>}>
+     * @return list<array{id: string, url: string, cells: array<string, mixed>, more?: array<string, string>}>
      */
     private function blockRows(array $records, array $fields, string $coreKey, array $includes, string $timezone): array
     {
@@ -603,9 +603,14 @@ abstract class BaseReadListTool implements Tool
             $id = (string) $record->getKey();
             $coreValue = $record->getAttribute($coreKey);
             $cells = [$coreKey => is_scalar($coreValue) ? (string) $coreValue : ''];
+            $more = [];
 
             foreach ($formatter->formatStored($record, $fields, self::CELL_VALUE_LIMIT, $timezone) as $row) {
                 $cells[$row['code']] = $row['value'];
+
+                if (isset($row['more'])) {
+                    $more[$row['code']] = $row['more'];
+                }
             }
 
             foreach ($includes as $relation) {
@@ -616,6 +621,7 @@ abstract class BaseReadListTool implements Tool
                 'id' => $id,
                 'url' => $resolver->referenceUrl($citationType, $id),
                 'cells' => $cells,
+                ...($more === [] ? [] : ['more' => $more]),
             ];
         }
 

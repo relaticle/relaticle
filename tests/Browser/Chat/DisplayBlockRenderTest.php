@@ -213,6 +213,51 @@ it('paints persisted read results as a real table and card, and drops an unknown
         ->and($shape['cardLinkHref'])->toBe($longUrl);
 });
 
+it('keeps the count of a link cell inside its column and truncates the names instead', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'display blocks');
+
+    $names = implode(', ', array_map(static fn (int $n): string => "Linked Company {$n}", range(1, 10)));
+
+    displayBlockInsertAssistantMessage($conversationId, $user, 'Here are your people.', [[
+        'block' => 'records_table',
+        'title' => 'People',
+        'type' => 'people',
+        'core' => 'name',
+        'columns' => [
+            ['key' => 'name', 'label' => 'Name'],
+            ['key' => 'employers', 'label' => 'Employers'],
+        ],
+        'rows' => [[
+            'id' => '01ALICE',
+            'url' => '/r/people/01ALICE',
+            'cells' => ['name' => 'Alice Doe', 'employers' => $names],
+            'more' => ['employers' => '+3 more'],
+        ]],
+        'total' => 1,
+    ]], 60);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSourceHas('Here are your people.');
+
+    $cell = json_decode((string) $page->script(<<<'JS'
+        (() => {
+            const cell = document.querySelectorAll('[data-block="records_table"] tbody tr td')[1];
+            const more = cell.querySelector('[data-block-cell-more]');
+            const cellBox = cell.getBoundingClientRect();
+            const moreBox = more?.getBoundingClientRect();
+
+            return JSON.stringify({
+                more: more?.textContent.trim() ?? null,
+                inside: !!moreBox && moreBox.width > 0 && moreBox.right <= cellBox.right,
+            });
+        })();
+    JS), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($cell)->toBe(['more' => '+3 more', 'inside' => true]);
+});
+
 it('places a block at its {{block:N}} marker inside the reply and appends unplaced blocks below', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
