@@ -142,6 +142,17 @@ it('names a trashed holder by its name when a one-to-one target is already taken
         ->toThrow(ValidationException::class, 'Globex Freight is already linked to Nora Hale.');
 });
 
+it('refuses two targets for an end that holds a single record', function (): void {
+    $field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'employer', RelationshipCardinality::ManyToOne);
+    $person = People::factory()->for($this->workspace)->create();
+    $first = Company::factory()->for($this->workspace)->create();
+    $second = Company::factory()->for($this->workspace)->create();
+
+    expect(fn () => $person->update(['custom_attributes' => ['employer' => [$first->getKey(), $second->getKey()]]]))
+        ->toThrow(ValidationException::class, 'This relationship holds a single record.')
+        ->and($person->fresh()->getCustomAttributeValue($field))->toBe([]);
+});
+
 it('clears every edge when the payload is empty', function (): void {
     $person = People::factory()->for($this->workspace)->create();
     $company = Company::factory()->for($this->workspace)->create();
