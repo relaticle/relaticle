@@ -26,7 +26,7 @@ return new class extends Migration
     /** @var array<string, list<string>> */
     private const array IDENTIFIER_KEYS = [
         'proposal' => ['_model_class', 'type'],
-        'view' => ['name', 'field', 'grouping', 'sort', 'pinned', 'cardAttributes'],
+        'view' => ['name', 'field', 'grouping', 'sort', 'pinned', 'card_attributes'],
         'import' => ['target', 'entityLink'],
     ];
 
