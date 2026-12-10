@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/CustomAttributes/RichTextColumn.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:handleCustomAttributes\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1021,24 +1015,6 @@ parameters:
 			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
 
 		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/CurrencyColumn.php
-
-		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/DateTimeColumn.php
-
-		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/IconColumn.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -1063,12 +1039,6 @@ parameters:
 			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
 
 		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/RichTextColumn.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -1091,18 +1061,6 @@ parameters:
 			identifier: missingType.parameter
 			count: 1
 			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
-
-		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
-
-		-
-			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/TextColumn.php
 
 		-
 			message: '#^Negated boolean expression is always false\.$#'

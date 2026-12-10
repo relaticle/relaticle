@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\OpportunityResource\RelationManagers\MeetingsRelationManager;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -151,6 +153,43 @@ it('can sort `:dataset` column', function (string $column): void {
         ->sortTable($column, 'desc')
         ->assertCanSeeTableRecords($records->sortByDesc($sortingKey), inOrder: true);
 })->with(['creator.name', 'deleted_at', 'created_at', 'updated_at']);
+
+it('sorts the stage column by option position, not by option id', function (): void {
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();
+    $options = $stage->options()->reorder()->orderBy('id')->get();
+    $options->values()->each(fn (CustomAttributeOption $option, int $index): bool => $option->update(['sort_order' => $options->count() - $index]));
+
+    $first = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $first->saveCustomAttributeValue($stage, $options->last()->getKey());
+    $last = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $last->saveCustomAttributeValue($stage, $options->first()->getKey());
+
+    livewire(ListOpportunities::class)
+        ->toggleAllTableColumns()
+        ->sortTable('custom_attributes.stage')
+        ->assertCanSeeTableRecords([$first, $last], inOrder: true)
+        ->sortTable('custom_attributes.stage', 'desc')
+        ->assertCanSeeTableRecords([$last, $first], inOrder: true);
+});
+
+it('puts an opportunity without an amount last in each direction', function (string $direction, array $expected): void {
+    $amount = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::AMOUNT)->sole();
+    $records = [
+        'empty' => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(),
+        'low' => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(),
+        'high' => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(),
+    ];
+    $records['low']->saveCustomAttributeValue($amount, 1000);
+    $records['high']->saveCustomAttributeValue($amount, 100000);
+
+    livewire(ListOpportunities::class)
+        ->toggleAllTableColumns()
+        ->sortTable('custom_attributes.amount', $direction)
+        ->assertCanSeeTableRecords(array_map(fn (string $key): Opportunity => $records[$key], $expected), inOrder: true);
+})->with([
+    'ascending' => ['asc', ['low', 'high', 'empty']],
+    'descending' => ['desc', ['high', 'low', 'empty']],
+]);
 
 it('narrows the list with a contains rule on its name', function (): void {
     $records = Opportunity::factory(3)->recycle([$this->user, $this->workspace])->create();

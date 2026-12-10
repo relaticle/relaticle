@@ -6,6 +6,7 @@ use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\Opportunity\ListOpportunitiesTool;
 use App\Mcp\Tools\People\ListPeopleTool;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Queries\CustomAttributeFilterSchema;
@@ -61,6 +62,17 @@ it('puts an opportunity without a value last in each direction', function (strin
     'ascending' => ['asc', ['Low', 'High', 'Empty']],
     'descending' => ['desc', ['High', 'Low', 'Empty']],
 ]);
+
+it('sorts opportunities by stage position, not by option id', function (): void {
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'stage');
+    $options = $stage->options()->reorder()->orderBy('id')->get();
+    $options->values()->each(fn (CustomAttributeOption $option, int $index): bool => $option->update(['sort_order' => $options->count() - $index]));
+    Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Later'])->saveCustomAttributeValue($stage, $options->first()->getKey());
+    Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Earlier'])->saveCustomAttributeValue($stage, $options->last()->getKey());
+
+    expect(opportunityNamesSortedBy($this->user, 'stage', 'asc'))->toBe(['Earlier', 'Later'])
+        ->and(opportunityNamesSortedBy($this->user, 'stage', 'desc'))->toBe(['Later', 'Earlier']);
+});
 
 it('sorts by a custom attribute created after an earlier sort', function (): void {
     $high = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'High']);

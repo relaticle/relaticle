@@ -20,19 +20,7 @@ trait ConfiguresSortable
     {
         return $column->sortable(
             condition: $this->isNotEncrypted($customAttribute),
-            query: function (Builder $query, string $direction) use ($customAttribute): Builder {
-                $table = $query->getModel()->getTable();
-                $key = $query->getModel()->getKeyName();
-
-                return $query->orderBy(
-                    $customAttribute->values()
-                        ->select($customAttribute->getValueColumn())
-                        ->whereColumn('custom_attribute_values.entity_id', sprintf('%s.%s', $table, $key))
-                        ->limit(1)
-                        ->getQuery(),
-                    $direction
-                );
-            }
+            query: fn (Builder $query, string $direction): Builder => $query->scopes(['orderByCustomAttribute' => [$customAttribute, $direction]]),
         );
     }
 }

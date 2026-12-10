@@ -283,6 +283,36 @@ trait UsesCustomAttributes
             });
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    protected function scopeOrderByCustomAttribute(Builder $query, CustomAttribute $customAttribute, string $direction): Builder
+    {
+        $values = CustomAttributes::newValueModel()->getTable();
+        $sortKey = $values.'.'.$customAttribute->getValueColumn();
+
+        $value = $customAttribute->values()->getQuery()
+            ->whereColumn($values.'.entity_id', $this->qualifyColumn($this->getKeyName()))
+            ->where($values.'.entity_type', $this->getMorphClass())
+            ->limit(1);
+
+        if ($customAttribute->isChoiceField() && ! $customAttribute->isMultiChoiceField()) {
+            $options = CustomAttributes::newOptionModel()->getTable();
+            $value->join($options, $options.'.id', '=', $sortKey);
+            $sortKey = $options.'.sort_order';
+        }
+
+        $descending = strtolower($direction) === 'desc';
+
+        // Postgres sorts null first when descending, so records holding a value are ranked ahead.
+        if ($descending) {
+            $query->orderBy($value->clone()->selectRaw('1')->whereNotNull($sortKey));
+        }
+
+        return $query->orderBy($value->select($sortKey), $descending ? 'desc' : 'asc');
+    }
+
     public function getCustomAttributeValue(CustomAttribute $customAttribute): mixed
     {
         if ($this->writesLinksFor($customAttribute)) {

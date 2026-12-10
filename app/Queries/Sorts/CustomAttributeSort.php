@@ -7,7 +7,6 @@ namespace App\Queries\Sorts;
 use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeRelationship;
-use App\Models\CustomAttributeValue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery;
@@ -42,20 +41,6 @@ final readonly class CustomAttributeSort implements Sort
             return;
         }
 
-        $model = $query->getModel();
-
-        $column = $this->field->getValueColumn();
-        $value = CustomAttributeValue::query()
-            ->whereColumn('entity_id', $model->getTable().'.id')
-            ->where('entity_type', $model->getMorphClass())
-            ->where('custom_attribute_id', $this->field->getKey())
-            ->limit(1);
-
-        // Postgres sorts null first when descending, so records holding a value are ranked ahead.
-        if ($descending) {
-            $query->orderBy($value->clone()->selectRaw('1')->whereNotNull($column));
-        }
-
-        $query->orderBy($value->select($column), $descending ? 'desc' : 'asc');
+        $query->scopes(['orderByCustomAttribute' => [$this->field, $descending ? 'desc' : 'asc']]);
     }
 }
