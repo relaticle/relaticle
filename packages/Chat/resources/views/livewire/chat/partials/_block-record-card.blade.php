@@ -40,7 +40,7 @@
     <template x-if="Array.isArray(block.fields) && block.fields.length > 0">
         <div class="divide-y divide-gray-100 dark:divide-white/5">
             <template x-for="(field, fieldIdx) in block.fields" :key="fieldIdx">
-                <div class="px-4 py-2" data-record-field-row>
+                <div class="px-4 py-0.5" data-record-field-row>
                     @include('chat::livewire.chat.partials._proposal-field')
                 </div>
             </template>

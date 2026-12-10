@@ -48,7 +48,7 @@
         @foreach ($step['fields'] as $row)
             <dt class="leading-5 text-gray-500 dark:text-gray-400">{{ $row['label'] ?? '' }}</dt>
             <dd class="min-w-0 break-words leading-5">
-                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => false, 'clampable' => false])
+                @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false])
             </dd>
         @endforeach
     </dl>

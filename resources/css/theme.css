@@ -172,6 +172,15 @@
     @apply border-primary-400/30 bg-primary-400/10 text-primary-300;
 }
 
+/* The value a proposed change replaces, when that value is an option or a record. */
+.chat-chip.chat-chip-old {
+    @apply text-gray-400 line-through decoration-gray-300;
+}
+
+.dark .chat-chip.chat-chip-old {
+    @apply text-gray-500 decoration-gray-600;
+}
+
 @layer components {
     /* The one icon button the chat draws: copy, edit, regenerate, thumbs, attach, dismiss. */
     .chat-icon-button {
@@ -256,6 +265,43 @@
 
     .dark .chat-menu-row {
         @apply text-gray-200;
+    }
+
+    /* One field of a record, wherever the chat shows it: a pending card, a receipt, a record card. */
+    .chat-field {
+        @apply flex min-w-0 items-start gap-3;
+    }
+
+    .chat-field-label {
+        @apply w-24 shrink-0 truncate py-1.5 text-xs leading-5 text-gray-500 sm:w-32;
+    }
+
+    .dark .chat-field-label {
+        @apply text-gray-400;
+    }
+
+    .chat-field-value {
+        @apply min-w-0 flex-1 py-1.5 text-sm leading-5 text-gray-900;
+    }
+
+    .dark .chat-field-value {
+        @apply text-white;
+    }
+
+    .chat-value-old {
+        @apply text-gray-400 line-through decoration-gray-300;
+    }
+
+    .dark .chat-value-old {
+        @apply text-gray-500 decoration-gray-600;
+    }
+
+    .chat-value-arrow {
+        @apply size-3 shrink-0 text-gray-400;
+    }
+
+    .dark .chat-value-arrow {
+        @apply text-gray-500;
     }
 
     /* Every inline notice: stream error, paywall, rate limit, composer and resolve errors. */

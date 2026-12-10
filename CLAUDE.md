@@ -914,6 +914,11 @@ finished in 150s.
 - A new chat control uses one of them, and a new kind of control is added to the set first.
   `tests/Arch/ConventionsTest.php` fails a `<button>` under `packages/Chat/resources/views/livewire` that carries no
   `chat-` or Filament `fi-` class.
+- A record field draws from one row set wherever the chat shows it: `chat-field`, `chat-field-label`, `chat-field-value`,
+  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. The pending card renders it in Blade
+  (`_dock-field`, `_dock-value`) and receipts and record cards in Alpine (`_proposal-field`), so a change to one is made to
+  the other. The arrow and the new value wrap as one group, never by a character count. No test reads for this, so a
+  reviewer reads for a field row that leaves the set.
 
 ## Scripts
 

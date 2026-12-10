@@ -59,7 +59,7 @@
             @foreach ($pairs as $row)
                 <span class="group/pair relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600" data-proposal-field-row>
                     <span @class(['shrink-0 text-xs text-gray-500 dark:text-gray-400', 'sr-only' => is_string($row['icon'] ?? null) && $row['icon'] !== ''])>{{ $row['label'] ?? '' }}</span>
-                    @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => mb_strlen((string) ($row['old'] ?? '')) + mb_strlen((string) ($row['new'] ?? $row['value'] ?? '')) > 28, 'clampable' => false, 'refLinks' => $refLinks])
+                    @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false, 'refLinks' => $refLinks])
                     @if ($editFor($row))
                         <button
                             type="button"
@@ -80,7 +80,7 @@
     <div class="group/pair mt-1 flex min-w-0 items-start gap-1.5" data-proposal-field-row>
         <div class="min-w-0 flex-1">
             <p class="text-xs text-gray-500 dark:text-gray-400">{{ $row['label'] ?? '' }}</p>
-            @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'stack' => false, 'clampable' => true, 'refLinks' => $refLinks])
+            @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => true, 'refLinks' => $refLinks])
         </div>
         @if ($editFor($row))
             <button
