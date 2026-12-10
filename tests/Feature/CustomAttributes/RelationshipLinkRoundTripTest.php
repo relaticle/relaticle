@@ -165,6 +165,35 @@ it('lets a record keep the single-side target it already holds while it adds ano
     expect($company->fresh()->getCustomAttributeValue($field))->toBe([$kept->getKey(), $added->getKey()]);
 });
 
+it('closes the old partner edge when a confirmed write takes a symmetric one-to-one record', function (): void {
+    $partner = CustomAttribute::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'code' => 'partner',
+        'name' => 'Partner',
+        'type' => 'record',
+        'sort_order' => 2,
+        'active' => true,
+    ]);
+    resolve(CreateRelationshipDefinition::class)->execute(new RelationshipDefinitionData(
+        code: 'people_partner',
+        fromEntityType: 'people',
+        toEntityType: 'people',
+        cardinality: RelationshipCardinality::OneToOne,
+        fromField: new FieldSlotData(name: 'Partner', fieldId: $partner->getKey()),
+        isSymmetric: true,
+    ));
+    [$alice, $bob, $carol] = People::factory()->for($this->workspace)->count(3)->create()->all();
+
+    $alice->update(['custom_attributes' => ['partner' => [$bob->getKey()]]]);
+    $carol->update(['custom_attributes' => ['partner' => ['ids' => [$bob->getKey()], 'replace' => true]]]);
+
+    expect(CustomAttributeLink::query()->whereNull('active_until')->count())->toBe(1)
+        ->and($alice->fresh()->getCustomAttributeValue($partner))->toBe([])
+        ->and($bob->fresh()->getCustomAttributeValue($partner))->toBe([$carol->getKey()])
+        ->and($carol->fresh()->getCustomAttributeValue($partner))->toBe([$bob->getKey()]);
+});
+
 it('clears every edge when the payload is empty', function (): void {
     $person = People::factory()->for($this->workspace)->create();
     $company = Company::factory()->for($this->workspace)->create();
