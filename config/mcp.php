@@ -33,6 +33,7 @@ return [
         'https://manus.im',
         'https://app.rakazo.com',
         'https://mcp.docker.com',
+        'https://api.devin.ai',
         'http://localhost',
     ],
 
