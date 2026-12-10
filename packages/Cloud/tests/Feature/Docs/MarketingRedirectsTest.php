@@ -73,4 +73,5 @@ it('redirects the help pages that named custom fields to their custom attribute 
     ['/help/custom-fields/add-and-manage-fields', '/help/custom-attributes/add-and-manage-fields'],
     ['/help/getting-started/use-custom-fields', '/help/getting-started/use-custom-attributes'],
     ['/de/help/custom-fields/field-types-you-can-add', '/de/help/custom-attributes/field-types-you-can-add'],
+    ['/help/custom-fields/add-and-manage-fields?utm_source=newsletter', '/help/custom-attributes/add-and-manage-fields?utm_source=newsletter'],
 ]);

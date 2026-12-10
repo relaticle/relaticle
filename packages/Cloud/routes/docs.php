@@ -19,7 +19,11 @@ Route::middleware([AddVaryAcceptHeader::class, RecordDocsAgentHit::class])->pref
 });
 
 Route::middleware([AddVaryAcceptHeader::class, RecordDocsAgentHit::class])->prefix('help')->name('help.')->group(function (): void {
-    $renamed = fn (Request $request): RedirectResponse => redirect(str_replace('custom-fields', 'custom-attributes', $request->getPathInfo()), 301);
+    $renamed = function (Request $request): RedirectResponse {
+        $query = $request->getQueryString();
+
+        return redirect(str_replace('custom-fields', 'custom-attributes', $request->getPathInfo()).($query === null ? '' : '?'.$query), 301);
+    };
     Route::get('/custom-fields/{slug?}', $renamed)->where('slug', '[a-z0-9-]+');
     Route::get('/getting-started/use-custom-fields', $renamed);
 
