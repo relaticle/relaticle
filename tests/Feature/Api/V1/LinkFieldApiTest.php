@@ -6,12 +6,14 @@ use App\Mcp\Filters\CustomAttributeFilter;
 use App\Mcp\Filters\CustomAttributeSort;
 use App\Mcp\Schema\CustomAttributeFilterSchema;
 use App\Models\Company;
+use App\Models\CustomAttributeLink;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 
@@ -51,6 +53,25 @@ it('filters people by the id of the record their link field points at', function
     $response = $this->getJson('/api/v1/people?filter[custom_attributes][vendor][$has_any][]='.$this->acme->getKey())->assertOk();
 
     expect($response->json('data.*.attributes.name'))->toBe(['Alice']);
+});
+
+it('matches no one on a link that points into another workspace', function (): void {
+    $foreign = Company::factory()->for(User::factory()->withPersonalWorkspace()->create()->personalWorkspace())->create();
+    CustomAttributeLink::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'relationship_id' => $this->field->relationshipDefinition()->getKey(),
+        'from_entity_type' => 'people',
+        'from_entity_id' => $this->carol->getKey(),
+        'to_entity_type' => 'company',
+        'to_entity_id' => $foreign->getKey(),
+        'sort_order' => 0,
+        'active_from' => now(),
+        'source' => WriteSource::Migration,
+    ]);
+
+    $response = $this->getJson('/api/v1/people?filter[custom_attributes][vendor][$has_any][]='.$foreign->getKey())->assertOk();
+
+    expect($response->json('data'))->toBe([]);
 });
 
 it('filters people by the name of the record their link field points at', function (): void {
