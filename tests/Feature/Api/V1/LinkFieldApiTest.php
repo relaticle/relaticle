@@ -81,6 +81,21 @@ it('writes a link field through the api and clears it back', function (): void {
     expect($this->carol->fresh()->getCustomAttributeValue($this->field))->toBe([]);
 });
 
+it('reads many link targets back in the order a later write swaps them to', function (): void {
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'suppliers');
+
+    $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
+        'custom_attributes' => ['suppliers' => [(string) $this->acme->getKey(), (string) $this->globex->getKey()]],
+    ])->assertOk();
+    $this->patchJson('/api/v1/people/'.$this->carol->getKey(), [
+        'custom_attributes' => ['suppliers' => [(string) $this->globex->getKey(), (string) $this->acme->getKey()]],
+    ])->assertOk();
+
+    $response = $this->getJson('/api/v1/people/'.$this->carol->getKey())->assertOk();
+
+    expect($response->json('data.attributes.custom_attributes.suppliers.*.name'))->toBe(['Globex', 'Acme Robotics']);
+});
+
 it('refuses to link a record from another workspace', function (): void {
     $foreign = Company::factory()->for(User::factory()->withPersonalWorkspace()->create()->personalWorkspace())->create();
 
