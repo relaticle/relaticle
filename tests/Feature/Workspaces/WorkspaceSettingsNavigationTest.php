@@ -245,6 +245,18 @@ test('the custom attributes form refuses the domain type and still creates a tex
     expect($created->all())->toBe(['Plain probe' => 'text']);
 });
 
+test('the custom attributes create form submits with create in italian, never save', function (): void {
+    app()->setLocale('it');
+
+    $action = livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->mountAction('createField')
+        ->instance()
+        ->getMountedAction();
+
+    expect($action->getModalSubmitAction()->getLabel())->toBe('Crea')
+        ->and($action->getModalHeading())->not->toContain('Salva');
+});
+
 test('the custom attributes create form offers no retired setting toggles', function (string $setting): void {
     livewire(ManageFieldsTable::class, ['entityType' => 'company'])
         ->mountAction('createField')
