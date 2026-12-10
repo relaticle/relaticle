@@ -40,7 +40,7 @@
         x-transition:enter="motion-safe:transition motion-safe:ease-out motion-safe:duration-100"
         x-transition:enter-start="motion-safe:opacity-0"
         x-transition:enter-end="motion-safe:opacity-100"
-        class="absolute bottom-full end-0 z-10 mb-2 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-64 flex-col overflow-hidden rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="chat-menu-panel absolute bottom-full end-0 z-10 mb-2 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-64 flex-col overflow-hidden"
         data-model-menu
         data-menu-panel
     >

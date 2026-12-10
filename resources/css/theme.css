@@ -40,6 +40,9 @@
     /* Every control and block in the Rela chat: the chat-* classes below read these */
     --radius-chat-control: 0.375rem;
     --radius-chat-block: 0.75rem;
+    --radius-chat-bubble: 1rem;
+    --spacing-chat-turn: 1.5rem;
+    --spacing-chat-part: 0.5rem;
     --spacing-chat-control: 1.75rem;
     --spacing-chat-button: 2rem;
     --spacing-chat-touch: 2.5rem;
@@ -216,9 +219,36 @@
         @apply bg-red-600 text-white hover:bg-red-500 hover:text-white focus-visible:outline-red-500 disabled:hover:bg-red-600;
     }
 
-    /* One quiet line: a receipt, a next step, a tool the turn ran. Icon, words, optional detail. */
+    /* One quiet line: a receipt, a next step, a setup step. Icon, words, optional detail.
+       The padding bleeds outward so the icon sits on the message text's left edge. */
     .chat-line {
-        @apply flex w-full min-w-0 items-center gap-2 rounded-chat-control px-2 py-1.5 text-start text-sm text-gray-600 no-underline;
+        @apply -mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-2 rounded-chat-control px-2 py-1.5 text-start text-sm text-gray-600 no-underline;
+    }
+
+    /* Small status text above or beside a part: the tools a turn ran, a receipt's head, the sources label. */
+    .chat-caption {
+        @apply flex min-w-0 items-center gap-1.5 text-xs text-gray-500;
+    }
+
+    .dark .chat-caption {
+        @apply text-gray-400;
+    }
+
+    .chat-caption > svg {
+        @apply size-3.5 shrink-0 text-gray-400;
+    }
+
+    .dark .chat-caption > svg {
+        @apply text-gray-500;
+    }
+
+    /* The hover row of icon buttons under a message. The negative margin puts the first icon on the text edge. */
+    .chat-actions {
+        @apply -ms-[calc((var(--spacing-chat-control)-0.875rem)/2)] flex items-center gap-0.5 pointer-coarse:-ms-[calc((var(--spacing-chat-touch)-0.875rem)/2)];
+    }
+
+    .chat-actions-end {
+        @apply ms-0 -me-[calc((var(--spacing-chat-control)-0.875rem)/2)] pointer-coarse:ms-0 pointer-coarse:-me-[calc((var(--spacing-chat-touch)-0.875rem)/2)];
     }
 
     .dark .chat-line {
@@ -258,6 +288,15 @@
         @apply rounded-sm font-medium underline decoration-current/40 underline-offset-2 transition-colors duration-150 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
+    /* The panel of a chat menu: model picker, mentions. */
+    .chat-menu-panel {
+        @apply rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5;
+    }
+
+    .dark .chat-menu-panel {
+        @apply bg-gray-900 ring-white/10;
+    }
+
     /* A row in a chat list or menu: switcher, message search, history, chat actions, model options. */
     .chat-menu-row {
         @apply flex min-h-menu-row w-full items-center gap-2 rounded-menu-item px-2 py-1.5 text-start text-sm text-gray-700 transition-colors duration-150 hover:bg-[var(--surface-row-hover-bg)] focus-visible:bg-[var(--surface-row-hover-bg)] focus-visible:outline-0;
@@ -265,6 +304,55 @@
 
     .dark .chat-menu-row {
         @apply text-gray-200;
+    }
+
+    /* Every bordered block in a reply or the dock: records table, record card, plan. */
+    .chat-block {
+        @apply overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)];
+    }
+
+    .chat-block-header {
+        @apply flex min-h-11 shrink-0 items-center gap-2 border-b border-gray-100 px-4 py-2;
+    }
+
+    .chat-block-footer {
+        @apply flex shrink-0 items-center gap-2 border-t border-gray-100 px-4 py-2;
+    }
+
+    .dark :is(.chat-block-header, .chat-block-footer) {
+        @apply border-white/5;
+    }
+
+    .chat-block-icon {
+        @apply flex size-6 shrink-0 items-center justify-center rounded-chat-control bg-gray-100 text-gray-500;
+    }
+
+    .dark .chat-block-icon {
+        @apply bg-white/10 text-gray-400;
+    }
+
+    .chat-block-icon > svg {
+        @apply size-3.5;
+    }
+
+    .chat-block-title {
+        @apply min-w-0 truncate text-sm font-semibold text-gray-900;
+    }
+
+    .dark .chat-block-title {
+        @apply text-white;
+    }
+
+    a.chat-block-title {
+        @apply rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500;
+    }
+
+    .chat-block-meta {
+        @apply shrink-0 text-xs text-gray-500;
+    }
+
+    .dark .chat-block-meta {
+        @apply text-gray-400;
     }
 
     /* One field of a record, wherever the chat shows it: a pending card, a receipt, a record card. */
@@ -333,8 +421,7 @@
 /* Title-position chips: in a proposal row or a block header the pill IS the
    row's title, so the inline 24ch cap would truncate against empty space.
    The row's own min-w-0 flex still ellipsizes a name that truly overflows. */
-[data-proposal-record-chip] .chat-chip-label,
-[data-record-title-chip] .chat-chip-label {
+[data-proposal-record-chip] .chat-chip-label {
     max-width: none;
 }
 

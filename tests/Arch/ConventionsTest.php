@@ -1747,3 +1747,24 @@ it('draws every chat button from the chat classes', function (): void {
         'A chat button uses x-chat::icon-button, x-chat::button or a chat-* class from resources/css/theme.css (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
     );
 });
+
+it('draws every chat block and bubble from the chat classes', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    foreach (['packages/Chat/resources/views/livewire', 'packages/Chat/resources/js'] as $directory) {
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+            foreach (file($file->getPathname()) ?: [] as $index => $line) {
+                if (preg_match('/(?<![\\w-])rounded-(chat-block|2xl)(?![\\w-])/', $line) === 1) {
+                    $offenders[] = $directory.'/'.str_replace($root.'/'.$directory.'/', '', $file->getPathname()).':'.($index + 1);
+                }
+            }
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'A chat block uses chat-block and a bubble or composer uses rounded-chat-bubble (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
+    );
+});

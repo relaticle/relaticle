@@ -78,7 +78,7 @@
          while a turn is anchored, since the anchor reserve below fills instead. --}}
     <div
         x-ref="messageColumn"
-        class="mx-auto flex max-w-3xl flex-col space-y-5"
+        class="mx-auto flex max-w-3xl flex-col space-y-chat-turn"
         :class="(anchorKey || (messages.length === 0 && !isStreaming)) ? '' : 'min-h-full'"
     >
         <template x-if="hasMoreMessages">
@@ -146,7 +146,7 @@
                                 <div
                                     data-user-attachment
                                     :title="msg.created_at ? new Date(msg.created_at).toLocaleString(document.documentElement.lang || undefined) : ''"
-                                    class="flex max-w-full items-center gap-2.5 rounded-2xl bg-gray-100 px-3 py-2 dark:bg-white/10"
+                                    class="flex max-w-full items-center gap-2.5 rounded-chat-bubble bg-gray-100 px-3 py-2 dark:bg-white/10"
                                     :class="showsTextBubble(msg) ? '' : 'rounded-br-md'"
                                 >
                                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-500 ring-1 ring-gray-900/5 dark:bg-white/10 dark:text-gray-300 dark:ring-white/10">
@@ -168,7 +168,7 @@
                                 <div
                                     data-user-text
                                     :title="msg.created_at ? new Date(msg.created_at).toLocaleString(document.documentElement.lang || undefined) : ''"
-                                    class="[overflow-wrap:anywhere] break-words rounded-2xl rounded-br-md bg-gray-100 px-4 py-2.5 text-sm text-gray-900 dark:bg-white/10 dark:text-gray-100"
+                                    class="[overflow-wrap:anywhere] break-words rounded-chat-bubble rounded-br-md bg-gray-100 px-4 py-2.5 text-sm text-gray-900 dark:bg-white/10 dark:text-gray-100"
                                 >
                                     <span x-html="renderMessageContent(msg)" class="whitespace-pre-wrap"></span>
                                 </div>
@@ -192,7 +192,7 @@
                                  A send that did NOT land still has to say so, and carry
                                  the retry. --}}
                             <template x-if="msg.sendState === 'failed' && !msg.editing">
-                                <div class="flex items-center gap-1 px-1 text-[length:var(--text-micro)] text-red-500 dark:text-red-400">
+                                <div class="flex items-center gap-1 text-[length:var(--text-micro)] text-red-500 dark:text-red-400">
                                     <span class="inline-flex items-center gap-1" role="alert">
                                         <x-lucide-triangle-exclamation-point class="h-3 w-3 shrink-0" aria-hidden="true" />
                                         <span>{{ __('Not sent') }}</span>
@@ -215,7 +215,7 @@
                                          message and writing a new one are the same act,
                                          so they get the same control, not a tinted
                                          read-mode bubble with an input dropped in it. --}}
-                                    <div class="ms-auto grid w-fit min-w-[12rem] max-w-full rounded-2xl border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
+                                    <div class="ms-auto grid w-fit min-w-[12rem] max-w-full rounded-chat-bubble border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
                                         <textarea
                                             :id="'chat-edit-' + index"
                                             {{-- Focus on mount, not from startEdit(): the click
@@ -234,7 +234,7 @@
                                             cols="1"
                                             maxlength="5000"
                                             aria-label="{{ __('Edit message') }}"
-                                            class="col-start-1 row-start-1 block min-h-[28px] w-full resize-none rounded-2xl border-0 bg-transparent px-4 py-3 text-sm leading-6 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-gray-100"
+                                            class="col-start-1 row-start-1 block min-h-[28px] w-full resize-none rounded-chat-bubble border-0 bg-transparent px-4 py-3 text-sm leading-6 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-gray-100"
                                             style="max-height: 200px;"
                                         ></textarea>
                                         {{-- Width mirror. A textarea has no intrinsic width of
@@ -286,7 +286,7 @@
                                  bubble changes height mid-turn. --}}
                             <template x-if="!msg.editing">
                                 <div
-                                    class="flex items-center gap-1 px-1 opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+                                    class="chat-actions chat-actions-end opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
                                     :class="{ 'invisible': isStreaming }"
                                 >
                                     <x-chat::icon-button
@@ -319,12 +319,12 @@
                      which is the layout ChatGPT/Claude/Attio converged on; the
                      user bubble opposite keeps who-said-what scanning. --}}
                 <template x-if="msg.role === 'assistant' && (msg.rendered || msg.content || msg.streamError || (index === messages.length - 1 && isStreaming && currentToolStatus))">
-                    <div class="flex flex-col items-start" data-assistant-bubble :data-grouped="decorations(index).grouped">
+                    <div class="flex flex-col items-start gap-chat-part" data-assistant-bubble :data-grouped="decorations(index).grouped">
                         <template x-if="msg.rendered && toolTrace(msg).length > 0">
-                            <x-chat::line data-tool-trace class="mb-1 w-auto py-0.5 text-xs text-gray-500 dark:text-gray-400">
-                                <x-lucide-list-checks class="size-3.5" aria-hidden="true" />
+                            <p data-tool-trace class="chat-caption">
+                                <x-lucide-list-checks aria-hidden="true" />
                                 <span class="truncate" x-text="toolTrace(msg).join(' · ')"></span>
-                            </x-chat::line>
+                            </p>
                         </template>
                         <div class="flex w-full justify-start" x-show="msg.content || !msg.rendered || displayBlocks(msg).length > 0 || (index === messages.length - 1 && isStreaming && currentToolStatus)">
                             <div
@@ -336,7 +336,7 @@
                                      placement markers and appends unplaced blocks below,
                                      which is also the no-marker default. --}}
                                 <template x-if="msg.rendered">
-                                    <div>
+                                    <div class="flex flex-col gap-3">
                                         <template x-for="(seg, segIdx) in messageSegments(msg)" :key="segIdx">
                                             <div class="w-full">
                                                 <template x-if="seg.type === 'html'">
@@ -350,14 +350,14 @@
                                                      `block`, which the included partials expect. --}}
                                                 <template x-if="seg.type === 'block' && seg.block.block === 'records_table'">
                                                     <template x-for="block in [seg.block]" :key="segIdx + '-table'">
-                                                        <div class="my-3 w-full">
+                                                        <div class="w-full">
                                                             @include('chat::livewire.chat.partials._block-records-table')
                                                         </div>
                                                     </template>
                                                 </template>
                                                 <template x-if="seg.type === 'block' && seg.block.block === 'record_card'">
                                                     <template x-for="block in [seg.block]" :key="segIdx + '-card'">
-                                                        <div class="my-3 w-full">
+                                                        <div class="w-full">
                                                             @include('chat::livewire.chat.partials._block-record-card')
                                                         </div>
                                                     </template>
@@ -374,7 +374,7 @@
                                             <div x-html="streamingHtml(msg)" class="{{ $proseClasses }}"></div>
                                         </template>
                                         <template x-if="index === messages.length - 1 && isStreaming && currentToolStatus">
-                                            <div data-chat-loading-indicator class="flex items-center gap-2 px-1 py-1 text-xs" role="status" :class="{ 'mt-2': msg.content }">
+                                            <div data-chat-loading-indicator class="flex items-center gap-2 py-1 text-xs" role="status" :class="{ 'mt-2': msg.content }">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
                                                 <span data-chat-loading-label x-text="pendingLabel"></span>
                                             </div>
@@ -385,8 +385,8 @@
                         </div>
 
                         <template x-if="(msg.sources || []).length > 0">
-                            <div data-web-sources class="mt-2 flex w-full flex-wrap items-center gap-1.5 px-1" role="group" aria-label="{{ __('Sources') }}">
-                                <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Sources') }}</span>
+                            <div data-web-sources class="flex w-full flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('Sources') }}">
+                                <span class="chat-caption">{{ __('Sources') }}</span>
                                 <template x-for="source in msg.sources" :key="source.url">
                                     <a
                                         data-web-source
@@ -405,7 +405,7 @@
                         </template>
 
                         <template x-if="msg.streamError">
-                            <x-chat::notice class="mt-2 max-w-[85%] items-center" role="alert">
+                            <x-chat::notice class="max-w-[85%] items-center" role="alert">
                                 <span class="flex-1 [overflow-wrap:anywhere]" x-text="msg.streamError"></span>
                                 <button
                                     type="button"
@@ -434,7 +434,7 @@
                              for the unresolved items lives docked at the composer; see
                              input area). A fully-unresolved proposal is dock-only. --}}
                         <template x-if="msg.pending_actions && msg.pending_actions.length > 0">
-                            <div class="mt-3 w-full space-y-3">
+                            <div class="w-full space-y-3">
                                 <template x-for="group in proposalGroups(msg)" :key="group.key">
                                     <div>
                                         <template x-if="group.actions.some((a) => a.status !== 'pending' || hasItemResults(a))">
@@ -447,7 +447,7 @@
 
                         <template x-if="msg.content">
                             <div
-                                class="mt-1 flex items-center gap-1 px-1 opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+                                class="chat-actions opacity-0 transition group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
                                 :class="{ 'invisible': !msg.rendered }"
                             >
                                 <x-chat::icon-button
@@ -496,7 +496,7 @@
 
                         {{-- Thumbs-down detail funnel: category chips + optional comment --}}
                         <template x-if="msg.feedbackPanelOpen">
-                            <div class="mt-2 w-full max-w-[85%] rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] p-3">
+                            <div class="chat-block w-full max-w-[85%] p-3">
                                 <p class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ __('What went wrong?') }}</p>
                                 <div class="mt-2 flex flex-wrap gap-1.5">
                                     <template x-for="cat in feedbackCategories" :key="cat.value">
@@ -561,7 +561,7 @@
              assistant's text will land --}}
         <template x-if="showThinkingIndicator()">
             <div class="flex justify-start" aria-label="{{ __('Assistant is thinking') }}" role="status">
-                <div data-chat-loading-indicator class="flex items-center gap-2 px-1 py-2 text-sm text-gray-600 dark:text-gray-300">
+                <div data-chat-loading-indicator class="flex items-center gap-2 py-2 text-sm text-gray-600 dark:text-gray-300">
                     <span class="h-1.5 w-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
                     <span data-chat-loading-label x-text="pendingLabel"></span>
                 </div>
@@ -573,7 +573,7 @@
              conversation they sit at the floor of the transcript, where the eye
              already is; in an anchored turn they land directly under the reply,
              inside the reserve, so their late arrival moves nothing on screen.
-             `margin-top: auto` is inline because the column's own `space-y-5`
+             `margin-top: auto` is inline because the column's own `space-y-chat-turn`
              out-specifies a margin utility on one of its children; x-show only
              ever writes `display`, so it leaves this alone. --}}
         <div

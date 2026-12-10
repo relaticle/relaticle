@@ -21,7 +21,7 @@
             type="button"
             x-on:click="open = ! open"
             x-bind:aria-expanded="open"
-            class="chat-line block flex-1 p-0 hover:bg-transparent"
+            class="chat-line mx-0 block flex-1 p-0 hover:bg-transparent"
         >
             <span class="block truncate text-sm leading-6">
                 <span class="text-gray-500 dark:text-gray-400">{{ $step['followUpLabel'] }}</span>

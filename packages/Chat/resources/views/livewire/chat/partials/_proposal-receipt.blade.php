@@ -29,10 +29,10 @@
     <template x-if="!receiptSettled(group)">
         <div>
             <template x-if="receiptApplied(group)">
-                <p data-proposal-receipt-head class="px-2 text-xs text-gray-500 dark:text-gray-400" x-text="receiptHead(group)"></p>
+                <p data-proposal-receipt-head class="chat-caption" x-text="receiptHead(group)"></p>
             </template>
 
-            <div class="mt-1 space-y-0.5">
+            <div class="mt-1.5 space-y-0.5">
                 <template x-for="action in group.actions" :key="action.pending_action_id">
                     <div>
                         @include('chat::livewire.chat.partials._proposal-card-body')
