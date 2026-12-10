@@ -19,6 +19,8 @@ final readonly class SelectComponent extends AbstractFormComponent
 
         $field = Select::make($customAttribute->getFieldName())
             ->searchable($this->shouldBeSearchable($options))
+            ->placeholder(__('custom-attributes::custom-attributes.option.placeholder'))
+            ->searchPrompt(__('custom-attributes::custom-attributes.option.search_placeholder'))
             ->options($options);
 
         if ($this->hasColorOptionsEnabled($customAttribute)) {

@@ -138,10 +138,14 @@ return [
         'remove_phone_number' => 'Telefonnummer entfernen',
         'number_already_exists' => 'Diese Telefonnummer ist in der Liste bereits vorhanden.',
     ],
+    'option' => [
+        'placeholder' => 'Option auswählen…',
+        'search_placeholder' => 'Optionen suchen…',
+    ],
     'record' => [
-        'search_placeholder' => 'Einträge suchen ...',
-        'add_record_placeholder' => 'Eintrag hinzufügen ...',
-        'empty_state_label' => 'Eintrag auswählen ...',
+        'search_placeholder' => 'Einträge suchen…',
+        'add_record_placeholder' => 'Eintrag hinzufügen…',
+        'empty_state_label' => 'Eintrag auswählen…',
         'short_search' => 'Geben Sie mindestens :count Zeichen ein, um zu suchen',
         'no_results' => 'Keine Einträge gefunden',
         'no_options' => 'Keine Einträge verfügbar',

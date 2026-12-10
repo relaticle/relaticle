@@ -138,10 +138,14 @@ return [
         'remove_phone_number' => 'Remove phone number',
         'number_already_exists' => 'This phone number already exists in the list.',
     ],
+    'option' => [
+        'placeholder' => 'Select option…',
+        'search_placeholder' => 'Search options…',
+    ],
     'record' => [
-        'search_placeholder' => 'Search records...',
-        'add_record_placeholder' => 'Add record...',
-        'empty_state_label' => 'Select record...',
+        'search_placeholder' => 'Search records…',
+        'add_record_placeholder' => 'Add record…',
+        'empty_state_label' => 'Select record…',
         'short_search' => 'Type at least :count characters to search',
         'no_results' => 'No records found',
         'no_options' => 'No records available',

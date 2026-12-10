@@ -18,6 +18,9 @@ use Filament\Schemas\Components\Component;
 use Filament\Tables\Columns\Column;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectInput\RecordSelectInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(CompanyResource::class);
 
@@ -377,6 +380,50 @@ it('renders a select option name as text on the create form when option colours 
 
     expect($select->isHtmlAllowed())->toBeTrue()
         ->and($select->getOptions()[$option->id])->toBe(e($payload));
+});
+
+it('words every option picker and every record picker the same way on the create form', function (): void {
+    foreach (['select', 'multi-select'] as $order => $type) {
+        CustomAttribute::forceCreate([
+            'tenant_id' => $this->workspace->id,
+            'code' => "picker_{$order}",
+            'name' => "Picker {$order}",
+            'type' => $type,
+            'entity_type' => 'company',
+            'sort_order' => 60 + $order,
+            'active' => true,
+            'system_defined' => false,
+        ]);
+    }
+
+    RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer');
+    RecordFieldFixture::record($this->workspace, 'company', 'opportunity', 'referrals');
+
+    $page = livewire(ListCompanies::class)
+        ->mountAction('create')
+        ->instance();
+
+    $components = collect($page->getSchema($page->getMountedActionSchemaName())->getFlatComponents(withHidden: true));
+
+    $optionPickers = $components
+        ->filter(fn (Component $component): bool => $component instanceof Select && str_starts_with((string) $component->getName(), 'custom_attributes.picker_'))
+        ->map(fn (Select $select): array => [$select->getPlaceholder(), (string) $select->getSearchPrompt()])
+        ->values()
+        ->all();
+
+    $recordPickers = $components
+        ->filter(fn (Component $component): bool => $component instanceof RelationshipPickerComponent || $component instanceof RecordSelectInputComponent)
+        ->map(fn (RelationshipPickerComponent|RecordSelectInputComponent $picker): array => [$picker->getEmptyStateLabel(), $picker->getPlaceholder(), $picker->getAddLabel()])
+        ->values()
+        ->all();
+
+    expect($optionPickers)->toBe([
+        ['Select option…', 'Search options…'],
+        ['Select option…', 'Search options…'],
+    ])->and($recordPickers)->toBe([
+        ['Select record…', 'Search records…', 'Add record…'],
+        ['Select record…', 'Search records…', 'Add record…'],
+    ]);
 });
 
 it('records a company created in the panel as created on the web', function (): void {

@@ -38,6 +38,7 @@ trait ConfiguresRecordSelects
             ->allowMultiple($allowMultiple)
             ->maxValues($maxValues)
             ->placeholder(__('custom-attributes::custom-attributes.record.search_placeholder'))
+            ->emptyStateLabel(__('custom-attributes::custom-attributes.record.empty_state_label'))
             ->addLabel(__('custom-attributes::custom-attributes.record.add_record_placeholder'))
             ->rules($this->recordValueRules($definition, $maxValues));
 
