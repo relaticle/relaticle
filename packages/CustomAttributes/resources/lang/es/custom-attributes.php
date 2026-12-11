@@ -84,6 +84,10 @@ return [
                     'many_to_one' => 'Cada registro de :sources enlaza con un registro de :targets, y cada registro de :targets con muchos registros de :sources.',
                     'many_to_many' => 'Cada registro de :sources enlaza con muchos registros de :targets, y cada registro de :targets con muchos registros de :sources.',
                 ],
+                'sentence_symmetric' => [
+                    'one_to_one' => 'Cada registro de :sources enlaza con otro registro de :sources, que también lo muestra.',
+                    'many_to_many' => 'Cada registro de :sources enlaza con muchos registros de :sources, y cada uno de ellos también lo muestra.',
+                ],
             ],
         ],
         'actions' => [

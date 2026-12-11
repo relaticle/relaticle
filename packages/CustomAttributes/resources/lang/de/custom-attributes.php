@@ -84,6 +84,10 @@ return [
                     'many_to_one' => 'Jeder Datensatz aus :sources ist mit einem aus :targets verknüpft, und jeder aus :targets mit vielen aus :sources.',
                     'many_to_many' => 'Jeder Datensatz aus :sources ist mit vielen aus :targets verknüpft, und jeder aus :targets mit vielen aus :sources.',
                 ],
+                'sentence_symmetric' => [
+                    'one_to_one' => 'Jeder Datensatz aus :sources ist mit einem anderen verknüpft, der ihn ebenfalls aufführt.',
+                    'many_to_many' => 'Jeder Datensatz aus :sources ist mit vielen anderen verknüpft, und jeder davon führt ihn ebenfalls auf.',
+                ],
             ],
         ],
         'actions' => [

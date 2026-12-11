@@ -84,6 +84,10 @@ return [
                     'many_to_one' => 'Chaque enregistrement de type :sources est lié à un enregistrement de type :targets, et chaque enregistrement de type :targets à plusieurs enregistrements de type :sources.',
                     'many_to_many' => 'Chaque enregistrement de type :sources est lié à plusieurs enregistrements de type :targets, et chaque enregistrement de type :targets à plusieurs enregistrements de type :sources.',
                 ],
+                'sentence_symmetric' => [
+                    'one_to_one' => 'Chaque enregistrement de type :sources est lié à un autre enregistrement de type :sources, qui l\'affiche aussi.',
+                    'many_to_many' => 'Chaque enregistrement de type :sources est lié à plusieurs enregistrements de type :sources, et chacun d\'eux l\'affiche aussi.',
+                ],
             ],
         ],
         'actions' => [

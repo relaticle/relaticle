@@ -84,6 +84,10 @@ return [
                     'many_to_one' => 'Each :source links to one :target, and each :target to many :sources.',
                     'many_to_many' => 'Each :source links to many :targets, and each :target to many :sources.',
                 ],
+                'sentence_symmetric' => [
+                    'one_to_one' => 'Each :source links to one :source, and that :source links back to it.',
+                    'many_to_many' => 'Each :source links to many :sources, and each of them lists it back.',
+                ],
             ],
         ],
         'actions' => [

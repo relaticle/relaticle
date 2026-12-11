@@ -353,6 +353,22 @@ it('tells the approver a relationship without a paired name stays off the linked
     ]);
 });
 
+it('reads a link that is the same both ways as one clause', function (): void {
+    proposeCustomAttributes($this->convId, [
+        'entity_type' => 'company',
+        'name' => 'Sister companies',
+        'type' => 'relationship',
+        'lookup_type' => 'company',
+        'relationship' => ['cardinality' => 'many_to_many', 'is_symmetric' => true],
+    ]);
+
+    $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
+    $rows = array_column($pending->display_data['fields'], 'value', 'label');
+
+    expect($rows['How many records'])->toBe('Each company links to many companies, and each of them lists it back.')
+        ->and($rows)->not->toHaveKey('Name on companies');
+});
+
 it('refuses a paired field name the linked record type already uses', function (): void {
     CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'company', 'name' => 'Partner opportunities', 'type' => 'text']);
 

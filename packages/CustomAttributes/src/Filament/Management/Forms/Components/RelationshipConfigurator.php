@@ -80,7 +80,7 @@ final class RelationshipConfigurator extends Component
             return null;
         }
 
-        return $cardinality->sentence($source, $target);
+        return $cardinality->sentence($source, $target, $this->isSymmetric());
     }
 
     public function getBanner(): string

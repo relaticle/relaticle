@@ -84,6 +84,10 @@ return [
                     'many_to_one' => 'Ogni record di :sources è collegato a un record di :targets, e ogni record di :targets a molti record di :sources.',
                     'many_to_many' => 'Ogni record di :sources è collegato a molti record di :targets, e ogni record di :targets a molti record di :sources.',
                 ],
+                'sentence_symmetric' => [
+                    'one_to_one' => 'Ogni record di :sources è collegato a un altro record di :sources, che lo mostra a sua volta.',
+                    'many_to_many' => 'Ogni record di :sources è collegato a molti record di :sources, e ognuno di essi lo mostra a sua volta.',
+                ],
             ],
         ],
         'actions' => [

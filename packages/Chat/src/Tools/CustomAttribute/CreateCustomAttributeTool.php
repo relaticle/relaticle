@@ -322,7 +322,7 @@ final class CreateCustomAttributeTool implements Tool
         $relationship = $this->relationship($validated);
         $cardinality = RelationshipCardinality::tryFrom((string) ($relationship['cardinality'] ?? ''))
             ?? RelationshipCardinality::ManyToOne->fromSideHolds(($relationship['allow_multiple'] ?? false) === true);
-        $rows = [['label' => __('custom-attributes::custom-attributes.field.form.record.cardinality'), 'value' => $cardinality->sentence($source, $target)]];
+        $rows = [['label' => __('custom-attributes::custom-attributes.field.form.record.cardinality'), 'value' => $cardinality->sentence($source, $target, ($relationship['is_symmetric'] ?? false) === true)]];
 
         if (($relationship['is_symmetric'] ?? false) === true) {
             $rows[] = ['label' => __('custom-attributes::custom-attributes.field.form.record.is_symmetric'), 'value' => __('Yes')];

@@ -76,10 +76,15 @@ enum RelationshipCardinality: string implements HasLabel
         return ! $this->toSideIsSingle() && $to->toSideIsSingle();
     }
 
-    /** The relationship as one sentence per end, read from the source record type. */
-    public function sentence(EntityConfigurationData $source, EntityConfigurationData $target): string
+    /**
+     * The relationship as one sentence per end, read from the source record type. A link read
+     * the same both ways has one end to describe, so it gets one clause.
+     */
+    public function sentence(EntityConfigurationData $source, EntityConfigurationData $target, bool $symmetric = false): string
     {
-        return __('custom-attributes::custom-attributes.field.form.record.sentence.'.$this->value, [
+        $key = $symmetric && in_array($this, [self::OneToOne, self::ManyToMany], true) ? 'sentence_symmetric' : 'sentence';
+
+        return __('custom-attributes::custom-attributes.field.form.record.'.$key.'.'.$this->value, [
             'source' => $source->getSentenceLabel(),
             'sources' => $source->getSentenceLabel(plural: true),
             'target' => $target->getSentenceLabel(),
