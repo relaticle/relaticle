@@ -4,17 +4,21 @@
 # testing database, dependencies, a frontend build and the portal services.
 # Run from the worktree root. Safe to re-run. Amp orbs use .agents/setup
 # instead, and .amp/plugins/worktree-setup.ts runs this script in every new
-# worktree. docs/local-development.md describes the whole lifecycle.
+# worktree.
 #
-# The dev database (relaticle_app) stays shared across worktrees. APP_URL and
-# SESSION_DOMAIN point at `<site>.test`, and APP_PANEL_DOMAIN and
+# The dev database (relaticle_app) and Redis stay shared across worktrees, so
+# never run `cache:clear` or `optimize:clear` on the Mac: both flush the Redis
+# database every checkout uses.
+#
+# APP_URL and SESSION_DOMAIN point at `<site>.test`, and APP_PANEL_DOMAIN and
 # SYSADMIN_DOMAIN are blanked so both panels serve at `<site>.test/app` and
 # `/sysadmin`. The copied `*.relaticle.test` values would route to the root.
 #
 # Setup also records what it provisioned in a manifest outside the worktree
 # and installs a LaunchAgent that runs bin/archive-workspace.sh --reap when a
 # worktree folder disappears, because "Archive and Remove Worktree" only runs
-# `git worktree remove`.
+# `git worktree remove`. A teardown step that fails keeps the manifest, and the
+# agent retries it every hour; its log is reaper.log next to the manifests.
 
 set -Eeuo pipefail
 on_error() {
