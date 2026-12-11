@@ -60,6 +60,12 @@ if ! command -v amp >/dev/null 2>&1; then
     exit 1
 fi
 
+# A portal belongs to the thread in AMP_THREAD_ID, and only that thread's Portal tab lists it.
+if [[ -z "${AMP_THREAD_ID:-}" ]]; then
+    echo "✗ AMP_THREAD_ID is not set: run setup from an Amp thread so its Portal tab gets the app" >&2
+    exit 1
+fi
+
 FOLDER="$(basename "$PWD")"
 ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 STATE_DIR="${RELATICLE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees}"

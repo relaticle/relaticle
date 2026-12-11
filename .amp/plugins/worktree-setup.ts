@@ -1,10 +1,10 @@
-import type { PluginAPI, ThreadID } from '@ampcode/plugin'
+import type { PluginAPI, StatusItem, ThreadID } from '@ampcode/plugin'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const description =
-	'Runs bin/setup-workspace.sh in the background when a thread starts in a new Relaticle worktree on a Mac, and tells the agent to wait for it, or to fix it when it failed.'
+	'Runs bin/setup-workspace.sh in the background when a thread starts in a new Relaticle worktree on a Mac, shows its progress beside the prompt, and tells the agent to wait for it, or to fix it when it failed.'
 
 type Worktree = { root: string; status: string; log: string }
 
@@ -65,7 +65,7 @@ function waitCommand(worktree: Worktree): string {
 	return `\`n=0; while s=$(cat ${status}); ${live} && [ $n -lt 120 ]; do n=$((n+1)); sleep 5; done; cat ${status}; tail -5 ${shellQuote(worktree.log)}\``
 }
 
-function startSetup(worktree: Worktree): void {
+function startSetup(worktree: Worktree, thread: ThreadID): void {
 	if (existsSync(join(worktree.root, 'node_modules'))) {
 		return
 	}
@@ -79,7 +79,13 @@ function startSetup(worktree: Worktree): void {
 	writeFileSync(worktree.log, '$ bash bin/setup-workspace.sh\n\n')
 	// A login shell puts nvm's node and composer on PATH; the script puts Herd's PHP first itself.
 	const script = `echo "running $$" > ${status}; bash bin/setup-workspace.sh >> ${shellQuote(worktree.log)} 2>&1; echo $? > ${status}.tmp && mv ${status}.tmp ${status}`
-	const child = spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], { cwd: worktree.root, detached: true, stdio: 'ignore' })
+	// The portal services belong to the thread in AMP_THREAD_ID; without it no Portal tab lists them.
+	const child = spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], {
+		cwd: worktree.root,
+		detached: true,
+		stdio: 'ignore',
+		env: { ...process.env, AMP_THREAD_ID: thread },
+	})
 	child.on('error', (error) => writeFileSync(worktree.status, `could not start the setup shell: ${error.message}\n`))
 	child.unref()
 }
@@ -148,6 +154,43 @@ function gate(worktree: Worktree, command: string): string | null {
 	].join('\n')
 }
 
+// The script prints `→ <step> (<elapsed>s)` before each step and `✗ <reason>` when it fails.
+function lastLine(worktree: Worktree, pattern: RegExp): string | null {
+	const match = tail(worktree.log, 400).split('\n').reverse().find((line) => pattern.test(line))
+	return match ? match.replace(pattern, '$1').trim() : null
+}
+
+// Shows setup's current step beside the prompt while it runs, then the result.
+function watchProgress(amp: PluginAPI, worktree: Worktree): void {
+	let item: StatusItem | null = null
+	const started = (() => {
+		try {
+			// Setup's shell writes `running <pid>` here as it starts.
+			return statSync(worktree.status).mtimeMs
+		} catch {
+			return Date.now()
+		}
+	})()
+	const timer = setInterval(() => {
+		const state = setupState(worktree)
+		const seconds = Math.round((Date.now() - started) / 1000)
+		item ??= amp.createStatusItem()
+		if (state === 'running') {
+			item.update({ text: `Relaticle setup: ${lastLine(worktree, /^→ (.*?)(?: \(\d+s\))?$/) ?? 'starting'} · ${seconds}s` })
+			return
+		}
+		clearInterval(timer)
+		if (state === null) {
+			item.update({ text: `Relaticle setup done in ${seconds}s, Portal tab ready` })
+			const done = item
+			setTimeout(() => done.unsubscribe(), 120_000).unref()
+		} else {
+			item.update({ text: `Relaticle setup failed: ${lastLine(worktree, /^✗ (.*)$/) ?? `status ${state}`}` })
+		}
+	}, 2000)
+	timer.unref()
+}
+
 export default function (amp: PluginAPI) {
 	// The script needs Herd, so only macOS runners run it; orbs use .agents/setup.
 	if (process.platform !== 'darwin') {
@@ -159,9 +202,22 @@ export default function (amp: PluginAPI) {
 	}
 	const seen = new Set<ThreadID>()
 	let notifiedFailure = false
+	let watching = false
+	const start = (thread: ThreadID) => {
+		startSetup(worktree, thread)
+		if (!watching && setupState(worktree) === 'running') {
+			watching = true
+			watchProgress(amp, worktree)
+		}
+	}
+	// A plugin reload mid-setup picks the progress back up.
+	if (setupState(worktree) === 'running') {
+		watching = true
+		watchProgress(amp, worktree)
+	}
 
-	amp.on('session.start', () => {
-		startSetup(worktree)
+	amp.on('session.start', (event) => {
+		start(event.thread.id)
 	})
 
 	amp.on('tool.call', (event) => {
@@ -174,7 +230,7 @@ export default function (amp: PluginAPI) {
 		const firstTurn = !seen.has(event.thread.id)
 		seen.add(event.thread.id)
 		if (firstTurn) {
-			startSetup(worktree)
+			start(event.thread.id)
 		}
 		const text = notice(worktree)
 		const failed = text !== null && !text.includes('still running')
