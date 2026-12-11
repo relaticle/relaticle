@@ -18,7 +18,8 @@ const lsof = (args) => {
 const killServerOn = (port) => {
     for (const pid of lsof(['-t', `-iTCP:${port}`, '-sTCP:LISTEN']).split('\n').filter(Boolean)) {
         const cwd = lsof(['-a', '-p', pid, '-d', 'cwd', '-Fn']).match(/^n(.*)$/m)?.[1] ?? '';
-        if (cwd.startsWith(process.cwd())) {
+        const inCheckout = cwd === process.cwd() || cwd.startsWith(`${process.cwd()}/`);
+        if (inCheckout && /\bphp/.test(lsof(['-a', '-p', pid, '-d', 'txt', '-Fn']).match(/^n(.*)$/m)?.[1] ?? '')) {
             try {
                 process.kill(Number(pid), 'SIGKILL');
             } catch {}
@@ -108,4 +109,5 @@ server.on('upgrade', (request, socket, head) => {
     socket.on('error', () => upstream.destroy());
 });
 
-server.listen(Number(process.env.PORT), '0.0.0.0');
+// The Mac sets PORTAL_HOST to loopback: Amp's portal reaches it there, and the dev logins stay off the network.
+server.listen(Number(process.env.PORT), process.env.PORTAL_HOST || '0.0.0.0');

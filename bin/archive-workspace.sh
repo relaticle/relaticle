@@ -8,44 +8,69 @@
 #
 # Setup copies this script next to the manifests it writes, and a LaunchAgent
 # runs `--reap` from there when a worktree folder disappears, because
-# "Archive and Remove Worktree" only runs `git worktree remove`.
+# "Archive and Remove Worktree" only runs `git worktree remove`. A step that
+# fails keeps the manifest, so the hourly run tries again.
 
 set -uo pipefail
 
 export PATH="$HOME/Library/Application Support/Herd/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees"
+STATE_DIR="${RELATICLE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees}"
 SERVICES_DIR="$HOME/.local/share/amp/orb-services"
 HERD_CONFIG="$HOME/Library/Application Support/Herd/config/valet"
 FAILED=0
+
+# Setup holds the same lock while it claims a site, so neither side sees the other half done.
+if [[ -z "${REAP_LOCKED:-}" ]]; then
+    mkdir -p "$STATE_DIR"
+    REAP_LOCKED=1 exec lockf -k -t 900 "$STATE_DIR/lifecycle.lock" /bin/bash "$0" "$@"
+fi
 
 warn() {
     echo "✗ $1" >&2
     FAILED=1
 }
 
+# A worktree counts as present only while Git's link file is there: the stop below recreates an
+# empty folder for a moment, and an interrupted run must not hide the worktree from later reaps.
+worktree_present() {
+    [[ -e "$1/.git" ]]
+}
+
 stop_services() {
-    local worktree="$1" spec name
+    local worktree="$1" spec dir name home
+    # `amp orb service stop` only acts from the service's own folder, which a removed worktree lacks.
+    mkdir -p "$worktree"
     # herd-web goes first: in its first 10 seconds it can still ensure herd-horizon back up.
     for spec in "$SERVICES_DIR"/herd-web*/spec.json "$SERVICES_DIR"/*/spec.json; do
         [[ -f "$spec" ]] || continue
-        if [[ "$(plutil -extract home raw -o - "$spec" 2>/dev/null)" != "$worktree" ]]; then
+        dir="$(dirname "$spec")"
+        [[ -d "$dir" ]] || continue
+        if ! name="$(plutil -extract name raw -o - "$spec" 2>/dev/null)"; then
+            warn "cannot read ${spec}; Amp may have changed its service format"
             continue
         fi
-        name="$(basename "$(dirname "$spec")")"
+        # Amp's own portal proxies have no home, only the working directory of the thread.
+        home="$(plutil -extract home raw -o - "$spec" 2>/dev/null || plutil -extract workingDirectory raw -o - "$spec" 2>/dev/null)"
+        if [[ "$home" != "$worktree" && "$home" != "$worktree"/* ]]; then
+            continue
+        fi
         echo "→ Stopping Amp service ${name}"
-        amp orb service stop "$name" >/dev/null 2>&1 || true
+        (cd "$worktree" && amp orb service stop "$name" >/dev/null 2>&1) || true
         # Amp keeps listing a stopped service, and a dead one as running, until its folder goes.
-        if [[ ! -f "$SERVICES_DIR/$name/supervisor.pid" ]]; then
-            rm -rf "${SERVICES_DIR:?}/$name"
-        else
+        if [[ -f "$dir/supervisor.pid" ]] && kill -0 "$(cat "$dir/supervisor.pid")" 2>/dev/null; then
             warn "Amp service ${name} did not stop"
+        else
+            rm -rf "$dir"
         fi
     done
+    worktree_present "$worktree" || rmdir "$worktree" 2>/dev/null || true
 }
 
 # Horizon workers outlive a killed supervisor, so nothing a service owns can be trusted to be gone.
+# Only the processes the services start are matched, never a test run or an editor in the folder.
 kill_leftovers() {
     local worktree="$1" pid='' cwd line ancestors=" $$ " up=$$ signal
+    local services='artisan (serve|horizon|reverb)|php[^ ]* -S |bin/portal-proxy\.mjs|watchexec|bin/workspace-queue\.sh'
     while up="$(ps -o ppid= -p "$up" | tr -d ' ')" && [[ -n "$up" && "$up" != 0 ]]; do
         ancestors+="$up "
     done
@@ -57,7 +82,7 @@ kill_leftovers() {
                 n*)
                     cwd="${line#n}"
                     if [[ ("$cwd" == "$worktree" || "$cwd" == "$worktree"/*) && "$ancestors" != *" $pid "* ]] &&
-                        grep -qE 'php|node|watchexec|workspace-queue' <<<"$(ps -o command= -p "$pid")"; then
+                        grep -qE "$services" <<<"$(ps -o command= -p "$pid")"; then
                         found+=("$pid")
                     fi
                     ;;
@@ -66,7 +91,7 @@ kill_leftovers() {
         ((${#found[@]})) || return 0
         echo "→ ${signal} ${#found[@]} leftover processes in ${worktree}"
         kill "-$signal" "${found[@]}" 2>/dev/null
-        # Horizon waits up to 20 seconds for running jobs before it exits.
+        # Jobs of a removed worktree have nothing left to finish, so this waits less than Horizon would.
         for _ in $(seq 1 25); do
             local alive=0 each
             for each in "${found[@]}"; do
@@ -94,9 +119,18 @@ remove_site() {
     fi
 }
 
+# Other worktrees' databases, so a name that merely looks like one of this worktree's clones survives.
+other_test_databases() {
+    local manifest="$1" other
+    for other in "$STATE_DIR"/*.env; do
+        [[ -f "$other" && "$other" != "$manifest" ]] || continue
+        (source "$other" && echo "$TEST_DB")
+    done | xargs
+}
+
 drop_databases() {
     echo "→ Dropping ${TEST_DB} and its parallel clones"
-    TEARDOWN_DB="$TEST_DB" TEARDOWN_HOST="$DB_HOST" TEARDOWN_PORT="$DB_PORT" \
+    TEARDOWN_DB="$TEST_DB" TEARDOWN_KEEP="$1" TEARDOWN_HOST="$DB_HOST" TEARDOWN_PORT="$DB_PORT" \
         TEARDOWN_USER="$DB_USERNAME" TEARDOWN_PASSWORD="$DB_PASSWORD" php <<'PHP' || warn "could not drop ${TEST_DB}"
 <?php
 
@@ -112,6 +146,7 @@ if (preg_match('/^relaticle_testing_[A-Za-z0-9_]+$/', $db) !== 1) {
     fwrite(STDERR, "refusing to drop {$db}\n");
     exit(1);
 }
+$keep = array_filter(explode(' ', (string) getenv('TEARDOWN_KEEP')));
 
 $pdo = new PDO(
     sprintf('pgsql:host=%s;port=%s;dbname=postgres', getenv('TEARDOWN_HOST') ?: '127.0.0.1', getenv('TEARDOWN_PORT') ?: '5432'),
@@ -123,30 +158,63 @@ $pdo = new PDO(
 $names = $pdo->prepare("SELECT datname FROM pg_database WHERE datname = :db OR datname ~ ('^' || :db || '_test_[0-9]+$')");
 $names->execute(['db' => $db]);
 foreach ($names->fetchAll(PDO::FETCH_COLUMN) as $name) {
+    foreach ($keep as $other) {
+        if ($name === $other || preg_match('/^'.preg_quote($other, '/').'_test_[0-9]+$/', $name) === 1) {
+            echo "  kept {$name}, it belongs to another worktree\n";
+
+            continue 2;
+        }
+    }
     $pdo->exec(sprintf('DROP DATABASE IF EXISTS "%s" WITH (FORCE)', $name));
     echo "  dropped {$name}\n";
 }
 PHP
 }
 
+# phpredis keeps key names intact, where redis-cli output would split a name that holds a newline.
 delete_redis_keys() {
-    local db pattern
-    local -a cli=(redis-cli -h "${REDIS_HOST:-127.0.0.1}" -p "${REDIS_PORT:-6379}")
-    if [[ -n "${REDIS_PASSWORD:-}" && "$REDIS_PASSWORD" != null ]]; then
-        cli+=(--no-auth-warning -a "$REDIS_PASSWORD")
-    fi
-    if ! "${cli[@]}" ping >/dev/null 2>&1; then
-        warn "Redis is not answering, ${SITE_NAME}'s keys stay"
-        return
-    fi
     echo "→ Deleting Redis keys of ${SITE_NAME}"
-    for db in $REDIS_DBS; do
-        for pattern in "${SITE_NAME}_database_*" "${SITE_NAME}_cache_*" "${SITE_NAME}_horizon:*"; do
-            # Horizon key names hold backslashes (job class names), which plain xargs would unescape.
-            "${cli[@]}" -n "$db" --scan --pattern "$pattern" | tr '\n' '\0' |
-                xargs -0 -n 100 "${cli[@]}" -n "$db" unlink >/dev/null
-        done
-    done
+    TEARDOWN_SITE="$SITE_NAME" TEARDOWN_DBS="$REDIS_DBS" TEARDOWN_HOST="${REDIS_HOST:-127.0.0.1}" \
+        TEARDOWN_PORT="${REDIS_PORT:-6379}" TEARDOWN_PASSWORD="${REDIS_PASSWORD:-}" php <<'PHP' ||
+<?php
+
+declare(strict_types=1);
+
+set_exception_handler(function (Throwable $e): void {
+    fwrite(STDERR, '✗ '.$e->getMessage()."\n");
+    exit(1);
+});
+
+$site = (string) getenv('TEARDOWN_SITE');
+$databases = array_filter(explode(' ', (string) getenv('TEARDOWN_DBS')), fn (string $db): bool => $db !== '');
+if (preg_match('/^[a-z0-9-]+$/', $site) !== 1 || $databases === [] || array_filter($databases, fn (string $db): bool => ! ctype_digit($db)) !== []) {
+    fwrite(STDERR, "refusing to delete keys for '{$site}' in databases '".getenv('TEARDOWN_DBS')."'\n");
+    exit(1);
+}
+
+$redis = new Redis();
+$redis->connect((string) getenv('TEARDOWN_HOST'), (int) getenv('TEARDOWN_PORT'), 5.0);
+$password = (string) getenv('TEARDOWN_PASSWORD');
+if ($password !== '' && $password !== 'null') {
+    $redis->auth($password);
+}
+$redis->setOption(Redis::OPT_SCAN, Redis::SCAN_RETRY);
+
+$deleted = 0;
+foreach ($databases as $database) {
+    $redis->select((int) $database);
+    foreach (["{$site}_database_*", "{$site}_cache_*", "{$site}_horizon:*"] as $pattern) {
+        $cursor = null;
+        while (($keys = $redis->scan($cursor, $pattern, 1000)) !== false) {
+            if ($keys !== []) {
+                $deleted += $redis->unlink($keys);
+            }
+        }
+    }
+}
+echo "  deleted {$deleted} keys\n";
+PHP
+        warn "could not delete ${SITE_NAME}'s Redis keys"
 }
 
 teardown() {
@@ -155,19 +223,30 @@ teardown() {
     # shellcheck source=/dev/null
     source "$manifest"
     echo "→ Tearing down ${SITE_NAME} (${WORKTREE})"
+    local failed_before=$FAILED
+    FAILED=0
+    # The name becomes a path, a database name and a Redis pattern, so a damaged manifest stops here.
+    if [[ ! "$SITE_NAME" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ || "$WORKTREE" != /* ]]; then
+        warn "${manifest} has an invalid site name or folder; remove it by hand"
+        FAILED=$((FAILED | failed_before))
+        return
+    fi
     stop_services "$WORKTREE"
     kill_leftovers "$WORKTREE"
     remove_site "$SITE_NAME" "$WORKTREE"
-    drop_databases
+    drop_databases "$(other_test_databases "$manifest")"
     delete_redis_keys
-    rm -f "$manifest"
+    if ((FAILED == 0)); then
+        rm -f "$manifest"
+    fi
+    FAILED=$((FAILED | failed_before))
 }
 
 if [[ "${1:-}" == --reap ]]; then
     for manifest in "$STATE_DIR"/*.env; do
         [[ -f "$manifest" ]] || continue
         worktree="$(source "$manifest" && echo "$WORKTREE")"
-        [[ -d "$worktree" ]] && continue
+        worktree_present "$worktree" && continue
         echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${worktree} is gone"
         teardown "$manifest"
     done
@@ -181,12 +260,19 @@ fi
 
 SITE_NAME="$(sed -n 's/^WORKSPACE_SITE_NAME=//p' .env 2>/dev/null | tail -1)"
 SITE_NAME="${SITE_NAME:-$(basename "$PWD")}"
-if [[ ! -f "$STATE_DIR/${SITE_NAME}.env" ]]; then
+MANIFEST="$STATE_DIR/${SITE_NAME}.env"
+if [[ ! -f "$MANIFEST" ]]; then
     echo "✗ no manifest for ${SITE_NAME} in ${STATE_DIR}: run bin/setup-workspace.sh first" >&2
     exit 1
 fi
+# A .env copied from another checkout names that checkout's site.
+OWNER="$(source "$MANIFEST" && echo "$WORKTREE")"
+if [[ ! "$OWNER" -ef "$PWD" ]]; then
+    echo "✗ ${MANIFEST} belongs to ${OWNER}, not this folder; leaving it" >&2
+    exit 1
+fi
 
-teardown "$STATE_DIR/${SITE_NAME}.env"
+teardown "$MANIFEST"
 if ((FAILED)); then
     exit 1
 fi

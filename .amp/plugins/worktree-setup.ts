@@ -1,6 +1,6 @@
 import type { PluginAPI, ThreadID } from '@ampcode/plugin'
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const description =
@@ -23,18 +23,6 @@ function linkedWorktree(dir: string): Worktree | null {
 	}
 }
 
-function readStatus(worktree: Worktree): string | null {
-	try {
-		return readFileSync(worktree.status, 'utf8').trim()
-	} catch {
-		return null
-	}
-}
-
-function shellQuote(value: string): string {
-	return `'${value.replace(/'/g, `'\\''`)}'`
-}
-
 function isAlive(pid: number): boolean {
 	try {
 		process.kill(pid, 0)
@@ -44,32 +32,68 @@ function isAlive(pid: number): boolean {
 	}
 }
 
-function startSetup(worktree: Worktree): void {
-	if (existsSync(worktree.status) || existsSync(join(worktree.root, 'node_modules'))) {
-		return
+// null when setup never ran here or succeeded, 'running' while it runs, otherwise the failure status.
+function setupState(worktree: Worktree): string | null {
+	let status: string
+	try {
+		status = readFileSync(worktree.status, 'utf8').trim()
+	} catch {
+		return null
 	}
-	const status = shellQuote(worktree.status)
-	writeFileSync(worktree.status, 'running\n')
-	writeFileSync(worktree.log, '$ bash bin/setup-workspace.sh\n\n')
-	// A login shell puts nvm's node and composer on PATH; the script puts Herd's PHP first itself.
-	const script = `echo "running $$" > ${status}; bash bin/setup-workspace.sh >> ${shellQuote(worktree.log)} 2>&1; echo $? > ${status}.tmp && mv ${status}.tmp ${status}`
-	spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], { cwd: worktree.root, detached: true, stdio: 'ignore' }).unref()
-}
-
-function notice(worktree: Worktree, firstTurn: boolean): string | null {
-	let status = readStatus(worktree)
-	if (!status || status === '0') {
+	if (status === '0') {
 		return null
 	}
 	const pid = Number(status.match(/^running (\d+)$/)?.[1])
-	if (pid && !isAlive(pid)) {
-		status = 'interrupted'
+	if (pid) {
+		return isAlive(pid) ? 'running' : 'interrupted'
 	}
-	if (status.startsWith('running')) {
+	// The login shell writes its PID within a second or two; a bare marker older than that never started.
+	if (status === 'running') {
+		return Date.now() - statSync(worktree.status).mtimeMs < 60_000 ? 'running' : 'interrupted'
+	}
+	return status
+}
+
+function shellQuote(value: string): string {
+	return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+// Stops when setup ends, when its shell dies, or after ten minutes.
+function waitCommand(worktree: Worktree): string {
+	const status = shellQuote(worktree.status)
+	const live = `case $s in running) true;; "running "*) kill -0 \${s#running } 2>/dev/null;; *) false;; esac`
+	return `\`n=0; while s=$(cat ${status}); ${live} && [ $n -lt 120 ]; do n=$((n+1)); sleep 5; done; cat ${status}; tail -5 ${shellQuote(worktree.log)}\``
+}
+
+function startSetup(worktree: Worktree): void {
+	if (existsSync(join(worktree.root, 'node_modules'))) {
+		return
+	}
+	// Two threads can start in one new worktree together; only the one that creates the file runs setup.
+	try {
+		writeFileSync(worktree.status, 'running\n', { flag: 'wx' })
+	} catch {
+		return
+	}
+	const status = shellQuote(worktree.status)
+	writeFileSync(worktree.log, '$ bash bin/setup-workspace.sh\n\n')
+	// A login shell puts nvm's node and composer on PATH; the script puts Herd's PHP first itself.
+	const script = `echo "running $$" > ${status}; bash bin/setup-workspace.sh >> ${shellQuote(worktree.log)} 2>&1; echo $? > ${status}.tmp && mv ${status}.tmp ${status}`
+	const child = spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], { cwd: worktree.root, detached: true, stdio: 'ignore' })
+	child.on('error', (error) => writeFileSync(worktree.status, `could not start the setup shell: ${error.message}\n`))
+	child.unref()
+}
+
+function notice(worktree: Worktree): string | null {
+	const status = setupState(worktree)
+	if (!status) {
+		return null
+	}
+	if (status === 'running') {
 		return [
 			'<workspace-setup>',
-			`This new worktree is still running bin/setup-workspace.sh in the background (Herd site, .env, databases, composer, pnpm, build). Its log is ${worktree.log}.`,
-			`Before you run tests, composer, pnpm, artisan or the app, wait for it: \`while grep -q '^running' ${shellQuote(worktree.status)}; do sleep 5; done; cat ${shellQuote(worktree.status)}; tail -5 ${shellQuote(worktree.log)}\`. A final status of 0 means it succeeded.`,
+			`This new worktree is still running bin/setup-workspace.sh in the background (Herd site, .env, databases, composer, pnpm, build, portal services). Its log is ${worktree.log}.`,
+			`Before you run tests, composer, pnpm, artisan or the app, wait for it: ${waitCommand(worktree)}. A final status of 0 means it succeeded.`,
 			'</workspace-setup>',
 		].join('\n')
 	}
@@ -83,11 +107,14 @@ function notice(worktree: Worktree, firstTurn: boolean): string | null {
 }
 
 // A second composer or pnpm install races setup's own, so they wait too; after a failure they pass, to fix it.
-// Only a program in command position counts, so `rg artisan` or `cat composer.json` still runs.
+// Only a program in command position counts, so `rg artisan` or `cat composer.json` still runs. A new
+// line, a loop body and wrappers such as `env` or `time` still lead to a command.
 function runs(names: string, rest = String.raw`(\s|$|;|&|\|)`): string {
-	return String.raw`(^|[;&|(\x60]|\$\()\s*(\w+=\S*\s+)*(\S*php\S*(\s+-\S+)*(\s+-d\s+\S+)*\s+)?(\S*/)?(${names})${rest}`
+	return String.raw`(^|[;&|(\x60\n]|\$\()\s*((do|then|else|env|exec|time|nice|command|xargs)(\s+-\S+)*\s+|\w+=\S*\s+)*(\S*php\S*(\s+-\S+)*(\s+-d\s+\S+)*\s+)?(\S*/)?(${names})${rest}`
 }
 const INSTALL_COMMAND = new RegExp(runs('composer|pnpm|npm|npx'))
+// A second setup while one runs would race its composer and pnpm installs.
+const SETUP_COMMAND = new RegExp(runs(String.raw`(bash|sh|zsh)\s+(\S*/)?setup-workspace\.sh|setup-workspace\.sh`))
 const APP_COMMAND = new RegExp(
 	[runs('artisan|pest|phpunit|vite'), runs('composer', String.raw`\s+(test|run)\b`), runs('curl|wget', String.raw`\s[^|;&]*\.test\b`)].join('|'),
 )
@@ -101,19 +128,15 @@ function tail(path: string, lines: number): string {
 }
 
 function gate(worktree: Worktree, command: string): string | null {
-	let status = readStatus(worktree)
-	if (!status || status === '0' || command.includes('setup-workspace.sh') || command.includes(worktree.status)) {
+	const status = setupState(worktree)
+	if (!status) {
 		return null
 	}
-	const pid = Number(status.match(/^running (\d+)$/)?.[1])
-	if (pid && !isAlive(pid)) {
-		status = 'interrupted'
-	}
-	if (status.startsWith('running')) {
-		if (!INSTALL_COMMAND.test(command) && !APP_COMMAND.test(command)) {
+	if (status === 'running') {
+		if (!INSTALL_COMMAND.test(command) && !APP_COMMAND.test(command) && !SETUP_COMMAND.test(command)) {
 			return null
 		}
-		return `Not run: bin/setup-workspace.sh is still setting up this worktree (about 60 to 90 s). Wait for it with \`while grep -q '^running' ${shellQuote(worktree.status)}; do sleep 5; done; cat ${shellQuote(worktree.status)}; tail -5 ${shellQuote(worktree.log)}\`, then retry this command.`
+		return `Not run: bin/setup-workspace.sh is still setting up this worktree (about 90 s). Wait for it with ${waitCommand(worktree)}, then retry this command.`
 	}
 	if (!APP_COMMAND.test(command)) {
 		return null
@@ -135,6 +158,7 @@ export default function (amp: PluginAPI) {
 		return
 	}
 	const seen = new Set<ThreadID>()
+	let notifiedFailure = false
 
 	amp.on('session.start', () => {
 		startSetup(worktree)
@@ -152,10 +176,12 @@ export default function (amp: PluginAPI) {
 		if (firstTurn) {
 			startSetup(worktree)
 		}
-		const text = notice(worktree, firstTurn)
-		if (text && firstTurn && !text.includes('still running')) {
+		const text = notice(worktree)
+		const failed = text !== null && !text.includes('still running')
+		if (failed && !notifiedFailure) {
 			await ctx.ui.notify('Relaticle worktree setup failed. See the thread for the log.').catch(() => {})
 		}
+		notifiedFailure = failed
 		return text ? { message: { content: text } } : {}
 	})
 }
