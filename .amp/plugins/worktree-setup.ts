@@ -82,6 +82,49 @@ function notice(worktree: Worktree, firstTurn: boolean): string | null {
 	].join('\n')
 }
 
+// A second composer or pnpm install races setup's own, so they wait too; after a failure they pass, to fix it.
+// Only a program in command position counts, so `rg artisan` or `cat composer.json` still runs.
+function runs(names: string, rest = String.raw`(\s|$|;|&|\|)`): string {
+	return String.raw`(^|[;&|(\x60]|\$\()\s*(\w+=\S*\s+)*(\S*php\S*(\s+-\S+)*(\s+-d\s+\S+)*\s+)?(\S*/)?(${names})${rest}`
+}
+const INSTALL_COMMAND = new RegExp(runs('composer|pnpm|npm|npx'))
+const APP_COMMAND = new RegExp(
+	[runs('artisan|pest|phpunit|vite'), runs('composer', String.raw`\s+(test|run)\b`), runs('curl|wget', String.raw`\s[^|;&]*\.test\b`)].join('|'),
+)
+
+function tail(path: string, lines: number): string {
+	try {
+		return readFileSync(path, 'utf8').trimEnd().split('\n').slice(-lines).join('\n')
+	} catch {
+		return ''
+	}
+}
+
+function gate(worktree: Worktree, command: string): string | null {
+	let status = readStatus(worktree)
+	if (!status || status === '0' || command.includes('setup-workspace.sh') || command.includes(worktree.status)) {
+		return null
+	}
+	const pid = Number(status.match(/^running (\d+)$/)?.[1])
+	if (pid && !isAlive(pid)) {
+		status = 'interrupted'
+	}
+	if (status.startsWith('running')) {
+		if (!INSTALL_COMMAND.test(command) && !APP_COMMAND.test(command)) {
+			return null
+		}
+		return `Not run: bin/setup-workspace.sh is still setting up this worktree (about 60 to 90 s). Wait for it with \`while grep -q '^running' ${shellQuote(worktree.status)}; do sleep 5; done; cat ${shellQuote(worktree.status)}; tail -5 ${shellQuote(worktree.log)}\`, then retry this command.`
+	}
+	if (!APP_COMMAND.test(command)) {
+		return null
+	}
+	return [
+		`Not run: bin/setup-workspace.sh failed in this worktree (status ${status}), so the app is not ready. The end of ${worktree.log}:`,
+		tail(worktree.log, 15),
+		`Fix the cause, rerun \`bash bin/setup-workspace.sh\` from the worktree root, then write 0 to ${worktree.status} and retry. Tell the user if you cannot fix it.`,
+	].join('\n')
+}
+
 export default function (amp: PluginAPI) {
 	// The script needs Herd, so only macOS runners run it; orbs use .agents/setup.
 	if (process.platform !== 'darwin') {
@@ -95,6 +138,12 @@ export default function (amp: PluginAPI) {
 
 	amp.on('session.start', () => {
 		startSetup(worktree)
+	})
+
+	amp.on('tool.call', (event) => {
+		const command = amp.helpers.shellCommandFromToolCall({ tool: event.tool, input: event.input, toolUseID: '' })?.command
+		const reason = command ? gate(worktree, command) : null
+		return reason ? { action: 'reject-and-continue', message: reason } : { action: 'allow' }
 	})
 
 	amp.on('agent.start', async (event, ctx) => {
