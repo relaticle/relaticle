@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
-use Propaganistas\LaravelDisposableEmail\Facades\DisposableDomains;
+use Propaganistas\LaravelDisposableEmail\DisposableDomains;
 use Relaticle\SystemAdmin\Metrics\ActivityDays;
 use Relaticle\SystemAdmin\Metrics\Scopes\ExternalWorkspace;
 use Relaticle\SystemAdmin\Metrics\Scopes\InternalWorkspace;
@@ -97,10 +97,12 @@ final readonly class GoodUsersQuery
      */
     private static function disposableDomains(): array
     {
+        $disposable = resolve(DisposableDomains::class);
+
         return DB::table('users')
             ->selectRaw("distinct split_part(lower(email), '@', 2) as domain")
             ->pluck('domain')
-            ->filter(fn (mixed $domain): bool => is_string($domain) && DisposableDomains::isDisposable("user@{$domain}"))
+            ->filter(fn (mixed $domain): bool => is_string($domain) && $disposable->isDisposable("user@{$domain}"))
             ->values()
             ->all();
     }
