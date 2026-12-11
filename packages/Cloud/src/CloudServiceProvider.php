@@ -78,6 +78,7 @@ use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Console\Commands\ClearRenderedBlogCacheCommand;
+use Relaticle\Cloud\Console\Commands\SyncGoodUsersCommand;
 use Relaticle\Cloud\Docs\Console\DocsReportCommand;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
@@ -122,6 +123,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');
         $this->mergeConfigFrom(__DIR__.'/../config/marketing.php', 'marketing');
         $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
+        $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
 
         $this->configureBlog();
 
@@ -157,7 +159,7 @@ final class CloudServiceProvider extends ServiceProvider
         Event::listen(WorkspaceDeleted::class, [SendInactiveWorkspaceDeletedMail::class, 'handle']);
         Event::listen(DocsSearchMissed::class, [RecordDocsSearchMiss::class, 'handle']);
 
-        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class]);
+        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class, SyncGoodUsersCommand::class]);
         $this->registerBlogPreviewRoute();
         Post::saved(static function (Post $post): void {
             $source = $post->getAttribute('featured_image');
@@ -171,6 +173,10 @@ final class CloudServiceProvider extends ServiceProvider
             $schedule->command('billing:schedule-inactive-deletions')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
             $schedule->command('app:generate-sitemap')->daily()->onOneServer();
             $schedule->command('model:prune', ['--model' => [DocFeedback::class, DocSearchGap::class]])->daily()->onOneServer();
+
+            if (filled(config('hq.workspace_id'))) {
+                $schedule->command('cloud:sync-good-users', ['--force'])->weeklyOn(1, '05:00')->withoutOverlapping()->onOneServer();
+            }
         });
 
         $this->linkWebsiteFromCore();

@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Relaticle\Cloud\Admin\Enums\LeadStage;
 use Relaticle\Cloud\Admin\Metrics\OverviewCache;
 use Relaticle\Cloud\Admin\Metrics\SalesLeadsQuery;
+use Relaticle\Cloud\Admin\Metrics\UsageLine;
 use Relaticle\SystemAdmin\Filament\Resources\WorkspaceResource;
 use Relaticle\SystemAdmin\Filament\Support\HelpLabel;
 use Relaticle\SystemAdmin\Filament\Support\Impersonate;
@@ -31,7 +32,7 @@ final class SalesLeads extends TableWidget
     {
         return $table
             ->query(fn (): Builder => SalesLeadsQuery::make($this->stage))
-            ->heading(HelpLabel::make('Who should I talk to next?', 'Workspaces that use the product but do not pay: they have records of their own or typed to Rela, the built-in AI assistant, on two or more days, and no paid or Enterprise plan. Your own workspaces are left out. Pick a stage: trials about to end, trials that just ended, or free workspaces. Log outreach in the Relaticle HQ workspace.'))
+            ->heading(HelpLabel::make('Who should I talk to next?', 'Workspaces that use the product but do not pay. Someone there made 10 or more records of their own, wrote through the API or MCP, or came back to add records or type to Rela, the built-in AI assistant, a week or more after signing up. Mailbox sync and sample data never count, and no workspace on a paid or Enterprise plan is listed. Your own workspaces are left out. Pick a stage: trials about to end, trials that just ended, or free workspaces. Log outreach in the Relaticle HQ workspace.'))
             ->description(fn (): string => $this->stage->getHelp())
             ->headerActions(array_map($this->stageAction(...), LeadStage::cases()))
             ->paginated([10])
@@ -48,7 +49,7 @@ final class SalesLeads extends TableWidget
                     ->color(fn (Workspace $record): string => $record->billingStatus()->getColor()),
                 TextColumn::make('why')
                     ->label(__('cloud::admin.sales_leads.why'))
-                    ->state(fn (Workspace $record): string => $this->why($record)),
+                    ->state(fn (Workspace $record): string => UsageLine::describe($record)),
                 TextColumn::make('last_active')
                     ->label(__('cloud::admin.sales_leads.last_active'))
                     ->date(),
@@ -103,46 +104,5 @@ final class SalesLeads extends TableWidget
         $days = (int) floor(CarbonImmutable::parse((string) $endedAt)->diffInDays(now()));
 
         return $days <= 0 ? 'Ended today' : "Ended {$days} ".Str::plural('day', $days).' ago';
-    }
-
-    private function why(Workspace $record): string
-    {
-        $records = (int) $record->getAttribute('own_records');
-        $activeDays = (int) $record->getAttribute('active_days_30');
-        $credits = (int) $record->getAttribute('credits_used');
-        $teammates = max(0, (int) $record->getAttribute('users_count'));
-        $sources = explode(',', (string) $record->getAttribute('sources'));
-
-        $parts = [number_format($records).' '.Str::plural('record', $records).(in_array('import', $sources, true) ? ' (imported)' : '')];
-
-        if ($records === 0) {
-            $messages = (int) $record->getAttribute('chat_messages');
-            $chatDays = (int) $record->getAttribute('chat_days');
-            $parts[] = number_format($messages).' chat '.Str::plural('message', $messages)." on {$chatDays} ".Str::plural('day', $chatDays);
-        }
-
-        $parts[] = number_format($activeDays).' active '.Str::plural('day', $activeDays);
-
-        if ($credits > 0) {
-            $parts[] = number_format($credits).' chat '.Str::plural('credit', $credits).' used';
-        }
-
-        if ($teammates > 0) {
-            $parts[] = "{$teammates} ".Str::plural('teammate', $teammates);
-        }
-
-        if (in_array('api', $sources, true)) {
-            $parts[] = 'uses API';
-        }
-
-        $mcpClients = (string) $record->getAttribute('mcp_clients');
-
-        if ($mcpClients !== '') {
-            $parts[] = "MCP via {$mcpClients}";
-        } elseif (in_array('mcp', $sources, true)) {
-            $parts[] = 'uses MCP';
-        }
-
-        return implode(', ', $parts);
     }
 }
