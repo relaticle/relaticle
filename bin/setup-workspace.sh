@@ -51,11 +51,23 @@ if ! command -v watchexec >/dev/null 2>&1; then
     /opt/homebrew/bin/brew install watchexec
 fi
 
+if ! command -v amp >/dev/null 2>&1; then
+    echo "✗ the amp CLI is not on PATH; setup needs it to start the portal services" >&2
+    exit 1
+fi
+
 FOLDER="$(basename "$PWD")"
 ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees"
+STATE_DIR="${RELATICLE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees}"
 
 echo "→ Provisioning worktree '${FOLDER}' (root: ${ROOT})"
+
+# Setup and teardown share this lock until the site is claimed, so a reap never removes a site
+# that setup is claiming and two setups never pick the same name.
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+exec 9>>"$STATE_DIR/lifecycle.lock"
+lockf -s -t 900 9
 
 if [[ ! -f .env ]]; then
     cp "$ROOT/.env" .env
@@ -65,17 +77,19 @@ env_value() {
     sed -n "s/^$2=//p" "$1" | tail -1 | sed -e 's/^"//' -e 's/"$//'
 }
 
+HERD_SITES="$HOME/Library/Application Support/Herd/config/valet/Sites"
+
+# The Sites symlinks are what `herd link` writes and `herd links` lists; reading them directly
+# never mistakes a failed `herd` call for a free name.
 site_is_linked() {
-    grep -Fq "| $1 " <<<"$(herd links 2>/dev/null)"
+    [[ -L "$HERD_SITES/$1" ]]
 }
 
 site_points_here() {
-    grep -qF "| $PWD " <<<"$(grep -F "| $1 " <<<"$(herd links 2>/dev/null)" || true)"
+    [[ "$HERD_SITES/$1" -ef "$PWD" ]]
 }
 
-# A worktree deleted without teardown leaves its site symlink behind, and
-# `herd links` omits a link whose target is gone, so neither check above sees it.
-HERD_SITES="$HOME/Library/Application Support/Herd/config/valet/Sites"
+# A worktree deleted without teardown leaves its site symlink dangling.
 for candidate in "$(env_value .env WORKSPACE_SITE_NAME)" "$FOLDER" "$(basename "$ROOT")-$FOLDER"; do
     if [[ -n "$candidate" && -L "$HERD_SITES/$candidate" && ! -e "$HERD_SITES/$candidate" ]]; then
         echo "→ Removing stale site link '${candidate}'"
@@ -93,12 +107,22 @@ shorten() {
     fi
 }
 
+lower() {
+    tr '[:upper:]' '[:lower:]' <<<"$1"
+}
+
 SITE_NAME="$(env_value .env WORKSPACE_SITE_NAME)"
 if [[ -z "$SITE_NAME" ]] || ! site_points_here "$SITE_NAME"; then
-    SITE_NAME="$(shorten "$FOLDER")"
+    SITE_NAME="$(shorten "$(lower "$FOLDER")")"
     if site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
-        SITE_NAME="$(shorten "$(basename "$ROOT")-$FOLDER")"
+        SITE_NAME="$(shorten "$(lower "$(basename "$ROOT")-$FOLDER")")"
     fi
+fi
+
+# The name becomes a hostname, a file name, a database name and a Redis key pattern.
+if [[ ! "$SITE_NAME" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]; then
+    echo "✗ '${SITE_NAME}' is not a valid site name: use lowercase letters, digits and hyphens" >&2
+    exit 1
 fi
 
 if site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
@@ -106,32 +130,59 @@ if site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
     exit 1
 fi
 
+MANIFEST="$STATE_DIR/${SITE_NAME}.env"
+if [[ -f "$MANIFEST" ]]; then
+    OWNER="$(source "$MANIFEST" && echo "$WORKTREE")"
+    if [[ ! "$OWNER" -ef "$PWD" ]]; then
+        if [[ -e "$OWNER/.git" ]]; then
+            echo "✗ ${MANIFEST} belongs to ${OWNER}" >&2
+            exit 1
+        fi
+        step "Tearing down ${OWNER}, which left the name ${SITE_NAME} behind"
+        REAP_LOCKED=1 RELATICLE_STATE_DIR="$STATE_DIR" bash bin/archive-workspace.sh --reap
+    fi
+fi
+
 sed -i '' "/^WORKSPACE_SITE_NAME=/d" .env
 echo "WORKSPACE_SITE_NAME=${SITE_NAME}" >>.env
 
-TEST_DB="relaticle_testing_$(echo "$SITE_NAME" | tr '-' '_')"
+# An earlier setup's name stays, so a rerun never strands a database. A new name keeps a path hash
+# that starts with a letter: no other worktree's name can then look like this one's `_test_N` clone,
+# and Laravel's clone suffix still fits PostgreSQL's 63 bytes.
+TEST_DB="$(env_value .env.testing DB_DATABASE)"
+if [[ ! "$TEST_DB" =~ ^relaticle_testing_[a-z0-9_]+$ ]]; then
+    TEST_DB="relaticle_testing_$(tr '-' '_' <<<"${SITE_NAME:0:29}")_h$(printf '%s' "$PWD" | shasum | cut -c1-6)"
+fi
 
 step "Teardown manifest in ${STATE_DIR}"
-mkdir -p "$STATE_DIR"
-MANIFEST="$STATE_DIR/${SITE_NAME}.env"
+REDIS_DB_VALUE="$(env_value .env REDIS_DB)"
+REDIS_CACHE_DB_VALUE="$(env_value .env REDIS_CACHE_DB)"
 (
     umask 077
-    printf 'WORKTREE=%q\nSITE_NAME=%q\nTEST_DB=%q\n' "$PWD" "$SITE_NAME" "$TEST_DB"
-    for key in DB_HOST DB_PORT DB_USERNAME DB_PASSWORD; do
-        printf '%s=%q\n' "$key" "$(env_value .env.testing "$key")"
-    done
-    for key in REDIS_HOST REDIS_PORT REDIS_PASSWORD; do
-        printf '%s=%q\n' "$key" "$(env_value .env "$key")"
-    done
-    printf 'REDIS_DBS=%q\n' "$(printf '%s %s' "$(env_value .env REDIS_DB)" "$(env_value .env REDIS_CACHE_DB)" | xargs -n1 | sort -u | xargs)"
-) >"$MANIFEST.tmp"
+    {
+        printf 'WORKTREE=%q\nSITE_NAME=%q\nTEST_DB=%q\n' "$PWD" "$SITE_NAME" "$TEST_DB"
+        for key in DB_HOST DB_PORT DB_USERNAME DB_PASSWORD; do
+            printf '%s=%q\n' "$key" "$(env_value .env.testing "$key")"
+        done
+        for key in REDIS_HOST REDIS_PORT REDIS_PASSWORD; do
+            printf '%s=%q\n' "$key" "$(env_value .env "$key")"
+        done
+        # config/database.php defaults: 0 for the default connection, 1 for the cache.
+        printf 'REDIS_DBS=%q\n' "$(printf '%s\n' "${REDIS_DB_VALUE:-0}" "${REDIS_CACHE_DB_VALUE:-1}" | sort -u | xargs)"
+    } >"$MANIFEST.tmp"
+)
 mv "$MANIFEST.tmp" "$MANIFEST"
-cp bin/archive-workspace.sh "$STATE_DIR/archive-workspace.sh"
+chmod 600 "$STATE_DIR"/*.env
+cp bin/archive-workspace.sh "$STATE_DIR/archive-workspace.sh.tmp"
+mv "$STATE_DIR/archive-workspace.sh.tmp" "$STATE_DIR/archive-workspace.sh"
 
 step "Worktree reaper LaunchAgent"
 REAPER_LABEL=com.relaticle.worktree-reaper
 REAPER_PLIST="$HOME/Library/LaunchAgents/${REAPER_LABEL}.plist"
 WATCHED="$(for manifest in "$STATE_DIR"/*.env; do (source "$manifest" && dirname "$WORKTREE"); done | sort -u)"
+xml() {
+    sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' <<<"$1"
+}
 mkdir -p "$(dirname "$REAPER_PLIST")"
 REAPER_TMP="$(mktemp "$REAPER_PLIST.XXXXXX")"
 {
@@ -145,19 +196,21 @@ REAPER_TMP="$(mktemp "$REAPER_PLIST.XXXXXX")"
 	<key>ProgramArguments</key>
 	<array>
 		<string>/bin/bash</string>
-		<string>${STATE_DIR}/archive-workspace.sh</string>
+		<string>$(xml "$STATE_DIR")/archive-workspace.sh</string>
 		<string>--reap</string>
 	</array>
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>${HERD_BIN}:${HOME}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<string>$(xml "${HERD_BIN}:${HOME}/.local/bin"):/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>RELATICLE_STATE_DIR</key>
+		<string>$(xml "$STATE_DIR")</string>
 	</dict>
 	<key>WatchPaths</key>
 	<array>
 PLIST
     while IFS= read -r folder; do
-        echo "		<string>${folder}</string>"
+        echo "		<string>$(xml "$folder")</string>"
     done <<<"$WATCHED"
     cat <<PLIST
 	</array>
@@ -168,18 +221,20 @@ PLIST
 	<key>ProcessType</key>
 	<string>Background</string>
 	<key>StandardOutPath</key>
-	<string>${STATE_DIR}/reaper.log</string>
+	<string>$(xml "$STATE_DIR")/reaper.log</string>
 	<key>StandardErrorPath</key>
-	<string>${STATE_DIR}/reaper.log</string>
+	<string>$(xml "$STATE_DIR")/reaper.log</string>
 </dict>
 </plist>
 PLIST
 } >"$REAPER_TMP"
-# Two setups can run at once, so the loser of a bootstrap race only checks the agent is loaded.
+plutil -lint -s "$REAPER_TMP"
+# Holding the lock here means a bootout never interrupts a reap in progress.
 if ! cmp -s "$REAPER_TMP" "$REAPER_PLIST" || ! launchctl print "gui/$(id -u)/${REAPER_LABEL}" >/dev/null 2>&1; then
     mv "$REAPER_TMP" "$REAPER_PLIST"
-    launchctl bootout "gui/$(id -u)/${REAPER_LABEL}" 2>/dev/null || true
-    launchctl bootstrap "gui/$(id -u)" "$REAPER_PLIST" 2>/dev/null ||
+    launchctl bootout "gui/$(id -u)/${REAPER_LABEL}" 9>&- 2>/dev/null || true
+    # A bootstrap right after a bootout can race launchd; an agent that is loaded is what counts.
+    launchctl bootstrap "gui/$(id -u)" "$REAPER_PLIST" 9>&- 2>/dev/null ||
         launchctl print "gui/$(id -u)/${REAPER_LABEL}" >/dev/null
 else
     rm "$REAPER_TMP"
@@ -189,13 +244,14 @@ fi
 # which rewrites tracked guideline files and blocks "Archive and Remove Worktree".
 step "Herd site ${SITE_NAME}.test"
 if ! site_points_here "$SITE_NAME"; then
-    ln -sfn "$PWD" "$HERD_SITES/$SITE_NAME"
+    ln -s "$PWD" "$HERD_SITES/$SITE_NAME"
 fi
 # `herd secure` restarts nginx through the Herd app over AppleScript, which can wait forever on a prompt.
-if ! perl -e 'alarm shift; exec @ARGV' 120 herd secure "$SITE_NAME"; then
+if ! perl -e 'alarm shift; exec @ARGV' 120 herd secure "$SITE_NAME" 9>&-; then
     echo "✗ herd secure ${SITE_NAME} failed or hung for 120s; open Herd and check for a permission prompt" >&2
     exit 1
 fi
+exec 9>&-
 
 step "Pointing .env at ${SITE_NAME}.test"
 sed -i '' "s|^APP_URL=.*|APP_URL=https://${SITE_NAME}.test|" .env
@@ -267,6 +323,11 @@ PHP
 
 create_database .env.testing >/dev/null
 
+# DB_URL overrides DB_DATABASE (config/database.php), so the database below would not be the app's.
+if [[ -n "$(env_value .env DB_URL)" ]]; then
+    echo "✗ .env sets DB_URL; setup checks and builds the dev database from DB_DATABASE only" >&2
+    exit 1
+fi
 DEV_DB_CREATED="$(create_database .env)"
 
 step "PHP dependencies (vendor cloned from the root checkout)"
@@ -288,9 +349,6 @@ fi
 
 [[ -e public/storage ]] || php artisan storage:link
 
-php artisan config:clear --no-interaction
-php artisan route:clear --no-interaction
-
 # Branch migrations never run against the shared dev database: they would break every other
 # checkout. A dev database that did not exist yet is this checkout's to build.
 if [[ "$DEV_DB_CREATED" == created ]]; then
@@ -304,11 +362,7 @@ npx --yes "pnpm@${PNPM_VERSION}" run build
 
 # Runners never run .agents/setup and start no service on their own, and the Portal tab lists only
 # services that have started once, so a new worktree's tab stays "Portal unavailable" without this.
-if command -v amp >/dev/null; then
-    step "Portal services (herd-web, herd-horizon)"
-    amp orb services ensure
-else
-    echo "→ Skipping portal services: the amp CLI is not on PATH, so run \`amp orb services ensure\` here later"
-fi
+step "Portal services (herd-web, herd-horizon)"
+amp orb services ensure
 
 echo "✓ Worktree ready in $((SECONDS - STARTED))s: https://${SITE_NAME}.test (app panel at /app, sysadmin at /sysadmin)"

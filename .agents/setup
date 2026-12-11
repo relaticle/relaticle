@@ -29,7 +29,7 @@ SYSTEM_PACKAGES=("postgresql-${PG_VERSION}" redis-server unzip "${PHP_PACKAGES[@
 step "System packages"
 missing=()
 for package in "${SYSTEM_PACKAGES[@]}"; do
-    dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed' || missing+=("$package")
+    grep -q 'install ok installed' <<<"$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null)" || missing+=("$package")
 done
 if ((${#missing[@]} > 0)); then
     sudo install -d -m 0755 /etc/apt/keyrings
@@ -57,7 +57,7 @@ done_step
 
 step "watchexec (restarts Horizon on PHP edits, see bin/workspace-queue.sh)"
 WATCHEXEC_VERSION=2.8.0
-if ! watchexec --version 2>/dev/null | grep -q "$WATCHEXEC_VERSION"; then
+if ! grep -q "$WATCHEXEC_VERSION" <<<"$(watchexec --version 2>/dev/null)"; then
     curl -fsSL "https://github.com/watchexec/watchexec/releases/download/v${WATCHEXEC_VERSION}/watchexec-${WATCHEXEC_VERSION}-x86_64-unknown-linux-gnu.tar.xz" |
         sudo tar -xJ -C /usr/local/bin --strip-components=1 "watchexec-${WATCHEXEC_VERSION}-x86_64-unknown-linux-gnu/watchexec"
 fi
@@ -79,10 +79,10 @@ CONF
 sudo pg_ctlcluster "${PG_VERSION}" main start 2>/dev/null || sudo pg_ctlcluster "${PG_VERSION}" main reload
 until pg_isready -q -h 127.0.0.1; do sleep 0.2; done
 # .env uses postgres; .env.testing uses root with an empty password.
-psql -h 127.0.0.1 -U postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'root'" | grep -q 1 ||
+grep -q 1 <<<"$(psql -h 127.0.0.1 -U postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'root'")" ||
     psql -h 127.0.0.1 -U postgres -qc "CREATE ROLE root SUPERUSER LOGIN"
 for db in relaticle relaticle_testing; do
-    psql -h 127.0.0.1 -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '${db}'" | grep -q 1 ||
+    grep -q 1 <<<"$(psql -h 127.0.0.1 -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '${db}'")" ||
         psql -h 127.0.0.1 -U postgres -qc "CREATE DATABASE ${db}"
 done
 done_step
@@ -117,6 +117,11 @@ grep -q '^APP_KEY=base64:' .env || php artisan key:generate --no-interaction
 done_step
 
 step "Database migrations and seed data"
+# Seeding writes demo data, so it runs only against this orb's own PostgreSQL.
+if grep -Eq '^DB_URL=.+' .env || ! grep -Eq '^DB_HOST=(127\.0\.0\.1|localhost)$' .env; then
+    echo "✗ .env points the database away from this orb's PostgreSQL; refusing to migrate and seed" >&2
+    exit 1
+fi
 php artisan migrate --force --no-interaction
 php artisan db:seed --force --no-interaction
 done_step

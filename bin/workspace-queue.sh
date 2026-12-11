@@ -45,7 +45,9 @@ if ! command -v watchexec >/dev/null 2>&1; then
     exec bash "$0" --loop
 fi
 
+# The stop timeout matches the longest worker timeout in config/horizon.php, so a reload lets a
+# running job finish; an idle Horizon still restarts within seconds.
 exec watchexec --restart --debounce 3s --exts php \
     --watch app --watch packages --watch config --watch routes \
-    --stop-signal SIGTERM --stop-timeout 20s \
+    --stop-signal SIGTERM --stop-timeout 330s \
     -- bash bin/workspace-queue.sh --loop

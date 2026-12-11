@@ -16,13 +16,19 @@ The two halves of `.amp/services.yaml` are split with `platforms: [linux]` and
 1. "New Worktree" in Amp creates `~/Herd/relaticle-<name>`.
 2. When the thread starts, the plugin runs `bin/setup-workspace.sh` in the background. It links
    and secures the Herd site, points `.env` at it, gives the worktree its own Redis prefixes and
-   testing database, installs dependencies, builds assets, and starts the portal services.
+   testing database, installs dependencies, builds assets, and starts the portal services. It
+   needs the `amp` CLI and fails without it.
 3. While setup runs, the plugin holds back composer, pnpm, artisan, tests and requests to the
    `.test` site, and tells the agent how to wait. When setup fails, the agent sees the log on
    every turn until a rerun succeeds.
 
 The log and status sit in the worktree's Git directory: `amp-workspace-setup.log` and
-`amp-workspace-setup.status`. Rerun setup by hand with `bash bin/setup-workspace.sh`.
+`amp-workspace-setup.status`. Rerun setup by hand with `bash bin/setup-workspace.sh`; a rerun
+keeps the site and database names.
+
+Setup and teardown share a lock in `~/.local/state/relaticle-worktrees/lifecycle.lock` while setup
+claims the site, so two new worktrees never take the same name and a reap never removes a site
+mid-claim.
 
 All worktrees share the `relaticle_app` dev database and one Redis. Setup never migrates
 `relaticle_app`, because a branch migration there breaks every other checkout. Never run
@@ -44,6 +50,7 @@ To tear down a worktree you keep, run `bash bin/archive-workspace.sh` from its r
 
 - `amp orb services ensure` starts whatever is missing. `amp orb service list`, `logs <name>` and
   `restart <name>` manage the rest.
+- `herd-web` listens on loopback only, where Amp's portal reaches it.
 - After a runner restart nothing runs until someone opens the portal. `herd-web` then starts
   `herd-horizon` again.
 - Horizon restarts on PHP edits through watchexec (`bin/workspace-queue.sh`).
