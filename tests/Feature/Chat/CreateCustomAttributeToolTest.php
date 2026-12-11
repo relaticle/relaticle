@@ -313,6 +313,61 @@ it('creates a record field linked to the requested record type', function (): vo
         ->and($field->relationshipDefinition()?->cardinality)->toBe(RelationshipCardinality::ManyToOne);
 });
 
+it('creates a two-way relationship whose paired field shows the link on the other record type', function (): void {
+    proposeCustomAttributes($this->convId, [
+        'entity_type' => 'opportunity',
+        'name' => 'Partners',
+        'type' => 'relationship',
+        'lookup_type' => 'company',
+        'relationship' => ['cardinality' => 'many_to_many', 'paired_field_name' => 'Partner opportunities'],
+    ]);
+
+    $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
+
+    expect(array_column($pending->display_data['fields'], 'value', 'label'))->toMatchArray([
+        'Links to' => 'Companies',
+        'How many records' => 'Each opportunity links to many companies, and each company to many opportunities.',
+        'Name on companies' => 'Partner opportunities',
+    ]);
+
+    $field = approveSoleFieldProposal($pending, $this->owner);
+    $paired = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->getKey())->where('entity_type', 'company')->where('name', 'Partner opportunities')->sole();
+
+    expect($field->relationshipDefinition()?->cardinality)->toBe(RelationshipCardinality::ManyToMany)
+        ->and($paired->relationshipDefinition()?->is($field->relationshipDefinition()))->toBeTrue();
+});
+
+it('tells the approver a relationship without a paired name stays off the linked record type', function (): void {
+    proposeCustomAttributes($this->convId, [
+        'entity_type' => 'opportunity',
+        'name' => 'Referred by',
+        'type' => 'relationship',
+        'lookup_type' => 'company',
+    ]);
+
+    $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
+
+    expect(array_column($pending->display_data['fields'], 'value', 'label'))->toMatchArray([
+        'How many records' => 'Each opportunity links to one company, and each company to many opportunities.',
+        'Name on companies' => 'Not shown there',
+    ]);
+});
+
+it('refuses a paired field name the linked record type already uses', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'company', 'name' => 'Partner opportunities', 'type' => 'text']);
+
+    $decoded = proposeCustomAttributes($this->convId, [
+        'entity_type' => 'opportunity',
+        'name' => 'Partners',
+        'type' => 'relationship',
+        'lookup_type' => 'company',
+        'relationship' => ['paired_field_name' => 'partner opportunities'],
+    ]);
+
+    expect($decoded['error'])->toContain('A field named "partner opportunities" already exists on company')
+        ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
+});
+
 it('refuses a record field without a lookup type', function (): void {
     $decoded = proposeCustomAttributes($this->convId, ['entity_type' => 'opportunity', 'name' => 'Partner', 'type' => 'record']);
 

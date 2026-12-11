@@ -19,7 +19,10 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Arr;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
@@ -40,6 +43,8 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class FieldForm implements FormInterface
 {
+    private const string UNCATEGORIZED = 'uncategorized';
+
     /**
      * Disable field when editing a system-defined custom attribute.
      */
@@ -119,10 +124,9 @@ final class FieldForm implements FormInterface
         return RelationshipConfigurator::make()
             ->visible(fn (Get $get): bool => self::isPairedField($get('type')))
             ->schema([
-                self::targetEntitySelect(),
+                self::targetEntitySelect()->hiddenLabel(),
                 Select::make('relationship.cardinality')
                     ->label(__('custom-attributes::custom-attributes.field.form.record.cardinality'))
-                    ->helperText(__('custom-attributes::custom-attributes.field.form.record.cardinality_help'))
                     ->options(fn (Get $get): array => self::cardinalityOptions($get('relationship.is_symmetric') === true))
                     ->default(RelationshipCardinality::ManyToOne->value)
                     ->required()
@@ -136,8 +140,13 @@ final class FieldForm implements FormInterface
                         && self::endsMatch($get('entity_type'), $get('relationship.target_entity_type')))
                     ->default(false),
                 TextInput::make('relationship.paired_field_name')
-                    ->label(__('custom-attributes::custom-attributes.field.form.record.paired_field_name'))
-                    ->helperText(__('custom-attributes::custom-attributes.field.form.record.paired_field_name_help'))
+                    ->label(fn (Get $get): string => __('custom-attributes::custom-attributes.field.form.record.name_on', [
+                        'records' => self::sentenceLabel($get('relationship.target_entity_type')),
+                    ]))
+                    ->helperText(fn (Get $get, ?CustomAttribute $record): string => __(
+                        'custom-attributes::custom-attributes.field.form.record.'.($record?->exists === true ? 'paired_field_name_saved_help' : 'paired_field_name_help'),
+                        ['sources' => self::sentenceLabel($get('entity_type')), 'targets' => self::sentenceLabel($get('relationship.target_entity_type'))],
+                    ))
                     // A suggestion, never a value: filling it would pair every field unasked.
                     ->placeholder(fn (Get $get): ?string => self::pairedFieldNameSuggestion($get('entity_type')))
                     ->maxLength(50)
@@ -177,6 +186,13 @@ final class FieldForm implements FormInterface
             ->accepted()
             ->default(false)
             ->visible(fn (Get $get, ?CustomAttribute $record): bool => self::narrowsCardinality($record, $cardinality($get, $record)));
+    }
+
+    private static function sentenceLabel(mixed $entityType): string
+    {
+        return is_string($entityType) && $entityType !== ''
+            ? Entities::getEntity($entityType)?->getSentenceLabel(plural: true) ?? ''
+            : '';
     }
 
     private static function pairedFieldNameSuggestion(mixed $entityType): ?string
@@ -309,7 +325,7 @@ final class FieldForm implements FormInterface
     /**
      * @return array<int, Component>
      */
-    private static function optionFields(): array
+    private static function optionFields(string $root = '../../'): array
     {
         return [
             TextInput::make('name')
@@ -318,12 +334,12 @@ final class FieldForm implements FormInterface
                 ->maxLength(255)
                 ->validationMessages(['max' => __('custom-attributes::custom-attributes.field.form.options.too_long', ['max' => 255])])
                 ->rules([
-                    fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                    fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $root): void {
                         if (blank($value)) {
                             return;
                         }
 
-                        $hasDuplicate = collect($get('../../options') ?? [])
+                        $hasDuplicate = collect(self::allOptionItems($get, $root))
                             ->pluck('name')
                             ->filter()
                             ->map(fn (string $name): string => mb_strtolower($name))
@@ -343,13 +359,177 @@ final class FieldForm implements FormInterface
                 ->allowHtml()
                 ->wrapOptionLabels(false)
                 ->selectablePlaceholder(false)
-                ->visible(fn (Get $get): bool => self::optionColorsEnabled($get('../../settings.enable_option_colors'))),
-            Select::make('settings.category')
-                ->label(__('custom-attributes::custom-attributes.field.form.options.category'))
-                ->options(OptionCategory::class)
-                ->placeholder(__('custom-attributes::custom-attributes.field.form.options.category_placeholder'))
-                ->visible(fn (Get $get): bool => self::showsOptionCategories($get('../../type'))),
+                ->visible(fn (Get $get): bool => self::optionColorsEnabled($get($root.'settings.enable_option_colors'))),
         ];
+    }
+
+    /**
+     * The options the form shows: the status sections for a status field, the flat list
+     * otherwise. The form holds both, so reading both would count every name twice.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function allOptionItems(Get $get, string $root): array
+    {
+        if (! self::showsOptionCategories($get($root.'type'))) {
+            return array_values(is_array($options = $get($root.'options')) ? $options : []);
+        }
+
+        $items = [];
+
+        foreach (is_array($sections = $get($root.'option_sections')) ? $sections : [] as $section) {
+            array_push($items, ...array_values(is_array($section) ? $section : []));
+        }
+
+        return $items;
+    }
+
+    /**
+     * A status field's options sit in one list per category, so where an option is added
+     * decides what it means. Options saved before categories existed wait in their own list.
+     */
+    private static function optionSections(): Group
+    {
+        $sections = array_map(self::optionSection(...), [...OptionCategory::cases(), null]);
+
+        return Group::make($sections)
+            ->columnSpanFull()
+            ->visible(fn (Get $get): bool => self::showsOptionCategories($get('type')));
+    }
+
+    private static function optionSection(?OptionCategory $category): Repeater
+    {
+        $key = $category->value ?? self::UNCATEGORIZED;
+
+        return Repeater::make('option_sections.'.$key)
+            ->label(new HtmlString(sprintf(
+                '<span class="inline-flex flex-wrap items-center gap-x-1.5">%s%s<span class="font-normal text-gray-500 dark:text-gray-400">%s</span></span>',
+                svg($category?->getIcon() ?? 'lucide-circle-help', 'size-4 shrink-0 text-gray-400 dark:text-gray-500')->toHtml(),
+                e($category?->getLabel() ?? __('custom-attributes::custom-attributes.field.form.options.category_placeholder')),
+                e($category?->getDescription() ?? __('custom-attributes::custom-attributes.field.form.options.uncategorized_hint')),
+            )))
+            ->table(fn (Get $get): array => array_filter([
+                TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.name'))->alignStart(),
+                self::optionColorsEnabled($get('settings.enable_option_colors'))
+                    ? TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.color'))->alignStart()->width('160px')
+                    : null,
+            ]))
+            ->schema(self::optionFields('../../../'))
+            ->default($category instanceof OptionCategory && $category !== OptionCategory::Cancelled
+                ? [['name' => __('custom-attributes::custom-attributes.field.form.options.defaults.'.$key)]]
+                : [])
+            ->rules($category === OptionCategory::Completed ? [
+                fn (Get $get, ?CustomAttribute $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
+                    $options = array_map(fn (): array => ['category' => OptionCategory::Completed->value], is_array($value) ? $value : []);
+
+                    new RequiresCompletedOption((string) $get('type'), $record)->validate($attribute, $options, $fail);
+                },
+            ] : [])
+            ->visible(fn (Get $get): bool => $category instanceof OptionCategory || filled($get('option_sections.'.self::UNCATEGORIZED)))
+            ->addable($category instanceof OptionCategory)
+            ->addActionLabel(__('custom-attributes::custom-attributes.field.form.options.add'))
+            ->addActionAlignment('start')
+            ->reorderable()
+            ->reorderAction(fn (Action $action): Action => $action->icon('lucide-grip-vertical'))
+            ->extraItemActions([self::moveOptionAction($category)])
+            ->deleteAction(fn (Action $action): Action => $action
+                ->color('gray')
+                ->extraAttributes(['class' => 'hover:text-danger-600 dark:hover:text-danger-400'], merge: true))
+            ->columnSpanFull();
+    }
+
+    private static function moveOptionAction(?OptionCategory $from): Action
+    {
+        $targets = [];
+
+        foreach (OptionCategory::cases() as $category) {
+            if ($category !== $from) {
+                $targets[$category->value] = $category->getLabel();
+            }
+        }
+
+        return Action::make('moveOption')
+            ->label(__('custom-attributes::custom-attributes.field.form.options.move'))
+            ->icon('lucide-arrow-right-left')
+            ->modalHeading(fn (array $arguments, Repeater $component): string => __('custom-attributes::custom-attributes.field.form.options.move_heading', [
+                'name' => (string) data_get($component->getRawState(), $arguments['item'].'.name'),
+            ]))
+            ->schema([
+                Select::make('section')
+                    ->label(__('custom-attributes::custom-attributes.field.form.options.move_to'))
+                    ->options($targets)
+                    ->default(array_key_first($targets))
+                    ->selectablePlaceholder(false)
+                    ->required(),
+            ])
+            ->modalSubmitActionLabel(__('custom-attributes::custom-attributes.field.form.options.move_submit'))
+            ->modalWidth(Width::Small)
+            ->action(function (array $arguments, array $data, Repeater $component): void {
+                $items = $component->getRawState() ?? [];
+                $item = $items[$arguments['item']] ?? null;
+
+                if (! is_array($item) || OptionCategory::tryFrom((string) ($data['section'] ?? '')) === null) {
+                    return;
+                }
+
+                unset($items[$arguments['item']]);
+                $component->rawState($items);
+
+                $livewire = $component->getLivewire();
+                $targetPath = Str::beforeLast($component->getStatePath(), '.').'.'.$data['section'];
+                $target = data_get($livewire, $targetPath);
+                $target = is_array($target) ? $target : [];
+                $target[(string) Str::uuid()] = $item;
+                data_set($livewire, $targetPath, $target);
+
+                $component->callAfterStateUpdated();
+            });
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $options
+     * @return array<string, array<string, array<string, mixed>>>
+     */
+    public static function optionSectionsState(array $options): array
+    {
+        $sections = array_fill_keys([...array_column(OptionCategory::cases(), 'value'), self::UNCATEGORIZED], []);
+
+        foreach ($options as $option) {
+            $category = OptionCategory::tryFrom((string) data_get($option, 'settings.category'));
+            $sections[$category->value ?? self::UNCATEGORIZED][(string) Str::uuid()] = $option;
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Folds the status sections back into one ordered option list, each option carrying the
+     * category of the section it sits in, so every writer reads the shape it always has.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withOptionsFromSections(array $data): array
+    {
+        $sections = $data['option_sections'] ?? null;
+        unset($data['option_sections']);
+
+        if (! is_array($sections) || ! self::showsOptionCategories($data['type'] ?? null)) {
+            return $data;
+        }
+
+        $options = [];
+
+        foreach ([...array_column(OptionCategory::cases(), 'value'), self::UNCATEGORIZED] as $key) {
+            foreach (is_array($sections[$key] ?? null) ? $sections[$key] : [] as $item) {
+                $options[] = [...$item, 'settings' => [
+                    ...is_array($item['settings'] ?? null) ? $item['settings'] : [],
+                    'category' => $key === self::UNCATEGORIZED ? null : $key,
+                ]];
+            }
+        }
+
+        return [...$data, 'options' => $options];
     }
 
     private static function optionsRepeater(): Repeater
@@ -361,14 +541,8 @@ final class FieldForm implements FormInterface
                 self::optionColorsEnabled($get('settings.enable_option_colors'))
                     ? TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.color'))->alignStart()->width('160px')
                     : null,
-                self::showsOptionCategories($get('type'))
-                    ? TableColumn::make(__('custom-attributes::custom-attributes.field.form.options.category'))->alignStart()->width('200px')
-                    : null,
             ]))
             ->schema(self::optionFields())
-            ->rules([
-                fn (Get $get, ?CustomAttribute $record): RequiresCompletedOption => new RequiresCompletedOption((string) $get('type'), $record),
-            ])
             ->columnSpanFull()
             ->requiredUnless('type', function (callable $get) {
                 $fieldType = $get('type');
@@ -389,6 +563,7 @@ final class FieldForm implements FormInterface
                     && $fieldType->dataType->isChoiceField()
                     && ! $fieldType->withoutUserOptions
                     && ! $fieldType->requiresRelationship
+                    && ! $fieldType->carriesOptionCategories
             )
             ->reorderable()
             ->reorderAction(fn (Action $action): Action => $action->icon('lucide-grip-vertical'))
@@ -521,8 +696,6 @@ final class FieldForm implements FormInterface
 
         $generalSchema[] = self::recordConfiguration();
 
-        $generalSchema[] = self::optionsRepeater();
-
-        return $generalSchema;
+        return [...$generalSchema, self::optionsRepeater(), self::optionSections()];
     }
 }

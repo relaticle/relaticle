@@ -2,9 +2,9 @@
 title: Tipos de atributo que puede agregar
 description: Puede agregar atributos de texto, número, moneda, correo, teléfono, enlace, fecha, opciones, sí o no, color y registro. El tipo no cambia tras guardar.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-11"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 63dbbdb9ea96
+source: b40531b11df3
 ---
 
 Puede agregar atributos de texto, número, moneda, correo electrónico, teléfono, enlace, fecha, opciones, sí o no, color y enlace a un registro. El **Tipo** que elija decide cómo se ingresan, muestran, filtran y ordenan los valores, y no se puede cambiar después de guardar el atributo.
@@ -56,7 +56,7 @@ Cada uno de estos, salvo Etiquetas, necesita al menos una opción antes de que *
 | Interruptor | Un interruptor de encendido y apagado, como una marca ICP en las empresas |
 | Selector de color | Un valor de color |
 | Registro | Un enlace de un solo sentido a otro registro. **Tipo de registro relacionado** fija a qué tipo de registro apunta |
-| Relación | Un enlace que ambos registros pueden mostrar. **Cuántos registros** fija cuántos registros tiene cada lado. Asigne un nombre en **Atributo en el tipo relacionado** para mostrar el enlace también desde el otro lado |
+| Relación | Un enlace que ambos registros pueden mostrar. **Cuántos registros** fija cuántos registros tiene cada lado. Complete el campo **Nombre en**, por ejemplo **Nombre en empresas**, para mostrar el enlace también en el tipo relacionado |
 
 ## Límites y lo que no puede hacer
 

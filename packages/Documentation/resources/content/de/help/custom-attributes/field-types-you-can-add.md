@@ -2,9 +2,9 @@
 title: Attributtypen, die Sie hinzufügen können
 description: Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise anlegen. Der Typ bleibt fest.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-11"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 63dbbdb9ea96
+source: b40531b11df3
 ---
 
 Sie können Attribute für Text, Zahlen, Währung, E-Mail, Telefon, Links, Datum, Auswahl, Ja oder Nein, Farbe und Verweise auf Einträge anlegen. Der **Typ**, den Sie wählen, bestimmt, wie Werte eingegeben, angezeigt, gefiltert und sortiert werden, und lässt sich nach dem Speichern nicht mehr ändern.
@@ -56,7 +56,7 @@ Jeder dieser Typen außer Tags braucht mindestens eine Option, bevor **Erstellen
 | Schalter | Ein An-Aus-Schalter, etwa eine ICP-Markierung bei Unternehmen |
 | Farbwähler | Einen Farbwert |
 | Eintrag | Einen einseitigen Verweis auf einen anderen Eintrag. **Verknüpfter Datensatztyp** legt fest, auf welchen Eintragstyp er zeigt |
-| Beziehung | Eine Verknüpfung, die beide Einträge zeigen können. **Wie viele Datensätze** legt fest, wie viele Einträge jede Seite enthält. Benennen Sie ein **Attribut am verknüpften Datensatztyp**, um die Verknüpfung auch von der anderen Seite zu zeigen |
+| Beziehung | Eine Verknüpfung, die beide Einträge zeigen können. **Wie viele Datensätze** legt fest, wie viele Einträge jede Seite enthält. Füllen Sie das Feld **Name bei** aus, etwa **Name bei Unternehmen**, um die Verknüpfung auch beim verknüpften Typ zu zeigen |
 
 ## Grenzen und was nicht geht
 

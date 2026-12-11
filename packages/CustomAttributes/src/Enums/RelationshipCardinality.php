@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Enums;
 
 use Filament\Support\Contracts\HasLabel;
+use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 
 enum RelationshipCardinality: string implements HasLabel
 {
@@ -73,6 +74,17 @@ enum RelationshipCardinality: string implements HasLabel
         }
 
         return ! $this->toSideIsSingle() && $to->toSideIsSingle();
+    }
+
+    /** The relationship as one sentence per end, read from the source record type. */
+    public function sentence(EntityConfigurationData $source, EntityConfigurationData $target): string
+    {
+        return __('custom-attributes::custom-attributes.field.form.record.sentence.'.$this->value, [
+            'source' => $source->getSentenceLabel(),
+            'sources' => $source->getSentenceLabel(plural: true),
+            'target' => $target->getSentenceLabel(),
+            'targets' => $target->getSentenceLabel(plural: true),
+        ]);
     }
 
     public function getLabel(): string

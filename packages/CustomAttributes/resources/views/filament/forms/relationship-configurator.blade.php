@@ -5,8 +5,7 @@
     $sourceEntity = $getSourceEntity();
     $targetEntity = $getTargetEntity();
     $sentence = $getCardinalitySentence();
-    $isSymmetric = $isSymmetric();
-    $pairsAField = $pairsAField();
+    $targetSelect = $fields['relationship.target_entity_type'] ?? null;
 @endphp
 
 <div
@@ -27,18 +26,12 @@
             class="mt-0.5 h-5 w-5 shrink-0"
             aria-hidden="true"
         />
-        <p>
-            {{ $isSymmetric
-                ? __('custom-attributes::custom-attributes.field.form.record.sync_banner_symmetric')
-                : ($pairsAField
-                    ? __('custom-attributes::custom-attributes.field.form.record.sync_banner')
-                    : __('custom-attributes::custom-attributes.field.form.record.sync_banner_one_way')) }}
-        </p>
+        <p data-relationship-banner>{{ $getBanner() }}</p>
     </div>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_minmax(0,1fr)] md:items-start">
         <section
-            class="fi-sc-cf-relationship-end rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10"
+            class="fi-sc-cf-relationship-end rounded-xl bg-white p-4 md:self-stretch shadow-sm ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10"
             aria-label="{{ __('custom-attributes::custom-attributes.field.form.record.this_entity') }}"
         >
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -61,7 +54,7 @@
             </div>
 
             <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('custom-attributes::custom-attributes.field.form.record.field_on_this_entity') }}
+                {{ __('custom-attributes::custom-attributes.field.form.record.name_on', ['records' => $sourceEntity?->getSentenceLabel(plural: true) ?? '']) }}
             </p>
             <p
                 class="mt-1 truncate text-sm text-gray-950 dark:text-white"
@@ -75,13 +68,13 @@
                 {{ $cardinality }}
             @endif
 
-            <p class="text-sm text-gray-500 dark:text-gray-400" data-cardinality-sentence>
+            <p class="text-sm text-gray-700 dark:text-gray-200" data-cardinality-sentence>
                 {{ $sentence ?? __('custom-attributes::custom-attributes.field.form.record.sentence_placeholder') }}
             </p>
         </div>
 
         <section
-            class="fi-sc-cf-relationship-end flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10"
+            class="fi-sc-cf-relationship-end flex flex-col gap-3 rounded-xl bg-white p-4 md:self-stretch shadow-sm ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10"
             aria-label="{{ __('custom-attributes::custom-attributes.field.form.record.related_entity') }}"
         >
             <div>
@@ -89,7 +82,9 @@
                     {{ __('custom-attributes::custom-attributes.field.form.record.related_entity') }}
                 </p>
 
-                @if ($targetEntity !== null)
+                @if ($targetSelect !== null && ! $targetSelect->isDisabled())
+                    <div class="mt-2">{{ $targetSelect }}</div>
+                @elseif ($targetEntity !== null)
                     <div class="mt-2 flex items-center gap-2">
                         <x-filament::icon
                             :icon="$targetEntity->getIcon()"
@@ -103,11 +98,9 @@
                 @endif
             </div>
 
-            @foreach (['relationship.target_entity_type', 'relationship.paired_field_name'] as $name)
-                @if ($field = ($fields[$name] ?? null))
-                    {{ $field }}
-                @endif
-            @endforeach
+            @if ($pairedName = ($fields['relationship.paired_field_name'] ?? null))
+                {{ $pairedName }}
+            @endif
         </section>
     </div>
 

@@ -175,17 +175,23 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->model(CustomAttributes::customAttributeModel())
             ->record(fn (array $arguments): ?CustomAttribute => $this->findField($arguments['fieldId']))
             ->schema(FieldForm::schema())
-            ->fillForm(fn (CustomAttribute $record): array => [
-                ...$record->toArray(),
-                'options' => $record->options->map(fn (CustomAttributeOption $option): array => [
+            ->fillForm(function (CustomAttribute $record): array {
+                $options = $record->options->map(fn (CustomAttributeOption $option): array => [
                     'id' => (string) $option->getKey(),
                     'was' => $option->name,
                     'name' => $option->name,
                     'settings' => ['color' => $option->settings->color, 'category' => $option->settings->category?->value],
-                ])->all(),
-                'relationship' => FieldForm::relationshipState($record),
-            ])
+                ])->all();
+
+                return [
+                    ...$record->toArray(),
+                    'options' => $options,
+                    'option_sections' => FieldForm::optionSectionsState($options),
+                    'relationship' => FieldForm::relationshipState($record),
+                ];
+            })
             ->action(function (array $data, CustomAttribute $record, Schema $schema): void {
+                $data = FieldForm::withOptionsFromSections([...$data, 'type' => $record->type]);
                 $this->writeForm($schema, fn () => $this->writer()->update($record, $data));
                 $this->resetFieldsCache();
             })
@@ -253,6 +259,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->model(CustomAttributes::customAttributeModel())
             ->schema(FieldForm::schema())
             ->action(function (array $data, Schema $schema): void {
+                $data = FieldForm::withOptionsFromSections($data);
                 $this->writeForm($schema, fn () => $this->writer()->create($this->entityType, $data));
                 $this->resetFieldsCache();
                 $this->dispatch('fields-changed');

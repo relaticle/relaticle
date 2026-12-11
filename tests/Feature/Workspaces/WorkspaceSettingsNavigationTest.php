@@ -25,6 +25,7 @@ use App\Services\NoBilling;
 use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Navigation\NavigationItem;
@@ -356,11 +357,11 @@ test('the relationship form reads its cardinality as a sentence with the record 
             checkComponentUsing: fn (Select $cardinality): bool => str_contains($cardinality->getContainer()->getParentComponent()->toHtml(), $sentence),
         );
 })->with([
-    'en' => ['en', 'Many people link to one company.'],
-    'de' => ['de', 'Viele Datensätze aus Personen sind mit einem aus Unternehmen verknüpft.'],
-    'es' => ['es', 'Muchos registros de personas enlazan con uno de empresa.'],
-    'fr' => ['fr', 'Plusieurs enregistrements de personnes sont liés à un de entreprise.'],
-    'it' => ['it', 'Molti record di persone sono collegati a un record di azienda.'],
+    'en' => ['en', 'Each person links to one company, and each company to many people.'],
+    'de' => ['de', 'Jeder Datensatz aus Personen ist mit einem aus Unternehmen verknüpft, und jeder aus Unternehmen mit vielen aus Personen.'],
+    'es' => ['es', 'Cada registro de personas enlaza con un registro de empresas, y cada registro de empresas con muchos registros de personas.'],
+    'fr' => ['fr', 'Chaque enregistrement de type personnes est lié à un enregistrement de type entreprises, et chaque enregistrement de type entreprises à plusieurs enregistrements de type personnes.'],
+    'it' => ['it', 'Ogni record di persone è collegato a un record di aziende, e ogni record di aziende a molti record di persone.'],
 ]);
 
 test('the custom attributes form pairs a relationship field with one on the linked record', function (): void {
@@ -413,9 +414,9 @@ test('the custom attributes edit form keeps a stage celebration while it saves c
 
     if ($colorsOn) {
         $table->mountAction('editField', ['fieldId' => $field->getKey()]);
-        $table->fillForm(['options' => collect($table->get('mountedActions.0.data.options'))
-            ->map(fn (array $item): array => $item['id'] === (string) $option->getKey() ? [...$item, 'settings' => ['color' => OptionColor::Green->value]] : $item)
-            ->all()])
+        $table->set('mountedActions.0.data.option_sections', collect($table->get('mountedActions.0.data.option_sections'))
+            ->map(fn (array $section): array => array_map(fn (array $item): array => $item['id'] === (string) $option->getKey() ? [...$item, 'settings' => ['color' => OptionColor::Green->value]] : $item, $section))
+            ->all())
             ->callMountedAction()
             ->assertHasNoActionErrors();
 
@@ -432,9 +433,9 @@ test('the custom attributes edit form saves a stage field that has no completed 
     $table = livewire(ManageFieldsTable::class, ['entityType' => 'opportunity'])
         ->mountAction('editField', ['fieldId' => $field->getKey()]);
 
-    $table->fillForm(['options' => collect($table->get('mountedActions.0.data.options'))
+    $table->set('mountedActions.0.data.option_sections.uncategorized', collect($table->get('mountedActions.0.data.option_sections.uncategorized'))
         ->map(fn (array $item): array => $item['id'] === (string) $renamed->getKey() ? [...$item, 'name' => 'First touch'] : $item)
-        ->all()])
+        ->all())
         ->callMountedAction()
         ->assertHasNoActionErrors();
 
@@ -449,13 +450,52 @@ test('the custom attributes edit form still refuses to drop the last completed s
     $table = livewire(ManageFieldsTable::class, ['entityType' => 'opportunity'])
         ->mountAction('editField', ['fieldId' => $field->getKey()]);
 
-    $table->fillForm(['options' => collect($table->get('mountedActions.0.data.options'))
-        ->map(fn (array $item): array => in_array($item['id'], $completed, true) ? [...$item, 'settings' => [...$item['settings'] ?? [], 'category' => null]] : $item)
-        ->all()])
+    $table->set('mountedActions.0.data.option_sections.started', [
+        ...$table->get('mountedActions.0.data.option_sections.started'),
+        ...$table->get('mountedActions.0.data.option_sections.completed'),
+    ])
+        ->set('mountedActions.0.data.option_sections.completed', [])
         ->callMountedAction()
-        ->assertHasActionErrors(['options']);
+        ->assertHasActionErrors(['option_sections.completed']);
 
     expect($field->fresh()->optionsInCategory(OptionCategory::Completed)->pluck('id')->map(strval(...))->all())->toBe($completed);
+});
+
+test('the custom attributes edit form gives a stage the category of the section it is moved to', function (): void {
+    $field = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();
+    $negotiation = $field->options->firstWhere('name', 'Negotiation/Review');
+
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'opportunity'])
+        ->mountAction('editField', ['fieldId' => $field->getKey()]);
+    $item = collect($table->get('mountedActions.0.data.option_sections.started'))
+        ->search(fn (array $item): bool => $item['id'] === (string) $negotiation->getKey());
+
+    $table->callAction(
+        TestAction::make('moveOption')->schemaComponent('option_sections.started', schema: 'mountedActionSchema0')->arguments(['item' => $item]),
+        data: ['section' => OptionCategory::Cancelled->value],
+    )
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $options = $field->fresh()->options->sortBy('sort_order')->values();
+
+    expect($negotiation->fresh()->settings->category)->toBe(OptionCategory::Cancelled)
+        ->and($negotiation->fresh()->name)->toBe('Negotiation/Review')
+        ->and($options->last()->is($negotiation))->toBeTrue()
+        ->and($field->fresh()->optionsInCategory(OptionCategory::Started))->toHaveCount(6);
+});
+
+test('a status attribute added in the form starts with one option in each open and completed section', function (): void {
+    livewire(ManageFieldsTable::class, ['entityType' => 'task'])
+        ->mountAction('createField')
+        ->fillForm(['type' => 'status', 'name' => 'Review state'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $field = CustomAttribute::query()->where('tenant_id', $this->workspace->getKey())->where('name', 'Review state')->sole();
+
+    expect($field->options->sortBy('sort_order')->map(fn (CustomAttributeOption $option): ?OptionCategory => $option->settings->category)->values()->all())
+        ->toBe([OptionCategory::Unstarted, OptionCategory::Started, OptionCategory::Completed]);
 });
 
 function mountFieldsTableThenDemoteAdmin(object $test): array

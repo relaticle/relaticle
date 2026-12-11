@@ -2,9 +2,9 @@
 title: Modifier les options d'un attribut de sélection
 description: Renommez, réordonnez, colorez, ajoutez ou retirez les choix d'une liste, y compris les étapes et les statuts des tâches, dans ses réglages ou sur le board.
 order: 4
-updated: "2026-12-06"
+updated: "2026-12-11"
 related: [help/custom-attributes/add-and-manage-fields, help/getting-started/track-a-deal-through-the-pipeline, help/tasks-and-notes/use-the-task-board]
-source: 43aadf48c726
+source: 44ff776c2733
 ---
 
 Choisissez **Modifier** dans le menu de la ligne de l'attribut, sous **Paramètres de l'espace de travail**, **Attributs personnalisés**, changez ses options et cliquez sur **Sauvegarder les modifications**, et les formulaires, les filtres et les boards utilisent les nouvelles options. Les enregistrements conservent une option renommée, et une option retirée est effacée des enregistrements qui l'utilisaient.
@@ -27,6 +27,12 @@ Choisissez **Modifier** dans le menu de la ligne de l'attribut, sous **Paramètr
 
 Les boards construisent leurs colonnes à partir des options. L'ordre de colonnes fixé sur un board prime sur celui des options, et les colonnes que vous y masquez restent masquées. Renommer Prospection en Nouveau lead renomme cette colonne, et une nouvelle option ajoute une colonne.
 
+## Sections d'un attribut de statut
+
+**Étape** et le **Statut** des tâches sont des attributs de statut. Leurs options sont rangées en quatre sections : **Pas commencé**, **Commencé**, **Terminé** et **Annulé**. La section dit ce que signifie une option, quel que soit son nom. Une tâche dans **Terminé** est finie, et une opportunité dans **Terminé** est gagnée.
+
+Cliquez sur **Ajouter une option** sous une section pour y ajouter une option. Pour la déplacer, cliquez sur les flèches au bout de sa ligne, choisissez la **Section** et cliquez sur **Déplacer**. Une option qui n'est encore dans aucune section apparaît sous **Sans catégorie**, et ses enregistrements comptent comme ouverts jusqu'à ce que vous la déplaciez.
+
 ## Modifier les étapes sur le board
 
 Sur le board des opportunités, cliquez sur l'en-tête d'une colonne. Renommez l'étape dans **Nom de la colonne (étape)**, choisissez une couleur ou choisissez **Supprimer la colonne (étape)**. **Ajouter une colonne (étape)** après la dernière colonne en ajoute une. **Réduire la colonne (étape)** et **Masquer la colonne (étape)** changent la disposition du board sans toucher aux options. Le board des tâches propose la même chose avec statut au lieu d'étape.
@@ -39,7 +45,7 @@ Avant la suppression, le board indique combien d'enregistrements perdront leur �
 |---|---|
 | Noms des options | Doivent différer au sein d'un attribut, sans tenir compte des majuscules |
 | Au moins une option | Liste déroulante, Sélection multiple, Boutons radio, Boutons à bascule et Liste de cases à cocher en gardent une. Le board refuse de supprimer la dernière étape, ou la dernière encore visible |
-| Le statut terminé | La page des paramètres, le board et Rela, l'assistant IA intégré, refusent de renommer ou de retirer le statut qui marque une tâche comme terminée |
+| Section **Terminé** | Un attribut de statut y garde au moins une option. La page des paramètres, le board et Rela, l'assistant IA intégré, refusent de supprimer la dernière ou de l'en sortir. La renommer reste possible |
 | Options par attribut | Jusqu'à {{ fact:attributes.max_options }}, sur la page des paramètres, sur le board et dans Rela |
 | Retirer une option dans les réglages | L'efface de chaque enregistrement qui l'utilisait, sans annulation |
 | Couleurs | Seulement les attributs Liste déroulante, Sélection multiple et Étiquettes avec **Activer les couleurs des options** activé |

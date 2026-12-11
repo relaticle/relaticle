@@ -111,6 +111,19 @@ final class EntityConfigurationData extends Data
         return is_string($resource) && is_subclass_of($resource, Resource::class) ? $resource::getBreadcrumb() : $this->labelPlural;
     }
 
+    // The plural label is a heading, so a name read mid-sentence comes from the host resource's
+    // model labels, which each locale writes for sentence use.
+    public function getSentenceLabel(bool $plural = false): string
+    {
+        $resource = $this->resourceClass;
+
+        if (! is_string($resource) || ! is_subclass_of($resource, Resource::class)) {
+            return $plural ? $this->labelPlural : $this->labelSingular;
+        }
+
+        return $plural ? $resource::getPluralModelLabel() : $resource::getModelLabel();
+    }
+
     public function getIcon(): string
     {
         return once(function (): string {

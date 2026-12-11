@@ -2,9 +2,9 @@
 title: Use el tablero de tareas
 description: El tablero muestra una tarjeta por tarea y, al principio, una columna por Estado. Arrastre una tarjeta a otra columna o use Mover a para cambiar su estado.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-11"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8f071a145cc7
+source: 73154267c8e5
 ---
 
 El tablero de tareas empieza con una columna por **Estado**, y al arrastrar una tarjeta a otra columna cambia el estado de la tarea. Para abrirlo, haga clic en **Tareas** en la barra lateral y elija **Tablero** en el selector de vista.
@@ -51,7 +51,7 @@ Las columnas son las opciones del atributo **Estado** de las tareas: al principi
 | Límite | Detalle |
 |---|---|
 | Editar estados | {{ fact:roles.can.fields.manage }} Cuentan agregar, renombrar, eliminar, cambiar colores y **Confeti** |
-| **Hecha** | Su nombre no se puede cambiar y su menú no tiene **Eliminar columna (estado)**, porque marca una tarea como completada |
+| **Hecha** | Puede renombrarla. Mientras sea el único estado en la sección **Completado** de **Estado**, su menú no tiene **Eliminar columna (estado)**, porque una tarea necesita un estado que la marque como completada |
 | Reordenar a mano | No mientras haya un orden. Arrastrar dentro de una columna muestra "Las tarjetas están ordenadas por" y el campo. Quite el orden primero |
 | Carriles | **Sin carriles** o **Asignado**. Una tarea con dos asignados aparece en los dos carriles |
 | Columnas largas | Las tarjetas se cargan por páginas. Desplácese hacia abajo en una columna para cargar las siguientes. Con carriles, una columna de un carril que tiene más tarjetas termina con **Mostrar** y el número de tarjetas restantes, como "Mostrar 3 más" |

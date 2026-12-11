@@ -71,7 +71,7 @@ final readonly class CustomAttributeDefinitionValidator
             )],
             'code' => ['nullable', 'string', 'max:50', 'alpha_dash', self::uniqueDefinition('code', $tenantId, $entityType)],
             'lookup_type' => ['nullable', $requiresLookupType ? 'required' : 'prohibited', 'string', Rule::in($lookupTypes)],
-            ...self::relationshipRules($requiresLookupType, $pairs),
+            ...self::relationshipRules($requiresLookupType, $pairs, self::pairedNameIsFree($tenantId, $data)),
             'options' => ['nullable', self::optionsRule($type), 'array', "max:{$maxOptions}", new RequiresCompletedOption($type)],
             'options.*.name' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
             'options.*.color' => ['nullable', 'string', Rule::enum(OptionColor::class)],
@@ -349,7 +349,7 @@ final readonly class CustomAttributeDefinitionValidator
     }
 
     /** @return array<string, list<mixed>> */
-    private static function relationshipRules(bool $linksRecords, bool $pairs): array
+    private static function relationshipRules(bool $linksRecords, bool $pairs, ?Closure $pairedNameIsFree = null): array
     {
         $paired = $pairs ? 'nullable' : 'prohibited';
 
@@ -358,8 +358,39 @@ final readonly class CustomAttributeDefinitionValidator
             'relationship.allow_multiple' => ['nullable', 'boolean'],
             'relationship.cardinality' => ['nullable', $paired, Rule::enum(RelationshipCardinality::class)],
             'relationship.is_symmetric' => ['nullable', $paired, 'boolean'],
-            'relationship.paired_field_name' => ['nullable', $paired, 'string', 'max:'.self::NAME_MAX_LENGTH],
+            'relationship.paired_field_name' => ['nullable', $paired, 'string', 'max:'.self::NAME_MAX_LENGTH, ...($pairedNameIsFree instanceof Closure ? [$pairedNameIsFree] : [])],
         ];
+    }
+
+    /**
+     * The paired attribute is created on the linked record type, so its name must be free there,
+     * and on a link to the same record type it must differ from the attribute being created.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function pairedNameIsFree(int|string $tenantId, array $data): ?Closure
+    {
+        $target = is_string($data['lookup_type'] ?? null) ? $data['lookup_type'] : '';
+
+        if ($target === '') {
+            return null;
+        }
+
+        $unique = self::uniqueNameIgnoringCase(
+            $tenantId,
+            $target,
+            fn (): string => "A field named \":input\" already exists on {$target}. Pick another relationship.paired_field_name.",
+        );
+
+        return function (string $attribute, mixed $value, Closure $fail) use ($unique, $data, $target): void {
+            if (is_string($value) && $target === ($data['entity_type'] ?? null) && mb_strtolower(trim($value)) === mb_strtolower(trim((string) ($data['name'] ?? '')))) {
+                $fail('relationship.paired_field_name must differ from the field name. To use one field both ways, set relationship.is_symmetric instead.');
+
+                return;
+            }
+
+            $unique($attribute, $value, $fail);
+        };
     }
 
     /** @return array<string, string> */

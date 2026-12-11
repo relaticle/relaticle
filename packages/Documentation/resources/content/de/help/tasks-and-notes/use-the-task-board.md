@@ -2,9 +2,9 @@
 title: Das Aufgaben-Board nutzen
 description: Das Board zeigt anfangs je Aufgabe eine Karte und je Status eine Spalte. Ziehen in eine andere Spalte oder Verschieben nach ändert den Status.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-11"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8f071a145cc7
+source: 73154267c8e5
 ---
 
 Das Aufgaben-Board beginnt mit einer Spalte pro **Status**, und wenn Sie eine Karte in eine andere Spalte ziehen, ändert sich der Status der Aufgabe. Zum Öffnen klicken Sie in der Seitenleiste auf **Aufgaben** und wählen im Ansichtswechsler **Board**.
@@ -51,7 +51,7 @@ Die Spalten sind die Optionen des Aufgabenattributs **Status**: anfangs Zu erled
 | Grenze | Details |
 |---|---|
 | Status bearbeiten | {{ fact:roles.can.fields.manage }} Das gilt für Hinzufügen, Umbenennen, Löschen, Farben und **Konfetti** |
-| **Erledigt** | Sein Name lässt sich nicht ändern, und sein Menü hat kein **Status löschen**, weil er eine Aufgabe als abgeschlossen markiert |
+| **Erledigt** | Sie können ihn umbenennen. Solange er der einzige Status im Abschnitt **Abgeschlossen** von **Status** ist, hat sein Menü kein **Status löschen**, weil eine Aufgabe einen Status braucht, der sie als abgeschlossen markiert |
 | Von Hand umsortieren | Nicht, solange eine Sortierung gesetzt ist. Ziehen innerhalb einer Spalte zeigt „Die Karten sind nach“ und das Feld. Heben Sie die Sortierung zuerst auf |
 | Swimlanes | **Keine Swimlanes** oder **Zuständig**. Eine Aufgabe mit zwei Zuständigen steht in beiden Swimlanes |
 | Lange Spalten | Karten laden seitenweise. Scrollen Sie in einer Spalte nach unten, um die nächsten zu laden. Mit Swimlanes endet eine Spalte mit weiteren Karten mit einer Schaltfläche, die deren Anzahl nennt, etwa „3 weitere anzeigen“ |

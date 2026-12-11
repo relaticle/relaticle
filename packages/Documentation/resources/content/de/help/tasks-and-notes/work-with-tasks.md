@@ -2,9 +2,9 @@
 title: Eine Aufgabe erstellen und zuweisen
 description: Eine Aufgabe hält einen nächsten Schritt mit Status, Priorität, Fälligkeit und Zuständigen fest. Anlegen unter Aufgaben oder im Tab Aufgaben eines Eintrags.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-11"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 0a130aac0226
+source: 26be405d7409
 ---
 
 Klicken Sie unter **Aufgaben** oder im Tab **Aufgaben** eines Eintrags auf **Erstellen**, geben Sie einen **Titel** ein, wählen Sie unter **Zuständige** ein oder mehrere Mitglieder und klicken Sie auf **Erstellen**. Jedes Mitglied, das Sie hinzufügen, wird in der App benachrichtigt, außer es hat das abgeschaltet oder sich selbst hinzugefügt.
@@ -59,7 +59,7 @@ Klicken Sie in der Liste auf den Titel einer Aufgabe, ändern Sie, was nötig is
 |---|---|
 | Titel | Pflichtfeld |
 | **Status** und **Priorität** | Systemattribute: Sie können ihre Optionen unter **Benutzerdefinierte Attribute** umbenennen und ergänzen, die Attribute aber nicht löschen und ihren Typ nicht ändern |
-| **Erledigt** | Markiert eine Aufgabe als abgeschlossen. Auf dem Board ist der Name schreibgeschützt und **Status löschen** wird nicht angeboten, und Rela, der integrierte KI-Assistent, lehnt mit „Die Option „Erledigt“ des Aufgaben-Status markiert eine Aufgabe als abgeschlossen und kann daher nicht umbenannt oder entfernt werden.“ ab. **Bearbeiten** unter **Benutzerdefinierte Attribute** hält Sie nicht auf, behalten Sie dort also den Namen Erledigt bei. Unter einem anderen Namen behandeln **Start** und die tägliche Zusammenfassung erledigte Aufgaben als offen |
+| **Erledigt** | Ein Status markiert eine Aufgabe als abgeschlossen, weil er im Abschnitt **Abgeschlossen** von **Status** steht. Erledigt lässt sich also frei umbenennen. **Start** und die tägliche Zusammenfassung behandeln Aufgaben in **Abgeschlossen** und **Abgebrochen** als erledigt. **Status** behält mindestens einen abgeschlossenen Status: Das Board, die Einstellungsseite und Rela, der integrierte KI-Assistent, lehnen es ab, den letzten zu löschen oder aus **Abgeschlossen** zu verschieben |
 | Bilder in **Beschreibung** | PNG, JPEG, GIF oder WebP, jeweils bis zu {{ fact:editor.max_image_size }} |
 | Bereich unter **Start** | Zeigt bis zu {{ fact:tasks.home_max_items }} Aufgaben. **Alle anzeigen** listet den Rest |
 | Zuweisungsmeldung | Nur neu hinzugefügte Mitglieder erhalten eine, und nur wenn **Aufgabenzuweisungen** für sie an ist. Wenn ein Fälligkeitsdatum näher rückt, meldet sich nur die Zusammenfassung |

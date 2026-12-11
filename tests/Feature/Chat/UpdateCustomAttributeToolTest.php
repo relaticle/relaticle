@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\CustomAttributes\UpdateCustomAttribute;
 use App\Models\CustomAttribute;
 use App\Models\User;
@@ -18,6 +19,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -628,4 +630,31 @@ it('lets an admin remove cents from a currency field on approval', function (): 
     resolve(PendingActionService::class)->approve($pending, $admin);
 
     expect($amount->refresh()->getCurrencySettings()->decimalPlaces)->toBe(0);
+});
+
+it('asks before narrowing a relationship and resizes it once keep_first is passed', function (): void {
+    $field = resolve(CreateCustomAttribute::class)->execute($this->owner, [
+        'entity_type' => 'opportunity',
+        'name' => 'Partners',
+        'type' => 'relationship',
+        'lookup_type' => 'company',
+        'relationship' => ['cardinality' => 'many_to_many', 'paired_field_name' => 'Partner opportunities'],
+    ]);
+    $propose = fn (array $relationship): array => json_decode(makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
+        'entity_type' => 'opportunity',
+        'code' => $field->code,
+        'relationship' => $relationship,
+    ]]])), true);
+
+    expect($propose(['cardinality' => 'many_to_one'])['error'])->toContain('keep_first')
+        ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
+
+    $decoded = $propose(['cardinality' => 'many_to_one', 'keep_first' => true]);
+    $pending = PendingAction::query()->findOrFail($decoded['pending_action_id']);
+
+    expect($pending->action_data['relationship'])->toEqual(['cardinality' => 'many_to_one', 'keep_first' => true]);
+
+    resolve(PendingActionService::class)->approve($pending, $this->owner);
+
+    expect($field->fresh()->relationshipDefinition()?->orientCardinality($field->fresh(), $field->fresh()->relationshipDefinition()->cardinality))->toBe(RelationshipCardinality::ManyToOne);
 });

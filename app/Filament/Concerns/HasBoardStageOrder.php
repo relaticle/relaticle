@@ -292,7 +292,6 @@ trait HasBoardStageOrder
             ], OptionColor::cases()),
             'editable' => $id !== BoardStateData::NO_VALUE_COLUMN && $this->canEditStages(),
             'celebrate' => $this->boardColumnOptions()->firstWhere('id', $id)['celebrate'] ?? false,
-            'locked' => $this->locksStage($id),
             'error' => $this->getErrorBag()->first("boardStageMenu.{$id}"),
         ])->render());
     }

@@ -2,9 +2,9 @@
 title: Créer et assigner une tâche
 description: Une tâche suit une relance avec statut, priorité, échéance et assignés. Cliquez sur Créer dans Tâches ou dans l'onglet Tâches d'un enregistrement.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-11"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 0a130aac0226
+source: 26be405d7409
 ---
 
 Cliquez sur **Créer** dans **Tâches** ou dans l'onglet **Tâches** d'un enregistrement, saisissez un **Titre**, choisissez un ou plusieurs **Assignés** et cliquez sur **Créer**. Chaque membre que vous ajoutez reçoit une notification dans l'application, sauf s'il l'a désactivée ou s'est ajouté lui-même.
@@ -59,7 +59,7 @@ Ouvrez **Paramètres** depuis le menu de votre avatar, puis **Notifications**.
 |---|---|
 | Titre | Obligatoire |
 | **Statut** et **Priorité** | Attributs système : vous pouvez renommer et ajouter leurs options dans **Attributs personnalisés**, mais pas les supprimer ni changer leur type |
-| **Terminé** | Marque une tâche comme terminée. Sur le board, son nom est en lecture seule et **Supprimer la colonne (statut)** n'est pas proposé, et Rela, l'assistant IA intégré, refuse avec « L'option « Terminé » du Statut de tâche marque une tâche comme terminée, elle ne peut donc être ni renommée ni supprimée. » **Modifier** dans **Attributs personnalisés** ne vous en empêche pas : gardez-y donc le nom Terminé. Sous un autre nom, **Accueil** et le résumé quotidien traitent les tâches terminées comme ouvertes |
+| **Terminé** | Un statut marque une tâche comme terminée parce qu'il se trouve dans la section **Terminé** de **Statut**. Vous pouvez donc renommer Terminé librement. **Accueil** et le résumé quotidien traitent les tâches dans **Terminé** et **Annulé** comme finies. **Statut** garde au moins un statut terminé : le board, la page des paramètres et Rela, l'assistant IA intégré, refusent de supprimer le dernier ou de le sortir de **Terminé** |
 | Images dans **Description** | PNG, JPEG, GIF ou WebP, jusqu'à {{ fact:editor.max_image_size }} chacune |
 | Panneau d'**Accueil** | Affiche jusqu'à {{ fact:tasks.home_max_items }} tâches. **Tout voir** liste le reste |
 | Avis d'assignation | Seuls les membres nouvellement ajoutés à une tâche en reçoivent un, et seulement si **Assignations de tâches** est activé pour eux. Personne n'est prévenu à l'approche d'une échéance, sauf par le résumé |

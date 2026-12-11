@@ -2,7 +2,7 @@
 title: Use the task board
 description: The task board shows a card per task in a column per Status to start with. Drag a card to another column, or use Move to, and its status changes.
 order: 2
-updated: "2026-12-06"
+updated: "2026-12-11"
 related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
 ---
 
@@ -50,7 +50,7 @@ The columns are the options of the task **Status** attribute: To do, In progress
 | Limit | Detail |
 |---|---|
 | Editing statuses | {{ fact:roles.can.fields.manage }} Adding, renaming, deleting, coloring and **Confetti** all count |
-| **Done** | Its name can't be changed and its menu has no **Delete status**, because it marks a task complete |
+| **Done** | You can rename it. While it's the only status in the **Completed** section of **Status**, its menu has no **Delete status**, because a task needs a status that marks it complete |
 | Reordering by hand | Not while a sort is set. Dragging within a column shows "Cards are sorted by" and the field. Clear the sort first |
 | Lanes | **No lanes** or **Assignee**. A task with two assignees shows in both lanes |
 | Long columns | Cards load in pages. Scroll down a column to load the next ones. With lanes on, a column in a lane that holds more cards ends with **Show** and the number left, such as "Show 3 more" |

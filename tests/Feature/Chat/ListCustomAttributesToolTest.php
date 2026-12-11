@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -171,4 +172,27 @@ it('reports whether each field rejects duplicates, including system fields that 
     expect($fields->firstWhere('name', 'Emails')['unique'])->toBeTrue()
         ->and($fields->firstWhere('name', 'Emails')['settings'])->not->toHaveKey('unique_per_entity_type')
         ->and($fields->firstWhere('name', 'Region')['unique'])->toBeFalse();
+});
+
+it('shows each status option with its category and each relationship with its other side', function (): void {
+    $partners = resolve(CreateCustomAttribute::class)->execute($this->owner, [
+        'entity_type' => 'opportunity',
+        'name' => 'Partners',
+        'type' => 'relationship',
+        'lookup_type' => 'company',
+        'relationship' => ['cardinality' => 'many_to_many', 'paired_field_name' => 'Partner opportunities'],
+    ]);
+    resolve(CreateCustomAttribute::class)->execute($this->owner, [
+        'entity_type' => 'task',
+        'name' => 'Review state',
+        'type' => 'status',
+        'options' => [['name' => 'Waiting'], ['name' => 'Approved', 'category' => 'completed'], ['name' => 'Rejected', 'category' => 'cancelled']],
+    ]);
+
+    $fields = collect(json_decode(resolve(ListCustomAttributesTool::class)->handle(new Request([])), true)['custom_attributes']);
+
+    expect($fields->firstWhere('name', 'Review state')['options'])->toBe(['Waiting', 'Approved [completed]', 'Rejected [cancelled]'])
+        ->and($fields->firstWhere('code', $partners->code)['link'])->toBe(['links_to' => 'company', 'cardinality' => 'many_to_many', 'symmetric' => false, 'paired_field' => 'Partner opportunities'])
+        ->and($fields->firstWhere('name', 'Partner opportunities')['link']['paired_field'])->toBe('Partners')
+        ->and($fields->firstWhere('name', 'Account Tier'))->not->toHaveKey('link');
 });

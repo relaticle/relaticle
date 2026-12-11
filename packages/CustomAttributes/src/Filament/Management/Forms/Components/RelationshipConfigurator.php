@@ -7,6 +7,7 @@ namespace Relaticle\CustomAttributes\Filament\Management\Forms\Components;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\Entities;
@@ -66,8 +67,8 @@ final class RelationshipConfigurator extends Component
     }
 
     /**
-     * The cardinality in words, with both entity names in it: the control between the two
-     * cards has to read as the sentence it is choosing.
+     * The cardinality in words, one clause per end with both record types named: the control
+     * between the two cards has to read as the sentence it is choosing.
      */
     public function getCardinalitySentence(): ?string
     {
@@ -79,34 +80,30 @@ final class RelationshipConfigurator extends Component
             return null;
         }
 
-        // The count in front of each name is the case's own name read left to right, not the
-        // end constraint that shares the word: many_to_one holds one record per source.
-        [$sourceIsPlural, $targetIsPlural] = match ($cardinality) {
-            RelationshipCardinality::OneToOne => [false, false],
-            RelationshipCardinality::OneToMany => [false, true],
-            RelationshipCardinality::ManyToOne => [true, false],
-            RelationshipCardinality::ManyToMany => [true, true],
+        return $cardinality->sentence($source, $target);
+    }
+
+    public function getBanner(): string
+    {
+        $key = match (true) {
+            $this->isSymmetric() => 'sync_banner_symmetric',
+            $this->pairsAField() => 'sync_banner',
+            $this->isEditing() => 'sync_banner_one_way_saved',
+            default => 'sync_banner_one_way',
         };
 
-        return __('custom-attributes::custom-attributes.field.form.record.sentence.'.$cardinality->value, [
-            'source' => $this->sentenceLabel($source, $sourceIsPlural),
-            'target' => $this->sentenceLabel($target, $targetIsPlural),
+        return __('custom-attributes::custom-attributes.field.form.record.'.$key, [
+            'source' => $this->getSourceEntity()?->getSentenceLabel() ?? '',
+            'sources' => $this->getSourceEntity()?->getSentenceLabel(plural: true) ?? '',
+            'targets' => $this->getTargetEntity()?->getSentenceLabel(plural: true) ?? '',
         ]);
     }
 
-    /**
-     * The registry's labels are headings, so a name read mid-sentence comes from the host
-     * resource's model label, which each locale writes for sentence use.
-     */
-    private function sentenceLabel(EntityConfigurationData $entity, bool $plural): string
+    public function isEditing(): bool
     {
-        $resourceClass = $entity->getResourceClass();
+        $record = $this->getRecord();
 
-        if ($resourceClass === null || ! method_exists($resourceClass, 'getModelLabel') || ! method_exists($resourceClass, 'getPluralModelLabel')) {
-            return $plural ? $entity->getLabelPlural() : $entity->getLabelSingular();
-        }
-
-        return $plural ? $resourceClass::getPluralModelLabel() : $resourceClass::getModelLabel();
+        return $record instanceof Model && $record->exists;
     }
 
     /**

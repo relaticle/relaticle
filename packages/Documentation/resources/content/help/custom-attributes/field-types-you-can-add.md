@@ -2,7 +2,7 @@
 title: Attribute types you can add
 description: Add text, number, currency, email, phone, link, date, choice, yes or no, color and record link attributes. The type can't be changed after saving.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-11"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
 ---
 
@@ -55,7 +55,7 @@ Each of these except Tags needs at least one option before **Create** saves it. 
 | Toggle | An on and off switch, such as an ICP flag on companies |
 | Color picker | A color value |
 | Record | A one-way link to another record. **Related record type** sets which record type it points to |
-| Relationship | A link both records can show. **How many records** sets how many records each side holds. Name an **Attribute on the related record type** to show the link from the other side too |
+| Relationship | A link both records can show. **How many records** sets how many records each side holds. Fill in **Name on** for the related record type, such as **Name on companies**, to show the link there too |
 
 ## Limits and what it can't do
 

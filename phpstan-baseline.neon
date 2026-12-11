@@ -1117,18 +1117,6 @@ parameters:
 			path: packages/CustomAttributes/src/Filament/Management/Pages/CustomAttributesManagementPage.php
 
 		-
-			message: '#^Unable to resolve the template type TKey in call to function collect$#'
-			identifier: argument.templateType
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Management/Schemas/FieldForm.php
-
-		-
-			message: '#^Unable to resolve the template type TValue in call to function collect$#'
-			identifier: argument.templateType
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Management/Schemas/FieldForm.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\Livewire\\ManageFieldsTable\:\:activeFields\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, Relaticle\\CustomAttributes\\Models\\CustomAttribute\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
 			identifier: return.type
 			count: 1

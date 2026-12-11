@@ -1026,15 +1026,13 @@ it('deletes a task status, clears its tasks and names the attribute status', fun
         ->and($component->html())->toContain('Delete status');
 });
 
-it('hides delete for the Done status, locks its name and refuses a forged delete', function (): void {
+it('hides delete for the last completed status and refuses a forged delete', function (): void {
     $done = (string) $this->statusField->options->firstWhere('name', 'Done')->getKey();
     $todo = (string) $this->statusField->options->firstWhere('name', 'To do')->getKey();
 
     $component = livewire(TasksBoard::class)
         ->assertActionHidden(TestAction::make('deleteStage')->arguments(['column' => $done]))
         ->assertActionVisible(TestAction::make('deleteStage')->arguments(['column' => $todo]))
-        ->assertSeeHtml('data-stage-name-locked="'.$done.'"')
-        ->assertDontSeeHtml('data-stage-name-locked="'.$todo.'"')
         ->call('mountAction', 'deleteStage', ['column' => $done])
         ->call('callMountedAction');
 

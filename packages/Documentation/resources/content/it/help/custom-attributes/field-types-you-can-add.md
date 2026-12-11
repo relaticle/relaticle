@@ -2,9 +2,9 @@
 title: Tipi di attributo che puoi aggiungere
 description: Aggiungi attributi di testo, numero, valuta, email, telefono, link, data, scelta, sì o no, colore e collegamento a record. Il tipo resta fisso.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-11"
 related: [help/custom-attributes/add-and-manage-fields, help/custom-attributes/control-where-a-field-appears, help/custom-attributes/edit-the-options-in-a-select-field]
-source: 63dbbdb9ea96
+source: b40531b11df3
 ---
 
 Puoi aggiungere attributi di testo, numero, valuta, email, telefono, link, data, scelta, sì o no, colore e collegamento a un record. Il **Tipo** che scegli decide come i valori vengono inseriti, mostrati, filtrati e ordinati, e non si può cambiare dopo che hai salvato l'attributo.
@@ -56,7 +56,7 @@ Ognuno di questi tipi tranne Inserimento tag ha bisogno di almeno un'opzione pri
 | Interruttore | Un interruttore acceso o spento, come un indicatore ICP sulle aziende |
 | Selettore colore | Un valore di colore |
 | Record | Un collegamento a senso unico a un altro record. **Tipo di record collegato** imposta a quale tipo di record punta |
-| Relazione | Un collegamento che entrambi i record possono mostrare. **Quanti record** imposta quanti record contiene ciascun lato. Dai un nome all'**Attributo sul tipo di record collegato** per mostrare il collegamento anche dall'altro lato |
+| Relazione | Un collegamento che entrambi i record possono mostrare. **Quanti record** imposta quanti record contiene ciascun lato. Compila il campo **Nome su**, ad esempio **Nome su aziende**, per mostrare il collegamento anche sul tipo collegato |
 
 ## Limiti e cosa non è possibile
 
