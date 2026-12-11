@@ -301,4 +301,12 @@ fi
 step "Building frontend assets"
 npx --yes "pnpm@${PNPM_VERSION}" run build
 
+# The thread's Portal tab serves herd-web, which nothing else starts in a new worktree.
+if command -v amp >/dev/null; then
+    step "Portal services (herd-web, herd-horizon)"
+    amp orb services ensure
+else
+    echo "→ Skipping portal services: the amp CLI is not on PATH, so run \`amp orb services ensure\` here later"
+fi
+
 echo "✓ Worktree ready in $((SECONDS - STARTED))s: https://${SITE_NAME}.test (app panel at /app, sysadmin at /sysadmin)"
