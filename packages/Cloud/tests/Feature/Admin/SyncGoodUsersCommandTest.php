@@ -201,6 +201,27 @@ it('matches an existing HQ person by email and keeps what was written there', fu
         ->and($globex->name)->toBe('Globex Corporation');
 });
 
+it('replaces an HQ name that is an email address with the account name', function (): void {
+    createHqFields($this->hq);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'polly@5forests.com', ['emails' => ['polly@5forests.com'], 'outreach' => 'Contacted']);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'zee@gmail.com', ['emails' => ['zee@gmail.com']]);
+    goodUser('polly@5forests.com', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => ' Polly Hammond '])->save();
+    goodUser('zee@gmail.com', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => 'zee@gmail.com'])->save();
+
+    $this->artisan('cloud:sync-good-users')
+        ->expectsOutputToContain('updates name to Polly Hammond')
+        ->assertSuccessful();
+
+    expect(hqPeople($this->hq)->pluck('name')->sort()->values()->all())->toBe(['polly@5forests.com', 'zee@gmail.com']);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    $people = hqPeople($this->hq);
+
+    expect($people['polly@5forests.com'])->toMatchArray(['name' => 'Polly Hammond', 'outreach' => 'Contacted'])
+        ->and($people['zee@gmail.com']['name'])->toBe('zee@gmail.com');
+});
+
 it('writes nothing on a second run when nothing changed', function (): void {
     createHqFields($this->hq);
     goodUser('builder@acme.com', CarbonImmutable::parse('2026-10-10'), 10, now());
