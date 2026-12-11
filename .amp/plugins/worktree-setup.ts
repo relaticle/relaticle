@@ -65,7 +65,7 @@ function waitCommand(worktree: Worktree): string {
 	return `\`n=0; while s=$(cat ${status}); ${live} && [ $n -lt 120 ]; do n=$((n+1)); sleep 5; done; cat ${status}; tail -5 ${shellQuote(worktree.log)}\``
 }
 
-function startSetup(worktree: Worktree): void {
+function startSetup(worktree: Worktree, thread: ThreadID): void {
 	if (existsSync(join(worktree.root, 'node_modules'))) {
 		return
 	}
@@ -79,7 +79,13 @@ function startSetup(worktree: Worktree): void {
 	writeFileSync(worktree.log, '$ bash bin/setup-workspace.sh\n\n')
 	// A login shell puts nvm's node and composer on PATH; the script puts Herd's PHP first itself.
 	const script = `echo "running $$" > ${status}; bash bin/setup-workspace.sh >> ${shellQuote(worktree.log)} 2>&1; echo $? > ${status}.tmp && mv ${status}.tmp ${status}`
-	const child = spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], { cwd: worktree.root, detached: true, stdio: 'ignore' })
+	// The portal services belong to the thread in AMP_THREAD_ID; without it no Portal tab lists them.
+	const child = spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], {
+		cwd: worktree.root,
+		detached: true,
+		stdio: 'ignore',
+		env: { ...process.env, AMP_THREAD_ID: thread },
+	})
 	child.on('error', (error) => writeFileSync(worktree.status, `could not start the setup shell: ${error.message}\n`))
 	child.unref()
 }
@@ -160,8 +166,8 @@ export default function (amp: PluginAPI) {
 	const seen = new Set<ThreadID>()
 	let notifiedFailure = false
 
-	amp.on('session.start', () => {
-		startSetup(worktree)
+	amp.on('session.start', (event) => {
+		startSetup(worktree, event.thread.id)
 	})
 
 	amp.on('tool.call', (event) => {
@@ -174,7 +180,7 @@ export default function (amp: PluginAPI) {
 		const firstTurn = !seen.has(event.thread.id)
 		seen.add(event.thread.id)
 		if (firstTurn) {
-			startSetup(worktree)
+			startSetup(worktree, event.thread.id)
 		}
 		const text = notice(worktree)
 		const failed = text !== null && !text.includes('still running')
