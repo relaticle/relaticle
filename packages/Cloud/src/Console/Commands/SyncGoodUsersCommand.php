@@ -144,7 +144,7 @@ final class SyncGoodUsersCommand extends Command
 
             if ($this->option('force')) {
                 resolve(CreatePeople::class)->execute($owner, [
-                    'name' => $user->name,
+                    'name' => trim($user->name),
                     'company_id' => $company?->getKey(),
                     'custom_attributes' => [
                         ...$fields,
@@ -157,12 +157,27 @@ final class SyncGoodUsersCommand extends Command
         }
 
         $changed = $this->changedFields($person, $fields);
+        $name = $this->nameFor($person, $user);
+        $updates = [...($name === null ? [] : ['name' => $name]), ...($changed === [] ? [] : ['custom_attributes' => $changed])];
 
-        if ($changed !== [] && $this->option('force')) {
-            resolve(UpdatePeople::class)->execute($owner, $person, ['custom_attributes' => $changed]);
+        if ($updates !== [] && $this->option('force')) {
+            resolve(UpdatePeople::class)->execute($owner, $person, $updates);
         }
 
-        return [$user->email, $changed === [] ? 'unchanged' : 'updates '.implode(', ', array_keys($changed)), 'kept', $signals];
+        $updated = [...($name === null ? [] : ["name to {$name}"]), ...array_keys($changed)];
+
+        return [$user->email, $updated === [] ? 'unchanged' : 'updates '.implode(', ', $updated), 'kept', $signals];
+    }
+
+    private function nameFor(People $person, User $user): ?string
+    {
+        $name = trim($user->name);
+
+        if (filter_var(trim($person->name), FILTER_VALIDATE_EMAIL) === false || $name === '' || filter_var($name, FILTER_VALIDATE_EMAIL) !== false) {
+            return null;
+        }
+
+        return $name;
     }
 
     /**

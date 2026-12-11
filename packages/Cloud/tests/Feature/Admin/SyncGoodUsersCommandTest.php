@@ -156,7 +156,7 @@ it('copies each good user into HQ with their signals, plan and usage', function 
         ->and($people['owner@payco.io'])->toMatchArray(['signals' => ['Pays'], 'plan' => 'Paid', 'company' => 'Payco', 'relationship' => 'Customer']);
 });
 
-it('leaves out users with no strong signal, synced or sample data only, internal accounts, farms and early signups', function (): void {
+it('leaves out users with no strong signal, synced or sample data only, internal accounts and their teammates, farms, disposable addresses and early signups', function (): void {
     createHqFields($this->hq);
     goodUser('tryer@acme.com', now()->subDays(3), 9);
     goodUser('synced@acme.com', CarbonImmutable::parse('2026-09-01'), 20, now()->subDay(), CreationSource::MAILBOX);
@@ -175,6 +175,8 @@ it('leaves out users with no strong signal, synced or sample data only, internal
     OverviewData::typedMessage(OverviewData::workspaceOf($farmer), $farmer, now()->subDay());
 
     goodUser('early@acme.com', CarbonImmutable::parse('2026-05-01'), 10, now()->subDay());
+    goodUser('burner@mailinator.com', CarbonImmutable::parse('2026-09-01'), 10, now()->subDay());
+    $this->hq->users()->attach(payingUser('teammate@partner.io'), ['role' => 'member']);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
@@ -197,6 +199,27 @@ it('matches an existing HQ person by email and keeps what was written there', fu
         ->and($people['sam@globex.io'])->toMatchArray(['company' => 'Globex Corporation', 'relationship' => 'Prospect', 'outreach' => 'Not contacted'])
         ->and(resolve(CurrentWorkspace::class)->within($this->hq, fn (): int => Company::query()->count()))->toBe(1)
         ->and($globex->name)->toBe('Globex Corporation');
+});
+
+it('replaces an HQ name that is an email address with the account name', function (): void {
+    createHqFields($this->hq);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'polly@5forests.com', ['emails' => ['polly@5forests.com'], 'outreach' => 'Contacted']);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'zee@gmail.com', ['emails' => ['zee@gmail.com']]);
+    goodUser('polly@5forests.com', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => ' Polly Hammond '])->save();
+    goodUser('zee@gmail.com', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => 'zee@gmail.com'])->save();
+
+    $this->artisan('cloud:sync-good-users')
+        ->expectsOutputToContain('updates name to Polly Hammond')
+        ->assertSuccessful();
+
+    expect(hqPeople($this->hq)->pluck('name')->sort()->values()->all())->toBe(['polly@5forests.com', 'zee@gmail.com']);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    $people = hqPeople($this->hq);
+
+    expect($people['polly@5forests.com'])->toMatchArray(['name' => 'Polly Hammond', 'outreach' => 'Contacted'])
+        ->and($people['zee@gmail.com']['name'])->toBe('zee@gmail.com');
 });
 
 it('writes nothing on a second run when nothing changed', function (): void {
