@@ -36,6 +36,7 @@ it('shows the first linked record of a :dataset and offers the rest behind a cou
     $record->opportunities()->attach($opportunity);
 
     livewire($page)
+        ->loadTable()
         ->assertCanRenderTableColumn('relations')
         ->assertSeeInOrder(['Northwind Traders', '+2', 'Northwind Traders', 'Nora Hale', 'Northwind renewal'])
         ->assertSeeHtml('aria-label="Show all 3 linked records"')
@@ -53,6 +54,7 @@ it('shows a single linked record without a count and nothing for a :dataset with
     $model::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire($page)
+        ->loadTable()
         ->assertSee('Nora Hale')
         ->assertDontSeeHtml('fi-linked-records-cell-more')
         ->assertDontSeeHtml('fi-linked-records-cell-panel');

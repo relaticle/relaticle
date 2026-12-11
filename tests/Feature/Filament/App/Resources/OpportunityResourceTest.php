@@ -28,11 +28,13 @@ beforeEach(function () {
 
 it('can render the index page', function (): void {
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertOk();
 });
 
 it('describes an empty list in one line', function (): void {
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertSee('Opportunities you add or import appear here.');
 });
 
@@ -118,7 +120,7 @@ it('registers the meetings relation manager on the opportunity view page', funct
 // dataset case per column: mounting the page dominates the cost, and Filament's
 // assertion messages already name the offending column.
 it('exposes the expected table columns', function (): void {
-    $table = livewire(ListOpportunities::class);
+    $table = livewire(ListOpportunities::class)->loadTable();
 
     foreach (['name', 'creator.name', 'deleted_at', 'created_at', 'updated_at'] as $column) {
         $table->assertTableColumnExists($column);
@@ -145,6 +147,7 @@ it('can sort `:dataset` column', function (string $column): void {
         : $column;
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->toggleAllTableColumns()
         ->sortTable($column)
         ->assertCanSeeTableRecords($records->sortBy($sortingKey), inOrder: true)
@@ -157,6 +160,7 @@ it('narrows the list with a contains rule on its name', function (): void {
     $value = $records->first()->name;
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'name', 'condition' => 'contains', 'value' => $value]])
         ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->name === $value))
         ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->name !== $value));
@@ -169,6 +173,7 @@ it('narrows the list by creator to the records one member holds', function (): v
     $theirs = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
         ->assertCanSeeTableRecords([$theirs])
         ->assertCanNotSeeTableRecords([$mine]);
@@ -179,6 +184,7 @@ it('cannot display trashed records by default', function (): void {
     $trashedRecords = Opportunity::factory()->trashed()->count(6)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->assertCanNotSeeTableRecords($trashedRecords)
         ->assertCountTableRecords(4);
@@ -188,6 +194,7 @@ it('can paginate records', function (): void {
     $records = Opportunity::factory(20)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records->take(10), inOrder: true)
         ->call('gotoPage', 2)
         ->assertCanSeeTableRecords($records->skip(10)->take(10), inOrder: true);
@@ -197,6 +204,7 @@ it('can bulk delete records', function (): void {
     $records = Opportunity::factory(5)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->selectTableRecords($records)
         // NOTE: Using direct action array instead of TestAction::make()->bulk()
@@ -210,6 +218,7 @@ it('can bulk delete records', function (): void {
 
 it('can create an opportunity', function (): void {
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->callAction('create', data: [
             'name' => 'Big Deal',
         ])
@@ -226,7 +235,7 @@ it('labels the contact select point of contact in the `:dataset` modal', functio
 
     $page = ($action === 'edit'
         ? livewire(ViewOpportunity::class, ['record' => $record->getKey()])->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
-        : livewire(ListOpportunities::class)->mountAction($action))
+        : livewire(ListOpportunities::class)->loadTable()->mountAction($action))
         ->instance();
 
     expect($page->getSchema($page->getMountedActionSchemaName())->toHtml())->toContain('Point of Contact');
@@ -271,12 +280,14 @@ it('offers delete for a opportunity in the bulk bar, not on its row', function (
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
         ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
 
 it('validates name is required on create', function (): void {
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->callAction('create', data: [
             'name' => null,
         ])
@@ -293,11 +304,13 @@ it('refuses a name longer than the column holds', function (): void {
 
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertTableFilterExists($filter);
 })->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating an opportunity', function (): void {
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->callAction('create', data: [
             'name' => 'Observer Test Deal',
         ])
@@ -352,6 +365,7 @@ it('does not shift a date-only custom field into the user timezone', function ()
     $opportunity->saveCustomFields(['close_date' => '2026-08-19']);
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertOk()
         ->assertSee('Aug 19, 2026')
         ->assertDontSee('Aug 18, 2026');

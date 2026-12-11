@@ -201,7 +201,7 @@ it('stores a move on the applied view', function (): void {
         'entity' => CrmEntity::Company,
         'state' => new TableStateData(sort: 'name:desc'),
     ]);
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey());
     $movable = columnsBesideTitle($component, CrmEntity::Company);
 
     expect($view->refresh()->state->columns)->toBe([]);
@@ -404,7 +404,7 @@ it('restores the pins a view was saved with and stores them when they change', f
         'state' => new TableStateData(pinned: ['name', 'creator.name']),
     ]);
 
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey());
 
     expect(pinnedColumns($component))->toBe(['name', 'creator.name'])
         ->and(array_slice(columnOrder($component), 0, 2))->toBe(['name', 'creator.name'])
@@ -420,7 +420,7 @@ it('marks the pins of a view in the render that applied it and clears them in th
         'entity' => CrmEntity::Company,
         'state' => new TableStateData(pinned: ['name', 'creator.name']),
     ]);
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $pinned = fn (string $column): string => $component->instance()->getTable()->getColumn($column)->getExtraHeaderAttributes()['data-column-pinned'];
 
     $component->call('applySavedView', $view->getKey());
@@ -476,7 +476,7 @@ it('renames a column for the member in the header and the column manager, and ke
 })->with('column menu pages');
 
 it('escapes markup in a column label in the header and the column manager', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
 
     $component->callAction('editTableColumnLabel', data: ['label' => '<img src=x onerror=alert(1)>'], arguments: ['column' => 'created_at']);
 
@@ -487,7 +487,7 @@ it('escapes markup in a column label in the header and the column manager', func
 });
 
 it('puts the original name back when the label is cleared', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $original = columnLabelText($component, 'created_at');
 
     $component->callAction('editTableColumnLabel', data: ['label' => 'Added'], arguments: ['column' => 'created_at'])
@@ -500,6 +500,7 @@ it('puts the original name back when the label is cleared', function (): void {
 
 it('refuses a label longer than 60 characters', function (): void {
     livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('editTableColumnLabel', data: ['label' => str_repeat('a', 61)], arguments: ['column' => 'created_at'])
         ->assertHasActionErrors(['label' => 'max']);
 
@@ -520,6 +521,7 @@ it('renames the title column for the member and keeps it on a new visit', functi
 
 it('never renames a column the table does not have', function (): void {
     livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('editTableColumnLabel', data: ['label' => 'Renamed'], arguments: ['column' => 'custom_fields.gone']);
 
     expect(columnMenuPreferences())->toBe(0);
@@ -531,7 +533,7 @@ it('carries labels in a saved view and stores a changed one', function (): void 
         'state' => new TableStateData(labels: ['created_at' => 'Added']),
     ]);
 
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey());
 
     expect(columnLabelText($component, 'created_at'))->toBe('Added')
         ->and($view->refresh()->state->labels)->toBe(['created_at' => 'Added']);
@@ -542,7 +544,7 @@ it('carries labels in a saved view and stores a changed one', function (): void 
 });
 
 it('ignores a saved label for a column the table no longer has', function (): void {
-    $columns = collect(livewire(ListCompanies::class)->get('tableColumns'))
+    $columns = collect(livewire(ListCompanies::class)->loadTable()->get('tableColumns'))
         ->map(fn (array $item): array => ['type' => $item['type'], 'name' => $item['name'], 'isToggled' => $item['isToggled']])
         ->all();
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
@@ -550,14 +552,14 @@ it('ignores a saved label for a column the table no longer has', function (): vo
         'state' => new TableStateData(columns: $columns, labels: ['custom_fields.gone' => 'Gone', 'created_at' => 'Added']),
     ]);
 
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
 
     expect(columnLabelText($component, 'created_at'))->toBe('Added')
         ->and(array_keys($component->get('tableColumnLabels')))->toBe(['created_at']);
 });
 
 it('opens the label editor with the name the column shows and stores nothing for the original name', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $original = columnLabelText($component, 'created_at');
 
     $component->mountAction('editTableColumnLabel', ['column' => 'created_at'])
@@ -575,7 +577,7 @@ it('opens the label editor with the name the column shows and stores nothing for
 it('names the column menu for assistive technology', function (): void {
     Filament::bootCurrentPanel();
 
-    livewire(ListCompanies::class)->assertSeeHtmlInOrder(['role="menu"', 'aria-label="Column options"']);
+    livewire(ListCompanies::class)->loadTable()->assertSeeHtmlInOrder(['role="menu"', 'aria-label="Column options"']);
 });
 
 function columnIsShown(Testable $component, string $column): bool
@@ -584,7 +586,7 @@ function columnIsShown(Testable $component, string $column): bool
 }
 
 it('hides and shows a column from view settings', function (): void {
-    $component = livewire(ListCompanies::class)->call('toggleTableColumn', 'created_at');
+    $component = livewire(ListCompanies::class)->loadTable()->call('toggleTableColumn', 'created_at');
     $before = columnIsShown($component, 'created_at');
 
     $component->call('toggleTableColumn', 'created_at');
@@ -599,7 +601,7 @@ it('never hides the title column from view settings', function (string $page, Cr
 })->with('column menu pages');
 
 it('ignores a column the table does not have in view settings', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $before = $component->get('tableColumns');
 
     $component->call('toggleTableColumn', 'custom_fields.gone');
@@ -609,7 +611,7 @@ it('ignores a column the table does not have in view settings', function (): voi
 
 it('lists a hidden column in the add attribute panel and shows it again at the end', function (): void {
     Filament::bootCurrentPanel();
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $first = columnsBesideTitle($component, CrmEntity::Company)[0];
 
     $component->call('toggleTableColumn', $first);
@@ -628,7 +630,7 @@ it('draws no column manager trigger in the toolbar', function (): void {
 
 it('shows a renamed column with its new label in view settings', function (): void {
     Filament::bootCurrentPanel();
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $column = columnsBesideTitle($component, CrmEntity::Company)[0];
 
     $component->callAction('editTableColumnLabel', data: ['label' => 'Owner of record'], arguments: ['column' => $column]);
@@ -652,7 +654,7 @@ it('draws every view settings row with its icon and a menu button and no eye but
 
 it('words the row menu and the header menu from the same keys', function (): void {
     Filament::bootCurrentPanel();
-    $html = livewire(ListCompanies::class)->html();
+    $html = livewire(ListCompanies::class)->loadTable()->html();
 
     expect(substr_count($html, 'Edit column label'))->toBe(2)
         ->and(substr_count($html, 'Hide from view'))->toBe(2)
@@ -661,7 +663,7 @@ it('words the row menu and the header menu from the same keys', function (): voi
 
 it('escapes markup in a column label in view settings', function (): void {
     Filament::bootCurrentPanel();
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
 
     $component->callAction('editTableColumnLabel', data: ['label' => '<img src=x onerror=alert(1)>'], arguments: ['column' => 'created_at']);
 
@@ -675,7 +677,7 @@ it('escapes markup in a column label in view settings', function (): void {
 
 it('lists the pinned columns first in view settings and marks them', function (): void {
     Filament::bootCurrentPanel();
-    $component = livewire(ListCompanies::class)->call('pinTableColumn', 'created_at');
+    $component = livewire(ListCompanies::class)->loadTable()->call('pinTableColumn', 'created_at');
 
     $component->assertSeeHtmlInOrder(['data-column="created_at"', 'data-column-pinned', 'data-column="name"']);
 });
@@ -710,7 +712,7 @@ it('offers every hidden toggleable attribute in the add panel and never a main c
 
 it('never offers a main column in the add panel even when its state says hidden', function (): void {
     Filament::bootCurrentPanel();
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
     $table = $component->instance()->getTable();
     $locked = array_values(array_filter(columnOrder($component), fn (string $column): bool => ! $table->getColumn($column)->isToggleable()));
 
@@ -729,7 +731,7 @@ it('never offers a main column in the add panel even when its state says hidden'
 
 it('tells the member every attribute is in the view once none is hidden', function (): void {
     Filament::bootCurrentPanel();
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
 
     foreach (columnsBesideTitle($component, CrmEntity::Company) as $column) {
         if (! columnIsShown($component, $column) && $component->instance()->getTable()->getColumn($column)->isToggleable()) {
@@ -773,13 +775,13 @@ it('adds a text attribute as a shown column at the end of the view, on the same 
 })->with('column menu pages');
 
 it('stores an added attribute on the active saved view and leaves another view as it was', function (): void {
-    $stored = storedColumns(livewire(ListCompanies::class));
+    $stored = storedColumns(livewire(ListCompanies::class)->loadTable());
     [$viewA, $viewB] = collect(['A view', 'B view'])->map(fn (string $name): SavedView => SavedView::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'name' => $name,
         'entity' => CrmEntity::Company,
         'state' => new TableStateData(columns: $stored),
     ]))->all();
-    $component = livewire(ListCompanies::class)->call('applySavedView', $viewA->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $viewA->getKey());
 
     expect($viewA->refresh()->state->columns)->toHaveSameSize($stored);
 
@@ -795,7 +797,7 @@ it('stores an added attribute on the active saved view and leaves another view a
 });
 
 it('adds a select attribute with its three options', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $before = columnOrder($component);
 
     $component->callAction('createTableAttribute', data: ['name' => 'Tier', 'type' => 'select', 'options' => [['name' => 'Gold'], ['name' => 'Silver'], ['name' => 'Bronze']]])
@@ -808,7 +810,7 @@ it('adds a select attribute with its three options', function (): void {
 });
 
 it('adds a record attribute linked to companies', function (): void {
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
     $before = columnOrder($component);
 
     $component->callAction('createTableAttribute', data: ['name' => 'Employer', 'type' => 'record', 'lookup_type' => 'company'])
@@ -819,13 +821,13 @@ it('adds a record attribute linked to companies', function (): void {
 });
 
 it('takes the entity from the list and never from the form', function (): void {
-    livewire(ListCompanies::class)->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'entity_type' => 'people']);
+    livewire(ListCompanies::class)->loadTable()->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'entity_type' => 'people']);
 
     expect(CustomField::query()->where('name', 'Lead score')->sole()->entity_type)->toBe('company');
 });
 
 it('shows the validator error on the name and creates nothing for a duplicate', function (): void {
-    $component = livewire(ListCompanies::class)->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text']);
+    $component = livewire(ListCompanies::class)->loadTable()->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text']);
     $count = customFieldCount();
     $columns = columnOrder($component);
 
@@ -838,6 +840,7 @@ it('shows the validator error on the name and creates nothing for a duplicate', 
 
 it('drops options and a linked entity the chosen type does not take', function (): void {
     livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'text', 'options' => [['name' => 'Gold']], 'lookup_type' => 'company'])
         ->assertHasNoActionErrors();
 
@@ -851,6 +854,7 @@ it('shows a repeated option on its own row', function (): void {
     $count = customFieldCount();
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->mountAction('createTableAttribute')
         ->set('mountedActions.0.data', ['name' => 'Tier', 'type' => 'select', 'options' => ['a' => ['name' => 'Gold'], 'b' => ['name' => 'gold']]])
         ->callMountedAction()
@@ -865,6 +869,7 @@ it('tells the member the attribute limit is reached on the name', function (): v
     $count = customFieldCount();
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('createTableAttribute', data: ['name' => 'Tier', 'type' => 'text'])
         ->assertHasActionErrors(['name' => "The attribute limit for this list is {$limit}."]);
 
@@ -884,7 +889,7 @@ it('does not open the create attribute modal for a member who calls the action d
     actAsMember($this);
     $count = customFieldCount();
 
-    $component = livewire(ListCompanies::class)->call('mountAction', 'createTableAttribute');
+    $component = livewire(ListCompanies::class)->loadTable()->call('mountAction', 'createTableAttribute');
 
     expect($component->get('mountedActions'))->toBeEmpty()
         ->and(customFieldCount())->toBe($count);
@@ -895,6 +900,7 @@ it('creates nothing when a member forges a submit of the create attribute action
     $count = customFieldCount();
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->set('mountedActions', [['name' => 'createTableAttribute', 'arguments' => [], 'context' => [], 'data' => ['name' => 'Lead score', 'type' => 'text']]])
         ->call('callMountedAction');
 
@@ -903,7 +909,7 @@ it('creates nothing when a member forges a submit of the create attribute action
 
 it('pins the create attribute button below the add panel list for an owner and hides it from a member', function (): void {
     Filament::bootCurrentPanel();
-    $owner = new Crawler(livewire(ListCompanies::class)->html());
+    $owner = new Crawler(livewire(ListCompanies::class)->loadTable()->html());
 
     expect($owner->filter('[data-view-settings-add-panel] > .fi-view-settings-footer [data-view-settings-create]')->count())->toBe(1)
         ->and($owner->filter('[data-view-settings-add-panel] .fi-view-settings-scroll [data-view-settings-create]')->count())->toBe(0)
@@ -911,15 +917,16 @@ it('pins the create attribute button below the add panel list for an owner and h
 
     actAsMember($this);
 
-    expect(new Crawler(livewire(ListCompanies::class)->html())->filter('[data-view-settings-create]')->count())->toBe(0);
+    expect(new Crawler(livewire(ListCompanies::class)->loadTable()->html())->filter('[data-view-settings-create]')->count())->toBe(0);
 });
 
 it('opens the create attribute form on the type picked from the Add column menu, and leaves it changeable', function (): void {
     livewire(ListCompanies::class)
+        ->loadTable()
         ->mountAction('createTableAttribute', ['type' => 'select'])
         ->assertActionDataSet(['type' => 'select']);
 
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $before = columnOrder($component);
 
     $component->callAction('createTableAttribute', data: ['name' => 'Lead score', 'type' => 'number'], arguments: ['type' => 'select'])
@@ -931,6 +938,7 @@ it('opens the create attribute form on the type picked from the Add column menu,
 
 it('falls back to text when the Add column menu sends a type that cannot be created', function (string|array $type): void {
     livewire(ListCompanies::class)
+        ->loadTable()
         ->mountAction('createTableAttribute', ['type' => $type])
         ->assertActionDataSet(['type' => 'text']);
 })->with(['unknown' => 'nope', 'empty' => '', 'not a string' => [['select']], 'retired' => 'file-upload']);

@@ -81,8 +81,8 @@ it('lists the pipeline before the table for opportunities and the table first el
     viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open']);
 
     livewire(OpportunitiesBoard::class)->assertSeeHtmlInOrder(['Pipeline', 'All opportunities', 'Open']);
-    livewire(ListCompanies::class)->assertSeeHtmlInOrder(['All companies', 'Alpha']);
-    livewire(ManageTasks::class)->assertSeeHtmlInOrder(['All tasks', 'Board']);
+    livewire(ListCompanies::class)->loadTable()->assertSeeHtmlInOrder(['All companies', 'Alpha']);
+    livewire(ManageTasks::class)->loadTable()->assertSeeHtmlInOrder(['All tasks', 'Board']);
 });
 
 it('stores the order the member gives and keeps it apart from another member', function (): void {
@@ -95,7 +95,7 @@ it('stores the order the member gives and keeps it apart from another member', f
 
     $this->actingAs(savedViewMember(WorkspaceRole::Member));
 
-    livewire(ListCompanies::class)->assertSeeHtmlInOrder(['All companies']);
+    livewire(ListCompanies::class)->loadTable()->assertSeeHtmlInOrder(['All companies']);
     expect(orderFor(CrmEntity::Company))->toBe([$second->getKey(), 'list', $first->getKey()])
         ->and(TablePreference::query()->withoutGlobalScopes()->whereBelongsTo(auth()->user())->count())->toBe(0);
 });
@@ -131,6 +131,7 @@ it('drops a deleted view from the order and appends a new one at the end', funct
     viewFor($this->user, ['name' => 'Fresh']);
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->assertDontSeeText('Gone')
         ->assertSeeHtmlInOrder(['Kept', 'All companies', 'Fresh']);
 });
@@ -140,7 +141,7 @@ it('reorders from the switcher and ignores a key that is no longer there', funct
     $gone = viewFor($this->user, ['name' => 'Gone']);
     $gone->delete();
 
-    livewire(ListCompanies::class)->call('reorderViews', [$view->getKey(), $gone->getKey(), 'list'])->assertOk();
+    livewire(ListCompanies::class)->loadTable()->call('reorderViews', [$view->getKey(), $gone->getKey(), 'list'])->assertOk();
 
     expect(orderFor(CrmEntity::Company))->toBe([$view->getKey(), 'list']);
 });
@@ -168,13 +169,14 @@ it('applies the first view when it is a saved one and does not redirect', functi
     $this->get(OpportunityResource::getUrl('index'))->assertOk();
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->assertSet('activeSavedViewId', $view->getKey())
         ->assertSet('tableSort', 'created_at:desc');
 });
 
 it('names the board Pipeline for opportunities and Board for tasks', function (): void {
-    Livewire::withQueryParams(['view' => 'all'])->test(ListOpportunities::class)->assertSeeHtml('Pipeline')->assertDontSeeHtml('>Board<');
-    livewire(ManageTasks::class)->assertSeeHtml('Board')->assertDontSeeHtml('Pipeline');
+    Livewire::withQueryParams(['view' => 'all'])->test(ListOpportunities::class)->loadTable()->assertSeeHtml('Pipeline')->assertDontSeeHtml('>Board<');
+    livewire(ManageTasks::class)->loadTable()->assertSeeHtml('Board')->assertDontSeeHtml('Pipeline');
 });
 
 it('leaves a link that carries any query parameter on the page it names', function (string $resource, CrmEntity $entity, array $order, array $query): void {
@@ -210,12 +212,12 @@ it('applies the first view on every bare visit, not only the first of a session'
     $other = viewFor($this->user, ['name' => 'Other', 'state' => new TableStateData(sort: 'name:asc')]);
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Company, [$first->getKey()]);
 
-    expect(livewire(ListCompanies::class)->get('activeSavedViewId'))->toBe($first->getKey());
+    expect(livewire(ListCompanies::class)->loadTable()->get('activeSavedViewId'))->toBe($first->getKey());
 
-    livewire(ListCompanies::class)->call('applySavedView', $other->getKey());
+    livewire(ListCompanies::class)->loadTable()->call('applySavedView', $other->getKey());
 
-    expect(livewire(ListCompanies::class)->get('activeSavedViewId'))->toBe($first->getKey())
-        ->and(Livewire::withQueryParams(['view' => $other->getKey()])->test(ListCompanies::class)->get('activeSavedViewId'))->toBe($other->getKey());
+    expect(livewire(ListCompanies::class)->loadTable()->get('activeSavedViewId'))->toBe($first->getKey())
+        ->and(Livewire::withQueryParams(['view' => $other->getKey()])->test(ListCompanies::class)->loadTable()->get('activeSavedViewId'))->toBe($other->getKey());
 });
 
 it('keeps a view created on the built-in list link active and saves the next change into it', function (): void {
@@ -352,17 +354,17 @@ it('never applies a board view to the list, also when it is first in the order',
     $view = boardViewFirst();
     $view->update(['state' => new BoardStateData(filters: ['conditions' => ['match' => 'all', 'rules' => [['field' => 'name', 'operator' => 'contains', 'value' => 'zzz']]]])]);
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
-    livewire(ListOpportunities::class)->set('tableSort', 'created_at:desc');
+    livewire(ListOpportunities::class)->loadTable()->set('tableSort', 'created_at:desc');
     $before = preferenceRow();
 
     $this->travelTo(now()->addHour());
-    $component = livewire(ListOpportunities::class);
+    $component = livewire(ListOpportunities::class)->loadTable();
 
     expect($component->get('activeSavedViewId'))->toBeNull()
         ->and(preferenceRow()->updated_at)->toEqual($before->updated_at)
         ->and(preferenceRow()->active_view_id)->toBeNull()
         ->and(preferenceRow()->state->hash())->toBe($before->state->hash());
-    Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->assertCanSeeTableRecords([$opportunity]);
+    openList(ListOpportunities::class)->assertCanSeeTableRecords([$opportunity]);
 });
 
 it('sends a bare list visit to a board view that is first in the order', function (): void {
@@ -376,7 +378,7 @@ it('sends a board view id on the list to the board', function (): void {
     $board = OpportunityResource::getUrl('board', ['view' => $view->getKey()]);
 
     Livewire::withQueryParams(['view' => $view->getKey()])->test(ListOpportunities::class)->assertRedirect($board);
-    Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->call('applySavedView', $view->getKey())->assertRedirect($board);
+    openList(ListOpportunities::class)->call('applySavedView', $view->getKey())->assertRedirect($board);
 });
 
 it('lists a board view with the board icon and a link to the board', function (): void {
@@ -384,7 +386,7 @@ it('lists a board view with the board icon and a link to the board', function ()
     $table = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open deals']);
     $board = OpportunityResource::getUrl('board', ['view' => $view->getKey()]);
 
-    $html = Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class)->html();
+    $html = openList(ListOpportunities::class)->html();
     $row = fn (SavedView $v): string => preg_match('/data-view-key="'.$v->getKey().'".*?(?=data-view-key=|$)/s', $html, $m) === 1 ? $m[0] : '';
 
     expect($row($view))->toContain('href="'.$board.'"')
@@ -410,7 +412,7 @@ it('offers no board views while the board page is not accessible', function (): 
     $view = boardViewFirst();
     makeOpportunityBoardInaccessible();
 
-    livewire(ListOpportunities::class)->assertOk()->assertDontSeeHtml('data-view-key="'.$view->getKey().'"');
+    livewire(ListOpportunities::class)->loadTable()->assertOk()->assertDontSeeHtml('data-view-key="'.$view->getKey().'"');
     $this->get(OpportunityResource::getUrl('index'))->assertOk();
 });
 
@@ -419,7 +421,7 @@ it('keeps a hidden board view in place when the visible rows are reordered', fun
     $table = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open deals']);
     makeOpportunityBoardInaccessible();
 
-    livewire(ListOpportunities::class)->call('reorderViews', [$table->getKey(), 'list']);
+    livewire(ListOpportunities::class)->loadTable()->call('reorderViews', [$table->getKey(), 'list']);
     makeOpportunityBoardAccessible();
 
     expect(orderFor(CrmEntity::Opportunity))->toBe([$view->getKey(), $table->getKey(), 'board', 'list']);
@@ -870,11 +872,6 @@ it('refuses the same name for a board view and a list view of one member', funct
     expect(SavedView::query()->withoutGlobalScopes()->count())->toBe(1);
 });
 
-function openOpportunitiesList(): Testable
-{
-    return Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test(ListOpportunities::class);
-}
-
 function mountedFieldNames(Testable $component): array
 {
     $instance = $component->instance();
@@ -884,7 +881,7 @@ function mountedFieldNames(Testable $component): array
 
 function openPage(string $page): Testable
 {
-    return $page === ListOpportunities::class ? openOpportunitiesList() : openPlainBoard();
+    return $page === ListOpportunities::class ? openList(ListOpportunities::class) : openPlainBoard();
 }
 
 it('offers the view type first and preselects the page\'s own', function (string $page, SavedViewType $expected): void {
@@ -897,15 +894,15 @@ it('offers the view type first and preselects the page\'s own', function (string
 ]);
 
 it('offers no view type where the resource has no board', function (): void {
-    expect(mountedFieldNames(livewire(ListCompanies::class)->mountAction('saveSavedViewAs')))->toBe(['name']);
+    expect(mountedFieldNames(livewire(ListCompanies::class)->loadTable()->mountAction('saveSavedViewAs')))->toBe(['name']);
 
-    livewire(ListCompanies::class)->callAction('saveSavedViewAs', ['name' => 'Plain', 'type' => SavedViewType::Board->value])->assertHasNoActionErrors();
+    livewire(ListCompanies::class)->loadTable()->callAction('saveSavedViewAs', ['name' => 'Plain', 'type' => SavedViewType::Board->value])->assertHasNoActionErrors();
 
     expect(SavedView::query()->withoutGlobalScopes()->sole()->type)->toBe(SavedViewType::Table);
 });
 
 it('puts the view type above the name in the modal', function (): void {
-    $component = openOpportunitiesList()->mountAction('saveSavedViewAs');
+    $component = openList(ListOpportunities::class)->mountAction('saveSavedViewAs');
     $html = $component->instance()->getSchema($component->instance()->getMountedActionSchemaName())->toHtml();
 
     expect(mountedFieldNames($component))->toBe(['type', 'name'])
@@ -913,7 +910,7 @@ it('puts the view type above the name in the modal', function (): void {
 });
 
 it('creates a board view from the list and sends the member to it', function (): void {
-    $component = openOpportunitiesList()->call('setFilterRules', [boardNameRule('Keep')]);
+    $component = openList(ListOpportunities::class)->call('setFilterRules', [boardNameRule('Keep')]);
 
     $component->callAction('saveSavedViewAs', ['type' => SavedViewType::Board->value, 'name' => 'Open pipeline'])->assertHasNoActionErrors();
 
@@ -998,7 +995,7 @@ it('refuses a type the form does not offer', function (string $page, string $typ
 
 it('keeps the type out of the rename modal', function (): void {
     $view = viewFor($this->user, ['entity' => CrmEntity::Opportunity]);
-    $component = openOpportunitiesList()->mountAction('renameSavedView', ['view' => $view->getKey()]);
+    $component = openList(ListOpportunities::class)->mountAction('renameSavedView', ['view' => $view->getKey()]);
 
     expect(mountedFieldNames($component))->toBe(['name']);
 });
@@ -1129,14 +1126,14 @@ it('opens a list view created from a board with the default columns and writes n
         ->callAction('saveSavedViewAs', ['type' => SavedViewType::Table->value, 'name' => 'From board'])
         ->assertHasNoActionErrors();
     $view = SavedView::query()->withoutGlobalScopes()->sole();
-    $plain = openOpportunitiesList();
+    $plain = openList(ListOpportunities::class);
 
     $component = null;
     $writes = 0;
     DB::listen(function (QueryExecuted $query) use (&$writes): void {
         $writes += preg_match('/^(update|insert into) "saved_views"/', $query->sql);
     });
-    $component = Livewire::withQueryParams(['view' => $view->getKey()])->test(ListOpportunities::class);
+    $component = Livewire::withQueryParams(['view' => $view->getKey()])->test(ListOpportunities::class)->loadTable();
     $component->call('$refresh')->call('$refresh');
 
     $shown = fn (Testable $page): array => collect($page->get('tableColumns'))->where('isToggled', true)->pluck('name')->all();

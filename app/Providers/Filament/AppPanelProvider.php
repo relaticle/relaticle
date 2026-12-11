@@ -205,6 +205,7 @@ final class AppPanelProvider extends PanelProvider
                     ? view('filament.app.tables.pagination-footer', ['table' => $table])
                     : null)
                 ->persistColumnsInSession(false)
+                ->lazyLoaded()
             : $table);
     }
 

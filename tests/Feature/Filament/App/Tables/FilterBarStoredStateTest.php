@@ -130,17 +130,17 @@ it('drops an old filter that is switched off, empty or unknown', function (): vo
         'company' => ['values' => ['x']],
     ];
 
-    $component = livewire(ManageTasks::class)->set('tableFilters', $legacy);
+    $component = livewire(ManageTasks::class)->loadTable()->set('tableFilters', $legacy);
 
     expect($component->get('tableFilters'))->toBe(['conditions' => ['match' => 'all', 'rules' => []], 'trashed' => ['value' => null]]);
 });
 
 it('reaches one canonical state however the keys are ordered, and heals it to itself', function (): void {
     $rules = [['field' => 'name', 'condition' => 'contains', 'value' => 'glo']];
-    $ordered = livewire(ListCompanies::class)->set('tableFilters', ['conditions' => ['match' => 'all', 'rules' => $rules], 'trashed' => ['value' => 0]]);
-    $reversed = livewire(ListCompanies::class)->set('tableFilters', ['trashed' => ['value' => 0], 'conditions' => ['rules' => [['value' => 'glo', 'condition' => 'contains', 'field' => 'name']], 'match' => 'all']]);
+    $ordered = livewire(ListCompanies::class)->loadTable()->set('tableFilters', ['conditions' => ['match' => 'all', 'rules' => $rules], 'trashed' => ['value' => 0]]);
+    $reversed = livewire(ListCompanies::class)->loadTable()->set('tableFilters', ['trashed' => ['value' => 0], 'conditions' => ['rules' => [['value' => 'glo', 'condition' => 'contains', 'field' => 'name']], 'match' => 'all']]);
 
-    $healedAgain = livewire(ListCompanies::class)->call('setFilterRules', $ordered->get('tableFilters.conditions.rules'))->set('tableFilters.trashed.value', 0);
+    $healedAgain = livewire(ListCompanies::class)->loadTable()->call('setFilterRules', $ordered->get('tableFilters.conditions.rules'))->set('tableFilters.trashed.value', 0);
 
     expect(json_encode($reversed->get('tableFilters')))->toBe(json_encode($ordered->get('tableFilters')))
         ->and(json_encode($healedAgain->get('tableFilters')))->toBe(json_encode($ordered->get('tableFilters')));
@@ -152,7 +152,7 @@ it('stores only the fields of a rule and the value its condition takes', functio
         ['field' => 'created_at', 'condition' => 'this', 'value' => ['unit' => 'weeks', 'amount' => 3, 'extra' => 1], 'id' => 'x'],
     ];
 
-    $component = livewire(ListCompanies::class)->call('setFilterRules', $rules);
+    $component = livewire(ListCompanies::class)->loadTable()->call('setFilterRules', $rules);
 
     expect($component->get('tableFilters.conditions.rules'))->toBe([
         ['field' => 'name', 'condition' => 'is_empty'],
@@ -165,6 +165,7 @@ it('stores only the valid rules a client sends and clears every chip on request'
     filterBarScenario('companies', $this->user);
 
     $component = livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'nope', 'condition' => 'is_empty'], $good])
         ->set('tableFilters.trashed.value', 0);
 
@@ -195,7 +196,7 @@ function filterBarStateWith(mixed $component, array $filters): TableStateData
 
 it('writes nothing to a view however its filters were stored, on the next request and on a fresh mount', function (array $filters, string $how): void {
     filterBarScenario('companies', $this->user);
-    $fresh = livewire(ListCompanies::class);
+    $fresh = livewire(ListCompanies::class)->loadTable();
     $stored = filterBarStateWith($fresh, $filters);
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create(['entity' => CrmEntity::Company, 'state' => $stored]);
     $updatedAt = $view->updated_at;
@@ -211,8 +212,8 @@ it('writes nothing to a view however its filters were stored, on the next reques
     }
 
     $component = $how === 'apply'
-        ? livewire(ListCompanies::class)->call('applySavedView', $view->getKey())
-        : livewire(ListCompanies::class);
+        ? livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey())
+        : livewire(ListCompanies::class)->loadTable();
 
     if ($how === 'stored') {
         expect($component->get('activeSavedViewId'))->toBe($view->getKey());
@@ -224,7 +225,7 @@ it('writes nothing to a view however its filters were stored, on the next reques
 })->with('stored filter shapes')->with(['apply', 'stored']);
 
 it('leaves a view alone and shows the stored copy, whether the copy differs from it or only its old filter shape does', function (string $source): void {
-    $fresh = livewire(ListCompanies::class);
+    $fresh = livewire(ListCompanies::class)->loadTable();
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
         'entity' => CrmEntity::Company,
         'state' => filterBarStateWith($fresh, ['creation_source' => ['values' => ['api']]]),
@@ -238,7 +239,7 @@ it('leaves a view alone and shows the stored copy, whether the copy differs from
         'state' => filterBarStateWith($fresh, ['creation_source' => ['values' => [$source]], 'custom_fields.gone' => ['values' => ['x']]]),
     ]);
 
-    $component = livewire(ListCompanies::class)->call('$refresh');
+    $component = livewire(ListCompanies::class)->loadTable()->call('$refresh');
 
     expect($component->get('activeSavedViewId'))->toBe($view->getKey())
         ->and($component->get('tableFilters.conditions.rules.0.value'))->toBe([$source])
@@ -265,7 +266,7 @@ it('leaves a view alone and shows the stored copy when a stored preference preda
         'state' => $changed ? new TableStateData(columns: $before->columns, sort: 'created_at:asc', filters: $before->filters) : $before,
     ]);
 
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $component->call('$refresh');
 
     expect($component->get('activeSavedViewId'))->toBe($view->getKey())
@@ -286,7 +287,7 @@ it('keeps a relative period unchanged when a day passes, and moves its records',
         'state' => new TableStateData(filters: filterBarRulesState([['field' => 'created_at', 'condition' => 'in_the_next', 'value' => ['amount' => 30, 'unit' => 'days']]])),
     ]);
     $updatedAt = $view->updated_at;
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey());
     $before = filterBarShownNames($component);
 
     $this->travelTo('2026-03-28 12:00:00');
@@ -300,7 +301,7 @@ it('keeps a relative period unchanged when a day passes, and moves its records',
 it('stores a rule added to a view on the view', function (): void {
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create(['entity' => CrmEntity::Company, 'state' => new TableStateData(filters: filterBarRulesState([]))]);
 
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey());
     expect($view->refresh()->state->filters['conditions']['rules'])->toBe([]);
 
     $component->call('setFilterRules', [['field' => 'name', 'condition' => 'contains', 'value' => 'a']]);
@@ -310,7 +311,7 @@ it('stores a rule added to a view on the view', function (): void {
 
 it('resolves the records of a field with one query however many rules name them', function (): void {
     $companies = [filterBarRecord($this->user, Company::class, 'One'), filterBarRecord($this->user, Company::class, 'Two'), filterBarRecord($this->user, Company::class, 'Three')];
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
     $rules = array_map(fn (Company $company): array => ['field' => 'company', 'condition' => 'is_any_of', 'value' => [$company->getKey()]], $companies);
 
     DB::enableQueryLog();
@@ -322,14 +323,16 @@ it('resolves the records of a field with one query however many rules name them'
 });
 
 it('leaves the empty list description off a list that a rule or the deleted records view empties', function (string $page, string $description): void {
-    livewire($page)->assertSee(__($description));
+    livewire($page)->loadTable()->assertSee(__($description));
 
     livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => ['import']]])
         ->assertCountTableRecords(0)
         ->assertDontSee(__($description));
 
     livewire($page)
+        ->loadTable()
         ->set('tableFilters.trashed.value', 0)
         ->assertCountTableRecords(0)
         ->assertDontSee(__($description));
@@ -342,7 +345,7 @@ it('leaves the empty list description off a list that a rule or the deleted reco
 ]);
 
 it('holds exactly the conditions and trashed filters on the five lists', function (string $page): void {
-    expect(array_keys(livewire($page)->instance()->getTable()->getFilters()))->toBe(['conditions', 'trashed']);
+    expect(array_keys(livewire($page)->loadTable()->instance()->getTable()->getFilters()))->toBe(['conditions', 'trashed']);
 })->with('filter bar pages');
 
 it('keeps the creation source filter on the notes cards', function (): void {
@@ -364,7 +367,7 @@ it('reads a deleted state as one value however it is written, and stores that va
         'state' => new TableStateData(filters: ['trashed' => ['value' => 1]]),
     ]);
 
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey())->set('tableFilters.trashed.value', $written);
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey())->set('tableFilters.trashed.value', $written);
 
     expect($component->get('tableFilters.trashed.value'))->toBe($stored)
         ->and($view->refresh()->state->filters['trashed']['value'])->toBe($stored);
@@ -382,9 +385,9 @@ it('hides deleted records for a junk deleted state and shows only them for the o
     filterBarRecord($this->user, Company::class, 'Live');
     filterBarRecord($this->user, Company::class, 'Gone')->delete();
 
-    $junk = livewire(ListCompanies::class)->set('tableFilters.trashed.value', 'x');
-    $only = livewire(ListCompanies::class)->set('tableFilters.trashed.value', '0');
-    $with = livewire(ListCompanies::class)->set('tableFilters.trashed.value', 'true');
+    $junk = livewire(ListCompanies::class)->loadTable()->set('tableFilters.trashed.value', 'x');
+    $only = livewire(ListCompanies::class)->loadTable()->set('tableFilters.trashed.value', '0');
+    $with = livewire(ListCompanies::class)->loadTable()->set('tableFilters.trashed.value', 'true');
 
     expect(filterBarShownNames($junk))->toBe(['Live'])
         ->and(filterBarShownNames($only))->toBe(['Gone'])
@@ -408,8 +411,8 @@ it('keeps a text value that filament would read as a boolean or null', function 
     }
 
     $component = $how === 'url'
-        ? Livewire::withQueryParams(['filters' => filterBarRulesState($rules)])->test(ListCompanies::class)
-        : livewire(ListCompanies::class);
+        ? Livewire::withQueryParams(['filters' => filterBarRulesState($rules)])->test(ListCompanies::class)->loadTable()
+        : livewire(ListCompanies::class)->loadTable();
 
     expect($component->get('tableFilters.conditions.rules'))->toBe($rules)
         ->and(filterBarShownNames($component))->toBe(["The {$word} company"]);
@@ -419,6 +422,7 @@ it('lists live records by default, both with deleted included, and deleted alone
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
 
     livewire($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$live])
         ->assertCanNotSeeTableRecords([$deleted])
         ->call('setDeletedRecordsFilter', 'included')
@@ -438,6 +442,7 @@ it('treats any other deleted mode as the default', function (string $page, strin
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
 
     livewire($page)
+        ->loadTable()
         ->call('setDeletedRecordsFilter', 'included')
         ->call('setDeletedRecordsFilter', $mode)
         ->assertSet('tableFilters.trashed.value', null)
@@ -449,6 +454,7 @@ it('keeps the rules when the deleted mode changes and the deleted mode when the 
     $rules = [['field' => 'name', 'condition' => 'contains', 'value' => 'acme']];
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', $rules)
         ->call('setDeletedRecordsFilter', 'only')
         ->assertSet('tableFilters.conditions.rules', $rules)
@@ -460,6 +466,7 @@ it('returns to the default when the filter bar is cleared', function (string $pa
     [$live, $deleted] = filterBarDeletedPair($this->user, $model);
 
     livewire($page)
+        ->loadTable()
         ->call('setFilterRules', [['field' => CrmEntity::tryFromModel($live)->titleColumn(), 'condition' => 'contains', 'value' => 'acme']])
         ->call('setDeletedRecordsFilter', $mode)
         ->call('clearFilterBar')

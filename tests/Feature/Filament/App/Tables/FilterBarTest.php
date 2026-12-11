@@ -78,7 +78,7 @@ it('reads a saved view that includes deleted records as unchanged and stores the
     $updatedAt = $view->updated_at;
     $this->travelTo(now()->addHour());
 
-    $component = livewire(ListCompanies::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey());
 
     expect($component->get('tableFilters.trashed.value'))->toBe(1);
 
@@ -100,6 +100,7 @@ it('lists neither the live nor the deleted record when a negated name rule match
     $field = CrmEntity::tryFromModel($live)->titleColumn();
 
     livewire($page)
+        ->loadTable()
         ->call('setDeletedRecordsFilter', 'included')
         ->call('setFilterRules', [['field' => $field, 'condition' => 'does_not_contain', 'value' => 'Acme']])
         ->assertCanNotSeeTableRecords([$live, $deleted]);
@@ -111,6 +112,7 @@ it('applies a positive rule to the deleted view', function (string $page, string
     $rules = [['field' => CrmEntity::tryFromModel($live)->titleColumn(), 'condition' => 'contains', 'value' => 'Acme']];
 
     livewire($page)
+        ->loadTable()
         ->call('setFilterRules', $rules)
         ->call('setDeletedRecordsFilter', 'only')
         ->assertCanSeeTableRecords([$deleted])
@@ -127,6 +129,7 @@ it('applies a negated rule to the deleted view and to the live and deleted view'
     $rules = [['field' => CrmEntity::tryFromModel($live)->titleColumn(), 'condition' => 'does_not_contain', 'value' => 'Acme']];
 
     livewire($page)
+        ->loadTable()
         ->call('setFilterRules', $rules)
         ->call('setDeletedRecordsFilter', 'only')
         ->assertCanSeeTableRecords([$deletedOther])
@@ -147,6 +150,7 @@ it('keeps a deleted record that is not checked and drops one that is, when delet
     collect([$marked, $unmarked, $never])->each->delete();
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'custom_fields.icp', 'condition' => 'is_not_checked']])
         ->call('setDeletedRecordsFilter', 'included')
         ->assertCanSeeTableRecords([$markedLive[1], $markedLive[2], $unmarked, $never])
@@ -162,6 +166,7 @@ it('keeps a deleted record whose number differs and drops one that equals it, wh
     collect([$equal, $other, $blank])->each->delete();
 
     livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'custom_fields.amount', 'condition' => 'is_not', 'value' => 1000]])
         ->call('setDeletedRecordsFilter', 'included')
         ->assertCanSeeTableRecords([$other, $blank, $liveOther])
@@ -169,7 +174,7 @@ it('keeps a deleted record whose number differs and drops one that equals it, wh
 });
 
 it('hands the chip bar every field with its conditions', function (): void {
-    $fields = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key');
+    $fields = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key');
 
     expect($fields['name'])
         ->toMatchArray(['label' => 'Company', 'kind' => 'text'])
@@ -181,7 +186,7 @@ it('hands the chip bar every field with its conditions', function (): void {
 it('hands the chip bar a choice field options and offers the viewer as the only member option', function (): void {
     filterBarField($this->user, 'opportunity', 'stage_pick', 'select', ['Won', 'Lost']);
 
-    $fields = collect(livewire(ListOpportunities::class)->instance()->getFilterBarData()['fields'])->keyBy('key');
+    $fields = collect(livewire(ListOpportunities::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key');
 
     expect(array_column($fields['custom_fields.stage_pick']['options'], 'label'))->toBe(['Won', 'Lost'])
         ->and(array_column($fields['custom_fields.stage_pick']['options'], 'color'))->toBe([null, null])
@@ -200,7 +205,7 @@ it('hands the chip bar a tags field known tags as the text a rule stores', funct
     filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
     filterBarRecord($this->user, Company::class, 'Vip', values: ['labels' => ['vip', 'lead']]);
 
-    $fields = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key');
+    $fields = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key');
 
     expect(array_column($fields['custom_fields.labels']['options'], 'id'))->toEqualCanonicalizing(['vip', 'lead'])
         ->and(array_column($fields['custom_fields.labels']['options'], 'label'))->toEqualCanonicalizing(['vip', 'lead']);
@@ -210,7 +215,7 @@ it('hands the chip bar option colours as real colours only when the field shows 
     filterBarField($this->user, 'opportunity', 'stage_pick', 'select', ['Won', 'Lost']);
     $field = WorkspaceCustomField::byCode($this->user->currentWorkspace->getKey(), 'opportunity', 'stage_pick');
     $field->options->each(fn ($option) => $option->update(['settings' => new CustomFieldOptionSettingsData(color: '#ff0000')]));
-    $colors = fn (): array => array_column(collect(livewire(ListOpportunities::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.stage_pick']['options'], 'color');
+    $colors = fn (): array => array_column(collect(livewire(ListOpportunities::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.stage_pick']['options'], 'color');
 
     expect($colors())->toBe([null, null]);
 
@@ -221,7 +226,7 @@ it('hands the chip bar option colours as real colours only when the field shows 
 });
 
 it('resolves a named colour of a native option to the colour the theme draws', function (): void {
-    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['creation_source']['options'];
+    $options = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key')['creation_source']['options'];
     $colors = array_column($options, 'color', 'id');
 
     expect($colors['web'])->toBe(FilamentColor::getColors()['info'][500])
@@ -237,10 +242,11 @@ it('offers every tag once whatever its case, including one whose option is gone'
     filterBarRecord($this->user, Company::class, 'Plain');
     WorkspaceCustomField::byCode($this->user->currentWorkspace->getKey(), 'company', 'labels')->options()->where('name', 'old')->delete();
 
-    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
+    $options = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
 
     expect(array_column($options, 'id'))->toEqualCanonicalizing(['VIP', 'old'])
         ->and(livewire(ListCompanies::class)
+            ->loadTable()
             ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['old']]])
             ->assertCanSeeTableRecords([$vip])->assertCountTableRecords(1))->not->toBeNull();
 });
@@ -251,7 +257,7 @@ it('offers no tag that only a deleted record holds', function (): void {
     filterBarRecord($this->user, Company::class, 'Gone', values: ['labels' => ['dropped', 'shared']])->delete();
     WorkspaceCustomField::byCode($this->user->currentWorkspace->getKey(), 'company', 'labels')->options()->delete();
 
-    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
+    $options = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
 
     expect(array_column($options, 'id'))->toEqualCanonicalizing(['kept', 'shared']);
 });
@@ -263,6 +269,7 @@ it('narrows the list by a tag whatever the case it was stored in', function (): 
     $other = filterBarRecord($this->user, Company::class, 'Other', values: ['labels' => ['lead']]);
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['VIP']]])
         ->assertCanSeeTableRecords([$upper, $lower])
         ->assertCanNotSeeTableRecords([$other])
@@ -276,6 +283,7 @@ it('hands the chip bar a label for every stored id, naming a deleted record', fu
     $companies->last()->delete();
 
     $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'company', 'condition' => 'is_any_of', 'value' => $companies->map->getKey()->all()],
             ['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me', (string) $this->user->getKey()]],
@@ -301,6 +309,7 @@ it('carries the mark of every stored record in the rule labels and gives a delet
     $colleague = filterBarMember($this->user);
 
     $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'company', 'condition' => 'is_any_of', 'value' => [$logo->getKey(), $gone->getKey()]],
             ['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]],
@@ -319,7 +328,7 @@ it('reads a rule as the chip shows it', function (): void {
         ['field' => 'name', 'condition' => 'is_empty'],
     ];
 
-    $shown = livewire(ListCompanies::class)->call('setFilterRules', $rules)->instance()->getFilterBarData()['rules'];
+    $shown = livewire(ListCompanies::class)->loadTable()->call('setFilterRules', $rules)->instance()->getFilterBarData()['rules'];
 
     expect(array_column($shown, 'display'))->toBe(['acme', "{$this->user->name} (me)", '']);
 });
@@ -328,7 +337,7 @@ it('reads Me as the name of whoever opens a shared view', function (): void {
     $colleague = filterBarMember($this->user);
     $colleague->update(['name' => 'Casey Colleague']);
     $rules = [['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me']]];
-    $display = fn (): string => livewire(ListCompanies::class)->call('setFilterRules', $rules)->instance()->getFilterBarData()['rules'][0]['display'];
+    $display = fn (): string => livewire(ListCompanies::class)->loadTable()->call('setFilterRules', $rules)->instance()->getFilterBarData()['rules'][0]['display'];
 
     expect($display())->toBe("{$this->user->name} (me)");
 
@@ -338,11 +347,11 @@ it('reads Me as the name of whoever opens a shared view', function (): void {
 });
 
 it('shows the viewer once, as me, whichever way a rule stores them', function (): void {
-    expect(livewire(ListCompanies::class)->instance()->getFilterBarData()['viewerId'])->toBe((string) $this->user->getKey());
+    expect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['viewerId'])->toBe((string) $this->user->getKey());
 
     $viewer = (string) $this->user->getKey();
     $rules = fn (array $value): array => [['field' => 'creator', 'condition' => 'is_any_of', 'value' => $value]];
-    $shown = fn (array $value): array => livewire(ListCompanies::class)->call('setFilterRules', $rules($value))->instance()->getFilterBarData()['rules'][0];
+    $shown = fn (array $value): array => livewire(ListCompanies::class)->loadTable()->call('setFilterRules', $rules($value))->instance()->getFilterBarData()['rules'][0];
 
     expect($shown(['@me', $viewer]))->toMatchArray(['display' => "{$this->user->name} (me)"])
         ->and(array_column($shown(['@me', $viewer])['labels'], 'id'))->toBe(['@me'])
@@ -356,6 +365,7 @@ it('names a deleted company in a rule instead of showing a blank or an id', func
     $gone->delete();
 
     $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$gone->getKey(), $live->getKey()]]])
         ->instance()->getFilterBarData()['rules'];
 
@@ -367,6 +377,7 @@ it('summarises a long list of values with a count of the rest', function (): voi
     $companies = collect(['Aa', 'Bb', 'Cc', 'Dd'])->map(fn (string $name): Model => filterBarRecord($this->user, Company::class, $name));
 
     $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => $companies->map->getKey()->all()]])
         ->instance()->getFilterBarData()['rules'];
 
@@ -391,6 +402,7 @@ it('writes a currency value with its symbol and decimals and a plain number with
     ]);
 
     $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'custom_fields.budget', 'condition' => 'greater_than', 'value' => 20000],
             ['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => 10000],
@@ -406,6 +418,7 @@ it('writes the relative period of a date rule in words', function (): void {
     filterBarField($this->user, 'opportunity', 'closes', 'date');
 
     $shown = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', [
             ['field' => 'custom_fields.closes', 'condition' => 'in_the_next', 'value' => ['amount' => 30, 'unit' => 'days']],
             ['field' => 'custom_fields.closes', 'condition' => 'this', 'value' => ['unit' => 'months']],
@@ -421,6 +434,7 @@ it('composes a this-period chip that reads right in each language', function (st
     filterBarField($this->user, 'opportunity', 'closes', 'date');
 
     $data = livewire(ListOpportunities::class)
+        ->loadTable()
         ->call('setFilterRules', array_map(
             fn (string $unit): array => ['field' => 'custom_fields.closes', 'condition' => 'this', 'value' => ['unit' => $unit]],
             ['days', 'weeks', 'months', 'quarters', 'years'],
@@ -446,6 +460,7 @@ it('tells the empty list which rules hide its records and clears them from a but
     $column = $model === Task::class || $model === Note::class ? 'title' : 'name';
 
     livewire($page)
+        ->loadTable()
         ->assertDontSee("No {$records} match this view")
         ->call('setFilterRules', [['field' => $column, 'condition' => 'contains', 'value' => 'zzqx-no-match']])
         ->assertSee("No {$records} match this view")
@@ -473,7 +488,7 @@ it('reads a saved number rule as unchanged when the number comes back as text', 
     $updatedAt = $view->updated_at;
     $this->travelTo(now()->addHour());
 
-    $component = livewire(ListOpportunities::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ListOpportunities::class)->loadTable()->call('applySavedView', $view->getKey());
     $component->set('tableFilters.conditions', $rule($written));
 
     expect($view->refresh()->updated_at)->toEqual($updatedAt)
@@ -485,7 +500,7 @@ it('reads a saved number rule as unchanged when the number comes back as text', 
 ]);
 
 it('sets the sort from the filter bar the way a header click does', function (string $page): void {
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
     $column = collect($component->instance()->getTable()->getVisibleColumns())->first(fn ($column): bool => $column->isSortable())->getName();
 
     $component->call('setFilterBarSorts', [['column' => $column, 'direction' => 'desc']])
@@ -501,7 +516,7 @@ it('sets the sort from the filter bar the way a header click does', function (st
 })->with('filter bar pages');
 
 it('ignores a sort the table does not hold or cannot sort', function (string $page): void {
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
     $plain = collect($component->instance()->getTable()->getVisibleColumns())->first(fn ($column): bool => ! $column->isSortable());
     $sortable = collect($component->instance()->getTable()->getVisibleColumns())->first(fn ($column): bool => $column->isSortable())->getName();
 
@@ -513,7 +528,7 @@ it('ignores a sort the table does not hold or cannot sort', function (string $pa
 })->with('filter bar pages');
 
 it('offers the sort control only columns the member can see and sort', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $sortable = array_column($component->instance()->getFilterBarData()['sortable'], 'key');
 
     expect($sortable)->toContain('name')->and($sortable)->not->toContain('no_such_column');
@@ -525,7 +540,7 @@ it('offers the sort control only columns the member can see and sort', function 
 });
 
 it('lists the groups a table declares and writes the grouping a toolbar change writes', function (): void {
-    $component = livewire(ManageTasks::class);
+    $component = livewire(ManageTasks::class)->loadTable();
     $data = $component->instance()->getFilterBarData();
 
     expect(array_column($data['groups'], 'id'))->toBe(['status_group', 'priority_group'])
@@ -541,7 +556,7 @@ it('lists the groups a table declares and writes the grouping a toolbar change w
 });
 
 it('declares no groups on the lists that group nothing', function (string $page): void {
-    expect(livewire($page)->instance()->getFilterBarData()['groups'])->toBe([]);
+    expect(livewire($page)->loadTable()->instance()->getFilterBarData()['groups'])->toBe([]);
 })->with([
     'companies' => [ListCompanies::class],
     'people' => [ListPeople::class],
@@ -550,7 +565,7 @@ it('declares no groups on the lists that group nothing', function (string $page)
 ]);
 
 it('draws no grouping settings of its own on any list', function (string $page): void {
-    expect(livewire($page)->html())->not->toContain('fi-ta-grouping-settings');
+    expect(livewire($page)->loadTable()->html())->not->toContain('fi-ta-grouping-settings');
 })->with('filter bar pages');
 
 it('offers deleted records to every signed-in member, a viewer too', function (string $page): void {
@@ -565,7 +580,7 @@ it('offers deleted records to every signed-in member, a viewer too', function (s
 })->with('filter bar pages');
 
 it('offers deleted records to nobody once the member is signed out', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
 
     Filament::auth()->logout();
 
@@ -575,7 +590,7 @@ it('offers deleted records to nobody once the member is signed out', function ()
 it('stores a grouping set from the group control on the view and reads the view as unchanged on return', function (): void {
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create(['entity' => CrmEntity::Task, 'state' => new TableStateData]);
 
-    $component = livewire(ManageTasks::class)->call('applySavedView', $view->getKey());
+    $component = livewire(ManageTasks::class)->loadTable()->call('applySavedView', $view->getKey());
 
     expect($view->refresh()->state->grouping)->toBeNull();
 
@@ -583,16 +598,16 @@ it('stores a grouping set from the group control on the view and reads the view 
 
     expect($view->refresh()->state->grouping)->toBe('status_group:desc');
 
-    $revisit = livewire(ManageTasks::class)->call('applySavedView', $view->getKey());
+    $revisit = livewire(ManageTasks::class)->loadTable()->call('applySavedView', $view->getKey());
 
     expect($revisit->get('tableGrouping'))->toBe('status_group:desc');
 });
 
 it('hands the sort and group controls an icon for each column that has one', function (): void {
-    $sortable = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['sortable'])->keyBy('key');
+    $sortable = collect(livewire(ListCompanies::class)->loadTable()->instance()->getFilterBarData()['sortable'])->keyBy('key');
 
     expect($sortable['name']['icon'])->not->toBeEmpty()
-        ->and(collect(livewire(ManageTasks::class)->instance()->getFilterBarData()['groups'])->keyBy('id')['status_group']['icon'])->not->toBeEmpty();
+        ->and(collect(livewire(ManageTasks::class)->loadTable()->instance()->getFilterBarData()['groups'])->keyBy('id')['status_group']['icon'])->not->toBeEmpty();
 });
 
 it('draws every custom field icon from the app own outline set', function (): void {
@@ -600,7 +615,7 @@ it('draws every custom field icon from the app own outline set', function (): vo
     filterBarField($this->user, 'opportunity', 'pick', 'select', ['Won', 'Lost']);
     filterBarField($this->user, 'opportunity', 'due', 'date');
 
-    $data = livewire(ListOpportunities::class)->instance()->getFilterBarData();
+    $data = livewire(ListOpportunities::class)->loadTable()->instance()->getFilterBarData();
     $fields = collect($data['fields'])->keyBy('key');
 
     expect($fields['custom_fields.budget']['icon'])->toBe(IconPath::for(CustomFieldType::CURRENCY->icon()))
@@ -610,7 +625,7 @@ it('draws every custom field icon from the app own outline set', function (): vo
 });
 
 it('hands the chip bar the period units with their limits ', function (): void {
-    $data = livewire(ListOpportunities::class)->instance()->getFilterBarData();
+    $data = livewire(ListOpportunities::class)->loadTable()->instance()->getFilterBarData();
     $units = collect($data['periodUnits'])->keyBy('value');
 
     expect(array_keys($units->all()))->toBe(['days', 'weeks', 'months', 'quarters', 'years'])
@@ -621,6 +636,7 @@ it('hands the chip bar the period units with their limits ', function (): void {
 
 it('ignores a sort written straight from the browser and keeps the one a header click set', function (): void {
     livewire(ListCompanies::class)
+        ->loadTable()
         ->call('sortTable', 'name', 'desc')
         ->set('tableSort', 'name:asc')
         ->assertSet('tableSort', 'name:desc')
@@ -633,7 +649,7 @@ it('orders by each sort in turn and breaks ties with the next one', function ():
     $newer = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme', 'created_at' => now()->subDay()]);
     $other = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Beta', 'created_at' => now()->subDays(5)]);
 
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $order = fn (array $sorts): array => $component->call('setFilterBarSorts', $sorts)->instance()->getTableRecords()->modelKeys();
 
     expect($order([['column' => 'name', 'direction' => 'asc'], ['column' => 'created_at', 'direction' => 'asc']]))->toBe([$older->getKey(), $newer->getKey(), $other->getKey()])
@@ -643,7 +659,7 @@ it('orders by each sort in turn and breaks ties with the next one', function ():
 
 it('sorts by every sortable column at once, relations and custom fields included', function (string $page, string $model): void {
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
     $sortable = array_column($component->instance()->getFilterBarData()['sortable'], 'key');
 
     $component->call('setFilterBarSorts', array_map(fn (string $column): array => ['column' => $column, 'direction' => 'desc'], $sortable))
@@ -656,6 +672,7 @@ it('labels a renamed custom attribute the same in the header, the sort picker an
     filterBarField($this->user, 'company', 'fit_score', CustomFieldType::NUMBER->value);
 
     $component = livewire(ListCompanies::class)
+        ->loadTable()
         ->callAction('editTableColumnLabel', data: ['label' => 'Ideal customer fit'], arguments: ['column' => 'custom_fields.fit_score'])
         ->assertHasNoActionErrors();
 
@@ -670,7 +687,7 @@ it('labels a renamed custom attribute the same in the header, the sort picker an
 it('draws the column header of a custom attribute with the icon the filter picker gives it', function (string $type, array $options): void {
     filterBarField($this->user, 'company', 'header_icon', $type, $options);
 
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $icon = collect($component->instance()->filterFieldCatalog())->get('custom_fields.header_icon')->icon;
     $header = (string) $component->instance()->getTable()->getColumn('custom_fields.header_icon')->getLabel();
 

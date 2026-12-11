@@ -60,7 +60,7 @@ beforeEach(function (): void {
 });
 
 it('draws the filter row and no filament filter form', function (string $page): void {
-    $html = livewire($page)->html();
+    $html = livewire($page)->loadTable()->html();
 
     expect($html)
         ->toContain('data-filter-bar')
@@ -70,7 +70,7 @@ it('draws the filter row and no filament filter form', function (string $page): 
 })->with('filter bar pages');
 
 it('draws no search field and is not searchable', function (string $page): void {
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
 
     expect($component->html())->not->toContain('fi-ta-search-field')
         ->and($component->instance()->getTable()->isSearchable())->toBeFalse();
@@ -80,12 +80,13 @@ it('ignores a search that arrives in the URL', function (string $page, string $m
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
 
     Livewire::withQueryParams(['search' => 'zzqx-no-match'])->test($page)
+        ->loadTable()
         ->assertSet('tableSearch', '')
         ->assertCanSeeTableRecords([$record]);
 })->with('filter bar pages');
 
 it('keeps the table filterable while its form stays hidden', function (string $page): void {
-    expect(livewire($page)->instance()->getTable()->isFilterable())->toBeTrue();
+    expect(livewire($page)->loadTable()->instance()->getTable()->isFilterable())->toBeTrue();
 })->with('filter bar pages');
 
 it('still runs a filter whose form is never drawn', function (string $page, string $model): void {
@@ -95,6 +96,7 @@ it('still runs a filter whose form is never drawn', function (string $page, stri
     $rules = [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => [CreationSource::API->value]]];
 
     livewire($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$web, $api])
         ->set('tableFilters.conditions.rules', $rules)
         ->assertCanSeeTableRecords([$api])
@@ -108,6 +110,7 @@ it('narrows the list from the filters key in the url', function (string $page, s
 
     Livewire::withQueryParams(['filters' => ['creation_source' => ['values' => [CreationSource::API->value]]]])
         ->test($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$api])
         ->assertCanNotSeeTableRecords([$web]);
 })->with('filter bar pages');
@@ -200,7 +203,7 @@ it('compiles every condition to the records the api lists for the same tree', fu
     $expectedIds = collect($records)->filter(fn (Model $record): bool => in_array($titles[$record->getKey()], $expected, true))->map->getKey()->sort()->values()->all();
     $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for($entity, $this->user), $this->user, 'UTC');
 
-    $shown = livewire($page)->set('tableFilters.conditions.rules', $rules)->instance()->getTableRecords()->pluck('id')->sort()->values()->all();
+    $shown = livewire($page)->loadTable()->set('tableFilters.conditions.rules', $rules)->instance()->getTableRecords()->pluck('id')->sort()->values()->all();
 
     Sanctum::actingAs($this->user);
 
@@ -211,6 +214,7 @@ it('shows every record for a rule that compiles to nothing', function (string $s
     [$page, , , $records] = filterBarScenario($scenario, $this->user);
 
     livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [$rule])
         ->assertCanSeeTableRecords($records)
         ->assertCountTableRecords(count($records));
@@ -262,7 +266,7 @@ it('offers each custom field type exactly its conditions', function (string $typ
     $options = CustomFieldType::from($type)->isChoice() && $type !== CustomFieldType::TAGS_INPUT->value ? ['One', 'Two'] : [];
     filterBarField($this->user, 'company', 'probe', $type, $options, $type === CustomFieldType::RECORD->value ? 'company' : null);
 
-    $catalog = livewire(ListCompanies::class)->instance()->filterFieldCatalog();
+    $catalog = livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog();
 
     expect(offeredConditions($catalog['custom_fields.probe'] ?? null))->toBe($expected);
 })->with([
@@ -289,13 +293,13 @@ it('offers each custom field type exactly its conditions', function (string $typ
 ]);
 
 it('offers the default domain field the conditions of a text field', function (): void {
-    $catalog = livewire(ListCompanies::class)->instance()->filterFieldCatalog();
+    $catalog = livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog();
 
     expect(offeredConditions($catalog['custom_fields.domains']))->toBe(TEXT_CONDITIONS);
 });
 
 it('offers each native field exactly its conditions', function (string $page, string $key, array $expected): void {
-    expect(offeredConditions(livewire($page)->instance()->filterFieldCatalog()[$key] ?? null))->toBe($expected);
+    expect(offeredConditions(livewire($page)->loadTable()->instance()->filterFieldCatalog()[$key] ?? null))->toBe($expected);
 })->with([
     'created at' => [ListCompanies::class, 'created_at', DATE_CONDITIONS],
     'creation source' => [ListCompanies::class, 'creation_source', CHOICE_CONDITIONS],
@@ -306,11 +310,11 @@ it('offers each native field exactly its conditions', function (string $page, st
 ]);
 
 it('keeps assigned to me out of the catalog', function (): void {
-    expect(livewire(ManageTasks::class)->instance()->filterFieldCatalog())->not->toHaveKey('assigned_to_me');
+    expect(livewire(ManageTasks::class)->loadTable()->instance()->filterFieldCatalog())->not->toHaveKey('assigned_to_me');
 });
 
 it('labels a native field with the header the member sees', function (string $page): void {
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
     $matched = 0;
 
     foreach ($component->instance()->filterFieldCatalog() as $key => $field) {
@@ -328,7 +332,7 @@ it('labels a native field with the header the member sees', function (string $pa
 })->with('filter bar pages');
 
 it('reuses the lang labels of the company columns', function (): void {
-    $catalog = livewire(ListCompanies::class)->instance()->filterFieldCatalog();
+    $catalog = livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog();
 
     expect($catalog['creator']->label)->toBe(__('filament/resources/company.fields.created_by.label'))
         ->and($catalog['accountOwner']->label)->toBe(__('filament/resources/company.fields.account_owner.label'))
@@ -339,13 +343,13 @@ it('follows the tenant when the workspace changes', function (): void {
     filterBarField($this->user, 'company', 'first_only', CustomFieldType::SELECT->value, ['One']);
     $second = Workspace::factory()->create(['personal_workspace' => false, 'user_id' => $this->user->id]);
     $this->user->ownedWorkspaces()->save($second);
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $before = array_keys($component->instance()->filterFieldCatalog());
 
     $this->user->switchWorkspace($second);
     Filament::setTenant($second);
     filterBarField($this->user->refresh(), 'company', 'second_only', CustomFieldType::SELECT->value, ['One']);
-    $after = array_keys(livewire(ListCompanies::class)->instance()->filterFieldCatalog());
+    $after = array_keys(livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog());
 
     expect($before)->toContain('custom_fields.first_only')->not->toContain('custom_fields.second_only')
         ->and($after)->toContain('custom_fields.second_only')->not->toContain('custom_fields.first_only');
@@ -389,7 +393,7 @@ it('compiles each date condition against a fixed clock, as the api reads the sam
     $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for(CrmEntity::Company, $this->user), $this->user, 'UTC');
     $expectedIds = collect($records)->filter(fn (Model $record): bool => in_array($record->name, $expected, true))->map->getKey()->sort()->values()->all();
 
-    $shown = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $rules);
+    $shown = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
     Sanctum::actingAs($this->user);
 
@@ -401,7 +405,7 @@ it('puts this week on the monday six days before a sunday', function (): void {
     $this->travelTo('2026-03-22 12:00:00');
     filterBarCreatedAtRecords($this->user);
 
-    $component = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'this', 'value' => ['unit' => 'weeks']]]);
+    $component = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'this', 'value' => ['unit' => 'weeks']]]);
 
     expect(filterBarShownNames($component))->toBe(['Mar16', 'Mar18', 'Mar19', 'Mar22']);
 });
@@ -412,7 +416,7 @@ it('reads today in the viewer zone and not in utc', function (): void {
     filterBarRecord($this->user, Company::class, 'Evening in Auckland', ['created_at' => '2026-03-18 10:00:00']);
     filterBarRecord($this->user, Company::class, 'Morning in Auckland', ['created_at' => '2026-03-18 20:00:00']);
 
-    $today = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'is', 'value' => '@today']]);
+    $today = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'is', 'value' => '@today']]);
 
     expect(filterBarShownNames($today))->toBe(['Morning in Auckland']);
 });
@@ -426,8 +430,8 @@ it('counts a period from the viewer day and not the utc day', function (): void 
     }
     $today = fn (string $field): array => [['field' => $field, 'condition' => 'this', 'value' => ['unit' => 'days']]];
 
-    $native = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $today('created_at'));
-    $custom = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $today('custom_fields.signed_at'));
+    $native = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $today('created_at'));
+    $custom = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $today('custom_fields.signed_at'));
 
     expect(filterBarShownNames($native))->toBe(['Morning'])
         ->and(filterBarShownNames($custom))->toBe(['Morning']);
@@ -439,8 +443,8 @@ it('shows every record for a period above the maximum of its unit', function (in
     filterBarRecord($this->user, Opportunity::class, 'Soon', values: ['close_date' => '2026-03-25']);
     $value = ['amount' => $amount, 'unit' => $unit];
 
-    $native = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
-    $custom = livewire(ListOpportunities::class)->set('tableFilters.conditions.rules', [['field' => 'custom_fields.close_date', 'condition' => 'in_the_past', 'value' => $value]]);
+    $native = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
+    $custom = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'custom_fields.close_date', 'condition' => 'in_the_past', 'value' => $value]]);
 
     expect($native->get('tableFilters.conditions.rules'))->toBe([])
         ->and($native->instance()->getTableRecords())->toHaveCount(count($records))
@@ -459,8 +463,8 @@ it('still filters a period at the maximum of its unit', function (int $amount, s
     filterBarRecord($this->user, Company::class, 'Ancient', ['created_at' => '1900-01-10 10:00:00']);
     $value = ['amount' => $amount, 'unit' => $unit];
 
-    $past = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
-    $next = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_next', 'value' => $value]]);
+    $past = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
+    $next = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_next', 'value' => $value]]);
 
     expect(filterBarShownNames($past))->toBe(['Recent'])
         ->and($past->get('tableFilters.conditions.rules.0.value.amount'))->toBe($amount)
@@ -483,9 +487,9 @@ it('moves a relative period with the clock while the stored rule stays the same'
         'state' => new TableStateData(filters: ['conditions' => ['match' => 'all', 'rules' => $rules]]),
     ]);
 
-    $before = filterBarShownNames(livewire(ListCompanies::class)->call('applySavedView', $view->getKey()));
+    $before = filterBarShownNames(livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey()));
     $this->travelTo('2026-03-28 12:00:00');
-    $after = filterBarShownNames(livewire(ListCompanies::class)->call('applySavedView', $view->getKey()));
+    $after = filterBarShownNames(livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey()));
 
     expect($before)->toBe(['Near'])->and($after)->toBe(['Far', 'Near'])
         ->and($view->refresh()->state->filters['conditions']['rules'])->toEqual($rules);
