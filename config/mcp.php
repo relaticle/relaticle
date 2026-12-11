@@ -28,11 +28,13 @@ return [
         'https://www.cursor.com',
         'https://muse.ai',
         'https://platform.muse.ai',
+        'https://agent.meta.ai',
         'https://backend.composio.dev',
         'https://staging-backend.composio.dev',
         'https://manus.im',
         'https://app.rakazo.com',
         'https://mcp.docker.com',
+        'https://api.devin.ai',
         'http://localhost',
     ],
 

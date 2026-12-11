@@ -225,6 +225,13 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-4hy6-m98j-dz9f": "Packagist range >=12.45.0|<13.27.0 matches every release from 12.45; fixed in 13.27.0",
+                "PKSA-8qx3-n5y5-vvnd": "Packagist range >=12|<12.1.1 matches every release from 12.0; fixed in 12.1.1",
+                "PKSA-88pq-9bwm-q4nh": "Packagist range >=1.0.0|>=0.8.0 matches every laravel/mcp release; GHSA-m25c-38v7-94p8 says fixed in 1.1.0"
+            }
         }
     },
     "minimum-stability": "beta",

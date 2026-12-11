@@ -23,9 +23,7 @@ final readonly class SalesLeadsQuery
 
         $query = Workspace::query()
             ->withGlobalScope(CustomerWorkspace::class, new CustomerWorkspace)
-            ->where(fn (Builder $use): Builder => $use
-                ->whereIn('workspaces.id', ActivityDays::workspacesWithOwnData())
-                ->orWhereIn('workspaces.id', self::workspacesChattingOnSeveralDays()))
+            ->whereIn('workspaces.id', ActivityDays::from()->whereIn('activity.user_id', GoodUsersQuery::ids())->select('activity.workspace_id'))
             ->where(function (Builder $statuses) use ($stage): void {
                 foreach ($stage->billingStatuses() as $status) {
                     $statuses->orWhere(fn (Builder $matching): Builder => $status->applyToQuery($matching));
@@ -49,16 +47,6 @@ final readonly class SalesLeadsQuery
             LeadStage::TrialEnded => $query->orderByDesc('trial_ended_at')->orderByDesc('own_records'),
             LeadStage::Free => $query->orderByDesc('active_days_30')->orderByDesc('own_records'),
         };
-    }
-
-    private static function workspacesChattingOnSeveralDays(): QueryBuilder
-    {
-        // One day of chat is mostly a first try: 333 such workspaces on 2026-11-01, against 29 that came back.
-        return ActivityDays::from()
-            ->where('activity.kind', 'message')
-            ->groupBy('activity.workspace_id')
-            ->havingRaw('count(distinct activity.day) >= 2')
-            ->select('activity.workspace_id');
     }
 
     private static function activity(): QueryBuilder

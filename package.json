@@ -1,6 +1,6 @@
 {
     "private": true,
-    "packageManager": "pnpm@12.26.0",
+    "packageManager": "pnpm@12.28.0",
     "type": "module",
     "engines": {
         "node": ">=22.22.0"
@@ -23,28 +23,28 @@
         "postcss": "^8.5.34",
         "postcss-nesting": "^14.0.3",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.4.1"
+        "vite": "^8.4.2"
     },
     "dependencies": {
         "@alpinejs/collapse": "^3.17.6",
         "@laravel/passkeys": "^0.4.1",
-        "@scalar/api-reference": "1.87.0",
+        "@scalar/api-reference": "1.87.1",
         "@tailwindcss/vite": "^4.3.5",
-        "@tiptap/core": "^3.35.1",
-        "@tiptap/extension-document": "^3.35.1",
-        "@tiptap/extension-hard-break": "^3.35.1",
-        "@tiptap/extension-list": "^3.35.1",
-        "@tiptap/extension-mention": "^3.35.1",
-        "@tiptap/extension-paragraph": "^3.35.1",
-        "@tiptap/extension-placeholder": "^3.35.1",
-        "@tiptap/extension-text": "^3.35.1",
-        "@tiptap/pm": "^3.35.1",
-        "@tiptap/suggestion": "^3.35.1",
+        "@tiptap/core": "^3.35.2",
+        "@tiptap/extension-document": "^3.35.2",
+        "@tiptap/extension-hard-break": "^3.35.2",
+        "@tiptap/extension-list": "^3.35.2",
+        "@tiptap/extension-mention": "^3.35.2",
+        "@tiptap/extension-paragraph": "^3.35.2",
+        "@tiptap/extension-placeholder": "^3.35.2",
+        "@tiptap/extension-text": "^3.35.2",
+        "@tiptap/pm": "^3.35.2",
+        "@tiptap/suggestion": "^3.35.2",
         "alpinejs": "^3.17.6",
         "dompurify": "^3.5.1",
         "laravel-echo": "^2.6.3",
-        "marked": "^18.4.0",
-        "motion": "^15.0.1",
+        "marked": "^18.4.1",
+        "motion": "^15.0.2",
         "pusher-js": "^8.6.0"
     }
 }

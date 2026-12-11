@@ -1,59 +1,103 @@
 #!/usr/bin/env bash
-# Provisions a Git worktree on a Mac with Herd (an Amp runner worktree such as
-# ~/Herd/relaticle-<name>, or Paseo or Polyscope): Herd site, .env rewrites,
-# per-workspace testing database, dependencies, and a frontend build.
-# Run from the workspace root. Idempotent: safe to re-run. Amp orbs use
-# .agents/setup instead.
+# Provisions a Git worktree of Relaticle on a Mac with Herd, such as the
+# ~/Herd/relaticle-<name> worktrees Amp creates: Herd site, .env rewrites, a
+# testing database, dependencies and a frontend build. Run from the worktree
+# root. Safe to re-run. Amp orbs use .agents/setup instead, and
+# .amp/plugins/worktree-setup.ts runs this script in every new worktree.
 #
-# Isolation keys use the folder basename. They add the repository name only
-# when another project already owns that workspace name.
+# The dev database (relaticle_app) stays shared across worktrees. APP_URL and
+# SESSION_DOMAIN point at `<site>.test`, and APP_PANEL_DOMAIN and
+# SYSADMIN_DOMAIN are blanked so both panels serve at `<site>.test/app` and
+# `/sysadmin`. The copied `*.relaticle.test` values would route to the root.
 #
-# The dev database (relaticle_app) stays shared across workspaces. We rewrite
-# APP_URL and SESSION_DOMAIN so absolute URLs and session cookies match
-# `<workspace>.test`, and blank APP_PANEL_DOMAIN and SYSADMIN_DOMAIN so both
-# panels serve path-based at `<workspace>.test/app` and `/sysadmin`. The
-# copied `*.relaticle.test` values would route to the base checkout.
-#
-# Mac-only: uses BSD sed (`sed -i ''`) and the herd CLI.
+# Setup also records what it provisioned in a manifest outside the worktree
+# and installs a LaunchAgent that runs bin/archive-workspace.sh --reap when a
+# worktree folder disappears, because "Archive and Remove Worktree" only runs
+# `git worktree remove`.
 
-set -euo pipefail
+set -Eeuo pipefail
+on_error() {
+    echo "✗ setup failed at line $1: ${BASH_COMMAND%%$'\n'*}" >&2
+}
+trap 'on_error $LINENO' ERR
 
-if [[ ! -f artisan ]]; then
-    echo "✗ run from the workspace root (artisan not found)" >&2
+if [[ "$(uname -s)" != Darwin ]]; then
+    echo "✗ this script provisions a Mac with Herd; orbs run .agents/setup" >&2
     exit 1
 fi
 
-FOLDER="$(basename "$PWD")"
-ROOT="${PASEO_SOURCE_CHECKOUT_PATH:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")}"
+if [[ ! -f artisan ]]; then
+    echo "✗ run from the worktree root (artisan not found)" >&2
+    exit 1
+fi
 
-echo "→ Provisioning workspace '${FOLDER}' (root: ${ROOT})"
+# A login shell finds Homebrew PHP first, which has no Redis extension.
+HERD_BIN="$HOME/Library/Application Support/Herd/bin"
+export PATH="$HERD_BIN:$PATH"
+if ! grep -qx redis <<<"$(php -m)"; then
+    echo "✗ $(command -v php) has no Redis extension; Herd's PHP must come first on PATH" >&2
+    exit 1
+fi
+
+STARTED=$SECONDS
+step() {
+    echo "→ $1 (${SECONDS}s)"
+}
+
+# herd-horizon restarts Horizon through watchexec when PHP changes (bin/workspace-queue.sh).
+if ! command -v watchexec >/dev/null 2>&1; then
+    step "Installing watchexec"
+    /opt/homebrew/bin/brew install watchexec
+fi
+
+FOLDER="$(basename "$PWD")"
+ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees"
+
+echo "→ Provisioning worktree '${FOLDER}' (root: ${ROOT})"
 
 if [[ ! -f .env ]]; then
     cp "$ROOT/.env" .env
 fi
 
+env_value() {
+    sed -n "s/^$2=//p" "$1" | tail -1 | sed -e 's/^"//' -e 's/"$//'
+}
+
 site_is_linked() {
-    herd links 2>/dev/null | grep -Fq "| $1 "
+    grep -Fq "| $1 " <<<"$(herd links 2>/dev/null)"
 }
 
 site_points_here() {
-    herd links 2>/dev/null | grep -F "| $1 " | grep -qF "| $PWD "
+    grep -qF "| $PWD " <<<"$(grep -F "| $1 " <<<"$(herd links 2>/dev/null)" || true)"
 }
 
-# A workspace deleted without archiving leaves its site symlink behind, and
+# A worktree deleted without teardown leaves its site symlink behind, and
 # `herd links` omits a link whose target is gone, so neither check above sees it.
-HERD_SITES="$(dirname "$(dirname "$(command -v herd)")")/config/valet/Sites"
-[[ -d "$HERD_SITES" ]] || HERD_SITES="$HOME/Library/Application Support/Herd/config/valet/Sites"
-for candidate in "${WORKSPACE_SITE_NAME:-$FOLDER}" "$FOLDER" "$(basename "$ROOT")-$FOLDER"; do
-    if [[ -L "$HERD_SITES/$candidate" && ! -e "$HERD_SITES/$candidate" ]]; then
+HERD_SITES="$HOME/Library/Application Support/Herd/config/valet/Sites"
+for candidate in "$(env_value .env WORKSPACE_SITE_NAME)" "$FOLDER" "$(basename "$ROOT")-$FOLDER"; do
+    if [[ -n "$candidate" && -L "$HERD_SITES/$candidate" && ! -e "$HERD_SITES/$candidate" ]]; then
         echo "→ Removing stale site link '${candidate}'"
         rm "$HERD_SITES/$candidate"
     fi
 done
 
-SITE_NAME="${WORKSPACE_SITE_NAME:-$FOLDER}"
-if [[ "$SITE_NAME" == "$FOLDER" ]] && site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
-    SITE_NAME="$(basename "$ROOT")-$FOLDER"
+# Herd writes no certificate for a name past 64 characters, and nginx then
+# refuses to start for every site, so a long worktree name is shortened.
+shorten() {
+    if ((${#1} > 55)); then
+        echo "${1:0:48}-$(printf '%s' "$1" | shasum | cut -c1-6)"
+    else
+        echo "$1"
+    fi
+}
+
+SITE_NAME="$(env_value .env WORKSPACE_SITE_NAME)"
+if [[ -z "$SITE_NAME" ]] || ! site_points_here "$SITE_NAME"; then
+    SITE_NAME="$(shorten "$FOLDER")"
+    if site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
+        SITE_NAME="$(shorten "$(basename "$ROOT")-$FOLDER")"
+    fi
 fi
 
 if site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
@@ -62,55 +106,136 @@ if site_is_linked "$SITE_NAME" && ! site_points_here "$SITE_NAME"; then
 fi
 
 sed -i '' "/^WORKSPACE_SITE_NAME=/d" .env
-echo "WORKSPACE_SITE_NAME=${SITE_NAME}" >> .env
+echo "WORKSPACE_SITE_NAME=${SITE_NAME}" >>.env
 
-echo "→ Herd site"
-if ! site_points_here "$SITE_NAME"; then
-    herd link "$SITE_NAME"
+TEST_DB="relaticle_testing_$(echo "$SITE_NAME" | tr '-' '_')"
+
+step "Teardown manifest in ${STATE_DIR}"
+mkdir -p "$STATE_DIR"
+MANIFEST="$STATE_DIR/${SITE_NAME}.env"
+(
+    umask 077
+    printf 'WORKTREE=%q\nSITE_NAME=%q\nTEST_DB=%q\n' "$PWD" "$SITE_NAME" "$TEST_DB"
+    for key in DB_HOST DB_PORT DB_USERNAME DB_PASSWORD; do
+        printf '%s=%q\n' "$key" "$(env_value .env.testing "$key")"
+    done
+    for key in REDIS_HOST REDIS_PORT REDIS_PASSWORD; do
+        printf '%s=%q\n' "$key" "$(env_value .env "$key")"
+    done
+    printf 'REDIS_DBS=%q\n' "$(printf '%s %s' "$(env_value .env REDIS_DB)" "$(env_value .env REDIS_CACHE_DB)" | xargs -n1 | sort -u | xargs)"
+) >"$MANIFEST.tmp"
+mv "$MANIFEST.tmp" "$MANIFEST"
+cp bin/archive-workspace.sh "$STATE_DIR/archive-workspace.sh"
+
+step "Worktree reaper LaunchAgent"
+REAPER_LABEL=com.relaticle.worktree-reaper
+REAPER_PLIST="$HOME/Library/LaunchAgents/${REAPER_LABEL}.plist"
+WATCHED="$(for manifest in "$STATE_DIR"/*.env; do (source "$manifest" && dirname "$WORKTREE"); done | sort -u)"
+mkdir -p "$(dirname "$REAPER_PLIST")"
+REAPER_TMP="$(mktemp "$REAPER_PLIST.XXXXXX")"
+{
+    cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>${REAPER_LABEL}</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>${STATE_DIR}/archive-workspace.sh</string>
+		<string>--reap</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>${HERD_BIN}:${HOME}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>WatchPaths</key>
+	<array>
+PLIST
+    while IFS= read -r folder; do
+        echo "		<string>${folder}</string>"
+    done <<<"$WATCHED"
+    cat <<PLIST
+	</array>
+	<key>StartInterval</key>
+	<integer>3600</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardOutPath</key>
+	<string>${STATE_DIR}/reaper.log</string>
+	<key>StandardErrorPath</key>
+	<string>${STATE_DIR}/reaper.log</string>
+</dict>
+</plist>
+PLIST
+} >"$REAPER_TMP"
+# Two setups can run at once, so the loser of a bootstrap race only checks the agent is loaded.
+if ! cmp -s "$REAPER_TMP" "$REAPER_PLIST" || ! launchctl print "gui/$(id -u)/${REAPER_LABEL}" >/dev/null 2>&1; then
+    mv "$REAPER_TMP" "$REAPER_PLIST"
+    launchctl bootout "gui/$(id -u)/${REAPER_LABEL}" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$REAPER_PLIST" 2>/dev/null ||
+        launchctl print "gui/$(id -u)/${REAPER_LABEL}" >/dev/null
+else
+    rm "$REAPER_TMP"
 fi
-herd secure "$SITE_NAME"
 
-echo "→ Pointing .env at ${SITE_NAME}.test"
+# `herd link` only adds this symlink, then runs `artisan boost:update` whenever vendor/ exists,
+# which rewrites tracked guideline files and blocks "Archive and Remove Worktree".
+step "Herd site ${SITE_NAME}.test"
+if ! site_points_here "$SITE_NAME"; then
+    ln -sfn "$PWD" "$HERD_SITES/$SITE_NAME"
+fi
+# `herd secure` restarts nginx through the Herd app over AppleScript, which can wait forever on a prompt.
+if ! perl -e 'alarm shift; exec @ARGV' 120 herd secure "$SITE_NAME"; then
+    echo "✗ herd secure ${SITE_NAME} failed or hung for 120s; open Herd and check for a permission prompt" >&2
+    exit 1
+fi
+
+step "Pointing .env at ${SITE_NAME}.test"
 sed -i '' "s|^APP_URL=.*|APP_URL=https://${SITE_NAME}.test|" .env
 sed -i '' "s|^SESSION_DOMAIN=.*|SESSION_DOMAIN=.${SITE_NAME}.test|" .env
 sed -i '' "s|^APP_PANEL_DOMAIN=.*|APP_PANEL_DOMAIN=|" .env
 sed -i '' "s|^SYSADMIN_DOMAIN=.*|SYSADMIN_DOMAIN=|" .env
 
-# All checkouts share one local Redis. Without per-workspace prefixes, every
-# checkout resolves the same default key prefix (APP_NAME-derived), so another
-# workspace's Horizon worker consumes THIS workspace's jobs with foreign code,
-# and cache entries leak across branches.
-echo "→ Isolating Redis keys for ${SITE_NAME}"
+# All checkouts share one local Redis. Without per-worktree prefixes, another
+# worktree's Horizon runs this worktree's jobs with its own code, and cache
+# entries leak across branches.
+step "Isolating Redis keys for ${SITE_NAME}"
 sed -i '' "/^REDIS_PREFIX=/d; /^CACHE_PREFIX=/d; /^HORIZON_PREFIX=/d" .env
 {
-    echo ""
     echo "REDIS_PREFIX=${SITE_NAME}_database_"
     echo "CACHE_PREFIX=${SITE_NAME}_cache_"
     echo "HORIZON_PREFIX=${SITE_NAME}_horizon:"
-} >> .env
+} >>.env
 
-# Each workspace gets its own testing database: two suites sharing one DB
+# Each worktree gets its own testing database: two suites sharing one database
 # deadlock, and a migration on one branch breaks the other's schema mid-run.
-# phpunit.xml deliberately omits DB_DATABASE so this .env.testing value wins;
-# skip-worktree keeps the tracked file's rewrite out of every diff.
-TEST_DB="relaticle_testing_$(echo "$SITE_NAME" | tr '-' '_')"
-echo "→ Testing database ${TEST_DB}"
+# phpunit.xml omits DB_DATABASE so this .env.testing value wins; skip-worktree
+# keeps the tracked file's rewrite out of every diff.
+step "Testing database ${TEST_DB}"
 sed -i '' "s|^DB_DATABASE=.*|DB_DATABASE=${TEST_DB}|" .env.testing
 git update-index --skip-worktree .env.testing
-# Homebrew libpq is keg-only, so `psql` is missing from PATH (exit 127 in
-# Cursor worktree setup). Herd's PHP already has pdo_pgsql.
 create_database() {
     local env_file="$1"
-    env_value() { sed -n "s/^$1=//p" "$env_file" | head -1; }
-    SETUP_DB="$(env_value DB_DATABASE)" \
-        SETUP_DB_HOST="$(env_value DB_HOST)" \
-        SETUP_DB_PORT="$(env_value DB_PORT)" \
-        SETUP_DB_USER="$(env_value DB_USERNAME)" \
-        SETUP_DB_PASSWORD="$(env_value DB_PASSWORD)" \
+    SETUP_DB="$(env_value "$env_file" DB_DATABASE)" \
+        SETUP_DB_HOST="$(env_value "$env_file" DB_HOST)" \
+        SETUP_DB_PORT="$(env_value "$env_file" DB_PORT)" \
+        SETUP_DB_USER="$(env_value "$env_file" DB_USERNAME)" \
+        SETUP_DB_PASSWORD="$(env_value "$env_file" DB_PASSWORD)" \
         php <<'PHP'
 <?php
 
 declare(strict_types=1);
+
+set_exception_handler(function (Throwable $e): void {
+    fwrite(STDERR, '✗ '.$e->getMessage()."\n");
+    exit(1);
+});
 
 $db = getenv('SETUP_DB');
 if ($db === false || $db === '' || preg_match('/[^A-Za-z0-9_]/', $db) === 1) {
@@ -143,24 +268,15 @@ create_database .env.testing >/dev/null
 
 DEV_DB_CREATED="$(create_database .env)"
 
-echo "→ PHP dependencies (vendor cloned from root checkout)"
+step "PHP dependencies (vendor cloned from the root checkout)"
 if [[ ! -e vendor && -d "$ROOT/vendor" ]] && [[ ! "$ROOT" -ef "$PWD" ]]; then
     cp -Rc "$ROOT/vendor" vendor 2>/dev/null || cp -R "$ROOT/vendor" vendor
 fi
 composer install --no-interaction --prefer-dist
 
-echo "→ JS dependencies"
-if [[ -f pnpm-lock.yaml ]]; then
-    PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@').pop()")"
-    CI=true npx --yes "pnpm@${PNPM_VERSION}" install --frozen-lockfile --prefer-offline
-    JS_BUILD_COMMAND=(npx --yes "pnpm@${PNPM_VERSION}" run build)
-elif [[ -f package-lock.json ]]; then
-    npm ci
-    JS_BUILD_COMMAND=(npm run build)
-else
-    echo "✗ no supported JS lockfile found" >&2
-    exit 1
-fi
+step "JS dependencies"
+PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@').pop()")"
+CI=true npx --yes "pnpm@${PNPM_VERSION}" install --frozen-lockfile --prefer-offline
 
 # Tokens must verify across every checkout because the dev database is shared:
 # copy the root's keys instead of minting fresh ones.
@@ -177,12 +293,12 @@ php artisan route:clear --no-interaction
 # Branch migrations never run against the shared dev database: they would break every other
 # checkout. A dev database that did not exist yet is this checkout's to build.
 if [[ "$DEV_DB_CREATED" == created ]]; then
-    echo "→ Created $(sed -n 's/^DB_DATABASE=//p' .env | head -1): migrating and seeding"
+    step "Created $(env_value .env DB_DATABASE): migrating and seeding"
     php artisan migrate --force --no-interaction
     php artisan db:seed --force --no-interaction
 fi
 
-echo "→ Building frontend assets"
-"${JS_BUILD_COMMAND[@]}"
+step "Building frontend assets"
+npx --yes "pnpm@${PNPM_VERSION}" run build
 
-echo "✓ Workspace ready: https://${SITE_NAME}.test (app panel at /app, sysadmin at /sysadmin)"
+echo "✓ Worktree ready in $((SECONDS - STARTED))s: https://${SITE_NAME}.test (app panel at /app, sysadmin at /sysadmin)"
