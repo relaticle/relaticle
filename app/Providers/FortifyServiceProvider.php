@@ -13,6 +13,7 @@ use App\Actions\Passkeys\VerifyPasskey;
 use App\Contracts\User\CreatesNewSocialUsers;
 use App\Http\Controllers\Auth\IdentityConfirmationController;
 use App\Http\Controllers\Auth\MfaChallengeController;
+use App\Http\Controllers\Auth\MfaEnrollmentConfirmationController;
 use App\Http\Controllers\Auth\PasskeyConfirmationController;
 use App\Http\Controllers\Auth\PasskeySessionController;
 use App\Http\Controllers\Auth\PasswordSessionController;
@@ -28,6 +29,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
+use Laravel\Fortify\Http\Controllers\ConfirmedTwoFactorAuthenticationController;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 use Laravel\Passkeys\Actions\DeletePasskey as VendorDeletePasskey;
 use Laravel\Passkeys\Actions\VerifyPasskey as VendorVerifyPasskey;
@@ -41,6 +43,7 @@ final class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(CreatesNewSocialUsers::class, CreateNewSocialUser::class);
         $this->app->bind(AuthenticatedSessionController::class, PasswordSessionController::class);
         $this->app->bind(TwoFactorAuthenticatedSessionController::class, MfaChallengeController::class);
+        $this->app->bind(ConfirmedTwoFactorAuthenticationController::class, MfaEnrollmentConfirmationController::class);
         $this->app->bind(VendorDeletePasskey::class, DeletePasskey::class);
         $this->app->bind(VendorVerifyPasskey::class, VerifyPasskey::class);
 
