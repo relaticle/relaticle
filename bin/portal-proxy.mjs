@@ -1,9 +1,32 @@
 // Serves an Amp portal the way production nginx serves the app (see Dockerfile): /reverb/* goes to
 // Reverb without the prefix, the rest to the app, because a portal cannot reach a second portal host.
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
+
+const lsof = (args) => {
+    try {
+        return execFileSync('lsof', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+        return '';
+    }
+};
+
+// `php -S` forks its workers, and they outlive a killed `artisan serve` holding the port.
+const killServerOn = (port) => {
+    for (const pid of lsof(['-t', `-iTCP:${port}`, '-sTCP:LISTEN']).split('\n').filter(Boolean)) {
+        const cwd = lsof(['-a', '-p', pid, '-d', 'cwd', '-Fn']).match(/^n(.*)$/m)?.[1] ?? '';
+        if (cwd.startsWith(process.cwd())) {
+            try {
+                process.kill(Number(pid), 'SIGKILL');
+            } catch {}
+        }
+    }
+};
+
+const portFile = 'storage/framework/portal-app.port';
 
 const freePort = () =>
     new Promise((resolve, reject) => {
@@ -16,12 +39,20 @@ const freePort = () =>
 
 // Without APP_PORT this proxy owns `php artisan serve`, so worktrees on one Mac never share a port.
 const serveApp = async () => {
+    try {
+        killServerOn(Number(readFileSync(portFile, 'utf8')));
+    } catch {}
+
     const port = await freePort();
+    writeFileSync(portFile, String(port));
     const app = spawn('php', ['artisan', 'serve', '--host=127.0.0.1', `--port=${port}`, '--no-reload'], {
         stdio: 'inherit',
     });
 
-    app.on('exit', (code) => process.exit(code ?? 1));
+    app.on('exit', (code) => {
+        killServerOn(port);
+        process.exit(code ?? 1);
+    });
     for (const signal of ['SIGINT', 'SIGTERM']) {
         process.on(signal, () => app.kill(signal));
     }

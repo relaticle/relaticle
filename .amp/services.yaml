@@ -50,12 +50,13 @@ services:
   # herd-web serves the same checkout on a portal for other devices; chat uses Herd's Reverb.
   herd-web:
     platforms: [darwin]
-    # A login shell finds Homebrew PHP first, which lacks Redis. Only config:clear: cache:clear and
-    # optimize:clear flush the Redis database that every checkout on the Mac shares.
+    # A login shell finds Homebrew PHP first, which lacks Redis. APP_CONFIG_CACHE points at a file
+    # that never exists, so a config:cache in the checkout cannot pin the .test URLs here.
+    # Opening the portal after a runner restart starts only this service, so it ensures the rest.
     command: >-
       export PATH="$HOME/Library/Application Support/Herd/bin:$PATH" APP_URL="${PUBLIC_URL%/}"
-      REVERB_PORT="$(sed -n 's/^BROADCAST_REVERB_PORT=//p' .env | tail -1 | grep . || echo 8080)" &&
-      php artisan config:clear --no-interaction >/dev/null &&
+      REVERB_PORT="$(sed -n 's/^BROADCAST_REVERB_PORT=//p' .env | tail -1 | grep . || echo 8080)";
+      { sleep 10; amp orb services ensure >/dev/null 2>&1; } &
       exec node bin/portal-proxy.mjs
     env:
       REVERB_HOST: ""
@@ -63,6 +64,7 @@ services:
       APP_PANEL_DOMAIN: ""
       SYSADMIN_DOMAIN: ""
       PHP_CLI_SERVER_WORKERS: "8"
+      APP_CONFIG_CACHE: /nonexistent/relaticle-portal-config.php
     health: /up
     portal:
       url: /app/login
@@ -74,4 +76,9 @@ services:
         description: Click Developer Login, or sign in as sysadmin@relaticle.com with the password "password".
   herd-horizon:
     platforms: [darwin]
-    command: export PATH="$HOME/Library/Application Support/Herd/bin:$PATH" && exec bash bin/workspace-queue.sh
+    # Waiting here instead of exiting keeps a Redis outage from hitting the 10-starts-in-60s limit.
+    command: >-
+      export PATH="$HOME/Library/Application Support/Herd/bin:$PATH" &&
+      REDIS_PORT="$(sed -n 's/^REDIS_PORT=//p' .env | tail -1 | grep . || echo 6379)" &&
+      until redis-cli -p "$REDIS_PORT" ping >/dev/null 2>&1; do sleep 1; done &&
+      exec bash bin/workspace-queue.sh
