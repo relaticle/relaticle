@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
+use Propaganistas\LaravelDisposableEmail\Facades\DisposableDomains;
 use Relaticle\SystemAdmin\Metrics\ActivityDays;
 use Relaticle\SystemAdmin\Metrics\Scopes\ExternalWorkspace;
 use Relaticle\SystemAdmin\Metrics\Scopes\InternalWorkspace;
@@ -55,6 +56,8 @@ final readonly class GoodUsersQuery
             ->leftJoinSub(self::payers(), 'payers', 'payers.user_id', '=', 'users.id')
             ->leftJoinSub(self::farmers(), 'farmers', 'farmers.user_id', '=', 'users.id')
             ->whereNotIn('users.id', InternalWorkspace::ownerIds())
+            ->whereNotIn('users.id', self::internalMembers())
+            ->whereNotIn(DB::raw("split_part(lower(users.email), '@', 2)"), self::disposableDomains())
             ->where(fn (Builder $good): Builder => $good
                 ->whereNotNull('payers.user_id')
                 ->orWhere(fn (Builder $active): Builder => $active
@@ -80,6 +83,26 @@ final readonly class GoodUsersQuery
             ->selectRaw("string_agg(distinct activity.source, ',') filter (where activity.kind = 'record') as sources")
             ->selectRaw("bool_or(activity.kind = 'record' and activity.source in (?, ?)) as used_api", [CreationSource::API->value, CreationSource::MCP->value])
             ->selectRaw('bool_or(activity.day >= signups.created_at::date + '.self::CAME_BACK_AFTER_DAYS.') as came_back');
+    }
+
+    private static function internalMembers(): QueryBuilder
+    {
+        return DB::table('workspace_user')
+            ->whereIn('workspace_id', DB::table('workspaces')->whereIn('user_id', InternalWorkspace::ownerIds())->select('id'))
+            ->select('user_id');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function disposableDomains(): array
+    {
+        return DB::table('users')
+            ->selectRaw("distinct split_part(lower(email), '@', 2) as domain")
+            ->pluck('domain')
+            ->filter(fn (mixed $domain): bool => is_string($domain) && DisposableDomains::isDisposable("user@{$domain}"))
+            ->values()
+            ->all();
     }
 
     private static function payers(): QueryBuilder

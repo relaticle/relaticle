@@ -156,7 +156,7 @@ it('copies each good user into HQ with their signals, plan and usage', function 
         ->and($people['owner@payco.io'])->toMatchArray(['signals' => ['Pays'], 'plan' => 'Paid', 'company' => 'Payco', 'relationship' => 'Customer']);
 });
 
-it('leaves out users with no strong signal, synced or sample data only, internal accounts, farms and early signups', function (): void {
+it('leaves out users with no strong signal, synced or sample data only, internal accounts and their teammates, farms, disposable addresses and early signups', function (): void {
     createHqFields($this->hq);
     goodUser('tryer@acme.com', now()->subDays(3), 9);
     goodUser('synced@acme.com', CarbonImmutable::parse('2026-09-01'), 20, now()->subDay(), CreationSource::MAILBOX);
@@ -175,6 +175,8 @@ it('leaves out users with no strong signal, synced or sample data only, internal
     OverviewData::typedMessage(OverviewData::workspaceOf($farmer), $farmer, now()->subDay());
 
     goodUser('early@acme.com', CarbonImmutable::parse('2026-05-01'), 10, now()->subDay());
+    goodUser('burner@mailinator.com', CarbonImmutable::parse('2026-09-01'), 10, now()->subDay());
+    $this->hq->users()->attach(payingUser('teammate@partner.io'), ['role' => 'member']);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
