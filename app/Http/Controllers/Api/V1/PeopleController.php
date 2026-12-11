@@ -59,7 +59,7 @@ final readonly class PeopleController
     {
         Gate::authorize('view', $person);
 
-        $person->loadMissing('customFieldValues.customField.options');
+        $person->loadMissing('customAttributeValues.customAttribute.options');
 
         return new PeopleResource($person);
     }

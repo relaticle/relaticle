@@ -7,7 +7,7 @@ namespace App\Filament\Exports;
 use App\Models\Opportunity;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class OpportunityExporter extends BaseExporter
 {
@@ -40,8 +40,8 @@ final class OpportunityExporter extends BaseExporter
                 ->label(__('filament/exports.columns.creation_source'))
                 ->formatStateUsing(fn (mixed $state): string => $state->value ?? (string) $state),
 
-            // Add all custom fields automatically
-            ...self::customFieldColumns(CustomFields::exporter()->forModel(self::getModel())->columns()),
+            // Add all custom attributes automatically
+            ...self::customAttributeColumns(CustomAttributes::exporter()->forModel(self::getModel())->columns()),
         ];
     }
 

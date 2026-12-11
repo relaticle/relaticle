@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\Opportunity;
 use App\Models\Task;
 

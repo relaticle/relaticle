@@ -55,7 +55,7 @@ same run (`environment.md` self-heal).
   `agent-browser-relaticle`). (verified: 2026-05, stable across runs.)
 - **Modal fade ~300ms**, so don't assert removal immediately; wait on state.
   (verified: 2026-05.)
-- **Custom fields are read-only via REST API by design.** A write that is silently
+- **Custom attributes are read-only via REST API by design.** A write that is silently
   ignored is current product behavior (documentation gap, not a bug). (verified:
   2026-06, project memory.)
 

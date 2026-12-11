@@ -23,7 +23,7 @@ return [
         'get-crm-summary-tool' => 'Restituisce il numero di record, i totali della pipeline per fase e lo stato delle scadenze delle attività nel tuo fuso orario',
         'aggregate-opportunities-tool' => 'Raggruppa numero e importi delle opportunità per fase o per azienda, con limiti di data facoltativi',
         'list-activity-tool' => 'Elenca le modifiche recenti al CRM con autori, link ai record e differenze campo per campo. Un account eliminato compare come `Former member`',
-        'list-custom-fields-tool' => 'Elenca le definizioni degli attributi personalizzati attivi e inattivi, comprese le opzioni di scelta',
+        'list-custom-attributes-tool' => 'Elenca le definizioni degli attributi personalizzati attivi e inattivi, comprese le opzioni di scelta',
         'list-companies-tool' => 'Elenca le aziende con filtro, ordinamento e paginazione facoltativi',
         'get-company-tool' => 'Restituisce una singola azienda per ID, con tutti i dettagli e le relazioni',
         'create-company-tool' => 'Crea una nuova azienda (richiede `name`)',

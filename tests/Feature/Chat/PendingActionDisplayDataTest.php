@@ -88,14 +88,14 @@ it('CreatePersonTool shows company name (not company ID) in action card display'
     expect($companyField['value'])->toBe('Acme');
 });
 
-it('emits type hints on custom field display rows', function (): void {
+it('emits type hints on custom attribute display rows', function (): void {
     /** @var CreateCompanyTool $tool */
     $tool = app(CreateCompanyTool::class);
 
     $tool->handle(new Request([
         'records' => [[
             'name' => 'Typed Display Co',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'linkedin' => ['linkedin.com/company/typed-display'],
                 'icp' => true,
             ],
@@ -120,7 +120,7 @@ it('emits a per-url values list for multi-value link fields', function (): void 
     $tool->handle(new Request([
         'records' => [[
             'name' => 'Multi Link Co',
-            'custom_fields' => [
+            'custom_attributes' => [
                 'domains' => ['acme.com', 'acme.io'],
             ],
         ]],

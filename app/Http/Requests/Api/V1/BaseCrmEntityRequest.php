@@ -6,10 +6,11 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Enums\CrmEntity;
 use App\Models\User;
-use App\Rules\ValidCustomFields;
-use App\Support\CustomFields\CustomFieldInput;
+use App\Rules\ValidCustomAttributes;
+use App\Support\CustomAttributes\CustomAttributeInput;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 abstract class BaseCrmEntityRequest extends FormRequest
@@ -38,7 +39,21 @@ abstract class BaseCrmEntityRequest extends FormRequest
             $rules = $this->crmRules();
         });
 
-        return $rules;
+        return Arr::except($rules, ValidCustomAttributes::RETIRED_KEY);
+    }
+
+    /**
+     * @return array<string, array{description: string}>
+     */
+    public function bodyParameters(): array
+    {
+        return [
+            'custom_attributes' => [
+                'description' => 'Custom attribute values, as an object keyed by attribute code as `GET /v1/custom-attributes` lists them. Send `null` to clear a value. '
+                    .'A link attribute takes a list of record IDs and replaces the links the record holds with that list, so send the whole list to keep the others; `[]` clears it. '
+                    .'To move a record that a single-record link already holds elsewhere, send `{"ids": ["..."], "replace": true}`.',
+            ],
+        ];
     }
 
     /**
@@ -49,26 +64,26 @@ abstract class BaseCrmEntityRequest extends FormRequest
         $user = $this->authenticatedUser();
         $record = $this->existingRecord();
 
-        return array_merge($this->entityRules($user), new ValidCustomFields(
+        return array_merge($this->entityRules($user), new ValidCustomAttributes(
             $user->currentWorkspace->getKey(),
             $this->entity()->value,
             ignoreEntityId: $record?->getKey(),
-        )->toRules($this->input('custom_fields')));
+        )->toRules($this->input('custom_attributes')));
     }
 
     protected function prepareForValidation(): void
     {
-        $customFields = $this->input('custom_fields');
+        $customAttributes = $this->input('custom_attributes');
 
-        if (! is_array($customFields)) {
+        if (! is_array($customAttributes)) {
             return;
         }
 
         $this->merge([
-            'custom_fields' => resolve(CustomFieldInput::class)->normalize(
+            'custom_attributes' => resolve(CustomAttributeInput::class)->normalize(
                 $this->authenticatedUser()->currentWorkspace->getKey(),
                 $this->entity()->value,
-                $customFields,
+                $customAttributes,
             ),
         ]);
     }

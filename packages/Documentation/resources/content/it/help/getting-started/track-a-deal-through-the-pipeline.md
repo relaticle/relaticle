@@ -3,8 +3,8 @@ title: Segui un'opportunità nella pipeline
 description: Un'opportunità è una vendita in corso. Creala con Nuovo, poi trascina la sua scheda sulla bacheca Pipeline man mano che la vendita avanza.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
-source: c0af0fd98688
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-attributes/edit-the-options-in-a-select-field]
+source: e61d1c2c04d8
 ---
 
 Un'opportunità è una vendita in corso, mostrata come scheda nella colonna della sua fase sulla bacheca **Pipeline** in **Opportunità**. Quando la vendita avanza, trascina la scheda nella colonna successiva: la nuova fase si salva appena la rilasci.
@@ -33,7 +33,7 @@ Fai clic su **Impostazioni della vista** in cima alla bacheca. In **Colonne visi
 
 ## Rinomina o aggiungi fasi
 
-**Fase** è un attributo di selezione, quindi le sue opzioni sono le fasi. Fai clic sul nome del tuo spazio di lavoro in cima alla barra laterale, poi su **Impostazioni dello spazio di lavoro**, **Attributi personalizzati** e **opportunità**, e scegli **Modifica** nel menu della riga **Fase**. Lì puoi rinominare, ricolorare, riordinare o aggiungere le fasi, come spiega [Modifica le opzioni di un attributo di selezione](/it/help/custom-fields/edit-the-options-in-a-select-field).
+**Fase** è un attributo di selezione, quindi le sue opzioni sono le fasi. Fai clic sul nome del tuo spazio di lavoro in cima alla barra laterale, poi su **Impostazioni dello spazio di lavoro**, **Attributi personalizzati** e **opportunità**, e scegli **Modifica** nel menu della riga **Fase**. Lì puoi rinominare, ricolorare, riordinare o aggiungere le fasi, come spiega [Modifica le opzioni di un attributo di selezione](/it/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Limiti e cosa non è possibile
 

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
-use App\Actions\CustomFields\SetCustomFieldOptions;
-use App\Actions\CustomFields\UpdateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\CustomAttributes\SetCustomAttributeOptions;
+use App\Actions\CustomAttributes\UpdateCustomAttribute;
 use App\Actions\People\CreatePeople;
 use App\Enums\CreationSource;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -29,7 +29,7 @@ use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
 use Relaticle\CustomAttributes\Services\TenantContextService;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(BaseReadListTool::class);
 
@@ -45,9 +45,9 @@ function listToolRows(string $json): array
     return $decoded['data'] ?? $decoded;
 }
 
-function taskCustomFieldOptionId(string $workspaceId, string $code, string $label): string
+function taskCustomAttributeOptionId(string $workspaceId, string $code, string $label): string
 {
-    $field = CustomField::query()
+    $field = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')
@@ -95,29 +95,29 @@ it('applies a partial text match through the list tool', function (string $opera
 it('applies a partial match on a multi-value field through the list tool', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    $emails = WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), 'people', 'emails');
+    $emails = WorkspaceCustomAttribute::byCode($user->currentWorkspace->getKey(), 'people', 'emails');
 
     foreach (['Two Inboxes' => ['first@acme.com', 'second@globex.com'], 'One Inbox' => ['only@initech.com']] as $name => $addresses) {
-        People::factory()->for($user->currentWorkspace)->create(['name' => $name])->saveCustomFieldValue($emails, $addresses);
+        People::factory()->for($user->currentWorkspace)->create(['name' => $name])->saveCustomAttributeValue($emails, $addresses);
     }
 
-    $rows = listToolRows(new ListPeopleTool()->handle(new Request(['filter' => ['custom_fields' => ['emails' => ['$contains' => 'GLOBEX']]]])));
+    $rows = listToolRows(new ListPeopleTool()->handle(new Request(['filter' => ['custom_attributes' => ['emails' => ['$contains' => 'GLOBEX']]]])));
 
     expect(Arr::pluck($rows, 'attributes.name'))->toBe(['Two Inboxes']);
 });
 
-it('filters a list tool by a record custom field', function (): void {
+it('filters a list tool by a record custom attribute', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    $partner = resolve(CreateCustomField::class)->execute($user, ['entity_type' => 'opportunity', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
+    $partner = resolve(CreateCustomAttribute::class)->execute($user, ['entity_type' => 'opportunity', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
     $acme = Company::factory()->for($user->currentWorkspace)->create(['name' => 'Acme']);
     $globex = Company::factory()->for($user->currentWorkspace)->create(['name' => 'Globex']);
 
     foreach (['With Acme' => $acme, 'With Globex' => $globex] as $name => $company) {
-        Opportunity::factory()->for($user->currentWorkspace)->create(['name' => $name])->saveCustomFieldValue($partner, [$company->getKey()]);
+        Opportunity::factory()->for($user->currentWorkspace)->create(['name' => $name])->saveCustomAttributeValue($partner, [$company->getKey()]);
     }
 
-    $rows = listToolRows(new ListOpportunitiesTool()->handle(new Request(['filter' => ['custom_fields' => ['partner' => ['$has_any' => [$globex->getKey()]]]]])));
+    $rows = listToolRows(new ListOpportunitiesTool()->handle(new Request(['filter' => ['custom_attributes' => ['partner' => ['$has_any' => [$globex->getKey()]]]]])));
 
     expect(Arr::pluck($rows, 'attributes.name'))->toBe(['With Globex']);
 });
@@ -170,14 +170,14 @@ it('returns every workspace task when no filter is set', function (): void {
     expect($rows)->toHaveCount(2);
 });
 
-it('filters tasks by a choice custom field using the option label', function (): void {
+it('filters tasks by a choice custom attribute using the option label', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $statusField = CustomField::query()
+    $statusField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
@@ -187,11 +187,11 @@ it('filters tasks by a choice custom field using the option label', function ():
     $open = Task::factory()->for($workspace)->create(['title' => 'Open one']);
     $done = Task::factory()->for($workspace)->create(['title' => 'Finished']);
 
-    $open->saveCustomFieldValue($statusField, taskCustomFieldOptionId($workspace->getKey(), 'status', 'To do'));
-    $done->saveCustomFieldValue($statusField, taskCustomFieldOptionId($workspace->getKey(), 'status', 'Done'));
+    $open->saveCustomAttributeValue($statusField, taskCustomAttributeOptionId($workspace->getKey(), 'status', 'To do'));
+    $done->saveCustomAttributeValue($statusField, taskCustomAttributeOptionId($workspace->getKey(), 'status', 'Done'));
 
     $rows = listToolRows((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => ['$eq' => 'Done']]],
+        'filter' => ['custom_attributes' => ['status' => ['$eq' => 'Done']]],
     ])));
 
     TenantContextService::setTenantId(null);
@@ -200,14 +200,14 @@ it('filters tasks by a choice custom field using the option label', function ():
         ->and($rows[0]['attributes']['title'])->toBe('Finished');
 });
 
-it('filters tasks by a choice custom field using the option id', function (): void {
+it('filters tasks by a choice custom attribute using the option id', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $statusField = CustomField::query()
+    $statusField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
@@ -216,13 +216,13 @@ it('filters tasks by a choice custom field using the option id', function (): vo
 
     $open = Task::factory()->for($workspace)->create(['title' => 'Open one']);
     $done = Task::factory()->for($workspace)->create(['title' => 'Finished']);
-    $doneId = taskCustomFieldOptionId($workspace->getKey(), 'status', 'Done');
+    $doneId = taskCustomAttributeOptionId($workspace->getKey(), 'status', 'Done');
 
-    $open->saveCustomFieldValue($statusField, taskCustomFieldOptionId($workspace->getKey(), 'status', 'To do'));
-    $done->saveCustomFieldValue($statusField, $doneId);
+    $open->saveCustomAttributeValue($statusField, taskCustomAttributeOptionId($workspace->getKey(), 'status', 'To do'));
+    $done->saveCustomAttributeValue($statusField, $doneId);
 
     $rows = listToolRows((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => ['$eq' => $doneId]]],
+        'filter' => ['custom_attributes' => ['status' => ['$eq' => $doneId]]],
     ])));
 
     TenantContextService::setTenantId(null);
@@ -238,22 +238,22 @@ it('rejects a label shared by two options and asks for the id', function (): voi
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $statusField = CustomField::query()
+    $statusField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'status')
         ->firstOrFail();
 
-    CustomFieldOption::query()->create([
+    CustomAttributeOption::query()->create([
         'tenant_id' => $workspace->getKey(),
-        'custom_field_id' => $statusField->getKey(),
+        'custom_attribute_id' => $statusField->getKey(),
         'name' => 'DONE',
         'sort_order' => 99,
     ]);
 
     $result = json_decode((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => ['$eq' => 'Done']]],
+        'filter' => ['custom_attributes' => ['status' => ['$eq' => 'Done']]],
     ])), true);
 
     TenantContextService::setTenantId(null);
@@ -262,14 +262,14 @@ it('rejects a label shared by two options and asks for the id', function (): voi
         ->and($result['error'])->toContain('ambiguous');
 });
 
-it('rejects an unknown custom field code instead of silently returning everything', function (): void {
+it('rejects an unknown custom attribute code instead of silently returning everything', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
     Task::factory()->for($user->currentWorkspace)->create(['title' => 'Anything']);
 
     $result = json_decode((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['not_a_field' => ['$eq' => 'x']]],
+        'filter' => ['custom_attributes' => ['not_a_field' => ['$eq' => 'x']]],
     ])), true);
 
     expect($result)->toHaveKey('error')
@@ -284,7 +284,7 @@ it('rejects an unknown option label instead of silently returning everything', f
     Task::factory()->for($user->currentWorkspace)->create(['title' => 'Anything']);
 
     $result = json_decode((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => ['$eq' => 'Nope']]],
+        'filter' => ['custom_attributes' => ['status' => ['$eq' => 'Nope']]],
     ])), true);
 
     TenantContextService::setTenantId(null);
@@ -300,7 +300,7 @@ it('rejects an operator the field does not support', function (): void {
     TenantContextService::setTenantId($user->currentWorkspace->getKey());
 
     $result = json_decode((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => ['$contains' => 'Done']]],
+        'filter' => ['custom_attributes' => ['status' => ['$contains' => 'Done']]],
     ])), true);
 
     TenantContextService::setTenantId(null);
@@ -324,7 +324,7 @@ it('sorts companies by the requested column and direction', function (): void {
         ->and($ascending[0]['attributes']['name'])->toBe('Alpha');
 });
 
-it('offers only the custom fields a list can be sorted by', function (): void {
+it('offers only the custom attributes a list can be sorted by', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
@@ -344,7 +344,7 @@ it('reports an unknown sort column instead of failing silently', function (): vo
     expect($result)->toHaveKey('error');
 });
 
-it('can filter by a custom field immediately after creating it', function (): void {
+it('can filter by a custom attribute immediately after creating it', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
@@ -352,7 +352,7 @@ it('can filter by a custom field immediately after creating it', function (): vo
     // Warm the filter schema the way any earlier turn in the conversation would.
     (new ListCompaniesTool)->handle(new Request);
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Segment',
         'code' => 'segment',
@@ -361,17 +361,17 @@ it('can filter by a custom field immediately after creating it', function (): vo
     ]);
 
     $result = json_decode((new ListCompaniesTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['segment' => ['$eq' => 'Enterprise']]],
+        'filter' => ['custom_attributes' => ['segment' => ['$eq' => 'Enterprise']]],
     ])), true);
 
     expect($result)->not->toHaveKey('error');
 });
 
-it('stops offering a custom field for filtering once it is deactivated', function (): void {
+it('stops offering a custom attribute for filtering once it is deactivated', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
-    $field = app(CreateCustomField::class)->execute($user, [
+    $field = app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Segment',
         'code' => 'segment',
@@ -379,23 +379,23 @@ it('stops offering a custom field for filtering once it is deactivated', functio
         'options' => ['Enterprise'],
     ]);
 
-    (new ListCompaniesTool)->handle(new Request(['filter' => ['custom_fields' => ['segment' => ['$eq' => 'Enterprise']]]]));
+    (new ListCompaniesTool)->handle(new Request(['filter' => ['custom_attributes' => ['segment' => ['$eq' => 'Enterprise']]]]));
 
-    app(UpdateCustomField::class)->execute($user, $field, ['active' => false]);
+    app(UpdateCustomAttribute::class)->execute($user, $field, ['active' => false]);
 
     $result = json_decode((new ListCompaniesTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['segment' => ['$eq' => 'Enterprise']]],
+        'filter' => ['custom_attributes' => ['segment' => ['$eq' => 'Enterprise']]],
     ])), true);
 
     expect($result)->toHaveKey('error')
         ->and($result['error'])->toContain('not a filterable custom attribute');
 });
 
-it('can filter by an option added to an existing custom field', function (): void {
+it('can filter by an option added to an existing custom attribute', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
-    $field = app(CreateCustomField::class)->execute($user, [
+    $field = app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Segment',
         'code' => 'segment',
@@ -403,21 +403,21 @@ it('can filter by an option added to an existing custom field', function (): voi
         'options' => ['Enterprise'],
     ]);
 
-    (new ListCompaniesTool)->handle(new Request(['filter' => ['custom_fields' => ['segment' => ['$eq' => 'Enterprise']]]]));
+    (new ListCompaniesTool)->handle(new Request(['filter' => ['custom_attributes' => ['segment' => ['$eq' => 'Enterprise']]]]));
 
-    $enterpriseId = (string) CustomFieldOption::query()
+    $enterpriseId = (string) CustomAttributeOption::query()
         ->withoutGlobalScopes()
-        ->where('custom_field_id', $field->getKey())
+        ->where('custom_attribute_id', $field->getKey())
         ->value('id');
 
-    app(SetCustomFieldOptions::class)->execute($user, $field, [
+    app(SetCustomAttributeOptions::class)->execute($user, $field, [
         'options' => [['id' => $enterpriseId, 'name' => 'Enterprise', 'was' => 'Enterprise'], ['name' => 'Mid-Market']],
         'replacements' => [],
         'removed' => [],
     ]);
 
     $result = json_decode((new ListCompaniesTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['segment' => ['$eq' => 'Mid-Market']]],
+        'filter' => ['custom_attributes' => ['segment' => ['$eq' => 'Mid-Market']]],
     ])), true);
 
     expect($result)->not->toHaveKey('error');
@@ -542,12 +542,12 @@ it('reads a bare date on a date-time field as the day of the viewer', function (
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'Asia/Yerevan']);
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
-    $dueDate = WorkspaceCustomField::byCode($workspace->getKey(), 'task', 'due_date');
+    $dueDate = WorkspaceCustomAttribute::byCode($workspace->getKey(), 'task', 'due_date');
 
     TenantContextService::setTenantId($workspace->getKey());
 
     foreach (['2026-10-09 19:59:59', '2026-10-09 20:00:00', '2026-10-10 19:59:59', '2026-10-10 20:00:00'] as $instant) {
-        Task::factory()->for($workspace)->create(['title' => $instant, 'created_at' => $instant])->saveCustomFieldValue($dueDate, $instant);
+        Task::factory()->for($workspace)->create(['title' => $instant, 'created_at' => $instant])->saveCustomAttributeValue($dueDate, $instant);
     }
 
     TenantContextService::setTenantId(null);
@@ -562,7 +562,7 @@ it('reads a bare date on a date-time field as the day of the viewer', function (
         ->and($titles('$gt'))->toBe(['2026-10-10 20:00:00']);
 })->with([
     'a native field' => [fn (array $operators): array => ['created_at' => $operators]],
-    'a custom field' => [fn (array $operators): array => ['custom_fields' => ['due_date' => $operators]]],
+    'a custom attribute' => [fn (array $operators): array => ['custom_attributes' => ['due_date' => $operators]]],
 ]);
 
 it('reads a padded operand as its trimmed value and rejects a blank one', function (): void {
@@ -601,7 +601,7 @@ it('asks for a utc offset on a date-time filter operand that has none', function
         ->and($with)->toBeArray()->not->toHaveKey('error');
 })->with([
     'a native field' => [fn (string $operand): array => ['created_at' => ['$gte' => $operand]], 'created_at'],
-    'a custom field' => [fn (string $operand): array => ['custom_fields' => ['due_date' => ['$gte' => $operand]]], 'due_date'],
+    'a custom attribute' => [fn (string $operand): array => ['custom_attributes' => ['due_date' => ['$gte' => $operand]]], 'due_date'],
 ]);
 
 it('reports total and showing when results exceed one page', function (): void {
@@ -694,16 +694,16 @@ it('excludes options and keeps tasks without a status', function (): void {
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $statusField = WorkspaceCustomField::byCode($workspace->getKey(), 'task', 'status');
+    $statusField = WorkspaceCustomAttribute::byCode($workspace->getKey(), 'task', 'status');
 
     $open = Task::factory()->for($workspace)->create(['title' => 'Open one']);
     $done = Task::factory()->for($workspace)->create(['title' => 'Finished']);
     Task::factory()->for($workspace)->create(['title' => 'No status']);
-    $open->saveCustomFieldValue($statusField, taskCustomFieldOptionId($workspace->getKey(), 'status', 'To do'));
-    $done->saveCustomFieldValue($statusField, taskCustomFieldOptionId($workspace->getKey(), 'status', 'Done'));
+    $open->saveCustomAttributeValue($statusField, taskCustomAttributeOptionId($workspace->getKey(), 'status', 'To do'));
+    $done->saveCustomAttributeValue($statusField, taskCustomAttributeOptionId($workspace->getKey(), 'status', 'Done'));
 
     $rows = listToolRows((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => ['$not_in' => ['Done']]]],
+        'filter' => ['custom_attributes' => ['status' => ['$not_in' => ['Done']]]],
     ])));
 
     TenantContextService::setTenantId(null);
@@ -711,14 +711,14 @@ it('excludes options and keeps tasks without a status', function (): void {
     expect(collect($rows)->pluck('attributes.title')->sort()->values()->all())->toBe(['No status', 'Open one']);
 });
 
-it('rejects custom_fields sent as a string instead of returning every row', function (): void {
+it('rejects custom_attributes sent as a string instead of returning every row', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
     Task::factory()->for($user->currentWorkspace)->create(['title' => 'Anything']);
 
     $result = json_decode((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => '{"status": {"$eq": "Done"}}'],
+        'filter' => ['custom_attributes' => '{"status": {"$eq": "Done"}}'],
     ])), true);
 
     expect($result)->toHaveKey('error')
@@ -751,7 +751,7 @@ it('rejects an argument a list tool does not take instead of listing every recor
     expect($result)->toHaveKey('error')
         ->and($result['error'])->toContain("{$argument} is not accepted here");
 })->with([
-    'the custom_fields object this tool took before' => ['custom_fields', ['status' => ['$eq' => 'Done']]],
+    'the custom_attributes object this tool took before' => ['custom_attributes', ['status' => ['$eq' => 'Done']]],
     'a filter name sent beside filter' => ['assigned_to_me', true],
     'a misspelled filter' => ['filters', ['title' => ['$eq' => 'x']]],
 ]);
@@ -789,7 +789,7 @@ it('shows the operator example when a bare value is given', function (): void {
     Task::factory()->for($user->currentWorkspace)->create(['title' => 'Anything']);
 
     $result = json_decode((new ListTasksTool)->handle(new Request([
-        'filter' => ['custom_fields' => ['status' => 'Done']],
+        'filter' => ['custom_attributes' => ['status' => 'Done']],
     ])), true);
 
     expect($result['error'])->toContain('takes an operator object, for example {"$eq": ...}.');
@@ -803,7 +803,7 @@ function peopleListColumnKeys(User $user, array $filter): array
 {
     app(CreatePeople::class)->execute($user, [
         'name' => 'Ada Lovelace',
-        'custom_fields' => ['linkedin' => ['linkedin.com/in/ada'], 'job_title' => 'Engineer'],
+        'custom_attributes' => ['linkedin' => ['linkedin.com/in/ada'], 'job_title' => 'Engineer'],
     ]);
 
     $block = json_decode((new ListPeopleTool)->handle(new Request(['filter' => $filter])), true)['display_block'];
@@ -811,18 +811,18 @@ function peopleListColumnKeys(User $user, array $filter): array
     return array_column($block['columns'], 'key');
 }
 
-it('shows a filtered custom field as a column wherever the filter places it', function (array $filter): void {
+it('shows a filtered custom attribute as a column wherever the filter places it', function (array $filter): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     pushPastRelaColumnCap($user, 'people', 'linkedin');
 
     expect(peopleListColumnKeys($user, $filter))->toContain('linkedin');
 })->with([
-    'at the root' => [['custom_fields' => ['linkedin' => ['$is_empty' => false]]]],
-    'under $or' => [['$or' => [['custom_fields' => ['linkedin' => ['$is_empty' => false]]], ['custom_fields' => ['job_title' => ['$is_empty' => false]]]]]],
-    'under $and' => [['$and' => [['custom_fields' => ['linkedin' => ['$is_empty' => false]]], ['custom_fields' => ['job_title' => ['$is_empty' => false]]]]]],
-    'under $not' => [['$not' => ['custom_fields' => ['linkedin' => ['$is_empty' => true]]]]],
-    'under $and then $or' => [['$and' => [['$or' => [['custom_fields' => ['linkedin' => ['$is_empty' => false]]], ['custom_fields' => ['job_title' => ['$is_empty' => false]]]]]]]],
+    'at the root' => [['custom_attributes' => ['linkedin' => ['$is_empty' => false]]]],
+    'under $or' => [['$or' => [['custom_attributes' => ['linkedin' => ['$is_empty' => false]]], ['custom_attributes' => ['job_title' => ['$is_empty' => false]]]]]],
+    'under $and' => [['$and' => [['custom_attributes' => ['linkedin' => ['$is_empty' => false]]], ['custom_attributes' => ['job_title' => ['$is_empty' => false]]]]]],
+    'under $not' => [['$not' => ['custom_attributes' => ['linkedin' => ['$is_empty' => true]]]]],
+    'under $and then $or' => [['$and' => [['$or' => [['custom_attributes' => ['linkedin' => ['$is_empty' => false]]], ['custom_attributes' => ['job_title' => ['$is_empty' => false]]]]]]]],
 ]);
 
 it('leaves a column out when the filtered code belongs to a related record', function (): void {
@@ -830,7 +830,7 @@ it('leaves a column out when the filtered code belongs to a related record', fun
     $this->actingAs($user);
     pushPastRelaColumnCap($user, 'people', 'linkedin');
 
-    $filter = ['$or' => [['company' => ['custom_fields' => ['linkedin' => ['$is_empty' => false]]]], ['custom_fields' => ['job_title' => ['$is_empty' => false]]]]];
+    $filter = ['$or' => [['company' => ['custom_attributes' => ['linkedin' => ['$is_empty' => false]]]], ['custom_attributes' => ['job_title' => ['$is_empty' => false]]]]];
 
     expect(peopleListColumnKeys($user, $filter))->not->toContain('linkedin');
 });

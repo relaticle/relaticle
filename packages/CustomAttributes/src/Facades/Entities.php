@@ -52,15 +52,15 @@ final class Entities extends Facade
     }
 
     /**
-     * Get entities that support custom fields
+     * Get entities that support custom attributes
      */
-    public static function withCustomFields(): EntityCollection
+    public static function withCustomAttributes(): EntityCollection
     {
-        return self::getEntities()->withCustomFields();
+        return self::getEntities()->withCustomAttributes();
     }
 
     /**
-     * Get entities with custom fields that are globally managed
+     * Get entities with custom attributes that are globally managed
      */
     public static function globallyManaged(): EntityCollection
     {
@@ -78,11 +78,11 @@ final class Entities extends Facade
     /**
      * Get entities as options array
      */
-    public static function getOptions(bool $onlyCustomFields = true, bool $usePlural = true, bool $onlyGloballyManaged = false): array
+    public static function getOptions(bool $onlyCustomAttributes = true, bool $usePlural = true, bool $onlyGloballyManaged = false): array
     {
         $entities = match (true) {
             $onlyGloballyManaged => self::globallyManaged(),
-            $onlyCustomFields => self::withCustomFields(),
+            $onlyCustomAttributes => self::withCustomAttributes(),
             default => self::getEntities(),
         };
 

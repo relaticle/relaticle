@@ -1,6 +1,6 @@
 name: Rachel Kim
 company: hubspot
-custom_fields:
+custom_attributes:
   emails:
     - rachel@hubspot.com
   phone_number: "+14155550202"

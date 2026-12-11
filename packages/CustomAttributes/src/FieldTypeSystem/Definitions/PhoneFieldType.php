@@ -17,7 +17,7 @@ final class PhoneFieldType extends BaseFieldType
     {
         return FieldSchema::multiChoice()
             ->key('phone')
-            ->label(__('custom-fields::custom-fields.field_types.phone'))
+            ->label(__('custom-attributes::custom-attributes.field_types.phone'))
             ->icon('lucide-phone')
             ->formComponent(PhoneComponent::class)
             ->tableColumn(PhoneColumn::class)

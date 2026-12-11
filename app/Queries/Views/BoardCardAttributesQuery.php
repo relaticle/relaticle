@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace App\Queries\Views;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\TaskField;
-use App\Enums\CustomFieldType;
-use App\Models\CustomField;
+use App\Enums\CustomAttributes\TaskField;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Illuminate\Support\Collection;
 
 final readonly class BoardCardAttributesQuery
 {
-    private const string CUSTOM_FIELD_PREFIX = 'custom_fields.';
+    private const string CUSTOM_ATTRIBUTE_PREFIX = 'custom_attributes.';
 
     private const array DERIVED_FROM_DESCRIPTION = ['description', 'checklist'];
 
-    public function __construct(private WorkspaceCustomFields $customFields) {}
+    public function __construct(private WorkspaceCustomAttributes $customAttributes) {}
 
     /**
      * @return list<string>
@@ -39,12 +39,12 @@ final readonly class BoardCardAttributesQuery
 
         return [
             ...array_values($natives),
-            ...$this->fields($user, $workspace, $entity)->keys()->map(static fn (string $code): string => self::CUSTOM_FIELD_PREFIX.$code)->all(),
+            ...$this->fields($user, $workspace, $entity)->keys()->map(static fn (string $code): string => self::CUSTOM_ATTRIBUTE_PREFIX.$code)->all(),
         ];
     }
 
     /**
-     * @return Collection<string, CustomField>
+     * @return Collection<string, CustomAttribute>
      */
     public function fields(User $user, Workspace $workspace, CrmEntity $entity): Collection
     {
@@ -52,18 +52,18 @@ final readonly class BoardCardAttributesQuery
             return new Collection;
         }
 
-        return $this->customFields->forEntity($workspace, $entity->value)
-            ->filter(static fn (CustomField $field): bool => $field->active
+        return $this->customAttributes->forEntity($workspace, $entity->value)
+            ->filter(static fn (CustomAttribute $field): bool => $field->active
                 && ! $field->settings->encrypted
                 && ($entity !== CrmEntity::Task || $field->code !== TaskField::DESCRIPTION->value)
-                && CustomFieldType::tryFrom($field->type)?->fitsOnCard() === true)
+                && CustomAttributeType::tryFrom($field->type)?->fitsOnCard() === true)
             ->keyBy('code');
     }
 
     private function showsDescription(Workspace $workspace, CrmEntity $entity): bool
     {
         return $entity === CrmEntity::Task
-            && $this->customFields->forEntity($workspace, $entity->value)
-                ->contains(static fn (CustomField $field): bool => $field->code === TaskField::DESCRIPTION->value && $field->active);
+            && $this->customAttributes->forEntity($workspace, $entity->value)
+                ->contains(static fn (CustomAttribute $field): bool => $field->code === TaskField::DESCRIPTION->value && $field->active);
     }
 }

@@ -2,18 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\OpportunityResource\RelationManagers\MeetingsRelationManager;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
 mutates(OpportunityResource::class);
 
@@ -44,12 +46,12 @@ it('can render the view page', function (): void {
 });
 
 it('draws an uncolored option and the overflow count as gray badges when option colors are on', function (): void {
-    $field = CustomField::factory()->create([
+    $field = CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'opportunity',
         'type' => 'multi-select',
         'code' => 'segments',
-        'settings' => new CustomFieldSettingsData(enable_option_colors: true),
+        'settings' => new CustomAttributeSettingsData(enable_option_colors: true),
     ]);
 
     foreach (['Enterprise' => null, 'SMB' => null, 'Mid-market' => '#16a34a', 'Public sector' => null] as $name => $color) {
@@ -62,7 +64,7 @@ it('draws an uncolored option and the overflow count as gray badges when option 
     }
 
     Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_fields' => ['segments' => $field->options()->orderBy('sort_order')->pluck('id')->all()],
+        'custom_attributes' => ['segments' => $field->options()->orderBy('sort_order')->pluck('id')->all()],
     ]);
 
     $html = livewire(ListOpportunities::class)->html();
@@ -73,12 +75,12 @@ it('draws an uncolored option and the overflow count as gray badges when option 
 });
 
 it('shows only the selected options of a `:dataset` attribute as badges on the record page', function (string $type): void {
-    $field = CustomField::factory()->create([
+    $field = CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'opportunity',
         'type' => $type,
         'code' => 'segments',
-        'settings' => new CustomFieldSettingsData(enable_option_colors: $type === 'multi-select'),
+        'settings' => new CustomAttributeSettingsData(enable_option_colors: $type === 'multi-select'),
     ]);
 
     foreach (['Enterprise' => '#16a34a', 'SMB' => null, 'Mid-market' => null] as $name => $color) {
@@ -91,7 +93,7 @@ it('shows only the selected options of a `:dataset` attribute as badges on the r
     }
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_fields' => ['segments' => $field->options()->whereIn('name', ['Enterprise', 'SMB'])->pluck('id')->all()],
+        'custom_attributes' => ['segments' => $field->options()->whereIn('name', ['Enterprise', 'SMB'])->pluck('id')->all()],
     ]);
 
     $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->html();
@@ -151,6 +153,43 @@ it('can sort `:dataset` column', function (string $column): void {
         ->sortTable($column, 'desc')
         ->assertCanSeeTableRecords($records->sortByDesc($sortingKey), inOrder: true);
 })->with(['creator.name', 'deleted_at', 'created_at', 'updated_at']);
+
+it('sorts the stage column by option position, not by option id', function (): void {
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE)->sole();
+    $options = $stage->options()->reorder()->orderBy('id')->get();
+    $options->values()->each(fn (CustomAttributeOption $option, int $index): bool => $option->update(['sort_order' => $options->count() - $index]));
+
+    $first = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $first->saveCustomAttributeValue($stage, $options->last()->getKey());
+    $last = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $last->saveCustomAttributeValue($stage, $options->first()->getKey());
+
+    livewire(ListOpportunities::class)
+        ->toggleAllTableColumns()
+        ->sortTable('custom_attributes.stage')
+        ->assertCanSeeTableRecords([$first, $last], inOrder: true)
+        ->sortTable('custom_attributes.stage', 'desc')
+        ->assertCanSeeTableRecords([$last, $first], inOrder: true);
+});
+
+it('puts an opportunity without an amount last in each direction', function (string $direction, array $expected): void {
+    $amount = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::AMOUNT)->sole();
+    $records = [
+        'empty' => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(),
+        'low' => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(),
+        'high' => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(),
+    ];
+    $records['low']->saveCustomAttributeValue($amount, 1000);
+    $records['high']->saveCustomAttributeValue($amount, 100000);
+
+    livewire(ListOpportunities::class)
+        ->toggleAllTableColumns()
+        ->sortTable('custom_attributes.amount', $direction)
+        ->assertCanSeeTableRecords(array_map(fn (string $key): Opportunity => $records[$key], $expected), inOrder: true);
+})->with([
+    'ascending' => ['asc', ['low', 'high', 'empty']],
+    'descending' => ['desc', ['high', 'low', 'empty']],
+]);
 
 it('narrows the list with a contains rule on its name', function (): void {
     $records = Opportunity::factory(3)->recycle([$this->user, $this->workspace])->create();
@@ -246,9 +285,9 @@ it('can edit an opportunity', function (): void {
 
 it('saves an opportunity whose amount has more decimals than the amount field now allows', function (): void {
     $record = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
-    $record->saveCustomFields(['amount' => 999.75]);
+    $record->saveCustomAttributes(['amount' => 999.75]);
 
-    $amount = CustomField::query()
+    $amount = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'amount')
@@ -261,10 +300,10 @@ it('saves an opportunity whose amount has more decimals than the amount field no
         ])
         ->assertHasNoActionErrors();
 
-    $record->refresh()->load('customFieldValues.customField');
+    $record->refresh()->load('customAttributeValues.customAttribute');
 
     expect($record->name)->toBe('Renamed Opportunity')
-        ->and($record->getCustomFieldValue($amount))->toBe(999.75);
+        ->and($record->getCustomAttributeValue($amount))->toBe(999.75);
 });
 
 it('offers delete for a opportunity in the bulk bar, not on its row', function (): void {
@@ -336,11 +375,11 @@ it('denies non-workspace-member from viewing another workspace opportunity', fun
  * anyone west of UTC. Los Angeles is UTC-7 in August, so a naive conversion of
  * 2026-08-19 00:00 renders as the 18th.
  */
-it('does not shift a date-only custom field into the user timezone', function (): void {
+it('does not shift a date-only custom attribute into the user timezone', function (): void {
     $this->user->forceFill(['timezone' => 'America/Los_Angeles'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    $closeDateField = DB::table('custom_fields')
+    $closeDateField = DB::table('custom_attributes')
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'close_date')
@@ -349,7 +388,7 @@ it('does not shift a date-only custom field into the user timezone', function ()
     expect($closeDateField)->not->toBeNull();
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
-    $opportunity->saveCustomFields(['close_date' => '2026-08-19']);
+    $opportunity->saveCustomAttributes(['close_date' => '2026-08-19']);
 
     livewire(ListOpportunities::class)
         ->assertOk()

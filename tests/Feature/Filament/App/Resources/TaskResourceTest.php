@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 use App\Actions\Task\NotifyTaskAssignees;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
-use App\Filament\CustomFields\RichEditorFieldType;
-use App\Filament\CustomFields\RichTextColumn;
+use App\Filament\CustomAttributes\RichEditorFieldType;
+use App\Filament\CustomAttributes\RichTextColumn;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\RichEditor\ChecklistPlugin;
 use App\Filament\RichEditor\SlashMenuPlugin;
 use App\Filament\RichEditor\TaskItem;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -61,12 +61,12 @@ it('can render the index page', function (): void {
 });
 
 it('shows each block of a rich-text description as its own segment in the list cell', function (): void {
-    $description = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
+    $description = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
     $task = Task::factory()->for($this->workspace, 'workspace')->create();
-    $task->saveCustomFieldValue($description, '<h2>Agenda</h2><p>Walk the buying team</p><ul><li><p>Pricing</p></li><li><p>Timeline</p></li></ul>');
+    $task->saveCustomAttributeValue($description, '<h2>Agenda</h2><p>Walk the buying team</p><ul><li><p>Pricing</p></li><li><p>Timeline</p></li></ul>');
 
     livewire(ManageTasks::class)
-        ->assertTableColumnStateSet('custom_fields.description', 'Agenda · Walk the buying team · Pricing · Timeline', $task);
+        ->assertTableColumnStateSet('custom_attributes.description', 'Agenda · Walk the buying team · Pricing · Timeline', $task);
 });
 
 it('describes an empty list in one line', function (): void {
@@ -522,7 +522,7 @@ it('stores a datetime typed in the user timezone as utc', function (): void {
     // and the conversion is deliberately scoped to the app panel.
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
-    $dueField = DB::table('custom_fields')
+    $dueField = DB::table('custom_attributes')
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'due_date')
@@ -533,16 +533,16 @@ it('stores a datetime typed in the user timezone as utc', function (): void {
     livewire(ManageTasks::class)
         ->callAction(TestAction::make('create'), [
             'title' => 'typed in Tokyo',
-            'custom_fields' => ['due_date' => '2026-08-19 08:30:00'],
+            'custom_attributes' => ['due_date' => '2026-08-19 08:30:00'],
         ])
         ->assertHasNoActionErrors();
 
     $task = Task::query()->where('title', 'typed in Tokyo')->sole();
 
-    $stored = DB::table('custom_field_values')
+    $stored = DB::table('custom_attribute_values')
         ->where('entity_id', $task->getKey())
         ->where('entity_type', 'task')
-        ->where('custom_field_id', $dueField)
+        ->where('custom_attribute_id', $dueField)
         ->value('datetime_value');
 
     // 08:30 on the 19th in Tokyo is 23:30 the previous evening in UTC.
@@ -554,14 +554,14 @@ it('stores a datetime typed in the user timezone as utc', function (): void {
  * back out of the table reading the same wall clock it was entered with. The list is
  * the primary view of a task, so a shift here is what a customer actually sees.
  */
-it('renders a custom-field datetime in the user timezone in the table', function (): void {
+it('renders a custom-attribute datetime in the user timezone in the table', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
     livewire(ManageTasks::class)
         ->callAction(TestAction::make('create'), [
             'title' => 'round trips through Tokyo',
-            'custom_fields' => ['due_date' => '2026-08-19 08:30:00'],
+            'custom_attributes' => ['due_date' => '2026-08-19 08:30:00'],
         ])
         ->assertHasNoActionErrors();
 
@@ -572,18 +572,18 @@ it('renders a custom-field datetime in the user timezone in the table', function
 });
 
 /**
- * A custom-field datetime has to read like the `created_at` next to it, so the column
+ * A custom-attribute datetime has to read like the `created_at` next to it, so the column
  * takes the table's format rather than one of its own. The seconds are the tell: the
  * table default carries them, and the literal this class used to hardcode did not.
  */
-it('renders a custom-field datetime in the same format as the table default', function (): void {
+it('renders a custom-attribute datetime in the same format as the table default', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     Filament::setCurrentPanel(Filament::getPanel('app'));
 
     livewire(ManageTasks::class)
         ->callAction(TestAction::make('create'), [
             'title' => 'formatted like its neighbours',
-            'custom_fields' => ['due_date' => '2026-08-19 08:30:00'],
+            'custom_attributes' => ['due_date' => '2026-08-19 08:30:00'],
         ])
         ->assertHasNoActionErrors();
 
@@ -625,20 +625,20 @@ function taskResourceChecklistHtml(): string
         .'</ul><p>Notes</p><table><tbody><tr><td><p>Cell one</p></td><td><p>Cell two</p></td></tr></tbody></table>';
 }
 
-function taskResourceDescriptionField(): CustomField
+function taskResourceDescriptionField(): CustomAttribute
 {
-    return CustomField::query()->where('entity_type', 'task')->where('code', 'description')->firstOrFail();
+    return CustomAttribute::query()->where('entity_type', 'task')->where('code', 'description')->firstOrFail();
 }
 
 it('keeps a checklist and its ticks when a task is saved from the edit form', function (): void {
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $record->saveCustomFieldValue(taskResourceDescriptionField(), taskResourceChecklistHtml());
+    $record->saveCustomAttributeValue(taskResourceDescriptionField(), taskResourceChecklistHtml());
 
     livewire(ManageTasks::class)
         ->callAction(TestAction::make('edit')->table($record), data: ['title' => 'Renamed'])
         ->assertHasNoActionErrors();
 
-    $description = $record->fresh('customFieldValues.customField')->getCustomFieldValue(taskResourceDescriptionField());
+    $description = $record->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue(taskResourceDescriptionField());
 
     expect(substr_count($description, 'data-checked="true"'))->toBe(1)
         ->and(substr_count($description, 'data-checked="false"'))->toBe(1)
@@ -650,7 +650,7 @@ it('shows a viewer the checklist with its ticks', function (): void {
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
     $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $record->saveCustomFieldValue(taskResourceDescriptionField(), taskResourceChecklistHtml());
+    $record->saveCustomAttributeValue(taskResourceDescriptionField(), taskResourceChecklistHtml());
 
     $this->actingAs($viewer);
 
@@ -682,7 +682,7 @@ it('offers the checklist in the task description slash menu', function (): void 
 });
 
 it('keeps the checklist and the document canvas out of a custom rich-text field on a task', function (): void {
-    CustomField::factory()->create([
+    CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'task',
         'code' => 'agenda',
@@ -706,11 +706,11 @@ it('keeps the checklist and the document canvas out of a custom rich-text field 
         ->and($agenda->getExtraAttributes()['class'] ?? '')->not->toContain('fi-fo-rich-editor-seamless');
 });
 
-it('groups tasks by a select custom field and titles each group with its option label', function (string $code): void {
-    $field = CustomField::query()->where('code', $code)->firstOrFail();
+it('groups tasks by a select custom attribute and titles each group with its option label', function (string $code): void {
+    $field = CustomAttribute::query()->where('code', $code)->firstOrFail();
     $option = $field->options()->firstOrFail();
     $task = Task::factory()->for($this->workspace, 'workspace')->create();
-    $task->saveCustomFieldValue($field, $option->getKey());
+    $task->saveCustomAttributeValue($field, $option->getKey());
 
     livewire(ManageTasks::class)
         ->set('tableGrouping', "{$code}_group")

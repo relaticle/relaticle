@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
@@ -39,9 +39,9 @@ use Filament\Support\Enums\IconSize;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Once;
-use Relaticle\CustomAttributes\Data\CustomFieldOptionSettingsData;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
-use Tests\Helpers\WorkspaceCustomField;
+use Relaticle\CustomAttributes\Data\CustomAttributeOptionSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 use function Filament\Support\generate_icon_html;
 
@@ -51,7 +51,7 @@ mutates(
     FilterFieldCatalog::class,
     FilterRuleCompiler::class,
     FilterRules::class,
-    HasCustomFieldColumns::class,
+    HasCustomAttributeColumns::class,
     HasFilterBar::class,
     LogicFilter::class,
     PersistsTableState::class,
@@ -147,7 +147,7 @@ it('keeps a deleted record that is not checked and drops one that is, when delet
     collect([$marked, $unmarked, $never])->each->delete();
 
     livewire(ListCompanies::class)
-        ->call('setFilterRules', [['field' => 'custom_fields.icp', 'condition' => 'is_not_checked']])
+        ->call('setFilterRules', [['field' => 'custom_attributes.icp', 'condition' => 'is_not_checked']])
         ->call('setDeletedRecordsFilter', 'included')
         ->assertCanSeeTableRecords([$markedLive[1], $markedLive[2], $unmarked, $never])
         ->assertCanNotSeeTableRecords([$markedLive[0], $marked]);
@@ -162,7 +162,7 @@ it('keeps a deleted record whose number differs and drops one that equals it, wh
     collect([$equal, $other, $blank])->each->delete();
 
     livewire(ListOpportunities::class)
-        ->call('setFilterRules', [['field' => 'custom_fields.amount', 'condition' => 'is_not', 'value' => 1000]])
+        ->call('setFilterRules', [['field' => 'custom_attributes.amount', 'condition' => 'is_not', 'value' => 1000]])
         ->call('setDeletedRecordsFilter', 'included')
         ->assertCanSeeTableRecords([$other, $blank, $liveOther])
         ->assertCanNotSeeTableRecords([$equal, $liveEqual]);
@@ -183,8 +183,8 @@ it('hands the chip bar a choice field options and offers the viewer as the only 
 
     $fields = collect(livewire(ListOpportunities::class)->instance()->getFilterBarData()['fields'])->keyBy('key');
 
-    expect(array_column($fields['custom_fields.stage_pick']['options'], 'label'))->toBe(['Won', 'Lost'])
-        ->and(array_column($fields['custom_fields.stage_pick']['options'], 'color'))->toBe([null, null])
+    expect(array_column($fields['custom_attributes.stage_pick']['options'], 'label'))->toBe(['Won', 'Lost'])
+        ->and(array_column($fields['custom_attributes.stage_pick']['options'], 'color'))->toBe([null, null])
         ->and($fields['creator']['options'])->toBe([[
             'id' => '@me',
             'label' => "{$this->user->name} (me)",
@@ -197,24 +197,24 @@ it('hands the chip bar a choice field options and offers the viewer as the only 
 });
 
 it('hands the chip bar a tags field known tags as the text a rule stores', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     filterBarRecord($this->user, Company::class, 'Vip', values: ['labels' => ['vip', 'lead']]);
 
     $fields = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key');
 
-    expect(array_column($fields['custom_fields.labels']['options'], 'id'))->toEqualCanonicalizing(['vip', 'lead'])
-        ->and(array_column($fields['custom_fields.labels']['options'], 'label'))->toEqualCanonicalizing(['vip', 'lead']);
+    expect(array_column($fields['custom_attributes.labels']['options'], 'id'))->toEqualCanonicalizing(['vip', 'lead'])
+        ->and(array_column($fields['custom_attributes.labels']['options'], 'label'))->toEqualCanonicalizing(['vip', 'lead']);
 });
 
 it('hands the chip bar option colours as real colours only when the field shows them', function (): void {
     filterBarField($this->user, 'opportunity', 'stage_pick', 'select', ['Won', 'Lost']);
-    $field = WorkspaceCustomField::byCode($this->user->currentWorkspace->getKey(), 'opportunity', 'stage_pick');
-    $field->options->each(fn ($option) => $option->update(['settings' => new CustomFieldOptionSettingsData(color: '#ff0000')]));
-    $colors = fn (): array => array_column(collect(livewire(ListOpportunities::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.stage_pick']['options'], 'color');
+    $field = WorkspaceCustomAttribute::byCode($this->user->currentWorkspace->getKey(), 'opportunity', 'stage_pick');
+    $field->options->each(fn ($option) => $option->update(['settings' => new CustomAttributeOptionSettingsData(color: '#ff0000')]));
+    $colors = fn (): array => array_column(collect(livewire(ListOpportunities::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_attributes.stage_pick']['options'], 'color');
 
     expect($colors())->toBe([null, null]);
 
-    $field->update(['settings' => new CustomFieldSettingsData(enable_option_colors: true)]);
+    $field->update(['settings' => new CustomAttributeSettingsData(enable_option_colors: true)]);
     Once::flush();
 
     expect($colors())->toBe(['#ff0000', '#ff0000']);
@@ -231,42 +231,42 @@ it('resolves a named colour of a native option to the colour the theme draws', f
 });
 
 it('offers every tag once whatever its case, including one whose option is gone', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     $vip = filterBarRecord($this->user, Company::class, 'Vip', values: ['labels' => ['VIP', 'old']]);
     filterBarRecord($this->user, Company::class, 'Vip lower', values: ['labels' => ['vip']]);
     filterBarRecord($this->user, Company::class, 'Plain');
-    WorkspaceCustomField::byCode($this->user->currentWorkspace->getKey(), 'company', 'labels')->options()->where('name', 'old')->delete();
+    WorkspaceCustomAttribute::byCode($this->user->currentWorkspace->getKey(), 'company', 'labels')->options()->where('name', 'old')->delete();
 
-    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
+    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_attributes.labels']['options'];
 
     expect(array_column($options, 'id'))->toEqualCanonicalizing(['VIP', 'old'])
         ->and(livewire(ListCompanies::class)
-            ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['old']]])
+            ->call('setFilterRules', [['field' => 'custom_attributes.labels', 'condition' => 'has_any_of', 'value' => ['old']]])
             ->assertCanSeeTableRecords([$vip])->assertCountTableRecords(1))->not->toBeNull();
 });
 
 it('offers no tag that only a deleted record holds', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     filterBarRecord($this->user, Company::class, 'Live', values: ['labels' => ['kept', 'shared']]);
     filterBarRecord($this->user, Company::class, 'Gone', values: ['labels' => ['dropped', 'shared']])->delete();
-    WorkspaceCustomField::byCode($this->user->currentWorkspace->getKey(), 'company', 'labels')->options()->delete();
+    WorkspaceCustomAttribute::byCode($this->user->currentWorkspace->getKey(), 'company', 'labels')->options()->delete();
 
-    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_fields.labels']['options'];
+    $options = collect(livewire(ListCompanies::class)->instance()->getFilterBarData()['fields'])->keyBy('key')['custom_attributes.labels']['options'];
 
     expect(array_column($options, 'id'))->toEqualCanonicalizing(['kept', 'shared']);
 });
 
 it('narrows the list by a tag whatever the case it was stored in', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     $upper = filterBarRecord($this->user, Company::class, 'Upper', values: ['labels' => ['VIP']]);
     $lower = filterBarRecord($this->user, Company::class, 'Lower', values: ['labels' => ['vip']]);
     $other = filterBarRecord($this->user, Company::class, 'Other', values: ['labels' => ['lead']]);
 
     livewire(ListCompanies::class)
-        ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['VIP']]])
+        ->call('setFilterRules', [['field' => 'custom_attributes.labels', 'condition' => 'has_any_of', 'value' => ['VIP']]])
         ->assertCanSeeTableRecords([$upper, $lower])
         ->assertCanNotSeeTableRecords([$other])
-        ->call('setFilterRules', [['field' => 'custom_fields.labels', 'condition' => 'has_none_of', 'value' => ['vip']]])
+        ->call('setFilterRules', [['field' => 'custom_attributes.labels', 'condition' => 'has_none_of', 'value' => ['vip']]])
         ->assertCanSeeTableRecords([$other])
         ->assertCanNotSeeTableRecords([$upper, $lower]);
 });
@@ -374,7 +374,7 @@ it('summarises a long list of values with a count of the rest', function (): voi
 });
 
 it('writes a currency value with its symbol and decimals and a plain number with grouping, and keeps the stored value raw', function (): void {
-    resolve(CreateCustomField::class)->execute($this->user, [
+    resolve(CreateCustomAttribute::class)->execute($this->user, [
         'entity_type' => 'opportunity',
         'name' => 'Budget',
         'code' => 'budget',
@@ -382,7 +382,7 @@ it('writes a currency value with its symbol and decimals and a plain number with
         'settings' => ['currency_code' => 'USD', 'display_type' => 'symbol', 'decimal_places' => 0],
     ]);
     filterBarField($this->user, 'opportunity', 'seats', 'number');
-    resolve(CreateCustomField::class)->execute($this->user, [
+    resolve(CreateCustomAttribute::class)->execute($this->user, [
         'entity_type' => 'opportunity',
         'name' => 'Fee',
         'code' => 'fee',
@@ -392,9 +392,9 @@ it('writes a currency value with its symbol and decimals and a plain number with
 
     $shown = livewire(ListOpportunities::class)
         ->call('setFilterRules', [
-            ['field' => 'custom_fields.budget', 'condition' => 'greater_than', 'value' => 20000],
-            ['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => 10000],
-            ['field' => 'custom_fields.fee', 'condition' => 'less_than', 'value' => 1234.5],
+            ['field' => 'custom_attributes.budget', 'condition' => 'greater_than', 'value' => 20000],
+            ['field' => 'custom_attributes.seats', 'condition' => 'greater_than', 'value' => 10000],
+            ['field' => 'custom_attributes.fee', 'condition' => 'less_than', 'value' => 1234.5],
         ])
         ->instance()->getFilterBarData()['rules'];
 
@@ -407,9 +407,9 @@ it('writes the relative period of a date rule in words', function (): void {
 
     $shown = livewire(ListOpportunities::class)
         ->call('setFilterRules', [
-            ['field' => 'custom_fields.closes', 'condition' => 'in_the_next', 'value' => ['amount' => 30, 'unit' => 'days']],
-            ['field' => 'custom_fields.closes', 'condition' => 'this', 'value' => ['unit' => 'months']],
-            ['field' => 'custom_fields.closes', 'condition' => 'is', 'value' => '@today'],
+            ['field' => 'custom_attributes.closes', 'condition' => 'in_the_next', 'value' => ['amount' => 30, 'unit' => 'days']],
+            ['field' => 'custom_attributes.closes', 'condition' => 'this', 'value' => ['unit' => 'months']],
+            ['field' => 'custom_attributes.closes', 'condition' => 'is', 'value' => '@today'],
         ])
         ->instance()->getFilterBarData()['rules'];
 
@@ -422,7 +422,7 @@ it('composes a this-period chip that reads right in each language', function (st
 
     $data = livewire(ListOpportunities::class)
         ->call('setFilterRules', array_map(
-            fn (string $unit): array => ['field' => 'custom_fields.closes', 'condition' => 'this', 'value' => ['unit' => $unit]],
+            fn (string $unit): array => ['field' => 'custom_attributes.closes', 'condition' => 'this', 'value' => ['unit' => $unit]],
             ['days', 'weeks', 'months', 'quarters', 'years'],
         ))
         ->instance()->getFilterBarData();
@@ -464,7 +464,7 @@ it('tells the empty list which rules hide its records and clears them from a but
 
 it('reads a saved number rule as unchanged when the number comes back as text', function (int|float $saved, string $written): void {
     filterBarScenario('amounts', $this->user);
-    $rule = fn (mixed $value): array => ['match' => 'all', 'rules' => [['field' => 'custom_fields.amount', 'condition' => 'greater_than', 'value' => $value]]];
+    $rule = fn (mixed $value): array => ['match' => 'all', 'rules' => [['field' => 'custom_attributes.amount', 'condition' => 'greater_than', 'value' => $value]]];
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
         'entity' => CrmEntity::Opportunity,
         'state' => new TableStateData(filters: ['conditions' => $rule($saved)]),
@@ -595,7 +595,7 @@ it('hands the sort and group controls an icon for each column that has one', fun
         ->and(collect(livewire(ManageTasks::class)->instance()->getFilterBarData()['groups'])->keyBy('id')['status_group']['icon'])->not->toBeEmpty();
 });
 
-it('draws every custom field icon from the app own outline set', function (): void {
+it('draws every custom attribute icon from the app own outline set', function (): void {
     filterBarField($this->user, 'opportunity', 'budget', 'currency');
     filterBarField($this->user, 'opportunity', 'pick', 'select', ['Won', 'Lost']);
     filterBarField($this->user, 'opportunity', 'due', 'date');
@@ -603,10 +603,10 @@ it('draws every custom field icon from the app own outline set', function (): vo
     $data = livewire(ListOpportunities::class)->instance()->getFilterBarData();
     $fields = collect($data['fields'])->keyBy('key');
 
-    expect($fields['custom_fields.budget']['icon'])->toBe(IconPath::for(CustomFieldType::CURRENCY->icon()))
-        ->and($fields['custom_fields.pick']['icon'])->toBe(IconPath::for(CustomFieldType::SELECT->icon()))
-        ->and($fields['custom_fields.due']['icon'])->toBe(IconPath::for(CustomFieldType::DATE->icon()))
-        ->and(collect($data['sortable'])->keyBy('key')['custom_fields.budget']['icon'])->toBe(IconPath::for(CustomFieldType::CURRENCY->icon()));
+    expect($fields['custom_attributes.budget']['icon'])->toBe(IconPath::for(CustomAttributeType::CURRENCY->icon()))
+        ->and($fields['custom_attributes.pick']['icon'])->toBe(IconPath::for(CustomAttributeType::SELECT->icon()))
+        ->and($fields['custom_attributes.due']['icon'])->toBe(IconPath::for(CustomAttributeType::DATE->icon()))
+        ->and(collect($data['sortable'])->keyBy('key')['custom_attributes.budget']['icon'])->toBe(IconPath::for(CustomAttributeType::CURRENCY->icon()));
 });
 
 it('hands the chip bar the period units with their limits ', function (): void {
@@ -641,7 +641,7 @@ it('orders by each sort in turn and breaks ties with the next one', function ():
         ->and($order([['column' => 'created_at', 'direction' => 'asc'], ['column' => 'name', 'direction' => 'asc']]))->toBe([$other->getKey(), $older->getKey(), $newer->getKey()]);
 });
 
-it('sorts by every sortable column at once, relations and custom fields included', function (string $page, string $model): void {
+it('sorts by every sortable column at once, relations and custom attributes included', function (string $page, string $model): void {
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
     $component = livewire($page);
     $sortable = array_column($component->instance()->getFilterBarData()['sortable'], 'key');
@@ -653,15 +653,15 @@ it('sorts by every sortable column at once, relations and custom fields included
 })->with('filter bar pages');
 
 it('labels a renamed custom attribute the same in the header, the sort picker and the filter picker', function (): void {
-    filterBarField($this->user, 'company', 'fit_score', CustomFieldType::NUMBER->value);
+    filterBarField($this->user, 'company', 'fit_score', CustomAttributeType::NUMBER->value);
 
     $component = livewire(ListCompanies::class)
-        ->callAction('editTableColumnLabel', data: ['label' => 'Ideal customer fit'], arguments: ['column' => 'custom_fields.fit_score'])
+        ->callAction('editTableColumnLabel', data: ['label' => 'Ideal customer fit'], arguments: ['column' => 'custom_attributes.fit_score'])
         ->assertHasNoActionErrors();
 
     $data = $component->instance()->getFilterBarData();
-    $filterLabel = collect($data['fields'])->firstWhere('key', 'custom_fields.fit_score')['label'];
-    $sortLabel = collect($data['sortable'])->firstWhere('key', 'custom_fields.fit_score')['label'];
+    $filterLabel = collect($data['fields'])->firstWhere('key', 'custom_attributes.fit_score')['label'];
+    $sortLabel = collect($data['sortable'])->firstWhere('key', 'custom_attributes.fit_score')['label'];
 
     expect($filterLabel)->toBe('Ideal customer fit')
         ->and($sortLabel)->toBe('Ideal customer fit');
@@ -671,11 +671,11 @@ it('draws the column header of a custom attribute with the icon the filter picke
     filterBarField($this->user, 'company', 'header_icon', $type, $options);
 
     $component = livewire(ListCompanies::class);
-    $icon = collect($component->instance()->filterFieldCatalog())->get('custom_fields.header_icon')->icon;
-    $header = (string) $component->instance()->getTable()->getColumn('custom_fields.header_icon')->getLabel();
+    $icon = collect($component->instance()->filterFieldCatalog())->get('custom_attributes.header_icon')->icon;
+    $header = (string) $component->instance()->getTable()->getColumn('custom_attributes.header_icon')->getLabel();
 
     expect($header)->toContain(generate_icon_html($icon, size: IconSize::Small)->toHtml());
 })->with([
-    'a toggle' => [CustomFieldType::TOGGLE->value, []],
-    'a select' => [CustomFieldType::SELECT->value, ['One', 'Two']],
+    'a toggle' => [CustomAttributeType::TOGGLE->value, []],
+    'a select' => [CustomAttributeType::SELECT->value, ['One', 'Two']],
 ]);

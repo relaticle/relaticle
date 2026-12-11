@@ -156,13 +156,13 @@ return [
         ],
     ],
     'edit_workspace' => 'Impostazioni dello spazio di lavoro',
-    'custom_field_types' => [
+    'custom_attribute_types' => [
         'domain' => 'Dominio',
     ],
     'tabs' => [
         'general' => 'Generale',
         'members' => 'Membri',
-        'custom_fields' => 'Attributi personalizzati',
+        'custom_attributes' => 'Attributi personalizzati',
         'email' => 'Email e calendario',
         'import_history' => 'Cronologia importazioni',
         'activity' => 'Cronologia',
@@ -219,8 +219,8 @@ return [
             'opportunity' => 'Opportunità',
             'task' => 'Attività',
             'note' => 'Nota',
-            'custom_field' => 'Attributo personalizzato',
-            'custom_field_option' => 'Opzione dell\'attributo personalizzato',
+            'custom_attribute' => 'Attributo personalizzato',
+            'custom_attribute_option' => 'Opzione dell\'attributo personalizzato',
             'import' => 'Importazione',
         ],
         'import_counts' => [

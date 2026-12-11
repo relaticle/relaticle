@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Tables\Concerns;
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\WorkspaceCapability;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
-use App\Support\CustomFieldDefinitionValidator;
+use App\Support\CustomAttributeDefinitionValidator;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
@@ -23,14 +23,14 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ClosureValidationRule;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Facades\Entities;
 
 trait CreatesTableAttribute
 {
     abstract protected function attributeEntity(): CrmEntity;
 
-    abstract protected function attributeCreated(CustomField $field): void;
+    abstract protected function attributeCreated(CustomAttribute $field): void;
 
     public function createTableAttributeAction(): Action
     {
@@ -38,9 +38,9 @@ trait CreatesTableAttribute
     }
 
     /**
-     * @param  Closure(CustomField): void  $created
+     * @param  Closure(CustomAttribute): void  $created
      */
-    protected function attributeAction(string $name, ?CustomFieldType $type, Closure $created): Action
+    protected function attributeAction(string $name, ?CustomAttributeType $type, Closure $created): Action
     {
         return Action::make($name)
             ->label(__('filament/panel.tables.views.create_attribute'))
@@ -50,7 +50,7 @@ trait CreatesTableAttribute
             ->authorize(fn (): bool => $this->canCreateTableAttribute())
             ->mountUsing(fn (Schema $schema): Schema => $schema->fill())
             ->schema(fn (array $arguments): array => $this->tableAttributeFields($type, $this->presetAttributeType($arguments)))
-            ->action(fn (array $data, Schema $schema) => $created($this->createTableAttribute($type instanceof CustomFieldType ? [...$data, 'type' => $type->value] : $data, $schema)));
+            ->action(fn (array $data, Schema $schema) => $created($this->createTableAttribute($type instanceof CustomAttributeType ? [...$data, 'type' => $type->value] : $data, $schema)));
     }
 
     protected function canCreateTableAttribute(): bool
@@ -64,31 +64,31 @@ trait CreatesTableAttribute
     /**
      * @param  array<string, mixed>  $arguments
      */
-    private function presetAttributeType(array $arguments): ?CustomFieldType
+    private function presetAttributeType(array $arguments): ?CustomAttributeType
     {
         $type = $arguments['type'] ?? null;
 
-        return in_array($type, CustomFieldDefinitionValidator::creatableTypes(), true) ? CustomFieldType::tryFrom($type) : null;
+        return in_array($type, CustomAttributeDefinitionValidator::creatableTypes(), true) ? CustomAttributeType::tryFrom($type) : null;
     }
 
     /**
      * @return list<Select|TextInput|Repeater>
      */
-    private function tableAttributeFields(?CustomFieldType $type, ?CustomFieldType $preset = null): array
+    private function tableAttributeFields(?CustomAttributeType $type, ?CustomAttributeType $preset = null): array
     {
         return [
             TextInput::make('name')
                 ->label(__('filament/panel.tables.views.attribute_name'))
                 ->required()
-                ->maxLength(CustomFieldDefinitionValidator::NAME_MAX_LENGTH)
+                ->maxLength(CustomAttributeDefinitionValidator::NAME_MAX_LENGTH)
                 ->autofocus(),
             Select::make('type')
                 ->label(__('filament/panel.tables.views.attribute_type'))
                 ->options($this->tableAttributeTypeOptions())
                 ->allowHtml()
                 ->native(false)
-                ->default(($type ?? $preset ?? CustomFieldType::TEXT)->value)
-                ->disabled($type instanceof CustomFieldType)
+                ->default(($type ?? $preset ?? CustomAttributeType::TEXT)->value)
+                ->disabled($type instanceof CustomAttributeType)
                 ->required()
                 ->selectablePlaceholder(false)
                 ->position('bottom')
@@ -98,8 +98,8 @@ trait CreatesTableAttribute
                 ->schema([TextInput::make('name')->hiddenLabel()->placeholder(__('filament/panel.tables.views.attribute_option_placeholder'))->required()->maxLength(255)])
                 ->addActionLabel(__('filament/panel.tables.views.attribute_add_option'))
                 ->minItems(1)
-                ->maxItems(CustomFieldDefinitionValidator::maxOptions())
-                ->visible(fn (Get $get): bool => in_array($type->value ?? $get('type'), CreateCustomField::CHOICE_TYPES, true)),
+                ->maxItems(CustomAttributeDefinitionValidator::maxOptions())
+                ->visible(fn (Get $get): bool => in_array($type->value ?? $get('type'), CreateCustomAttribute::CHOICE_TYPES, true)),
             Select::make('lookup_type')
                 ->label(__('filament/panel.tables.views.attribute_lookup'))
                 ->options(Entities::getLookupOptions())
@@ -127,8 +127,8 @@ trait CreatesTableAttribute
     {
         $types = [];
 
-        foreach (CustomFieldDefinitionValidator::creatableTypes() as $key) {
-            $types[$key] = ['label' => CustomFieldsType::getFieldType($key)->label, 'icon' => CustomFieldType::tryFrom($key)?->icon()];
+        foreach (CustomAttributeDefinitionValidator::creatableTypes() as $key) {
+            $types[$key] = ['label' => CustomAttributesType::getFieldType($key)->label, 'icon' => CustomAttributeType::tryFrom($key)?->icon()];
         }
 
         return $types;
@@ -141,17 +141,17 @@ trait CreatesTableAttribute
 
     private function typeRequiresLookup(string $type): bool
     {
-        return in_array($type, CustomFieldDefinitionValidator::creatableTypes(), true)
-            && CustomFieldsType::getFieldType($type)?->requiresLookupType === true;
+        return in_array($type, CustomAttributeDefinitionValidator::creatableTypes(), true)
+            && CustomAttributesType::getFieldType($type)?->requiresRelationship === true;
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function createTableAttribute(array $data, Schema $schema): CustomField
+    private function createTableAttribute(array $data, Schema $schema): CustomAttribute
     {
         try {
-            return resolve(CreateCustomField::class)->execute($this->attributeCreator(), [
+            return resolve(CreateCustomAttribute::class)->execute($this->attributeCreator(), [
                 ...$this->tableAttributePayload($data),
                 'entity_type' => $this->attributeEntity()->value,
             ]);
@@ -215,7 +215,7 @@ trait CreatesTableAttribute
 
         return match (true) {
             $key === 'name' && isset($failed['name'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_name_taken', ['name' => (string) ($data['name'] ?? '')])]],
-            $key === 'entity_type' && isset($failed['entity_type'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_limit_reached', ['max' => CustomFieldDefinitionValidator::maxFields()])]],
+            $key === 'entity_type' && isset($failed['entity_type'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_limit_reached', ['max' => CustomAttributeDefinitionValidator::maxFields()])]],
             $segments[0] === 'options' && isset($segments[1]) => [$this->tableAttributeOptionPath($segments, $rowKeys), isset($failed[$key]['Distinct']) ? [__('filament/panel.tables.views.attribute_option_repeated')] : $messages],
             in_array($segments[0], ['name', 'type', 'options', 'lookup_type'], true) => [$key, $messages],
             default => ['name', $messages],
@@ -233,7 +233,7 @@ trait CreatesTableAttribute
         return implode('.', $segments);
     }
 
-    protected function notifyTableAttributeAdded(CustomField $field): void
+    protected function notifyTableAttributeAdded(CustomAttribute $field): void
     {
         Notification::make()->success()->title(__('filament/panel.tables.views.attribute_added', ['name' => e($field->name)]))->send();
     }

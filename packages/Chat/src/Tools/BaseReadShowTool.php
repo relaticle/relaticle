@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\ResponseFormat;
-use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
+use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
 use Relaticle\Chat\Support\LongTextForModel;
 use Relaticle\Chat\Support\RecordReferenceResolver;
@@ -33,12 +33,15 @@ abstract class BaseReadShowTool implements Tool
     private const int INCLUDE_LIMIT = 10;
 
     /**
-     * Most business content in this CRM lives in custom fields (note body,
-     * task status, opportunity stage). `FormatsCustomFields` serialises an
+     * Most business content in this CRM lives in custom attributes (note body,
+     * task status, opportunity stage). `FormatsCustomAttributes` serialises an
      * empty object when this chain is not loaded, so included records need
      * it as much as the parent record does.
      */
-    private const string CUSTOM_FIELD_RELATION = 'customFieldValues.customField.options';
+    private const string CUSTOM_ATTRIBUTE_RELATION = 'customAttributeValues.customAttribute.options';
+
+    /** @var list<string> */
+    private const array LINK_RELATIONS = ['outgoingLinks', 'incomingLinks'];
 
     /**
      * Characters kept per free-text value on the record card.
@@ -66,7 +69,7 @@ abstract class BaseReadShowTool implements Tool
     /** @return array<int, string> */
     protected function eagerLoad(): array
     {
-        return [self::CUSTOM_FIELD_RELATION];
+        return [self::CUSTOM_ATTRIBUTE_RELATION, ...self::LINK_RELATIONS];
     }
 
     /**
@@ -174,7 +177,7 @@ abstract class BaseReadShowTool implements Tool
      */
     private function buildDisplayBlock(User $user, Model $model, ?string $url): array
     {
-        $rows = resolve(CustomFieldsDisplayFormatter::class)->formatStored(
+        $rows = resolve(CustomAttributesDisplayFormatter::class)->formatStored(
             $model,
             resolve(DisplayFieldSelector::class)->fields($user->currentWorkspace, $this->citationType()),
             self::FREE_TEXT_LIMIT,
@@ -267,11 +270,11 @@ abstract class BaseReadShowTool implements Tool
         $resourceClass = $this->resourceClass();
 
         $payload = $this->flattenResource(new $resourceClass($model));
-        $customFields = $this->customFieldsOf($payload);
+        $customAttributes = $this->customAttributesOf($payload);
 
         foreach (LongTextForModel::freeTextFields($model) as $code => $type) {
-            if ($customFields instanceof stdClass && is_string($customFields->{$code} ?? null)) {
-                $customFields->{$code} = LongTextForModel::full($customFields->{$code}, $type);
+            if ($customAttributes instanceof stdClass && is_string($customAttributes->{$code} ?? null)) {
+                $customAttributes->{$code} = LongTextForModel::full($customAttributes->{$code}, $type);
             }
         }
 
@@ -284,28 +287,28 @@ abstract class BaseReadShowTool implements Tool
      */
     private function shortenedIncluded(array $payload, Model $model): array
     {
-        $customFields = $this->customFieldsOf($payload);
+        $customAttributes = $this->customAttributesOf($payload);
 
-        if (! $customFields instanceof stdClass) {
+        if (! $customAttributes instanceof stdClass) {
             return $payload;
         }
 
-        $shortened = LongTextForModel::forListRow($model, (array) $customFields, ResponseFormat::Concise);
+        $shortened = LongTextForModel::forListRow($model, (array) $customAttributes, ResponseFormat::Concise);
 
         foreach ($shortened['values'] as $code => $value) {
-            $customFields->{$code} = $value;
+            $customAttributes->{$code} = $value;
         }
 
         return $shortened['truncated'] === [] ? $payload : [...$payload, 'truncated_fields' => $shortened['truncated']];
     }
 
     /** @param  array<string, mixed>  $payload */
-    private function customFieldsOf(array $payload): ?stdClass
+    private function customAttributesOf(array $payload): ?stdClass
     {
         $attributes = $payload['attributes'] ?? null;
-        $customFields = $attributes instanceof stdClass ? ($attributes->custom_fields ?? null) : null;
+        $customAttributes = $attributes instanceof stdClass ? ($attributes->custom_attributes ?? null) : null;
 
-        return $customFields instanceof stdClass ? $customFields : null;
+        return $customAttributes instanceof stdClass ? $customAttributes : null;
     }
 
     /**
@@ -347,7 +350,7 @@ abstract class BaseReadShowTool implements Tool
                 $orderColumn = $query->getRelated()->getQualifiedCreatedAtColumn();
 
                 $query->whereBelongsTo($user->currentWorkspace)
-                    ->with(self::CUSTOM_FIELD_RELATION)
+                    ->with(self::CUSTOM_ATTRIBUTE_RELATION)
                     ->latest($orderColumn)
                     ->limit(self::INCLUDE_LIMIT);
             }]);

@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Integration\Components\Infolists;
 
 use Filament\Infolists\Components\TextEntry;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class DateTimeEntry extends AbstractInfolistEntry
 {
-    public function make(CustomField $customField): TextEntry
+    public function make(CustomAttribute $customAttribute): TextEntry
     {
-        $isDateTime = $customField->isDateTimeField();
+        $isDateTime = $customAttribute->isDateTimeField();
 
         $format = $isDateTime
-            ? (CustomFields::dateTimeDisplayFormat() ?? 'Y-m-d H:i:s')
-            : (CustomFields::dateDisplayFormat() ?? 'Y-m-d');
+            ? (CustomAttributes::dateTimeDisplayFormat() ?? 'Y-m-d H:i:s')
+            : (CustomAttributes::dateDisplayFormat() ?? 'Y-m-d');
 
-        $entry = TextEntry::make($customField->getFieldName())
+        $entry = TextEntry::make($customAttribute->getFieldName())
             ->placeholder($format);
 
         $isDateTime
@@ -27,7 +27,7 @@ final class DateTimeEntry extends AbstractInfolistEntry
             : $entry->date($format);
 
         return $entry
-            ->label($customField->name)
-            ->state(fn (mixed $record) => $record->getCustomFieldValue($customField));
+            ->label($customAttribute->name)
+            ->state(fn (mixed $record) => $record->getCustomAttributeValue($customAttribute));
     }
 }

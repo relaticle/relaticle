@@ -27,18 +27,21 @@ return [
     'confirmed' => 'Le champ de confirmation :attribute ne correspond pas.',
     'contains' => 'Il manque une valeur requise dans le champ :attribute.',
     'current_password' => 'Le mot de passe est incorrect.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field : l\'option « :value » ne fait pas partie de : :labels.',
         'ambiguous_option' => ':field : l\'option « :value » est ambiguë, indiquez l\'ID de l\'option.',
-        'unknown_filter_field' => '« :field » n\'est pas un attribut personnalisé (custom field) filtrable sur :entity. Disponibles : :available.',
-        'filter_not_object' => 'Les filtres d\'attributs personnalisés (custom field) doivent être un objet indexé par code de champ.',
-        'filter_code_not_string' => 'Les codes de filtre d\'attributs personnalisés (custom field) doivent être des chaînes.',
+        'unknown_filter_field' => '« :field » n\'est pas un attribut personnalisé filtrable sur :entity. Disponibles : :available.',
+        'filter_not_object' => 'Les filtres d\'attributs personnalisés doivent être un objet indexé par code de champ.',
+        'filter_code_not_string' => 'Les codes de filtre d\'attributs personnalisés doivent être des chaînes.',
         'operand_too_long' => ':field : indiquez des valeurs de :max caractères au maximum.',
         'single_option' => ':field : indiquez un seul libellé ou ID d\'option.',
         'option_list' => ':field : indiquez un tableau de libellés ou d\'ID d\'options.',
         'foreign_records' => ':field : les enregistrements :ids n\'appartiennent pas à cet espace de travail.',
+        'wrong_record_type' => ':field : :ids doivent être des enregistrements de type :type.',
         'unsupported_lookup' => ':field : le type de recherche « :type » ne peut pas être écrit par l\'API, MCP ou le chat.',
         'record_ids' => ':field : indiquez un tableau d\'ID d\'enregistrements.',
+        'too_many_records' => ':field : liez au plus :max enregistrements dans une valeur.',
+        'more_records' => ':ids et :count de plus',
         'upload' => 'Ce fichier n\'est pas disponible pour :field. Téléversez un nouveau fichier ou conservez celui déjà joint à ce champ.',
         'expected' => [
             'string_list' => 'un tableau de chaînes',
@@ -216,6 +219,11 @@ return [
     'uppercase' => 'Le champ :attribute doit être en majuscules.',
     'url' => 'Le format de l\'URL de :attribute n\'est pas valide.',
     'uuid' => 'Le champ :attribute doit être un UUID valide.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields a été renommé. Envoyez les valeurs des attributs personnalisés dans custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'adresse e-mail',
         'name' => 'nom',

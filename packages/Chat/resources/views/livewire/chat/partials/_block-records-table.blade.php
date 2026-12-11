@@ -130,7 +130,12 @@
                                     </span>
                                 </template>
                                 <template x-if="!blockCellLinksRecord(block, row, column) && !Array.isArray(blockCell(row, column))">
-                                    <span class="block truncate" :title="blockCell(row, column)" x-text="blockCell(row, column)"></span>
+                                    <span class="flex min-w-0 gap-1">
+                                        <span class="min-w-0 truncate" :title="blockCell(row, column)" x-text="blockCell(row, column)"></span>
+                                        <template x-if="blockCellMore(row, column)">
+                                            <span class="shrink-0 text-gray-500 dark:text-gray-400" data-block-cell-more x-text="blockCellMore(row, column)"></span>
+                                        </template>
+                                    </span>
                                 </template>
                             </td>
                         </template>

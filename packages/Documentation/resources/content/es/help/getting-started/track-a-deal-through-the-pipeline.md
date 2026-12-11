@@ -3,8 +3,8 @@ title: Siga una oportunidad por el pipeline
 description: Una oportunidad es una venta en curso. Créela con Crear oportunidad y arrastre su tarjeta por el tablero Pipeline a medida que la venta avanza.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
-source: c0af0fd98688
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-attributes/edit-the-options-in-a-select-field]
+source: e61d1c2c04d8
 ---
 
 Una oportunidad es una venta en curso y aparece como una tarjeta en la columna de su etapa en el tablero **Pipeline**, dentro de **Oportunidades**. Cuando la venta avanza, arrastre la tarjeta a la columna siguiente, y la nueva etapa se guarda al soltarla.
@@ -33,7 +33,7 @@ Haga clic en **Configuración de la vista** arriba del tablero. En **Columnas vi
 
 ## Cambie el nombre de las etapas o agregue otras
 
-**Etapa** es un atributo de selección, así que sus opciones son las etapas. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo**, **Atributos personalizados** y **Oportunidades**, y elija **Editar** en el menú de la fila **Etapa**. Allí puede cambiar el nombre, el color o el orden de las etapas, o agregar otras, como explica [Editar las opciones de un atributo de selección](/es/help/custom-fields/edit-the-options-in-a-select-field).
+**Etapa** es un atributo de selección, así que sus opciones son las etapas. Haga clic en el nombre de su espacio de trabajo arriba en la barra lateral, luego en **Configuración del espacio de trabajo**, **Atributos personalizados** y **Oportunidades**, y elija **Editar** en el menú de la fila **Etapa**. Allí puede cambiar el nombre, el color o el orden de las etapas, o agregar otras, como explica [Editar las opciones de un atributo de selección](/es/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Límites y lo que no puede hacer
 

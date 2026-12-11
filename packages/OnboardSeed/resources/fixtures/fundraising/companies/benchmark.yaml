@@ -1,5 +1,5 @@
 name: Benchmark
-custom_fields:
+custom_attributes:
   domains: www.benchmark.com
   icp: true
   linkedin: www.linkedin.com/company/benchmark

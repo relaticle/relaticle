@@ -3,7 +3,7 @@ title: Work with opportunity records
 description: An opportunity record holds a sale in progress, its amount, close date and stage, linked to a company and a person, on the board or in a list.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
 ---
 
 An opportunity record holds a sale in progress: its amount, its close date, its stage, the company it is with and the person you work with there. **Opportunities** in the sidebar opens the **Pipeline** board, where each opportunity is a card in its stage's column and **Open preview** on the card shows the whole record.

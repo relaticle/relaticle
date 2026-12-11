@@ -11,6 +11,7 @@ Before planning or editing, check every row for a glob matching the file's path 
 | tests/** | .ai/rules/boost/tests.md |
 | packages/Chat/** | .ai/rules/chat.md |
 | packages/Cloud/** | .ai/rules/cloud.md |
+| config/custom-attributes.php, app/Models/CustomAttribute*.php, app/Rules/ValidCustomAttributes.php, packages/Chat/src/Services/**, packages/ImportWizard/src/Data/EntityLink.php | .ai/rules/custom-attributes.md |
 | packages/EmailIntegration/** | .ai/rules/email-integration.md |
 | app/Jobs/Email/**, app/Support/Email/** | .ai/rules/email.md |
 | app/Filament/**, app/Livewire/**, app/Support/Media/**, app/Actions/Upload/**, app/Mcp/Tools/**, app/Http/Controllers/Media/**, app/Observers/**, app/Jobs/FetchFaviconForCompany.php, app/Services/Favicon/**, app/Console/Commands/**, packages/Chat/src/**, packages/ImportWizard/src/**, packages/EmailIntegration/src/Livewire/**, packages/EmailIntegration/src/Services/EmailTemplateRenderService.php, packages/Cloud/src/**/Filament/**, packages/Cloud/src/**/Livewire/**, packages/Cloud/src/**/Commands/** | .ai/rules/file-uploads.md |

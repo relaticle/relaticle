@@ -6,7 +6,7 @@ use App\Actions\Company\CreateCompany;
 use App\Enums\WorkspaceRole;
 use App\Features\OnboardSeed;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -193,9 +193,9 @@ it('renders the resolve failure in the dock so the approval is never a silent no
         ->assertSee('not in your workspace');
 });
 
-it('approving a custom field proposal dispatches a record link to the management page', function (): void {
+it('approving a custom attribute proposal dispatches a record link to the management page', function (): void {
     Bus::fake();
-    $action = ProposalCardFixture::customField($this->user, 'people', 'Age', 'number');
+    $action = ProposalCardFixture::customAttribute($this->user, 'people', 'Age', 'number');
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
@@ -204,7 +204,7 @@ it('approving a custom field proposal dispatches a record link to the management
             $record = $params['record'] ?? null;
 
             return is_array($record)
-                && $record['type'] === 'custom_field'
+                && $record['type'] === 'custom_attribute'
                 && $record['label'] === 'Age'
                 && str_contains((string) $record['url'], 'currentEntityType=people');
         });
@@ -212,10 +212,10 @@ it('approving a custom field proposal dispatches a record link to the management
 
 it('surfaces a readable error on the card when the field name was taken after the proposal', function (): void {
     Bus::fake();
-    $action = ProposalCardFixture::customField($this->user, 'people', 'Age', 'number');
+    $action = ProposalCardFixture::customAttribute($this->user, 'people', 'Age', 'number');
 
-    CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $this->workspace->getKey(),
+    CustomAttribute::factory()->create([
+        config('custom-attributes.database.column_names.tenant_foreign_key') => $this->workspace->getKey(),
         'entity_type' => 'people',
         'name' => 'Age',
         'code' => 'age',

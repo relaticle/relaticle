@@ -22,7 +22,7 @@ use App\Filament\Tables\BulkBar;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Filament\Tables\FilterBar\FilterRuleCompiler;
 use App\Filament\Tables\RowActions;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
@@ -125,8 +125,8 @@ final class TaskResource extends Resource
 
     public static function table(Table $table): Table
     {
-        /** @var Collection<string, CustomField> $customFields */
-        $customFields = CustomField::query()->with('options')->whereIn('code', ['status', 'priority'])->get()->keyBy('code');
+        /** @var Collection<string, CustomAttribute> $customAttributes */
+        $customAttributes = CustomAttribute::query()->with('options')->whereIn('code', ['status', 'priority'])->get()->keyBy('code');
         /** @var ValueResolvers $valueResolver */
         $valueResolver = resolve(ValueResolvers::class);
 
@@ -137,7 +137,7 @@ final class TaskResource extends Resource
             ->columns(self::columns())
             ->defaultSort('created_at', 'desc')
             ->groups(array_filter([
-                ...collect(['status', 'priority'])->map(fn (string $fieldCode): ?\Filament\Tables\Grouping\Group => $customFields->has($fieldCode) ? self::makeCustomFieldGroup($fieldCode, $customFields, $valueResolver) : null
+                ...collect(['status', 'priority'])->map(fn (string $fieldCode): ?\Filament\Tables\Grouping\Group => $customAttributes->has($fieldCode) ? self::makeCustomAttributeGroup($fieldCode, $customAttributes, $valueResolver) : null
                 )->filter()->toArray(),
             ]))
             ->recordActions([
@@ -237,11 +237,11 @@ final class TaskResource extends Resource
     }
 
     /**
-     * @param  Collection<string, CustomField>  $customFields
+     * @param  Collection<string, CustomAttribute>  $customAttributes
      */
-    private static function makeCustomFieldGroup(string $fieldCode, Collection $customFields, ValueResolvers $valueResolver): Group
+    private static function makeCustomAttributeGroup(string $fieldCode, Collection $customAttributes, ValueResolvers $valueResolver): Group
     {
-        $field = $customFields[$fieldCode];
+        $field = $customAttributes[$fieldCode];
         $label = ucfirst($fieldCode);
 
         return Group::make("{$fieldCode}_group")
@@ -249,7 +249,7 @@ final class TaskResource extends Resource
             ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query->orderBy(
                 $field->values()
                     ->select($field->getValueColumn())
-                    ->whereColumn('custom_field_values.entity_id', 'tasks.id')
+                    ->whereColumn('custom_attribute_values.entity_id', 'tasks.id')
                     ->limit(1)
                     ->getQuery(),
                 strtolower($direction) === 'desc' ? 'desc' : 'asc',
@@ -260,20 +260,20 @@ final class TaskResource extends Resource
                 return blank($value) ? "No {$label}" : $value;
             })
             ->getKeyFromRecordUsing(function (Task $record) use ($field): string {
-                $fieldValue = $record->customFieldValues->firstWhere('custom_field_id', $field->id);
+                $fieldValue = $record->customAttributeValues->firstWhere('custom_attribute_id', $field->id);
                 $rawValue = $fieldValue?->getValue();
 
                 return $rawValue ? (string) $rawValue : '0';
             })
             ->scopeQueryByKeyUsing(function (Builder $query, string $key) use ($field): Builder {
                 if ($key === '0') {
-                    return $query->whereDoesntHave('customFieldValues', function (Builder $query) use ($field): void {
-                        $query->where('custom_field_id', $field->id);
+                    return $query->whereDoesntHave('customAttributeValues', function (Builder $query) use ($field): void {
+                        $query->where('custom_attribute_id', $field->id);
                     });
                 }
 
-                return $query->whereHas('customFieldValues', function (Builder $query) use ($field, $key): void {
-                    $query->where('custom_field_id', $field->id)
+                return $query->whereHas('customAttributeValues', function (Builder $query) use ($field, $key): void {
+                    $query->where('custom_attribute_id', $field->id)
                         ->where($field->getValueColumn(), $key);
                 });
             });
@@ -282,7 +282,7 @@ final class TaskResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['assignees', 'companies.media', 'companies.domainValue', 'people', 'opportunities', 'customFieldValues.customField.options'])
+            ->with(['assignees', 'companies.media', 'companies.domainValue', 'people', 'opportunities', 'customAttributeValues.customAttribute.options'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

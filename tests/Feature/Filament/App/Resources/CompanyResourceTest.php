@@ -8,7 +8,7 @@ use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\CompanyResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -17,7 +17,10 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Component;
 use Filament\Tables\Columns\Column;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectInput\RecordSelectInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(CompanyResource::class);
 
@@ -286,7 +289,7 @@ it('denies non-workspace-member from viewing another workspace company', functio
 // --- Issue #282 Bug 3: adding a new tag while editing adds it to the option list ---
 
 it('adds a newly typed tags-input value to the option list when editing a company', function (): void {
-    $cf = CustomField::forceCreate([
+    $cf = CustomAttribute::forceCreate([
         'tenant_id' => $this->workspace->id,
         'code' => 'edit_labels282',
         'name' => 'Edit Labels',
@@ -295,10 +298,10 @@ it('adds a newly typed tags-input value to the option list when editing a compan
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
     $cf->options()->forceCreate([
-        'custom_field_id' => $cf->id,
+        'custom_attribute_id' => $cf->id,
         'tenant_id' => $this->workspace->id,
         'name' => 'Existing',
         'sort_order' => 1,
@@ -311,7 +314,7 @@ it('adds a newly typed tags-input value to the option list when editing a compan
             TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'),
             data: [
                 'name' => $company->name,
-                'custom_fields' => ['edit_labels282' => ['Existing', 'TypedDuringEdit']],
+                'custom_attributes' => ['edit_labels282' => ['Existing', 'TypedDuringEdit']],
             ],
         )
         ->assertHasNoActionErrors();
@@ -322,7 +325,7 @@ it('adds a newly typed tags-input value to the option list when editing a compan
 });
 
 it('keeps the slash menu but not the document canvas on a rich-editor field added to companies', function (): void {
-    CustomField::forceCreate([
+    CustomAttribute::forceCreate([
         'tenant_id' => $this->workspace->id,
         'code' => 'account_plan',
         'name' => 'Account plan',
@@ -331,7 +334,7 @@ it('keeps the slash menu but not the document canvas on a rich-editor field adde
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $page = livewire(ListCompanies::class)
@@ -347,7 +350,7 @@ it('keeps the slash menu but not the document canvas on a rich-editor field adde
 });
 
 it('renders a select option name as text on the create form when option colours are on', function (): void {
-    $field = CustomField::forceCreate([
+    $field = CustomAttribute::forceCreate([
         'tenant_id' => $this->workspace->id,
         'code' => 'pipeline_stage',
         'name' => 'Pipeline stage',
@@ -356,13 +359,13 @@ it('renders a select option name as text on the create form when option colours 
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData(enable_option_colors: true),
+        'settings' => new CustomAttributeSettingsData(enable_option_colors: true),
     ]);
 
     $payload = '<img src=x onerror=alert(1)>';
 
     $option = $field->options()->forceCreate([
-        'custom_field_id' => $field->id,
+        'custom_attribute_id' => $field->id,
         'tenant_id' => $this->workspace->id,
         'name' => $payload,
         'sort_order' => 1,
@@ -373,10 +376,54 @@ it('renders a select option name as text on the create form when option colours 
         ->instance();
 
     $select = collect($page->getSchema($page->getMountedActionSchemaName())->getFlatComponents(withHidden: true))
-        ->first(fn (Component $component): bool => $component instanceof Select && $component->getName() === 'custom_fields.pipeline_stage');
+        ->first(fn (Component $component): bool => $component instanceof Select && $component->getName() === 'custom_attributes.pipeline_stage');
 
     expect($select->isHtmlAllowed())->toBeTrue()
         ->and($select->getOptions()[$option->id])->toBe(e($payload));
+});
+
+it('words every option picker and every record picker the same way on the create form', function (): void {
+    foreach (['select', 'multi-select'] as $order => $type) {
+        CustomAttribute::forceCreate([
+            'tenant_id' => $this->workspace->id,
+            'code' => "picker_{$order}",
+            'name' => "Picker {$order}",
+            'type' => $type,
+            'entity_type' => 'company',
+            'sort_order' => 60 + $order,
+            'active' => true,
+            'system_defined' => false,
+        ]);
+    }
+
+    RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer');
+    RecordFieldFixture::record($this->workspace, 'company', 'opportunity', 'referrals');
+
+    $page = livewire(ListCompanies::class)
+        ->mountAction('create')
+        ->instance();
+
+    $components = collect($page->getSchema($page->getMountedActionSchemaName())->getFlatComponents(withHidden: true));
+
+    $optionPickers = $components
+        ->filter(fn (Component $component): bool => $component instanceof Select && str_starts_with((string) $component->getName(), 'custom_attributes.picker_'))
+        ->map(fn (Select $select): array => [$select->getPlaceholder(), (string) $select->getSearchPrompt()])
+        ->values()
+        ->all();
+
+    $recordPickers = $components
+        ->filter(fn (Component $component): bool => $component instanceof RelationshipPickerComponent || $component instanceof RecordSelectInputComponent)
+        ->map(fn (RelationshipPickerComponent|RecordSelectInputComponent $picker): array => [$picker->getEmptyStateLabel(), $picker->getPlaceholder(), $picker->getAddLabel()])
+        ->values()
+        ->all();
+
+    expect($optionPickers)->toBe([
+        ['Select option…', 'Search options…'],
+        ['Select option…', 'Search options…'],
+    ])->and($recordPickers)->toBe([
+        ['Select record…', 'Search records…', 'Add record…'],
+        ['Select record…', 'Search records…', 'Add record…'],
+    ]);
 });
 
 it('records a company created in the panel as created on the web', function (): void {
@@ -388,7 +435,7 @@ it('records a company created in the panel as created on the web', function (): 
 });
 
 it('heads every column but the record name with an icon and an escaped label', function (): void {
-    CustomField::forceCreate([
+    CustomAttribute::forceCreate([
         'tenant_id' => $this->workspace->id,
         'code' => 'tier',
         'name' => '<b>Tier</b>',
@@ -397,7 +444,7 @@ it('heads every column but the record name with an icon and an escaped label', f
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $hasIcon = fn (Column $column): bool => str_contains((string) $column->getLabel(), '<svg');
@@ -406,7 +453,7 @@ it('heads every column but the record name with an icon and an escaped label', f
         ->assertTableColumnExists('name', fn (Column $column): bool => ! $hasIcon($column))
         ->assertTableColumnExists('accountOwner.name', $hasIcon)
         ->assertTableColumnExists('created_at', $hasIcon)
-        ->assertTableColumnExists('custom_fields.tier', function (Column $column) use ($hasIcon): bool {
+        ->assertTableColumnExists('custom_attributes.tier', function (Column $column) use ($hasIcon): bool {
             $label = (string) $column->getLabel();
 
             return $hasIcon($column)

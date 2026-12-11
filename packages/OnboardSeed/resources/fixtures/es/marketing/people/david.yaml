@@ -1,6 +1,6 @@
 name: David Okonkwo
 company: mailchimp
-custom_fields:
+custom_attributes:
   emails:
     - david@mailchimp.com
   phone_number: "+14155550203"

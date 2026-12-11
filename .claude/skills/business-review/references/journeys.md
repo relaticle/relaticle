@@ -11,12 +11,12 @@ and skip priors the diff doesn't touch.
 | id | arc | personas | characteristic seams + sad paths |
 |---|---|---|---|
 | J1 | Sign up / log in → land on team dashboard | guest→team-owner | wrong password, unverified email, post-login redirect target, session expiry mid-form (419 retry) |
-| J2 | Create/edit a CRM record (company/person/opportunity/task/note) with custom fields | team-owner, team-member | required-empty, special chars/emoji, custom-field round-trip per type, double-submit, cancel button |
+| J2 | Create/edit a CRM record (company/person/opportunity/task/note) with custom attributes | team-owner, team-member | required-empty, special chars/emoji, custom-attribute round-trip per type, double-submit, cancel button |
 | J3 | Pipeline: move opportunity through stages (kanban) | team-owner | drag to stage, server error rollback, empty stage, stage with WIP rules |
-| J4 | Import CSV → records (wizard) | team-owner | invalid rows surfaced (REG-003 empty name), type coercion, dry-run vs commit, resume mid-wizard, custom-field columns |
+| J4 | Import CSV → records (wizard) | team-owner | invalid rows surfaced (REG-003 empty name), type coercion, dry-run vs commit, resume mid-wizard, custom-attribute columns |
 | J5 | AI chat: prompt → tool proposal → approve → record mutated | team-owner | insufficient credits, reject proposal, batch proposals, approval after reload, composer alive after N messages (REG-005), credit ledger debit pairing |
-| J6 | Team & tenancy: invite member, switch team, cross-team isolation | team-owner, team-member | deep-link to other team's record → 403/404, custom-field isolation (REG-004), member-permission boundaries |
-| J7 | REST API consume: token → CRUD + QueryBuilder filters | api-consumer | 401 without token, tenant scoping, validation 422, custom-fields read shape `{id,label}`, write-ignore behavior |
+| J6 | Team & tenancy: invite member, switch team, cross-team isolation | team-owner, team-member | deep-link to other team's record → 403/404, custom-attribute isolation (REG-004), member-permission boundaries |
+| J7 | REST API consume: token → CRUD + QueryBuilder filters | api-consumer | 401 without token, tenant scoping, validation 422, custom-attributes read shape `{id,label}`, write-ignore behavior |
 | J8 | Billing/credits: balance display → consumption → transaction history | team-owner, sysadmin | zero balance block + upgrade prompt, ledger pairing, **enum-rendering surfaces (REG-001)** |
 | J9 | Sysadmin panel: login → resource lists render → record visibility | sysadmin | non-sysadmin denied, new enum cases render in tables (REG-001), minimal depth (internal panel) |
 | J10 | Notifications/real-time: action → toast/broadcast received | team-owner | Reverb connected, toast content, auto-dismiss, stacking |

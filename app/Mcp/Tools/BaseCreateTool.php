@@ -9,8 +9,8 @@ use App\Mcp\Tools\Concerns\HasExplicitToolAnnotations;
 use App\Mcp\Tools\Concerns\LinksRecords;
 use App\Models\User;
 use App\Queries\ViewerZone;
-use App\Rules\ValidCustomFields;
-use App\Support\CustomFields\CustomFieldInput;
+use App\Rules\ValidCustomAttributes;
+use App\Support\CustomAttributes\CustomAttributeInput;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Laravel\Mcp\Request;
@@ -52,7 +52,7 @@ abstract class BaseCreateTool extends Tool
         return array_merge(
             $this->entitySchema($schema),
             [
-                'custom_fields' => $schema->object()->description('Custom attribute (custom field) values as key-value pairs. IMPORTANT: You MUST first call '.resolve(GetCrmSchemaTool::class)->name().' to discover valid field codes for this entity type. Unknown field codes will be rejected. Use exact field codes from the schema (e.g. "job_title", not "jobTitle").'),
+                'custom_attributes' => $schema->object()->description('Custom attribute values as key-value pairs. IMPORTANT: You MUST first call '.resolve(GetCrmSchemaTool::class)->name().' to discover valid field codes for this entity type. Unknown field codes will be rejected. Use exact field codes from the schema (e.g. "job_title", not "jobTitle").'),
             ],
         );
     }
@@ -71,16 +71,16 @@ abstract class BaseCreateTool extends Tool
         /** @var User $user */
         $user = auth()->user();
 
-        $customFields = $request->get('custom_fields');
+        $customAttributes = $request->get('custom_attributes');
 
-        if (is_array($customFields)) {
-            $customFields = resolve(CustomFieldInput::class)->normalize($user->currentWorkspace->getKey(), $this->entityType(), $customFields, ViewerZone::lenient($user->effectiveTimezone()));
-            $request->merge(['custom_fields' => $customFields]);
+        if (is_array($customAttributes)) {
+            $customAttributes = resolve(CustomAttributeInput::class)->normalize($user->currentWorkspace->getKey(), $this->entityType(), $customAttributes, ViewerZone::lenient($user->effectiveTimezone()));
+            $request->merge(['custom_attributes' => $customAttributes]);
         }
 
         $rules = array_merge(
             $this->entityRules($user),
-            new ValidCustomFields($user->currentWorkspace->getKey(), $this->entityType())->toRules($customFields),
+            new ValidCustomAttributes($user->currentWorkspace->getKey(), $this->entityType())->toRules($customAttributes),
         );
 
         $validated = $request->validate($rules);
@@ -92,7 +92,7 @@ abstract class BaseCreateTool extends Tool
         $resourceClass = $this->resourceClass();
 
         $payload = (array) json_decode(
-            $this->linkedRecordJson(new $resourceClass($model->loadMissing('customFieldValues.customField.options')), $model, $user),
+            $this->linkedRecordJson(new $resourceClass($model->loadMissing('customAttributeValues.customAttribute.options')), $model, $user),
             flags: JSON_THROW_ON_ERROR,
         );
 

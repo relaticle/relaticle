@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
@@ -37,7 +37,7 @@ mutates(
     FilterFieldCatalog::class,
     FilterRuleCompiler::class,
     FilterRules::class,
-    HasCustomFieldColumns::class,
+    HasCustomAttributeColumns::class,
     HasFilterBar::class,
     LogicFilter::class,
     PersistsTableState::class,
@@ -80,34 +80,34 @@ function filterBarLegacyCase(string $case, User $user): array
             filterBarScenario('stages', $user);
             $first = filterBarOptionId($user, 'opportunity', 'stage', 0);
 
-            return [ListOpportunities::class, CrmEntity::Opportunity, ['custom_fields' => ['stage' => ['values' => [$first]]]], [$rule('custom_fields.stage', 'is_any_of', [$first])], ['First']];
-        case 'flat custom field key':
+            return [ListOpportunities::class, CrmEntity::Opportunity, ['custom_attributes' => ['stage' => ['values' => [$first]]]], [$rule('custom_attributes.stage', 'is_any_of', [$first])], ['First']];
+        case 'flat custom attribute key':
             filterBarScenario('stages', $user);
             $first = filterBarOptionId($user, 'opportunity', 'stage', 0);
 
-            return [ListOpportunities::class, CrmEntity::Opportunity, ['custom_fields.stage' => ['values' => [$first]]], [$rule('custom_fields.stage', 'is_any_of', [$first])], ['First']];
+            return [ListOpportunities::class, CrmEntity::Opportunity, ['custom_attributes.stage' => ['values' => [$first]]], [$rule('custom_attributes.stage', 'is_any_of', [$first])], ['First']];
         case 'multi choice':
             filterBarScenario('tags', $user);
             $blue = filterBarOptionId($user, 'company', 'palette', 1);
 
-            return [ListCompanies::class, CrmEntity::Company, ['custom_fields' => ['palette' => ['values' => [$blue]]]], [$rule('custom_fields.palette', 'has_any_of', [$blue])], ['Blue']];
+            return [ListCompanies::class, CrmEntity::Company, ['custom_attributes' => ['palette' => ['values' => [$blue]]]], [$rule('custom_attributes.palette', 'has_any_of', [$blue])], ['Blue']];
         case 'tags':
-            filterBarField($user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+            filterBarField($user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
             filterBarRecord($user, Company::class, 'Vip', values: ['labels' => ['vip']]);
             filterBarRecord($user, Company::class, 'Plain');
 
-            return [ListCompanies::class, CrmEntity::Company, ['custom_fields' => ['labels' => ['values' => ['vip']]]], [$rule('custom_fields.labels', 'has_any_of', ['vip'])], ['Vip']];
+            return [ListCompanies::class, CrmEntity::Company, ['custom_attributes' => ['labels' => ['values' => ['vip']]]], [$rule('custom_attributes.labels', 'has_any_of', ['vip'])], ['Vip']];
         default:
-            filterBarField($user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company');
+            filterBarField($user, 'opportunity', 'partner', CustomAttributeType::RECORD->value, lookup: 'company');
             $acme = filterBarRecord($user, Company::class, 'Acme');
             filterBarRecord($user, Opportunity::class, 'With Acme', values: ['partner' => [$acme->getKey()]]);
             filterBarRecord($user, Opportunity::class, 'Alone');
 
-            return [ListOpportunities::class, CrmEntity::Opportunity, ['custom_fields' => ['partner' => ['values' => [$acme->getKey()]]]], [$rule('custom_fields.partner', 'has_any_of', [$acme->getKey()])], ['With Acme']];
+            return [ListOpportunities::class, CrmEntity::Opportunity, ['custom_attributes' => ['partner' => ['values' => [$acme->getKey()]]]], [$rule('custom_attributes.partner', 'has_any_of', [$acme->getKey()])], ['With Acme']];
     }
 }
 
-dataset('legacy filters', ['creation source', 'assigned to me', 'assignees', 'single choice', 'flat custom field key', 'multi choice', 'tags', 'record']);
+dataset('legacy filters', ['creation source', 'assigned to me', 'assignees', 'single choice', 'flat custom attribute key', 'multi choice', 'tags', 'record']);
 
 it('opens each filter of the old popover as the rule it becomes', function (string $case, string $how): void {
     [$page, $entity, $legacy, $rules, $names] = filterBarLegacyCase($case, $this->user);
@@ -126,7 +126,7 @@ it('drops an old filter that is switched off, empty or unknown', function (): vo
         'assignees' => ['values' => []],
         'creation_source' => ['values' => 'api'],
         'something_gone' => ['values' => ['x']],
-        'custom_fields' => ['gone' => ['values' => ['x']]],
+        'custom_attributes' => ['gone' => ['values' => ['x']]],
         'company' => ['values' => ['x']],
     ];
 
@@ -179,7 +179,7 @@ it('stores only the valid rules a client sends and clears every chip on request'
 
 dataset('stored filter shapes', [
     'legacy keys only' => [['creation_source' => ['values' => ['api']]]],
-    'the old popover filled with its defaults' => [['assigned_to_me' => ['isActive' => false], 'assignees' => ['values' => []], 'creation_source' => ['values' => ['api']], 'trashed' => ['value' => null], 'custom_fields' => []]],
+    'the old popover filled with its defaults' => [['assigned_to_me' => ['isActive' => false], 'assignees' => ['values' => []], 'creation_source' => ['values' => ['api']], 'trashed' => ['value' => null], 'custom_attributes' => []]],
     'a stale rule next to a good one' => [filterBarRulesState([['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => ['bogus']], ['field' => 'name', 'condition' => 'contains', 'value' => 'a']])],
     'keys in another order' => [['trashed' => ['value' => null], 'conditions' => ['rules' => [['value' => 'a', 'condition' => 'contains', 'field' => 'name']], 'match' => 'all']]],
 ]);
@@ -206,7 +206,7 @@ it('writes nothing to a view however its filters were stored, on the next reques
             'entity' => CrmEntity::Company,
             'active_view_id' => $view->getKey(),
             'applied_view_hash' => $stored->withoutWidths()->hash(),
-            'state' => filterBarStateWith($fresh, [...$filters, 'custom_fields.gone' => ['values' => ['x']]]),
+            'state' => filterBarStateWith($fresh, [...$filters, 'custom_attributes.gone' => ['values' => ['x']]]),
         ]);
     }
 
@@ -235,7 +235,7 @@ it('leaves a view alone and shows the stored copy, whether the copy differs from
         'entity' => CrmEntity::Company,
         'active_view_id' => $view->getKey(),
         'applied_view_hash' => $view->state->withoutWidths()->hash(),
-        'state' => filterBarStateWith($fresh, ['creation_source' => ['values' => [$source]], 'custom_fields.gone' => ['values' => ['x']]]),
+        'state' => filterBarStateWith($fresh, ['creation_source' => ['values' => [$source]], 'custom_attributes.gone' => ['values' => ['x']]]),
     ]);
 
     $component = livewire(ListCompanies::class)->call('$refresh');

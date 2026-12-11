@@ -15,7 +15,7 @@ final readonly class UsesLookupBeforeWrite implements Scorer
     private const array WITHOUT_LOOKUP = [
         'ListWorkspaceMembersTool',
         'GetCrmSummaryTool',
-        'ListCustomFieldsTool',
+        'ListCustomAttributesTool',
         'ListEmailAccountsTool',
         'ListEmailsTool',
         'GetEmailTool',

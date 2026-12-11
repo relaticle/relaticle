@@ -7,10 +7,10 @@ namespace Relaticle\Chat\Services;
 use App\Actions\Company\CreateCompany;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\Company\UpdateCompany;
-use App\Actions\CustomFields\CreateCustomField;
-use App\Actions\CustomFields\DeleteCustomField;
-use App\Actions\CustomFields\SetCustomFieldOptions;
-use App\Actions\CustomFields\UpdateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\CustomAttributes\DeleteCustomAttribute;
+use App\Actions\CustomAttributes\SetCustomAttributeOptions;
+use App\Actions\CustomAttributes\UpdateCustomAttribute;
 use App\Actions\Note\CreateNote;
 use App\Actions\Note\DeleteNote;
 use App\Actions\Note\UpdateNote;
@@ -28,7 +28,7 @@ use App\Actions\Workspace\CreateWorkspaceInvitation;
 use App\Enums\CreationSource;
 use App\Features\SetupConversation;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -37,6 +37,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,8 @@ use Relaticle\Chat\Support\ProposalOwnership;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\ProposalProgress;
 use Relaticle\Chat\Support\RecordReferenceResolver;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\EmailIntegration\Actions\CancelAssistantEmail;
 use Relaticle\EmailIntegration\Actions\DeleteAssistantEmailDraft;
@@ -75,7 +78,7 @@ final readonly class PendingActionService
         Opportunity::class,
         Task::class,
         Note::class,
-        CustomField::class,
+        CustomAttribute::class,
     ];
 
     /** @var list<class-string> */
@@ -95,10 +98,10 @@ final readonly class PendingActionService
         CreateNote::class,
         UpdateNote::class,
         DeleteNote::class,
-        CreateCustomField::class,
-        UpdateCustomField::class,
-        SetCustomFieldOptions::class,
-        DeleteCustomField::class,
+        CreateCustomAttribute::class,
+        UpdateCustomAttribute::class,
+        SetCustomAttributeOptions::class,
+        DeleteCustomAttribute::class,
         CreateWorkspaceInvitation::class,
         RemoveSampleData::class,
         SaveAssistantEmailDraft::class,
@@ -258,7 +261,7 @@ final readonly class PendingActionService
                 'Batch proposals resolve per item via approveItem()/rejectItem(), not approve().',
             );
 
-            $result = CurrentSource::during(CreationSource::CHAT, fn (): mixed => $this->executeAction($pendingAction, $user, $excludedFields));
+            $result = CurrentSource::during(CreationSource::CHAT, fn (): mixed => $this->asAssistantWrite($pendingAction, $user, fn (): mixed => $this->executeAction($pendingAction, $user, $excludedFields)));
 
             $resultData = $result instanceof Model
                 ? ['id' => $result->getKey(), 'type' => $result->getMorphClass()]
@@ -283,6 +286,21 @@ final readonly class PendingActionService
         $this->broadcastResolution($resolved, PendingActionStatus::Approved->value, null, true);
 
         return $resolved;
+    }
+
+    /**
+     * Who a link written by this approval is credited to. Nothing is signed in when the
+     * resolution runs from a queue or a command, and the proposal's own user is the
+     * answer there; the relation is never read, because a plan approval hydrates every
+     * step and strict lazy loading arms on the second row.
+     */
+    private function actorFor(PendingAction $pendingAction, User $user): User
+    {
+        if ((string) $user->getKey() === (string) $pendingAction->user_id) {
+            return $user;
+        }
+
+        return User::query()->find($pendingAction->user_id) ?? $user;
     }
 
     public function reject(PendingAction $pendingAction, User $user): PendingAction
@@ -378,7 +396,7 @@ final readonly class PendingActionService
                 return [$progress->isComplete(), null, $progress->statusOf($index, 'approved')];
             }
 
-            $model = CurrentSource::during(CreationSource::CHAT, fn (): Model => $this->executeBatchItem($locked, $user, $this->withoutExcludedFields($records[$index], $excludedFields, $locked->entity_type)));
+            $model = CurrentSource::during(CreationSource::CHAT, fn (): Model => $this->asAssistantWrite($locked, $user, fn (): Model => $this->executeBatchItem($locked, $user, $this->withoutExcludedFields($records[$index], $excludedFields, $locked->entity_type))));
 
             // A failure remembered from an earlier attempt is history the
             // moment an item commits; leaving it would report a stale error
@@ -1057,11 +1075,11 @@ final readonly class PendingActionService
 
             unset($record[$code]);
 
-            if (is_array($record['custom_fields'] ?? null)) {
-                unset($record['custom_fields'][$code]);
+            if (is_array($record['custom_attributes'] ?? null)) {
+                unset($record['custom_attributes'][$code]);
 
-                if ($record['custom_fields'] === []) {
-                    unset($record['custom_fields']);
+                if ($record['custom_attributes'] === []) {
+                    unset($record['custom_attributes']);
                 }
             }
         }
@@ -1113,14 +1131,14 @@ final readonly class PendingActionService
      */
     private function ownedQuery(string $modelClass, PendingAction $pendingAction): Builder
     {
-        if ($modelClass !== CustomField::class) {
+        if ($modelClass !== CustomAttribute::class) {
             return $modelClass::query()->where('workspace_id', $pendingAction->workspace_id);
         }
 
         // The activable scope hides deactivated fields, which a proposal must still reach.
-        return CustomField::query()
+        return CustomAttribute::query()
             ->withoutGlobalScope(ActivableScope::class)
-            ->where((string) config('custom-fields.database.column_names.tenant_foreign_key', 'tenant_id'), $pendingAction->workspace_id);
+            ->where((string) config('custom-attributes.database.column_names.tenant_foreign_key', 'tenant_id'), $pendingAction->workspace_id);
     }
 
     /**
@@ -1131,7 +1149,7 @@ final readonly class PendingActionService
     {
         $query = $this->ownedQuery($modelClass, $pendingAction);
 
-        return $modelClass === CustomField::class ? $query : $query->with(['workspace']);
+        return $modelClass === CustomAttribute::class ? $query : $query->with(['workspace']);
     }
 
     /**
@@ -1147,5 +1165,16 @@ final readonly class PendingActionService
                 ->findOrFail($ids)
                 ->all(),
         );
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $write
+     * @return TResult
+     */
+    private function asAssistantWrite(PendingAction $pendingAction, User $user, Closure $write): mixed
+    {
+        return CustomAttributes::writing(WriteSource::Ai, $write, actor: $this->actorFor($pendingAction, $user));
     }
 }

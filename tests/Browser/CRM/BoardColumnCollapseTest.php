@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -27,10 +27,10 @@ it('collapses every column from the bar and expands them again, flat and with la
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $company = Company::factory()->recycle([$user, $workspace])->create();
     $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomFieldValue($field, $field->options->first()->getKey());
+    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
 
     if ($record instanceof Task) {
         $record->assignees()->attach($user);
@@ -77,11 +77,11 @@ it('collapses a stage from its header menu and expands it by clicking its rail, 
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $first = (string) $field->options->first()->getKey();
     $company = Company::factory()->recycle([$user, $workspace])->create();
     $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomFieldValue($field, $first);
+    $record->saveCustomAttributeValue($field, $first);
 
     if ($record instanceof Task) {
         $record->assignees()->attach($user);
@@ -127,11 +127,11 @@ it('collapses a stage on a double-click in its empty space, flat and with lanes'
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
-    [$first, $second] = $field->options->take(2)->map(fn (CustomFieldOption $option): string => (string) $option->getKey())->all();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    [$first, $second] = $field->options->take(2)->map(fn (CustomAttributeOption $option): string => (string) $option->getKey())->all();
     $company = Company::factory()->recycle([$user, $workspace])->create();
     $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomFieldValue($field, $first);
+    $record->saveCustomAttributeValue($field, $first);
 
     if ($record instanceof Task) {
         $record->assignees()->attach($user);
@@ -210,7 +210,7 @@ it('lets a phone expand the columns that collapse all folded', function (string 
     $workspace = $user->ownedWorkspaces()->first();
 
     TenantContextService::setTenantId($workspace->getKey());
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $columns = $field->options->count();
     TenantContextService::setTenantId(null);
 
@@ -238,7 +238,7 @@ it('collapses one stage after collapse all and expand all on one page load, and 
     $workspace = $user->ownedWorkspaces()->first();
 
     TenantContextService::setTenantId($workspace->getKey());
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $first = (string) $field->options->first()->getKey();
     $columns = $field->options->count();
     TenantContextService::setTenantId(null);
@@ -327,10 +327,10 @@ it('still moves a card between two columns now that a column drags by its tray',
     $workspace = $user->ownedWorkspaces()->first();
 
     TenantContextService::setTenantId($workspace->getKey());
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     [$from, $to] = [$field->options->get(0), $field->options->get(1)];
     $record = $model::factory()->recycle([$user, $workspace])->create();
-    $record->saveCustomFieldValue($field, $from->getKey());
+    $record->saveCustomAttributeValue($field, $from->getKey());
     TenantContextService::setTenantId(null);
 
     $card = "[data-card-id=\"{$record->getKey()}\"]";
@@ -341,7 +341,7 @@ it('still moves a card between two columns now that a column drags by its tray',
     $page->wait(1);
 
     TenantContextService::setTenantId($workspace->getKey());
-    $stored = $record->refresh()->customFieldValues()->where('custom_field_id', $field->getKey())->value($field->getValueColumn());
+    $stored = $record->refresh()->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn());
     TenantContextService::setTenantId(null);
 
     expect((string) $stored)->toBe((string) $to->getKey())

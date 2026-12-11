@@ -1,6 +1,6 @@
 name: Figma Enterprise Plan
 company: figma
-custom_fields:
+custom_attributes:
   amount: 15000
   close_date: '{{ +2w }}'
   stage: Proposal/Price Quote

@@ -40,7 +40,7 @@ it('links every hub question and start step to a real page in every locale', fun
     $startHere = Locales::within($locale, fn (): array => $hub->startHere());
 
     expect(array_column($questions, 'path'))->toBe([
-        'help/custom-fields/add-and-manage-fields',
+        'help/custom-attributes/add-and-manage-fields',
         'help/workspace/manage-members-and-roles',
         'help/records/restore-deleted-records',
         'help/ai-assistant/approve-what-the-assistant-changes',
@@ -54,7 +54,7 @@ it('links every hub question and start step to a real page in every locale', fun
             'help/getting-started/add-your-first-person',
             'help/getting-started/track-a-deal-through-the-pipeline',
             'help/getting-started/import-your-existing-data',
-            'help/getting-started/use-custom-fields',
+            'help/getting-started/use-custom-attributes',
             'help/getting-started/invite-your-team',
             'help/getting-started/find-anything-with-search-and-filters',
         ]);

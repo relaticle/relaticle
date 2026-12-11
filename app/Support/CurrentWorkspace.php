@@ -71,7 +71,7 @@ final class CurrentWorkspace
         $this->set($workspace);
 
         try {
-            // An explicit custom-fields tenant in Context outranks the bound workspace, so pin both.
+            // An explicit custom-attributes tenant in Context outranks the bound workspace, so pin both.
             return TenantContextService::withTenant($workspace->getKey(), $callback);
         } finally {
             $previousWorkspace instanceof Workspace ? $this->set($previousWorkspace) : $this->forget();

@@ -27,18 +27,21 @@ return [
     'confirmed' => ':Attribute stimmt nicht mit der Bestätigung überein.',
     'contains' => 'Dem Feld :attribute fehlt ein erforderlicher Wert.',
     'current_password' => 'Das Passwort ist falsch.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field: Die Option „:value“ gehört nicht zu: :labels.',
         'ambiguous_option' => ':field: Die Option „:value“ ist mehrdeutig. Übergeben Sie die Options-ID.',
-        'unknown_filter_field' => '„:field“ ist kein filterbares benutzerdefiniertes Attribut (custom field) für :entity. Verfügbar: :available.',
-        'filter_not_object' => 'Filter für benutzerdefinierte Attribute (custom field) müssen ein Objekt sein, dessen Schlüssel die Feldcodes sind.',
-        'filter_code_not_string' => 'Filtercodes für benutzerdefinierte Attribute (custom field) müssen Zeichenfolgen sein.',
+        'unknown_filter_field' => '„:field“ ist kein filterbares benutzerdefiniertes Attribut für :entity. Verfügbar: :available.',
+        'filter_not_object' => 'Filter für benutzerdefinierte Attribute müssen ein Objekt sein, dessen Schlüssel die Feldcodes sind.',
+        'filter_code_not_string' => 'Filtercodes für benutzerdefinierte Attribute müssen Zeichenfolgen sein.',
         'operand_too_long' => ':field: Übergeben Sie Werte mit höchstens :max Zeichen.',
         'single_option' => ':field: Übergeben Sie eine einzelne Optionsbezeichnung oder ID.',
         'option_list' => ':field: Übergeben Sie ein Array von Optionsbezeichnungen oder IDs.',
         'foreign_records' => ':field: Die Einträge :ids gehören nicht zu diesem Arbeitsbereich.',
+        'wrong_record_type' => ':field: :ids müssen Einträge vom Typ :type sein.',
         'unsupported_lookup' => ':field: Der Lookup-Typ „:type“ kann nicht per API, MCP oder Chat geschrieben werden.',
         'record_ids' => ':field: Übergeben Sie ein Array von Eintrags-IDs.',
+        'too_many_records' => ':field: Verknüpfen Sie höchstens :max Einträge in einem Wert.',
+        'more_records' => ':ids und :count weitere',
         'upload' => 'Diese Datei ist für :field nicht verfügbar. Laden Sie eine neue Datei hoch oder behalten Sie die bereits angehängte Datei.',
         'expected' => [
             'string_list' => 'ein Array von Zeichenfolgen',
@@ -216,6 +219,11 @@ return [
     'uppercase' => ':Attribute muss in Großbuchstaben sein.',
     'url' => ':Attribute muss eine URL sein.',
     'uuid' => ':Attribute muss eine UUID sein.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields wurde umbenannt. Senden Sie Werte benutzerdefinierter Attribute als custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'E-Mail-Adresse',
         'name' => 'Name',

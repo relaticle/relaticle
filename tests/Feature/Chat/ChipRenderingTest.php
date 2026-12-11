@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
 use Relaticle\Chat\Support\ImageAltTextRenderer;
 use Relaticle\Chat\Support\MarkdownRenderer;
@@ -68,10 +68,10 @@ it('renders a chip for every citable record type', function (string $type): void
 })->with(RecordReferenceResolver::CHIP_TYPES);
 
 it('leaves a reference to an unknown record type as a plain link', function (): void {
-    $html = (new MarkdownRenderer)->render('[Revenue](/r/custom_field/01ABC)');
+    $html = (new MarkdownRenderer)->render('[Revenue](/r/custom_attribute/01ABC)');
 
     expect($html)->not->toContain('chat-chip')
-        ->toContain('<a href="/r/custom_field/01ABC">Revenue</a>');
+        ->toContain('<a href="/r/custom_attribute/01ABC">Revenue</a>');
 });
 
 it('keeps inline markup inside a chip label', function (): void {
@@ -164,7 +164,7 @@ it('draws its chip icons from the shared CRM entity enum, not a private copy', f
     expect(RecordChipRenderer::iconPath('workspace_invitations'))->toBeNull();
 });
 
-it('draws a custom field with the icon its settings page carries in the navigation', function (): void {
-    expect(RecordChipRenderer::iconPath('custom_field'))
-        ->toBe(IconPath::for(CustomFields::NAVIGATION_ICON));
+it('draws a custom attribute with the icon its settings page carries in the navigation', function (): void {
+    expect(RecordChipRenderer::iconPath('custom_attribute'))
+        ->toBe(IconPath::for(CustomAttributes::NAVIGATION_ICON));
 });

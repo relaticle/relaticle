@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Queries\Opportunities;
 
-use App\Enums\CustomFields\OpportunityField;
-use App\Models\CustomField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +52,7 @@ final readonly class OpportunityAggregatesQuery
         $dateBindings = $this->dateBindings($dateFrom, $dateTo);
 
         $amountJoin = $amountFieldId !== null
-            ? "LEFT JOIN custom_field_values amount_cfv ON amount_cfv.entity_id = o.id AND amount_cfv.entity_type = 'opportunity' AND amount_cfv.custom_field_id = ?"
+            ? "LEFT JOIN custom_attribute_values amount_cfv ON amount_cfv.entity_id = o.id AND amount_cfv.entity_type = 'opportunity' AND amount_cfv.custom_attribute_id = ?"
             : '';
         $amountSelect = $amountFieldId !== null
             ? 'COALESCE(SUM(amount_cfv.float_value), 0) as total_amount'
@@ -74,7 +74,7 @@ final readonly class OpportunityAggregatesQuery
         $rows = DB::select(
             "SELECT stage_cfv.string_value as stage_option_id, COUNT(*) as count, {$amountSelect}
              FROM opportunities o
-             LEFT JOIN custom_field_values stage_cfv ON stage_cfv.entity_id = o.id AND stage_cfv.entity_type = 'opportunity' AND stage_cfv.custom_field_id = ?
+             LEFT JOIN custom_attribute_values stage_cfv ON stage_cfv.entity_id = o.id AND stage_cfv.entity_type = 'opportunity' AND stage_cfv.custom_attribute_id = ?
              {$amountJoin}
              WHERE o.workspace_id = ? AND o.deleted_at IS NULL{$dateClause}
              GROUP BY stage_cfv.string_value
@@ -83,8 +83,8 @@ final readonly class OpportunityAggregatesQuery
             [$stageFieldId, ...$amountBindings, $workspaceId, ...$dateBindings],
         );
 
-        $stageOptions = DB::table('custom_field_options')
-            ->where('custom_field_id', $stageFieldId)
+        $stageOptions = DB::table('custom_attribute_options')
+            ->where('custom_attribute_id', $stageFieldId)
             ->pluck('name', 'id');
 
         $mappedRows = [];
@@ -118,7 +118,7 @@ final readonly class OpportunityAggregatesQuery
         $dateBindings = $this->dateBindings($dateFrom, $dateTo);
 
         $amountJoin = $amountFieldId !== null
-            ? "LEFT JOIN custom_field_values amount_cfv ON amount_cfv.entity_id = o.id AND amount_cfv.entity_type = 'opportunity' AND amount_cfv.custom_field_id = ?"
+            ? "LEFT JOIN custom_attribute_values amount_cfv ON amount_cfv.entity_id = o.id AND amount_cfv.entity_type = 'opportunity' AND amount_cfv.custom_attribute_id = ?"
             : '';
         $amountSelect = $amountFieldId !== null
             ? 'COALESCE(SUM(amount_cfv.float_value), 0) as total_amount'
@@ -164,7 +164,7 @@ final readonly class OpportunityAggregatesQuery
         $dateBindings = $this->dateBindings($dateFrom, $dateTo);
 
         $amountJoin = $amountFieldId !== null
-            ? "LEFT JOIN custom_field_values amount_cfv ON amount_cfv.entity_id = o.id AND amount_cfv.entity_type = 'opportunity' AND amount_cfv.custom_field_id = ?"
+            ? "LEFT JOIN custom_attribute_values amount_cfv ON amount_cfv.entity_id = o.id AND amount_cfv.entity_type = 'opportunity' AND amount_cfv.custom_attribute_id = ?"
             : '';
         $amountSelect = $amountFieldId !== null
             ? 'COALESCE(SUM(amount_cfv.float_value), 0) as total_amount'
@@ -187,7 +187,7 @@ final readonly class OpportunityAggregatesQuery
 
     private function resolveFieldId(mixed $workspaceId, string $code): mixed
     {
-        return CustomField::query()
+        return CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', 'opportunity')

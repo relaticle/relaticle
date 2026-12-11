@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
+
+mutates(DigestService::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -24,7 +27,7 @@ beforeEach(function (): void {
 
 function digestDueField(string $workspaceId): string
 {
-    $row = DB::table('custom_fields')->where('tenant_id', $workspaceId)
+    $row = DB::table('custom_attributes')->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')->where('code', 'due_date')->first();
     throw_if($row === null, RuntimeException::class, "due_date not seeded for {$workspaceId}");
 
@@ -32,23 +35,24 @@ function digestDueField(string $workspaceId): string
 }
 
 /** @return array{0: string, 1: string} */
-function digestStatusDoneOption(string $workspaceId): array
+function digestStatusCompletedOption(string $workspaceId): array
 {
-    $field = DB::table('custom_fields')->where('tenant_id', $workspaceId)
+    $field = DB::table('custom_attributes')->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')->where('code', 'status')->first();
     $fieldId = trim((string) $field->id);
-    $done = DB::table('custom_field_options')->where('custom_field_id', $fieldId)->where('name', 'Done')->first();
+    $completed = DB::table('custom_attribute_options')->where('custom_attribute_id', $fieldId)
+        ->where('settings->category', OptionCategory::Completed->value)->first();
 
-    return [$fieldId, trim((string) $done->id)];
+    return [$fieldId, trim((string) $completed->id)];
 }
 
 function digestSetDue(Task $task, string $fieldId, DateTimeInterface $dueAt): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $fieldId,
+        'custom_attribute_id' => $fieldId,
         'tenant_id' => $task->workspace_id,
         'datetime_value' => $dueAt->format('Y-m-d H:i:s'),
     ]);
@@ -56,15 +60,15 @@ function digestSetDue(Task $task, string $fieldId, DateTimeInterface $dueAt): vo
 
 function digestSetOption(Task $task, string $fieldCode, string $optionName): void
 {
-    $field = DB::table('custom_fields')->where('tenant_id', $task->workspace_id)
+    $field = DB::table('custom_attributes')->where('tenant_id', $task->workspace_id)
         ->where('entity_type', 'task')->where('code', $fieldCode)->first();
-    $option = DB::table('custom_field_options')->where('custom_field_id', trim((string) $field->id))->where('name', $optionName)->first();
+    $option = DB::table('custom_attribute_options')->where('custom_attribute_id', trim((string) $field->id))->where('name', $optionName)->first();
 
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => trim((string) $field->id),
+        'custom_attribute_id' => trim((string) $field->id),
         'tenant_id' => $task->workspace_id,
         'string_value' => trim((string) $option->id),
     ]);
@@ -72,11 +76,11 @@ function digestSetOption(Task $task, string $fieldCode, string $optionName): voi
 
 function digestSetStatus(Task $task, string $fieldId, string $optionId): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $fieldId,
+        'custom_attribute_id' => $fieldId,
         'tenant_id' => $task->workspace_id,
         'string_value' => $optionId,
     ]);
@@ -189,7 +193,7 @@ it('leaves the priority uncolored when the workspace turned option colors off, a
     digestSetDue($task, digestDueField($workspace->id), now()->subDay());
     digestSetOption($task, 'priority', 'High');
 
-    DB::table('custom_fields')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')
+    DB::table('custom_attributes')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')
         ->update(['settings' => DB::raw("jsonb_set(settings::jsonb, '{enable_option_colors}', 'false')")]);
 
     $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
@@ -206,7 +210,7 @@ it('builds the digest without priorities when the workspace has no priority fiel
     $task->assignees()->attach($user);
     digestSetDue($task, digestDueField($workspace->id), now()->subDay());
 
-    DB::table('custom_fields')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')->delete();
+    DB::table('custom_attributes')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'priority')->delete();
 
     $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
 
@@ -219,7 +223,7 @@ it('excludes done tasks and tasks without a due date', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $field = digestDueField($workspace->id);
-    [$statusField, $doneOption] = digestStatusDoneOption($workspace->id);
+    [$statusField, $doneOption] = digestStatusCompletedOption($workspace->id);
 
     $done = Task::factory()->for($workspace)->create(['title' => 'done']);
     $done->assignees()->attach($user);
@@ -274,4 +278,60 @@ it('computes the digest window in the recipient timezone, not the app timezone',
 
     expect($digest->overdue)->toBe([])
         ->and(collect($digest->upcoming)->pluck('title')->all())->toBe(['tokyo_evening']);
+});
+
+it('excludes a task whose completed status option was renamed', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $field = digestDueField($workspace->id);
+    [$statusField, $completedOption] = digestStatusCompletedOption($workspace->id);
+
+    DB::table('custom_attribute_options')->where('id', $completedOption)->update(['name' => 'Shipped']);
+
+    $shipped = Task::factory()->for($workspace)->create(['title' => 'shipped']);
+    $shipped->assignees()->attach($user);
+    digestSetDue($shipped, $field, now()->subHour());
+    digestSetStatus($shipped, $statusField, $completedOption);
+
+    $open = Task::factory()->for($workspace)->create(['title' => 'open']);
+    $open->assignees()->attach($user);
+    digestSetDue($open, $field, now()->subDay());
+
+    $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
+
+    expect($digest->upcoming)->toBe([])
+        ->and(collect($digest->overdue)->pluck('title')->all())->toBe(['open']);
+});
+
+it('excludes a task parked in a cancelled status', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $field = digestDueField($workspace->id);
+    [$statusField] = digestStatusCompletedOption($workspace->id);
+
+    $wontDo = (string) Str::ulid();
+    DB::table('custom_attribute_options')->insert([
+        'id' => $wontDo,
+        'tenant_id' => $workspace->id,
+        'custom_attribute_id' => $statusField,
+        'name' => "Won't do",
+        'sort_order' => 4,
+        'settings' => json_encode(['color' => null, 'category' => OptionCategory::Cancelled->value]),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $abandoned = Task::factory()->for($workspace)->create(['title' => 'abandoned']);
+    $abandoned->assignees()->attach($user);
+    digestSetDue($abandoned, $field, now()->subHour());
+    digestSetStatus($abandoned, $statusField, $wontDo);
+
+    $open = Task::factory()->for($workspace)->create(['title' => 'open']);
+    $open->assignees()->attach($user);
+    digestSetDue($open, $field, now()->subDay());
+
+    $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
+
+    expect($digest->upcoming)->toBe([])
+        ->and(collect($digest->overdue)->pluck('title')->all())->toBe(['open']);
 });

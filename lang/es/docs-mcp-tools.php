@@ -24,7 +24,7 @@ return [
         'get-crm-summary-tool' => 'Obtiene los conteos de registros, los totales del pipeline por etapa y el estado de vencimiento de las tareas en su zona horaria',
         'aggregate-opportunities-tool' => 'Agrupa los conteos y montos de las oportunidades por etapa o empresa, con límites de fecha opcionales',
         'list-activity-tool' => 'Lista los cambios recientes del CRM con sus autores, enlaces a los registros y diferencias por campo. Una cuenta eliminada aparece como `Former member`',
-        'list-custom-fields-tool' => 'Lista las definiciones de atributos personalizados activas e inactivas, incluidas las opciones de selección',
+        'list-custom-attributes-tool' => 'Lista las definiciones de atributos personalizados activas e inactivas, incluidas las opciones de selección',
         'list-companies-tool' => 'Lista empresas con filtro, orden y paginación opcionales',
         'get-company-tool' => 'Obtiene una empresa por ID con todos sus detalles y relaciones',
         'create-company-tool' => 'Crea una empresa nueva (requiere `name`)',

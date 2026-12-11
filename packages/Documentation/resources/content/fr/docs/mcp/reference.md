@@ -2,9 +2,9 @@
 title: Appeler les outils MCP et filtrer
 description: Tous les outils du MCP server de Relaticle, le langage de filtre de ses listes, ses ressources de schéma, son prompt CRM Overview et ses limites de débit.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e2386031877f
+source: e8dcc21e459a
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -67,7 +67,9 @@ Les outils de liste des entités acceptent `filter`, `sort`, `include`, `per_pag
 
 `sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, ne peut pas être trié.
 
-Les réponses de liste incluent `page`, `per_page`, `total`, `has_more` et `next_page`. Les outils de création et de modification acceptent `custom_fields` sous forme de paires clé-valeur. Une écriture stocke un téléphone au format E.164, un domaine sous forme de simple hôte et une date et heure sous forme de son instant UTC. Une date sans heure écrite dans un attribut de type date et heure est stockée comme le début de ce jour dans le fuseau horaire de l'utilisateur du jeton. Une heure sans décalage est toujours lue comme UTC.
+Les réponses de liste incluent `page`, `per_page`, `total`, `has_more` et `next_page`. Les outils de création et de modification acceptent `custom_attributes` sous forme de paires clé-valeur. Une écriture stocke un téléphone au format E.164, un domaine sous forme de simple hôte et une date et heure sous forme de son instant UTC. Une date sans heure écrite dans un attribut de type date et heure est stockée comme le début de ce jour dans le fuseau horaire de l'utilisateur du jeton. Une heure sans décalage est toujours lue comme UTC.
+
+Un attribut de lien vers un enregistrement accepte une liste d'ID d'enregistrements, et la liste remplace tous les liens de l'attribut. Passez la liste complète. `[]` ou `null` retire tous les liens. Certains liens ne permettent à un enregistrement d'appartenir qu'à un seul autre enregistrement. Nommer un enregistrement déjà tenu par un autre échoue avec le nom de cet autre enregistrement. Pour le déplacer, passez `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrer les enregistrements
 
@@ -81,12 +83,12 @@ Chaque clé d'un filtre est l'une des suivantes :
 | `$eq`, `$in`, `$contains` et les autres opérateurs | Un test sur le champ ou la relation qui les entoure |
 | Un champ natif comme `name` ou `created_at` | Une condition sur l'une des colonnes propres à l'enregistrement |
 | Une relation comme `company` ou `assignees` | Une condition sur des enregistrements liés |
-| `custom_fields` | Des conditions sur vos attributs personnalisés, indexées par code de champ |
+| `custom_attributes` | Des conditions sur vos attributs personnalisés, indexées par code de champ |
 | Un sous-champ comme `domain` | Une partie d'une valeur d'e-mail ou de lien |
 
 Une clé qui commence par `$` est un mot-clé. Toute autre clé est un nom. Il n'existe aucune forme abrégée : `{"stage": "Won"}` est une erreur, tout comme un opérateur sans son `$`.
 
-Les champs natifs et les relations se placent au niveau supérieur. Les attributs personnalisés se placent sous `custom_fields`, si bien qu'un attribut personnalisé de code `name` n'entre jamais en collision avec le `name` natif.
+Les champs natifs et les relations se placent au niveau supérieur. Les attributs personnalisés se placent sous `custom_attributes`, si bien qu'un attribut personnalisé de code `name` n'entre jamais en collision avec le `name` natif.
 
 ### Champs natifs et relations
 
@@ -123,8 +125,9 @@ Les champs natifs acceptent les opérateurs du type de champ auquel ils correspo
 
 | Type de champ | Opérateurs |
 |---|---|
-| Choix unique (liste déroulante, boutons radio, boutons à bascule), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
-| Choix multiple (sélection multiple, liste de cases à cocher), tags, enregistrement | `$has_any`, `$has_none`, `$is_empty` |
+| Choix unique (liste déroulante, statut, boutons radio, boutons à bascule), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Choix multiple (sélection multiple, liste de cases à cocher), tags | `$has_any`, `$has_none`, `$is_empty` |
+| Enregistrement, relation | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-mail, téléphone, lien, domaine | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Texte | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Nombre, devise, date, date et heure | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
@@ -141,7 +144,7 @@ Les champs texte long, texte enrichi et couleur n'acceptent aucun filtre. Les an
 - Les valeurs de domaine correspondent sous forme de simple hôte ou d'URL complète, avec ou sans `www.`, donc `https://www.acme.com/about` trouve `acme.com`.
 - Les valeurs de téléphone correspondent quel que soit le format. Un opérande de téléphone exige un indicatif de pays, comme `+1 415 555 0100`. Un opérande sans indicatif renvoie l'erreur `phone_number needs a country code, for example +1 415 555 0100.`
 - Les tags correspondent à la valeur stockée exacte.
-- Un champ d'enregistrement accepte les ID des enregistrements auxquels il est lié.
+- Un champ d'enregistrement ou de relation accepte les ID des enregistrements auxquels il est lié. `$contains` sur ce champ correspond à une partie du nom d'un enregistrement lié.
 - `$contains`, `$starts_with` et `$ends_with` ignorent la casse. Sur un champ qui contient plusieurs valeurs, ils correspondent quand une valeur correspond. Ils comparent l'opérande tel que saisi à la valeur telle que stockée. Un téléphone est stocké sous la forme `+14155550100`, avec un numéro de poste sous la forme `;ext=12` et sans espaces, donc `+1415` correspond et `+1 415` non. Un lien ne garde un schéma que si un schéma a été saisi, donc `https://acme` correspond à `https://acme.com/team` et `acme` non. Un domaine est stocké sous forme de simple hôte, sans schéma ni `www.`.
 - `$not_in` et `$has_none` correspondent aussi aux enregistrements dont le champ est vide.
 - Le lien d'un champ d'enregistrement vers un enregistrement supprimé compte comme aucun lien.
@@ -156,10 +159,10 @@ Les opportunités d'au moins 10 000 qui se trouvent à Proposal/Price Quote ou N
 
 ```json
 {
-  "custom_fields": {"amount": {"$gte": 10000}},
+  "custom_attributes": {"amount": {"$gte": 10000}},
   "$or": [
-    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
-    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+    {"custom_attributes": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_attributes": {"stage": {"$eq": "Negotiation/Review"}}}
   ]
 }
 ```
@@ -167,13 +170,13 @@ Les opportunités d'au moins 10 000 qui se trouvent à Proposal/Price Quote ou N
 Les opportunités d'entreprises dont l'interrupteur `icp` est activé. `company` est une relation, donc son nœud contient des conditions sur l'entreprise, y compris sur ses attributs personnalisés.
 
 ```json
-{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+{"company": {"custom_attributes": {"icp": {"$eq": true}}}}
 ```
 
 Les personnes ayant une adresse e-mail sur un domaine. Cela fonctionne de la même façon pour un champ de lien.
 
 ```json
-{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+{"custom_attributes": {"emails": {"domain": {"$in": ["canva.com"]}}}}
 ```
 
 Les libellés d'étape et les codes de champ appartiennent à votre espace de travail. Appelez `get-crm-schema-tool` pour lire les vôtres.
@@ -184,11 +187,11 @@ Les libellés d'étape et les codes de champ appartiennent à votre espace de tr
 
 - Chaque champ natif et chaque relation par son nom, avec son `type`, ses `operators` et un `example`. Les relations ajoutent l'`entity` liée. `creation_source` ajoute ses `values`. Les relations, les relations de membres, `stale_days` et `assigned_to_me` ajoutent un `operand` qui indique ce qu'ils acceptent.
 - `types` associe chaque type d'attribut personnalisé présent dans votre espace de travail à ses `operators`, sa règle `matching`, sa règle `partial_matching` quand il en a une, et tout `sub_fields`. Un type dont vous saisissez librement les valeurs porte aussi un `example`, et un type de choix le porte sur le champ à la place.
-- `custom_fields` liste chaque attribut personnalisé filtrable par code, avec son `name` et son `type`. Un champ de choix porte aussi ses `options` et un `example` construit à partir d'elles.
+- `custom_attributes` liste chaque attribut personnalisé filtrable par code, avec son `name` et son `type`. Un champ de choix porte aussi ses `options` et un `example` construit à partir d'elles.
 
 ### Erreurs de filtre
 
-Un filtre invalide renvoie une erreur qui nomme la partie à corriger. Par exemple, un code d'attribut personnalisé inconnu renvoie `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Un opérateur sans `$` renvoie `Operators start with $. Use $eq.`
+Un filtre invalide renvoie une erreur qui nomme la partie à corriger. Par exemple, un code d'attribut personnalisé inconnu renvoie `"stagee" is not a filterable custom attribute on opportunity. Available: amount, close_date, stage.` Un opérateur sans `$` renvoie `Operators start with $. Use $eq.`
 
 Les noms à plat de l'ancien filtre n'existent plus. Dans `filter`, des clés comme `search`, `created_after`, `company_id` et `assignee_ids` renvoient une erreur qui nomme le remplaçant, par exemple `company_id was replaced. Use company (or companies) with $in.` Les mêmes noms envoyés à côté de `filter` renvoient aussi cette erreur.
 
@@ -206,7 +209,7 @@ Le serveur expose cinq ressources de schéma qui décrivent les champs de chaque
 | `relaticle://schema/note` | Champs et attributs personnalisés des notes |
 | `relaticle://summary/crm` | Nombre d'enregistrements, pipeline par étape et statut des tâches |
 
-La prise en charge des ressources varie selon le client MCP. Utilisez `get-crm-schema-tool` avant d'écrire un attribut personnalisé (custom field) quand votre client n'expose pas les ressources automatiquement.
+La prise en charge des ressources varie selon le client MCP. Utilisez `get-crm-schema-tool` avant d'écrire un attribut personnalisé quand votre client n'expose pas les ressources automatiquement.
 
 ## Prompt CRM Overview
 
@@ -254,6 +257,7 @@ Les attributs personnalisés sont propres à chaque espace de travail. Si vous n
 | Points d'accès de connexion OAuth | 20 par minute et par adresse IP |
 | Enregistrements par page | 25, et 15 quand `per_page` est omis |
 | Taille du filtre | 20 conditions, 3 niveaux de logique, 2 niveaux de relations et 100 valeurs dans une liste |
+| Attribut de lien vers un enregistrement | {{ fact:links.max_ids }} ID d'enregistrements dans une valeur |
 | Destinataires d'un e-mail | {{ fact:mcp.email_max_recipients }} au total, champs À, Cc et Cci confondus |
 | E-mails d'assistant prévus | {{ fact:mcp.email_max_due }} par utilisateur dans les prochaines 24 heures |
 | Fichiers en attente | Supprimés après 24 heures si aucun enregistrement ne les réclame |

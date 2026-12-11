@@ -12,7 +12,7 @@ use Relaticle\EmailIntegration\Models\PublicEmailDomain;
 
 /**
  * Single source of truth for resolving an email/attendee domain to an existing
- * Company via the workspace's "domains" custom field. Shared by the email and meeting
+ * Company via the workspace's "domains" custom attribute. Shared by the email and meeting
  * link actions (fast path) and the system auto-create action (locked re-check),
  * so the matching semantics never drift between them.
  *
@@ -23,7 +23,7 @@ use Relaticle\EmailIntegration\Models\PublicEmailDomain;
 final class CompanyDomainMatcher
 {
     /**
-     * Find the first Company in the workspace whose "domains" custom field contains
+     * Find the first Company in the workspace whose "domains" custom attribute contains
      * the given host as a complete host token. Returns null when no company
      * owns the domain.
      */
@@ -32,8 +32,8 @@ final class CompanyDomainMatcher
         $host = $this->host($domain);
 
         return Company::query()->where('workspace_id', $workspaceId)
-            ->whereHas('customFieldValues', fn (Builder $valueQuery) => $valueQuery
-                ->whereHas('customField', fn (Builder $fieldQuery) => $fieldQuery->where('code', 'domains'))
+            ->whereHas('customAttributeValues', fn (Builder $valueQuery) => $valueQuery
+                ->whereHas('customAttribute', fn (Builder $fieldQuery) => $fieldQuery->where('code', 'domains'))
                 ->whereRaw('json_value::text ~* ?', [$this->matchPattern($host)])
             )
             ->first();

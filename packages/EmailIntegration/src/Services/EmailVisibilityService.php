@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -68,9 +68,9 @@ final class EmailVisibilityService
     private array $publicDomainCache = [];
 
     /**
-     * @var array<string, ?CustomField>
+     * @var array<string, ?CustomAttribute>
      */
-    private array $customFieldCache = [];
+    private array $customAttributeCache = [];
 
     public function isHiddenFromOwner(Email $email): bool
     {
@@ -460,15 +460,15 @@ final class EmailVisibilityService
             return [];
         }
 
-        $field = $this->customFieldFor((string) $record->workspace_id, 'people', PeopleField::EMAILS->value);
+        $field = $this->customAttributeFor((string) $record->workspace_id, 'people', PeopleField::EMAILS->value);
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return [];
         }
 
-        $record->loadMissing('customFieldValues.customField');
+        $record->loadMissing('customAttributeValues.customAttribute');
 
-        return $this->stringList($record->getCustomFieldValue($field));
+        return $this->stringList($record->getCustomAttributeValue($field));
     }
 
     /**
@@ -480,17 +480,17 @@ final class EmailVisibilityService
             return [];
         }
 
-        $field = $this->customFieldFor((string) $record->workspace_id, 'company', CompanyField::DOMAINS->value);
+        $field = $this->customAttributeFor((string) $record->workspace_id, 'company', CompanyField::DOMAINS->value);
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return [];
         }
 
-        $record->loadMissing('customFieldValues.customField');
+        $record->loadMissing('customAttributeValues.customAttribute');
 
         $hosts = [];
 
-        foreach ($this->stringList($record->getCustomFieldValue($field)) as $value) {
+        foreach ($this->stringList($record->getCustomAttributeValue($field)) as $value) {
             $host = $this->hostFromDomainValue($value);
 
             if ($host !== null) {
@@ -501,22 +501,22 @@ final class EmailVisibilityService
         return $hosts;
     }
 
-    private function customFieldFor(string $workspaceId, string $entityType, string $code): ?CustomField
+    private function customAttributeFor(string $workspaceId, string $entityType, string $code): ?CustomAttribute
     {
         $key = "{$workspaceId}:{$entityType}:{$code}";
 
-        if (! array_key_exists($key, $this->customFieldCache)) {
-            $field = CustomField::query()
+        if (! array_key_exists($key, $this->customAttributeCache)) {
+            $field = CustomAttribute::query()
                 ->withoutGlobalScopes()
                 ->where('tenant_id', $workspaceId)
                 ->where('entity_type', $entityType)
                 ->where('code', $code)
                 ->first();
 
-            $this->customFieldCache[$key] = $field instanceof CustomField ? $field : null;
+            $this->customAttributeCache[$key] = $field instanceof CustomAttribute ? $field : null;
         }
 
-        return $this->customFieldCache[$key];
+        return $this->customAttributeCache[$key];
     }
 
     /**

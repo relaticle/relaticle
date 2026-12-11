@@ -6,21 +6,21 @@ use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\PeopleUpsertController;
 use App\Http\Middleware\EnsureTokenHasAbility;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Queries\CustomFields\EntitiesByFieldValueQuery;
-use App\Support\CustomFields\CanonicalValue;
+use App\Queries\CustomAttributes\EntitiesByFieldValueQuery;
+use App\Support\CustomAttributes\CanonicalValue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
-use Tests\Helpers\WorkspaceCustomField;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     PeopleUpsertController::class,
@@ -34,24 +34,24 @@ beforeEach(function (): void {
     $this->workspace = $this->user->personalWorkspace();
 });
 
-function upsertCustomField(string $workspaceId, string $entityType, string $code): CustomField
+function upsertCustomAttribute(string $workspaceId, string $entityType, string $code): CustomAttribute
 {
-    return WorkspaceCustomField::byCode($workspaceId, $entityType, $code);
+    return WorkspaceCustomAttribute::byCode($workspaceId, $entityType, $code);
 }
 
-function markUpsertCustomFieldUnique(string $workspaceId, string $entityType, string $code): void
+function markUpsertCustomAttributeUnique(string $workspaceId, string $entityType, string $code): void
 {
-    upsertCustomField($workspaceId, $entityType, $code)->update(['settings' => new CustomFieldSettingsData(unique_per_entity_type: true)]);
+    upsertCustomAttribute($workspaceId, $entityType, $code)->update(['settings' => new CustomAttributeSettingsData(unique_per_entity_type: true)]);
 }
 
-function writeUpsertCustomFieldValue(string $workspaceId, string $entityType, string $entityId, string $code, mixed $value): void
+function writeUpsertCustomAttributeValue(string $workspaceId, string $entityType, string $entityId, string $code, mixed $value): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'tenant_id' => $workspaceId,
         'entity_type' => $entityType,
         'entity_id' => $entityId,
-        'custom_field_id' => upsertCustomField($workspaceId, $entityType, $code)->getKey(),
+        'custom_attribute_id' => upsertCustomAttribute($workspaceId, $entityType, $code)->getKey(),
         'json_value' => json_encode($value),
     ]);
 }
@@ -69,7 +69,7 @@ it('creates a person and returns 201 when nothing matches', function (): void {
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper',
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ]);
 
     $response->assertCreated()->assertValid();
@@ -85,7 +85,7 @@ it('updates the matched person and returns 200 when the email array contains the
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper',
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ])->assertCreated();
 
     $personId = $created->json('data.id');
@@ -94,7 +94,7 @@ it('updates the matched person and returns 200 when the email array contains the
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper (Rear Admiral)',
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ]);
 
     $response->assertOk()->assertValid();
@@ -113,7 +113,7 @@ it('stores the matched email on the person it creates so the same call matches n
         'name' => 'Grace Hopper',
     ])->assertCreated();
 
-    expect(collect($created->json('data.attributes.custom_fields.emails'))->pluck('id')->all())->toBe(['grace@navy.mil']);
+    expect(collect($created->json('data.attributes.custom_attributes.emails'))->pluck('id')->all())->toBe(['grace@navy.mil']);
 
     $repeated = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -132,14 +132,14 @@ it('validates the match value it stores on create', function (): void {
         'name' => 'Grace Hopper',
     ])
         ->assertUnprocessable()
-        ->assertInvalid(['custom_fields.emails.0']);
+        ->assertInvalid(['custom_attributes.emails.0']);
 
     $this->assertDatabaseMissing('people', ['name' => 'Grace Hopper', 'workspace_id' => $this->workspace->id]);
 });
 
 it('leaves a matched person\'s other emails alone when the payload omits emails', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
-    writeUpsertCustomFieldValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil', 'grace@yale.edu']);
+    writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil', 'grace@yale.edu']);
 
     Sanctum::actingAs($this->user);
 
@@ -149,11 +149,11 @@ it('leaves a matched person\'s other emails alone when the payload omits emails'
     ])->assertOk();
 
     expect($response->json('data.id'))->toBe($person->id)
-        ->and(collect($response->json('data.attributes.custom_fields.emails'))->pluck('id')->all())->toBe(['grace@navy.mil', 'grace@yale.edu']);
+        ->and(collect($response->json('data.attributes.custom_attributes.emails'))->pluck('id')->all())->toBe(['grace@navy.mil', 'grace@yale.edu']);
 });
 
 it('stores a matched single-value field as a plain value on create', function (): void {
-    markUpsertCustomFieldUnique($this->workspace->id, 'people', 'job_title');
+    markUpsertCustomAttributeUnique($this->workspace->id, 'people', 'job_title');
 
     Sanctum::actingAs($this->user);
 
@@ -162,7 +162,7 @@ it('stores a matched single-value field as a plain value on create', function ()
         'name' => 'Grace Hopper',
     ])->assertCreated();
 
-    expect($response->json('data.attributes.custom_fields.job_title'))->toBe('Rear Admiral');
+    expect($response->json('data.attributes.custom_attributes.job_title'))->toBe('Rear Admiral');
 });
 
 it('matches a mixed-case stored email with a lowercase submitted value', function (): void {
@@ -171,7 +171,7 @@ it('matches a mixed-case stored email with a lowercase submitted value', functio
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'Grace@Navy.MIL'],
         'name' => 'Grace Hopper',
-        'custom_fields' => ['emails' => ['Grace@Navy.MIL']],
+        'custom_attributes' => ['emails' => ['Grace@Navy.MIL']],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/people/upsert', [
@@ -190,7 +190,7 @@ it('matches a person on a second address inside the email array', function (): v
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper',
-        'custom_fields' => ['emails' => ['grace@navy.mil', 'grace@yale.edu']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil', 'grace@yale.edu']],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/people/upsert', [
@@ -203,13 +203,13 @@ it('matches a person on a second address inside the email array', function (): v
     expect($response->json('data.id'))->toBe($created->json('data.id'));
 });
 
-it('merges custom fields on update without wiping unmapped fields', function (): void {
+it('merges custom attributes on update without wiping unmapped fields', function (): void {
     Sanctum::actingAs($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper',
-        'custom_fields' => [
+        'custom_attributes' => [
             'emails' => ['grace@navy.mil'],
             'job_title' => 'Rear Admiral',
         ],
@@ -218,26 +218,26 @@ it('merges custom fields on update without wiping unmapped fields', function ():
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper',
-        'custom_fields' => ['linkedin' => ['linkedin.com/in/grace-hopper']],
+        'custom_attributes' => ['linkedin' => ['linkedin.com/in/grace-hopper']],
     ]);
 
     $response->assertOk();
 
     expect($response->json('data.id'))->toBe($created->json('data.id'))
-        ->and($response->json('data.attributes.custom_fields.job_title'))->toBe('Rear Admiral')
-        ->and(collect($response->json('data.attributes.custom_fields.emails'))->pluck('id')->all())
+        ->and($response->json('data.attributes.custom_attributes.job_title'))->toBe('Rear Admiral')
+        ->and(collect($response->json('data.attributes.custom_attributes.emails'))->pluck('id')->all())
         ->toBe(['grace@navy.mil']);
 });
 
-it('matches on a unique single-value custom field stored in its own column', function (): void {
-    markUpsertCustomFieldUnique($this->workspace->id, 'people', 'job_title');
+it('matches on a unique single-value custom attribute stored in its own column', function (): void {
+    markUpsertCustomAttributeUnique($this->workspace->id, 'people', 'job_title');
 
     Sanctum::actingAs($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'job_title', 'value' => 'Rear Admiral'],
         'name' => 'Grace Hopper',
-        'custom_fields' => ['job_title' => 'Rear Admiral'],
+        'custom_attributes' => ['job_title' => 'Rear Admiral'],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/people/upsert', [
@@ -259,7 +259,7 @@ it('does not match a person in another workspace', function (): void {
     $foreign = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Foreign Grace',
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ])->assertCreated();
 
     $foreignId = $foreign->json('data.id');
@@ -269,7 +269,7 @@ it('does not match a person in another workspace', function (): void {
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Our Grace',
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ]);
 
     $response->assertCreated();
@@ -282,7 +282,7 @@ it('does not match a person in another workspace', function (): void {
 
 it('treats like wildcards in the match value literally', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
-    writeUpsertCustomFieldValue($this->workspace->id, 'people', $person->id, 'emails', ['grace1@navy.mil']);
+    writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace1@navy.mil']);
 
     Sanctum::actingAs($this->user);
 
@@ -296,7 +296,7 @@ it('treats like wildcards in the match value literally', function (): void {
 
 it('matches an email saved as a bare string before the field held a list', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
-    writeUpsertCustomFieldValue($this->workspace->id, 'people', $person->id, 'emails', 'Grace@Navy.mil');
+    writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', 'Grace@Navy.mil');
 
     Sanctum::actingAs($this->user);
 
@@ -329,7 +329,7 @@ it('answers 503 without writing when a concurrent upsert of the same value holds
 
 it('updates a person a concurrent upsert created after this request was validated', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
-    writeUpsertCustomFieldValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil']);
+    writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil']);
 
     app()->instance(EntitiesByFieldValueQuery::class, new class
     {
@@ -356,7 +356,7 @@ it('updates a person a concurrent upsert created after this request was validate
 it('keeps the emails of a person a concurrent upsert created after validation', function (): void {
     $createConcurrentPerson = function (): People {
         $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
-        writeUpsertCustomFieldValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil', 'grace@yale.edu']);
+        writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil', 'grace@yale.edu']);
 
         return $person;
     };
@@ -387,7 +387,7 @@ it('keeps the emails of a person a concurrent upsert created after validation', 
     ])->assertOk();
 
     expect($response->json('data.attributes.name'))->toBe('Grace Brewster Hopper')
-        ->and(collect($response->json('data.attributes.custom_fields.emails'))->pluck('id')->all())->toBe(['grace@navy.mil', 'grace@yale.edu']);
+        ->and(collect($response->json('data.attributes.custom_attributes.emails'))->pluck('id')->all())->toBe(['grace@navy.mil', 'grace@yale.edu']);
 });
 
 it('creates a new person when only a deleted person holds the email', function (): void {
@@ -406,22 +406,22 @@ it('creates a new person when only a deleted person holds the email', function (
     ])->assertCreated();
 
     expect($response->json('data.id'))->not->toBe($deleted->json('data.id'))
-        ->and(collect($response->json('data.attributes.custom_fields.emails'))->pluck('id')->all())->toBe(['grace@navy.mil']);
+        ->and(collect($response->json('data.attributes.custom_attributes.emails'))->pluck('id')->all())->toBe(['grace@navy.mil']);
 });
 
 it('answers 409 with the matching ids and writes nothing when more than one person holds the email', function (): void {
     $oldest = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper', 'created_at' => now()->subDays(3)]);
     $newer = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'G. Hopper', 'created_at' => now()->subDay()]);
 
-    writeUpsertCustomFieldValue($this->workspace->id, 'people', $oldest->id, 'emails', ['grace@navy.mil']);
-    writeUpsertCustomFieldValue($this->workspace->id, 'people', $newer->id, 'emails', ['grace@navy.mil']);
+    writeUpsertCustomAttributeValue($this->workspace->id, 'people', $oldest->id, 'emails', ['grace@navy.mil']);
+    writeUpsertCustomAttributeValue($this->workspace->id, 'people', $newer->id, 'emails', ['grace@navy.mil']);
 
     Sanctum::actingAs($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Deduplicated Grace',
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ])
         ->assertConflict()
         ->assertExactJson([
@@ -442,11 +442,11 @@ it('rejects a match field that is not marked unique and names the fields it acce
         'name' => 'Grace Hopper',
     ])
         ->assertUnprocessable()
-        ->assertInvalid(['match.field' => 'The match.field must be a custom attribute (custom field) marked unique: emails.']);
+        ->assertInvalid(['match.field' => 'The match.field must be a custom attribute marked unique: emails.']);
 });
 
 it('rejects the emails field once its uniqueness is switched off', function (): void {
-    upsertCustomField($this->workspace->id, 'people', 'emails')->update(['settings' => new CustomFieldSettingsData(unique_per_entity_type: false)]);
+    upsertCustomAttribute($this->workspace->id, 'people', 'emails')->update(['settings' => new CustomAttributeSettingsData(unique_per_entity_type: false)]);
 
     Sanctum::actingAs($this->user);
 
@@ -481,8 +481,8 @@ it('rejects a match field belonging to another entity type', function (): void {
 });
 
 it('rejects an inactive match field', function (): void {
-    markUpsertCustomFieldUnique($this->workspace->id, 'people', 'job_title');
-    upsertCustomField($this->workspace->id, 'people', 'job_title')->forceFill(['active' => false])->save();
+    markUpsertCustomAttributeUnique($this->workspace->id, 'people', 'job_title');
+    upsertCustomAttribute($this->workspace->id, 'people', 'job_title')->forceFill(['active' => false])->save();
 
     Sanctum::actingAs($this->user);
 
@@ -518,7 +518,7 @@ describe('token abilities', function (): void {
 
     it('refuses a token that can create but not update from mutating a matched record', function (): void {
         $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
-        writeUpsertCustomFieldValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil']);
+        writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil']);
 
         $token = $this->user->createToken('create-only', ['create'])->plainTextToken;
 
@@ -550,7 +550,7 @@ describe('token abilities', function (): void {
             ->postJson('/api/v1/people/upsert', [
                 'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
                 'name' => 'Grace Hopper',
-                'custom_fields' => ['emails' => ['grace@navy.mil']],
+                'custom_attributes' => ['emails' => ['grace@navy.mil']],
             ])
             ->assertCreated();
     });
@@ -572,7 +572,7 @@ describe('token abilities', function (): void {
         $this->postJson('/api/v1/people/upsert', [
             'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
             'name' => 'Grace Hopper',
-            'custom_fields' => ['emails' => ['grace@navy.mil']],
+            'custom_attributes' => ['emails' => ['grace@navy.mil']],
         ])->assertCreated();
 
         $this->assertDatabaseHas('people', ['name' => 'Grace Hopper', 'workspace_id' => $this->workspace->id]);
@@ -598,7 +598,7 @@ it('associates the person with a company on create', function (): void {
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
         'name' => 'Grace Hopper',
         'company_id' => $company->id,
-        'custom_fields' => ['emails' => ['grace@navy.mil']],
+        'custom_attributes' => ['emails' => ['grace@navy.mil']],
     ]);
 
     $response->assertCreated();

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Support;
 
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use App\Support\CustomFields\CanonicalValue;
+use App\Support\CustomAttributes\CanonicalValue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\ImportWizard\Data\EntityLink;
@@ -16,7 +16,7 @@ use Relaticle\ImportWizard\Data\MatchableField;
 
 final class EntityLinkResolver
 {
-    private const string CUSTOM_FIELD_PREFIX = 'custom_fields_';
+    private const string CUSTOM_ATTRIBUTE_PREFIX = 'custom_attributes_';
 
     /** @var array<string, array<string, int|string|null>> */
     private array $cache = [];
@@ -92,7 +92,7 @@ final class EntityLinkResolver
 
         $results = match (true) {
             $link->targetModelClass === User::class => $this->resolveViaWorkspaceMember($field, $uniqueValues),
-            $this->isCustomField($field) => $this->resolveViaCustomField($link, $field, $uniqueValues),
+            $this->isCustomAttribute($field) => $this->resolveViaCustomAttribute($link, $field, $uniqueValues),
             default => $this->resolveViaColumn($link, $field, $uniqueValues),
         };
 
@@ -126,14 +126,14 @@ final class EntityLinkResolver
             ->all();
     }
 
-    private function isCustomField(string $field): bool
+    private function isCustomAttribute(string $field): bool
     {
-        return str_starts_with($field, self::CUSTOM_FIELD_PREFIX);
+        return str_starts_with($field, self::CUSTOM_ATTRIBUTE_PREFIX);
     }
 
-    private function getCustomFieldCode(string $field): string
+    private function getCustomAttributeCode(string $field): string
     {
-        return substr($field, strlen(self::CUSTOM_FIELD_PREFIX));
+        return substr($field, strlen(self::CUSTOM_ATTRIBUTE_PREFIX));
     }
 
     /**
@@ -172,29 +172,29 @@ final class EntityLinkResolver
      * @param  array<string>  $uniqueValues
      * @return array<string, int|string>
      */
-    private function resolveViaCustomField(EntityLink $link, string $field, array $uniqueValues): array
+    private function resolveViaCustomAttribute(EntityLink $link, string $field, array $uniqueValues): array
     {
-        $customFieldCode = $this->getCustomFieldCode($field);
+        $customAttributeCode = $this->getCustomAttributeCode($field);
 
-        $customField = CustomField::query()
+        $customAttribute = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspaceId)
             ->where('entity_type', $link->targetEntity)
-            ->where('code', $customFieldCode)
+            ->where('code', $customAttributeCode)
             ->first();
 
-        if ($customField === null) {
+        if ($customAttribute === null) {
             return [];
         }
 
-        $valueColumn = $customField->getValueColumn();
+        $valueColumn = $customAttribute->getValueColumn();
 
         return $valueColumn === 'json_value'
-            ? $this->resolveViaJsonColumn($link, $customField, $uniqueValues)
-            : CustomFieldValue::query()
+            ? $this->resolveViaJsonColumn($link, $customAttribute, $uniqueValues)
+            : CustomAttributeValue::query()
                 ->withoutGlobalScopes()
                 ->where('tenant_id', $this->workspaceId)
-                ->where('custom_field_id', $customField->id)
+                ->where('custom_attribute_id', $customAttribute->id)
                 ->where('entity_type', $link->targetEntity)
                 ->whereIn('entity_id', $this->accessibleEntities($link))
                 ->whereIn($valueColumn, $uniqueValues)
@@ -217,19 +217,19 @@ final class EntityLinkResolver
      * @param  array<string>  $uniqueValues
      * @return array<string, int|string>
      */
-    private function resolveViaJsonColumn(EntityLink $link, CustomField $customField, array $uniqueValues): array
+    private function resolveViaJsonColumn(EntityLink $link, CustomAttribute $customAttribute, array $uniqueValues): array
     {
         if ($uniqueValues === []) {
             return [];
         }
 
-        $spellingsByOriginal = $this->spellingsByOriginal($customField, $uniqueValues);
+        $spellingsByOriginal = $this->spellingsByOriginal($customAttribute, $uniqueValues);
         $lookupValues = array_values(array_unique(array_merge(...array_values($spellingsByOriginal))));
 
-        $model = new CustomFieldValue;
+        $model = new CustomAttributeValue;
         $connection = $model->getConnection();
         $table = $model->getTable();
-        $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
+        $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
         $accessibleEntities = $this->accessibleEntities($link)->toBase();
         $results = [];
 
@@ -241,7 +241,7 @@ final class EntityLinkResolver
 
             $sql .= " AND cfv.entity_id IN ({$accessibleEntities->toSql()})";
             $bindings = array_merge(
-                [$this->workspaceId, $customField->getKey(), $link->targetEntity],
+                [$this->workspaceId, $customAttribute->getKey(), $link->targetEntity],
                 $lowerChunk,
                 $accessibleEntities->getBindings(),
             );
@@ -278,7 +278,7 @@ final class EntityLinkResolver
                        END
                    ) AS je(value)
                    WHERE cfv.{$tenantKey} = ?
-                     AND cfv.custom_field_id = ?
+                     AND cfv.custom_attribute_id = ?
                      AND cfv.entity_type = ?
                      AND LOWER(je.value) IN ({$placeholders})";
     }
@@ -287,12 +287,12 @@ final class EntityLinkResolver
      * @param  array<string>  $uniqueValues
      * @return array<string, list<string>>
      */
-    private function spellingsByOriginal(CustomField $customField, array $uniqueValues): array
+    private function spellingsByOriginal(CustomAttribute $customAttribute, array $uniqueValues): array
     {
         $spellingsByOriginal = [];
 
         foreach ($uniqueValues as $value) {
-            $spellingsByOriginal[mb_strtolower($value)] = array_map(mb_strtolower(...), CanonicalValue::spellings($customField, $value));
+            $spellingsByOriginal[mb_strtolower($value)] = array_map(mb_strtolower(...), CanonicalValue::spellings($customAttribute, $value));
         }
 
         return $spellingsByOriginal;
@@ -302,11 +302,11 @@ final class EntityLinkResolver
      * @param  list<string>  $values
      * @return array<string, list<string>>
      */
-    public function recordIdsByValue(CustomField $customField, array $values): array
+    public function recordIdsByValue(CustomAttribute $customAttribute, array $values): array
     {
-        $valueColumn = $customField->getValueColumn();
-        $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
-        $model = new CustomFieldValue;
+        $valueColumn = $customAttribute->getValueColumn();
+        $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
+        $model = new CustomAttributeValue;
         $recordIdsByValue = [];
 
         foreach (array_chunk(array_map(mb_strtolower(...), $values), 5000) as $chunk) {
@@ -317,13 +317,13 @@ final class EntityLinkResolver
                 : "SELECT cfv.entity_id, LOWER(cfv.{$valueColumn}::text) AS matched_value
                    FROM {$model->getTable()} cfv
                    WHERE cfv.{$tenantKey} = ?
-                     AND cfv.custom_field_id = ?
+                     AND cfv.custom_attribute_id = ?
                      AND cfv.entity_type = ?
                      AND LOWER(cfv.{$valueColumn}::text) IN ({$placeholders})";
 
             $rows = $model->getConnection()->select(
                 $sql,
-                [$this->workspaceId, $customField->getKey(), $customField->entity_type, ...$chunk],
+                [$this->workspaceId, $customAttribute->getKey(), $customAttribute->entity_type, ...$chunk],
             );
 
             foreach ($rows as $row) {

@@ -496,6 +496,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return row?.cells?.[column?.key] ?? '';
     },
 
+    // A link cell names its first records; `more` counts the rest, kept apart so the
+    // cell truncates the names and never the count.
+    blockCellMore(row, column) {
+        return row?.more?.[column?.key] ?? '';
+    },
+
     // The record's own name cell links to the record; a promoted filter/sort
     // column sits in front of it and must not steal the link.
     blockCellLinksRecord(block, row, column) {
@@ -1178,9 +1184,13 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
                 return value.map((chip) => this.linkCopyText(chip?.label, chip?.url)).join(', ');
             }
 
-            return this.blockCellLinksRecord(block, row, column)
-                ? this.linkCopyText(value, row.url)
-                : String(value);
+            if (this.blockCellLinksRecord(block, row, column)) {
+                return this.linkCopyText(value, row.url);
+            }
+
+            const more = this.blockCellMore(row, column);
+
+            return more ? `${value}, ${more}` : String(value);
         };
 
         const line = (cells) => `| ${cells.map((value) => String(value).replaceAll('|', '\\|')).join(' | ')} |`;

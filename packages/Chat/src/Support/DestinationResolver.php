@@ -8,7 +8,7 @@ use App\Contracts\Billing;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Filament\Pages\AccessTokens;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\NotesCards;
@@ -32,7 +32,7 @@ final readonly class DestinationResolver
 {
     /** @var list<string> */
     public const array DESTINATIONS = [
-        'custom_fields',
+        'custom_attributes',
         'import_companies',
         'import_people',
         'import_opportunities',
@@ -68,7 +68,7 @@ final readonly class DestinationResolver
     public function requiredCapability(string $destination): ?WorkspaceCapability
     {
         return match (true) {
-            $destination === 'custom_fields' => WorkspaceCapability::FieldsManage,
+            $destination === 'custom_attributes' => WorkspaceCapability::FieldsManage,
             $destination === 'workspace_members' => WorkspaceCapability::MembersManage,
             str_starts_with($destination, 'import_') => WorkspaceCapability::DataImport,
             str_starts_with($destination, 'export_') => WorkspaceCapability::DataExport,
@@ -87,7 +87,7 @@ final readonly class DestinationResolver
     {
         try {
             return match ($destination) {
-                'custom_fields' => CustomFields::getUrl(panel: 'app', tenant: $workspace),
+                'custom_attributes' => CustomAttributes::getUrl(panel: 'app', tenant: $workspace),
                 'import_companies' => ImportCompanies::getUrl(panel: 'app', tenant: $workspace),
                 'import_people' => ImportPeople::getUrl(panel: 'app', tenant: $workspace),
                 'import_opportunities' => ImportOpportunities::getUrl(panel: 'app', tenant: $workspace),

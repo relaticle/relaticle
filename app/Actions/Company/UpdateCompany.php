@@ -6,7 +6,7 @@ namespace App\Actions\Company;
 
 use App\Models\Company;
 use App\Models\User;
-use App\Support\CustomFieldMerger;
+use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -22,14 +22,14 @@ final readonly class UpdateCompany
 
         TenantFkValidator::assertUserInWorkspace($user, $data, ['account_owner_id']);
 
-        $attributes = Arr::only($data, ['name', 'account_owner_id', 'custom_fields']);
+        $attributes = Arr::only($data, ['name', 'account_owner_id', 'custom_attributes']);
 
-        $attributes = CustomFieldMerger::merge($company, $attributes);
+        $attributes = CustomAttributeMerger::merge($company, $attributes);
 
         return DB::transaction(function () use ($company, $attributes): Company {
             $company->update($attributes);
 
-            return $company->refresh()->load('customFieldValues.customField.options');
+            return $company->refresh()->load('customAttributeValues.customAttribute.options');
         });
     }
 }

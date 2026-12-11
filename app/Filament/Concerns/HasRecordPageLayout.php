@@ -322,7 +322,7 @@ trait HasRecordPageLayout
                 ->color('gray')
                 ->size(Size::Small)
                 ->after(function (): void {
-                    $this->getRecord()->refresh()->load('customFieldValues.customField.options');
+                    $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
 
                     $this->forceRender();
                 }),

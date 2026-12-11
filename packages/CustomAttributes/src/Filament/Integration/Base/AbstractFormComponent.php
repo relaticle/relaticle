@@ -7,7 +7,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Base;
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\Field;
 use Relaticle\CustomAttributes\Contracts\FormComponentInterface;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Services\ValidationService;
 
 /**
@@ -25,44 +25,44 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
         protected ValidationService $validationService,
     ) {}
 
-    public function make(CustomField $customField): Field
+    public function make(CustomAttribute $customAttribute): Field
     {
-        return $this->configure($this->create($customField), $customField);
+        return $this->configure($this->create($customAttribute), $customAttribute);
     }
 
-    protected function configure(Field $field, CustomField $customField): Field
+    protected function configure(Field $field, CustomAttribute $customAttribute): Field
     {
         return $field
-            ->name($customField->getFieldName())
-            ->label($customField->name)
+            ->name($customAttribute->getFieldName())
+            ->label($customAttribute->name)
             ->afterStateHydrated(
                 fn (mixed $component, mixed $state, mixed $record): mixed => $component->state(
                     $this->transformHydratedValue(
-                        $this->getFieldValue($customField, $state, $record),
-                        $customField
+                        $this->getFieldValue($customAttribute, $state, $record),
+                        $customAttribute
                     )
                 )
             )
-            ->rules(fn (Field $component): array => $this->validationService->getValueValidationRules($customField, $component->getRecord()?->getKey()));
+            ->rules(fn (Field $component): array => $this->validationService->getValueValidationRules($customAttribute, $component->getRecord()?->getKey()));
     }
 
     private function getFieldValue(
-        CustomField $customField,
+        CustomAttribute $customAttribute,
         mixed $state,
         mixed $record
     ): mixed {
-        $recordValue = $record?->getCustomFieldValue($customField);
+        $recordValue = $record?->getCustomAttributeValue($customAttribute);
 
         if ($recordValue !== null) {
             $value = $recordValue;
         } elseif ($state !== null) {
             $value = $state;
         } else {
-            $value = $customField->isMultiChoiceField() ? [] : null;
+            $value = $customAttribute->isMultiChoiceField() ? [] : null;
         }
 
         if ($value instanceof CarbonInterface) {
-            return $value->format($customField->isDateField() ? 'Y-m-d' : 'Y-m-d H:i:s');
+            return $value->format($customAttribute->isDateField() ? 'Y-m-d' : 'Y-m-d H:i:s');
         }
 
         return $value;
@@ -74,19 +74,19 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
      * Override this method in subclasses to transform stored values
      * into the format expected by the component (e.g., E.164 to objects).
      */
-    protected function transformHydratedValue(mixed $value, CustomField $customField): mixed
+    protected function transformHydratedValue(mixed $value, CustomAttribute $customAttribute): mixed
     {
         return $value;
     }
 
     /**
-     * Get options from custom field's configured options.
+     * Get options from custom attribute's configured options.
      *
      * @return array<int|string, string>
      */
-    protected function getCustomFieldOptions(CustomField $customField): array
+    protected function getCustomAttributeOptions(CustomAttribute $customAttribute): array
     {
-        return $customField->options->pluck('name', 'id')->all();
+        return $customAttribute->options->pluck('name', 'id')->all();
     }
 
     /**
@@ -100,7 +100,7 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
      */
     protected function shouldBeSearchable(array $options): bool
     {
-        $threshold = (int) config('custom-fields.selects.searchable_threshold', 10);
+        $threshold = (int) config('custom-attributes.selects.searchable_threshold', 10);
 
         if ($threshold <= 0) {
             return true;
@@ -117,5 +117,5 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
      *
      * Made public to allow composition patterns (like MultiSelectComponent).
      */
-    abstract public function create(CustomField $customField): Field;
+    abstract public function create(CustomAttribute $customAttribute): Field;
 }

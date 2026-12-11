@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Services;
 
 use Relaticle\CustomAttributes\Enums\FieldDataType;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
+use Relaticle\CustomAttributes\Rules\CardinalityRule;
 use Relaticle\CustomAttributes\Rules\FitsDecimalPlaces;
-use Relaticle\CustomAttributes\Rules\UniqueCustomFieldValue;
+use Relaticle\CustomAttributes\Rules\UniqueCustomAttributeValue;
 use Relaticle\CustomAttributes\Support\DatabaseFieldConstraints;
 
 /**
@@ -24,9 +26,9 @@ final class ValidationService
      *
      * @return array<int, mixed>
      */
-    public function getValidationRules(CustomField $customField, string|int|null $ignoreEntityId = null): array
+    public function getValidationRules(CustomAttribute $customAttribute, string|int|null $ignoreEntityId = null): array
     {
-        return ['nullable', ...$this->getValueValidationRules($customField, $ignoreEntityId)];
+        return ['nullable', ...$this->getValueValidationRules($customAttribute, $ignoreEntityId)];
     }
 
     /**
@@ -35,11 +37,11 @@ final class ValidationService
      *
      * @return array<int, mixed>
      */
-    public function getValueValidationRules(CustomField $customField, string|int|null $ignoreEntityId = null): array
+    public function getValueValidationRules(CustomAttribute $customAttribute, string|int|null $ignoreEntityId = null): array
     {
-        $rules = $this->mergeAllValidationRules($this->getFieldTypeDefaultRules($customField->type), $customField->type);
+        $rules = $this->mergeAllValidationRules($this->getFieldTypeDefaultRules($customAttribute->type), $customAttribute->type);
 
-        return array_merge($rules, $this->getTypeSpecificRules($customField, $ignoreEntityId));
+        return array_merge($rules, $this->getTypeSpecificRules($customAttribute, $ignoreEntityId));
     }
 
     /**
@@ -71,21 +73,26 @@ final class ValidationService
     /**
      * Get type-specific validation rules based on field settings.
      *
-     * @param  CustomField  $customField  The custom field
+     * @param  CustomAttribute  $customAttribute  The custom attribute
      * @param  string|int|null  $ignoreEntityId  Entity ID to ignore for unique checks
      * @return array<int, mixed> Type-specific validation rules
      */
-    private function getTypeSpecificRules(CustomField $customField, string|int|null $ignoreEntityId = null): array
+    private function getTypeSpecificRules(CustomAttribute $customAttribute, string|int|null $ignoreEntityId = null): array
     {
         $rules = [];
 
         // Handle unique per entity type setting (available for any field type)
-        if ($customField->settings->unique_per_entity_type) {
-            $rules[] = new UniqueCustomFieldValue($customField, $ignoreEntityId, exceptHeldValues: true);
+        if ($customAttribute->settings->unique_per_entity_type) {
+            $rules[] = new UniqueCustomAttributeValue($customAttribute, $ignoreEntityId, exceptHeldValues: true);
         }
 
-        if ($customField->type === 'currency') {
-            $rules[] = new FitsDecimalPlaces($customField, $ignoreEntityId);
+        if ($customAttribute->type === 'currency') {
+            $rules[] = new FitsDecimalPlaces($customAttribute, $ignoreEntityId);
+        }
+
+        // Cardinality is what a relationship slot may hold, so every path that validates a payload checks it.
+        if ($customAttribute->relationshipDefinition() instanceof CustomAttributeRelationship) {
+            $rules[] = new CardinalityRule($customAttribute, $ignoreEntityId);
         }
 
         return $rules;
@@ -95,13 +102,13 @@ final class ValidationService
      * Get validation rules for individual items in multi-value fields.
      * For single-value fields, returns empty array.
      *
-     * @param  CustomField  $customField  The custom field
+     * @param  CustomAttribute  $customAttribute  The custom attribute
      * @return array<int, string> Array of item validation rules
      */
-    public function getItemValidationRules(CustomField $customField): array
+    public function getItemValidationRules(CustomAttribute $customAttribute): array
     {
         $fieldTypeManager = resolve(FieldManager::class);
-        $fieldTypeInstance = $fieldTypeManager->getFieldTypeInstance($customField->type);
+        $fieldTypeInstance = $fieldTypeManager->getFieldTypeInstance($customAttribute->type);
 
         if ($fieldTypeInstance) {
             return $fieldTypeInstance->configure()->getDefaultItemValidationRules();
@@ -120,13 +127,13 @@ final class ValidationService
     private function mergeAllValidationRules(array $fieldTypeDefaults, string $fieldType): array
     {
         // File types validate the uploaded file, not the stored path, so skip DB constraints
-        $fieldTypeData = CustomFieldsType::getFieldType($fieldType);
+        $fieldTypeData = CustomAttributesType::getFieldType($fieldType);
 
         if ($fieldTypeData?->dataType === FieldDataType::FILE) {
             return $fieldTypeDefaults;
         }
 
-        $columnName = CustomFieldValue::getValueColumn($fieldType);
+        $columnName = CustomAttributeValue::getValueColumn($fieldType);
 
         return DatabaseFieldConstraints::mergeConstraintsWithRules(
             DatabaseFieldConstraints::getConstraintsForColumn($columnName) ?? [],

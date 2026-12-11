@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Contracts;
 
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 // The host application binds this, so the management page writes through its rules.
 // A ValidationException is keyed by the page form's own state paths.
@@ -23,15 +23,15 @@ interface FieldWriter
      *
      * @throws ValidationException
      */
-    public function update(CustomField $field, array $data): void;
+    public function update(CustomAttribute $field, array $data): void;
 
     /**
      * @throws ValidationException
      */
-    public function setActive(CustomField $field, bool $active): void;
+    public function setActive(CustomAttribute $field, bool $active): void;
 
     /**
      * @throws ValidationException
      */
-    public function delete(CustomField $field): void;
+    public function delete(CustomAttribute $field): void;
 }

@@ -6,15 +6,14 @@ namespace Relaticle\Chat\Tools;
 
 use App\Data\ListQuery;
 use App\Enums\CrmEntity;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
 use App\Queries\ViewerZone;
-use App\Support\CustomFields\RecordNameResolver;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -27,8 +26,8 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\ResponseFormat;
-use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
-use Relaticle\Chat\Services\Tools\CustomFieldsFilterDescriber;
+use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
+use Relaticle\Chat\Services\Tools\CustomAttributesFilterDescriber;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
 use Relaticle\Chat\Support\LongTextForModel;
 use Relaticle\Chat\Support\RecordReferenceResolver;
@@ -42,7 +41,7 @@ abstract class BaseReadListTool implements Tool
 
     /**
      * Columns carried by the block: the entity's core name/title column plus up
-     * to five custom-field columns, wide enough for the fields a workspace marks
+     * to five custom-attribute columns, wide enough for the fields a workspace marks
      * visible and narrow enough for a chat bubble.
      */
     private const int BLOCK_COLUMN_LIMIT = 6;
@@ -118,9 +117,9 @@ abstract class BaseReadListTool implements Tool
         $sortable = $this->entity()->query()::sorts();
 
         if ($user instanceof User) {
-            $describer = resolve(CustomFieldsFilterDescriber::class);
+            $describer = resolve(CustomAttributesFilterDescriber::class);
             $filterDescription = $describer->describe($user, $entityType);
-            $sortable = array_merge($sortable, resolve(CustomFieldFilterSchema::class)->sortableCodes($user, $entityType));
+            $sortable = array_merge($sortable, resolve(CustomAttributeFilterSchema::class)->sortableCodes($user, $entityType));
         }
 
         $fields = [
@@ -186,7 +185,7 @@ abstract class BaseReadListTool implements Tool
 
         // Captured before the resource collection is built: wrapping a paginator
         // in a resource collection replaces its items with resource instances,
-        // and the display block reads stored custom-field values off the models.
+        // and the display block reads stored custom-attribute values off the models.
         $block = $results instanceof LengthAwarePaginator && ! $this->isLookup($request)
             ? $this->buildDisplayBlock($user, $results, $request, $requestedIncludes)
             : null;
@@ -299,14 +298,14 @@ abstract class BaseReadListTool implements Tool
      */
     private function shortenFreeText(array $item, ?Model $model, ResponseFormat $format): array
     {
-        $values = $item['attributes']['custom_fields'] ?? null;
+        $values = $item['attributes']['custom_attributes'] ?? null;
 
         if (! $model instanceof Model || ! is_array($values)) {
             return $item;
         }
 
         $shortened = LongTextForModel::forListRow($model, $values, $format);
-        $item['attributes']['custom_fields'] = $shortened['values'];
+        $item['attributes']['custom_attributes'] = $shortened['values'];
 
         return $shortened['truncated'] === [] ? $item : [...$item, 'truncated_fields' => $shortened['truncated']];
     }
@@ -477,18 +476,18 @@ abstract class BaseReadListTool implements Tool
         $entityType = $this->citationType();
         $coreKey = $this->entity()->titleColumn();
 
-        // Nothing stops a workspace from coding a custom field `name` or `title`.
+        // Nothing stops a workspace from coding a custom attribute `name` or `title`.
         // Left in, it would emit the core column twice and its cell would
         // overwrite the record's own name, which is the cell the row links from.
         $promoted = array_values(array_filter(
             $this->promotedFields($workspace, $entityType, $this->promotedCodes($request)),
-            static fn (CustomField $field): bool => $field->code !== $coreKey,
+            static fn (CustomAttribute $field): bool => $field->code !== $coreKey,
         ));
-        $promotedCodes = array_map(static fn (CustomField $field): string => $field->code, $promoted);
+        $promotedCodes = array_map(static fn (CustomAttribute $field): string => $field->code, $promoted);
 
         $derived = array_values(array_filter(
             resolve(DisplayFieldSelector::class)->fields($workspace, $entityType),
-            static fn (CustomField $field): bool => $field->code !== $coreKey
+            static fn (CustomAttribute $field): bool => $field->code !== $coreKey
                 && ! in_array($field->code, $promotedCodes, true),
         ));
 
@@ -545,8 +544,8 @@ abstract class BaseReadListTool implements Tool
     }
 
     /**
-     * @param  list<CustomField>  $promoted
-     * @param  list<CustomField>  $derived
+     * @param  list<CustomAttribute>  $promoted
+     * @param  list<CustomAttribute>  $derived
      * @param  list<string>  $includes
      * @return list<array{key: string, label: string}>
      */
@@ -561,13 +560,13 @@ abstract class BaseReadListTool implements Tool
     }
 
     /**
-     * @param  list<CustomField>  $fields
+     * @param  list<CustomAttribute>  $fields
      * @return list<array{key: string, label: string}>
      */
     private function fieldColumns(array $fields): array
     {
         return array_map(
-            static fn (CustomField $field): array => ['key' => $field->code, 'label' => $field->name],
+            static fn (CustomAttribute $field): array => ['key' => $field->code, 'label' => $field->name],
             $fields,
         );
     }
@@ -586,17 +585,17 @@ abstract class BaseReadListTool implements Tool
 
     /**
      * @param  list<Model>  $records
-     * @param  list<CustomField>  $fields
+     * @param  list<CustomAttribute>  $fields
      * @param  list<string>  $includes
-     * @return list<array{id: string, url: string, cells: array<string, mixed>}>
+     * @return list<array{id: string, url: string, cells: array<string, mixed>, more?: array<string, string>}>
      */
     private function blockRows(array $records, array $fields, string $coreKey, array $includes, string $timezone): array
     {
         $resolver = resolve(RecordReferenceResolver::class);
-        $formatter = resolve(CustomFieldsDisplayFormatter::class);
+        $formatter = resolve(CustomAttributesDisplayFormatter::class);
         $citationType = $this->citationType();
 
-        resolve(RecordNameResolver::class)->prime($records);
+        $formatter->primeLinkNames($records, $fields);
 
         $rows = [];
 
@@ -604,9 +603,14 @@ abstract class BaseReadListTool implements Tool
             $id = (string) $record->getKey();
             $coreValue = $record->getAttribute($coreKey);
             $cells = [$coreKey => is_scalar($coreValue) ? (string) $coreValue : ''];
+            $more = [];
 
             foreach ($formatter->formatStored($record, $fields, self::CELL_VALUE_LIMIT, $timezone) as $row) {
                 $cells[$row['code']] = $row['value'];
+
+                if (isset($row['more'])) {
+                    $more[$row['code']] = $row['more'];
+                }
             }
 
             foreach ($includes as $relation) {
@@ -617,6 +621,7 @@ abstract class BaseReadListTool implements Tool
                 'id' => $id,
                 'url' => $resolver->referenceUrl($citationType, $id),
                 'cells' => $cells,
+                ...($more === [] ? [] : ['more' => $more]),
             ];
         }
 
@@ -662,7 +667,7 @@ abstract class BaseReadListTool implements Tool
     {
         $filter = $request['filter'] ?? null;
 
-        $codes = is_array($filter) ? FilterTree::customFieldCodes($filter) : [];
+        $codes = is_array($filter) ? FilterTree::customAttributeCodes($filter) : [];
 
         $sort = $this->requestedSort($request);
 
@@ -678,7 +683,7 @@ abstract class BaseReadListTool implements Tool
      * workspace hid from its table is exactly the field the user just asked about.
      *
      * @param  list<string>  $codes
-     * @return list<CustomField>
+     * @return list<CustomAttribute>
      */
     private function promotedFields(Workspace $workspace, string $entityType, array $codes): array
     {
@@ -686,7 +691,7 @@ abstract class BaseReadListTool implements Tool
             return [];
         }
 
-        $fields = CustomField::query()
+        $fields = CustomAttribute::query()
             ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', $entityType)
@@ -701,7 +706,7 @@ abstract class BaseReadListTool implements Tool
         foreach ($codes as $code) {
             $field = $fields->get($code);
 
-            if ($field instanceof CustomField) {
+            if ($field instanceof CustomAttribute) {
                 $ordered[] = $field;
             }
         }

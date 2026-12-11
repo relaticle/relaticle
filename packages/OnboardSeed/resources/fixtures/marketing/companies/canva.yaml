@@ -1,5 +1,5 @@
 name: Canva
-custom_fields:
+custom_attributes:
   domains: www.canva.com
   icp: false
   linkedin: www.linkedin.com/company/canva

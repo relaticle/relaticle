@@ -2,9 +2,9 @@
 title: Leer y escribir registros con la API REST
 description: La API REST de Relaticle lee y escribe las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo, con un token de acceso personal.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 799eadccf046
+source: 83a11167f3aa
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -23,7 +23,7 @@ La [referencia de la API](/developers/api) enumera cada endpoint, parámetro y r
      -H "Accept: application/json"
    ```
 
-3. Lea la respuesta. Es JSON con la forma de [JSON:API](https://jsonapi.org/). `data` contiene las primeras {{ fact:api.page_size }} empresas, de la más reciente a la más antigua, cada una con los valores de sus atributos personalizados en `custom_fields`. `meta` y `links` llevan a la página siguiente, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
+3. Lea la respuesta. Es JSON con la forma de [JSON:API](https://jsonapi.org/). `data` contiene las primeras {{ fact:api.page_size }} empresas, de la más reciente a la más antigua, cada una con los valores de sus atributos personalizados en `custom_attributes`. `meta` y `links` llevan a la página siguiente, como explica [Recorrer una lista por páginas](/es/developers/rest-api/pagination).
 ::::
 
 ## URL base
@@ -39,17 +39,19 @@ Relaticle Cloud ofrece la API en `https://api.relaticle.com/v1`. Una instalació
 | Oportunidades | `/v1/opportunities` |
 | Tareas | `/v1/tasks` |
 | Notas | `/v1/notes` |
-| Atributos personalizados (custom fields) | `/v1/custom-fields` (solo lectura) |
+| Atributos personalizados | `/v1/custom-attributes` (solo lectura) |
 | Autenticación | `/v1/user`, el miembro como el que actúa un token. Consulte [Autenticar solicitudes a la API REST](/es/developers/rest-api/authentication) |
 
-Cada recurso de registros admite listar (`GET /v1/companies`), crear (`POST`), leer (`GET /v1/companies/{id}`), actualizar (`PUT` o `PATCH`) y eliminar (`DELETE`). Una creación devuelve `201` con el registro nuevo, y una eliminación devuelve `204` sin cuerpo. Escriba un atributo personalizado por su código dentro de `custom_fields`, tal como los lista `GET /v1/custom-fields`:
+Cada recurso de registros admite listar (`GET /v1/companies`), crear (`POST`), leer (`GET /v1/companies/{id}`), actualizar (`PUT` o `PATCH`) y eliminar (`DELETE`). Una creación devuelve `201` con el registro nuevo, y una eliminación devuelve `204` sin cuerpo. Escriba un atributo personalizado por su código dentro de `custom_attributes`, tal como los lista `GET /v1/custom-attributes`:
 
 ```bash
 curl https://api.relaticle.com/v1/companies \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+  -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+Un atributo de registro acepta una lista de IDs de registros, y la lista reemplaza todos los vínculos del atributo. Envíe la lista completa. `[]` o `null` quita todos los vínculos. Algunos vínculos permiten que un registro pertenezca a un solo registro. Nombrar un registro que ya tiene otro registro devuelve `422` con el nombre de ese registro. Para moverlo, envíe `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrar una lista
 
@@ -75,8 +77,8 @@ curl https://api.relaticle.com/v1/opportunities/query \
   -H "Content-Type: application/json" \
   -d '{
     "filter": {
-      "custom_fields": {"amount": {"$gte": 10000}},
-      "company": {"custom_fields": {"icp": {"$eq": true}}}
+      "custom_attributes": {"amount": {"$gte": 10000}},
+      "company": {"custom_attributes": {"icp": {"$eq": true}}}
     },
     "sort": "-created_at",
     "include": "company",
@@ -127,6 +129,7 @@ El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de 
 | Solicitudes | {{ fact:api.workspace_limit }} por minuto por espacio de trabajo, y {{ fact:api.read_limit }} lecturas y {{ fact:api.write_limit }} escrituras por token, más en planes mayores. Consulte [Respetar los límites de uso de la API REST](/es/developers/rest-api/rate-limits) |
 | Tamaño de página | De 1 a {{ fact:api.max_page_size }} registros, {{ fact:api.page_size }} por defecto |
 | Cuerpo de consulta | {{ fact:api.query_body_limit }} |
+| Atributo de registro | {{ fact:links.max_ids }} IDs de registros en un valor |
 | Atributos personalizados | Solo lectura. Créelos y cámbielos en la aplicación |
 | Correo y reuniones | Sin endpoints. El correo llega a los agentes a través del [MCP server](/es/developers/mcp) |
 | Relaticle Cloud | Funciona para un espacio de trabajo con suscripción o con una prueba en curso. Un espacio de trabajo en pausa responde `402` |

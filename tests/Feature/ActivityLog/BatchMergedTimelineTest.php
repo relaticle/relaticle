@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\ActivityLog\AppEventRenderer;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\MergedActivityRenderer;
@@ -19,7 +19,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    CustomField::query()->create([
+    CustomAttribute::query()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'company',
         'code' => 'lead_source',
@@ -58,7 +58,7 @@ function seedActivityRow(Company $company, string $event, ?string $batchUuid, ar
 
 it('stamps a batch_uuid on every activity row written during one save', function (): void {
     $this->company->update(['name' => 'Renamed Co']);
-    $this->company->saveCustomFields(['lead_source' => 'referral']);
+    $this->company->saveCustomAttributes(['lead_source' => 'referral']);
 
     $batches = Activity::withoutGlobalScopes()->pluck('batch_uuid');
 
@@ -66,12 +66,12 @@ it('stamps a batch_uuid on every activity row written during one save', function
         ->and($batches->filter())->toHaveCount(2);
 });
 
-it('collapses a save\'s native and custom-field rows into one merged entry', function (): void {
+it('collapses a save\'s native and custom-attribute rows into one merged entry', function (): void {
     $batch = '11111111-1111-1111-1111-111111111111';
 
     seedActivityRow($this->company, 'updated', $batch, ['attributes' => ['name' => 'Renamed Co'], 'old' => ['name' => 'Old Co']]);
-    seedActivityRow($this->company, 'custom_field_changes', $batch, [], [
-        'custom_field_changes' => [[
+    seedActivityRow($this->company, 'custom_attribute_changes', $batch, [], [
+        'custom_attribute_changes' => [[
             'code' => 'lead_source',
             'label' => 'Lead source',
             'old' => ['value' => null, 'label' => '—'],
@@ -86,19 +86,19 @@ it('collapses a save\'s native and custom-field rows into one merged entry', fun
     $entry = $entries->first();
 
     expect($entry->renderer)->toBe('merged-activity')
-        ->and($entry->properties)->toHaveKeys(['attributes', 'custom_field_changes'])
+        ->and($entry->properties)->toHaveKeys(['attributes', 'custom_attribute_changes'])
         ->and($entry->properties['attributes']['name'])->toBe('Renamed Co')
-        ->and($entry->properties['custom_field_changes'][0]['code'])->toBe('lead_source');
+        ->and($entry->properties['custom_attribute_changes'][0]['code'])->toBe('lead_source');
 })->mutates(MergedActivityRenderer::class);
 
-it('keeps every custom field when one save touches several', function (): void {
+it('keeps every custom attribute when one save touches several', function (): void {
     $batch = '44444444-4444-4444-4444-444444444444';
 
     seedActivityRow($this->company, 'updated', $batch, ['attributes' => ['name' => 'Renamed Co'], 'old' => ['name' => 'Old Co']]);
 
     foreach (['icp', 'domains', 'linkedin'] as $code) {
-        seedActivityRow($this->company, 'custom_field_changes', $batch, [], [
-            'custom_field_changes' => [['code' => $code, 'label' => $code, 'old' => ['label' => '—'], 'new' => ['label' => 'x']]],
+        seedActivityRow($this->company, 'custom_attribute_changes', $batch, [], [
+            'custom_attribute_changes' => [['code' => $code, 'label' => $code, 'old' => ['label' => '—'], 'new' => ['label' => 'x']]],
         ]);
     }
 
@@ -106,7 +106,7 @@ it('keeps every custom field when one save touches several', function (): void {
 
     expect($entries)->toHaveCount(1);
 
-    $codes = array_column($entries->first()->properties['custom_field_changes'], 'code');
+    $codes = array_column($entries->first()->properties['custom_attribute_changes'], 'code');
 
     expect($codes)->toHaveCount(3)
         ->and($codes)->toContain('icp', 'domains', 'linkedin')
@@ -114,11 +114,11 @@ it('keeps every custom field when one save touches several', function (): void {
 })->mutates(MergedActivityRenderer::class);
 
 it('keeps rows from different batches as separate entries', function (): void {
-    seedActivityRow($this->company, 'custom_field_changes', '22222222-2222-2222-2222-222222222222', [], [
-        'custom_field_changes' => [['code' => 'lead_source', 'label' => 'Lead source', 'old' => ['label' => '—'], 'new' => ['label' => 'referral']]],
+    seedActivityRow($this->company, 'custom_attribute_changes', '22222222-2222-2222-2222-222222222222', [], [
+        'custom_attribute_changes' => [['code' => 'lead_source', 'label' => 'Lead source', 'old' => ['label' => '—'], 'new' => ['label' => 'referral']]],
     ]);
-    seedActivityRow($this->company, 'custom_field_changes', '33333333-3333-3333-3333-333333333333', [], [
-        'custom_field_changes' => [['code' => 'lead_source', 'label' => 'Lead source', 'old' => ['label' => 'referral'], 'new' => ['label' => 'linkedin']]],
+    seedActivityRow($this->company, 'custom_attribute_changes', '33333333-3333-3333-3333-333333333333', [], [
+        'custom_attribute_changes' => [['code' => 'lead_source', 'label' => 'Lead source', 'old' => ['label' => 'referral'], 'new' => ['label' => 'linkedin']]],
     ]);
 
     expect($this->company->timeline()->get())->toHaveCount(2);
@@ -193,7 +193,7 @@ it('does not log an empty account owner on a company created without one', funct
 it('offers the full text of a change too long for its row, and ships it once', function (): void {
     $body = '<p>'.str_repeat('a renewal note that keeps going. ', 200).'</p><p>closing words</p>';
 
-    seedActivityRow($this->company, 'custom_field_changes', null, [], ['custom_field_changes' => [[
+    seedActivityRow($this->company, 'custom_attribute_changes', null, [], ['custom_attribute_changes' => [[
         'code' => 'description',
         'label' => 'Description',
         'type' => 'rich-editor',

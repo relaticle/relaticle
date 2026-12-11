@@ -7,15 +7,15 @@ namespace Relaticle\Cloud\Console\Commands;
 use App\Actions\Company\CreateCompany;
 use App\Actions\People\CreatePeople;
 use App\Actions\People\UpdatePeople;
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
-use App\Support\CustomFields\CustomFieldInput;
+use App\Support\CustomAttributes\CustomAttributeInput;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Console\Attributes\Description;
@@ -29,7 +29,7 @@ use Relaticle\Cloud\Admin\Enums\UserPlan;
 use Relaticle\Cloud\Admin\Enums\UserSignal;
 use Relaticle\Cloud\Admin\Metrics\GoodUsersQuery;
 use Relaticle\Cloud\Admin\Metrics\UsageLine;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 use Relaticle\EmailIntegration\Support\CompanyDomainMatcher;
 use Relaticle\EmailIntegration\Support\PersonEmailMatcher;
 use Relaticle\EmailIntegration\Support\PublicSuffixList;
@@ -59,7 +59,7 @@ final class SyncGoodUsersCommand extends Command
         private readonly PersonEmailMatcher $people,
         private readonly CompanyDomainMatcher $companies,
         private readonly PublicSuffixList $publicSuffixList,
-        private readonly CustomFieldInput $customFieldInput,
+        private readonly CustomAttributeInput $customAttributeInput,
     ) {
         parent::__construct();
     }
@@ -114,7 +114,7 @@ final class SyncGoodUsersCommand extends Command
         $missing = [];
 
         foreach ($expected as $entityType => $codes) {
-            $present = CustomField::query()
+            $present = CustomAttribute::query()
                 ->withoutGlobalScopes()
                 ->where('tenant_id', $hq->getKey())
                 ->where('entity_type', $entityType)
@@ -146,7 +146,7 @@ final class SyncGoodUsersCommand extends Command
                 resolve(CreatePeople::class)->execute($owner, [
                     'name' => $user->name,
                     'company_id' => $company?->getKey(),
-                    'custom_fields' => [
+                    'custom_attributes' => [
                         ...$fields,
                         ...$this->normalize((new People)->getMorphClass(), [PeopleField::EMAILS->value => [$user->email], self::OUTREACH => 'Not contacted']),
                     ],
@@ -159,7 +159,7 @@ final class SyncGoodUsersCommand extends Command
         $changed = $this->changedFields($person, $fields);
 
         if ($changed !== [] && $this->option('force')) {
-            resolve(UpdatePeople::class)->execute($owner, $person, ['custom_fields' => $changed]);
+            resolve(UpdatePeople::class)->execute($owner, $person, ['custom_attributes' => $changed]);
         }
 
         return [$user->email, $changed === [] ? 'unchanged' : 'updates '.implode(', ', array_keys($changed)), 'kept', $signals];
@@ -206,7 +206,7 @@ final class SyncGoodUsersCommand extends Command
 
         $company = resolve(CreateCompany::class)->execute($owner, [
             'name' => $name,
-            'custom_fields' => $this->normalize((new Company)->getMorphClass(), [
+            'custom_attributes' => $this->normalize((new Company)->getMorphClass(), [
                 CompanyField::DOMAINS->value => [$host],
                 self::RELATIONSHIP => (bool) $user->getAttribute('pays') ? 'Customer' : 'User',
             ]),
@@ -221,7 +221,7 @@ final class SyncGoodUsersCommand extends Command
      */
     private function normalize(string $entityType, array $fields): array
     {
-        return $this->customFieldInput->normalize($this->hq->getKey(), $entityType, $fields);
+        return $this->customAttributeInput->normalize($this->hq->getKey(), $entityType, $fields);
     }
 
     /**
@@ -230,11 +230,11 @@ final class SyncGoodUsersCommand extends Command
      */
     private function changedFields(People $person, array $fields): array
     {
-        $current = $person->customFieldValues()
-            ->whereHas('customField', fn (Builder $field): Builder => $field->whereIn('code', array_keys($fields)))
-            ->with('customField')
+        $current = $person->customAttributeValues()
+            ->whereHas('customAttribute', fn (Builder $field): Builder => $field->whereIn('code', array_keys($fields)))
+            ->with('customAttribute')
             ->get()
-            ->mapWithKeys(fn (CustomFieldValue $value): array => [$value->customField->code => $this->comparable($value->getValue())]);
+            ->mapWithKeys(fn (CustomAttributeValue $value): array => [$value->customAttribute->code => $this->comparable($value->getValue())]);
 
         return array_filter(
             $fields,

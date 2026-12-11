@@ -16,10 +16,10 @@ use Relaticle\ActivityLog\Support\ActivityLogSummary;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
 
 /**
- * Renders one same-save group (native column changes and custom-field changes
+ * Renders one same-save group (native column changes and custom-attribute changes
  * that shared a `batch_uuid`) as a single timeline entry. The package's
  * batch-merge unions every grouped row's payload into `$entry->properties`, so
- * both the native `attributes`/`old` maps and the `custom_field_changes` list
+ * both the native `attributes`/`old` maps and the `custom_attribute_changes` list
  * arrive here together.
  */
 final readonly class MergedActivityRenderer implements TimelineRenderer
@@ -81,7 +81,7 @@ final readonly class MergedActivityRenderer implements TimelineRenderer
     }
 
     /**
-     * Flatten native diff rows and custom-field changes into one ordered list of
+     * Flatten native diff rows and custom-attribute changes into one ordered list of
      * label / old / new triples for the diff table.
      *
      * @return list<array{label: string, old: string, new: string, full: array{old: string, new: string}|null}>
@@ -95,13 +95,71 @@ final readonly class MergedActivityRenderer implements TimelineRenderer
         }
 
         /** @var list<array<string, mixed>> $changes */
-        $changes = $entry->properties['custom_field_changes'] ?? [];
+        $changes = $entry->properties['custom_attribute_changes'] ?? [];
 
-        foreach ($changes as $change) {
+        foreach ($this->mergeLinkMoves($changes) as $change) {
             $label = $change['label'] ?? $change['code'] ?? '';
             $rows[] = ActivityValue::row(is_string($label) ? $label : '', $change['old'] ?? null, $change['new'] ?? null);
         }
 
         return $rows;
+    }
+
+    // A moved link logs one close and one open under the same code, so the pair reads as one row
+    // from the unlinked records to the linked ones.
+    /**
+     * @param  list<array<string, mixed>>  $changes
+     * @return list<array<string, mixed>>
+     */
+    private function mergeLinkMoves(array $changes): array
+    {
+        $merged = [];
+        $sides = [];
+
+        foreach ($changes as $index => $change) {
+            $code = $change['code'] ?? null;
+            $old = $this->linkLabel($change['old'] ?? null);
+            $new = $this->linkLabel($change['new'] ?? null);
+
+            if (! is_string($code) || ($old === null) === ($new === null)) {
+                $merged[$index] = $change;
+
+                continue;
+            }
+
+            $merged['link:'.$code] ??= $change;
+            $sides['link:'.$code][] = ['old' => $old, 'new' => $new];
+        }
+
+        foreach ($sides as $key => $pairs) {
+            if (count($pairs) > 1) {
+                $merged[$key]['old'] = $this->joinedSide(array_column($pairs, 'old'));
+                $merged[$key]['new'] = $this->joinedSide(array_column($pairs, 'new'));
+            }
+        }
+
+        return array_values($merged);
+    }
+
+    private function linkLabel(mixed $side): ?string
+    {
+        if (! is_array($side) || ($side['value'] ?? null) === null) {
+            return null;
+        }
+
+        return is_string($side['label'] ?? null) ? $side['label'] : null;
+    }
+
+    /**
+     * @param  array<int, string|null>  $labels
+     * @return array{value: string|null, label: string}
+     */
+    private function joinedSide(array $labels): array
+    {
+        $labels = array_values(array_filter($labels, is_string(...)));
+
+        return $labels === []
+            ? ['value' => null, 'label' => ActivityValue::EMPTY]
+            : ['value' => implode(', ', $labels), 'label' => implode(', ', $labels)];
     }
 }

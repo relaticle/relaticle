@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Media;
 
-use App\Enums\CustomFieldType;
-use App\Models\CustomFieldValue;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttributeValue;
 use Dom\HTMLDocument;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -24,16 +24,16 @@ final class MediaLookup
         $uuids = [];
 
         foreach ($models as $model) {
-            if (! $model->relationLoaded('customFieldValues')) {
+            if (! $model->relationLoaded('customAttributeValues')) {
                 continue;
             }
 
-            foreach ($model->getRelation('customFieldValues') as $fieldValue) {
-                if (! $fieldValue instanceof CustomFieldValue || ! isset($fieldValue->getRelations()['customField'])) {
+            foreach ($model->getRelation('customAttributeValues') as $fieldValue) {
+                if (! $fieldValue instanceof CustomAttributeValue || ! isset($fieldValue->getRelations()['customAttribute'])) {
                     continue;
                 }
 
-                array_push($uuids, ...$this->referencedUuids($fieldValue->customField->type, $fieldValue->getValue()));
+                array_push($uuids, ...$this->referencedUuids($fieldValue->customAttribute->type, $fieldValue->getValue()));
             }
         }
 
@@ -71,7 +71,7 @@ final class MediaLookup
         }
 
         return match ($fieldType) {
-            CustomFieldType::RICH_EDITOR->value => $this->attachmentUuids($value),
+            CustomAttributeType::RICH_EDITOR->value => $this->attachmentUuids($value),
             default => [],
         };
     }

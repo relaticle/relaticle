@@ -7,22 +7,24 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 use Filament\Forms\Components\Select;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\ConfiguresColorOptions;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class SelectComponent extends AbstractFormComponent
 {
     use ConfiguresColorOptions;
 
-    public function create(CustomField $customField): Select
+    public function create(CustomAttribute $customAttribute): Select
     {
-        $options = $this->getCustomFieldOptions($customField);
+        $options = $this->getCustomAttributeOptions($customAttribute);
 
-        $field = Select::make($customField->getFieldName())
+        $field = Select::make($customAttribute->getFieldName())
             ->searchable($this->shouldBeSearchable($options))
+            ->placeholder(__('custom-attributes::custom-attributes.option.placeholder'))
+            ->searchPrompt(__('custom-attributes::custom-attributes.option.search_placeholder'))
             ->options($options);
 
-        if ($this->hasColorOptionsEnabled($customField)) {
-            $coloredOptions = $this->getSelectColoredOptions($customField);
+        if ($this->hasColorOptionsEnabled($customAttribute)) {
+            $coloredOptions = $this->getSelectColoredOptions($customAttribute);
 
             $field
                 ->native(false)

@@ -1,6 +1,6 @@
 name: Lisa Wang
 company: canva
-custom_fields:
+custom_attributes:
   emails:
     - lisa@canva.com
   phone_number: "+14155550204"

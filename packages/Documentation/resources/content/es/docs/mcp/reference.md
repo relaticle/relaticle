@@ -2,9 +2,9 @@
 title: Llamar a herramientas MCP y filtrar registros
 description: Las herramientas del MCP server de Relaticle, el lenguaje de filtros de sus listas, sus recursos de esquema, su prompt CRM Overview y sus límites.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e2386031877f
+source: e8dcc21e459a
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -67,7 +67,9 @@ Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per
 
 `sort` acepta un campo nativo o un atributo personalizado que guarde un solo valor. Un campo que guarda una lista, como correo, teléfono, enlace o etiquetas, no se puede ordenar.
 
-Las respuestas de lista incluyen `page`, `per_page`, `total`, `has_more` y `next_page`. Las herramientas de creación y actualización aceptan `custom_fields` como pares clave-valor. Una escritura guarda un teléfono en formato E.164, un dominio como host simple y una fecha y hora como su instante UTC. Una fecha sin hora escrita en un atributo de fecha y hora se guarda como el inicio de ese día en la zona horaria del usuario del token. Una hora sin desfase se sigue leyendo como UTC.
+Las respuestas de lista incluyen `page`, `per_page`, `total`, `has_more` y `next_page`. Las herramientas de creación y actualización aceptan `custom_attributes` como pares clave-valor. Una escritura guarda un teléfono en formato E.164, un dominio como host simple y una fecha y hora como su instante UTC. Una fecha sin hora escrita en un atributo de fecha y hora se guarda como el inicio de ese día en la zona horaria del usuario del token. Una hora sin desfase se sigue leyendo como UTC.
+
+Un atributo de registro acepta una lista de IDs de registros, y la lista reemplaza todos los vínculos del atributo. Pase la lista completa. `[]` o `null` quita todos los vínculos. Algunos vínculos permiten que un registro pertenezca a un solo registro. Nombrar un registro que ya tiene otro registro falla con el nombre de ese registro. Para moverlo, pase `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrar registros
 
@@ -81,12 +83,12 @@ Cada clave de un filtro es una de estas:
 | `$eq`, `$in`, `$contains` y los demás operadores | Una prueba sobre el campo o la relación que los rodea |
 | Un campo nativo como `name` o `created_at` | Una condición sobre una de las columnas propias del registro |
 | Una relación como `company` o `assignees` | Una condición sobre registros vinculados |
-| `custom_fields` | Condiciones sobre sus atributos personalizados, con el código del campo como clave |
+| `custom_attributes` | Condiciones sobre sus atributos personalizados, con el código del campo como clave |
 | Un subcampo como `domain` | Una parte de un valor de correo o de enlace |
 
 Una clave que empieza con `$` es una palabra clave. Toda otra clave es un nombre. No hay forma abreviada: `{"stage": "Won"}` es un error, y también lo es un operador sin su `$`.
 
-Los campos nativos y las relaciones van en el nivel superior. Los atributos personalizados van bajo `custom_fields`, así que un atributo personalizado con el código `name` nunca choca con el `name` nativo.
+Los campos nativos y las relaciones van en el nivel superior. Los atributos personalizados van bajo `custom_attributes`, así que un atributo personalizado con el código `name` nunca choca con el `name` nativo.
 
 ### Campos nativos y relaciones
 
@@ -123,8 +125,9 @@ Los campos nativos aceptan los operadores del tipo de campo con el que coinciden
 
 | Tipo de campo | Operadores |
 |---|---|
-| Selección única (selección, opciones excluyentes, botones de alternancia), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
-| Selección múltiple (selección múltiple, lista de casillas), etiquetas, registro | `$has_any`, `$has_none`, `$is_empty` |
+| Selección única (selección, estado, opciones excluyentes, botones de alternancia), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Selección múltiple (selección múltiple, lista de casillas), etiquetas | `$has_any`, `$has_none`, `$is_empty` |
+| Registro, relación | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Correo electrónico, teléfono, enlace, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Texto | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Número, moneda, fecha, fecha y hora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
@@ -141,7 +144,7 @@ Los campos de texto largo, texto enriquecido y color no aceptan filtro. Tampoco 
 - Los valores de dominio coinciden como host simple o como URL completa, con o sin `www.`, así que `https://www.acme.com/about` encuentra `acme.com`.
 - Los valores de teléfono coinciden en cualquier formato. Un operando de teléfono necesita un código de país, como `+1 415 555 0100`. Un operando sin él devuelve el error `phone_number needs a country code, for example +1 415 555 0100.`
 - Las etiquetas coinciden con el valor almacenado exacto.
-- Un campo de registro acepta los IDs de los registros a los que se vincula.
+- Un campo de registro o de relación acepta los IDs de los registros a los que se vincula. `$contains` sobre él coincide con parte del nombre de un registro vinculado.
 - `$contains`, `$starts_with` y `$ends_with` ignoran las mayúsculas y minúsculas. En un campo con varios valores, coinciden cuando cualquier valor coincide. Comparan el operando tal como se escribió con el valor tal como está almacenado. Un teléfono se almacena como `+14155550100`, con una extensión como `;ext=12` y sin espacios, así que `+1415` coincide y `+1 415` no. Un enlace conserva un esquema solo cuando se escribió uno, así que `https://acme` coincide con `https://acme.com/team` y `acme` no. Un dominio se almacena como host simple, sin esquema ni `www.`.
 - `$not_in` y `$has_none` también coinciden con los registros donde el campo está vacío.
 - El vínculo de un campo de registro con un registro eliminado equivale a no tener vínculo.
@@ -156,10 +159,10 @@ Oportunidades de al menos 10,000 que están en Proposal/Price Quote o Negotiatio
 
 ```json
 {
-  "custom_fields": {"amount": {"$gte": 10000}},
+  "custom_attributes": {"amount": {"$gte": 10000}},
   "$or": [
-    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
-    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+    {"custom_attributes": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_attributes": {"stage": {"$eq": "Negotiation/Review"}}}
   ]
 }
 ```
@@ -167,13 +170,13 @@ Oportunidades de al menos 10,000 que están en Proposal/Price Quote o Negotiatio
 Oportunidades de empresas con el interruptor `icp` activado. `company` es una relación, así que su nodo contiene condiciones sobre la empresa, incluidos sus atributos personalizados.
 
 ```json
-{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+{"company": {"custom_attributes": {"icp": {"$eq": true}}}}
 ```
 
 Personas con una dirección de correo en un dominio. Funciona igual con un campo de enlace.
 
 ```json
-{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+{"custom_attributes": {"emails": {"domain": {"$in": ["canva.com"]}}}}
 ```
 
 Las etiquetas de etapa y los códigos de campo pertenecen a su espacio de trabajo. Llame a `get-crm-schema-tool` para leer los suyos.
@@ -184,11 +187,11 @@ Las etiquetas de etapa y los códigos de campo pertenecen a su espacio de trabaj
 
 - Cada campo nativo y relación por nombre, con su `type`, sus `operators` y un `example`. Las relaciones agregan la `entity` relacionada. `creation_source` agrega sus `values`. Las relaciones, las relaciones de miembro, `stale_days` y `assigned_to_me` agregan un `operand` que indica lo que aceptan.
 - `types` asigna cada tipo de atributo personalizado presente en su espacio de trabajo a sus `operators`, a su regla `matching`, a su regla `partial_matching` cuando la tiene y a cualquier `sub_fields`. Un tipo cuyos valores se escriben libremente también lleva un `example`, y un tipo de selección lo lleva en el campo.
-- `custom_fields` enumera cada atributo personalizado filtrable por código, con su `name` y su `type`. Un campo de selección también lleva sus `options` y un `example` construido con ellas.
+- `custom_attributes` enumera cada atributo personalizado filtrable por código, con su `name` y su `type`. Un campo de selección también lleva sus `options` y un `example` construido con ellas.
 
 ### Errores de filtro
 
-Un filtro no válido devuelve un error que nombra la parte que hay que corregir. Por ejemplo, un código de atributo personalizado desconocido devuelve `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Un operador sin `$` devuelve `Operators start with $. Use $eq.`
+Un filtro no válido devuelve un error que nombra la parte que hay que corregir. Por ejemplo, un código de atributo personalizado desconocido devuelve `"stagee" is not a filterable custom attribute on opportunity. Available: amount, close_date, stage.` Un operador sin `$` devuelve `Operators start with $. Use $eq.`
 
 Los nombres planos del filtro anterior ya no existen. Dentro de `filter`, claves como `search`, `created_after`, `company_id` y `assignee_ids` devuelven un error que nombra el reemplazo, por ejemplo `company_id was replaced. Use company (or companies) with $in.` Los mismos nombres enviados junto a `filter` devuelven ese error también.
 
@@ -206,7 +209,7 @@ El servidor expone cinco recursos de esquema que describen los campos de cada en
 | `relaticle://schema/note` | Campos y atributos personalizados de la nota |
 | `relaticle://summary/crm` | Conteos de registros, el pipeline por etapa y el estado de las tareas |
 
-La compatibilidad con recursos varía según el cliente MCP. Use `get-crm-schema-tool` antes de escribir un atributo personalizado (custom field) cuando su cliente no exponga los recursos automáticamente.
+La compatibilidad con recursos varía según el cliente MCP. Use `get-crm-schema-tool` antes de escribir un atributo personalizado cuando su cliente no exponga los recursos automáticamente.
 
 ## Prompt CRM Overview
 
@@ -254,6 +257,7 @@ Los atributos personalizados son específicos de cada espacio de trabajo. Si no 
 | Endpoints de inicio de sesión de OAuth | 20 por minuto por dirección IP |
 | Registros por página | 25, y 15 cuando se omite `per_page` |
 | Tamaño del filtro | 20 condiciones, 3 niveles de lógica, 2 niveles de relaciones y 100 valores en una lista |
+| Atributo de registro | {{ fact:links.max_ids }} IDs de registros en un valor |
 | Destinatarios de correo | {{ fact:mcp.email_max_recipients }} en total entre Para, CC y CCO |
 | Correos del asistente programados | {{ fact:mcp.email_max_due }} por usuario en las próximas 24 horas |
 | Cargas pendientes | Se eliminan a las 24 horas si ningún registro las reclama |

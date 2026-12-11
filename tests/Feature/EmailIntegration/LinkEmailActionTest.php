@@ -6,8 +6,8 @@ use App\Enums\CreationSource;
 use App\Jobs\FetchFaviconForCompany;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -59,7 +59,7 @@ function makeLinkEmail(array $overrides = []): Email
 }
 
 it('links email to an existing company matched by domain', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
@@ -73,7 +73,7 @@ it('links email to an existing company matched by domain', function (): void {
     ]);
 
     if ($domainsField) {
-        $company->saveCustomFieldValue($domainsField, 'https://acme.com', $this->workspace);
+        $company->saveCustomAttributeValue($domainsField, 'https://acme.com', $this->workspace);
     }
 
     $email = makeLinkEmail();
@@ -88,12 +88,12 @@ it('links email to an existing company matched by domain', function (): void {
     if ($domainsField) {
         expect($email->companies()->where('companies.id', $company->getKey())->exists())->toBeTrue();
     } else {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 });
 
 it('does not match a company on a substring domain collision', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
@@ -101,7 +101,7 @@ it('does not match a company on a substring domain collision', function (): void
         ->first();
 
     if (! $domainsField) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     $company = Company::create([
@@ -110,7 +110,7 @@ it('does not match a company on a substring domain collision', function (): void
         'creator_id' => $this->user->id,
     ]);
 
-    $company->saveCustomFieldValue($domainsField, 'https://acme.com.au', $this->workspace);
+    $company->saveCustomAttributeValue($domainsField, 'https://acme.com.au', $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -126,7 +126,7 @@ it('does not match a company on a substring domain collision', function (): void
 });
 
 it('does not treat LIKE wildcards in the sender domain as a match', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
@@ -134,7 +134,7 @@ it('does not treat LIKE wildcards in the sender domain as a match', function ():
         ->first();
 
     if (! $domainsField) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     $company = Company::create([
@@ -143,7 +143,7 @@ it('does not treat LIKE wildcards in the sender domain as a match', function ():
         'creator_id' => $this->user->id,
     ]);
 
-    $company->saveCustomFieldValue($domainsField, 'https://wildcard.com', $this->workspace);
+    $company->saveCustomAttributeValue($domainsField, 'https://wildcard.com', $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -188,8 +188,8 @@ it('skips company matching for team-specific public domains', function (): void 
     expect($email->companies()->count())->toBe(0);
 });
 
-it('links email to an existing person matched by email custom field', function (): void {
-    $emailField = CustomField::query()
+it('links email to an existing person matched by email custom attribute', function (): void {
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -197,7 +197,7 @@ it('links email to an existing person matched by email custom field', function (
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -206,7 +206,7 @@ it('links email to an existing person matched by email custom field', function (
         'creator_id' => $this->user->id,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['jane@external.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['jane@external.com'], $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -223,7 +223,7 @@ it('links email to an existing person matched by email custom field', function (
 it('links email to an existing person when the stored address differs only by case', function (): void {
     $this->workspace->update(['contact_creation_mode' => ContactCreationMode::None]);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -231,7 +231,7 @@ it('links email to an existing person when the stored address differs only by ca
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -240,7 +240,7 @@ it('links email to an existing person when the stored address differs only by ca
         'creator_id' => $this->user->id,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['Jane@External.COM'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['Jane@External.COM'], $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -255,7 +255,7 @@ it('links email to an existing person when the stored address differs only by ca
 });
 
 it('updates participant contact_id when linked to a person', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -263,7 +263,7 @@ it('updates participant contact_id when linked to a person', function (): void {
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -272,7 +272,7 @@ it('updates participant contact_id when linked to a person', function (): void {
         'creator_id' => $this->user->id,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['bob@partner.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['bob@partner.com'], $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -365,7 +365,7 @@ it('auto-creates a company in Selective mode for outbound addresses', function (
 });
 
 it('does not auto-create a company when the person already exists', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -373,7 +373,7 @@ it('does not auto-create a company when the person already exists', function ():
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $this->workspace->update([
@@ -386,7 +386,7 @@ it('does not auto-create a company when the person already exists', function ():
         'name' => 'Known Contact',
         'creator_id' => $this->user->id,
     ]);
-    $person->saveCustomFieldValue($emailField, ['known@orphan-corp.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['known@orphan-corp.com'], $this->workspace);
 
     $countBefore = Company::where('workspace_id', $this->workspace->id)->count();
 
@@ -536,20 +536,20 @@ it('derives the company name from the registrable domain, not a mail subdomain',
 
     $company = Company::where('workspace_id', $this->workspace->id)
         ->where('name', 'Anthropic')
-        ->with('customFieldValues.customField')
+        ->with('customAttributeValues.customAttribute')
         ->first();
 
     expect($company)->not->toBeNull()
         ->and(Company::where('workspace_id', $this->workspace->id)->where('name', 'Email')->exists())->toBeFalse();
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
         ->first();
 
     expect($domainsField)->not->toBeNull();
-    expect($company->getCustomFieldValue($domainsField))
+    expect($company->getCustomAttributeValue($domainsField))
         ->toContain('email.anthropic.com')
         ->not->toContain('anthropic.com');
 });
@@ -635,29 +635,29 @@ it('seeds an auto-created company with a protocol-less domain and ICP set to fal
 
     $company = Company::where('workspace_id', $this->workspace->id)
         ->where('name', 'Brandnewcorp')
-        ->with('customFieldValues.customField')
+        ->with('customAttributeValues.customAttribute')
         ->firstOrFail();
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
         ->first();
 
-    $icpField = CustomField::query()
+    $icpField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'icp')
         ->first();
 
     if ($domainsField) {
-        expect($company->getCustomFieldValue($domainsField))
+        expect($company->getCustomAttributeValue($domainsField))
             ->toContain('brandnewcorp.com')
             ->not->toContain('https://');
     }
 
     if ($icpField) {
-        expect($company->getCustomFieldValue($icpField))->toBeFalse();
+        expect($company->getCustomAttributeValue($icpField))->toBeFalse();
     }
 });
 
@@ -676,7 +676,7 @@ it('creates distinct companies for different subdomains of the same apex', funct
         app(LinkEmailAction::class)->execute($email);
     }
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
@@ -685,14 +685,14 @@ it('creates distinct companies for different subdomains of the same apex', funct
     $companies = Company::where('workspace_id', $this->workspace->id)
         ->where('creation_source', CreationSource::MAILBOX)
         ->where('name', 'Printtest')
-        ->with('customFieldValues.customField')
+        ->with('customAttributeValues.customAttribute')
         ->get();
 
     expect($companies)->toHaveCount(2);
     expect($domainsField)->not->toBeNull();
 
     $stored = $companies
-        ->map(fn (Company $company): string => json_encode($company->getCustomFieldValue($domainsField)) ?: '')
+        ->map(fn (Company $company): string => json_encode($company->getCustomAttributeValue($domainsField)) ?: '')
         ->implode(' ');
 
     expect($stored)->toContain('accounts.printtest.com');
@@ -756,7 +756,7 @@ it('creates distinct companies when a subdomain is stored before the apex', func
 });
 
 it('does not attach a parent company to a subdomain sender when creation is off', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
@@ -774,7 +774,7 @@ it('does not attach a parent company to a subdomain sender when creation is off'
         'name' => 'Cap',
         'creator_id' => $this->user->id,
     ]);
-    $company->saveCustomFieldValue($domainsField, 'www.cap.so', $this->workspace);
+    $company->saveCustomAttributeValue($domainsField, 'www.cap.so', $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -789,21 +789,21 @@ it('does not attach a parent company to a subdomain sender when creation is off'
 });
 
 it('reuses an existing company that already owns the domain instead of creating one', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
         ->first();
 
     if (! $domainsField) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     $existing = Company::factory()->create([
         'workspace_id' => $this->workspace->id,
         'name' => 'Acme Corp',
     ]);
-    $existing->saveCustomFieldValue($domainsField, 'https://acme.com', $this->workspace);
+    $existing->saveCustomAttributeValue($domainsField, 'https://acme.com', $this->workspace);
 
     $resolved = app(AutoCreateCompanyAction::class)->execute('acme.com', $this->workspace->id);
 
@@ -812,14 +812,14 @@ it('reuses an existing company that already owns the domain instead of creating 
 });
 
 it('creates distinct companies for same-named domains with different TLDs and preserves the first domain', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
         ->first();
 
     if (! $domainsField) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     $action = app(AutoCreateCompanyAction::class);
@@ -834,10 +834,10 @@ it('creates distinct companies for same-named domains with different TLDs and pr
         ->count())->toBe(2);
 
     // acme.com's domain is intact, not clobbered by acme.org.
-    $firstFresh = Company::with('customFieldValues.customField')->findOrFail($first->getKey());
-    $secondFresh = Company::with('customFieldValues.customField')->findOrFail($second->getKey());
-    expect($firstFresh->getCustomFieldValue($domainsField))->toContain('acme.com');
-    expect($secondFresh->getCustomFieldValue($domainsField))->toContain('acme.org');
+    $firstFresh = Company::with('customAttributeValues.customAttribute')->findOrFail($first->getKey());
+    $secondFresh = Company::with('customAttributeValues.customAttribute')->findOrFail($second->getKey());
+    expect($firstFresh->getCustomAttributeValue($domainsField))->toContain('acme.com');
+    expect($secondFresh->getCustomAttributeValue($domainsField))->toContain('acme.org');
 });
 
 it('does not auto-create a person when contact_creation_mode is None', function (): void {
@@ -905,12 +905,12 @@ it('writes only its own workspace fields on an auto-created company when no tena
 
     $company = app(AutoCreateCompanyAction::class)->execute('brandnewcorp.com', $this->workspace->id);
 
-    $fieldTenantIds = CustomFieldValue::query()
+    $fieldTenantIds = CustomAttributeValue::query()
         ->withoutGlobalScopes()
         ->whereMorphedTo('entity', $company)
-        ->with(['customField' => fn (BelongsTo $field): BelongsTo => $field->withoutGlobalScopes()])
+        ->with(['customAttribute' => fn (BelongsTo $field): BelongsTo => $field->withoutGlobalScopes()])
         ->get()
-        ->map(fn (CustomFieldValue $value): string => $value->customField->tenant_id)
+        ->map(fn (CustomAttributeValue $value): string => $value->customAttribute->tenant_id)
         ->unique()
         ->values()
         ->all();
@@ -1024,7 +1024,7 @@ it('does not auto-create a person or company for a colleague on the workspace do
 it('still links a colleague on the workspace domain to an existing person', function (): void {
     $this->user->update(['email' => 'owner@ownco.com']);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -1036,7 +1036,7 @@ it('still links a colleague on the workspace domain to an existing person', func
         'name' => 'Colleague',
         'creator_id' => $this->user->id,
     ]);
-    $person->saveCustomFieldValue($emailField, ['colleague@ownco.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['colleague@ownco.com'], $this->workspace);
 
     $email = makeLinkEmail();
 
@@ -1334,7 +1334,7 @@ it('creates a person in Selective mode when outbound history is on a disconnecte
 });
 
 it('increments person email_count when linked', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -1342,7 +1342,7 @@ it('increments person email_count when linked', function (): void {
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -1352,7 +1352,7 @@ it('increments person email_count when linked', function (): void {
         'email_count' => 0,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['metric@company.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['metric@company.com'], $this->workspace);
 
     $email = makeLinkEmail(['direction' => EmailDirection::INBOUND]);
 
@@ -1369,7 +1369,7 @@ it('increments person email_count when linked', function (): void {
 });
 
 it('does not increment person email_count when the same email is linked again', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -1377,7 +1377,7 @@ it('does not increment person email_count when the same email is linked again', 
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -1387,7 +1387,7 @@ it('does not increment person email_count when the same email is linked again', 
         'email_count' => 0,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['metric@company.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['metric@company.com'], $this->workspace);
 
     $email = makeLinkEmail(['direction' => EmailDirection::INBOUND]);
 
@@ -1405,7 +1405,7 @@ it('does not increment person email_count when the same email is linked again', 
 });
 
 it('does not increment person email_count when the same email is reapplied', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -1413,7 +1413,7 @@ it('does not increment person email_count when the same email is reapplied', fun
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -1423,7 +1423,7 @@ it('does not increment person email_count when the same email is reapplied', fun
         'email_count' => 0,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['reapply-metric@company.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['reapply-metric@company.com'], $this->workspace);
 
     $email = makeLinkEmail(['direction' => EmailDirection::INBOUND]);
 
@@ -1441,7 +1441,7 @@ it('does not increment person email_count when the same email is reapplied', fun
 });
 
 it('also links email to opportunity via person relationship', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -1449,7 +1449,7 @@ it('also links email to opportunity via person relationship', function (): void 
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -1458,7 +1458,7 @@ it('also links email to opportunity via person relationship', function (): void 
         'creator_id' => $this->user->id,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['opp@partner.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['opp@partner.com'], $this->workspace);
 
     $opportunity = Opportunity::create([
         'workspace_id' => $this->workspace->id,
@@ -1481,7 +1481,7 @@ it('also links email to opportunity via person relationship', function (): void 
 
 function makeAcmeCompanyWithDomain(): ?Company
 {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', test()->workspace->getKey())
         ->where('entity_type', 'company')
@@ -1498,7 +1498,7 @@ function makeAcmeCompanyWithDomain(): ?Company
         'creator_id' => test()->user->id,
     ]);
 
-    $company->saveCustomFieldValue($domainsField, 'https://acme.com', test()->workspace);
+    $company->saveCustomAttributeValue($domainsField, 'https://acme.com', test()->workspace);
 
     return $company;
 }
@@ -1507,7 +1507,7 @@ it('counts company email metrics once per email despite multiple participants at
     $company = makeAcmeCompanyWithDomain();
 
     if (! $company) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     $email = makeLinkEmail(['direction' => EmailDirection::INBOUND, 'sent_at' => now()]);
@@ -1531,7 +1531,7 @@ it('does not move last_email_at backwards when an older email is linked after a 
     $company = makeAcmeCompanyWithDomain();
 
     if (! $company) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     $newerSentAt = now();
@@ -1554,7 +1554,7 @@ it('does not move last_email_at backwards when an older email is linked after a 
 });
 
 it('advances the email counters of linked companies in id order whatever the participant order', function (): void {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'company')
@@ -1569,7 +1569,7 @@ it('advances the email counters of linked companies in id order whatever the par
             'name' => $domain,
             'creator_id' => $this->user->id,
         ]);
-        $company->saveCustomFieldValue($domainsField, "https://{$domain}", $this->workspace);
+        $company->saveCustomAttributeValue($domainsField, "https://{$domain}", $this->workspace);
 
         $domainByCompanyId[$company->getKey()] = $domain;
     }

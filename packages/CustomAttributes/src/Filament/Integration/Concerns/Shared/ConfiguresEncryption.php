@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared;
 
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 trait ConfiguresEncryption
 {
     /**
      * Check if a field is encrypted.
      */
-    protected function isEncrypted(CustomField $customField): bool
+    protected function isEncrypted(CustomAttribute $customAttribute): bool
     {
-        return $customField->settings->encrypted ?? false;
+        return $customAttribute->settings->encrypted ?? false;
     }
 
     /**
      * Check if a field is not encrypted.
      */
-    protected function isNotEncrypted(CustomField $customField): bool
+    protected function isNotEncrypted(CustomAttribute $customAttribute): bool
     {
-        return ! $this->isEncrypted($customField);
+        return ! $this->isEncrypted($customAttribute);
     }
 }

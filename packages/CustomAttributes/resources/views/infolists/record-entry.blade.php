@@ -1,7 +1,6 @@
 @php
     $state = $getState();
     $records = $state['records'] ?? [];
-    $multiple = $state['multiple'] ?? false;
 @endphp
 
 <x-dynamic-component :component="$getEntryWrapperView()" :entry="$entry">
@@ -9,19 +8,20 @@
         @forelse ($records as $record)
             @if ($record['url'])
                 <a href="{{ $record['url'] }}"
+                   @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
                    x-on:click.stop
                    class="inline-flex items-center gap-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors py-0.5 px-1 -mx-1">
-                    @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                     <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2">{{ $record['name'] }}</span>
                 </a>
             @else
-                <div class="inline-flex items-center gap-2">
-                    @include('custom-fields::tables.columns.partials.record-avatar', ['record' => $record])
+                <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2">
+                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
                     <span class="text-sm text-gray-950 dark:text-white">{{ $record['name'] }}</span>
                 </div>
             @endif
         @empty
-            <span class="text-gray-400 dark:text-gray-500">{{ '—' }}</span>
+            <span class="text-gray-400 dark:text-gray-500">{{ $getPlaceholder() }}</span>
         @endforelse
     </div>
 </x-dynamic-component>

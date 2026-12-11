@@ -6,16 +6,17 @@ namespace Relaticle\Documentation\Facts;
 
 use App\Concerns\ResolvesUpsertMatch;
 use App\Data\ListQuery;
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing;
 use App\Features\EmailIntegration;
 use App\Models\Note;
 use App\Models\WorkspaceInvitation;
+use App\Rules\OwnedLinkTargets;
 use App\Services\Notifications\DigestService;
-use App\Support\CustomFieldDefinitionValidator;
+use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\Media\UploadAllowlist;
 use App\Support\Workspaces\InvitationCeiling;
 use App\Support\Workspaces\RoleOptions;
@@ -65,6 +66,7 @@ final readonly class CoreFacts
         $facts->define('api.query_body_limit', fn (): string => DocFacts::fileSize(ListQuery::REST_MAX_BODY_KILOBYTES * 1024));
         // PHP forbids reading ResolvesUpsertMatch's constants directly, and every class using it lives in App\Http.
         $facts->define('api.upsert_match_limit', fn (): string => (string) Number::format((int) new ReflectionClassConstant(ResolvesUpsertMatch::class, 'REPORTED_MATCH_LIMIT')->getValue()));
+        $facts->define('links.max_ids', fn (): string => (string) Number::format(OwnedLinkTargets::MAX_IDS));
 
         $facts->define('roles.matrix', self::roleMatrix(...));
 
@@ -81,9 +83,9 @@ final readonly class CoreFacts
         $facts->define('members.workspace_invites_per_day', fn (): string => (string) Number::format(InvitationCeiling::WORKSPACE_PER_DAY));
         $facts->define('members.sender_invites_per_hour', fn (): string => (string) Number::format(InvitationCeiling::INVITER_PER_HOUR));
         $facts->define('workspaces.max_owned', fn (): string => (string) Number::format(config()->integer('relaticle.workspaces.max_owned_per_user')));
-        $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::NAME_MAX_LENGTH));
-        $facts->define('attributes.max_per_record_type', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::maxFields()));
-        $facts->define('attributes.max_options', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::maxOptions()));
+        $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomAttributeDefinitionValidator::NAME_MAX_LENGTH));
+        $facts->define('attributes.max_per_record_type', fn (): string => (string) Number::format(CustomAttributeDefinitionValidator::maxFields()));
+        $facts->define('attributes.max_options', fn (): string => (string) Number::format(CustomAttributeDefinitionValidator::maxOptions()));
         $facts->define('records.max_domains', fn (): string => (string) Number::format(CompanyField::DOMAINS->getMaxValues()));
         $facts->define('records.max_emails', fn (): string => (string) Number::format(PeopleField::EMAILS->getMaxValues()));
         $facts->define('activity.retention_days', fn (): string => (string) Number::format(config()->integer('activitylog.clean_after_days')));

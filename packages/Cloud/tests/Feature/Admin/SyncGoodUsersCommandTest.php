@@ -6,12 +6,12 @@ use App\Actions\Company\CreateCompany;
 use App\Actions\People\CreatePeople;
 use App\Enums\CreationSource;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
-use App\Support\CustomFields\CustomFieldInput;
+use App\Support\CustomAttributes\CustomAttributeInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -43,7 +43,7 @@ function createHqFields(Workspace $hq): void
     ];
 
     foreach ($fields as [$entityType, $code, $type, $options]) {
-        $field = CustomField::factory()->create([
+        $field = CustomAttribute::factory()->create([
             'tenant_id' => $hq->getKey(),
             'entity_type' => $entityType,
             'code' => $code,
@@ -86,8 +86,8 @@ function hqRecord(Workspace $hq, User $owner, string $entity, string $name, arra
     test()->actingAs($owner);
 
     return resolve(CurrentWorkspace::class)->within($hq, fn (): People|Company => $entity === 'people'
-        ? resolve(CreatePeople::class)->execute($owner, ['name' => $name, 'custom_fields' => resolve(CustomFieldInput::class)->normalize($hq->getKey(), 'people', $fields)])
-        : resolve(CreateCompany::class)->execute($owner, ['name' => $name, 'custom_fields' => resolve(CustomFieldInput::class)->normalize($hq->getKey(), 'company', $fields)]));
+        ? resolve(CreatePeople::class)->execute($owner, ['name' => $name, 'custom_attributes' => resolve(CustomAttributeInput::class)->normalize($hq->getKey(), 'people', $fields)])
+        : resolve(CreateCompany::class)->execute($owner, ['name' => $name, 'custom_attributes' => resolve(CustomAttributeInput::class)->normalize($hq->getKey(), 'company', $fields)]));
 }
 
 /**
@@ -96,7 +96,7 @@ function hqRecord(Workspace $hq, User $owner, string $entity, string $name, arra
 function hqPeople(Workspace $hq): Collection
 {
     return resolve(CurrentWorkspace::class)->within($hq, fn (): Collection => People::query()
-        ->with(['company.customFieldValues.customField.options', 'customFieldValues.customField.options'])
+        ->with(['company.customAttributeValues.customAttribute.options', 'customAttributeValues.customAttribute.options'])
         ->get()
         ->mapWithKeys(function (People $person): array {
             $fields = hqFieldValues($person);
@@ -115,11 +115,11 @@ function hqPeople(Workspace $hq): Collection
  */
 function hqFieldValues(People|Company $record): array
 {
-    return $record->customFieldValues->mapWithKeys(function (mixed $value): array {
+    return $record->customAttributeValues->mapWithKeys(function (mixed $value): array {
         $raw = $value->getValue();
-        $options = $value->customField->options->pluck('name', 'id');
+        $options = $value->customAttribute->options->pluck('name', 'id');
 
-        return [$value->customField->code => match (true) {
+        return [$value->customAttribute->code => match (true) {
             $raw instanceof Collection => $raw->map(fn (mixed $item): mixed => $options[$item] ?? $item)->values()->all(),
             $raw instanceof DateTimeInterface => $raw->format('Y-m-d'),
             default => $options[$raw] ?? $raw,

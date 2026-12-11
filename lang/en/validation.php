@@ -27,18 +27,21 @@ return [
     'confirmed' => 'The :attribute field confirmation does not match.',
     'contains' => 'The :attribute field is missing a required value.',
     'current_password' => 'The password is incorrect.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field: option ":value" is not one of: :labels.',
         'ambiguous_option' => ':field: option ":value" is ambiguous, pass the option ID.',
-        'unknown_filter_field' => '":field" is not a filterable custom attribute (custom field) on :entity. Available: :available.',
-        'filter_not_object' => 'Custom attribute (custom field) filters must be an object keyed by field code.',
-        'filter_code_not_string' => 'Custom attribute (custom field) filter codes must be strings.',
+        'unknown_filter_field' => '":field" is not a filterable custom attribute on :entity. Available: :available.',
+        'filter_not_object' => 'Custom attribute filters must be an object keyed by field code.',
+        'filter_code_not_string' => 'Custom attribute filter codes must be strings.',
         'operand_too_long' => ':field: pass values of at most :max characters.',
         'single_option' => ':field: pass a single option label or ID.',
         'option_list' => ':field: pass an array of option labels or IDs.',
         'foreign_records' => ':field: records :ids do not belong to this workspace.',
+        'wrong_record_type' => ':field: :ids must be :type records.',
         'unsupported_lookup' => ':field: lookup type ":type" cannot be written by API, MCP, or chat.',
         'record_ids' => ':field: pass an array of record IDs.',
+        'too_many_records' => ':field: link at most :max records in one value.',
+        'more_records' => ':ids and :count more',
         'upload' => 'This file is unavailable for :field. Upload a new file or keep the file already attached to this field.',
         'expected' => [
             'string_list' => 'an array of strings',
@@ -216,6 +219,11 @@ return [
     'uppercase' => 'The :attribute field must be uppercase.',
     'url' => 'The :attribute field must be a valid URL.',
     'uuid' => 'The :attribute field must be a valid UUID.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields was renamed. Send custom attribute values as custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'email',
         'name' => 'name',

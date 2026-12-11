@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
@@ -182,17 +182,17 @@ final readonly class EmailTemplateRenderService
             $record instanceof People => [
                 'name' => (string) $record->name,
                 'company' => $record->company !== null ? (string) $record->company->name : '',
-                ...$this->peopleCustomFieldValues($record),
+                ...$this->peopleCustomAttributeValues($record),
             ],
             $record instanceof Company => [
                 'name' => (string) $record->name,
                 'company' => (string) $record->name,
-                ...$this->emptyPeopleCustomFieldValues(),
+                ...$this->emptyPeopleCustomAttributeValues(),
             ],
             $record instanceof Opportunity => [
                 'name' => (string) $record->name,
                 'company' => $record->company !== null ? (string) $record->company->name : '',
-                ...$this->emptyPeopleCustomFieldValues(),
+                ...$this->emptyPeopleCustomAttributeValues(),
             ],
             default => [],
         };
@@ -203,7 +203,7 @@ final readonly class EmailTemplateRenderService
     /**
      * @return array<string, string>
      */
-    private function peopleCustomFieldValues(People $person): array
+    private function peopleCustomAttributeValues(People $person): array
     {
         $codes = [
             'phone_number' => PeopleField::PHONE_NUMBER->value,
@@ -211,7 +211,7 @@ final readonly class EmailTemplateRenderService
             'linkedin' => PeopleField::LINKEDIN->value,
         ];
 
-        $fields = CustomField::query()
+        $fields = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $person->workspace_id)
             ->where('entity_type', 'people')
@@ -219,28 +219,28 @@ final readonly class EmailTemplateRenderService
             ->get()
             ->keyBy('code');
 
-        $person->loadMissing(['customFieldValues.customField']);
+        $person->loadMissing(['customAttributeValues.customAttribute']);
 
         $values = [];
 
         foreach ($codes as $key => $code) {
             $field = $fields->get($code);
 
-            if (! $field instanceof CustomField) {
+            if (! $field instanceof CustomAttribute) {
                 $values[$key] = '';
 
                 continue;
             }
 
-            $value = $person->getCustomFieldValue($field);
+            $value = $person->getCustomAttributeValue($field);
 
-            $values[$key] = $this->customFieldMergeValue($value);
+            $values[$key] = $this->customAttributeMergeValue($value);
         }
 
         return $values;
     }
 
-    private function customFieldMergeValue(mixed $value): string
+    private function customAttributeMergeValue(mixed $value): string
     {
         if ($value instanceof Collection) {
             $value = $value->all();
@@ -265,7 +265,7 @@ final readonly class EmailTemplateRenderService
     /**
      * @return array<string, string>
      */
-    private function emptyPeopleCustomFieldValues(): array
+    private function emptyPeopleCustomAttributeValues(): array
     {
         return [
             'phone_number' => '',

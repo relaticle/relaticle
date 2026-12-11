@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::table('pending_actions')
-            ->where('action_class', 'App\Actions\CustomFields\AddCustomFieldOptions')
+            ->where('action_class', 'App\Actions\CustomAttributes\AddCustomAttributeOptions')
             ->where('status', 'pending')
             ->eachById(fn (object $row): int => DB::table('pending_actions')
                 ->where('id', $row->id)

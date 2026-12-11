@@ -7,8 +7,8 @@ use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -22,7 +22,7 @@ const CONFETTI_PROBE = 'window.confettiProbe = { moves: [], seen: 0, gone: false
 const CONFETTI_PAINTED_PER_SIDE = '(() => { const canvas = document.querySelector("canvas[data-board-confetti]"); const pixels = canvas.getContext("2d").getImageData(0, Math.floor(canvas.height * 0.15), canvas.width, Math.floor(canvas.height * 0.35)).data; const painted = [0, 0]; for (let at = 3; at < pixels.length; at += 8) { if (pixels[at] > 0) { painted[((at - 3) / 4) % canvas.width < canvas.width / 2 ? 0 : 1]++; } } return painted; })()';
 
 /**
- * @return array{0: Task|Opportunity, 1: CustomField}
+ * @return array{0: Task|Opportunity, 1: CustomAttribute}
  */
 function confettiBoardCard(User $user, string $model, string $fieldCode): array
 {
@@ -30,10 +30,10 @@ function confettiBoardCard(User $user, string $model, string $fieldCode): array
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $company = Company::factory()->recycle([$user, $workspace])->create();
     $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomFieldValue($field, $field->options->first()->getKey());
+    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
 
     if ($record instanceof Task) {
         $record->assignees()->attach($user);
@@ -77,7 +77,7 @@ it('fires confetti for the mover when a card lands in a stage with confetti on, 
     [$record, $field] = confettiBoardCard($user, $model, $fieldCode);
     $ids = boardStageOptionIds($model, $fieldCode);
     $card = "[data-card-id=\"{$record->getKey()}\"]";
-    $option = fn (): CustomFieldOption => CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
+    $option = fn (): CustomAttributeOption => CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
 
     $page = openBoard($user, $path)->assertVisible($card);
 
@@ -106,7 +106,7 @@ it('fires confetti for the mover when a card lands in a stage with confetti on, 
         ->assertScript('window.confettiProbe.moves', [[['cardId' => (string) $record->getKey(), 'columnId' => $ids[1], 'position' => $page->script('window.confettiProbe.moves[0][0].position')]]]);
 
     $page->script('window.confettiProbe.seen = 0; window.confettiProbe.gone = false; true');
-    moveCardFromItsMenu($page, $card, CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[0])->name);
+    moveCardFromItsMenu($page, $card, CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[0])->name);
     $page->assertScript(boardWaitFor('window.confettiProbe.moves.length === 2'), true)
         ->wait(1)
         ->assertScript('window.confettiProbe.seen', 0)
@@ -120,7 +120,7 @@ it('fires no confetti when the reader asks for reduced motion', function (string
     [$record] = confettiBoardCard($user, $model, $fieldCode);
     $ids = boardStageOptionIds($model, $fieldCode);
     $card = "[data-card-id=\"{$record->getKey()}\"]";
-    $target = CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
+    $target = CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
     $target->update(['settings' => ['celebrate' => true]]);
 
     $page = openBoard($user, $path)->assertVisible($card)->assertScript(CONFETTI_PROBE, true);
@@ -140,7 +140,7 @@ it('scatters under a swiping pointer, ends with the canvas removed, and keeps th
     [$record] = confettiBoardCard($user, $model, $fieldCode);
     $ids = boardStageOptionIds($model, $fieldCode);
     $card = "[data-card-id=\"{$record->getKey()}\"]";
-    $target = CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
+    $target = CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
     $target->update(['settings' => ['celebrate' => true]]);
 
     $page = openBoard($user, $path)->assertVisible($card)->assertScript(CONFETTI_PROBE, true);
@@ -168,7 +168,7 @@ it('adds a second win during a burst to the same canvas and keeps it going', fun
     [$record] = confettiBoardCard($user, Opportunity::class, 'stage');
     $ids = boardStageOptionIds(Opportunity::class, 'stage');
     $card = "[data-card-id=\"{$record->getKey()}\"]";
-    $targets = CustomFieldOption::query()->withoutGlobalScopes()->whereIn('id', [$ids[1], $ids[2]])->get()->keyBy('id');
+    $targets = CustomAttributeOption::query()->withoutGlobalScopes()->whereIn('id', [$ids[1], $ids[2]])->get()->keyBy('id');
     $targets->each->update(['settings' => ['celebrate' => true]]);
 
     $page = openBoard($user, 'opportunities/board')->assertVisible($card)->assertScript(CONFETTI_PROBE, true);
@@ -195,7 +195,7 @@ it('fires confetti on a drag into a stage with confetti on, flat and with lanes'
     [$record] = confettiBoardCard($user, $model, $fieldCode);
     $ids = boardStageOptionIds($model, $fieldCode);
     $card = "[data-card-id=\"{$record->getKey()}\"]";
-    CustomFieldOption::query()->withoutGlobalScopes()->whereIn('id', [$ids[1], $ids[0]])->get()->each->update(['settings' => ['celebrate' => true]]);
+    CustomAttributeOption::query()->withoutGlobalScopes()->whereIn('id', [$ids[1], $ids[0]])->get()->each->update(['settings' => ['celebrate' => true]]);
 
     $page = openBoard($user, $path)->assertVisible($card)->assertScript(CONFETTI_PROBE, true);
 

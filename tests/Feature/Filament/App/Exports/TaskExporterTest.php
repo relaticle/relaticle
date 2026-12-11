@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament\App\Exports;
 
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Events\WorkspaceCreated;
 use App\Filament\Exports\TaskExporter;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Export;
 use App\Models\Task;
 use App\Models\User;
@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(TaskExporter::class);
@@ -72,7 +72,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom fields', function () {
+test('export columns include system-seeded custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = TaskExporter::getColumns();
@@ -91,10 +91,10 @@ test('export columns include system-seeded custom fields', function () {
     }
 });
 
-test('export columns include user-created custom fields', function () {
+test('export columns include user-created custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
-    CustomField::forceCreate([
+    CustomAttribute::forceCreate([
         'name' => 'Estimated Hours',
         'code' => 'estimated_hours',
         'type' => 'number',
@@ -103,7 +103,7 @@ test('export columns include user-created custom fields', function () {
         'sort_order' => 99,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $columns = TaskExporter::getColumns();
@@ -178,23 +178,23 @@ test('export datetimes name and use the requesting user timezone', function () {
 });
 
 /**
- * Custom-field datetimes reach the exporter from the package, bypassing the helper the
+ * Custom-attribute datetimes reach the exporter from the package, bypassing the helper the
  * native columns use. Left alone they wrote the stored UTC under a bare header, in the
  * same file whose other headers say `(Asia/Tokyo)`, so a due date could land a full
  * calendar day off with nothing signalling it.
  */
-test('custom field datetimes export in the user timezone with the zone named', function () {
+test('custom attribute datetimes export in the user timezone with the zone named', function () {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     TenantContextService::setTenantId($this->workspace->id);
 
-    $dueDate = CustomField::query()
+    $dueDate = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'task')
         ->where('code', TaskField::DUE_DATE->value)
         ->sole();
 
     $task = Task::factory()->create(['workspace_id' => $this->workspace->id]);
-    $task->saveCustomFieldValue($dueDate, '2026-08-18 23:30:00');
+    $task->saveCustomAttributeValue($dueDate, '2026-08-18 23:30:00');
 
     $labels = collect(TaskExporter::getColumns())->map(fn ($column) => $column->getLabel())->all();
 
@@ -204,7 +204,7 @@ test('custom field datetimes export in the user timezone with the zone named', f
         ->callAction('export')
         ->assertHasNoFormErrors();
 
-    $exporter = new TaskExporter(Export::latest()->first(), ['custom_fields.due_date' => 'Due Date'], []);
+    $exporter = new TaskExporter(Export::latest()->first(), ['custom_attributes.due_date' => 'Due Date'], []);
 
     expect($exporter($task->fresh())[0])->toBe('2026-08-19 08:30:00');
 });
@@ -214,11 +214,11 @@ test('custom field datetimes export in the user timezone with the zone named', f
  * for every viewer west of UTC. It must stay put, and must not gain the `00:00:00` a
  * Carbon cast invents.
  */
-test('custom field dates export unshifted and without a time', function () {
+test('custom attribute dates export unshifted and without a time', function () {
     $this->user->forceFill(['timezone' => 'America/New_York'])->save();
     TenantContextService::setTenantId($this->workspace->id);
 
-    $field = CustomField::forceCreate([
+    $field = CustomAttribute::forceCreate([
         'name' => 'Kickoff Day',
         'code' => 'kickoff_day',
         'type' => 'date',
@@ -227,11 +227,11 @@ test('custom field dates export unshifted and without a time', function () {
         'sort_order' => 98,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $task = Task::factory()->create(['workspace_id' => $this->workspace->id]);
-    $task->saveCustomFieldValue($field, '2026-08-19');
+    $task->saveCustomAttributeValue($field, '2026-08-19');
 
     $labels = collect(TaskExporter::getColumns())->map(fn ($column) => $column->getLabel())->all();
 
@@ -241,7 +241,7 @@ test('custom field dates export unshifted and without a time', function () {
         ->callAction('export')
         ->assertHasNoFormErrors();
 
-    $exporter = new TaskExporter(Export::latest()->first(), ['custom_fields.kickoff_day' => 'Kickoff Day'], []);
+    $exporter = new TaskExporter(Export::latest()->first(), ['custom_attributes.kickoff_day' => 'Kickoff Day'], []);
 
     expect($exporter($task->fresh())[0])->toBe('2026-08-19');
 });

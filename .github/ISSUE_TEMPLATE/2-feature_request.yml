@@ -17,7 +17,7 @@ body:
     attributes:
       label: Problem
       description: What are you trying to do, and what stops you today?
-      placeholder: When I import a CSV of people, I cannot map a column to a custom field, so I edit each record by hand afterwards.
+      placeholder: When I import a CSV of people, I cannot map a column to a custom attribute, so I edit each record by hand afterwards.
     validations:
       required: true
 
@@ -43,7 +43,7 @@ body:
       options:
         - Companies, people, opportunities
         - Tasks and notes
-        - Custom fields
+        - Custom attributes
         - Import and export
         - Rela, the built-in AI assistant
         - MCP server and agents

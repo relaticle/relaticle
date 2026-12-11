@@ -1,5 +1,5 @@
 @php
-    use App\Enums\CustomFields\OpportunityField;
+    use App\Enums\CustomAttributes\OpportunityField;
     use Relaticle\Chat\Enums\PendingActionOperation;
     use Relaticle\Chat\Enums\ProposalEntity;
 
@@ -8,7 +8,7 @@
     $name = __('Northwind platform expansion');
     $amount = 48000;
     $closeDate = today()->addMonthNoOverflow()->endOfMonth();
-    $stage = __('enums/custom-fields.opportunity.stage.options.qualification');
+    $stage = __('enums/custom-attributes.opportunity.stage.options.qualification');
     $locale = str_replace('_', '-', app()->getLocale());
     $labels = [
         'stage' => OpportunityField::STAGE->getDisplayName(),

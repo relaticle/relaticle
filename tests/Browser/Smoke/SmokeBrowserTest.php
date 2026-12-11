@@ -22,7 +22,7 @@ it('highlights fenced code blocks on documentation pages', function (): void {
 it('loads every hero screenshot from the built assets', function (): void {
     $page = $this->visit('/');
 
-    foreach (['pipeline', 'companies', 'custom-fields'] as $tab) {
+    foreach (['pipeline', 'companies', 'custom-attributes'] as $tab) {
         $page->click("#tab-{$tab}")
             ->assertScript("(() => { const img = document.querySelector('#panel-{$tab} img'); return img.complete && img.naturalWidth > 0; })()");
     }

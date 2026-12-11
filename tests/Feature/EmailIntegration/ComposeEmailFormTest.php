@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -54,28 +54,28 @@ it('opens the floating composer from the browser without a server round-trip', f
 });
 
 it('exposes the person primary email on the view page for the composer', function (): void {
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $this->person->saveCustomFieldValue($emailsField, ['jane@example.com', 'other@example.com'], $this->workspace);
+    $this->person->saveCustomAttributeValue($emailsField, ['jane@example.com', 'other@example.com'], $this->workspace);
 
     expect(livewire(ViewPeople::class, ['record' => $this->person->getKey()])->instance()->getEmail())
         ->toBe('jane@example.com');
 });
 
 it('passes the person email into the floating composer on the view page', function (): void {
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $this->person->saveCustomFieldValue($emailsField, ['jane@example.com', 'other@example.com'], $this->workspace);
+    $this->person->saveCustomAttributeValue($emailsField, ['jane@example.com', 'other@example.com'], $this->workspace);
 
     livewire(ViewPeople::class, ['record' => $this->person->getKey()]);
 
@@ -83,14 +83,14 @@ it('passes the person email into the floating composer on the view page', functi
 });
 
 it('opens the composer on a record page with the record primary email and link', function (): void {
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $this->person->saveCustomFieldValue($emailsField, ['jane@acme-customer.com', 'other@acme-customer.com'], $this->workspace);
+    $this->person->saveCustomAttributeValue($emailsField, ['jane@acme-customer.com', 'other@acme-customer.com'], $this->workspace);
 
     livewire(ViewPeople::class, ['record' => $this->person->getKey()]);
 

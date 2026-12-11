@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
-use App\Actions\CustomFields\DeleteCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\CustomAttributes\DeleteCustomAttribute;
 use App\Actions\Views\PlaceBoardCard;
 use App\Actions\Views\ReorderBoardStages;
 use App\Actions\Views\SetBoardColumnCollapsed;
@@ -13,7 +13,7 @@ use App\Actions\Views\SetCardAttributes;
 use App\Data\BoardStateData;
 use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\OptionColor;
 use App\Enums\WorkspaceRole;
 use App\Filament\Actions\CreateTaskAction;
@@ -24,8 +24,8 @@ use App\Filament\Concerns\HasBoardViews;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Export;
 use App\Models\TablePreference;
 use App\Models\Task;
@@ -33,7 +33,7 @@ use App\Models\User;
 use App\Queries\Views\BoardCardAttributesQuery;
 use App\Queries\Views\BoardColumnFieldsQuery;
 use App\Support\ChecklistHtml;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
@@ -41,10 +41,11 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, TasksBoard::class, CreateTaskAction::class, ChecklistHtml::class, MoveCardAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
 
@@ -55,15 +56,15 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 
-    $this->statusField = CustomField::query()
+    $this->statusField = CustomAttribute::query()
         ->forEntity(Task::class)
         ->where('code', TaskField::STATUS)
         ->first();
 });
 
-function taskSelectField(object $test, string $name, array $options, string $type = 'select'): CustomField
+function taskSelectField(object $test, string $name, array $options, string $type = 'select'): CustomAttribute
 {
-    return resolve(CreateCustomField::class)->execute($test->user, ['name' => $name, 'type' => $type, 'entity_type' => 'task', 'options' => array_map(fn (string $option): array => ['name' => $option], $options)]);
+    return resolve(CreateCustomAttribute::class)->execute($test->user, ['name' => $name, 'type' => $type, 'entity_type' => 'task', 'options' => array_map(fn (string $option): array => ['name' => $option], $options)]);
 }
 
 /**
@@ -74,21 +75,21 @@ function taskBoardColumnOrder(Testable $component): array
     return $component->instance()->getBoard()->getColumnIdentifiers();
 }
 
-function taskPriority(): CustomField
+function taskPriority(): CustomAttribute
 {
-    return CustomField::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->firstOrFail();
+    return CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::PRIORITY)->firstOrFail();
 }
 
-function taskValueOf(Task $task, CustomField $field): mixed
+function taskValueOf(Task $task, CustomAttribute $field): mixed
 {
-    return $task->customFieldValues()->where('custom_field_id', $field->getKey())->value($field->getValueColumn());
+    return $task->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn());
 }
 
 it('makes a column per priority in the same request the attribute is picked', function (): void {
     $priority = taskPriority();
     $high = $priority->options->firstWhere('name', 'High');
     $task = taskInStatus($this, 'Ship it', 'To do');
-    $task->saveCustomFieldValue($priority, $high->getKey());
+    $task->saveCustomAttributeValue($priority, $high->getKey());
 
     $component = livewire(TasksBoard::class)->call('setBoardColumnField', TaskField::PRIORITY->value);
 
@@ -116,8 +117,8 @@ it('creates a card in a priority column with that priority and hides priority in
     livewire(TasksBoard::class)
         ->call('setBoardColumnField', TaskField::PRIORITY->value)
         ->call('mountAction', 'addCard', ['column' => (string) $low->getKey()])
-        ->assertSchemaComponentDoesNotExist('custom_fields.priority', 'mountedActionSchema0')
-        ->assertSchemaComponentExists('custom_fields.status', 'mountedActionSchema0')
+        ->assertSchemaComponentDoesNotExist('custom_attributes.priority', 'mountedActionSchema0')
+        ->assertSchemaComponentExists('custom_attributes.status', 'mountedActionSchema0')
         ->set('mountedActions.0.data.title', 'Low task')
         ->call('callMountedAction');
 
@@ -134,7 +135,7 @@ it('ignores an attribute that cannot make columns', function (string $case): voi
     $encrypted->save();
     $empty = taskSelectField($this, 'Hollow', ['A']);
     $empty->options()->delete();
-    $text = CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
+    $text = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
 
     $code = match ($case) {
         'another entity' => 'stage',
@@ -164,7 +165,7 @@ it('refuses an attribute that cannot make columns in the action', function (): v
 it('falls back to the status columns when the stored attribute is gone', function (): void {
     $tier = taskSelectField($this, 'Tier', ['Gold', 'Silver']);
     rememberedTaskBoard($this, new BoardStateData(columnField: $tier->code));
-    resolve(DeleteCustomField::class)->execute($this->user, $tier);
+    resolve(DeleteCustomAttribute::class)->execute($this->user, $tier);
 
     $component = freshTasksBoard();
 
@@ -232,7 +233,7 @@ it('moves a card between two cards that share a position after regrouping', func
     $third = taskInStatus($this, 'Third', 'In progress');
 
     foreach ([$first, $second, $third] as $task) {
-        $task->saveCustomFieldValue($priority, $high->getKey());
+        $task->saveCustomAttributeValue($priority, $high->getKey());
     }
 
     Task::query()->whereKey([$first->id, $second->id])->update(['order_column' => 1000]);
@@ -331,7 +332,7 @@ it('shows a no status column first, holding exactly the tasks with no status, on
     taskInStatus($this, 'Write brief', 'To do');
     $bare = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Bare task']);
     $cleared = taskInStatus($this, 'Cleared task', 'To do');
-    $cleared->saveCustomFieldValue($this->statusField, null);
+    $cleared->saveCustomAttributeValue($this->statusField, null);
 
     $off = livewire(TasksBoard::class);
     expect(taskBoardColumnOrder($off))->not->toContain(BoardStateData::NO_VALUE_COLUMN);
@@ -352,7 +353,7 @@ it('clears the status when a task moves into the no status column and sets it wh
     $component = livewire(TasksBoard::class)->call('setBoardColumnVisible', BoardStateData::NO_VALUE_COLUMN, true);
 
     $component->call('moveCard', (string) $task->id, BoardStateData::NO_VALUE_COLUMN)->assertReturned(true);
-    expect($task->customFieldValues()->where('custom_field_id', $this->statusField->getKey())->exists())->toBeTrue()
+    expect($task->customAttributeValues()->where('custom_attribute_id', $this->statusField->getKey())->exists())->toBeTrue()
         ->and(taskValueOf($task, $this->statusField))->toBeNull();
 
     $component->call('moveCard', (string) $task->id, $inProgress)->assertReturned(true);
@@ -445,7 +446,7 @@ it('creates a task from the header into the first visible status', function (): 
         ->call('setBoardColumnVisible', $ids[0], false)
         ->call('setBoardColumnVisible', BoardStateData::NO_VALUE_COLUMN, true)
         ->mountAction('create')
-        ->assertSchemaStateSet(['custom_fields.'.TaskField::STATUS->value => $ids[1]])
+        ->assertSchemaStateSet(['custom_attributes.'.TaskField::STATUS->value => $ids[1]])
         ->setActionData(['title' => 'Header task'])
         ->callMountedAction()
         ->assertHasNoActionErrors();
@@ -481,7 +482,7 @@ it('positions a task created from the header in the status the form was changed 
     taskInStatus($this, 'Ship it', 'In progress')->forceFill(['order_column' => 9000])->saveQuietly();
     $inProgress = (string) $this->statusField->options->firstWhere('name', 'In progress')->getKey();
 
-    headerCreateTask('Header task', ['custom_fields' => [TaskField::STATUS->value => $inProgress]]);
+    headerCreateTask('Header task', ['custom_attributes' => [TaskField::STATUS->value => $inProgress]]);
 
     expect(headerTaskPosition('Header task'))->toBe((float) DecimalPosition::after('9000'));
 });
@@ -492,7 +493,7 @@ it('positions a task created from the header with no status in the no status col
     livewire(TasksBoard::class)
         ->call('setBoardColumnVisible', BoardStateData::NO_VALUE_COLUMN, true)
         ->mountAction('create')
-        ->setActionData(['title' => 'Header task', 'custom_fields' => [TaskField::STATUS->value => null]])
+        ->setActionData(['title' => 'Header task', 'custom_attributes' => [TaskField::STATUS->value => null]])
         ->callMountedAction()
         ->assertHasNoActionErrors();
 
@@ -595,8 +596,8 @@ it('loads no card relations for a compact card', function (): void {
 it('draws a task card as before when nothing is chosen', function (): void {
     $priority = taskPriority();
     $task = tasksBoardCardWithDescription($this, '<p>Plan the visit</p>'.tasksBoardChecklistHtml());
-    $task->saveCustomFieldValue($priority, $priority->options->firstWhere('name', 'High')->getKey());
-    $task->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'task', 'due_date'), Date::parse('2031-03-04', 'UTC'));
+    $task->saveCustomAttributeValue($priority, $priority->options->firstWhere('name', 'High')->getKey());
+    $task->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'task', 'due_date'), Date::parse('2031-03-04', 'UTC'));
     $task->assignees()->attach($this->user);
 
     livewire(TasksBoard::class)
@@ -606,8 +607,8 @@ it('draws a task card as before when nothing is chosen', function (): void {
 it('draws a compact task card with its title only', function (): void {
     $priority = taskPriority();
     $task = tasksBoardCardWithDescription($this, '<p>Plan the visit</p>'.tasksBoardChecklistHtml());
-    $task->saveCustomFieldValue($priority, $priority->options->firstWhere('name', 'High')->getKey());
-    $task->saveCustomFieldValue(WorkspaceCustomField::byCode($this->workspace->getKey(), 'task', 'due_date'), Date::parse('2031-03-04', 'UTC'));
+    $task->saveCustomAttributeValue($priority, $priority->options->firstWhere('name', 'High')->getKey());
+    $task->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'task', 'due_date'), Date::parse('2031-03-04', 'UTC'));
 
     livewire(TasksBoard::class)
         ->assertSee('Mar 4, 2031')
@@ -656,11 +657,11 @@ it('refuses a key the task card cannot show', function (string $key): void {
         ->toThrow(fn (HttpException $exception): bool => $exception->getStatusCode() === 422);
 
     expect(TablePreference::query()->withoutGlobalScopes()->count())->toBe(0);
-})->with(['company', 'contact', 'bogus', 'custom_fields.description']);
+})->with(['company', 'contact', 'bogus', 'custom_attributes.description']);
 
 it('offers no description or checklist while the description attribute is inactive', function (): void {
-    CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail()->forceFill(['active' => false])->save();
-    resolve(WorkspaceCustomFields::class)->forget($this->workspace->getKey());
+    CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail()->forceFill(['active' => false])->save();
+    resolve(WorkspaceCustomAttributes::class)->forget($this->workspace->getKey());
 
     $keys = resolve(BoardCardAttributesQuery::class)->get($this->user, $this->workspace, CrmEntity::Task);
 
@@ -680,8 +681,8 @@ it('draws neither the description nor the checklist of a stored card once the de
 
     freshTasksBoard()->assertSee('Plan the visit')->assertSeeHtml('data-checklist-progress');
 
-    CustomField::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail()->forceFill(['active' => false])->save();
-    resolve(WorkspaceCustomFields::class)->forget($this->workspace->getKey());
+    CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail()->forceFill(['active' => false])->save();
+    resolve(WorkspaceCustomAttributes::class)->forget($this->workspace->getKey());
 
     $html = freshTasksBoard()->assertOk()->html();
 
@@ -709,8 +710,8 @@ it('lists the task card attributes in order with the two switches', function ():
             'data-board-hide-empty',
             'data-card-attribute="description"',
             'data-card-attribute="checklist"',
-            'data-card-attribute="custom_fields.priority"',
-            'data-card-attribute="custom_fields.due_date"',
+            'data-card-attribute="custom_attributes.priority"',
+            'data-card-attribute="custom_attributes.due_date"',
             'data-card-attribute="assignees"',
             'data-board-add-attribute',
         ]);
@@ -720,7 +721,7 @@ it('offers every task attribute the card does not show in the add panel', functi
     livewire(TasksBoard::class)
         ->assertSeeHtml('data-board-add-item="creator"')
         ->assertDontSeeHtml('data-board-add-item="assignees"')
-        ->assertDontSeeHtml('data-board-add-item="custom_fields.'.TaskField::STATUS->value.'"');
+        ->assertDontSeeHtml('data-board-add-item="custom_attributes.'.TaskField::STATUS->value.'"');
 });
 
 it('creates an attribute from the task board and puts it on the card', function (): void {
@@ -729,7 +730,7 @@ it('creates an attribute from the task board and puts it on the card', function 
         ->assertHasNoActionErrors()
         ->assertNotified('Effort added to this view');
 
-    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe([...CrmEntity::Task->defaultCardAttributes(), 'custom_fields.effort']);
+    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toBe([...CrmEntity::Task->defaultCardAttributes(), 'custom_attributes.effort']);
 });
 
 it('offers a viewer the task card settings but no create row', function (): void {
@@ -748,20 +749,20 @@ it('offers a viewer the task card settings but no create row', function (): void
 it('keeps the priority on the card across a write while priority makes the columns', function (string $change): void {
     $priority = taskPriority();
     $task = tasksBoardCardWithDescription($this, '<p>Plan</p>');
-    $task->saveCustomFieldValue($priority, $priority->options->firstWhere('name', 'High')->getKey());
+    $task->saveCustomAttributeValue($priority, $priority->options->firstWhere('name', 'High')->getKey());
     $drawnBefore = substr_count(livewire(TasksBoard::class)->html(), 'High');
 
     $component = livewire(TasksBoard::class)->call('setBoardColumnField', TaskField::PRIORITY->value);
 
     match ($change) {
         'create' => $component->callAction('createTableAttribute', data: ['name' => 'Effort', 'type' => 'text']),
-        'reorder' => $component->call('reorderCardAttributes', ['assignees', 'custom_fields.due_date']),
+        'reorder' => $component->call('reorderCardAttributes', ['assignees', 'custom_attributes.due_date']),
         'remove' => $component->call('removeCardAttribute', 'assignees'),
     };
 
     $component->call('setBoardColumnField', TaskField::STATUS->value);
 
-    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toContain('custom_fields.priority')
+    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toContain('custom_attributes.priority')
         ->and(substr_count($component->html(), 'High'))->toBe($drawnBefore);
 })->with(['create', 'reorder', 'remove']);
 
@@ -772,7 +773,7 @@ it('says a text attribute was added and a rich text attribute was only created',
         ->callAction('createTableAttribute', data: ['name' => 'Plan notes', 'type' => 'rich-editor'])
         ->assertNotified('Plan notes created. This type of attribute does not show on a card.');
 
-    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toContain('custom_fields.effort')->not->toContain('custom_fields.plan_notes');
+    expect(TablePreference::query()->sole()->board_state->cardAttributes)->toContain('custom_attributes.effort')->not->toContain('custom_attributes.plan_notes');
 });
 
 it('collapses a task stage for the member and expands it again', function (): void {
@@ -848,7 +849,7 @@ it('renders a collapsed task stage that was then deleted or hidden without error
     livewire(TasksBoard::class)->call('setBoardColumnCollapsed', $ids[1], true);
 
     if ($case === 'deleted') {
-        CustomFieldOption::query()->withoutGlobalScopes()->whereKey($ids[1])->delete();
+        CustomAttributeOption::query()->withoutGlobalScopes()->whereKey($ids[1])->delete();
     } else {
         livewire(TasksBoard::class)->call('setBoardColumnVisible', $ids[1], false);
     }
@@ -866,7 +867,7 @@ it('renders a collapsed task stage that was then deleted or hidden without error
 it('refuses a task collapse of an option of another attribute or workspace', function (string $case): void {
     $foreign = User::factory()->withWorkspace()->create();
     $priority = taskPriority();
-    $foreignStatus = CustomField::query()->withoutGlobalScopes()->where('tenant_id', $foreign->currentWorkspace->getKey())->where('entity_type', 'task')->where('code', TaskField::STATUS)->firstOrFail();
+    $foreignStatus = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $foreign->currentWorkspace->getKey())->where('entity_type', 'task')->where('code', TaskField::STATUS)->firstOrFail();
 
     $optionId = match ($case) {
         'another attribute' => (string) $priority->options->first()->getKey(),
@@ -910,22 +911,25 @@ it('renames a task status from its header menu and names the attribute status', 
         ->call('renameBoardColumn', $id, 'Blocked')
         ->assertHasNoErrors();
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($id)->name)->toBe('Blocked')
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($id)->name)->toBe('Blocked')
         ->and($component->html())->toContain('Collapse status')->toContain('Hide status')->not->toContain('Collapse stage');
 });
 
-it('refuses to rename the Done status and a taken status name in the menu', function (): void {
+it('renames the Done status without losing its completed category, and refuses a taken name', function (): void {
     $done = $this->statusField->options->firstWhere('name', 'Done');
     $todo = $this->statusField->options->firstWhere('name', 'To do');
 
     livewire(TasksBoard::class)
         ->call('renameBoardColumn', (string) $done->getKey(), 'Finished')
-        ->assertHasErrors(['boardStageMenu.'.$done->getKey()])
-        ->call('renameBoardColumn', (string) $todo->getKey(), 'DONE')
+        ->assertHasNoErrors()
+        ->call('renameBoardColumn', (string) $todo->getKey(), 'FINISHED')
         ->assertHasErrors(['boardStageMenu.'.$todo->getKey()]);
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail((string) $done->getKey())->name)->toBe('Done')
-        ->and(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail((string) $todo->getKey())->name)->toBe('To do');
+    $renamed = CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail((string) $done->getKey());
+
+    expect($renamed->name)->toBe('Finished')
+        ->and($renamed->settings->category)->toBe(OptionCategory::Completed)
+        ->and(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail((string) $todo->getKey())->name)->toBe('To do');
 });
 
 it('turns confetti on for the Done status and keeps it through a rename of another status', function (): void {
@@ -934,17 +938,17 @@ it('turns confetti on for the Done status and keeps it through a rename of anoth
 
     $component = livewire(TasksBoard::class)->call('setBoardColumnCelebrate', $done, true)->assertHasNoErrors();
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($done)->settings->celebrate)->toBeTrue()
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($done)->settings->celebrate)->toBeTrue()
         ->and($component->html())->toContain('data-board-celebrate="'.e(json_encode([$done])).'"');
 
     $component->call('renameBoardColumn', $todo, 'Backlog');
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($done)->settings->celebrate)->toBeTrue()
-        ->and(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($done)->name)->toBe('Done');
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($done)->settings->celebrate)->toBeTrue()
+        ->and(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($done)->name)->toBe('Done');
 
     $component->call('setBoardColumnCelebrate', $done, false);
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($done)->settings->celebrate)->toBeFalse();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($done)->settings->celebrate)->toBeFalse();
 });
 
 it('refuses a forged task status confetti toggle from a member and shows no row', function (): void {
@@ -960,7 +964,7 @@ it('refuses a forged task status confetti toggle from a member and shows no row'
 
     $component->call('setBoardColumnCelebrate', $id, true)->assertForbidden();
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($id)->settings->celebrate)->toBeNull();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($id)->settings->celebrate)->toBeNull();
 });
 
 it('sets a task status color from the palette', function (): void {
@@ -968,7 +972,7 @@ it('sets a task status color from the palette', function (): void {
 
     livewire(TasksBoard::class)->call('setBoardColumnColor', $id, OptionColor::Cyan->value)->assertHasNoErrors();
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($id)->settings->color)->toBe(OptionColor::Cyan->value);
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($id)->settings->color)->toBe(OptionColor::Cyan->value);
 });
 
 it('refuses a forged task status rename from a member and shows no edit block', function (): void {
@@ -1005,7 +1009,7 @@ it('collapses and hides a task status from the menu actions and refuses the last
 
 it('deletes a task status, clears its tasks and names the attribute status', function (): void {
     $ids = statusIds($this->statusField);
-    $name = CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[0])->name;
+    $name = CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[0])->name;
     $task = taskInStatus($this, 'Acme brief', $name);
     $action = TestAction::make('deleteStage')->arguments(['column' => $ids[0]]);
 
@@ -1017,24 +1021,22 @@ it('deletes a task status, clears its tasks and names the attribute status', fun
 
     $component->callMountedAction();
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[0]))->toBeNull()
-        ->and($task->refresh()->customFieldValues()->where('custom_field_id', $this->statusField->getKey())->value('string_value'))->toBeNull()
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[0]))->toBeNull()
+        ->and($task->refresh()->customAttributeValues()->where('custom_attribute_id', $this->statusField->getKey())->value('string_value'))->toBeNull()
         ->and($component->html())->toContain('Delete status');
 });
 
-it('hides delete for the Done status, locks its name and refuses a forged delete', function (): void {
+it('hides delete for the last completed status and refuses a forged delete', function (): void {
     $done = (string) $this->statusField->options->firstWhere('name', 'Done')->getKey();
     $todo = (string) $this->statusField->options->firstWhere('name', 'To do')->getKey();
 
     $component = livewire(TasksBoard::class)
         ->assertActionHidden(TestAction::make('deleteStage')->arguments(['column' => $done]))
         ->assertActionVisible(TestAction::make('deleteStage')->arguments(['column' => $todo]))
-        ->assertSeeHtml('data-stage-name-locked="'.$done.'"')
-        ->assertDontSeeHtml('data-stage-name-locked="'.$todo.'"')
         ->call('mountAction', 'deleteStage', ['column' => $done])
         ->call('callMountedAction');
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($done))->not->toBeNull()
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($done))->not->toBeNull()
         ->and($component->html())->toContain('data-stage-swatch');
 });
 
@@ -1051,7 +1053,7 @@ it('hides delete from a member and refuses a forged task status delete', functio
         ->call('mountAction', 'deleteStage', ['column' => $id])
         ->call('callMountedAction');
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($id))->not->toBeNull()
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($id))->not->toBeNull()
         ->and($component->html())->not->toContain('Delete status');
 });
 
@@ -1066,7 +1068,7 @@ it('adds a gray task status after the last one and words the tile status', funct
     $added = array_values(array_diff(statusIds($this->statusField), $before));
 
     expect($added)->toHaveCount(1)
-        ->and(CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($added[0])->settings->color)->toBe(OptionColor::Gray->value)
+        ->and(CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($added[0])->settings->color)->toBe(OptionColor::Gray->value)
         ->and(statusIds($this->statusField))->toBe([...$before, $added[0]])
         ->and(array_slice($component->instance()->getBoard()->getColumnIdentifiers(), -1))->toBe($added);
 });

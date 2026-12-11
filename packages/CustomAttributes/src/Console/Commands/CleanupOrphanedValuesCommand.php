@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 
-#[Description('Remove custom field values whose parent entity no longer exists')]
-#[Signature('custom-fields:cleanup-orphaned-values
+#[Description('Remove custom attribute values whose parent entity no longer exists')]
+#[Signature('custom-attributes:cleanup-orphaned-values
                             {--dry-run : Show what would be deleted without making changes}
                             {--force : Run without confirmation prompts}')]
 final class CleanupOrphanedValuesCommand extends Command
@@ -29,14 +29,14 @@ final class CleanupOrphanedValuesCommand extends Command
             $this->newLine();
         }
 
-        $table = CustomFields::newValueModel()->getTable();
+        $table = CustomAttributes::newValueModel()->getTable();
         $entityTypes = DB::table($table)
             ->select('entity_type')
             ->distinct()
             ->pluck('entity_type');
 
         if ($entityTypes->isEmpty()) {
-            $this->info('No custom field values found.');
+            $this->info('No custom attribute values found.');
 
             return self::SUCCESS;
         }
@@ -63,7 +63,7 @@ final class CleanupOrphanedValuesCommand extends Command
                 ->whereNotExists(function (Builder $query) use ($entityTable): void {
                     $query->select(DB::raw(1))
                         ->from($entityTable)
-                        ->whereColumn($entityTable.'.id', 'custom_field_values.entity_id');
+                        ->whereColumn($entityTable.'.id', 'custom_attribute_values.entity_id');
                 })
                 ->count();
 
@@ -74,7 +74,7 @@ final class CleanupOrphanedValuesCommand extends Command
         }
 
         if ($totalOrphaned === 0) {
-            $this->info('No orphaned custom field values found.');
+            $this->info('No orphaned custom attribute values found.');
 
             return self::SUCCESS;
         }
@@ -109,7 +109,7 @@ final class CleanupOrphanedValuesCommand extends Command
                 ->whereNotExists(function (Builder $query) use ($entityTable): void {
                     $query->select(DB::raw(1))
                         ->from($entityTable)
-                        ->whereColumn($entityTable.'.id', 'custom_field_values.entity_id');
+                        ->whereColumn($entityTable.'.id', 'custom_attribute_values.entity_id');
                 })
                 ->delete();
 
@@ -118,7 +118,7 @@ final class CleanupOrphanedValuesCommand extends Command
         }
 
         $this->newLine();
-        $this->comment(sprintf('Cleaned up %d orphaned custom field values.', $deleted));
+        $this->comment(sprintf('Cleaned up %d orphaned custom attribute values.', $deleted));
 
         return self::SUCCESS;
     }

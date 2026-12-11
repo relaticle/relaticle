@@ -12,7 +12,7 @@ use App\Providers\LocaleServiceProvider;
 use App\Providers\MacroServiceProvider;
 use Relaticle\Chat\ChatServiceProvider;
 use Relaticle\Cloud\CloudServiceProvider;
-use Relaticle\CustomAttributes\CustomFieldsServiceProvider;
+use Relaticle\CustomAttributes\CustomAttributesServiceProvider;
 use Relaticle\Documentation\DocumentationServiceProvider;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\ImportWizard\ImportWizardNewServiceProvider;
@@ -27,7 +27,7 @@ return [
     JetstreamServiceProvider::class,
     LocaleServiceProvider::class,
     MacroServiceProvider::class,
-    CustomFieldsServiceProvider::class,
+    CustomAttributesServiceProvider::class,
     ChatServiceProvider::class,
     DocumentationServiceProvider::class,
     EmailIntegrationServiceProvider::class,

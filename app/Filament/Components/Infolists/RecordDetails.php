@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Infolists;
 
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
@@ -19,7 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final readonly class RecordDetails
 {
@@ -108,14 +109,15 @@ final readonly class RecordDetails
      */
     public static function entries(Model $record, array $nativeEntries): Collection
     {
-        $customFields = CustomFields::infolist()->forModel($record);
+        $customAttributes = CustomAttributes::infolist()->forModel($record);
 
-        $customFieldIcons = $customFields->getFields()
-            ->mapWithKeys(fn (CustomField $field): array => [$field->getFieldName() => CustomFieldType::tryFrom($field->type)?->icon()]);
+        $customAttributeIcons = resolve(WorkspaceCustomAttributes::class)
+            ->forEntity((string) $record->getAttribute('workspace_id'), $record->getMorphClass())
+            ->mapWithKeys(fn (CustomAttribute $field): array => [$field->getFieldName() => CustomAttributeType::tryFrom($field->type)?->icon()]);
 
         return collect($nativeEntries)
-            ->concat($customFields->values()->map(fn (Entry $entry): Entry => $entry
-                ->beforeLabel(Icon::make($customFieldIcons->get($entry->getName()) ?? 'lucide-layout-grid'))))
+            ->concat($customAttributes->values()->map(fn (Entry $entry): Entry => $entry
+                ->beforeLabel(Icon::make($customAttributeIcons->get($entry->getName()) ?? 'lucide-layout-grid'))))
             ->map(fn (Entry $entry): Entry => $entry->placeholder(__('filament/record-page.empty')))
             ->keyBy(fn (Entry $entry): string => $entry->getName());
     }

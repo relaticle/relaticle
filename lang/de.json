@@ -126,6 +126,7 @@
     "Cannot edit: sending too fast": "Bearbeiten nicht möglich: zu schnelles Senden",
     "Cannot regenerate: pending approval": "Neu generieren nicht möglich: Genehmigung ausstehend",
     "Cannot regenerate: sending too fast": "Neu generieren nicht möglich: zu schnelles Senden",
+    "Category": "Kategorie",
     "Change Field Options": "Attributoptionen ändern",
     "Change options of \":field\"": "Optionen von „:field“ ändern",
     "Change options of :count fields": "Optionen von :count Attributen ändern",
@@ -352,6 +353,7 @@
     "None": "Keine",
     "None. No record holds a value for it.": "Keine. Kein Eintrag hat dafür einen Wert.",
     "Not sent": "Nicht gesendet",
+    "Not shown there": "Dort nicht angezeigt",
     "Note": "Notiz",
     "Noted. Go on, or ask me a question.": "Notiert. Fahren Sie fort oder stellen Sie mir eine Frage.",
     "Notes": "Notizen",
@@ -603,7 +605,6 @@
     "The options being removed are used by :count records in total. This assistant moves at most :max records in one approval.": "Die zu entfernenden Optionen werden insgesamt in :count Einträgen verwendet. Dieser Assistent verschiebt pro Genehmigung höchstens :max Einträge.",
     "The options being removed touch :count records in total. This assistant clears or moves at most :max records in one approval.": "Die zu entfernenden Optionen betreffen insgesamt :count Einträge. Dieser Assistent leert oder verschiebt pro Genehmigung höchstens :max Einträge.",
     "The options of \":field\" changed after this proposal. Ask for a fresh one.": "Die Optionen von „:field“ haben sich nach diesem Vorschlag geändert. Fordern Sie einen neuen an.",
-    "The task Status option \":name\" marks a task complete, so it cannot be renamed or removed.": "Die Option „:name“ des Aufgaben-Status markiert eine Aufgabe als abgeschlossen und kann daher nicht umbenannt oder entfernt werden.",
     "The workspace's name and owner information.": "Name und Inhaberinformationen des Arbeitsbereichs.",
     "Then": "Dann",
     "Then cancel email": "Dann E-Mail abbrechen",
@@ -629,7 +630,7 @@
     "This reply hit the :seconds-second limit before it finished. Ask for a shorter answer, or for it in parts.": "Diese Antwort hat das Limit von :seconds Sekunden erreicht, bevor sie fertig war. Bitten Sie um eine kürzere Antwort oder um Antworten in Teilen.",
     "This reply hit the :seconds-second limit before it finished. The steps it had already proposed were kept. Approve or discard them, then ask for the rest.": "Diese Antwort hat das Limit von :seconds Sekunden erreicht, bevor sie fertig war. Die bereits vorgeschlagenen Schritte blieben erhalten. Genehmigen oder verwerfen Sie sie und bitten Sie dann um den Rest.",
     "This reply ran out of room before it said anything. Ask again, or ask for a shorter answer.": "Diese Antwort hatte keinen Platz mehr, bevor sie etwas sagen konnte. Fragen Sie erneut oder bitten Sie um eine kürzere Antwort.",
-    "This workspace has no :done task status.": "Dieser Arbeitsbereich hat keinen Aufgaben-Status :done.",
+    "This workspace has no completed task status.": "Dieser Arbeitsbereich hat keinen abgeschlossenen Aufgabenstatus.",
     "Timestamp format:": "Zeitstempelformat:",
     "Title": "Titel",
     "To": "An",
@@ -752,5 +753,7 @@
     "will be linked": "werden verknüpft",
     "will be updated": "werden aktualisiert",
     "you approve it on its own, next": "Sie genehmigen sie einzeln, als Nächstes",
-    "{1} The value on :count record|[2,*] The values on :count records": "{1} Der Wert in :count Eintrag|[2,*] Die Werte in :count Einträgen"
+    "{1} The value on :count record|[2,*] The values on :count records": "{1} Der Wert in :count Eintrag|[2,*] Die Werte in :count Einträgen",
+    ":field (:entity)": ":field (:entity)",
+    "Following the links between records…": "Verknüpfungen zwischen Datensätzen werden verfolgt…"
 }

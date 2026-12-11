@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSortable;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * ABOUTME: Table column for rich text fields that strips HTML and truncates for display.
@@ -25,21 +25,21 @@ final class RichTextColumn extends AbstractTableColumn
 
     private const int DEFAULT_TOOLTIP_LIMIT = 500;
 
-    public function make(CustomField $customField): BaseTextColumn
+    public function make(CustomAttribute $customAttribute): BaseTextColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName());
+        $column = BaseTextColumn::make($customAttribute->getFieldName());
 
-        $this->configureLabel($column, $customField);
-        $this->configureSortable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSortable($column, $customAttribute);
 
-        $column->getStateUsing(function (HasCustomFields $record) use ($customField): ?string {
-            $value = $record->getCustomFieldValue($customField);
+        $column->getStateUsing(function (HasCustomAttributes $record) use ($customAttribute): ?string {
+            $value = $record->getCustomAttributeValue($customAttribute);
 
             return $this->formatForDisplay($value);
         });
 
-        $column->tooltip(function (HasCustomFields $record) use ($customField): ?string {
-            $value = $record->getCustomFieldValue($customField);
+        $column->tooltip(function (HasCustomAttributes $record) use ($customAttribute): ?string {
+            $value = $record->getCustomAttributeValue($customAttribute);
 
             return $this->formatForTooltip($value);
         });

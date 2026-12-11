@@ -7,7 +7,7 @@ namespace App\Filament\Resources\OpportunityResource\Pages;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField as OpportunityCustomField;
+use App\Enums\CustomAttributes\OpportunityField as OpportunityCustomAttribute;
 use App\Enums\OptionColor;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Actions\PreviewRecordAction;
@@ -22,7 +22,7 @@ use App\Filament\Resources\OpportunityResource\Forms\OpportunityForm;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Workspace;
 use Filament\Actions\Action;
@@ -41,7 +41,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Components\CardFlex;
 use Relaticle\Flowforge\Grouping;
@@ -86,7 +86,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))
             ->addColumnUsing($this->addBoardStageUsing())
             ->addColumnColors(fn (): array => $this->boardStageColors())
-            ->addColumnDefaultColor(OptionColor::Gray->value)
+            ->addColumnDefaultColor(OptionColor::FOR_NEW_OPTION->value)
             ->addColumnLabel(fn (): string => __('filament/pages/boards.stage_menu.add', ['noun' => $this->boardStageNoun()]))
             ->addColumnPlaceholder(fn (): string => __('filament/pages/boards.stage_menu.add_placeholder', ['noun' => $this->boardStageNoun()]))
             ->cardSchema(fn (Schema $schema): Schema => $schema->components($card))
@@ -125,8 +125,8 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
     {
         return match ($key) {
             'company' => $this->companyChip(),
-            'custom_fields.'.OpportunityCustomField::AMOUNT->value => $this->amountBadge($customEntry),
-            'custom_fields.'.OpportunityCustomField::CLOSE_DATE->value => $this->closeDateBadge($customEntry),
+            'custom_attributes.'.OpportunityCustomAttribute::AMOUNT->value => $this->amountBadge($customEntry),
+            'custom_attributes.'.OpportunityCustomAttribute::CLOSE_DATE->value => $this->closeDateBadge($customEntry),
             default => null,
         };
     }
@@ -269,7 +269,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
                     ->relationship('contact', 'name')
                     ->searchable()
                     ->preload(),
-                CustomFields::form()
+                CustomAttributes::form()
                     ->except([$this->boardColumnField()->code])
                     ->build()
                     ->columnSpanFull()
@@ -318,18 +318,18 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
         return $workspace->opportunities()->create($data);
     }
 
-    private static function stageCustomField(): ?CustomField
+    private static function stageCustomAttribute(): ?CustomAttribute
     {
-        /** @var CustomField|null */
-        return once(fn () => CustomField::query()
+        /** @var CustomAttribute|null */
+        return once(fn () => CustomAttribute::query()
             ->forEntity(Opportunity::class)
             ->where('code', CrmEntity::Opportunity->boardFieldCode())
             ->first());
     }
 
-    protected function defaultBoardColumnField(): ?CustomField
+    protected function defaultBoardColumnField(): ?CustomAttribute
     {
-        return self::stageCustomField();
+        return self::stageCustomAttribute();
     }
 
     /**
@@ -337,6 +337,6 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
      */
     public static function canAccess(array $parameters = []): bool
     {
-        return self::stageCustomField() instanceof CustomField;
+        return self::stageCustomAttribute() instanceof CustomAttribute;
     }
 }

@@ -8,15 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 use WeakMap;
 
 /**
- * Stores custom field data during import process using WeakMap for automatic memory management.
+ * Stores custom attribute data during import process using WeakMap for automatic memory management.
  *
- * This class solves the problem of Filament trying to set custom_fields_* as model attributes,
+ * This class solves the problem of Filament trying to set custom_attributes_* as model attributes,
  * which causes SQL errors. WeakMap ensures automatic cleanup when models are garbage collected.
  */
 final class ImportDataStorage
 {
     /**
-     * WeakMap storage for custom field data during import.
+     * WeakMap storage for custom attribute data during import.
      * Automatically cleans up when model instances are garbage collected.
      */
     private static ?WeakMap $storage = null;
@@ -30,7 +30,7 @@ final class ImportDataStorage
     }
 
     /**
-     * Store multiple custom field values at once.
+     * Store multiple custom attribute values at once.
      *
      * @param  Model  $record  The record being imported
      * @param  array<string, mixed>  $values  The values to store
@@ -44,10 +44,10 @@ final class ImportDataStorage
     }
 
     /**
-     * Get and clear custom field data for a record.
+     * Get and clear custom attribute data for a record.
      *
      * @param  Model  $record  The record being imported
-     * @return array<string, mixed> The custom field data
+     * @return array<string, mixed> The custom attribute data
      */
     public static function pull(Model $record): array
     {

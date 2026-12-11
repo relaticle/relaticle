@@ -344,8 +344,8 @@ final class ListActivityTool extends Tool
             ];
         }
 
-        $customChanges = is_array($properties['custom_field_changes'] ?? null)
-            ? $properties['custom_field_changes']
+        $customChanges = is_array($properties['custom_attribute_changes'] ?? null)
+            ? $properties['custom_attribute_changes']
             : [];
 
         foreach ($customChanges as $change) {

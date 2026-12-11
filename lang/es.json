@@ -126,6 +126,7 @@
     "Cannot edit: sending too fast": "No se puede editar: envío demasiado rápido",
     "Cannot regenerate: pending approval": "No se puede regenerar: pendiente de aprobación",
     "Cannot regenerate: sending too fast": "No se puede regenerar: envío demasiado rápido",
+    "Category": "Categoría",
     "Change Field Options": "Cambiar opciones del campo",
     "Change options of \":field\"": "Cambiar opciones de \":field\"",
     "Change options of :count fields": "Cambiar opciones de :count campos",
@@ -352,6 +353,7 @@
     "None": "Ninguno",
     "None. No record holds a value for it.": "Ninguno. Ningún registro tiene un valor para él.",
     "Not sent": "No enviado",
+    "Not shown there": "No se muestra allí",
     "Note": "Nota",
     "Noted. Go on, or ask me a question.": "Anotado. Continúe o hágame una pregunta.",
     "Notes": "Notas",
@@ -603,7 +605,6 @@
     "The options being removed are used by :count records in total. This assistant moves at most :max records in one approval.": "Las opciones que se quitan se usan en :count registros en total. Este asistente mueve como máximo :max registros por aprobación.",
     "The options being removed touch :count records in total. This assistant clears or moves at most :max records in one approval.": "Las opciones que se quitan afectan a :count registros en total. Este asistente borra o mueve como máximo :max registros por aprobación.",
     "The options of \":field\" changed after this proposal. Ask for a fresh one.": "Las opciones de \":field\" cambiaron después de esta propuesta. Pida una nueva.",
-    "The task Status option \":name\" marks a task complete, so it cannot be renamed or removed.": "La opción de estado de tarea \":name\" marca una tarea como completada, por lo que no se puede renombrar ni quitar.",
     "The workspace's name and owner information.": "El nombre del espacio de trabajo y la información de su propietario.",
     "Then": "Luego",
     "Then cancel email": "Luego cancelar el correo electrónico",
@@ -629,7 +630,7 @@
     "This reply hit the :seconds-second limit before it finished. Ask for a shorter answer, or for it in parts.": "Esta respuesta alcanzó el límite de :seconds segundos antes de terminar. Pida una respuesta más corta o por partes.",
     "This reply hit the :seconds-second limit before it finished. The steps it had already proposed were kept. Approve or discard them, then ask for the rest.": "Esta respuesta alcanzó el límite de :seconds segundos antes de terminar. Los pasos que ya había propuesto se conservaron. Apruébelos o descártelos y luego pida el resto.",
     "This reply ran out of room before it said anything. Ask again, or ask for a shorter answer.": "Esta respuesta se quedó sin espacio antes de decir nada. Vuelva a preguntar o pida una respuesta más corta.",
-    "This workspace has no :done task status.": "Este espacio de trabajo no tiene el estado de tarea :done.",
+    "This workspace has no completed task status.": "Este espacio de trabajo no tiene un estado de tarea completado.",
     "Timestamp format:": "Formato de marca de tiempo:",
     "Title": "Título",
     "To": "Para",
@@ -752,5 +753,7 @@
     "will be linked": "se vincularán",
     "will be updated": "se actualizarán",
     "you approve it on its own, next": "usted lo aprueba por separado, a continuación",
-    "{1} The value on :count record|[2,*] The values on :count records": "{1} El valor en :count registro|[2,*] Los valores en :count registros"
+    "{1} The value on :count record|[2,*] The values on :count records": "{1} El valor en :count registro|[2,*] Los valores en :count registros",
+    ":field (:entity)": ":field (:entity)",
+    "Following the links between records…": "Siguiendo los enlaces entre registros…"
 }

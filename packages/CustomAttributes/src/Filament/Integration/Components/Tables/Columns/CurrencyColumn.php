@@ -11,7 +11,7 @@ use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresCo
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnState;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSortable;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class CurrencyColumn extends AbstractTableColumn
 {
@@ -21,15 +21,15 @@ final class CurrencyColumn extends AbstractTableColumn
     use ConfiguresSearchable;
     use ConfiguresSortable;
 
-    public function make(CustomField $customField): BaseTextColumn
+    public function make(CustomAttribute $customAttribute): BaseTextColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName());
+        $column = BaseTextColumn::make($customAttribute->getFieldName());
 
-        $this->applyCurrencyFormatting($column, $customField);
-        $this->configureLabel($column, $customField);
-        $this->configureSortable($column, $customField);
-        $this->configureSearchable($column, $customField);
-        $this->configureState($column, $customField);
+        $this->applyCurrencyFormatting($column, $customAttribute);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSortable($column, $customAttribute);
+        $this->configureSearchable($column, $customAttribute);
+        $this->configureState($column, $customAttribute);
 
         return $column;
     }

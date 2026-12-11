@@ -18,7 +18,7 @@ use Spatie\LaravelData\Data;
  * The naming convention:
  * - source: CSV column header (the key in the ColumnDatas array)
  * - target: field key for field mappings, or matcherKey for entity link mappings
- * - entityLink: if set, indicates this is an entity link mapping (relationship or Record custom field)
+ * - entityLink: if set, indicates this is an entity link mapping (relationship or Record custom attribute)
  * - dateFormat: if set, indicates the date format to use for parsing (iso, european, american)
  *
  * The rule: presence of `entityLink` determines the mapping type.

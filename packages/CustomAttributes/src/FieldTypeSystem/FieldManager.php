@@ -22,8 +22,10 @@ use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\NumberFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\PhoneFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\RadioFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\RecordFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\RelationshipFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\RichEditorFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\SelectFieldType;
+use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\StatusFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\TagsInputFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\TextareaFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\TextFieldType;
@@ -53,12 +55,14 @@ final class FieldManager
         DateFieldType::class,
         DateTimeFieldType::class,
         SelectFieldType::class,
+        StatusFieldType::class,
         MultiSelectFieldType::class,
         RecordFieldType::class,
+        RelationshipFieldType::class,
     ];
 
     /**
-     * @var array<array<string, array<int, string> | string> | Closure>
+     * @var array<int, array<int|string, class-string<FieldTypeDefinitionInterface>> | Closure>
      */
     private array $fieldTypes = [];
 
@@ -75,7 +79,7 @@ final class FieldManager
     private FieldTypeCollection $cachedCollection;
 
     /**
-     * @param  array<string, array<int, string> | string> | Closure  $fieldTypes
+     * @param  array<int|string, class-string<FieldTypeDefinitionInterface>> | Closure  $fieldTypes
      */
     public function register(array|Closure $fieldTypes): static
     {
@@ -105,7 +109,7 @@ final class FieldManager
         }
 
         // Apply field type configuration restrictions
-        $fieldTypeConfiguration = config('custom-fields.field_type_configuration');
+        $fieldTypeConfiguration = config('custom-attributes.field_type_configuration');
 
         if ($fieldTypeConfiguration instanceof FieldTypeConfigurator) {
             // Filter field types based on configuration

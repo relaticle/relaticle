@@ -3,7 +3,7 @@ title: Approve changes Rela proposes
 description: Rela drafts every create, update or delete as a card, and nothing is saved until you approve it. Edit a value or leave one out first.
 order: 2
 updated: "2026-12-04"
-related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
 ---
 
 Rela, the built-in AI assistant, never writes to your CRM on its own: every create, update or delete it drafts waits on a card in place of the message box. Nothing is saved until you click **Approve**, and you can edit a value or leave one out before you do.

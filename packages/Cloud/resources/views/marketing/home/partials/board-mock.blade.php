@@ -1,10 +1,10 @@
 @php
-    use App\Enums\CustomFields\OpportunityField;
+    use App\Enums\CustomAttributes\OpportunityField;
 
     $stageColors = OpportunityField::STAGE->optionKeyColors();
     $stage = fn (string $option): array => [
-        'label' => __("enums/custom-fields.opportunity.stage.options.{$option}"),
-        'color' => $stageColors["enums/custom-fields.opportunity.stage.options.{$option}"],
+        'label' => __("enums/custom-attributes.opportunity.stage.options.{$option}"),
+        'color' => $stageColors["enums/custom-attributes.opportunity.stage.options.{$option}"],
     ];
     $card = fn (string $title, string $company, string $logo, int $amount, int $days, array $attributes = []): array => [
         'title' => $title,

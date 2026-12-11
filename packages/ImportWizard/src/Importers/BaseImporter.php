@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Importers;
 
-use App\Enums\CustomFieldType;
-use App\Models\CustomField;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Facades\CustomFields;
-use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\CustomAttributes as CustomAttributesWrites;
+use Relaticle\CustomAttributes\Data\RecordLinkPayload;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
+use Relaticle\CustomAttributes\Models\CustomAttributeOption;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
+use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
+use Relaticle\CustomAttributes\Services\Relationships\LinkWriter;
 use Relaticle\CustomAttributes\Services\ValidationService;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\ImportField;
@@ -28,6 +35,9 @@ use Relaticle\ImportWizard\Importers\Contracts\ImporterContract;
 abstract class BaseImporter implements ImporterContract
 {
     private ?ImportFieldCollection $allFieldsCache = null;
+
+    /** @var EloquentCollection<int, CustomAttribute>|null */
+    private ?EloquentCollection $entityCustomAttributesCache = null;
 
     /** @var array<string, EntityLink>|null */
     private ?array $entityLinksCache = null;
@@ -49,20 +59,20 @@ abstract class BaseImporter implements ImporterContract
     }
 
     /**
-     * Get all fields including custom fields, excluding Record-type fields.
+     * Get all fields including custom attributes, excluding Record-type fields.
      *
-     * Record-type custom fields are excluded because they appear in entityLinks() instead.
+     * Record-type custom attributes are excluded because they appear in entityLinks() instead.
      * Results are cached for the lifetime of this importer instance.
      */
     public function allFields(): ImportFieldCollection
     {
-        return $this->allFieldsCache ??= $this->fields()->merge($this->customFields());
+        return $this->allFieldsCache ??= $this->fields()->merge($this->customAttributes());
     }
 
     /**
-     * Get all entity links (hardcoded relationships + Record-type custom fields).
+     * Get all entity links (hardcoded relationships + Record-type custom attributes).
      *
-     * This unifies relationship definitions and Record custom fields into a single
+     * This unifies relationship definitions and Record custom attributes into a single
      * collection for consistent handling in the UI and import process.
      * Results are cached for the lifetime of this importer instance.
      *
@@ -76,8 +86,8 @@ abstract class BaseImporter implements ImporterContract
 
         $links = $this->defineEntityLinks();
 
-        foreach ($this->getRecordCustomFields() as $customField) {
-            $link = EntityLink::fromCustomField($customField);
+        foreach ($this->linkCustomAttributes() as $customAttribute) {
+            $link = EntityLink::fromCustomAttribute($customAttribute);
             $links[$link->key] = $link;
         }
 
@@ -96,15 +106,30 @@ abstract class BaseImporter implements ImporterContract
         return [];
     }
 
-    /** @return EloquentCollection<int, CustomField> */
-    protected function getRecordCustomFields(): EloquentCollection
+    /**
+     * The fields that link records rather than hold a value. Two field types do that, so
+     * the slot is what identifies them, never the type key.
+     *
+     * @return EloquentCollection<int, CustomAttribute>
+     */
+    protected function linkCustomAttributes(): EloquentCollection
     {
-        return CustomField::query()
+        return $this->entityCustomAttributes()
+            ->filter(fn (CustomAttribute $field): bool => $field->relationshipDefinition() instanceof CustomAttributeRelationship);
+    }
+
+    /**
+     * @return EloquentCollection<int, CustomAttribute>
+     */
+    protected function entityCustomAttributes(): EloquentCollection
+    {
+        return $this->entityCustomAttributesCache ??= CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspaceId)
             ->where('entity_type', $this->entityName())
-            ->forType('record')
             ->active()
+            ->with('options')
+            ->withRelationshipDefinition()
             ->orderBy('sort_order')
             ->get();
     }
@@ -149,73 +174,66 @@ abstract class BaseImporter implements ImporterContract
      */
     public function afterSave(Model $record, array $context): void
     {
-        $this->saveCustomFieldValues($record);
+        $this->saveCustomAttributeValues($record);
     }
 
     /**
-     * Get custom fields for this entity as ImportField objects.
+     * Get custom attributes for this entity as ImportField objects.
      *
-     * Excludes Record-type custom fields since they appear in entityLinks() instead.
+     * Excludes Record-type custom attributes since they appear in entityLinks() instead.
      * Eager loads options for choice fields.
      */
-    protected function customFields(): ImportFieldCollection
+    protected function customAttributes(): ImportFieldCollection
     {
-        $customFields = CustomField::query()
-            ->withoutGlobalScopes()
-            ->where('tenant_id', $this->workspaceId)
-            ->where('entity_type', $this->entityName())
-            ->where('type', '!=', 'record')
-            ->active()
-            ->with('options')
-            ->orderBy('sort_order')
-            ->get();
+        $customAttributes = $this->entityCustomAttributes()
+            ->reject(fn (CustomAttribute $field): bool => $field->relationshipDefinition() instanceof CustomAttributeRelationship);
 
         $validationService = resolve(ValidationService::class);
 
-        $fields = $customFields->map(function (CustomField $customField) use ($validationService): ImportField {
+        $fields = $customAttributes->map(function (CustomAttribute $customAttribute) use ($validationService): ImportField {
             // For multi-value arbitrary fields (email, phone), use item-level rules
             // since CSV values are strings that may be comma-separated
-            $isMultiChoiceArbitrary = $customField->typeData->dataType->isMultiChoiceField()
-                && $customField->typeData->acceptsArbitraryValues;
+            $isMultiChoiceArbitrary = $customAttribute->typeData->dataType->isMultiChoiceField()
+                && $customAttribute->typeData->acceptsArbitraryValues;
 
             $rules = $isMultiChoiceArbitrary
-                ? $validationService->getItemValidationRules($customField)
-                : $validationService->getValidationRules($customField);
+                ? $validationService->getItemValidationRules($customAttribute)
+                : $validationService->getValidationRules($customAttribute);
 
-            // Filter out object rules (like UniqueCustomFieldValue) for import preview
+            // Filter out object rules (like UniqueCustomAttributeValue) for import preview
             $importRules = array_filter($rules, is_string(...));
 
             // Load options for real choice fields (not email/phone which accept arbitrary values)
-            $options = $this->shouldLoadOptions($customField)
-                ? $customField->options->map(fn (CustomFieldOption $o): array => ['label' => $o->name, 'value' => $o->name])->all()
+            $options = $this->shouldLoadOptions($customAttribute)
+                ? $customAttribute->options->map(fn (CustomAttributeOption $o): array => ['label' => $o->name, 'value' => $o->name])->all()
                 : null;
 
-            return ImportField::make("custom_fields_{$customField->code}")
-                ->label($customField->name)
-                ->guess($this->buildCustomFieldGuesses($customField->code, $customField->name))
+            return ImportField::make("custom_attributes_{$customAttribute->code}")
+                ->label($customAttribute->name)
+                ->guess($this->buildCustomAttributeGuesses($customAttribute->code, $customAttribute->name))
                 ->rules($importRules)
-                ->asCustomField()
-                ->type($customField->typeData->dataType)
-                ->icon(CustomFieldType::tryFrom($customField->type)?->icon())
-                ->sortOrder($customField->sort_order)
-                ->acceptsArbitraryValues($customField->typeData->acceptsArbitraryValues)
+                ->asCustomAttribute()
+                ->type($customAttribute->typeData->dataType)
+                ->icon(CustomAttributeType::tryFrom($customAttribute->type)?->icon())
+                ->sortOrder($customAttribute->sort_order)
+                ->acceptsArbitraryValues($customAttribute->typeData->acceptsArbitraryValues)
                 ->options($options)
-                ->maxValues($customField->maxValues());
+                ->maxValues($customAttribute->maxValues());
         });
 
         return new ImportFieldCollection($fields->all());
     }
 
-    private function shouldLoadOptions(CustomField $customField): bool
+    private function shouldLoadOptions(CustomAttribute $customAttribute): bool
     {
-        return $customField->typeData->dataType->isChoiceField()
-            && ! $customField->typeData->acceptsArbitraryValues;
+        return $customAttribute->typeData->dataType->isChoiceField()
+            && ! $customAttribute->typeData->acceptsArbitraryValues;
     }
 
     /**
      * @return array<string>
      */
-    private function buildCustomFieldGuesses(string $code, string $name): array
+    private function buildCustomAttributeGuesses(string $code, string $name): array
     {
         $guesses = [$code, $name];
 
@@ -248,7 +266,7 @@ abstract class BaseImporter implements ImporterContract
         return $data;
     }
 
-    protected function saveCustomFieldValues(Model $record): void
+    protected function saveCustomAttributeValues(Model $record): void
     {
         $workspace = $this->getWorkspace();
 
@@ -256,7 +274,39 @@ abstract class BaseImporter implements ImporterContract
             return;
         }
 
-        CustomFields::importer()->forModel($record)->saveValues($workspace);
+        CustomAttributesWrites::writing(WriteSource::Import, function () use ($record, $workspace): void {
+            ImportDataStorage::setMultiple($record, $this->writeLinks($record, ImportDataStorage::pull($record)));
+
+            CustomAttributes::importer()->forModel($record)->saveValues($workspace);
+        }, actor: CustomAttributesWrites::writeContext()->actor);
+    }
+
+    /**
+     * A file is the caller's statement of what the record links to, so a target held
+     * elsewhere moves instead of failing the row.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function writeLinks(Model $record, array $data): array
+    {
+        foreach ($this->linkCustomAttributes() as $field) {
+            if (! array_key_exists($field->code, $data)) {
+                continue;
+            }
+
+            $ids = RecordLinkPayload::fromValue($data[$field->code])->ids;
+
+            unset($data[$field->code]);
+
+            if ($field->allowsMultipleRecords() && ! $record->wasRecentlyCreated) {
+                $ids = [...resolve(LinkReader::class)->orderedIdsFor($record, $field), ...$ids];
+            }
+
+            resolve(LinkWriter::class)->apply($record, $field, $ids, array_map(strval(...), $ids));
+        }
+
+        return $data;
     }
 
     /**

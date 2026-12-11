@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -18,12 +18,12 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
 pest()->group('webkit');
 
-function boardColumnValue(Task|Opportunity $record, CustomField $field): mixed
+function boardColumnValue(Task|Opportunity $record, CustomAttribute $field): mixed
 {
-    return $record->fresh()->customFieldValues()->where('custom_field_id', $field->getKey())->value($field->getValueColumn());
+    return $record->fresh()->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn());
 }
 
-function waitForColumnValue(mixed $page, Task|Opportunity $record, CustomField $field, mixed $expected): void
+function waitForColumnValue(mixed $page, Task|Opportunity $record, CustomAttribute $field, mixed $expected): void
 {
     waitForPage($page, fn (): bool => boardColumnValue($record, $field) === $expected);
     expect(boardColumnValue($record, $field))->toBe($expected);
@@ -37,10 +37,10 @@ it('shows the no value column from the first row, ringed in grey, takes cards in
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $company = Company::factory()->recycle([$user, $workspace])->create();
     $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomFieldValue($field, $field->options->first()->getKey());
+    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
 
     if ($record instanceof Task) {
         $record->assignees()->attach($user);
@@ -106,12 +106,12 @@ it('creates a card from the header at the bottom of the first visible column', f
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $ids = boardStageOptionIds($model, $fieldCode);
 
     foreach (['Existing one' => 1000, 'Existing two' => 2000] as $title => $position) {
         $model::factory()->recycle([$user, $workspace])->create([$titleColumn => $title, 'order_column' => $position])
-            ->saveCustomFieldValue($field, $field->options->get(1)->getKey());
+            ->saveCustomAttributeValue($field, $field->options->get(1)->getKey());
     }
 
     TenantContextService::setTenantId(null);
@@ -150,20 +150,20 @@ it('adds an attribute to the card, reorders two with a drag of the handle and re
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
 
     if ($model === Opportunity::class) {
         $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders']);
         $record = Opportunity::factory()->recycle([$user, $workspace])->create(['company_id' => $company->getKey(), 'creator_id' => $user->getKey()]);
         $marker = 'Northwind Traders';
     } else {
-        $priority = CustomField::query()->forEntity($model)->where('code', TaskField::PRIORITY->value)->firstOrFail();
+        $priority = CustomAttribute::query()->forEntity($model)->where('code', TaskField::PRIORITY->value)->firstOrFail();
         $record = Task::factory()->recycle([$user, $workspace])->create(['creator_id' => $user->getKey()]);
-        $record->saveCustomFieldValue($priority, $priority->options->first()->getKey());
+        $record->saveCustomAttributeValue($priority, $priority->options->first()->getKey());
         $marker = $priority->options->first()->name;
     }
 
-    $record->saveCustomFieldValue($field, $field->options->first()->getKey());
+    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
 
     TenantContextService::setTenantId(null);
 
@@ -205,6 +205,6 @@ it('adds an attribute to the card, reorders two with a drag of the handle and re
         ->assertScript(boardWaitFor('document.activeElement === document.querySelector(".fi-view-settings-trigger")'), true)
         ->assertNoJavaScriptErrors();
 })->with([
-    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'custom_fields.priority'],
+    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'custom_attributes.priority'],
     'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, 'company'],
 ]);

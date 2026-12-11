@@ -2,31 +2,34 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\TaskField;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributes\TaskField;
+use App\Enums\CustomAttributeType;
 use App\Mcp\Resources\CompanySchemaResource;
 use App\Mcp\Resources\NoteSchemaResource;
 use App\Mcp\Resources\OpportunitySchemaResource;
 use App\Mcp\Resources\PeopleSchemaResource;
 use App\Mcp\Resources\TaskSchemaResource;
-use App\Mcp\Schema\CustomFieldSchema;
+use App\Mcp\Schema\CustomAttributeSchema;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\GetCrmSchemaTool;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
-use App\Queries\CustomFieldFilterSchema;
-use App\Support\CustomFields\CustomFieldSchemaCache;
+use App\Queries\CustomAttributeFilterSchema;
+use App\Support\CustomAttributes\CustomAttributeSchemaCache;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(
     AppServiceProvider::class,
     CompanySchemaResource::class,
-    CustomFieldFilterSchema::class,
-    CustomFieldSchema::class,
+    CustomAttributeFilterSchema::class,
+    CustomAttributeSchema::class,
     GetCrmSchemaTool::class,
     NoteSchemaResource::class,
     OpportunitySchemaResource::class,
@@ -46,7 +49,7 @@ it('returns valid company schema with correct fields', function (): void {
         ->assertSee('company')
         ->assertSee('"name"')
         ->assertSee('"relationships"')
-        ->assertSee('"custom_fields"');
+        ->assertSee('"custom_attributes"');
 });
 
 it('returns valid people schema with correct fields', function (): void {
@@ -91,7 +94,7 @@ it('tells an mcp client that a rich text field is stored and returned as html', 
 
 it('publishes the checklist hint on the task description and not on the note body', function (): void {
     $hint = substr(json_encode(TaskField::CHECKLIST_INPUT_FORMAT, JSON_THROW_ON_ERROR), 1, -1);
-    $entry = substr(json_encode(CustomFieldType::RICH_EDITOR->inputFormat().'; stored and returned as HTML; '.TaskField::CHECKLIST_INPUT_FORMAT.'; '.TaskField::CHECKLIST_HTML_READ_FORMAT, JSON_THROW_ON_ERROR), 1, -1);
+    $entry = substr(json_encode(CustomAttributeType::RICH_EDITOR->inputFormat().'; stored and returned as HTML; '.TaskField::CHECKLIST_INPUT_FORMAT.'; '.TaskField::CHECKLIST_HTML_READ_FORMAT, JSON_THROW_ON_ERROR), 1, -1);
 
     RelaticleServer::actingAs($this->user)
         ->resource(TaskSchemaResource::class)
@@ -132,7 +135,7 @@ it('lets a client cache an entity schema privately for as long as the server doe
         'Mcp-Name' => $uri,
     ])
         ->assertOk()
-        ->assertJsonPath('result.ttlMs', CustomFieldSchemaCache::TTL * 1000)
+        ->assertJsonPath('result.ttlMs', CustomAttributeSchemaCache::TTL * 1000)
         ->assertJsonPath('result.cacheScope', 'private');
 })->with([
     'relaticle://schema/company',
@@ -181,10 +184,10 @@ it('publishes complete task and note output contracts', function (string $entity
     ],
 ]);
 
-it('includes custom fields in schema when they exist', function (): void {
+it('includes custom attributes in schema when they exist', function (): void {
     $workspace = $this->user->personalWorkspace();
 
-    CustomField::factory()->create([
+    CustomAttribute::factory()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'test_field',
@@ -203,7 +206,7 @@ it('includes custom fields in schema when they exist', function (): void {
 
 it('describes hyphenated choice and datetime field types correctly', function (): void {
     $workspace = $this->user->personalWorkspace();
-    $multiSelect = CustomField::query()->create([
+    $multiSelect = CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'markets',
@@ -213,7 +216,7 @@ it('describes hyphenated choice and datetime field types correctly', function ()
         'active' => true,
     ]);
 
-    $toggleButtons = CustomField::query()->create([
+    $toggleButtons = CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'priority',
@@ -223,7 +226,7 @@ it('describes hyphenated choice and datetime field types correctly', function ()
         'active' => true,
     ]);
 
-    CustomField::query()->create([
+    CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'renewal_at',
@@ -234,9 +237,9 @@ it('describes hyphenated choice and datetime field types correctly', function ()
     ]);
 
     foreach ([$multiSelect, $toggleButtons] as $index => $field) {
-        CustomFieldOption::query()->create([
+        CustomAttributeOption::query()->create([
             'tenant_id' => $workspace->id,
-            'custom_field_id' => $field->id,
+            'custom_attribute_id' => $field->id,
             'name' => $index === 0 ? 'Enterprise' : 'High',
             'sort_order' => 1,
         ]);
@@ -254,7 +257,7 @@ it('describes hyphenated choice and datetime field types correctly', function ()
 
 it('describes tags-input values as arbitrary strings instead of option IDs', function (): void {
     $workspace = $this->user->personalWorkspace();
-    CustomField::query()->create([
+    CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'labels',
@@ -282,10 +285,33 @@ it('describes tags-input values as arbitrary strings instead of option IDs', fun
         ->assertSee($expected);
 });
 
-it('serializes empty custom-field maps as objects in resources and tools', function (): void {
+it('publishes the relationship vocabulary of a link field', function (): void {
     $workspace = $this->user->personalWorkspace();
 
-    CustomField::query()
+    TenantContextService::setTenantId($workspace->getKey());
+    RecordFieldFixture::paired($workspace, 'people', 'company', 'employer', 'staff', RelationshipCardinality::ManyToOne);
+
+    $schema = resolve(PeopleSchemaResource::class)->toSchema($this->user);
+    $field = ((array) $schema['custom_attributes'])['employer'];
+
+    expect($field['type'])->toBe('relationship')
+        ->and($field['target_entity'])->toBe('company')
+        ->and($field['multiple'])->toBeFalse()
+        ->and($field['input_format'])->toBe('array holding at most one record ID')
+        ->and($field['relationship'])->toBe([
+            'code' => 'people_employer',
+            'cardinality' => 'many_to_one',
+            'symmetric' => false,
+            'from_entity' => 'people',
+            'to_entity' => 'company',
+            'other_end_field' => 'staff',
+        ]);
+});
+
+it('serializes empty custom-attribute maps as objects in resources and tools', function (): void {
+    $workspace = $this->user->personalWorkspace();
+
+    CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'company')
@@ -294,21 +320,21 @@ it('serializes empty custom-field maps as objects in resources and tools', funct
     RelaticleServer::actingAs($this->user)
         ->resource(CompanySchemaResource::class)
         ->assertOk()
-        ->assertSee('"custom_fields": {}')
+        ->assertSee('"custom_attributes": {}')
         ->assertSee('"types": {}')
-        ->assertDontSee('"custom_fields": []');
+        ->assertDontSee('"custom_attributes": []');
 
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSchemaTool::class, ['entity_type' => 'company'])
         ->assertOk()
-        ->assertSee('"custom_fields":{}')
-        ->assertSee('"types":{},"custom_fields":{}},"relationships"')
-        ->assertDontSee('"custom_fields":[]');
+        ->assertSee('"custom_attributes":{}')
+        ->assertSee('"types":{},"custom_attributes":{}},"relationships"')
+        ->assertDontSee('"custom_attributes":[]');
 });
 
 it('invalidates the entity schema cache when an option changes', function (): void {
     $workspace = $this->user->personalWorkspace();
-    $field = CustomField::query()->create([
+    $field = CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'segment',
@@ -323,9 +349,9 @@ it('invalidates the entity schema cache when an option changes', function (): vo
         ->assertOk()
         ->assertDontSee('Enterprise Segment');
 
-    CustomFieldOption::query()->create([
+    CustomAttributeOption::query()->create([
         'tenant_id' => $workspace->id,
-        'custom_field_id' => $field->id,
+        'custom_attribute_id' => $field->id,
         'name' => 'Enterprise Segment',
         'sort_order' => 1,
     ]);
@@ -336,27 +362,30 @@ it('invalidates the entity schema cache when an option changes', function (): vo
         ->assertSee('Enterprise Segment');
 });
 
-it('publishes an input format for every custom field type', function (string $type, string $expectedFormat): void {
+it('publishes an input format for every custom attribute type', function (string $type, string $expectedFormat): void {
     $workspace = $this->user->personalWorkspace();
-    CustomField::query()->create([
+    $field = CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'probe',
         'name' => 'Probe',
         'type' => $type,
-        'lookup_type' => $type === 'record' ? 'company' : null,
         'sort_order' => 1,
         'active' => true,
     ]);
+
+    if (in_array($type, ['record', 'relationship'], true)) {
+        RecordFieldFixture::pointAt($field, 'company');
+    }
 
     RelaticleServer::actingAs($this->user)
         ->resource(CompanySchemaResource::class)
         ->assertOk()
         ->assertSee($expectedFormat);
-})->with(customFieldHintRows());
+})->with(customAttributeHintRows());
 
 /** @return list<array{0: string, 1: string}> */
-function customFieldHintRows(): array
+function customAttributeHintRows(): array
 {
     return [
         ['text', '"input_format": "string"'],
@@ -379,37 +408,39 @@ function customFieldHintRows(): array
         ['color-picker', 'hex color string'],
         ['date', 'ISO 8601 date"'],
         ['date-time', 'ISO 8601 datetime string'],
-        ['record', 'array of record IDs of the lookup entity'],
+        ['record', 'array of record IDs'],
+        ['status', 'option label or option ID'],
+        ['relationship', 'array of record IDs'],
     ];
 }
 
-it('exercises the hint of every custom field type a tenant can create', function (): void {
-    $exercised = array_column(customFieldHintRows(), 0);
+it('exercises the hint of every custom attribute type a tenant can create', function (): void {
+    $exercised = array_column(customAttributeHintRows(), 0);
 
-    $registered = CustomFieldsType::toCollection()->pluck('key')->all();
+    $registered = CustomAttributesType::toCollection()->pluck('key')->all();
 
     $creatable = array_values(array_filter(
-        array_map(fn (CustomFieldType $case): string => $case->value, CustomFieldType::cases()),
+        array_map(fn (CustomAttributeType $case): string => $case->value, CustomAttributeType::cases()),
         fn (string $type): bool => in_array($type, $registered, true),
     ));
 
     expect($exercised)->toEqualCanonicalizing($creatable);
 });
 
-it('has a custom field type case for every type the package registers', function (): void {
-    $missing = CustomFieldsType::toCollection()
+it('has a custom attribute type case for every type the package registers', function (): void {
+    $missing = CustomAttributesType::toCollection()
         ->pluck('key')
-        ->filter(fn (string $key): bool => CustomFieldType::tryFrom($key) === null)
+        ->filter(fn (string $key): bool => CustomAttributeType::tryFrom($key) === null)
         ->values()
         ->all();
 
-    expect($missing)->toBe([], 'Every enabled package field type needs an App\\Enums\\CustomFieldType case, or the MCP schema throws on it.');
+    expect($missing)->toBe([], 'Every enabled package field type needs an App\\Enums\\CustomAttributeType case, or the MCP schema throws on it.');
 });
 
 it('serves the schema when a stored field carries a retired type with no enum case', function (): void {
     $workspace = $this->user->personalWorkspace();
 
-    CustomField::query()->create([
+    CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'legacy_brief',
@@ -419,7 +450,7 @@ it('serves the schema when a stored field carries a retired type with no enum ca
         'active' => true,
     ]);
 
-    CustomField::query()->create([
+    CustomAttribute::query()->create([
         'tenant_id' => $workspace->id,
         'entity_type' => 'company',
         'code' => 'live_note',

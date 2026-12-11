@@ -56,7 +56,7 @@ final readonly class CompaniesController
     {
         Gate::authorize('view', $company);
 
-        $company->loadMissing('customFieldValues.customField.options');
+        $company->loadMissing('customAttributeValues.customAttribute.options');
 
         return new CompanyResource($company);
     }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Resources\PeopleResource;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -36,39 +36,39 @@ it('returns null for unknown entity types', function (): void {
     expect(resolve(RecordReferenceResolver::class)->resolve('unknown', 'whatever'))->toBeNull();
 });
 
-it('resolves a custom field reference to the management page for its entity tab', function (): void {
+it('resolves a custom attribute reference to the management page for its entity tab', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     Filament::setTenant($user->currentWorkspace);
     TenantContextService::setTenantId($user->currentWorkspace->getKey());
 
-    $field = CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $user->currentWorkspace->getKey(),
+    $field = CustomAttribute::factory()->create([
+        config('custom-attributes.database.column_names.tenant_foreign_key') => $user->currentWorkspace->getKey(),
         'entity_type' => 'people',
         'name' => 'Age',
         'code' => 'age',
         'type' => 'number',
     ]);
 
-    $ref = resolve(RecordReferenceResolver::class)->resolve('custom_field', (string) $field->getKey());
+    $ref = resolve(RecordReferenceResolver::class)->resolve('custom_attribute', (string) $field->getKey());
 
     expect($ref)->not->toBeNull()
-        ->and($ref['type'])->toBe('custom_field')
+        ->and($ref['type'])->toBe('custom_attribute')
         ->and($ref['label'])->toBe('Age')
-        ->and($ref['url'])->toContain(CustomFields::getUrl(panel: 'app', tenant: $user->currentWorkspace))
+        ->and($ref['url'])->toContain(CustomAttributes::getUrl(panel: 'app', tenant: $user->currentWorkspace))
         ->and($ref['url'])->toContain('currentEntityType=people');
 
     TenantContextService::setTenantId(null);
 });
 
-it('resolves a custom field reference even when the field is deactivated', function (): void {
+it('resolves a custom attribute reference even when the field is deactivated', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     Filament::setTenant($user->currentWorkspace);
     TenantContextService::setTenantId($user->currentWorkspace->getKey());
 
-    $field = CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $user->currentWorkspace->getKey(),
+    $field = CustomAttribute::factory()->create([
+        config('custom-attributes.database.column_names.tenant_foreign_key') => $user->currentWorkspace->getKey(),
         'entity_type' => 'company',
         'name' => 'Retired',
         'code' => 'retired',
@@ -76,7 +76,7 @@ it('resolves a custom field reference even when the field is deactivated', funct
         'active' => false,
     ]);
 
-    $ref = resolve(RecordReferenceResolver::class)->resolve('custom_field', (string) $field->getKey());
+    $ref = resolve(RecordReferenceResolver::class)->resolve('custom_attribute', (string) $field->getKey());
 
     expect($ref)->not->toBeNull()
         ->and($ref['url'])->toContain('currentEntityType=company');
@@ -84,13 +84,13 @@ it('resolves a custom field reference even when the field is deactivated', funct
     TenantContextService::setTenantId(null);
 });
 
-it('does not resolve a custom field belonging to another workspace', function (): void {
+it('does not resolve a custom attribute belonging to another workspace', function (): void {
     $owner = User::factory()->withPersonalWorkspace()->create();
     $stranger = User::factory()->withPersonalWorkspace()->create();
 
     TenantContextService::setTenantId($owner->currentWorkspace->getKey());
-    $field = CustomField::factory()->create([
-        config('custom-fields.database.column_names.tenant_foreign_key') => $owner->currentWorkspace->getKey(),
+    $field = CustomAttribute::factory()->create([
+        config('custom-attributes.database.column_names.tenant_foreign_key') => $owner->currentWorkspace->getKey(),
         'entity_type' => 'people',
         'name' => 'Age',
         'code' => 'age',
@@ -101,7 +101,7 @@ it('does not resolve a custom field belonging to another workspace', function ()
     Filament::setTenant($stranger->currentWorkspace);
     TenantContextService::setTenantId($stranger->currentWorkspace->getKey());
 
-    expect(resolve(RecordReferenceResolver::class)->resolve('custom_field', (string) $field->getKey()))->toBeNull();
+    expect(resolve(RecordReferenceResolver::class)->resolve('custom_attribute', (string) $field->getKey()))->toBeNull();
 
     TenantContextService::setTenantId(null);
 });

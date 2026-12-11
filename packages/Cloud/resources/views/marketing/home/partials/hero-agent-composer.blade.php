@@ -33,9 +33,9 @@
                     </div>
                     <div class="pb-2 pe-2 ps-[3.125rem]">
                         <x-cloud::marketing.rela-dock-field
-                            :label="\App\Enums\CustomFields\TaskField::STATUS->getDisplayName()"
-                            :old="__('enums/custom-fields.task.status.options.to_do')"
-                            :value="__('enums/custom-fields.task.status.options.done')"
+                            :label="\App\Enums\CustomAttributes\TaskField::STATUS->getDisplayName()"
+                            :old="__('enums/custom-attributes.task.status.options.to_do')"
+                            :value="__('enums/custom-attributes.task.status.options.done')"
                             excludable
                         />
                     </div>
@@ -57,7 +57,7 @@
                     <div class="pb-2 pe-2 ps-[3.125rem]">
                         <x-cloud::marketing.rela-dock-field :label="__('Name')" value="Sarah Chen" editable/>
                         <x-cloud::marketing.rela-dock-field :label="__('filament/resources/person.fields.company.label')" value="Kovra Systems"/>
-                        <x-cloud::marketing.rela-dock-field :label="\App\Enums\CustomFields\PeopleField::JOB_TITLE->getDisplayName()" :value="__('VP of Engineering')" editable excludable/>
+                        <x-cloud::marketing.rela-dock-field :label="\App\Enums\CustomAttributes\PeopleField::JOB_TITLE->getDisplayName()" :value="__('VP of Engineering')" editable excludable/>
                     </div>
                 </div>
 

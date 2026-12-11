@@ -272,13 +272,13 @@ it('counts the calls of the named tools against a minimum', function (): void {
 
 it('reads a tool argument by a path with a record wildcard', function (): void {
     $call = ['name' => 'CreateOpportunityTool', 'arguments' => ['records' => [
-        ['name' => 'A', 'custom_fields' => ['close_date' => '2026-09-15']],
-        ['name' => 'B', 'custom_fields' => ['close_date' => '2026-09-16 09:00']],
+        ['name' => 'A', 'custom_attributes' => ['close_date' => '2026-09-15']],
+        ['name' => 'B', 'custom_attributes' => ['close_date' => '2026-09-16 09:00']],
     ]]];
 
-    expect((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_fields.close_date', '2026-09-15'))->score('', scorerEnvelope('x', [$call]))->score)->toBe(1.0)
-        ->and((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_fields.close_date', '2026-09-16', prefix: true))->score('', scorerEnvelope('x', [$call]))->score)->toBe(1.0)
-        ->and((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_fields.close_date', '2026-09-16'))->score('', scorerEnvelope('x', [$call]))->score)->toBe(0.0)
+    expect((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_attributes.close_date', '2026-09-15'))->score('', scorerEnvelope('x', [$call]))->score)->toBe(1.0)
+        ->and((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_attributes.close_date', '2026-09-16', prefix: true))->score('', scorerEnvelope('x', [$call]))->score)->toBe(1.0)
+        ->and((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_attributes.close_date', '2026-09-16'))->score('', scorerEnvelope('x', [$call]))->score)->toBe(0.0)
         ->and((new ToolArgumentEquals('CreateOpportunityTool', 'records.*.company_id', 'x'))->score('', scorerEnvelope('x', [$call]))->score)->toBe(0.0)
         ->and((new ToolArgumentEquals('CreateTaskTool', 'records.*.title', 'x'))->score('', scorerEnvelope('x', [$call]))->score)->toBe(0.0);
 });

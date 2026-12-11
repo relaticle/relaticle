@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Exports;
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonInterface;
@@ -89,7 +89,7 @@ abstract class BaseExporter extends Exporter
     }
 
     /**
-     * The custom-field columns arrive from the package already built, so they never pass
+     * The custom-attribute columns arrive from the package already built, so they never pass
      * through `dateTimeColumn()` above. Left alone they write the stored UTC under a bare
      * header, in the same file where the native columns say `(Asia/Tokyo)`, and the
      * neighbouring suffix is what makes that dangerous, because it tells the reader the
@@ -102,21 +102,21 @@ abstract class BaseExporter extends Exporter
      * @param  Collection<int, ExportColumn>  $columns
      * @return array<int, ExportColumn>
      */
-    protected static function customFieldColumns(Collection $columns): array
+    protected static function customAttributeColumns(Collection $columns): array
     {
         // Scoped to this exporter's entity: field codes are unique per entity type, not
         // globally, so `linkedin` exists on both Company and People. Keying an unscoped
         // list by code would let one entity's field decide another's formatting.
-        $fieldsByName = CustomField::query()
+        $fieldsByName = CustomAttribute::query()
             ->forEntity(self::getModel())
             ->get()
-            ->keyBy(fn (CustomField $field): string => $field->getFieldName());
+            ->keyBy(fn (CustomAttribute $field): string => $field->getFieldName());
 
         return $columns
             ->map(function (ExportColumn $column) use ($fieldsByName): ExportColumn {
                 $field = $fieldsByName->get($column->getName());
 
-                if (! $field instanceof CustomField) {
+                if (! $field instanceof CustomAttribute) {
                     return $column;
                 }
 

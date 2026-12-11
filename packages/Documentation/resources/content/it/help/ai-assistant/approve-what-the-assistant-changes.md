@@ -3,7 +3,7 @@ title: Approva le modifiche proposte da Rela
 description: Rela prepara ogni creazione, modifica o eliminazione come scheda, e nulla viene salvato finché non approvi. Prima puoi cambiare o escludere un valore.
 order: 2
 updated: "2026-12-04"
-related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
 source: 2ce5a38517f1
 ---
 

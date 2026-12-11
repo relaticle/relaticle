@@ -7,7 +7,7 @@ namespace App\Filament\Resources\TaskResource\Pages;
 use App\Actions\Task\UpdateTask;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\TaskField as TaskCustomField;
+use App\Enums\CustomAttributes\TaskField as TaskCustomAttribute;
 use App\Enums\OptionColor;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
@@ -21,7 +21,7 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -93,7 +93,7 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))
             ->addColumnUsing($this->addBoardStageUsing())
             ->addColumnColors(fn (): array => $this->boardStageColors())
-            ->addColumnDefaultColor(OptionColor::Gray->value)
+            ->addColumnDefaultColor(OptionColor::FOR_NEW_OPTION->value)
             ->addColumnLabel(fn (): string => __('filament/pages/boards.stage_menu.add', ['noun' => $this->boardStageNoun()]))
             ->addColumnPlaceholder(fn (): string => __('filament/pages/boards.stage_menu.add_placeholder', ['noun' => $this->boardStageNoun()]))
             ->cardSchema(fn (Schema $schema): Schema => $schema->gap(false)->components($card))
@@ -129,8 +129,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             'description' => $this->descriptionPreview(),
             'checklist' => $this->checklistProgressEntry(),
             'assignees' => $this->assigneeAvatarsEntry(),
-            'custom_fields.'.TaskCustomField::PRIORITY->value => $this->priorityBadge($customEntry),
-            'custom_fields.'.TaskCustomField::DUE_DATE->value => $this->dueDateBadge($customEntry),
+            'custom_attributes.'.TaskCustomAttribute::PRIORITY->value => $this->priorityBadge($customEntry),
+            'custom_attributes.'.TaskCustomAttribute::DUE_DATE->value => $this->dueDateBadge($customEntry),
             default => null,
         };
     }
@@ -208,8 +208,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
     /** @return array{preview: string, progress: array{checked: int, total: int}|null} */
     private function summarizeCard(Task $record): array
     {
-        $field = $this->descriptionCustomField();
-        $description = $field instanceof CustomField ? $record->getCustomFieldValue($field) : null;
+        $field = $this->descriptionCustomAttribute();
+        $description = $field instanceof CustomAttribute ? $record->getCustomAttributeValue($field) : null;
         $description = is_string($description) ? $description : '';
 
         return [
@@ -359,31 +359,31 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
         return $workspace->tasks()->create($data);
     }
 
-    private function descriptionCustomField(): ?CustomField
+    private function descriptionCustomAttribute(): ?CustomAttribute
     {
-        return self::cardCustomFields()->get(TaskCustomField::DESCRIPTION->value);
+        return self::cardCustomAttributes()->get(TaskCustomAttribute::DESCRIPTION->value);
     }
 
-    private static function statusCustomField(): ?CustomField
+    private static function statusCustomAttribute(): ?CustomAttribute
     {
-        return self::cardCustomFields()->get(CrmEntity::Task->boardFieldCode());
+        return self::cardCustomAttributes()->get(CrmEntity::Task->boardFieldCode());
     }
 
-    /** @return Collection<string, CustomField> */
-    private static function cardCustomFields(): Collection
+    /** @return Collection<string, CustomAttribute> */
+    private static function cardCustomAttributes(): Collection
     {
-        /** @var Collection<string, CustomField> */
-        return once(fn (): Collection => CustomField::query()
+        /** @var Collection<string, CustomAttribute> */
+        return once(fn (): Collection => CustomAttribute::query()
             ->forEntity(Task::class)
-            ->whereIn('code', [CrmEntity::Task->boardFieldCode(), TaskCustomField::DESCRIPTION])
+            ->whereIn('code', [CrmEntity::Task->boardFieldCode(), TaskCustomAttribute::DESCRIPTION])
             ->with('options')
             ->get()
             ->keyBy('code'));
     }
 
-    protected function defaultBoardColumnField(): ?CustomField
+    protected function defaultBoardColumnField(): ?CustomAttribute
     {
-        return self::statusCustomField();
+        return self::statusCustomAttribute();
     }
 
     /**
@@ -391,6 +391,6 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
      */
     public static function canAccess(array $parameters = []): bool
     {
-        return self::statusCustomField() instanceof CustomField;
+        return self::statusCustomAttribute() instanceof CustomAttribute;
     }
 }

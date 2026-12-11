@@ -2,9 +2,9 @@
 title: CRM-Einträge per REST-API lesen und schreiben
 description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs, mit einem Zugriffstoken.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 799eadccf046
+source: 83a11167f3aa
 ---
 
 Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
@@ -23,7 +23,7 @@ Die [API-Referenz](/developers/api) listet jeden Endpunkt, jeden Parameter und j
      -H "Accept: application/json"
    ```
 
-3. Lesen Sie die Antwort. Sie ist JSON in der Form von [JSON:API](https://jsonapi.org/). `data` enthält die ersten {{ fact:api.page_size }} Unternehmen, die neuesten zuerst, jedes mit den Werten seiner benutzerdefinierten Attribute unter `custom_fields`. `meta` und `links` führen zur nächsten Seite, wie [Durch eine Liste blättern](/de/developers/rest-api/pagination) erklärt.
+3. Lesen Sie die Antwort. Sie ist JSON in der Form von [JSON:API](https://jsonapi.org/). `data` enthält die ersten {{ fact:api.page_size }} Unternehmen, die neuesten zuerst, jedes mit den Werten seiner benutzerdefinierten Attribute unter `custom_attributes`. `meta` und `links` führen zur nächsten Seite, wie [Durch eine Liste blättern](/de/developers/rest-api/pagination) erklärt.
 ::::
 
 ## Basis-URL
@@ -39,17 +39,19 @@ Relaticle Cloud stellt die API unter `https://api.relaticle.com/v1` bereit. Eine
 | Verkaufschancen | `/v1/opportunities` |
 | Aufgaben | `/v1/tasks` |
 | Notizen | `/v1/notes` |
-| Benutzerdefinierte Attribute (Custom Fields) | `/v1/custom-fields` (nur lesen) |
+| Benutzerdefinierte Attribute (Custom Attributes) | `/v1/custom-attributes` (nur lesen) |
 | Authentifizierung | `/v1/user`, das Mitglied, als das ein Token handelt. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
 
-Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_fields`, so wie `GET /v1/custom-fields` die Codes auflistet:
+Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_attributes`, so wie `GET /v1/custom-attributes` die Codes auflistet:
 
 ```bash
 curl https://api.relaticle.com/v1/companies \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+  -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+Ein Verweis-Attribut nimmt eine Liste von Eintrags-IDs an, und die Liste ersetzt alle Verknüpfungen des Attributs. Senden Sie die ganze Liste. `[]` oder `null` entfernt alle Verknüpfungen. Manche Verknüpfungen erlauben, dass ein Eintrag nur zu einem anderen Eintrag gehört. Ein Eintrag, den schon ein anderer Eintrag hält, liefert `422` mit dem Namen dieses Eintrags. Um den Eintrag zu verschieben, senden Sie `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Eine Liste filtern
 
@@ -75,8 +77,8 @@ curl https://api.relaticle.com/v1/opportunities/query \
   -H "Content-Type: application/json" \
   -d '{
     "filter": {
-      "custom_fields": {"amount": {"$gte": 10000}},
-      "company": {"custom_fields": {"icp": {"$eq": true}}}
+      "custom_attributes": {"amount": {"$gte": 10000}},
+      "company": {"custom_attributes": {"icp": {"$eq": true}}}
     },
     "sort": "-created_at",
     "include": "company",
@@ -127,6 +129,7 @@ Der Wert passt ohne Rücksicht auf Groß- und Kleinschreibung, auch innerhalb vo
 | Anfragen | {{ fact:api.workspace_limit }} pro Minute und Arbeitsbereich, dazu {{ fact:api.read_limit }} Lese- und {{ fact:api.write_limit }} Schreibzugriffe pro Token, mehr bei größeren Tarifen. Siehe [Die Ratenlimits der REST-API einhalten](/de/developers/rest-api/rate-limits) |
 | Seitengröße | 1 bis {{ fact:api.max_page_size }} Einträge, standardmäßig {{ fact:api.page_size }} |
 | Abfrage-Body | {{ fact:api.query_body_limit }} |
+| Verweis-Attribut | {{ fact:links.max_ids }} Eintrags-IDs in einem Wert |
 | Benutzerdefinierte Attribute | Nur lesen. Erstellen und ändern Sie sie in der App |
 | E-Mails und Meetings | Keine Endpunkte. E-Mails erreichen Agenten über den [MCP-Server](/de/developers/mcp) |
 | Relaticle Cloud | Funktioniert für einen Arbeitsbereich mit Abonnement oder laufender Testphase. Ein pausierter Arbeitsbereich antwortet mit `402` |

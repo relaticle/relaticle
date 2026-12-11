@@ -27,6 +27,7 @@ const LIST_SURFACES = [
 const COMPARISON_OPERATORS = ['$eq', '$gt', '$gte', '$lt', '$lte', '$is_empty'];
 const SINGLE_CHOICE_OPERATORS = ['$eq', '$in', '$not_in', '$is_empty'];
 const LIST_OPERATORS = ['$has_any', '$has_none', '$is_empty'];
+const LINK_OPERATORS = ['$has_any', '$has_none', '$contains', '$is_empty'];
 const TEXT_LIST_OPERATORS = ['$has_any', '$has_none', '$contains', '$starts_with', '$ends_with', '$is_empty'];
 
 const FILTER_OPERATORS_BY_TYPE = [
@@ -38,6 +39,7 @@ const FILTER_OPERATORS_BY_TYPE = [
     'checkbox' => ['$eq', '$is_empty'],
     'toggle' => ['$eq', '$is_empty'],
     'select' => SINGLE_CHOICE_OPERATORS,
+    'status' => SINGLE_CHOICE_OPERATORS,
     'radio' => SINGLE_CHOICE_OPERATORS,
     'toggle-buttons' => SINGLE_CHOICE_OPERATORS,
     'multi-select' => LIST_OPERATORS,
@@ -47,7 +49,8 @@ const FILTER_OPERATORS_BY_TYPE = [
     'phone' => TEXT_LIST_OPERATORS,
     'link' => TEXT_LIST_OPERATORS,
     'domain' => TEXT_LIST_OPERATORS,
-    'record' => LIST_OPERATORS,
+    'record' => LINK_OPERATORS,
+    'relationship' => LINK_OPERATORS,
 ];
 
 const EVERY_FILTER_OPERATOR = ['$eq', '$contains', '$starts_with', '$ends_with', '$gt', '$gte', '$lt', '$lte', '$in', '$not_in', '$has_any', '$has_none', '$is_empty'];

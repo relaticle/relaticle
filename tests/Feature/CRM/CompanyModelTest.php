@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -17,8 +17,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -110,7 +110,7 @@ test('company logo is null until one is uploaded', function () {
 
 test('company prefers a stored logo, then Brandfetch, then nothing', function () {
     config()->set('services.brandfetch.client_id', 'test-client');
-    $company = Company::factory()->create(['custom_fields' => [CompanyField::DOMAINS->value => ['example.com']]]);
+    $company = Company::factory()->create(['custom_attributes' => [CompanyField::DOMAINS->value => ['example.com']]]);
 
     expect($company->fresh()->logo)->toBe('https://cdn.brandfetch.io/domain/example.com/w/128/h/128/fallback/404/icon?c=test-client');
 
@@ -129,7 +129,7 @@ test('company prefers a stored logo, then Brandfetch, then nothing', function ()
 
 test('company builds one clean Brandfetch url from messy domains', function (array $domains, ?string $expected) {
     config()->set('services.brandfetch.client_id', 'test-client');
-    $company = Company::factory()->create(['custom_fields' => [CompanyField::DOMAINS->value => $domains]]);
+    $company = Company::factory()->create(['custom_attributes' => [CompanyField::DOMAINS->value => $domains]]);
 
     expect($company->fresh()->brandfetchUrl())->toBe($expected === null
         ? null
@@ -151,7 +151,7 @@ test('company builds one clean Brandfetch url from messy domains', function (arr
 
 test('company asks Brandfetch for nothing without a client id', function () {
     config()->set('services.brandfetch.client_id', null);
-    $company = Company::factory()->create(['custom_fields' => [CompanyField::DOMAINS->value => ['example.com']]]);
+    $company = Company::factory()->create(['custom_attributes' => [CompanyField::DOMAINS->value => ['example.com']]]);
 
     expect($company->fresh()->brandfetchUrl())->toBeNull();
 });
@@ -164,7 +164,7 @@ test('company logos add no query per row on the companies and people lists', fun
 
     $createCompanies = fn (int $from, int $to) => collect(range($from, $to))->each(function (int $index) use ($user): void {
         $company = Company::factory()->recycle([$user, $user->currentWorkspace])->create([
-            'custom_fields' => [CompanyField::DOMAINS->value => ["company-{$index}.com"]],
+            'custom_attributes' => [CompanyField::DOMAINS->value => ["company-{$index}.com"]],
         ]);
         People::factory()->recycle([$user, $user->currentWorkspace])->create(['company_id' => $company->getKey()]);
     });
@@ -190,16 +190,16 @@ test('company ignores a domain stored against another workspace field', function
     config()->set('services.brandfetch.client_id', 'test-client');
     $user = User::factory()->withWorkspace()->create();
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $foreignField = CustomField::query()->withoutGlobalScopes()
+    $foreignField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $otherWorkspace->getKey())->where('entity_type', 'company')
         ->where('code', CompanyField::DOMAINS->value)->firstOrFail();
     $company = Company::factory()->for($user->currentWorkspace)->create();
 
-    CustomFieldValue::withoutEvents(fn () => CustomFieldValue::query()->forceCreate([
+    CustomAttributeValue::withoutEvents(fn () => CustomAttributeValue::query()->forceCreate([
         'tenant_id' => $otherWorkspace->getKey(),
         'entity_type' => 'company',
         'entity_id' => $company->getKey(),
-        'custom_field_id' => $foreignField->getKey(),
+        'custom_attribute_id' => $foreignField->getKey(),
         'json_value' => ['foreign.com'],
     ]));
 
@@ -213,9 +213,9 @@ test('company uses media library', function () {
         ->and(class_uses_recursive($company))->toContain(InteractsWithMedia::class);
 });
 
-test('company uses custom fields', function () {
+test('company uses custom attributes', function () {
     $company = Company::factory()->create();
 
-    expect(class_implements($company))->toContain(HasCustomFields::class)
-        ->and(class_uses_recursive($company))->toContain(UsesCustomFields::class);
+    expect(class_implements($company))->toContain(HasCustomAttributes::class)
+        ->and(class_uses_recursive($company))->toContain(UsesCustomAttributes::class);
 });

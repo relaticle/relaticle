@@ -172,7 +172,7 @@ it('keeps the stored sorts whose columns still exist', function (): void {
         'entity' => CrmEntity::Company,
         'state' => new TableStateData(
             columns: [['type' => 'column', 'name' => 'name', 'isToggled' => true]],
-            sort: 'custom_fields.gone:asc,created_at:desc,name:asc',
+            sort: 'custom_attributes.gone:asc,created_at:desc,name:asc',
         ),
     ]);
 
@@ -194,15 +194,15 @@ it('heals a state naming a column the table no longer has', function (): void {
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => CrmEntity::Company,
         'state' => new TableStateData(
-            columns: [['type' => 'column', 'name' => 'custom_fields.gone', 'isToggled' => true]],
-            sort: 'custom_fields.gone:asc',
+            columns: [['type' => 'column', 'name' => 'custom_attributes.gone', 'isToggled' => true]],
+            sort: 'custom_attributes.gone:asc',
         ),
     ]);
 
     $component = livewire(ListCompanies::class)->assertOk();
     $names = collect($component->get('tableColumns'))->pluck('name');
 
-    expect($names)->not->toContain('custom_fields.gone')
+    expect($names)->not->toContain('custom_attributes.gone')
         ->and($names->all())->toEqual(array_keys($component->instance()->getTable()->getColumns()))
         ->and($component->get('tableSort'))->toBeNull();
 });
@@ -223,16 +223,16 @@ it('opens a table whose saved columns are missing a name or a visibility', funct
         ->and($columns['creator.name']['isToggled'])->toBeTrue();
 });
 
-it('loads a filter saved for a deleted custom field', function (): void {
+it('loads a filter saved for a deleted custom attribute', function (): void {
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => CrmEntity::Company,
-        'state' => new TableStateData(filters: ['custom_fields.gone' => ['value' => 'x'], 'gone_filter' => ['value' => 'x'], 'trashed' => ['value' => 0]]),
+        'state' => new TableStateData(filters: ['custom_attributes.gone' => ['value' => 'x'], 'gone_filter' => ['value' => 'x'], 'trashed' => ['value' => 0]]),
     ]);
     $company = Company::factory()->for($this->user->currentWorkspace)->create();
 
     $component = livewire(ListCompanies::class)->assertOk()->assertCanSeeTableRecords([$company]);
 
-    expect($component->get('tableFilters'))->not->toHaveKeys(['custom_fields.gone', 'gone_filter'])
+    expect($component->get('tableFilters'))->not->toHaveKeys(['custom_attributes.gone', 'gone_filter'])
         ->and($component->get('tableFilters.trashed.value'))->toEqual(0);
 });
 

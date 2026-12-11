@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\CreationSource;
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
@@ -31,7 +31,7 @@ beforeEach(function (): void {
             'creation_source' => $source,
         ]);
 
-        $person->saveCustomFieldValue(($this->field)('people', PeopleField::EMAILS->value), $emails, $this->workspace);
+        $person->saveCustomAttributeValue(($this->field)('people', PeopleField::EMAILS->value), $emails, $this->workspace);
 
         return $person;
     });
@@ -43,12 +43,12 @@ beforeEach(function (): void {
             'creation_source' => $source,
         ]);
 
-        $company->saveCustomFieldValue(($this->field)('company', CompanyField::DOMAINS->value), [$domain], $this->workspace);
+        $company->saveCustomAttributeValue(($this->field)('company', CompanyField::DOMAINS->value), [$domain], $this->workspace);
 
         return $company;
     });
 
-    $this->field = fn (string $entityType, string $code): CustomField => CustomField::query()
+    $this->field = fn (string $entityType, string $code): CustomAttribute => CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', $entityType)

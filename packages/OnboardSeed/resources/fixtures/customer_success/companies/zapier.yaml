@@ -1,5 +1,5 @@
 name: Zapier
-custom_fields:
+custom_attributes:
   domains: www.zapier.com
   icp: true
   linkedin: www.linkedin.com/company/zapier

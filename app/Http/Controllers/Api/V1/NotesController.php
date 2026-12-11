@@ -56,7 +56,7 @@ final readonly class NotesController
     {
         Gate::authorize('view', $note);
 
-        $note->loadMissing('customFieldValues.customField.options');
+        $note->loadMissing('customAttributeValues.customAttribute.options');
 
         return new NoteResource($note);
     }

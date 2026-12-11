@@ -2,9 +2,9 @@
 title: Lire et écrire des enregistrements par API REST
 description: L'API REST de Relaticle lit et écrit les entreprises, personnes, opportunités, tâches et notes d'un espace de travail, avec un jeton d'accès personnel.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 799eadccf046
+source: 83a11167f3aa
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -23,7 +23,7 @@ La [référence de l'API](/developers/api) liste chaque endpoint, chaque paramè
      -H "Accept: application/json"
    ```
 
-3. Lisez la réponse. C'est du JSON au format [JSON:API](https://jsonapi.org/). `data` contient les {{ fact:api.page_size }} premières entreprises, de la plus récente à la plus ancienne, chacune avec les valeurs de ses attributs personnalisés sous `custom_fields`. `meta` et `links` mènent à la page suivante, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
+3. Lisez la réponse. C'est du JSON au format [JSON:API](https://jsonapi.org/). `data` contient les {{ fact:api.page_size }} premières entreprises, de la plus récente à la plus ancienne, chacune avec les valeurs de ses attributs personnalisés sous `custom_attributes`. `meta` et `links` mènent à la page suivante, comme l'explique [Parcourir une liste page par page](/fr/developers/rest-api/pagination).
 ::::
 
 ## URL de base
@@ -39,17 +39,19 @@ Relaticle Cloud sert l'API à l'adresse `https://api.relaticle.com/v1`. Une inst
 | Opportunités | `/v1/opportunities` |
 | Tâches | `/v1/tasks` |
 | Notes | `/v1/notes` |
-| Attributs personnalisés (custom fields) | `/v1/custom-fields` (lecture seule) |
+| Attributs personnalisés | `/v1/custom-attributes` (lecture seule) |
 | Authentification | `/v1/user`, le membre au nom duquel agit un jeton. Voir [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication) |
 
-Chaque ressource d'enregistrement permet de lister (`GET /v1/companies`), créer (`POST`), lire (`GET /v1/companies/{id}`), mettre à jour (`PUT` ou `PATCH`) et supprimer (`DELETE`). Une création renvoie `201` avec le nouvel enregistrement, et une suppression renvoie `204` sans corps. Écrivez un attribut personnalisé par son code dans `custom_fields`, tel que `GET /v1/custom-fields` les liste :
+Chaque ressource d'enregistrement permet de lister (`GET /v1/companies`), créer (`POST`), lire (`GET /v1/companies/{id}`), mettre à jour (`PUT` ou `PATCH`) et supprimer (`DELETE`). Une création renvoie `201` avec le nouvel enregistrement, et une suppression renvoie `204` sans corps. Écrivez un attribut personnalisé par son code dans `custom_attributes`, tel que `GET /v1/custom-attributes` les liste :
 
 ```bash
 curl https://api.relaticle.com/v1/companies \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Northwind Logistics", "custom_fields": {"domains": ["northwind.io"], "icp": true}}'
+  -d '{"name": "Northwind Logistics", "custom_attributes": {"domains": ["northwind.io"], "icp": true}}'
 ```
+
+Un attribut de lien vers un enregistrement accepte une liste d'ID d'enregistrements, et la liste remplace tous les liens de l'attribut. Envoyez la liste complète. `[]` ou `null` retire tous les liens. Certains liens ne permettent à un enregistrement d'appartenir qu'à un seul autre enregistrement. Nommer un enregistrement déjà tenu par un autre renvoie `422` avec le nom de cet autre enregistrement. Pour le déplacer, envoyez `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Filtrer une liste
 
@@ -75,8 +77,8 @@ curl https://api.relaticle.com/v1/opportunities/query \
   -H "Content-Type: application/json" \
   -d '{
     "filter": {
-      "custom_fields": {"amount": {"$gte": 10000}},
-      "company": {"custom_fields": {"icp": {"$eq": true}}}
+      "custom_attributes": {"amount": {"$gte": 10000}},
+      "company": {"custom_attributes": {"icp": {"$eq": true}}}
     },
     "sort": "-created_at",
     "include": "company",
@@ -127,6 +129,7 @@ La valeur est comparée sans tenir compte de la casse, y compris dans les champs
 | Requêtes | {{ fact:api.workspace_limit }} par minute et par espace de travail, et {{ fact:api.read_limit }} lectures et {{ fact:api.write_limit }} écritures par jeton, davantage sur les offres supérieures. Voir [Respecter les limites de l'API REST](/fr/developers/rest-api/rate-limits) |
 | Taille de page | De 1 à {{ fact:api.max_page_size }} enregistrements, {{ fact:api.page_size }} par défaut |
 | Corps de requête de filtre | {{ fact:api.query_body_limit }} |
+| Attribut de lien vers un enregistrement | {{ fact:links.max_ids }} ID d'enregistrements dans une valeur |
 | Attributs personnalisés | Lecture seule. Créez-les et modifiez-les dans l'application |
 | E-mails et réunions | Aucun endpoint. Les e-mails passent par le [MCP server](/fr/developers/mcp) pour les agents |
 | Relaticle Cloud | Fonctionne pour un espace de travail avec un abonnement ou un essai en cours. Un espace de travail en pause répond `402` |

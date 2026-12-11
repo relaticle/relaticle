@@ -2,9 +2,9 @@
 title: Utiliser le board des tâches
 description: Au départ, le board a une colonne par Statut. Glissez la carte d'une tâche vers une autre colonne, ou utilisez Déplacer vers, pour changer son statut.
 order: 2
-updated: "2026-12-04"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8389ee7dcc0c
+updated: "2026-12-11"
+related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: 73154267c8e5
 ---
 
 Le board des tâches commence avec une colonne par **Statut**, et faire glisser une carte vers une autre colonne change le statut de la tâche. Pour l'ouvrir, cliquez sur **Tâches** dans la barre latérale et choisissez **Board** dans le sélecteur de vue.
@@ -44,14 +44,14 @@ Cette disposition, vos filtres, votre tri et vos couloirs sont enregistrés pour
 
 ## Changer les statuts
 
-Les colonnes sont les options de l'attribut **Statut** des tâches : au départ À faire, En cours et Terminé. Cliquez sur **Ajouter une colonne (statut)** au bout du board pour en ajouter un. Cliquez sur l'en-tête d'une colonne pour la renommer, changer sa couleur, la masquer ou la réduire, ou cliquez sur **Supprimer la colonne (statut)**. **Confettis** dans ce menu lance des confettis sur l'écran de quiconque déplace une carte dans ce statut, pour tout l'espace de travail. Vous pouvez aussi [modifier les options dans Attributs personnalisés](/fr/help/custom-fields/edit-the-options-in-a-select-field).
+Les colonnes sont les options de l'attribut **Statut** des tâches : au départ À faire, En cours et Terminé. Cliquez sur **Ajouter une colonne (statut)** au bout du board pour en ajouter un. Cliquez sur l'en-tête d'une colonne pour la renommer, changer sa couleur, la masquer ou la réduire, ou cliquez sur **Supprimer la colonne (statut)**. **Confettis** dans ce menu lance des confettis sur l'écran de quiconque déplace une carte dans ce statut, pour tout l'espace de travail. Vous pouvez aussi [modifier les options dans Attributs personnalisés](/fr/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|
 | Modifier les statuts | {{ fact:roles.can.fields.manage }} Ajouter, renommer, supprimer, changer la couleur et **Confettis** comptent tous |
-| **Terminé** | Son nom ne peut pas changer et son menu n'a pas **Supprimer la colonne (statut)**, car il marque une tâche comme terminée |
+| **Terminé** | Vous pouvez le renommer. Tant qu'il est le seul statut de la section **Terminé** de **Statut**, son menu n'a pas **Supprimer la colonne (statut)**, car une tâche a besoin d'un statut qui la marque comme terminée |
 | Réordonner à la main | Impossible tant qu'un tri est actif. Faire glisser dans une colonne affiche « Les cartes sont triées par » et le champ. Supprimez d'abord le tri |
 | Couloirs | **Aucun couloir** ou **Assigné à**. Une tâche avec deux assignés apparaît dans les deux couloirs |
 | Longues colonnes | Les cartes se chargent par pages. Faites défiler une colonne vers le bas pour charger les suivantes. Avec les couloirs, une colonne d'un couloir qui contient plus de cartes se termine par **Afficher** suivi du nombre de cartes restantes, par exemple « Afficher 3 de plus » |

@@ -1,5 +1,5 @@
 name: Horizon Labs
-custom_fields:
+custom_attributes:
   domains: www.horizonlabs.io
   icp: true
   linkedin: www.linkedin.com/company/horizon-labs

@@ -69,7 +69,7 @@ final readonly class PendingActionEnvelope
                 continue;
             }
 
-            if ($key === 'custom_fields' && is_array($value)) {
+            if ($key === 'custom_attributes' && is_array($value)) {
                 $fields = [...$fields, ...array_map(strval(...), array_keys($value))];
 
                 continue;

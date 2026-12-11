@@ -30,7 +30,7 @@
 @source '../../../../packages/EmailIntegration/resources';
 @source '../../../../packages/EmailIntegration/src';
 
-/* Custom Fields */
+/* Custom Attributes */
 @source '../../../../packages/CustomAttributes/resources';
 @source '../../../../packages/CustomAttributes/src';
 

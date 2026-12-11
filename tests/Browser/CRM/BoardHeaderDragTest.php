@@ -6,7 +6,7 @@ use App\Enums\CrmEntity;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -50,9 +50,9 @@ it('keeps header dragging alive after a card moved and after a card was opened',
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $record = $model::factory()->recycle([$user, $workspace])->create();
-    $record->saveCustomFieldValue($field, $field->options->get(0)->getKey());
+    $record->saveCustomAttributeValue($field, $field->options->get(0)->getKey());
 
     TenantContextService::setTenantId(null);
 

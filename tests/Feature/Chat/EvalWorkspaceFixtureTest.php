@@ -37,11 +37,11 @@ it('gives every person one deterministic email address', function (): void {
 
     expect(evalRows(People::class, $a)->count())->toBe(40);
 
-    $people = evalRows(People::class, $a)->with('customFieldValues.customField')->get();
+    $people = evalRows(People::class, $a)->with('customAttributeValues.customAttribute')->get();
     $person = $people->firstWhere('name', 'Person 07');
-    $others = $people->map(fn (People $person): mixed => $person->getCustomFieldValue($field));
+    $others = $people->map(fn (People $person): mixed => $person->getCustomAttributeValue($field));
 
-    expect($person->getCustomFieldValue($field))->toBe(['person07@example.test'])
+    expect($person->getCustomAttributeValue($field))->toBe(['person07@example.test'])
         ->and($others->every(fn (mixed $value): bool => is_array($value) && count($value) === 1))->toBeTrue()
         ->and($others->flatten()->unique()->count())->toBe(40);
 });
@@ -50,8 +50,8 @@ it('gives every task a description between 300 and 2000 characters', function ()
     $a = EvalWorkspace::seed();
     $description = $a->field('task', 'description');
 
-    evalRows(Task::class, $a)->with('customFieldValues.customField')->get()->each(function (Task $task) use ($description): void {
-        $length = mb_strlen((string) $task->getCustomFieldValue($description));
+    evalRows(Task::class, $a)->with('customAttributeValues.customAttribute')->get()->each(function (Task $task) use ($description): void {
+        $length = mb_strlen((string) $task->getCustomAttributeValue($description));
 
         expect($length)->toBeGreaterThanOrEqual(300)->toBeLessThanOrEqual(2000);
     });
@@ -81,8 +81,8 @@ it('marks the setup conversation and returns the same one on every call', functi
 it('spreads task statuses and adds the waiting option', function (): void {
     $a = EvalWorkspace::seed();
     $status = $a->field('task', 'status')->load('options');
-    $counts = evalRows(Task::class, $a)->with('customFieldValues.customField')->get()
-        ->countBy(fn (Task $task): string => (string) $status->options->firstWhere('id', $task->getCustomFieldValue($status))?->name);
+    $counts = evalRows(Task::class, $a)->with('customAttributeValues.customAttribute')->get()
+        ->countBy(fn (Task $task): string => (string) $status->options->firstWhere('id', $task->getCustomAttributeValue($status))?->name);
 
     expect($counts->all())->toEqualCanonicalizing(['To do' => 13, 'In progress' => 6, 'Done' => 6])
         ->and($status->options->pluck('name')->all())->toContain('Waiting on others');
@@ -91,8 +91,8 @@ it('spreads task statuses and adds the waiting option', function (): void {
 it('gives every opportunity an amount of a thousand times its number', function (): void {
     $a = EvalWorkspace::seed();
     $amount = $a->field('opportunity', 'amount');
-    $amounts = evalRows(Opportunity::class, $a)->with('customFieldValues.customField')->orderBy('name')->get()
-        ->map(fn (Opportunity $opportunity): int => (int) $opportunity->getCustomFieldValue($amount))
+    $amounts = evalRows(Opportunity::class, $a)->with('customAttributeValues.customAttribute')->orderBy('name')->get()
+        ->map(fn (Opportunity $opportunity): int => (int) $opportunity->getCustomAttributeValue($amount))
         ->all();
 
     expect($amounts)->toBe(array_map(fn (int $index): int => 1000 * $index, range(1, 15)));

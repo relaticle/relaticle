@@ -60,7 +60,7 @@ final readonly class SaveOnboardingUseCase
             $preset = Locales::within($user->effectiveLocale(), fn (): ?array => $useCase->stagePreset());
 
             if ($preset !== null) {
-                $this->applyStagePreset->execute($locked, $preset);
+                $this->applyStagePreset->execute($locked, $preset, $useCase->stageCategories());
             }
 
             return true;

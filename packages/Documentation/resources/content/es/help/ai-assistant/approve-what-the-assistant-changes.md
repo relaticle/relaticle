@@ -3,7 +3,7 @@ title: Aprobar los cambios que propone Rela
 description: Rela prepara cada creación, actualización o eliminación como una tarjeta, y nada se guarda hasta que usted la aprueba. Puede editar un valor o excluirlo antes.
 order: 2
 updated: "2026-12-04"
-related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
 source: 2ce5a38517f1
 ---
 

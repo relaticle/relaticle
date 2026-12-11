@@ -15,7 +15,7 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\NotesRelationManager as PeopleNotesRelationManager;
 use App\Filament\Resources\PeopleResource\RelationManagers\TasksRelationManager as PeopleTasksRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -276,7 +276,7 @@ it('shows a lone assignee without a count and an unassigned task as empty', func
 
 function setStoredSearchable(object $workspace, string $entityType, string $code, bool $searchable): void
 {
-    CustomField::query()
+    CustomAttribute::query()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', $entityType)
         ->where('code', $code)
@@ -292,12 +292,12 @@ it('finds a person by :dataset in the company people tab whatever the stored set
     $match = People::factory()->recycle([$this->user, $this->workspace])->create([
         'company_id' => $company->getKey(),
         'name' => 'Brian Chesky',
-        'custom_fields' => ['emails' => ['brian@airbnb.example'], 'job_title' => 'Head of Partnerships'],
+        'custom_attributes' => ['emails' => ['brian@airbnb.example'], 'job_title' => 'Head of Partnerships'],
     ]);
     $other = People::factory()->recycle([$this->user, $this->workspace])->create([
         'company_id' => $company->getKey(),
         'name' => 'Nathan Blecharczyk',
-        'custom_fields' => ['emails' => ['nathan@globex.example'], 'job_title' => 'Engineer'],
+        'custom_attributes' => ['emails' => ['nathan@globex.example'], 'job_title' => 'Engineer'],
     ]);
 
     livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
@@ -316,7 +316,7 @@ it('treats wildcards and json punctuation as text when searching the company peo
     $person = People::factory()->recycle([$this->user, $this->workspace])->create([
         'company_id' => $company->getKey(),
         'name' => 'Brian Chesky',
-        'custom_fields' => ['emails' => ['brian@airbnb.example'], 'job_title' => 'Head of Partnerships'],
+        'custom_attributes' => ['emails' => ['brian@airbnb.example'], 'job_title' => 'Head of Partnerships'],
     ]);
 
     livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
@@ -334,10 +334,10 @@ it('does not search a task due date in the company tasks tab even when the store
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $task = $company->tasks()->save(Task::factory()->recycle([$this->user, $this->workspace])->make([
         'title' => 'Renewal call',
-        'custom_fields' => ['due_date' => '2031-05-17 09:00:00'],
+        'custom_attributes' => ['due_date' => '2031-05-17 09:00:00'],
     ]));
 
-    expect($task->customFieldValues()->whereRelation('customField', 'code', 'due_date')->exists())->toBeTrue();
+    expect($task->customAttributeValues()->whereRelation('customAttribute', 'code', 'due_date')->exists())->toBeTrue();
 
     livewire(CompanyTasksRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
         ->searchTable('Renewal')

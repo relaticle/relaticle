@@ -12,18 +12,19 @@ use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\Re
 
 final class RecordFieldType extends BaseFieldType
 {
+    public const string KEY = 'record';
+
     public function configure(): FieldSchema
     {
         return FieldSchema::multiChoice()
-            ->key('record')
-            ->label(__('custom-fields::custom-fields.field_types.record'))
+            ->key(self::KEY)
+            ->label(__('custom-attributes::custom-attributes.field_types.record'))
             ->icon('lucide-link')
             ->formComponent(RecordSelectComponent::class)
             ->tableColumn(RecordColumn::class)
             ->infolistEntry(RecordEntry::class)
             ->withoutUserOptions()
-            ->requiresLookupType()
-            ->supportsMultiValue()
+            ->requiresRelationship()
             ->sortable(false)
             ->searchable(false)
             ->priority(45);

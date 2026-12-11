@@ -126,7 +126,7 @@ final class EntityServiceProvider extends ServiceProvider
      */
     private function getEntityConfig(): array
     {
-        $entityConfiguration = config('custom-fields.entity_configuration');
+        $entityConfiguration = config('custom-attributes.entity_configuration');
 
         if ($entityConfiguration instanceof EntityConfigurationInterface) {
             return [

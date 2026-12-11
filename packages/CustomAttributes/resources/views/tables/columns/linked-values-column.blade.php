@@ -25,7 +25,7 @@
             event.stopPropagation();
             window.navigator.clipboard.writeText(text);
             this.copiedIndex = index;
-            this.$refs.announcer.textContent = @js(__('custom-fields::custom-fields.values.copied')).replace(':value', text);
+            this.$refs.announcer.textContent = @js(__('custom-attributes::custom-attributes.values.copied')).replace(':value', text);
             setTimeout(() => {
                 this.copiedIndex = null;
             }, 2000);
@@ -49,12 +49,12 @@
     @if (filled($entries))
         <div class="inline-flex max-w-full items-center gap-x-2 text-left">
             @foreach ($visibleEntries as $index => $entry)
-                @include('custom-fields::tables.columns.partials.linked-value', ['entry' => $entry, 'copyKey' => "'visible-{$index}'", 'iconSize' => 'size-3.5'])
+                @include('custom-attributes::tables.columns.partials.linked-value', ['entry' => $entry, 'copyKey' => "'visible-{$index}'", 'iconSize' => 'size-3.5'])
             @endforeach
 
             @if ($hiddenCount > 0)
                 <span class="shrink-0 whitespace-nowrap text-sm text-gray-400 dark:text-gray-500" aria-hidden="true">+{{ $hiddenCount }}</span>
-                <span class="sr-only">{{ __('custom-fields::custom-fields.values.more_hidden', ['count' => $hiddenCount]) }}</span>
+                <span class="sr-only">{{ __('custom-attributes::custom-attributes.values.more_hidden', ['count' => $hiddenCount]) }}</span>
             @endif
         </div>
 
@@ -73,7 +73,7 @@
                 <div class="max-h-menu-max overflow-y-auto">
                     @foreach ($entries as $index => $entry)
                         <div role="menuitem" class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800">
-                            @include('custom-fields::tables.columns.partials.linked-value', ['entry' => $entry, 'copyKey' => (string) $index, 'iconSize' => 'size-menu-icon'])
+                            @include('custom-attributes::tables.columns.partials.linked-value', ['entry' => $entry, 'copyKey' => (string) $index, 'iconSize' => 'size-menu-icon'])
                         </div>
                     @endforeach
                 </div>

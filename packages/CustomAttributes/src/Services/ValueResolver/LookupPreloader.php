@@ -7,15 +7,16 @@ namespace Relaticle\CustomAttributes\Services\ValueResolver;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 
 /**
- * Scans a set of loaded host records for their custom-field lookup references
- * and primes the LookupCache with one query per lookup_type.
+ * Scans a set of loaded host records for their custom-attribute lookup references
+ * and primes the LookupCache with one query per target entity type.
  *
- * Called by scopeWithCustomFieldValues's afterQuery hook so tables and
+ * Called by scopeWithCustomAttributeValues's afterQuery hook so tables and
  * infolists get batched lookup resolution for free.
  */
 final readonly class LookupPreloader
@@ -37,34 +38,50 @@ final readonly class LookupPreloader
         $idsByLookupType = [];
 
         foreach ($records as $record) {
-            if (! $record instanceof HasCustomFields) {
+            if (! $record instanceof HasCustomAttributes) {
                 continue;
             }
 
-            if (! $record->relationLoaded('customFieldValues')) {
+            foreach ($this->linkedEnds($record) as $linkedType => $linkedIds) {
+                foreach ($linkedIds as $linkedId) {
+                    $idsByLookupType[$linkedType][] = $linkedId;
+                }
+            }
+
+            if (! $record->relationLoaded('customAttributeValues')) {
                 continue;
             }
 
-            /** @var iterable<CustomFieldValue> $values */
-            $values = $record->getRelation('customFieldValues');
+            /** @var iterable<CustomAttributeValue> $values */
+            $values = $record->getRelation('customAttributeValues');
 
             foreach ($values as $value) {
-                $field = $value->customField;
+                $field = $value->customAttribute;
 
-                if (! $field instanceof CustomField) {
+                if (! $field instanceof CustomAttribute) {
                     continue;
                 }
 
-                if ($field->lookup_type === null) {
+                $lookupType = $field->targetEntityType();
+
+                if ($lookupType === null) {
                     continue;
                 }
 
                 foreach ($this->scalarIdsFromValue($value->getValue()) as $id) {
-                    $idsByLookupType[$field->lookup_type][] = $id;
+                    $idsByLookupType[$lookupType][] = $id;
                 }
             }
         }
 
+        $this->cacheTitles($idsByLookupType);
+    }
+
+    /**
+     * @param  array<string, list<int|string>>  $idsByLookupType
+     */
+    private function cacheTitles(array $idsByLookupType): void
+    {
         foreach ($idsByLookupType as $lookupType => $ids) {
             $missing = $this->cache->missing($lookupType, $ids);
 
@@ -82,6 +99,31 @@ final readonly class LookupPreloader
 
             $this->cache->remember($lookupType, $titles);
         }
+    }
+
+    /**
+     * Record fields keep no value row, so their titles come off the loaded edges instead.
+     *
+     * @return array<string, array<int, int|string>>
+     */
+    private function linkedEnds(Model $record): array
+    {
+        $ends = [];
+
+        foreach (['outgoingLinks' => 'to', 'incomingLinks' => 'from'] as $relation => $end) {
+            if (! $record->relationLoaded($relation)) {
+                continue;
+            }
+
+            /** @var iterable<CustomAttributeLink> $links */
+            $links = $record->getRelation($relation);
+
+            foreach ($links as $link) {
+                $ends[$link->{$end.'_entity_type'}][] = $link->{$end.'_entity_id'};
+            }
+        }
+
+        return $ends;
     }
 
     /**

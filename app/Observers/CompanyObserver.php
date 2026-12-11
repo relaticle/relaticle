@@ -36,7 +36,7 @@ final readonly class CompanyObserver
             return;
         }
 
-        $domain = $company->load('domainValue.customField')->logoDomain();
+        $domain = $company->load('domainValue.customAttribute')->logoDomain();
 
         if ($domain === null) {
             return;

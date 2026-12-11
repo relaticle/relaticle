@@ -15,11 +15,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Enums\EntityFeature;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Spatie\LaravelData\Data;
 
 final class EntityConfigurationData extends Data
 {
+    /**
+     * @param  ?class-string  $resourceClass
+     */
     public function __construct(
         public string $modelClass,
         public string $alias,
@@ -36,7 +39,7 @@ final class EntityConfigurationData extends Data
         public ?AvatarConfiguration $avatarConfiguration = null,
     ) {
         $this->features ??= collect([
-            EntityFeature::CUSTOM_FIELDS,
+            EntityFeature::CUSTOM_ATTRIBUTES,
             EntityFeature::LOOKUP_SOURCE,
         ]);
 
@@ -93,14 +96,32 @@ final class EntityConfigurationData extends Data
         return $this->alias;
     }
 
+    // The entity cache outlives a locale, so a resource's labels are read on each call.
     public function getLabelSingular(): string
     {
-        return $this->labelSingular;
+        $resource = $this->resourceClass;
+
+        return is_string($resource) && is_subclass_of($resource, Resource::class) ? $resource::getModelLabel() : $this->labelSingular;
     }
 
     public function getLabelPlural(): string
     {
-        return $this->labelPlural;
+        $resource = $this->resourceClass;
+
+        return is_string($resource) && is_subclass_of($resource, Resource::class) ? $resource::getBreadcrumb() : $this->labelPlural;
+    }
+
+    // The plural label is a heading, so a name read mid-sentence comes from the host resource's
+    // model labels, which each locale writes for sentence use.
+    public function getSentenceLabel(bool $plural = false): string
+    {
+        $resource = $this->resourceClass;
+
+        if (! is_string($resource) || ! is_subclass_of($resource, Resource::class)) {
+            return $plural ? $this->labelPlural : $this->labelSingular;
+        }
+
+        return $plural ? $resource::getPluralModelLabel() : $resource::getModelLabel();
     }
 
     public function getIcon(): string
@@ -185,6 +206,7 @@ final class EntityConfigurationData extends Data
         return $this->searchAttributes;
     }
 
+    /** @return class-string|null */
     public function getResourceClass(): ?string
     {
         return $this->resourceClass;
@@ -257,8 +279,8 @@ final class EntityConfigurationData extends Data
         $model = new $modelClass;
 
         $features = [EntityFeature::LOOKUP_SOURCE];
-        if (in_array(HasCustomFields::class, class_implements($modelClass), true)) {
-            $features[] = EntityFeature::CUSTOM_FIELDS;
+        if (in_array(HasCustomAttributes::class, class_implements($modelClass), true)) {
+            $features[] = EntityFeature::CUSTOM_ATTRIBUTES;
         }
 
         $globalSearchAttributes = method_exists($resource, 'getGloballySearchableAttributes')

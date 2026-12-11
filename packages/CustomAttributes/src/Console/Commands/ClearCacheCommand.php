@@ -9,15 +9,15 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Relaticle\CustomAttributes\EntitySystem\EntityManager;
 
-#[Description('Clear the cached custom fields entity registry')]
-#[Signature('custom-fields:clear-cache')]
+#[Description('Clear the cached custom attributes entity registry')]
+#[Signature('custom-attributes:clear-cache')]
 final class ClearCacheCommand extends Command
 {
     public function handle(EntityManager $entityManager): int
     {
         $entityManager->clearCache();
 
-        $this->components->info('Custom fields entity cache cleared.');
+        $this->components->info('Custom attributes entity cache cleared.');
 
         return self::SUCCESS;
     }

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\CompanyResource\RelationManagers\EmailsRelationManager as CompanyEmailsRelationManager;
@@ -12,7 +12,7 @@ use App\Filament\Resources\OpportunityResource\RelationManagers\EmailsRelationMa
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -154,26 +154,26 @@ it('shows the compose empty state when the record only has hidden emails', funct
 
 function writePersonEmail(People $person, string $emailAddress): void
 {
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $person->workspace_id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, [$emailAddress], $person->workspace);
+    $person->saveCustomAttributeValue($emailsField, [$emailAddress], $person->workspace);
 }
 
 function writeCompanyDomain(Company $company, string $domain): void
 {
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $company->workspace_id)
         ->where('entity_type', 'company')
         ->where('code', CompanyField::DOMAINS->value)
         ->firstOrFail();
 
-    $company->saveCustomFieldValue($domainsField, [$domain], $company->workspace);
+    $company->saveCustomAttributeValue($domainsField, [$domain], $company->workspace);
 }
 
 it('hides the emails tab on a protected workspace-member person', function (): void {

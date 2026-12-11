@@ -9,7 +9,7 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\LinkComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\LinkEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\LinkColumn;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class LinkFieldType extends BaseFieldType
 {
@@ -17,7 +17,7 @@ final class LinkFieldType extends BaseFieldType
     {
         return FieldSchema::multiChoice()
             ->key('link')
-            ->label(__('custom-fields::custom-fields.field_types.link'))
+            ->label(__('custom-attributes::custom-attributes.field_types.link'))
             ->icon('lucide-globe')
             ->formComponent(LinkComponent::class)
             ->tableColumn(LinkColumn::class)
@@ -48,12 +48,12 @@ final class LinkFieldType extends BaseFieldType
     /**
      * @return list<string>
      */
-    public function equivalentValues(string $value, CustomField $customField): array
+    public function equivalentValues(string $value, CustomAttribute $customAttribute): array
     {
         $stored = $this->setValue($value);
         $bare = $this->withoutScheme($stored);
 
-        return array_values(array_unique([$this->normalize($value, $customField), $stored, $bare, "https://{$bare}", "http://{$bare}"]));
+        return array_values(array_unique([$this->normalize($value, $customAttribute), $stored, $bare, "https://{$bare}", "http://{$bare}"]));
     }
 
     private function withoutScheme(string $value): string

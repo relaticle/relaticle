@@ -27,18 +27,21 @@ return [
     'confirmed' => 'La conferma del campo :attribute non corrisponde.',
     'contains' => 'Al campo :attribute manca un valore obbligatorio.',
     'current_password' => 'La password non è corretta.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field: l\'opzione ":value" non è tra queste: :labels.',
         'ambiguous_option' => ':field: l\'opzione ":value" è ambigua, passa l\'ID dell\'opzione.',
-        'unknown_filter_field' => '":field" non è un attributo personalizzato (attributo personalizzato) filtrabile su :entity. Disponibili: :available.',
-        'filter_not_object' => 'I filtri sugli attributi personalizzati (attributi personalizzati) devono essere un oggetto con i codici dei campi come chiavi.',
-        'filter_code_not_string' => 'I codici dei filtri sugli attributi personalizzati (attributi personalizzati) devono essere stringhe.',
+        'unknown_filter_field' => '":field" non è un attributo personalizzato filtrabile su :entity. Disponibili: :available.',
+        'filter_not_object' => 'I filtri sugli attributi personalizzati devono essere un oggetto con i codici dei campi come chiavi.',
+        'filter_code_not_string' => 'I codici dei filtri sugli attributi personalizzati devono essere stringhe.',
         'operand_too_long' => ':field: passa valori di al massimo :max caratteri.',
         'single_option' => ':field: passa una sola etichetta o un solo ID di opzione.',
         'option_list' => ':field: passa un array di etichette o ID di opzioni.',
         'foreign_records' => ':field: i record :ids non appartengono a questo spazio di lavoro.',
+        'wrong_record_type' => ':field: :ids devono essere record di tipo :type.',
         'unsupported_lookup' => ':field: il tipo di riferimento ":type" non può essere scritto tramite API, MCP o chat.',
         'record_ids' => ':field: passa un array di ID di record.',
+        'too_many_records' => ':field: collega al massimo :max record in un valore.',
+        'more_records' => ':ids e altri :count',
         'upload' => 'Questo file non è disponibile per :field. Carica un nuovo file o mantieni quello già allegato a questo campo.',
         'expected' => [
             'string_list' => 'un array di stringhe',
@@ -216,6 +219,11 @@ return [
     'uppercase' => 'Il campo :attribute deve essere in maiuscolo.',
     'url' => 'Il campo :attribute deve essere un URL valido.',
     'uuid' => 'Il campo :attribute deve essere un UUID valido.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields è stato rinominato. Invia i valori degli attributi personalizzati come custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'email',
         'name' => 'nome',

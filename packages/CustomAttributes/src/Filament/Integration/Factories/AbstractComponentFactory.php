@@ -7,7 +7,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Factories;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use RuntimeException;
 
 /**
@@ -46,29 +46,29 @@ abstract class AbstractComponentFactory
      * @throws InvalidArgumentException
      * @throws RuntimeException
      */
-    protected function createComponent(CustomField $customField, string $componentKey, string $expectedInterface): object
+    protected function createComponent(CustomAttribute $customAttribute, string $componentKey, string $expectedInterface): object
     {
-        $customFieldType = $customField->typeData;
+        $customAttributeType = $customAttribute->typeData;
 
-        if (! $customFieldType) {
-            throw new InvalidArgumentException('Unknown field type: '.$customField->type);
+        if (! $customAttributeType) {
+            throw new InvalidArgumentException('Unknown field type: '.$customAttribute->type);
         }
 
         // Get the component definition dynamically based on the component key
         $componentDefinition = match ($componentKey) {
-            'form_component' => $customFieldType->formComponent,
-            'table_column' => $customFieldType->tableColumn,
-            'infolist_entry' => $customFieldType->infolistEntry,
+            'form_component' => $customAttributeType->formComponent,
+            'table_column' => $customAttributeType->tableColumn,
+            'infolist_entry' => $customAttributeType->infolistEntry,
             default => throw new InvalidArgumentException('Invalid component key: '.$componentKey)
         };
 
         if ($componentDefinition === null) {
-            throw new InvalidArgumentException(sprintf('Field type "%s" does not support %s', $customField->type, $componentKey));
+            throw new InvalidArgumentException(sprintf('Field type "%s" does not support %s', $customAttribute->type, $componentKey));
         }
 
         // Handle traditional component class
         if (! class_exists($componentDefinition)) {
-            throw new InvalidArgumentException(sprintf('Component class not found for %s of type %s', $componentKey, $customField->type));
+            throw new InvalidArgumentException(sprintf('Component class not found for %s of type %s', $componentKey, $customAttribute->type));
         }
 
         if (! isset($this->instanceCache[$componentDefinition])) {

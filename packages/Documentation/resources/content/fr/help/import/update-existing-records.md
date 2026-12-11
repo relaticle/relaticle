@@ -4,7 +4,7 @@ description: Une ligne qui correspond par ID de l'enregistrement, e-mail, télé
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 0301a74420b0
+source: 2135a40ac59f
 ---
 
 Un import met à jour un enregistrement au lieu d'ajouter une copie quand une ligne lui correspond : les personnes par ID de l'enregistrement, e-mail ou téléphone, les entreprises par ID de l'enregistrement ou domaine, les opportunités et les tâches par ID de l'enregistrement. Avant **Démarrer l'import**, le récapitulatif indique combien d'enregistrements seront créés et mis à jour.
@@ -30,6 +30,7 @@ Si plusieurs colonnes de correspondance sont associées, l'import n'utilise que 
 | Une cellule vide dans une colonne associée | Vide cet attribut. Le nom, le titre et les liens gardent leur valeur |
 | Une colonne que vous n'avez pas associée, ou une valeur ignorée à l'étape **Vérifier** | Laisse la valeur enregistrée telle quelle |
 | De nouveaux e-mails, domaines ou options de sélection multiple | S'ajoutent à ceux que l'enregistrement a déjà |
+| Des enregistrements dans une colonne qui en lie plusieurs | S'ajoutent à ceux qu'il lie déjà. Une colonne qui lie un seul enregistrement le remplace |
 | Deux lignes qui correspondent au même enregistrement | La ligne suivante met à jour ce que la précédente a écrit |
 | Un ID de l'enregistrement qui ne correspond à aucun enregistrement | La ligne est ignorée. L'**Historique des imports** la compte dans **Ignorés** |
 

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use Illuminate\Database\Eloquent\Collection;
 use Relaticle\EmailIntegration\Support\PersonRecipientFormatter;
@@ -93,24 +93,24 @@ final readonly class MassSendRecipientResolver
             return [];
         }
 
-        $emailField = CustomField::query()
+        $emailField = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', 'people')
             ->where('code', PeopleField::EMAILS->value)
             ->first();
 
-        if (! $emailField instanceof CustomField) {
+        if (! $emailField instanceof CustomAttribute) {
             return [];
         }
 
         $entries = [];
 
-        foreach (CustomFieldValue::query()
+        foreach (CustomAttributeValue::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', 'people')
-            ->where('custom_field_id', $emailField->getKey())
+            ->where('custom_attribute_id', $emailField->getKey())
             ->whereIn('entity_id', $peopleIds)
             ->get(['entity_id', 'json_value']) as $value) {
             $email = $this->primaryEmailFromValue($value->json_value);

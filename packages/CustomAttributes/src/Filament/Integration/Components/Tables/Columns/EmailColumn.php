@@ -9,7 +9,7 @@ use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresLinkedValues;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class EmailColumn extends AbstractTableColumn
 {
@@ -17,17 +17,17 @@ final class EmailColumn extends AbstractTableColumn
     use ConfiguresLinkedValues;
     use ConfiguresSearchable;
 
-    public function make(CustomField $customField): BaseTextColumn
+    public function make(CustomAttribute $customAttribute): BaseTextColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName())->width('200px');
+        $column = BaseTextColumn::make($customAttribute->getFieldName())->width('200px');
 
-        $this->configureLabel($column, $customField);
-        $this->configureSearchable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSearchable($column, $customAttribute);
 
         return $this->configureLinkedValues(
             $column,
-            $customField,
-            __('custom-fields::custom-fields.values.all_emails'),
+            $customAttribute,
+            __('custom-attributes::custom-attributes.values.all_emails'),
             fn (mixed $email): ?array => is_string($email)
                 ? ['href' => 'mailto:'.$email, 'label' => $email, 'copy' => $email, 'external' => false]
                 : null,

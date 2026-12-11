@@ -20,11 +20,11 @@ parameters:
         - packages/Cloud/database/migrations
 
     ignoreErrors:
-        # Custom field model type covariance - App\Models\CustomField* extends Relaticle\CustomAttributes\Models\CustomField*
+        # Custom attribute model type covariance - App\Models\CustomAttribute* extends Relaticle\CustomAttributes\Models\CustomAttribute*
         # Runtime model swapping is configured in AppServiceProvider but PHPStan doesn't know about it
         -
             identifier: argument.type
-            message: '#(Closure\(App\\Models\\CustomField|Relaticle\\CustomAttributes\\Models\\CustomField)(Option|Value)?#'
+            message: '#(Closure\(App\\Models\\CustomAttribute|Relaticle\\CustomAttributes\\Models\\CustomAttribute)(Option|Value)?#'
 
         # Base ValidateSignature has untyped variadic ...$args that PHPStan infers as array|null
         -

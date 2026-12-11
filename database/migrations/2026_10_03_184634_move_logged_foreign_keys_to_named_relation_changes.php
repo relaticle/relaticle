@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 return new class extends Migration
 {
-    private const string EVENT = 'custom_field_changes';
+    private const string EVENT = 'custom_attribute_changes';
 
     private const string EMPTY = '—';
 

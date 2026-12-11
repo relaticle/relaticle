@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Filament\Concerns\CountsRelatedRecords;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -85,7 +85,7 @@ it('reveals details past the first eight with view all', function (): void {
     TenantContextService::setTenantId($workspace->getKey());
 
     foreach (range(1, 8) as $position) {
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $workspace->getKey(),
             'entity_type' => 'company',
             'type' => 'text',

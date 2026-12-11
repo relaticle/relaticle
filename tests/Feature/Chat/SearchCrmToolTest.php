@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
@@ -17,14 +17,14 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(SearchCrmTool::class, PhoneSearch::class, RichTextSearch::class);
 
-it('finds a person by their email custom field value, not just their name', function (): void {
+it('finds a person by their email custom attribute value, not just their name', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
 
     TenantContextService::setTenantId($workspace->getKey());
     $person = People::factory()->for($workspace)->create(['name' => 'Patrick Collison']);
-    $person->update(['custom_fields' => ['emails' => ['patrick@stripe.com']]]);
+    $person->update(['custom_attributes' => ['emails' => ['patrick@stripe.com']]]);
     TenantContextService::setTenantId(null);
 
     $results = json_decode(app(SearchCrmTool::class)->handle(new Request(['query' => 'stripe'])), true);
@@ -37,7 +37,7 @@ it('never matches an option id or rich text markup that merely contains the quer
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
 
-    $statusField = CustomField::query()
+    $statusField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
@@ -47,18 +47,18 @@ it('never matches an option id or rich text markup that merely contains the quer
     $optionId = (string) $statusField->options->firstWhere('name', 'To do')->id;
 
     $task = Task::factory()->for($workspace)->create(['title' => 'Roadmap task']);
-    $task->saveCustomFieldValue($statusField, $optionId);
+    $task->saveCustomAttributeValue($statusField, $optionId);
 
     TenantContextService::setTenantId($workspace->getKey());
     $note = Note::factory()->for($workspace)->create(['title' => 'Meeting notes']);
-    $note->update(['custom_fields' => ['body' => "<p><a href=\"https://relaticle.com/{$optionId}\">Follow up</a></p>"]]);
+    $note->update(['custom_attributes' => ['body' => "<p><a href=\"https://relaticle.com/{$optionId}\">Follow up</a></p>"]]);
     TenantContextService::setTenantId(null);
 
-    $storedStatus = DB::table('custom_field_values')
+    $storedStatus = DB::table('custom_attribute_values')
         ->where('entity_type', 'task')
         ->where('entity_id', $task->getKey())
         ->value('string_value');
-    $storedBody = DB::table('custom_field_values')
+    $storedBody = DB::table('custom_attribute_values')
         ->where('entity_type', 'note')
         ->where('entity_id', $note->getKey())
         ->value('text_value');
@@ -72,7 +72,7 @@ it('never matches an option id or rich text markup that merely contains the quer
         ->and($results['notes'])->toBeEmpty();
 });
 
-it('never surfaces another tenant\'s matching custom field value', function (): void {
+it('never surfaces another tenant\'s matching custom attribute value', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
@@ -81,10 +81,10 @@ it('never surfaces another tenant\'s matching custom field value', function (): 
 
     TenantContextService::setTenantId($outsiderWorkspace->getKey());
     $theirPerson = People::factory()->for($outsiderWorkspace)->create(['name' => 'Foreign Contact']);
-    $theirPerson->update(['custom_fields' => ['emails' => ['contact@stripe.com']]]);
+    $theirPerson->update(['custom_attributes' => ['emails' => ['contact@stripe.com']]]);
     TenantContextService::setTenantId(null);
 
-    $storedEmails = DB::table('custom_field_values')
+    $storedEmails = DB::table('custom_attribute_values')
         ->where('entity_type', 'people')
         ->where('entity_id', $theirPerson->getKey())
         ->where('tenant_id', $outsiderWorkspace->getKey())
@@ -126,8 +126,8 @@ it('finds a phone typed in any format', function (string $query, array $expected
     $workspace = $user->currentWorkspace;
 
     TenantContextService::setTenantId($workspace->getKey());
-    People::factory()->for($workspace)->create(['name' => 'Ana Phone'])->update(['custom_fields' => ['phone_number' => ['+1 (415) 555-0100']]]);
-    People::factory()->for($workspace)->create(['name' => 'Bob Phone'])->update(['custom_fields' => ['phone_number' => ['+14155559999']]]);
+    People::factory()->for($workspace)->create(['name' => 'Ana Phone'])->update(['custom_attributes' => ['phone_number' => ['+1 (415) 555-0100']]]);
+    People::factory()->for($workspace)->create(['name' => 'Bob Phone'])->update(['custom_attributes' => ['phone_number' => ['+14155559999']]]);
     TenantContextService::setTenantId(null);
 
     $results = json_decode(app(SearchCrmTool::class)->handle(new Request(['query' => $query])), true);
@@ -147,7 +147,7 @@ it('does not match digits inside a field that is not a phone', function (): void
     $workspace = $user->currentWorkspace;
 
     TenantContextService::setTenantId($workspace->getKey());
-    People::factory()->for($workspace)->create(['name' => 'Cy Email'])->update(['custom_fields' => ['emails' => ['cy-415-555-0100@example.com']]]);
+    People::factory()->for($workspace)->create(['name' => 'Cy Email'])->update(['custom_attributes' => ['emails' => ['cy-415-555-0100@example.com']]]);
     TenantContextService::setTenantId(null);
 
     $results = json_decode(app(SearchCrmTool::class)->handle(new Request(['query' => '(415) 555 0100'])), true);
@@ -162,9 +162,9 @@ it('finds a note and a task by a word in their rich text', function (): void {
 
     TenantContextService::setTenantId($workspace->getKey());
     Note::factory()->for($workspace)->create(['title' => 'Call recap'])
-        ->update(['custom_fields' => ['body' => '<p>Send a sample crate of <em>kumquat</em> before the review.</p>']]);
+        ->update(['custom_attributes' => ['body' => '<p>Send a sample crate of <em>kumquat</em> before the review.</p>']]);
     Task::factory()->for($workspace)->create(['title' => 'Prepare samples'])
-        ->update(['custom_fields' => ['description' => '<p>Pack the <strong>kumquat</strong> crate.</p>']]);
+        ->update(['custom_attributes' => ['description' => '<p>Pack the <strong>kumquat</strong> crate.</p>']]);
     TenantContextService::setTenantId(null);
 
     $results = json_decode(app(SearchCrmTool::class)->handle(new Request(['query' => 'kumquat'])), true);

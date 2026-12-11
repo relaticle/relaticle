@@ -732,8 +732,8 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
 
         $this->users()->detach();
 
-        // The custom field tables key on a tenant id with no foreign key, so nothing cascades to them.
-        foreach ([CustomFieldValue::class, CustomFieldOption::class, CustomField::class] as $model) {
+        // The custom attribute tables key on a tenant id with no foreign key, so nothing cascades to them.
+        foreach ([CustomAttributeLink::class, CustomAttributeRelationship::class, CustomAttributeValue::class, CustomAttributeOption::class, CustomAttribute::class] as $model) {
             $model::query()->withoutGlobalScopes()->where('tenant_id', $this->getKey())->delete();
         }
 

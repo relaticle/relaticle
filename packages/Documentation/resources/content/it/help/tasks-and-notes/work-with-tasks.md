@@ -2,9 +2,9 @@
 title: Crea e assegna un'attività
 description: Un'attività contiene un prossimo passo e può avere stato, priorità, scadenza e assegnatari. Fai clic su Nuovo in Attività o nel tab Attività di un record.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-11"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 0a130aac0226
+source: 26be405d7409
 ---
 
 Fai clic su **Nuovo** in **Attività** o nel tab **Attività** di un record, inserisci un **Titolo**, scegli uno o più **Assegnatari** e fai clic su **Salva**. Ogni membro che aggiungi riceve una notifica nell'app, a meno che non l'abbia disattivata o non si sia aggiunto da solo.
@@ -59,7 +59,7 @@ Apri **Impostazioni** dal menu del tuo avatar, poi **Notifiche**.
 |---|---|
 | Titolo | Obbligatorio |
 | **Stato** e **Priorità** | Attributi di sistema: puoi rinominare e aggiungere le loro opzioni in **Attributi personalizzati**, ma non eliminarli né cambiarne il tipo |
-| **Completata** | Segna un'attività come completata. Sulla bacheca il suo nome è di sola lettura e **Elimina stato** non è disponibile, e Rela, l'assistente IA integrato, rifiuta con "L'opzione "Completata" del campo Stato delle attività segna un'attività come completata, quindi non può essere rinominata né rimossa." **Modifica** in **Attributi personalizzati** non ti blocca, quindi mantieni lì il nome Completata. Con un altro nome, **Home** e il riepilogo giornaliero trattano le attività finite come aperte |
+| **Completata** | Uno stato segna un'attività come completata perché si trova nella sezione **Completato** di **Stato**, quindi puoi rinominare Completata liberamente. **Home** e il riepilogo giornaliero trattano come finite le attività in **Completato** e **Annullato**. **Stato** mantiene almeno uno stato completato: la bacheca, la pagina delle impostazioni e Rela, l'assistente IA integrato, rifiutano di eliminare l'ultimo o di spostarlo fuori da **Completato** |
 | Immagini in **Descrizione** | PNG, JPEG, GIF o WebP, fino a {{ fact:editor.max_image_size }} ciascuna |
 | Riquadro in **Home** | Mostra fino a {{ fact:tasks.home_max_items }} attività. **Vedi tutte** elenca le altre |
 | Avviso di assegnazione | Lo ricevono solo i membri appena aggiunti a un'attività, e solo se per loro **Attività assegnate** è attivo. Nessuno riceve un avviso quando una scadenza si avvicina, tranne tramite il riepilogo |

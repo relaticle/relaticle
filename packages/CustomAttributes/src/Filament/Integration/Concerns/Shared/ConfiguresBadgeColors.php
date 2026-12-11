@@ -5,25 +5,25 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared;
 
 use Filament\Support\Colors\Color;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 trait ConfiguresBadgeColors
 {
-    protected function applyBadgeColorsIfEnabled($component, CustomField $customField)
+    protected function applyBadgeColorsIfEnabled($component, CustomAttribute $customAttribute)
     {
-        if ($customField->typeData->acceptsArbitraryValues) {
-            return $this->applyTagsBadgeColors($component, $customField);
+        if ($customAttribute->typeData->acceptsArbitraryValues) {
+            return $this->applyTagsBadgeColors($component, $customAttribute);
         }
 
-        if (! $this->shouldApplyBadgeColors($customField)) {
+        if (! $this->shouldApplyBadgeColors($customAttribute)) {
             return $component;
         }
 
         return $component->badge()
-            ->color(function ($state) use ($customField): array|string {
-                $color = $customField->options->where('name', $state)->first()?->settings->color;
+            ->color(function ($state) use ($customAttribute): array|string {
+                $color = $customAttribute->options->where('name', $state)->first()?->settings->color;
 
                 return filled($color) ? Color::hex($color) : 'gray';
             });
@@ -33,12 +33,12 @@ trait ConfiguresBadgeColors
      * Apply badge styling for tags (fields with arbitrary values).
      * Always displays as badges with predefined option colors or gray fallback.
      */
-    private function applyTagsBadgeColors($component, CustomField $customField)
+    private function applyTagsBadgeColors($component, CustomAttribute $customAttribute)
     {
         return $component->badge()
-            ->color(function ($state) use ($customField): array|string {
-                if ($this->shouldApplyBadgeColors($customField)) {
-                    $option = $customField->options->where('name', $state)->first();
+            ->color(function ($state) use ($customAttribute): array|string {
+                if ($this->shouldApplyBadgeColors($customAttribute)) {
+                    $option = $customAttribute->options->where('name', $state)->first();
 
                     if ($option?->settings->color) {
                         return Color::hex($option->settings->color);
@@ -49,10 +49,10 @@ trait ConfiguresBadgeColors
             });
     }
 
-    private function shouldApplyBadgeColors(CustomField $customField): bool
+    private function shouldApplyBadgeColors(CustomAttribute $customAttribute): bool
     {
-        return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS)
-            && $customField->settings->enable_option_colors
-            && ! $customField->lookup_type;
+        return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS)
+            && $customAttribute->settings->enable_option_colors
+            && ! $customAttribute->requiresRelationship();
     }
 }

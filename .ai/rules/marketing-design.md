@@ -89,7 +89,7 @@ app does not have, and its hand-written Spanish chip read "en los próximos" whe
   `filament/panel.tables.views.*`, `filament/resources/{company,opportunity}.*`,
   `flowforge::flowforge.add_card`, and `formats.iso.date_without_year` for a card date. Only sample
   data lives in `packages/Cloud/lang`: record names, stage names, attribute names.
-- Icons come from their owner: `CustomFieldType::icon()` for an attribute column, `lucide-table-2`
+- Icons come from their owner: `CustomAttributeType::icon()` for an attribute column, `lucide-table-2`
   and `lucide-square-kanban` for the list and board view tiles.
 - Dates are computed from today, so a mock never goes stale.
 

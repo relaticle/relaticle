@@ -24,7 +24,7 @@ use App\Mcp\Tools\Task\DetachTaskFromEntitiesTool;
 use App\Mcp\Tools\Task\ListTasksTool;
 use App\Mcp\Tools\Task\UpdateTaskTool;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -34,7 +34,7 @@ use App\Models\Workspace;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
 beforeEach(function () {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -265,14 +265,14 @@ describe('required-field validation', function () {
 });
 
 // ---------------------------------------------------------------------------
-// Custom field create/update tests for all entities
+// Custom attribute create/update tests for all entities
 // ---------------------------------------------------------------------------
-describe('custom field create via MCP', function () {
+describe('custom attribute create via MCP', function () {
     beforeEach(function () {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
-            CustomField::factory()->create([
+            CustomAttribute::factory()->create([
                 'tenant_id' => $this->workspace->id,
                 'entity_type' => $entityType,
                 'code' => 'cf_website',
@@ -284,11 +284,11 @@ describe('custom field create via MCP', function () {
         }
     });
 
-    it('creates company with custom fields', function (): void {
+    it('creates company with custom attributes', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'CF Test Company',
-                'custom_fields' => ['cf_website' => 'https://example.com'],
+                'custom_attributes' => ['cf_website' => 'https://example.com'],
             ])
             ->assertOk()
             ->assertSee('CF Test Company');
@@ -297,11 +297,11 @@ describe('custom field create via MCP', function () {
         expect($company)->not->toBeNull();
     });
 
-    it('creates person with custom fields', function (): void {
+    it('creates person with custom attributes', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreatePeopleTool::class, [
                 'name' => 'CF Test Person',
-                'custom_fields' => ['cf_website' => 'https://example.com'],
+                'custom_attributes' => ['cf_website' => 'https://example.com'],
             ])
             ->assertOk()
             ->assertSee('CF Test Person');
@@ -310,11 +310,11 @@ describe('custom field create via MCP', function () {
         expect($person)->not->toBeNull();
     });
 
-    it('creates opportunity with custom fields', function (): void {
+    it('creates opportunity with custom attributes', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateOpportunityTool::class, [
                 'name' => 'CF Test Deal',
-                'custom_fields' => ['cf_website' => 'https://example.com'],
+                'custom_attributes' => ['cf_website' => 'https://example.com'],
             ])
             ->assertOk()
             ->assertSee('CF Test Deal');
@@ -323,11 +323,11 @@ describe('custom field create via MCP', function () {
         expect($opportunity)->not->toBeNull();
     });
 
-    it('creates task with custom fields', function (): void {
+    it('creates task with custom attributes', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateTaskTool::class, [
                 'title' => 'CF Test Task',
-                'custom_fields' => ['cf_website' => 'https://example.com'],
+                'custom_attributes' => ['cf_website' => 'https://example.com'],
             ])
             ->assertOk()
             ->assertSee('CF Test Task');
@@ -336,11 +336,11 @@ describe('custom field create via MCP', function () {
         expect($task)->not->toBeNull();
     });
 
-    it('creates note with custom fields', function (): void {
+    it('creates note with custom attributes', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateNoteTool::class, [
                 'title' => 'CF Test Note',
-                'custom_fields' => ['cf_website' => 'https://example.com'],
+                'custom_attributes' => ['cf_website' => 'https://example.com'],
             ])
             ->assertOk()
             ->assertSee('CF Test Note');
@@ -350,12 +350,12 @@ describe('custom field create via MCP', function () {
     });
 });
 
-describe('custom field update via MCP', function () {
+describe('custom attribute update via MCP', function () {
     beforeEach(function () {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
-            CustomField::factory()->create([
+            CustomAttribute::factory()->create([
                 'tenant_id' => $this->workspace->id,
                 'entity_type' => $entityType,
                 'code' => 'cf_notes',
@@ -367,68 +367,68 @@ describe('custom field update via MCP', function () {
         }
     });
 
-    it('updates company with custom fields', function (): void {
+    it('updates company with custom attributes', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [
                 'id' => $company->id,
-                'custom_fields' => ['cf_notes' => 'Updated via MCP'],
+                'custom_attributes' => ['cf_notes' => 'Updated via MCP'],
             ])
             ->assertOk();
     });
 
-    it('updates person with custom fields', function (): void {
+    it('updates person with custom attributes', function (): void {
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(UpdatePeopleTool::class, [
                 'id' => $person->id,
-                'custom_fields' => ['cf_notes' => 'Updated via MCP'],
+                'custom_attributes' => ['cf_notes' => 'Updated via MCP'],
             ])
             ->assertOk();
     });
 
-    it('updates opportunity with custom fields', function (): void {
+    it('updates opportunity with custom attributes', function (): void {
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateOpportunityTool::class, [
                 'id' => $opportunity->id,
-                'custom_fields' => ['cf_notes' => 'Updated via MCP'],
+                'custom_attributes' => ['cf_notes' => 'Updated via MCP'],
             ])
             ->assertOk();
     });
 
-    it('updates task with custom fields', function (): void {
+    it('updates task with custom attributes', function (): void {
         $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateTaskTool::class, [
                 'id' => $task->id,
-                'custom_fields' => ['cf_notes' => 'Updated via MCP'],
+                'custom_attributes' => ['cf_notes' => 'Updated via MCP'],
             ])
             ->assertOk();
     });
 
-    it('updates note with custom fields', function (): void {
+    it('updates note with custom attributes', function (): void {
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateNoteTool::class, [
                 'id' => $note->id,
-                'custom_fields' => ['cf_notes' => 'Updated via MCP'],
+                'custom_attributes' => ['cf_notes' => 'Updated via MCP'],
             ])
             ->assertOk();
     });
 });
 
 // ---------------------------------------------------------------------------
-// BUG-02: Partial custom_fields update must preserve omitted fields
+// BUG-02: Partial custom_attributes update must preserve omitted fields
 // ---------------------------------------------------------------------------
-describe('partial custom_fields update preserves omitted fields', function () {
+describe('partial custom_attributes update preserves omitted fields', function () {
     beforeEach(function () {
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'cf_alpha',
@@ -438,7 +438,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
             'active' => true,
         ]);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'cf_beta',
@@ -448,7 +448,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
             'active' => true,
         ]);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'cf_links',
@@ -456,10 +456,10 @@ describe('partial custom_fields update preserves omitted fields', function () {
             'type' => 'link',
             'sort_order' => 3,
             'active' => true,
-            'settings' => new CustomFieldSettingsData(allow_multiple: true, max_values: 5),
+            'settings' => new CustomAttributeSettingsData(allow_multiple: true, max_values: 5),
         ]);
 
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'cf_flag',
@@ -474,7 +474,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Partial Test Corp',
-                'custom_fields' => ['cf_alpha' => 'original-alpha', 'cf_beta' => 'original-beta'],
+                'custom_attributes' => ['cf_alpha' => 'original-alpha', 'cf_beta' => 'original-beta'],
             ])
             ->assertOk();
 
@@ -483,7 +483,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [
                 'id' => $company->id,
-                'custom_fields' => ['cf_alpha' => 'updated-alpha'],
+                'custom_attributes' => ['cf_alpha' => 'updated-alpha'],
             ])
             ->assertOk()
             ->assertSee('updated-alpha')
@@ -494,7 +494,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Link Preserve Corp',
-                'custom_fields' => [
+                'custom_attributes' => [
                     'cf_alpha' => 'some-text',
                     'cf_links' => ['https://example.com', 'https://other.com'],
                 ],
@@ -506,7 +506,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [
                 'id' => $company->id,
-                'custom_fields' => ['cf_alpha' => 'changed-text'],
+                'custom_attributes' => ['cf_alpha' => 'changed-text'],
             ])
             ->assertOk()
             ->assertSee('changed-text')
@@ -518,7 +518,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Toggle Preserve Corp',
-                'custom_fields' => ['cf_flag' => true, 'cf_alpha' => 'keep-me'],
+                'custom_attributes' => ['cf_flag' => true, 'cf_alpha' => 'keep-me'],
             ])
             ->assertOk();
 
@@ -527,18 +527,18 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [
                 'id' => $company->id,
-                'custom_fields' => ['cf_alpha' => 'updated'],
+                'custom_attributes' => ['cf_alpha' => 'updated'],
             ])
             ->assertOk()
             ->assertSee('updated')
             ->assertSee('true');
     });
 
-    it('preserves all custom fields when updating only core fields', function (): void {
+    it('preserves all custom attributes when updating only core fields', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Core Update Corp',
-                'custom_fields' => ['cf_alpha' => 'keep-me', 'cf_beta' => 'keep-me-too'],
+                'custom_attributes' => ['cf_alpha' => 'keep-me', 'cf_beta' => 'keep-me-too'],
             ])
             ->assertOk();
 
@@ -554,11 +554,11 @@ describe('partial custom_fields update preserves omitted fields', function () {
             ->assertSee('keep-me-too');
     });
 
-    it('can explicitly set a custom field to null without wiping others', function (): void {
+    it('can explicitly set a custom attribute to null without wiping others', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Null Test Corp',
-                'custom_fields' => ['cf_alpha' => 'has-value', 'cf_beta' => 'also-has-value'],
+                'custom_attributes' => ['cf_alpha' => 'has-value', 'cf_beta' => 'also-has-value'],
             ])
             ->assertOk();
 
@@ -567,7 +567,7 @@ describe('partial custom_fields update preserves omitted fields', function () {
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [
                 'id' => $company->id,
-                'custom_fields' => ['cf_alpha' => null],
+                'custom_attributes' => ['cf_alpha' => null],
             ])
             ->assertOk()
             ->assertSee('also-has-value');
@@ -575,11 +575,11 @@ describe('partial custom_fields update preserves omitted fields', function () {
 });
 
 // ---------------------------------------------------------------------------
-// Unknown custom field key rejection
+// Unknown custom attribute key rejection
 // ---------------------------------------------------------------------------
-describe('unknown custom field key rejection', function () {
+describe('unknown custom attribute key rejection', function () {
     beforeEach(function () {
-        CustomField::factory()->create([
+        CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
             'code' => 'valid_field',
@@ -590,48 +590,48 @@ describe('unknown custom field key rejection', function () {
         ]);
     });
 
-    it('rejects unknown custom field key on create', function (): void {
+    it('rejects unknown custom attribute key on create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Unknown Key Company',
-                'custom_fields' => ['jobTitle' => 'VP of Engineering'],
+                'custom_attributes' => ['jobTitle' => 'VP of Engineering'],
             ])
-            ->assertHasErrors(['Unknown custom attribute (custom field) keys: jobTitle']);
+            ->assertHasErrors(['Unknown custom attribute keys: jobTitle']);
     });
 
-    it('rejects unknown custom field key on update', function (): void {
+    it('rejects unknown custom attribute key on update', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [
                 'id' => $company->id,
-                'custom_fields' => ['nonexistent' => 'some value'],
+                'custom_attributes' => ['nonexistent' => 'some value'],
             ])
-            ->assertHasErrors(['Unknown custom attribute (custom field) keys: nonexistent']);
+            ->assertHasErrors(['Unknown custom attribute keys: nonexistent']);
     });
 
     it('rejects unknown key while accepting valid key in same request', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Mixed Keys Company',
-                'custom_fields' => [
+                'custom_attributes' => [
                     'valid_field' => 'good value',
                     'invalid_field' => 'bad value',
                 ],
             ])
-            ->assertHasErrors(['Unknown custom attribute (custom field) keys: invalid_field']);
+            ->assertHasErrors(['Unknown custom attribute keys: invalid_field']);
     });
 });
 
 // ---------------------------------------------------------------------------
-// Custom field validation rejection tests (invalid type: string to number field)
+// Custom attribute validation rejection tests (invalid type: string to number field)
 // ---------------------------------------------------------------------------
-describe('custom field validation rejection', function () {
+describe('custom attribute validation rejection', function () {
     beforeEach(function () {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
-            CustomField::factory()->create([
+            CustomAttribute::factory()->create([
                 'tenant_id' => $this->workspace->id,
                 'entity_type' => $entityType,
                 'code' => 'cf_amount',
@@ -643,47 +643,47 @@ describe('custom field validation rejection', function () {
         }
     });
 
-    it('rejects non-numeric custom field value on company create', function (): void {
+    it('rejects non-numeric custom attribute value on company create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [
                 'name' => 'Bad CF Company',
-                'custom_fields' => ['cf_amount' => 'not_a_number'],
+                'custom_attributes' => ['cf_amount' => 'not_a_number'],
             ])
             ->assertHasErrors(['cf amount']);
     });
 
-    it('rejects non-numeric custom field value on people create', function (): void {
+    it('rejects non-numeric custom attribute value on people create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreatePeopleTool::class, [
                 'name' => 'Bad CF Person',
-                'custom_fields' => ['cf_amount' => 'not_a_number'],
+                'custom_attributes' => ['cf_amount' => 'not_a_number'],
             ])
             ->assertHasErrors(['cf amount']);
     });
 
-    it('rejects non-numeric custom field value on opportunity create', function (): void {
+    it('rejects non-numeric custom attribute value on opportunity create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateOpportunityTool::class, [
                 'name' => 'Bad CF Deal',
-                'custom_fields' => ['cf_amount' => 'not_a_number'],
+                'custom_attributes' => ['cf_amount' => 'not_a_number'],
             ])
             ->assertHasErrors(['cf amount']);
     });
 
-    it('rejects non-numeric custom field value on task create', function (): void {
+    it('rejects non-numeric custom attribute value on task create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateTaskTool::class, [
                 'title' => 'Bad CF Task',
-                'custom_fields' => ['cf_amount' => 'not_a_number'],
+                'custom_attributes' => ['cf_amount' => 'not_a_number'],
             ])
             ->assertHasErrors(['cf amount']);
     });
 
-    it('rejects non-numeric custom field value on note create', function (): void {
+    it('rejects non-numeric custom attribute value on note create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateNoteTool::class, [
                 'title' => 'Bad CF Note',
-                'custom_fields' => ['cf_amount' => 'not_a_number'],
+                'custom_attributes' => ['cf_amount' => 'not_a_number'],
             ])
             ->assertHasErrors(['cf amount']);
     });
@@ -750,22 +750,22 @@ describe('relationship includes filter sensitive fields', function () {
     });
 });
 
-describe('relationship includes return custom fields', function () {
+describe('relationship includes return custom attributes', function () {
     beforeEach(function (): void {
         $this->company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $this->person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $this->company->id]);
 
         RelaticleServer::actingAs($this->user)
-            ->tool(UpdatePeopleTool::class, ['id' => $this->person->id, 'custom_fields' => ['job_title' => 'VP Sales']])
+            ->tool(UpdatePeopleTool::class, ['id' => $this->person->id, 'custom_attributes' => ['job_title' => 'VP Sales']])
             ->assertOk();
     });
 
-    it('returns the custom fields of people a show tool expands', function (): void {
+    it('returns the custom attributes of people a show tool expands', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(GetCompanyTool::class, ['id' => $this->company->id, 'include' => ['people']])
             ->assertOk()
             ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-                ->where('data.people.0.custom_fields.job_title', 'VP Sales')
+                ->where('data.people.0.custom_attributes.job_title', 'VP Sales')
                 ->etc());
     });
 
@@ -774,14 +774,14 @@ describe('relationship includes return custom fields', function () {
         $note->companies()->attach($this->company);
 
         RelaticleServer::actingAs($this->user)
-            ->tool(UpdateNoteTool::class, ['id' => $note->id, 'custom_fields' => ['body' => 'Renewal call with procurement']])
+            ->tool(UpdateNoteTool::class, ['id' => $note->id, 'custom_attributes' => ['body' => 'Renewal call with procurement']])
             ->assertOk();
 
         RelaticleServer::actingAs($this->user)
             ->tool(GetCompanyTool::class, ['id' => $this->company->id, 'include' => ['notes']])
             ->assertOk()
             ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-                ->where('data.notes.0.custom_fields.body', fn (string $body): bool => str_contains($body, 'Renewal call with procurement'))
+                ->where('data.notes.0.custom_attributes.body', fn (string $body): bool => str_contains($body, 'Renewal call with procurement'))
                 ->etc());
     });
 
@@ -795,7 +795,7 @@ describe('relationship includes return custom fields', function () {
                 ->tool(CreateNoteTool::class, [
                     'title' => "Call {$index}",
                     'company_ids' => [$this->company->id],
-                    'custom_fields' => ['body' => "<p><img src=\"stale\" data-id=\"{$media->uuid}\"></p>"],
+                    'custom_attributes' => ['body' => "<p><img src=\"stale\" data-id=\"{$media->uuid}\"></p>"],
                 ])
                 ->assertOk();
         }
@@ -815,36 +815,36 @@ describe('relationship includes return custom fields', function () {
         expect($mediaLookups)->toBe(1);
     });
 
-    it('returns the custom fields of a contact a show tool expands', function (): void {
+    it('returns the custom attributes of a contact a show tool expands', function (): void {
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $this->person->id]);
 
         RelaticleServer::actingAs($this->user)
             ->tool(GetOpportunityTool::class, ['id' => $opportunity->id, 'include' => ['contact']])
             ->assertOk()
             ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-                ->where('data.contact.custom_fields.job_title', 'VP Sales')
+                ->where('data.contact.custom_attributes.job_title', 'VP Sales')
                 ->etc());
     });
 
-    it('returns the custom fields of a contact a list tool expands', function (): void {
+    it('returns the custom attributes of a contact a list tool expands', function (): void {
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $this->person->id]);
 
         RelaticleServer::actingAs($this->user)
             ->tool(ListOpportunitiesTool::class, ['include' => ['contact']])
             ->assertOk()
             ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-                ->where('items.0.contact.custom_fields.job_title', 'VP Sales')
+                ->where('items.0.contact.custom_attributes.job_title', 'VP Sales')
                 ->etc());
     });
 
-    it('loads the custom fields of expanded contacts once for the whole list', function (): void {
+    it('loads the custom attributes of expanded contacts once for the whole list', function (): void {
         People::factory(2)->recycle([$this->user, $this->workspace])->create()
             ->push($this->person)
             ->each(fn (People $person) => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->id]));
 
         $valueQueries = 0;
         DB::listen(function (QueryExecuted $query) use (&$valueQueries): void {
-            $valueQueries += (int) str_contains($query->sql, 'from "custom_field_values"');
+            $valueQueries += (int) str_contains($query->sql, 'from "custom_attribute_values"');
         });
 
         RelaticleServer::actingAs($this->user)

@@ -24,13 +24,13 @@ beforeEach(function (): void {
 });
 
 it('returns a navigation payload with a url for a known destination', function (): void {
-    $json = app(GuideToPageTool::class)->handle(new Request(['destination' => 'custom_fields']));
+    $json = app(GuideToPageTool::class)->handle(new Request(['destination' => 'custom_attributes']));
     $payload = json_decode($json, true);
 
     expect($payload['type'])->toBe('navigation')
-        ->and($payload['destination'])->toBe('custom_fields')
+        ->and($payload['destination'])->toBe('custom_attributes')
         ->and($payload['url'])->toBeString()
-        ->and($payload['url'])->toContain('custom-fields');
+        ->and($payload['url'])->toContain('custom-attributes');
 });
 
 it('returns an error payload for an unknown destination', function (): void {
@@ -102,7 +102,7 @@ it('keeps the page refusal in English for a German member', function (): void {
     $teammate->switchWorkspace($workspace);
     $this->actingAs($teammate->fresh());
 
-    $payload = json_decode(Locales::within('de', fn (): string => app(GuideToPageTool::class)->handle(new Request(['destination' => 'custom_fields']))), true);
+    $payload = json_decode(Locales::within('de', fn (): string => app(GuideToPageTool::class)->handle(new Request(['destination' => 'custom_attributes']))), true);
 
     expect($payload['error'])->toBe('This user cannot open that page with their workspace role. Tell them a workspace owner or admin can do it for them. Do not link to any page.');
 });
@@ -120,7 +120,7 @@ it('refuses a page the user cannot open instead of handing over a link that woul
         ->and($payload)->not->toHaveKey('url')
         ->and($payload['error'])->toContain('cannot open');
 })->with([
-    'member to custom fields' => ['custom_fields', WorkspaceRole::Member],
+    'member to custom attributes' => ['custom_attributes', WorkspaceRole::Member],
     'member to members' => ['workspace_members', WorkspaceRole::Member],
     'viewer to an import' => ['import_companies', WorkspaceRole::Viewer],
     'viewer to an export' => ['export_companies', WorkspaceRole::Viewer],
@@ -137,4 +137,4 @@ it('still links an admin to the pages admins can open', function (string $destin
 
     expect($payload)->not->toHaveKey('error')
         ->and($payload['url'])->toBeString();
-})->with(['custom_fields', 'workspace_members', 'import_companies', 'export_companies', 'access_tokens']);
+})->with(['custom_attributes', 'workspace_members', 'import_companies', 'export_companies', 'access_tokens']);

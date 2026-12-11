@@ -2,9 +2,9 @@
 title: MCP-Tools aufrufen und Einträge filtern
 description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner Listen-Tools, seine Schema-Ressourcen, sein Prompt CRM Overview und seine Ratenlimits.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e2386031877f
+source: e8dcc21e459a
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -67,7 +67,9 @@ Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (
 
 `sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut, das einen Wert hält. Ein Feld, das eine Liste hält, etwa E-Mail, Telefon, Link oder Tags, lässt sich nicht sortieren.
 
-Listenantworten enthalten `page`, `per_page`, `total`, `has_more` und `next_page`. Die Tools zum Erstellen und Aktualisieren akzeptieren `custom_fields` als Schlüssel-Wert-Paare. Ein Schreibvorgang speichert eine Telefonnummer in E.164-Form, eine Domain als reinen Host und einen Zeitpunkt mit Uhrzeit als seinen UTC-Zeitpunkt. Ein Datum ohne Uhrzeit, das in ein Attribut vom Typ Datum und Uhrzeit geschrieben wird, wird als Beginn dieses Tages in der Zeitzone des Token-Benutzers gespeichert. Eine Uhrzeit ohne Offset wird weiterhin als UTC gelesen.
+Listenantworten enthalten `page`, `per_page`, `total`, `has_more` und `next_page`. Die Tools zum Erstellen und Aktualisieren akzeptieren `custom_attributes` als Schlüssel-Wert-Paare. Ein Schreibvorgang speichert eine Telefonnummer in E.164-Form, eine Domain als reinen Host und einen Zeitpunkt mit Uhrzeit als seinen UTC-Zeitpunkt. Ein Datum ohne Uhrzeit, das in ein Attribut vom Typ Datum und Uhrzeit geschrieben wird, wird als Beginn dieses Tages in der Zeitzone des Token-Benutzers gespeichert. Eine Uhrzeit ohne Offset wird weiterhin als UTC gelesen.
+
+Ein Verweis-Attribut nimmt eine Liste von Eintrags-IDs an, und die Liste ersetzt alle Verknüpfungen des Attributs. Übergeben Sie die ganze Liste. `[]` oder `null` entfernt alle Verknüpfungen. Manche Verknüpfungen erlauben, dass ein Eintrag nur zu einem anderen Eintrag gehört. Ein Eintrag, den schon ein anderer Eintrag hält, schlägt mit dem Namen dieses Eintrags fehl. Um den Eintrag zu verschieben, übergeben Sie `{"ids": ["01JZ8K3M5N7P9Q2R4S6T8V0W1X"], "replace": true}`.
 
 ## Einträge filtern
 
@@ -81,12 +83,12 @@ Jeder Schlüssel in einem Filter ist einer von diesen:
 | `$eq`, `$in`, `$contains` und die übrigen Operatoren | Eine Prüfung des Feldes oder der Beziehung, in der sie stehen |
 | Ein natives Feld wie `name` oder `created_at` | Eine Bedingung für eine der eigenen Spalten des Eintrags |
 | Eine Beziehung wie `company` oder `assignees` | Eine Bedingung für verknüpfte Einträge |
-| `custom_fields` | Bedingungen für Ihre benutzerdefinierten Attribute, nach Attributcode geordnet |
+| `custom_attributes` | Bedingungen für Ihre benutzerdefinierten Attribute, nach Attributcode geordnet |
 | Ein Unterfeld wie `domain` | Ein Teil eines E-Mail- oder Link-Werts |
 
 Ein Schlüssel, der mit `$` beginnt, ist ein Schlüsselwort. Jeder andere Schlüssel ist ein Name. Es gibt keine Kurzschreibweise: `{"stage": "Won"}` ist ein Fehler, ebenso ein Operator ohne sein `$`.
 
-Native Felder und Beziehungen stehen auf der obersten Ebene. Benutzerdefinierte Attribute stehen unter `custom_fields`, sodass ein benutzerdefiniertes Attribut mit dem Code `name` nie mit dem nativen `name` kollidiert.
+Native Felder und Beziehungen stehen auf der obersten Ebene. Benutzerdefinierte Attribute stehen unter `custom_attributes`, sodass ein benutzerdefiniertes Attribut mit dem Code `name` nie mit dem nativen `name` kollidiert.
 
 ### Native Felder und Beziehungen
 
@@ -123,8 +125,9 @@ Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empt
 
 | Feldtyp | Operatoren |
 |---|---|
-| Einzelauswahl (Auswahl, Optionsfeld, Umschaltflächen), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
-| Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags, Eintrag | `$has_any`, `$has_none`, `$is_empty` |
+| Einzelauswahl (Auswahl, Status, Optionsfeld, Umschaltflächen), `creation_source` | `$eq`, `$in`, `$not_in`, `$is_empty` |
+| Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags | `$has_any`, `$has_none`, `$is_empty` |
+| Eintrag, Beziehung | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-Mail, Telefon, Link, Domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Zahl, Währung, Datum, Datum und Uhrzeit | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
@@ -141,7 +144,7 @@ Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein älter
 - Domain-Werte werden als reiner Host oder als vollständige URL abgeglichen, mit oder ohne `www.`, sodass `https://www.acme.com/about` `acme.com` findet.
 - Telefonwerte werden in jedem Format abgeglichen. Ein Telefonoperand braucht eine Landesvorwahl, etwa `+1 415 555 0100`. Ein Operand ohne Vorwahl liefert den Fehler `phone_number needs a country code, for example +1 415 555 0100.`
 - Tags passen auf den exakt gespeicherten Wert.
-- Ein Eintragsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist.
+- Ein Eintrags- oder Beziehungsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist. `$contains` darauf trifft einen Teil des Namens eines verknüpften Eintrags.
 - `$contains`, `$starts_with` und `$ends_with` ignorieren die Groß- und Kleinschreibung. Bei einem Feld mit mehreren Werten passen sie, wenn irgendein Wert passt. Sie vergleichen den Operanden, wie getippt, mit dem Wert, wie gespeichert. Eine Telefonnummer wird als `+14155550100` gespeichert, eine Durchwahl als `;ext=12` und ohne Leerzeichen, sodass `+1415` passt und `+1 415` nicht. Ein Link behält ein Schema nur, wenn eines getippt wurde, sodass `https://acme` zu `https://acme.com/team` passt und `acme` nicht. Eine Domain wird als reiner Host gespeichert, ohne Schema oder `www.`.
 - `$not_in` und `$has_none` passen auch auf Einträge, bei denen das Feld leer ist.
 - Die Verknüpfung eines Eintragsfelds mit einem gelöschten Eintrag zählt als keine Verknüpfung.
@@ -156,10 +159,10 @@ Verkaufschancen im Wert von mindestens 10.000, die in Proposal/Price Quote oder 
 
 ```json
 {
-  "custom_fields": {"amount": {"$gte": 10000}},
+  "custom_attributes": {"amount": {"$gte": 10000}},
   "$or": [
-    {"custom_fields": {"stage": {"$eq": "Proposal/Price Quote"}}},
-    {"custom_fields": {"stage": {"$eq": "Negotiation/Review"}}}
+    {"custom_attributes": {"stage": {"$eq": "Proposal/Price Quote"}}},
+    {"custom_attributes": {"stage": {"$eq": "Negotiation/Review"}}}
   ]
 }
 ```
@@ -167,13 +170,13 @@ Verkaufschancen im Wert von mindestens 10.000, die in Proposal/Price Quote oder 
 Verkaufschancen bei Unternehmen, bei denen der Schalter `icp` an ist. `company` ist eine Beziehung, ihr Knoten enthält also Bedingungen für das Unternehmen, auch für dessen benutzerdefinierte Attribute.
 
 ```json
-{"company": {"custom_fields": {"icp": {"$eq": true}}}}
+{"company": {"custom_attributes": {"icp": {"$eq": true}}}}
 ```
 
 Personen mit einer E-Mail-Adresse bei einer Domain. Bei einem Link-Feld funktioniert es genauso.
 
 ```json
-{"custom_fields": {"emails": {"domain": {"$in": ["canva.com"]}}}}
+{"custom_attributes": {"emails": {"domain": {"$in": ["canva.com"]}}}}
 ```
 
 Phasenlabels und Attributcodes gehören zu Ihrem Arbeitsbereich. Rufen Sie `get-crm-schema-tool` auf, um Ihre zu lesen.
@@ -184,11 +187,11 @@ Phasenlabels und Attributcodes gehören zu Ihrem Arbeitsbereich. Rufen Sie `get-
 
 - Jedes native Feld und jede Beziehung mit Namen, mit `type`, `operators` und einem `example`. Beziehungen ergänzen die verknüpfte `entity`. `creation_source` ergänzt seine `values`. Beziehungen, Mitgliedsbeziehungen, `stale_days` und `assigned_to_me` ergänzen einen `operand`, der angibt, was sie akzeptieren.
 - `types` ordnet jedem in Ihrem Arbeitsbereich vorhandenen Typ benutzerdefinierter Attribute seine `operators`, seine Regel `matching`, seine Regel `partial_matching`, falls er eine hat, und seine `sub_fields` zu. Ein Typ, dessen Werte Sie frei tippen, trägt außerdem ein `example`, und ein Auswahltyp trägt es am Feld.
-- `custom_fields` listet jedes filterbare benutzerdefinierte Attribut mit Code, `name` und `type` auf. Ein Auswahlfeld trägt außerdem seine `options` und ein daraus gebautes `example`.
+- `custom_attributes` listet jedes filterbare benutzerdefinierte Attribut mit Code, `name` und `type` auf. Ein Auswahlfeld trägt außerdem seine `options` und ein daraus gebautes `example`.
 
 ### Filterfehler
 
-Ein ungültiger Filter liefert einen Fehler, der den zu korrigierenden Teil nennt. Ein unbekannter Code eines benutzerdefinierten Attributs liefert zum Beispiel `"stagee" is not a filterable custom attribute (custom field) on opportunity. Available: amount, close_date, stage.` Ein bloßer Operator liefert `Operators start with $. Use $eq.`
+Ein ungültiger Filter liefert einen Fehler, der den zu korrigierenden Teil nennt. Ein unbekannter Code eines benutzerdefinierten Attributs liefert zum Beispiel `"stagee" is not a filterable custom attribute on opportunity. Available: amount, close_date, stage.` Ein bloßer Operator liefert `Operators start with $. Use $eq.`
 
 Die flachen Namen des früheren Filters gibt es nicht mehr. Innerhalb von `filter` liefern Schlüssel wie `search`, `created_after`, `company_id` und `assignee_ids` einen Fehler, der den Ersatz nennt, zum Beispiel `company_id was replaced. Use company (or companies) with $in.` Dieselben Namen neben `filter` gesendet liefern diesen Fehler ebenfalls.
 
@@ -206,7 +209,7 @@ Der Server stellt fünf Schema-Ressourcen bereit, die die Felder jeder Entität 
 | `relaticle://schema/note` | Felder und benutzerdefinierte Attribute von Notizen |
 | `relaticle://summary/crm` | Anzahl der Einträge, die Pipeline nach Phase und der Status der Aufgaben |
 
-Die Unterstützung für Ressourcen unterscheidet sich je nach MCP-Client. Nutzen Sie `get-crm-schema-tool` vor dem Schreiben eines benutzerdefinierten Attributs (Custom Field), wenn Ihr Client Ressourcen nicht automatisch bereitstellt.
+Die Unterstützung für Ressourcen unterscheidet sich je nach MCP-Client. Nutzen Sie `get-crm-schema-tool` vor dem Schreiben eines benutzerdefinierten Attributs (Custom Attribute), wenn Ihr Client Ressourcen nicht automatisch bereitstellt.
 
 ## Prompt CRM Overview
 
@@ -254,6 +257,7 @@ Benutzerdefinierte Attribute gelten pro Arbeitsbereich. Wenn Sie sie nicht sehen
 | OAuth-Anmeldeendpunkte | 20 pro Minute und IP-Adresse |
 | Einträge pro Seite | 25, und 15, wenn `per_page` fehlt |
 | Filtergröße | 20 Bedingungen, 3 Logikebenen, 2 Beziehungsebenen und 100 Werte in einer Liste |
+| Verweis-Attribut | {{ fact:links.max_ids }} Eintrags-IDs in einem Wert |
 | E-Mail-Empfänger | {{ fact:mcp.email_max_recipients }} insgesamt über An, CC und BCC |
 | Fällige Assistenten-E-Mails | {{ fact:mcp.email_max_due }} pro Benutzer innerhalb der nächsten 24 Stunden |
 | Ausstehende Uploads | Nach 24 Stunden gelöscht, wenn kein Eintrag sie zuordnet |

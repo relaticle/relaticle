@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Jobs;
 
-use App\Actions\CustomFields\EnsureTagOptionsExist;
+use App\Actions\CustomAttributes\EnsureTagOptionsExist;
 use App\Enums\CreationSource;
 use App\Models\ActivityLog\Activity;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\ActivityLog\CurrentImport;
-use App\Support\ActivityLog\CustomFieldChangeLog;
+use App\Support\ActivityLog\CustomAttributeChangeLog;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
-use App\Support\CustomFields\CanonicalValue;
+use App\Support\CustomAttributes\CanonicalValue;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Bus\Batch;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,13 +33,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
-use Relaticle\CustomAttributes\Exceptions\UniqueCustomFieldValueTaken;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Exceptions\UniqueCustomAttributeValueTaken;
 use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
-use Relaticle\CustomAttributes\Models\CustomFieldOption;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
-use Relaticle\CustomAttributes\Rules\UniqueCustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomAttributeOption;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
+use Relaticle\CustomAttributes\Rules\UniqueCustomAttributeValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\SafeValueConverter;
 use Relaticle\ImportWizard\Data\ColumnData;
@@ -53,7 +56,7 @@ use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Enums\MatchBehavior;
 use Relaticle\ImportWizard\Enums\NumberFormat;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
-use Relaticle\ImportWizard\Events\CustomFieldValuesImported;
+use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
 use Relaticle\ImportWizard\Exceptions\ImportStoreException;
 use Relaticle\ImportWizard\Exceptions\MissingRequiredFieldException;
 use Relaticle\ImportWizard\Exceptions\UnparsableDateException;
@@ -78,7 +81,7 @@ final class ExecuteImportJob implements ShouldQueue
 
     public const string FAILED_EVENT = 'import_failed';
 
-    private const string CUSTOM_FIELD_PREFIX = 'custom_fields_';
+    private const string CUSTOM_ATTRIBUTE_PREFIX = 'custom_attributes_';
 
     /** @var array<string, string> Dedup map for auto-created records: "{entityLinkKey}:{name}" => id */
     private array $createdRecords = [];
@@ -86,7 +89,7 @@ final class ExecuteImportJob implements ShouldQueue
     /** @var array<string, string> Matchable value => record ID for intra-import dedup */
     private array $matchableValueCache = [];
 
-    /** @var array<string, CustomField|null> "{entity}:{code}" => the custom field an entity link matches on */
+    /** @var array<string, CustomAttribute|null> "{entity}:{code}" => the custom attribute an entity link matches on */
     private array $matchingFields = [];
 
     /** @var list<array{row: int, error: string, data?: array<string, mixed>}> */
@@ -99,21 +102,21 @@ final class ExecuteImportJob implements ShouldQueue
     private array $dedupedRows = [];
 
     /** @var list<array<string, mixed>> */
-    private array $pendingCustomFieldValues = [];
+    private array $pendingCustomAttributeValues = [];
 
-    /** @var array<string, array{field: CustomField, values: array<int, string>}> */
+    /** @var array<string, array{field: CustomAttribute, values: array<int, string>}> */
     private array $pendingTagOptions = [];
 
-    /** @var array<string, array{entity: Model, field: CustomField, old: mixed, new: mixed}> */
-    private array $pendingCustomFieldChanges = [];
+    /** @var array<string, array{entity: Model, field: CustomAttribute, old: mixed, new: mixed}> */
+    private array $pendingCustomAttributeChanges = [];
 
     /** @var array<string, true> */
     private array $recordsCreatedHere = [];
 
-    /** @var array<string, array<string, string>> custom field id => spelling => id of the record whose staged value holds it */
+    /** @var array<string, array<string, string>> custom attribute id => spelling => id of the record whose staged value holds it */
     private array $claimedUniqueValues = [];
 
-    /** @var array<string, array<string, list<string>>> custom field id => lowercased spelling => ids of the records storing it when the chunk began */
+    /** @var array<string, array<string, list<string>>> custom attribute id => lowercased spelling => ids of the records storing it when the chunk began */
     private array $storedUniqueValues = [];
 
     /**
@@ -225,16 +228,11 @@ final class ExecuteImportJob implements ShouldQueue
         $importer = $import->getImporter();
         $mappings = $import->columnMappings();
 
-        $results = [
-            'created' => $import->created_rows,
-            'updated' => $import->updated_rows,
-            'skipped' => $import->skipped_rows,
-            'failed' => $import->failed_rows,
-        ];
+        $results = $this->resumedCounts($import);
         $allowedKeys = $this->allowedAttributeKeys($importer);
-        $customFieldDefs = $this->loadCustomFieldDefinitions($importer);
+        $customAttributeDefs = $this->loadCustomAttributeDefinitions($importer);
         $fieldMappings = $mappings->filter(fn (ColumnData $col): bool => $col->isFieldMapping());
-        $customFieldFormatMap = $this->buildCustomFieldFormatMap($fieldMappings);
+        $customAttributeFormatMap = $this->buildCustomAttributeFormatMap($fieldMappings);
 
         $matchField = $this->resolveMatchField($importer, $fieldMappings);
         $matchSourceColumn = $this->findMatchSourceColumn($matchField, $fieldMappings);
@@ -249,19 +247,19 @@ final class ExecuteImportJob implements ShouldQueue
         $handedOff = false;
 
         try {
-            resolve(CauserResolver::class)->withCauser($import->user, function () use ($store, $importer, $fieldMappings, $allowedKeys, $customFieldDefs, $customFieldFormatMap, $matchField, $matchSourceColumn, $context, &$results, &$handedOff, $import, $startedAt): void {
+            $processRows = function () use ($store, $importer, $fieldMappings, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, $matchField, $matchSourceColumn, $context, &$results, &$handedOff, $import, $startedAt): void {
                 $store->query()
                     ->where('processed', false)
                     ->orderBy('row_number')
-                    ->chunkById(500, function (Collection $rows) use ($importer, $fieldMappings, $allowedKeys, $customFieldDefs, $customFieldFormatMap, $matchField, $matchSourceColumn, $context, &$results, &$handedOff, $store, $import, $startedAt): bool {
-                        $existingRecords = $this->preloadExistingRecords($rows, $importer, withCustomFieldValues: $customFieldFormatMap !== []);
-                        $this->loadStoredUniqueValues($rows, $customFieldFormatMap, $customFieldDefs);
+                    ->chunkById(500, function (Collection $rows) use ($importer, $fieldMappings, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, $matchField, $matchSourceColumn, $context, &$results, &$handedOff, $store, $import, $startedAt): bool {
+                        $existingRecords = $this->preloadExistingRecords($rows, $importer, withCustomAttributeValues: $customAttributeFormatMap !== []);
+                        $this->loadStoredUniqueValues($rows, $customAttributeFormatMap, $customAttributeDefs);
 
                         foreach ($rows as $row) {
-                            $this->processRow($row, $importer, $fieldMappings, $allowedKeys, $customFieldDefs, $customFieldFormatMap, $matchField, $matchSourceColumn, $context, $results, $existingRecords);
+                            $this->processRow($row, $importer, $fieldMappings, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, $matchField, $matchSourceColumn, $context, $results, $existingRecords);
                             $this->flushProcessedRows($store);
                         }
-                        $this->flushCustomFieldValues();
+                        $this->flushCustomAttributeValues();
                         $this->flushTagOptions();
                         $this->flushFailedRows($import);
                         $this->rememberDedupMaps();
@@ -276,7 +274,9 @@ final class ExecuteImportJob implements ShouldQueue
 
                         return true;
                     });
-            });
+            };
+
+            CustomAttributes::writing(WriteSource::Import, fn (): mixed => resolve(CauserResolver::class)->withCauser($import->user, $processRows), actor: $import->user);
 
             if ($handedOff) {
                 return true;
@@ -372,8 +372,8 @@ final class ExecuteImportJob implements ShouldQueue
     /**
      * @param  Collection<int, ColumnData>  $fieldMappings
      * @param  array<string, true>  $allowedKeys
-     * @param  Collection<string, CustomField>  $customFieldDefs
-     * @param  array<string, ColumnData>  $customFieldFormatMap
+     * @param  Collection<string, CustomAttribute>  $customAttributeDefs
+     * @param  array<string, ColumnData>  $customAttributeFormatMap
      * @param  array<string, mixed>  $context
      * @param  array<string, int>  $results
      * @param  array<string, Model>  $existingRecords
@@ -383,8 +383,8 @@ final class ExecuteImportJob implements ShouldQueue
         BaseImporter $importer,
         Collection $fieldMappings,
         array $allowedKeys,
-        Collection $customFieldDefs,
-        array $customFieldFormatMap,
+        Collection $customAttributeDefs,
+        array $customAttributeFormatMap,
         ?MatchableField $matchField,
         ?string $matchSourceColumn,
         array $context,
@@ -405,7 +405,7 @@ final class ExecuteImportJob implements ShouldQueue
             && $matchField instanceof MatchableField
             && $matchSourceColumn !== null
         ) {
-            $cachedRecordId = $this->lookupMatchableValueCache($row, $matchField, $matchSourceColumn, $customFieldDefs);
+            $cachedRecordId = $this->lookupMatchableValueCache($row, $matchField, $matchSourceColumn, $customAttributeDefs);
 
             if ($cachedRecordId !== null) {
                 $effectiveAction = RowMatchAction::Update;
@@ -434,11 +434,11 @@ final class ExecuteImportJob implements ShouldQueue
                 return;
             }
 
-            DB::transaction(function () use ($row, $importer, $data, $existing, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customFieldDefs, $customFieldFormatMap, &$results): void {
+            $this->inRowTransaction(function () use ($row, $importer, $data, $existing, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, &$results): void {
                 $pendingRelationships = $this->resolveEntityLinkRelationships($row, $data, $importer, $context);
 
                 $prepared = $importer->prepareForSave($data, $existing, $context);
-                $customFieldData = $this->extractCustomFieldData($prepared);
+                $customAttributeData = $this->extractCustomAttributeData($prepared);
                 $prepared = array_intersect_key($prepared, $allowedKeys);
 
                 if (! $isCreate) {
@@ -450,8 +450,8 @@ final class ExecuteImportJob implements ShouldQueue
                     ? new ($importer->modelClass())
                     : $existing;
 
-                if ($customFieldData !== []) {
-                    ImportDataStorage::setMultiple($record, $customFieldData);
+                if ($customAttributeData !== []) {
+                    ImportDataStorage::setMultiple($record, $customAttributeData);
                 }
 
                 $record->forceFill($prepared);
@@ -459,11 +459,11 @@ final class ExecuteImportJob implements ShouldQueue
 
                 $this->storeEntityLinkRelationships($record, $pendingRelationships, $context);
 
-                $storedCustomFieldData = ImportDataStorage::pull($record);
-                $batchableData = array_intersect_key($storedCustomFieldData, $customFieldDefs->all());
-                $remainingData = array_diff_key($storedCustomFieldData, $batchableData);
+                $storedCustomAttributeData = ImportDataStorage::pull($record);
+                $batchableData = array_intersect_key($storedCustomAttributeData, $customAttributeDefs->all());
+                $remainingData = array_diff_key($storedCustomAttributeData, $batchableData);
 
-                $this->collectCustomFieldValues($record, $batchableData, $customFieldDefs, $this->formatMapForRow($customFieldFormatMap, $row), $isCreate);
+                $this->collectCustomAttributeValues($record, $batchableData, $customAttributeDefs, $this->formatMapForRow($customAttributeFormatMap, $row), $isCreate);
 
                 if ($remainingData !== []) {
                     ImportDataStorage::setMultiple($record, $remainingData);
@@ -476,11 +476,11 @@ final class ExecuteImportJob implements ShouldQueue
                 }
 
                 if ($isCreate && $matchField instanceof MatchableField && $matchSourceColumn !== null) {
-                    $this->registerInMatchableValueCache($row, $matchField, $matchSourceColumn, (string) $record->getKey(), $customFieldDefs);
+                    $this->registerInMatchableValueCache($row, $matchField, $matchSourceColumn, (string) $record->getKey(), $customAttributeDefs);
                 }
 
                 // Counted last. A rollback undoes the record but not a PHP counter, so
-                // incrementing before the custom-field pass could report a row as created
+                // incrementing before the custom-attribute pass could report a row as created
                 // that the database no longer holds.
                 $results[$isCreate ? 'created' : 'updated']++;
             });
@@ -494,49 +494,68 @@ final class ExecuteImportJob implements ShouldQueue
         }
     }
 
-    /** @return Collection<string, CustomField> */
-    private function loadCustomFieldDefinitions(BaseImporter $importer): Collection
+    // The chunk flush writes what a row staged, so a row that rolls back must drop it too.
+    /** @param  Closure(): void  $callback */
+    private function inRowTransaction(Closure $callback): void
     {
-        return CustomField::query()
+        $staged = [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords];
+
+        try {
+            DB::transaction($callback);
+        } catch (\Throwable $throwable) {
+            [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords] = $staged;
+
+            throw $throwable;
+        }
+    }
+
+    /** @return Collection<string, CustomAttribute> */
+    private function loadCustomAttributeDefinitions(BaseImporter $importer): Collection
+    {
+        return CustomAttribute::query()
             ->withoutGlobalScopes()
             ->with(['options' => fn (Relation $q): Relation => $q->withoutGlobalScopes()])
             ->where('tenant_id', $this->workspaceId)
             ->where('entity_type', $importer->entityName())
-            ->where('type', '!=', 'record')
             ->active()
+            ->withRelationshipDefinition()
             ->get()
+            // A field that links records is written through the ledger by the importer's
+            // own pass, not upserted as a value row here. Two field types link records,
+            // so the slot decides, never the type key.
+            ->reject(fn (CustomAttribute $field): bool => $field->relationshipDefinition() instanceof CustomAttributeRelationship)
             ->keyBy('code');
     }
 
     /**
-     * @param  array<string, mixed>  $customFieldData
-     * @param  Collection<string, CustomField>  $customFieldDefs
-     * @param  array<string, ColumnData>  $customFieldFormatMap
+     * @param  array<string, mixed>  $customAttributeData
+     * @param  Collection<string, CustomAttribute>  $customAttributeDefs
+     * @param  array<string, ColumnData>  $customAttributeFormatMap
      */
-    private function collectCustomFieldValues(
+    private function collectCustomAttributeValues(
         Model $record,
-        array $customFieldData,
-        Collection $customFieldDefs,
-        array $customFieldFormatMap = [],
+        array $customAttributeData,
+        Collection $customAttributeDefs,
+        array $customAttributeFormatMap = [],
         bool $isCreate = true,
     ): void {
-        if ($customFieldData === []) {
+        if ($customAttributeData === []) {
             return;
         }
 
-        $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
+        $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
         $existingValues = $isCreate
             ? collect()
-            : $record->loadMissing('customFieldValues')->getRelation('customFieldValues')->keyBy('custom_field_id');
+            : $record->loadMissing('customAttributeValues')->getRelation('customAttributeValues')->keyBy('custom_attribute_id');
 
-        $safeValues = $this->safeCustomFieldValues($record, $customFieldData, $customFieldDefs, $customFieldFormatMap, $existingValues, $isCreate);
+        $safeValues = $this->safeCustomAttributeValues($record, $customAttributeData, $customAttributeDefs, $customAttributeFormatMap, $existingValues, $isCreate);
 
         // Before the first value is staged: a row that fails here must leave nothing for the flush.
-        $this->claimUniqueValues($record, $safeValues, $customFieldDefs, $existingValues);
+        $this->claimUniqueValues($record, $safeValues, $customAttributeDefs, $existingValues);
 
         foreach ($safeValues as $code => $safeValue) {
-            $cf = $customFieldDefs->get($code);
-            $valueColumn = CustomFieldValue::getValueColumn($cf->type);
+            $cf = $customAttributeDefs->get($code);
+            $valueColumn = CustomAttributeValue::getValueColumn($cf->type);
 
             if ($cf->promotesValuesToOptions() && is_array($safeValue)) {
                 $this->accumulateTagOptions($cf, $safeValue);
@@ -546,7 +565,7 @@ final class ExecuteImportJob implements ShouldQueue
                 'id' => (string) Str::ulid(),
                 'entity_type' => $record->getMorphClass(),
                 'entity_id' => $record->getKey(),
-                'custom_field_id' => $cf->getKey(),
+                'custom_attribute_id' => $cf->getKey(),
                 $tenantKey => $this->workspaceId,
                 'string_value' => null,
                 'text_value' => null,
@@ -562,39 +581,39 @@ final class ExecuteImportJob implements ShouldQueue
                 ? json_encode($safeValue)
                 : $safeValue;
 
-            $this->pendingCustomFieldValues[] = $row;
+            $this->pendingCustomAttributeValues[] = $row;
 
             if (! $isCreate && ! isset($this->recordsCreatedHere[$this->recordKey($record)])) {
-                $this->stageCustomFieldChange($record, $cf, $existingValues->get($cf->getKey()), $valueColumn, $row[$valueColumn]);
+                $this->stageCustomAttributeChange($record, $cf, $existingValues->get($cf->getKey()), $valueColumn, $row[$valueColumn]);
             }
         }
     }
 
     /**
-     * @param  array<string, mixed>  $customFieldData
-     * @param  Collection<string, CustomField>  $customFieldDefs
-     * @param  array<string, ColumnData>  $customFieldFormatMap
-     * @param  Collection<int|string, CustomFieldValue>  $existingValues
+     * @param  array<string, mixed>  $customAttributeData
+     * @param  Collection<string, CustomAttribute>  $customAttributeDefs
+     * @param  array<string, ColumnData>  $customAttributeFormatMap
+     * @param  Collection<int|string, CustomAttributeValue>  $existingValues
      * @return array<string, mixed>
      */
-    private function safeCustomFieldValues(
+    private function safeCustomAttributeValues(
         Model $record,
-        array $customFieldData,
-        Collection $customFieldDefs,
-        array $customFieldFormatMap,
+        array $customAttributeData,
+        Collection $customAttributeDefs,
+        array $customAttributeFormatMap,
         Collection $existingValues,
         bool $isCreate,
     ): array {
         $safeValues = [];
 
-        foreach ($customFieldData as $code => $value) {
-            $cf = $customFieldDefs->get($code);
+        foreach ($customAttributeData as $code => $value) {
+            $cf = $customAttributeDefs->get($code);
 
             if ($cf === null) {
                 continue;
             }
 
-            $value = $this->convertCustomFieldValue($value, $cf, $customFieldFormatMap[$code] ?? null);
+            $value = $this->convertCustomAttributeValue($value, $cf, $customAttributeFormatMap[$code] ?? null);
             $safeValue = SafeValueConverter::toDbSafe($value, $cf->type, $cf);
 
             // SafeValueConverter passes string-backed types through untouched, and PostgreSQL
@@ -615,16 +634,16 @@ final class ExecuteImportJob implements ShouldQueue
 
     /**
      * @param  array<string, mixed>  $safeValues
-     * @param  Collection<string, CustomField>  $customFieldDefs
-     * @param  Collection<int|string, CustomFieldValue>  $existingValues
+     * @param  Collection<string, CustomAttribute>  $customAttributeDefs
+     * @param  Collection<int|string, CustomAttributeValue>  $existingValues
      */
-    private function claimUniqueValues(Model $record, array $safeValues, Collection $customFieldDefs, Collection $existingValues): void
+    private function claimUniqueValues(Model $record, array $safeValues, Collection $customAttributeDefs, Collection $existingValues): void
     {
         $recordId = (string) $record->getKey();
         $claims = [];
 
         foreach ($safeValues as $code => $safeValue) {
-            $cf = $customFieldDefs->get($code);
+            $cf = $customAttributeDefs->get($code);
 
             if (! $cf->settings->unique_per_entity_type) {
                 continue;
@@ -641,7 +660,7 @@ final class ExecuteImportJob implements ShouldQueue
 
                 throw_if(
                     $this->claimedByAnotherRecord($recordId, $cf, $spellings) || $this->storedOnAnotherRecord($recordId, $cf, $spellings, $candidate),
-                    UniqueCustomFieldValueTaken::class,
+                    UniqueCustomAttributeValueTaken::class,
                     $record,
                     $cf,
                     (string) $candidate,
@@ -651,16 +670,16 @@ final class ExecuteImportJob implements ShouldQueue
             }
         }
 
-        foreach ($claims as $customFieldId => $spellings) {
-            $this->claimedUniqueValues[$customFieldId] = array_replace(
-                $this->claimedUniqueValues[$customFieldId] ?? [],
+        foreach ($claims as $customAttributeId => $spellings) {
+            $this->claimedUniqueValues[$customAttributeId] = array_replace(
+                $this->claimedUniqueValues[$customAttributeId] ?? [],
                 array_fill_keys($spellings, $recordId),
             );
         }
     }
 
     /** @return list<string> */
-    private function uniqueValueSpellings(CustomField $cf, mixed $value): array
+    private function uniqueValueSpellings(CustomAttribute $cf, mixed $value): array
     {
         return array_values(Collection::wrap($value)
             ->filter(fn (mixed $item): bool => is_scalar($item) && filled($item))
@@ -670,7 +689,7 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /** @param  list<string>  $spellings */
-    private function claimedByAnotherRecord(string $recordId, CustomField $cf, array $spellings): bool
+    private function claimedByAnotherRecord(string $recordId, CustomAttribute $cf, array $spellings): bool
     {
         $claimed = $this->claimedUniqueValues[$cf->getKey()] ?? [];
 
@@ -678,7 +697,7 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /** @param  list<string>  $spellings */
-    private function storedOnAnotherRecord(string $recordId, CustomField $cf, array $spellings, mixed $candidate): bool
+    private function storedOnAnotherRecord(string $recordId, CustomAttribute $cf, array $spellings, mixed $candidate): bool
     {
         $lowercased = array_map(mb_strtolower(...), $spellings);
         $this->rememberStoredUniqueValues($cf, $lowercased);
@@ -692,22 +711,22 @@ final class ExecuteImportJob implements ShouldQueue
             $this->workspaceId,
             fn (): bool => validator(
                 ['value' => $candidate],
-                ['value' => [new UniqueCustomFieldValue($cf, $recordId)]],
+                ['value' => [new UniqueCustomAttributeValue($cf, $recordId)]],
             )->fails(),
         );
     }
 
     /**
      * @param  Collection<int, ImportRow>  $rows
-     * @param  array<string, ColumnData>  $customFieldFormatMap
-     * @param  Collection<string, CustomField>  $customFieldDefs
+     * @param  array<string, ColumnData>  $customAttributeFormatMap
+     * @param  Collection<string, CustomAttribute>  $customAttributeDefs
      */
-    private function loadStoredUniqueValues(Collection $rows, array $customFieldFormatMap, Collection $customFieldDefs): void
+    private function loadStoredUniqueValues(Collection $rows, array $customAttributeFormatMap, Collection $customAttributeDefs): void
     {
         $this->storedUniqueValues = [];
 
-        foreach ($customFieldFormatMap as $code => $mapping) {
-            $cf = $customFieldDefs->get($code);
+        foreach ($customAttributeFormatMap as $code => $mapping) {
+            $cf = $customAttributeDefs->get($code);
 
             if (! $cf?->settings->unique_per_entity_type) {
                 continue;
@@ -725,7 +744,7 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /** @param  list<string>  $lowercasedSpellings */
-    private function rememberStoredUniqueValues(CustomField $cf, array $lowercasedSpellings): void
+    private function rememberStoredUniqueValues(CustomAttribute $cf, array $lowercasedSpellings): void
     {
         $known = $this->storedUniqueValues[$cf->getKey()] ?? [];
         $unknown = array_values(array_diff($lowercasedSpellings, array_map(strval(...), array_keys($known))));
@@ -744,24 +763,24 @@ final class ExecuteImportJob implements ShouldQueue
         return $record->getMorphClass().'|'.$record->getKey();
     }
 
-    private function stageCustomFieldChange(Model $record, CustomField $field, ?CustomFieldValue $existing, string $column, mixed $rawValue): void
+    private function stageCustomAttributeChange(Model $record, CustomAttribute $field, ?CustomAttributeValue $existing, string $column, mixed $rawValue): void
     {
-        $valueModel = CustomFields::valueModel();
+        $valueModel = CustomAttributes::valueModel();
         $incoming = new $valueModel;
         $incoming->setRawAttributes([$column => $rawValue]);
-        $incoming->setRelation('customField', $field);
+        $incoming->setRelation('customAttribute', $field);
 
-        $existing?->setRelation('customField', $field);
+        $existing?->setRelation('customAttribute', $field);
 
         $key = $this->recordKey($record).'|'.$field->getKey();
 
-        $this->pendingCustomFieldChanges[$key] ??= [
+        $this->pendingCustomAttributeChanges[$key] ??= [
             'entity' => $record,
             'field' => $field,
             'old' => $existing?->getValue(),
             'new' => null,
         ];
-        $this->pendingCustomFieldChanges[$key]['new'] = $incoming->getValue();
+        $this->pendingCustomAttributeChanges[$key]['new'] = $incoming->getValue();
     }
 
     /**
@@ -770,9 +789,9 @@ final class ExecuteImportJob implements ShouldQueue
      */
     private function mergeWithExistingMultiChoiceValues(
         Model $record,
-        CustomField $cf,
+        CustomAttribute $cf,
         array $newValues,
-        ?CustomFieldValue $existing,
+        ?CustomAttributeValue $existing,
     ): array {
         $entityType = $record->getMorphClass();
         $entityId = $record->getKey();
@@ -780,10 +799,10 @@ final class ExecuteImportJob implements ShouldQueue
 
         $existingValues = [];
 
-        foreach ($this->pendingCustomFieldValues as $pending) {
+        foreach ($this->pendingCustomAttributeValues as $pending) {
             if ($pending['entity_type'] === $entityType
                 && (string) $pending['entity_id'] === (string) $entityId
-                && (string) $pending['custom_field_id'] === (string) $cfId
+                && (string) $pending['custom_attribute_id'] === (string) $cfId
                 && $pending['json_value'] !== null
             ) {
                 $existingValues = json_decode($pending['json_value'], true) ?? [];
@@ -801,55 +820,57 @@ final class ExecuteImportJob implements ShouldQueue
         return array_values(array_unique([...$existingValues, ...$newValues]));
     }
 
-    private function flushCustomFieldValues(): void
+    private function flushCustomAttributeValues(): void
     {
-        if ($this->pendingCustomFieldValues === []) {
+        if ($this->pendingCustomAttributeValues === []) {
             return;
         }
 
-        $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
-        $table = config('custom-fields.database.table_names.custom_field_values');
-        $uniqueBy = ['entity_type', 'entity_id', 'custom_field_id', $tenantKey];
+        $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
+        $table = config('custom-attributes.database.table_names.custom_attribute_values');
+        $uniqueBy = ['entity_type', 'entity_id', 'custom_attribute_id', $tenantKey];
         $updateColumns = [
             'string_value', 'text_value', 'integer_value', 'float_value',
             'json_value', 'boolean_value', 'date_value', 'datetime_value',
+            'source', 'updated_at',
         ];
+        $provenance = ['source' => CustomAttributes::writeContext()->source->value, 'updated_at' => now()];
 
         $deduplicated = [];
 
-        foreach ($this->pendingCustomFieldValues as $row) {
-            $key = $row['entity_type'].'|'.$row['entity_id'].'|'.$row['custom_field_id'].'|'.$row[$tenantKey];
-            $deduplicated[$key] = $row;
+        foreach ($this->pendingCustomAttributeValues as $row) {
+            $key = $row['entity_type'].'|'.$row['entity_id'].'|'.$row['custom_attribute_id'].'|'.$row[$tenantKey];
+            $deduplicated[$key] = [...$row, ...$provenance];
         }
 
         foreach (array_chunk(array_values($deduplicated), 500) as $chunk) {
             DB::table($table)->upsert($chunk, $uniqueBy, $updateColumns);
         }
 
-        $this->pendingCustomFieldValues = [];
+        $this->pendingCustomAttributeValues = [];
         $this->claimedUniqueValues = [];
 
-        event(new CustomFieldValuesImported(array_values(array_map(
+        event(new CustomAttributeValuesImported(array_values(array_map(
             static fn (array $row): array => [
                 'entity_type' => (string) $row['entity_type'],
                 'entity_id' => (string) $row['entity_id'],
-                'custom_field_id' => (string) $row['custom_field_id'],
+                'custom_attribute_id' => (string) $row['custom_attribute_id'],
                 'tenant_id' => (string) $row[$tenantKey],
             ],
             $deduplicated,
         ))));
 
-        $changeLog = resolve(CustomFieldChangeLog::class);
+        $changeLog = resolve(CustomAttributeChangeLog::class);
 
-        foreach ($this->pendingCustomFieldChanges as $change) {
+        foreach ($this->pendingCustomAttributeChanges as $change) {
             $changeLog->record($change['entity'], $change['field'], $change['old'], $change['new']);
         }
 
-        $this->pendingCustomFieldChanges = [];
+        $this->pendingCustomAttributeChanges = [];
     }
 
     /** @param array<int, mixed> $values */
-    private function accumulateTagOptions(CustomField $cf, array $values): void
+    private function accumulateTagOptions(CustomAttribute $cf, array $values): void
     {
         $code = $cf->code;
 
@@ -901,7 +922,7 @@ final class ExecuteImportJob implements ShouldQueue
      * @param  Collection<int, ImportRow>  $rows
      * @return array<string, Model>
      */
-    private function preloadExistingRecords(Collection $rows, BaseImporter $importer, bool $withCustomFieldValues): array
+    private function preloadExistingRecords(Collection $rows, BaseImporter $importer, bool $withCustomAttributeValues): array
     {
         $updateIds = $rows
             ->filter(fn (ImportRow $row): bool => $row->isUpdate() && $row->matched_id !== null)
@@ -918,7 +939,7 @@ final class ExecuteImportJob implements ShouldQueue
         return $modelClass::query()
             ->where('workspace_id', $this->workspaceId)
             ->whereIn((new $modelClass)->getKeyName(), $updateIds)
-            ->when($withCustomFieldValues, fn (Builder $query): Builder => $query->with('customFieldValues'))
+            ->when($withCustomAttributeValues, fn (Builder $query): Builder => $query->with('customAttributeValues'))
             ->get()
             ->keyBy(fn (Model $model): string => (string) $model->getKey())
             ->all();
@@ -1018,35 +1039,35 @@ final class ExecuteImportJob implements ShouldQueue
      * @param  array<string, mixed>  $prepared
      * @return array<string, mixed>
      */
-    private function extractCustomFieldData(array &$prepared): array
+    private function extractCustomAttributeData(array &$prepared): array
     {
-        $customFieldData = [];
+        $customAttributeData = [];
 
         foreach ($prepared as $key => $value) {
-            if (! str_starts_with($key, self::CUSTOM_FIELD_PREFIX)) {
+            if (! str_starts_with($key, self::CUSTOM_ATTRIBUTE_PREFIX)) {
                 continue;
             }
 
             unset($prepared[$key]);
 
-            $customFieldData[Str::after($key, self::CUSTOM_FIELD_PREFIX)] = $value;
+            $customAttributeData[Str::after($key, self::CUSTOM_ATTRIBUTE_PREFIX)] = $value;
         }
 
-        return $customFieldData;
+        return $customAttributeData;
     }
 
     /**
-     * Build a map from custom field code to its ColumnData for format lookups.
+     * Build a map from custom attribute code to its ColumnData for format lookups.
      *
      * @param  Collection<int, ColumnData>  $fieldMappings
      * @return array<string, ColumnData>
      */
-    private function buildCustomFieldFormatMap(Collection $fieldMappings): array
+    private function buildCustomAttributeFormatMap(Collection $fieldMappings): array
     {
         return $fieldMappings
-            ->filter(fn (ColumnData $m): bool => str_starts_with($m->target, self::CUSTOM_FIELD_PREFIX))
+            ->filter(fn (ColumnData $m): bool => str_starts_with($m->target, self::CUSTOM_ATTRIBUTE_PREFIX))
             ->mapWithKeys(fn (ColumnData $m): array => [
-                Str::after($m->target, self::CUSTOM_FIELD_PREFIX) => $m,
+                Str::after($m->target, self::CUSTOM_ATTRIBUTE_PREFIX) => $m,
             ])
             ->all();
     }
@@ -1065,11 +1086,11 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /**
-     * Apply format-aware conversion for date/datetime and float custom field values.
+     * Apply format-aware conversion for date/datetime and float custom attribute values.
      *
      * @throws UnparsableDateException when a date column holds something that is not a date
      */
-    private function convertCustomFieldValue(mixed $value, CustomField $cf, ?ColumnData $columnData): mixed
+    private function convertCustomAttributeValue(mixed $value, CustomAttribute $cf, ?ColumnData $columnData): mixed
     {
         if (! is_string($value) || $value === '') {
             return $value;
@@ -1120,26 +1141,26 @@ final class ExecuteImportJob implements ShouldQueue
         return $value;
     }
 
-    private function resolveChoiceValue(CustomField $cf, string $value): int|string
+    private function resolveChoiceValue(CustomAttribute $cf, string $value): int|string
     {
         $option = $cf->options->firstWhere('name', $value);
 
         if (! $option) {
             $option = $cf->options->first(
-                fn (CustomFieldOption $opt): bool => mb_strtolower((string) $opt->name) === mb_strtolower($value)
+                fn (CustomAttributeOption $opt): bool => mb_strtolower((string) $opt->name) === mb_strtolower($value)
             );
         }
 
         if ($option) {
             $key = $option->getKey();
 
-            return CustomFields::optionModelUsesStringKeys() ? (string) $key : $key;
+            return CustomAttributes::optionModelUsesStringKeys() ? (string) $key : $key;
         }
 
-        $isExistingId = $cf->options->contains(fn (CustomFieldOption $opt): bool => (string) $opt->getKey() === $value);
+        $isExistingId = $cf->options->contains(fn (CustomAttributeOption $opt): bool => (string) $opt->getKey() === $value);
 
         if ($isExistingId) {
-            return CustomFields::optionModelUsesStringKeys() ? $value : (int) $value;
+            return CustomAttributes::optionModelUsesStringKeys() ? $value : (int) $value;
         }
 
         return $value;
@@ -1148,7 +1169,7 @@ final class ExecuteImportJob implements ShouldQueue
     /**
      * @return array<int, int|string>
      */
-    private function resolveMultiChoiceValue(CustomField $cf, string $value): array
+    private function resolveMultiChoiceValue(CustomAttribute $cf, string $value): array
     {
         $items = array_map(trim(...), explode(',', $value));
 
@@ -1229,10 +1250,10 @@ final class ExecuteImportJob implements ShouldQueue
         return $mapping?->source;
     }
 
-    /** @param  Collection<string, CustomField>  $customFieldDefs */
-    private function lookupMatchableValueCache(ImportRow $row, MatchableField $matchField, string $sourceColumn, Collection $customFieldDefs): ?string
+    /** @param  Collection<string, CustomAttribute>  $customAttributeDefs */
+    private function lookupMatchableValueCache(ImportRow $row, MatchableField $matchField, string $sourceColumn, Collection $customAttributeDefs): ?string
     {
-        foreach ($this->normalizeMatchableValues($row, $matchField, $sourceColumn, $customFieldDefs) as $normalized) {
+        foreach ($this->normalizeMatchableValues($row, $matchField, $sourceColumn, $customAttributeDefs) as $normalized) {
             if (isset($this->matchableValueCache[$normalized])) {
                 return $this->matchableValueCache[$normalized];
             }
@@ -1241,25 +1262,25 @@ final class ExecuteImportJob implements ShouldQueue
         return null;
     }
 
-    /** @param  Collection<string, CustomField>  $customFieldDefs */
-    private function registerInMatchableValueCache(ImportRow $row, MatchableField $matchField, string $sourceColumn, string $recordId, Collection $customFieldDefs): void
+    /** @param  Collection<string, CustomAttribute>  $customAttributeDefs */
+    private function registerInMatchableValueCache(ImportRow $row, MatchableField $matchField, string $sourceColumn, string $recordId, Collection $customAttributeDefs): void
     {
-        foreach ($this->normalizeMatchableValues($row, $matchField, $sourceColumn, $customFieldDefs) as $normalized) {
+        foreach ($this->normalizeMatchableValues($row, $matchField, $sourceColumn, $customAttributeDefs) as $normalized) {
             $this->matchableValueCache[$normalized] = $recordId;
         }
     }
 
     /**
      * Extract the matchable values from a row's source column, each as its lowercased
-     * spelling and, for a custom field, its canonical form, so two spellings of one value
+     * spelling and, for a custom attribute, its canonical form, so two spellings of one value
      * share a cache entry.
      *
      * For multi-value fields (email, phone), splits on commas.
      *
-     * @param  Collection<string, CustomField>  $customFieldDefs
+     * @param  Collection<string, CustomAttribute>  $customAttributeDefs
      * @return list<string>
      */
-    private function normalizeMatchableValues(ImportRow $row, MatchableField $matchField, string $sourceColumn, Collection $customFieldDefs): array
+    private function normalizeMatchableValues(ImportRow $row, MatchableField $matchField, string $sourceColumn, Collection $customAttributeDefs): array
     {
         $rawValue = $row->getFinalValue($sourceColumn);
 
@@ -1271,8 +1292,8 @@ final class ExecuteImportJob implements ShouldQueue
             ? explode(',', (string) $rawValue)
             : [(string) $rawValue];
 
-        $field = str_starts_with($matchField->field, self::CUSTOM_FIELD_PREFIX)
-            ? $customFieldDefs->get(Str::after($matchField->field, self::CUSTOM_FIELD_PREFIX))
+        $field = str_starts_with($matchField->field, self::CUSTOM_ATTRIBUTE_PREFIX)
+            ? $customAttributeDefs->get(Str::after($matchField->field, self::CUSTOM_ATTRIBUTE_PREFIX))
             : null;
 
         return array_values(array_unique(array_merge(...array_map(
@@ -1282,13 +1303,13 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /** @return list<string> */
-    private function lowercasedSpellings(string $value, ?CustomField $field): array
+    private function lowercasedSpellings(string $value, ?CustomAttribute $field): array
     {
         $value = trim($value);
 
         return array_values(array_filter([
             mb_strtolower($value),
-            $field instanceof CustomField ? mb_strtolower(CanonicalValue::of($field, $value)) : '',
+            $field instanceof CustomAttribute ? mb_strtolower(CanonicalValue::of($field, $value)) : '',
         ], fn (string $spelling): bool => $spelling !== ''));
     }
 
@@ -1319,23 +1340,48 @@ final class ExecuteImportJob implements ShouldQueue
                 continue;
             }
 
-            $resolvedId = $this->resolveGroupedMatches($matches, $link, $context);
+            $resolvedIds = $this->resolveLinkIds($matches, $link, $context);
 
-            if ($resolvedId === null) {
+            if ($resolvedIds === []) {
                 continue;
             }
 
             $storageStrategy = $link->getStorageStrategy();
-            $data = $storageStrategy->prepareData($data, $link, [$resolvedId]);
+            $data = $storageStrategy->prepareData($data, $link, $resolvedIds);
 
             $pending[] = [
                 'link' => $link,
                 'strategy' => $storageStrategy,
-                'ids' => [$resolvedId],
+                'ids' => $resolvedIds,
             ];
         }
 
         return $pending;
+    }
+
+    /**
+     * @param  Collection<int, RelationshipMatch>  $matches
+     * @param  array<string, mixed>  $context
+     * @return array<int, string>
+     */
+    private function resolveLinkIds(Collection $matches, EntityLink $link, array $context): array
+    {
+        if (! $link->allowMultiple) {
+            $resolvedId = $this->resolveGroupedMatches($matches, $link, $context);
+
+            return $resolvedId === null ? [] : [$resolvedId];
+        }
+
+        return $matches
+            ->map(fn (RelationshipMatch $match): ?string => match (true) {
+                $match->isExisting() => $match->id,
+                $this->isCreationMatch($match) => $this->resolveCreation($match, $link, $context),
+                default => null,
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
@@ -1355,7 +1401,15 @@ final class ExecuteImportJob implements ShouldQueue
 
         $creationMatch = $this->resolveCreationMatch($matches);
 
-        if (! $creationMatch instanceof RelationshipMatch || blank($creationMatch->name)) {
+        return $creationMatch instanceof RelationshipMatch
+            ? $this->resolveCreation($creationMatch, $link, $context)
+            : null;
+    }
+
+    /** @param  array<string, mixed>  $context */
+    private function resolveCreation(RelationshipMatch $creationMatch, EntityLink $link, array $context): ?string
+    {
+        if (blank($creationMatch->name)) {
             return null;
         }
 
@@ -1367,7 +1421,7 @@ final class ExecuteImportJob implements ShouldQueue
 
         $dedupKeys = array_map(
             fn (string $spelling): string => "{$link->key}:{$spelling}",
-            $this->lowercasedSpellings($creationName, $this->matchingCustomField($link, $creationMatch, $context)),
+            $this->lowercasedSpellings($creationName, $this->matchingCustomAttribute($link, $creationMatch, $context)),
         );
 
         foreach ($dedupKeys as $dedupKey) {
@@ -1376,7 +1430,7 @@ final class ExecuteImportJob implements ShouldQueue
             }
         }
 
-        if ($link->storageType === EntityLinkStorage::CustomFieldValue) {
+        if ($link->storageType === EntityLinkStorage::CustomAttributeValue && $creationMatch->behavior === MatchBehavior::Create) {
             return $this->resolveRecordFieldByName($link, $creationName, $context, $dedupKeys);
         }
 
@@ -1389,7 +1443,7 @@ final class ExecuteImportJob implements ShouldQueue
         ]);
         $record->save();
 
-        $this->populateMatchingCustomField($record, $link, $creationMatch, $context);
+        $this->populateMatchingCustomAttribute($record, $link, $creationMatch, $context);
 
         $id = (string) $record->getKey();
 
@@ -1405,26 +1459,29 @@ final class ExecuteImportJob implements ShouldQueue
             fn (RelationshipMatch $m): bool => $m->isCreate() && $m->behavior === MatchBehavior::Create
         );
 
-        return $preferred ?? $matches->first(
-            fn (RelationshipMatch $m): bool => $m->isCreate() && $m->behavior === MatchBehavior::MatchOrCreate
-        );
+        return $preferred ?? $matches->first($this->isCreationMatch(...));
+    }
+
+    private function isCreationMatch(RelationshipMatch $match): bool
+    {
+        return $match->isCreate() && in_array($match->behavior, [MatchBehavior::Create, MatchBehavior::MatchOrCreate], true);
     }
 
     /** @param  array<string, mixed>  $context */
-    private function populateMatchingCustomField(
+    private function populateMatchingCustomAttribute(
         Model $record,
         EntityLink $link,
         RelationshipMatch $match,
         array $context,
     ): void {
-        $cf = $this->matchingCustomField($link, $match, $context);
+        $cf = $this->matchingCustomAttribute($link, $match, $context);
 
-        if (! $cf instanceof CustomField) {
+        if (! $cf instanceof CustomAttribute) {
             return;
         }
 
-        $valueColumn = CustomFieldValue::getValueColumn($cf->type);
-        $tenantKey = config('custom-fields.database.column_names.tenant_foreign_key');
+        $valueColumn = CustomAttributeValue::getValueColumn($cf->type);
+        $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
         $isJsonColumn = $valueColumn === 'json_value';
         $safeValue = SafeValueConverter::toDbSafe($isJsonColumn ? [$match->name] : $match->name, $cf->type, $cf);
 
@@ -1432,11 +1489,11 @@ final class ExecuteImportJob implements ShouldQueue
             return;
         }
 
-        $this->pendingCustomFieldValues[] = [
+        $this->pendingCustomAttributeValues[] = [
             'id' => (string) Str::ulid(),
             'entity_type' => $record->getMorphClass(),
             'entity_id' => $record->getKey(),
-            'custom_field_id' => $cf->getKey(),
+            'custom_attribute_id' => $cf->getKey(),
             $tenantKey => $context['workspace_id'],
             'string_value' => null,
             'text_value' => null,
@@ -1451,17 +1508,17 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /** @param  array<string, mixed>  $context */
-    private function matchingCustomField(EntityLink $link, RelationshipMatch $match, array $context): ?CustomField
+    private function matchingCustomAttribute(EntityLink $link, RelationshipMatch $match, array $context): ?CustomAttribute
     {
-        if ($match->matchField === null || ! str_starts_with($match->matchField, self::CUSTOM_FIELD_PREFIX)) {
+        if ($match->matchField === null || ! str_starts_with($match->matchField, self::CUSTOM_ATTRIBUTE_PREFIX)) {
             return null;
         }
 
-        $fieldCode = Str::after($match->matchField, self::CUSTOM_FIELD_PREFIX);
+        $fieldCode = Str::after($match->matchField, self::CUSTOM_ATTRIBUTE_PREFIX);
         $memoKey = "{$link->targetEntity}:{$fieldCode}";
 
         if (! array_key_exists($memoKey, $this->matchingFields)) {
-            $this->matchingFields[$memoKey] = CustomField::query()
+            $this->matchingFields[$memoKey] = CustomAttribute::query()
                 ->withoutGlobalScopes()
                 ->where('tenant_id', $context['workspace_id'])
                 ->where('entity_type', $link->targetEntity)
@@ -1473,7 +1530,7 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     /**
-     * Record custom fields should never auto-create target entities, only match existing ones.
+     * A record custom attribute matched by name links an existing record and never creates one.
      *
      * @param  array<string, mixed>  $context
      * @param  list<string>  $dedupKeys
@@ -1540,5 +1597,21 @@ final class ExecuteImportJob implements ShouldQueue
         foreach ($dedupKeys as $dedupKey) {
             $this->createdRecords[$dedupKey] = $id;
         }
+    }
+
+    /**
+     * Where the previous slice of this import left off, so a handed-off job continues the
+     * tally rather than restarting it.
+     *
+     * @return array<string, int>
+     */
+    private function resumedCounts(Import $import): array
+    {
+        return [
+            'created' => $import->created_rows,
+            'updated' => $import->updated_rows,
+            'skipped' => $import->skipped_rows,
+            'failed' => $import->failed_rows,
+        ];
     }
 }

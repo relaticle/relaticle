@@ -1,16 +1,16 @@
 @php
     use App\Enums\CrmEntity;
-    use App\Enums\CustomFieldType;
-    use App\Enums\CustomFields\OpportunityField;
-    use App\Enums\CustomFields\PeopleField;
-    use App\Enums\CustomFields\TaskField;
+    use App\Enums\CustomAttributeType;
+    use App\Enums\CustomAttributes\OpportunityField;
+    use App\Enums\CustomAttributes\PeopleField;
+    use App\Enums\CustomAttributes\TaskField;
     use Illuminate\Support\Number;
     use Relaticle\Chat\Enums\PendingActionOperation;
     use Relaticle\Chat\Enums\ProposalEntity;
 
-    $iconOf = fn (OpportunityField|PeopleField|TaskField $field): string => CustomFieldType::from($field->getFieldType())->icon();
+    $iconOf = fn (OpportunityField|PeopleField|TaskField $field): string => CustomAttributeType::from($field->getFieldType())->icon();
     $option = function (OpportunityField|TaskField $field, string $entity, string $option): array {
-        $key = "enums/custom-fields.{$entity}.{$field->value}.options.{$option}";
+        $key = "enums/custom-attributes.{$entity}.{$field->value}.options.{$option}";
 
         return ['badge' => __($key), 'color' => $field->optionKeyColors()[$key]];
     };
@@ -131,7 +131,7 @@
             'resource' => 'task',
             'columns' => [
                 ['label' => __('filament/resources/task.fields.title.label')],
-                ['label' => __('filament/components/linked-records.label'), 'icon' => CustomFieldType::RECORD->icon()],
+                ['label' => __('filament/components/linked-records.label'), 'icon' => CustomAttributeType::RECORD->icon()],
                 ['label' => TaskField::STATUS->getDisplayName(), 'icon' => $iconOf(TaskField::STATUS)],
             ],
             'rows' => array_map(fn (array $task): array => [

@@ -25,12 +25,12 @@ searching one never finds the other.
 
 ## The enum owns the per-type words, the renderers only render
 
-`CustomFieldType::inputFormat()`, `example()` and `isChoice()` are the only place a
-field's write format is spelled. `App\Mcp\Schema\CustomFieldSchema` renders them as
-JSON, `CustomFieldsSchemaDescriber` as prompt prose. Never re-derive either from the
+`CustomAttributeType::inputFormat()`, `example()` and `isChoice()` are the only place a
+field's write format is spelled. `App\Mcp\Schema\CustomAttributeSchema` renders them as
+JSON, `CustomAttributesSchemaDescriber` as prompt prose. Never re-derive either from the
 package's `FieldDataType`: that is a storage classification, not agent vocabulary.
 
-`CustomFieldSchema` uses `CustomFieldType::from()` because it reads active fields only,
+`CustomAttributeSchema` uses `CustomAttributeType::from()` because it reads active fields only,
 and a test asserts every enabled package type has a case. The chat describer uses
 `tryFrom()` because it also lists inactive fields, where a type retired through config
 can still hold stored values.
