@@ -108,7 +108,11 @@ final readonly class SetCustomFieldOptions
                     'custom_field_id' => $field->getKey(),
                     'name' => $target['name'],
                     'sort_order' => $sortOrder,
-                    'settings' => new StageOptionSettings(color: $target['color'], celebrate: $target['celebrate']),
+                    'settings' => new StageOptionSettings(
+                        color: $target['color'],
+                        celebrate: $target['celebrate'],
+                        description: $target['description'] === null ? null : CustomFieldOptionPlan::storedDescription($target['description']),
+                    ),
                 ]);
 
                 continue;
@@ -134,7 +138,7 @@ final readonly class SetCustomFieldOptions
     }
 
     /**
-     * @param  array{color: ?string, celebrate: ?bool}  $target
+     * @param  array{option: ?CustomFieldOption, name: string, color: ?string, celebrate: ?bool, description: ?string}  $target
      */
     private function mergedSettings(CustomFieldOption $option, array $target): ?StageOptionSettings
     {
@@ -142,6 +146,11 @@ final readonly class SetCustomFieldOptions
             'color' => $target['color'] !== null && $target['color'] !== $option->settings->color ? $target['color'] : null,
             'celebrate' => $target['celebrate'] !== null && $target['celebrate'] !== $option->celebrates() ? $target['celebrate'] : null,
         ], static fn (mixed $value): bool => $value !== null);
+
+        // Outside the filter: a cleared description is a null that must still be written.
+        if (CustomFieldOptionPlan::changesDescription($target)) {
+            $changes['description'] = CustomFieldOptionPlan::storedDescription((string) $target['description']);
+        }
 
         return $changes === [] ? null : StageOptionSettings::from([...$option->settings->toArray(), ...$changes]);
     }

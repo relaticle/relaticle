@@ -37,7 +37,8 @@ final class CustomFieldOption extends BaseCustomFieldOption
 
     protected static function booted(): void
     {
-        // The package's repeater and its settings class carry no celebrate flag, so a save through either would drop the stored one.
+        // The package's repeater and its settings class carry no celebrate flag and no description,
+        // so a save through either would drop the stored ones.
         self::saving(function (self $option): void {
             if (! $option->isDirty('settings')) {
                 return;
@@ -45,9 +46,16 @@ final class CustomFieldOption extends BaseCustomFieldOption
 
             $settings = $option->settings;
             $kept = $option->getOriginal('settings');
-            $celebrate = $option->celebrates() ?? ($kept instanceof StageOptionSettings ? $kept->celebrate : null);
+            $kept = $kept instanceof StageOptionSettings ? $kept : null;
+            $celebrate = $option->celebrates() ?? $kept?->celebrate;
 
-            if (! $settings instanceof StageOptionSettings || $settings->celebrate !== $celebrate) {
+            if (! $settings instanceof StageOptionSettings) {
+                $option->settings = StageOptionSettings::from([...$settings->toArray(), 'celebrate' => $celebrate, 'description' => $kept?->description]);
+
+                return;
+            }
+
+            if ($settings->celebrate !== $celebrate) {
                 $option->settings = StageOptionSettings::from([...$settings->toArray(), 'celebrate' => $celebrate]);
             }
         });
@@ -56,6 +64,11 @@ final class CustomFieldOption extends BaseCustomFieldOption
     public function celebrates(): ?bool
     {
         return $this->settings instanceof StageOptionSettings ? $this->settings->celebrate : null;
+    }
+
+    public function describes(): ?string
+    {
+        return $this->settings instanceof StageOptionSettings ? $this->settings->description : null;
     }
 
     public function customField(): BelongsTo

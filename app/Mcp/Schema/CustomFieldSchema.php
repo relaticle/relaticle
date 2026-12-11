@@ -62,7 +62,7 @@ final readonly class CustomFieldSchema
                 ->where('entity_type', $entity->value)
                 ->active()
                 ->select('id', 'entity_type', 'code', 'name', 'type')
-                ->with(['options:id,custom_field_id,name'])
+                ->with(['options:id,custom_field_id,name,settings'])
                 ->get();
 
             return $this->format($fields);
@@ -107,6 +107,7 @@ final readonly class CustomFieldSchema
                 $entry['options'] = $field->options->map(fn (CustomFieldOption $option): array => [
                     'id' => $option->id,
                     'label' => $option->name,
+                    ...filled($option->describes()) ? ['description' => $option->describes()] : [],
                 ])->all();
             }
 
