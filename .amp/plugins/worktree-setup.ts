@@ -23,18 +23,6 @@ function linkedWorktree(dir: string): Worktree | null {
 	}
 }
 
-function readStatus(worktree: Worktree): string | null {
-	try {
-		return readFileSync(worktree.status, 'utf8').trim()
-	} catch {
-		return null
-	}
-}
-
-function shellQuote(value: string): string {
-	return `'${value.replace(/'/g, `'\\''`)}'`
-}
-
 function isAlive(pid: number): boolean {
 	try {
 		process.kill(pid, 0)
@@ -42,6 +30,33 @@ function isAlive(pid: number): boolean {
 	} catch {
 		return false
 	}
+}
+
+// null when setup never ran here or succeeded, 'running' while it runs, otherwise the failure status.
+function setupState(worktree: Worktree): string | null {
+	let status: string
+	try {
+		status = readFileSync(worktree.status, 'utf8').trim()
+	} catch {
+		return null
+	}
+	if (status === '0') {
+		return null
+	}
+	const pid = Number(status.match(/^running (\d+)$/)?.[1])
+	if (pid) {
+		return isAlive(pid) ? 'running' : 'interrupted'
+	}
+	return status
+}
+
+function shellQuote(value: string): string {
+	return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+function waitCommand(worktree: Worktree): string {
+	const status = shellQuote(worktree.status)
+	return `\`while grep -q '^running' ${status}; do sleep 5; done; cat ${status}; tail -5 ${shellQuote(worktree.log)}\``
 }
 
 function startSetup(worktree: Worktree): void {
@@ -56,20 +71,16 @@ function startSetup(worktree: Worktree): void {
 	spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], { cwd: worktree.root, detached: true, stdio: 'ignore' }).unref()
 }
 
-function notice(worktree: Worktree, firstTurn: boolean): string | null {
-	let status = readStatus(worktree)
-	if (!status || status === '0') {
+function notice(worktree: Worktree): string | null {
+	const status = setupState(worktree)
+	if (!status) {
 		return null
 	}
-	const pid = Number(status.match(/^running (\d+)$/)?.[1])
-	if (pid && !isAlive(pid)) {
-		status = 'interrupted'
-	}
-	if (status.startsWith('running')) {
+	if (status === 'running') {
 		return [
 			'<workspace-setup>',
-			`This new worktree is still running bin/setup-workspace.sh in the background (Herd site, .env, databases, composer, pnpm, build). Its log is ${worktree.log}.`,
-			`Before you run tests, composer, pnpm, artisan or the app, wait for it: \`while grep -q '^running' ${shellQuote(worktree.status)}; do sleep 5; done; cat ${shellQuote(worktree.status)}; tail -5 ${shellQuote(worktree.log)}\`. A final status of 0 means it succeeded.`,
+			`This new worktree is still running bin/setup-workspace.sh in the background (Herd site, .env, databases, composer, pnpm, build, portal services). Its log is ${worktree.log}.`,
+			`Before you run tests, composer, pnpm, artisan or the app, wait for it: ${waitCommand(worktree)}. A final status of 0 means it succeeded.`,
 			'</workspace-setup>',
 		].join('\n')
 	}
@@ -101,19 +112,15 @@ function tail(path: string, lines: number): string {
 }
 
 function gate(worktree: Worktree, command: string): string | null {
-	let status = readStatus(worktree)
-	if (!status || status === '0' || command.includes('setup-workspace.sh') || command.includes(worktree.status)) {
+	const status = setupState(worktree)
+	if (!status || command.includes('setup-workspace.sh') || command.includes(worktree.status)) {
 		return null
 	}
-	const pid = Number(status.match(/^running (\d+)$/)?.[1])
-	if (pid && !isAlive(pid)) {
-		status = 'interrupted'
-	}
-	if (status.startsWith('running')) {
+	if (status === 'running') {
 		if (!INSTALL_COMMAND.test(command) && !APP_COMMAND.test(command)) {
 			return null
 		}
-		return `Not run: bin/setup-workspace.sh is still setting up this worktree (about 60 to 90 s). Wait for it with \`while grep -q '^running' ${shellQuote(worktree.status)}; do sleep 5; done; cat ${shellQuote(worktree.status)}; tail -5 ${shellQuote(worktree.log)}\`, then retry this command.`
+		return `Not run: bin/setup-workspace.sh is still setting up this worktree (about 90 s). Wait for it with ${waitCommand(worktree)}, then retry this command.`
 	}
 	if (!APP_COMMAND.test(command)) {
 		return null
@@ -152,7 +159,7 @@ export default function (amp: PluginAPI) {
 		if (firstTurn) {
 			startSetup(worktree)
 		}
-		const text = notice(worktree, firstTurn)
+		const text = notice(worktree)
 		if (text && firstTurn && !text.includes('still running')) {
 			await ctx.ui.notify('Relaticle worktree setup failed. See the thread for the log.').catch(() => {})
 		}

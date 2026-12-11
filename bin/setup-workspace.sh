@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Provisions a Git worktree of Relaticle on a Mac with Herd, such as the
 # ~/Herd/relaticle-<name> worktrees Amp creates: Herd site, .env rewrites, a
-# testing database, dependencies and a frontend build. Run from the worktree
-# root. Safe to re-run. Amp orbs use .agents/setup instead, and
-# .amp/plugins/worktree-setup.ts runs this script in every new worktree.
+# testing database, dependencies, a frontend build and the portal services.
+# Run from the worktree root. Safe to re-run. Amp orbs use .agents/setup
+# instead, and .amp/plugins/worktree-setup.ts runs this script in every new
+# worktree. docs/local-development.md describes the whole lifecycle.
 #
 # The dev database (relaticle_app) stays shared across worktrees. APP_URL and
 # SESSION_DOMAIN point at `<site>.test`, and APP_PANEL_DOMAIN and
@@ -301,7 +302,8 @@ fi
 step "Building frontend assets"
 npx --yes "pnpm@${PNPM_VERSION}" run build
 
-# The thread's Portal tab serves herd-web, which nothing else starts in a new worktree.
+# Runners never run .agents/setup and start no service on their own, and the Portal tab lists only
+# services that have started once, so a new worktree's tab stays "Portal unavailable" without this.
 if command -v amp >/dev/null; then
     step "Portal services (herd-web, herd-horizon)"
     amp orb services ensure

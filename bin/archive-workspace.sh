@@ -24,23 +24,31 @@ warn() {
 }
 
 stop_services() {
-    local worktree="$1" spec name
+    local worktree="$1" spec dir name made=''
+    # `amp orb service stop` only acts from the service's own folder, which a removed worktree lacks.
+    if [[ ! -d "$worktree" ]]; then
+        mkdir -p "$worktree" && made=1
+    fi
     # herd-web goes first: in its first 10 seconds it can still ensure herd-horizon back up.
     for spec in "$SERVICES_DIR"/herd-web*/spec.json "$SERVICES_DIR"/*/spec.json; do
         [[ -f "$spec" ]] || continue
         if [[ "$(plutil -extract home raw -o - "$spec" 2>/dev/null)" != "$worktree" ]]; then
             continue
         fi
-        name="$(basename "$(dirname "$spec")")"
+        dir="$(dirname "$spec")"
+        name="$(plutil -extract name raw -o - "$spec")"
         echo "→ Stopping Amp service ${name}"
-        amp orb service stop "$name" >/dev/null 2>&1 || true
+        (cd "$worktree" && amp orb service stop "$name" >/dev/null 2>&1) || true
         # Amp keeps listing a stopped service, and a dead one as running, until its folder goes.
-        if [[ ! -f "$SERVICES_DIR/$name/supervisor.pid" ]]; then
-            rm -rf "${SERVICES_DIR:?}/$name"
+        if [[ ! -f "$dir/supervisor.pid" ]]; then
+            rm -rf "$dir"
         else
             warn "Amp service ${name} did not stop"
         fi
     done
+    if [[ -n "$made" ]]; then
+        rmdir "$worktree"
+    fi
 }
 
 # Horizon workers outlive a killed supervisor, so nothing a service owns can be trusted to be gone.
@@ -155,15 +163,26 @@ teardown() {
     # shellcheck source=/dev/null
     source "$manifest"
     echo "→ Tearing down ${SITE_NAME} (${WORKTREE})"
+    local failed_before=$FAILED
+    FAILED=0
     stop_services "$WORKTREE"
     kill_leftovers "$WORKTREE"
     remove_site "$SITE_NAME" "$WORKTREE"
     drop_databases
     delete_redis_keys
-    rm -f "$manifest"
+    # A failed step keeps the manifest, so the next hourly reap tries again.
+    if ((FAILED == 0)); then
+        rm -f "$manifest"
+    fi
+    FAILED=$((FAILED | failed_before))
 }
 
 if [[ "${1:-}" == --reap ]]; then
+    # The LaunchAgent and a manual reap can start together; the second waits, then finds nothing left.
+    if [[ -z "${REAP_LOCKED:-}" ]]; then
+        mkdir -p "$STATE_DIR"
+        REAP_LOCKED=1 exec lockf -t 900 "$STATE_DIR/reap.lock" /bin/bash "$0" "$@"
+    fi
     for manifest in "$STATE_DIR"/*.env; do
         [[ -f "$manifest" ]] || continue
         worktree="$(source "$manifest" && echo "$WORKTREE")"
