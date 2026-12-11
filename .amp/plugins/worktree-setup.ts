@@ -1,4 +1,4 @@
-import type { PluginAPI, StatusItem, ThreadID } from '@ampcode/plugin'
+import type { PluginAPI, PluginUI, StatusItem, ThreadID } from '@ampcode/plugin'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -160,8 +160,11 @@ function lastLine(worktree: Worktree, pattern: RegExp): string | null {
 	return match ? match.replace(pattern, '$1').trim() : null
 }
 
-// Shows setup's current step beside the prompt while it runs, then the result.
-function watchProgress(amp: PluginAPI, worktree: Worktree): void {
+// Shows setup's current step beside the prompt while it runs, then the result. Clients that show no
+// status items still get the start and the result as notifications.
+function watchProgress(amp: PluginAPI, worktree: Worktree, ui: () => PluginUI | null): void {
+	const notify = (message: string) => ui()?.notify(message).catch(() => {})
+	notify('Relaticle worktree setup started: Herd site, dependencies, build and portal, about a minute.')
 	let item: StatusItem | null = null
 	const started = (() => {
 		try {
@@ -182,10 +185,13 @@ function watchProgress(amp: PluginAPI, worktree: Worktree): void {
 		clearInterval(timer)
 		if (state === null) {
 			item.update({ text: `Relaticle setup done in ${seconds}s, Portal tab ready` })
+			notify(`Relaticle worktree ready in ${seconds}s. Open the Portal tab.`)
 			const done = item
 			setTimeout(() => done.unsubscribe(), 120_000).unref()
 		} else {
-			item.update({ text: `Relaticle setup failed: ${lastLine(worktree, /^✗ (.*)$/) ?? `status ${state}`}` })
+			const reason = lastLine(worktree, /^✗ (.*)$/) ?? `status ${state}`
+			item.update({ text: `Relaticle setup failed: ${reason}` })
+			notify(`Relaticle worktree setup failed: ${reason}`)
 		}
 	}, 2000)
 	timer.unref()
@@ -201,22 +207,23 @@ export default function (amp: PluginAPI) {
 		return
 	}
 	const seen = new Set<ThreadID>()
-	let notifiedFailure = false
+	let ui: PluginUI | null = null
 	let watching = false
-	const start = (thread: ThreadID) => {
-		startSetup(worktree, thread)
+	const watch = () => {
 		if (!watching && setupState(worktree) === 'running') {
 			watching = true
-			watchProgress(amp, worktree)
+			watchProgress(amp, worktree, () => ui)
 		}
 	}
-	// A plugin reload mid-setup picks the progress back up.
-	if (setupState(worktree) === 'running') {
-		watching = true
-		watchProgress(amp, worktree)
+	const start = (thread: ThreadID) => {
+		startSetup(worktree, thread)
+		watch()
 	}
+	// A plugin reload mid-setup picks the progress back up.
+	watch()
 
-	amp.on('session.start', (event) => {
+	amp.on('session.start', (event, ctx) => {
+		ui = ctx.ui
 		start(event.thread.id)
 	})
 
@@ -227,17 +234,13 @@ export default function (amp: PluginAPI) {
 	})
 
 	amp.on('agent.start', async (event, ctx) => {
+		ui = ctx.ui
 		const firstTurn = !seen.has(event.thread.id)
 		seen.add(event.thread.id)
 		if (firstTurn) {
 			start(event.thread.id)
 		}
 		const text = notice(worktree)
-		const failed = text !== null && !text.includes('still running')
-		if (failed && !notifiedFailure) {
-			await ctx.ui.notify('Relaticle worktree setup failed. See the thread for the log.').catch(() => {})
-		}
-		notifiedFailure = failed
 		return text ? { message: { content: text } } : {}
 	})
 }
