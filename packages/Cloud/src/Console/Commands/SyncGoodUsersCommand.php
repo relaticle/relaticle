@@ -54,6 +54,9 @@ final class SyncGoodUsersCommand extends Command
 
     private Workspace $hq;
 
+    /** @var array<string, string> */
+    private array $syncedPeople = [];
+
     public function __construct(
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly PersonEmailMatcher $people,
@@ -83,9 +86,11 @@ final class SyncGoodUsersCommand extends Command
         }
 
         $this->hq = $hq;
+        $this->syncedPeople = [];
         $owner = $hq->owner;
         $owner->setRelation('currentWorkspace', $hq);
-        $users = GoodUsersQuery::make(CarbonImmutable::parse((string) config('hq.signed_up_since')))->get();
+        $users = GoodUsersQuery::make(CarbonImmutable::parse((string) config('hq.signed_up_since')))->get()
+            ->sortByDesc(fn (User $user): string => (string) $user->getAttribute('last_active'));
 
         Auth::setUser($owner);
 
@@ -156,6 +161,11 @@ final class SyncGoodUsersCommand extends Command
             return [$user->email, 'new', $companyNote, $signals];
         }
 
+        if (isset($this->syncedPeople[$person->getKey()])) {
+            return [$user->email, "skipped: same person as {$this->syncedPeople[$person->getKey()]}, active more recently", 'kept', $signals];
+        }
+
+        $this->syncedPeople[$person->getKey()] = $user->email;
         $changed = $this->changedFields($person, $fields);
         $name = $this->nameFor($person, $user);
         $updates = [...($name === null ? [] : ['name' => $name]), ...($changed === [] ? [] : ['custom_attributes' => $changed])];

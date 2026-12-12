@@ -222,6 +222,23 @@ it('replaces an HQ name that is an email address with the account name', functio
         ->and($people['zee@gmail.com']['name'])->toBe('zee@gmail.com');
 });
 
+it('writes the most recently active account when two accounts share one HQ person', function (): void {
+    createHqFields($this->hq);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'Mo Kaddoura', ['emails' => ['mo@gmail.com', 'mo@iih.ai']]);
+    goodUser('mo@gmail.com', CarbonImmutable::parse('2026-10-01'), 10, CarbonImmutable::parse('2026-10-14 09:00'));
+    goodUser('mo@iih.ai', CarbonImmutable::parse('2026-10-05'), 10);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])
+        ->expectsOutputToContain('skipped: same person as mo@gmail.com')
+        ->assertSuccessful();
+
+    expect(hqPeople($this->hq)['mo@gmail.com'])->toMatchArray(['last_active' => '2026-10-14', 'signals' => ['10+ records', 'Came back']]);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])
+        ->doesntExpectOutputToContain('updates')
+        ->assertSuccessful();
+});
+
 it('writes nothing on a second run when nothing changed', function (): void {
     createHqFields($this->hq);
     goodUser('builder@acme.com', CarbonImmutable::parse('2026-10-10'), 10, now());
