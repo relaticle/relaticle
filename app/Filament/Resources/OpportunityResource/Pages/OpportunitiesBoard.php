@@ -35,11 +35,9 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
-use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Enums\FiltersLayout;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\Flowforge\Board;
@@ -125,8 +123,8 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
     {
         return match ($key) {
             'company' => $this->companyChip(),
-            'custom_attributes.'.OpportunityCustomAttribute::AMOUNT->value => $this->amountBadge($customEntry),
-            'custom_attributes.'.OpportunityCustomAttribute::CLOSE_DATE->value => $this->closeDateBadge($customEntry),
+            'custom_attributes.'.OpportunityCustomAttribute::AMOUNT->value => $this->amountEntry($customEntry),
+            'custom_attributes.'.OpportunityCustomAttribute::CLOSE_DATE->value => $this->cardDeadline($customEntry, dateOnly: true),
             default => null,
         };
     }
@@ -144,30 +142,15 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
         ]);
     }
 
-    private function amountBadge(?Entry $entry): ?TextEntry
+    private function amountEntry(?Entry $entry): ?TextEntry
     {
         return $entry instanceof TextEntry
             ? $entry
                 ->visible(fn (?string $state): bool => filled($state))
-                ->badge()
-                ->color('success')
-                ->icon('lucide-circle-dollar-sign')
+                ->size(TextSize::ExtraSmall)
+                ->extraAttributes(['class' => 'fi-board-amount'])
                 ->grow(false)
                 ->hiddenLabel()
-            : null;
-    }
-
-    private function closeDateBadge(?Entry $entry): ?TextEntry
-    {
-        return $entry instanceof TextEntry
-            ? $entry
-                ->visible(fn (?string $state): bool => filled($state))
-                ->badge()
-                ->color('gray')
-                ->icon('lucide-calendar')
-                ->grow(false)
-                ->hiddenLabel()
-                ->formatStateUsing(fn (?string $state): string => $this->formatCloseDateBadge($state))
             : null;
     }
 
@@ -276,38 +259,6 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
                     ->columns(1),
             ])
             ->columns(2);
-    }
-
-    /**
-     * "Today" and "tomorrow" are questions about the viewer's calendar, so the boundary
-     * moves into their zone, but the close date itself must not. Unlike the tasks
-     * board's due date, this is a plain calendar date the package stores at midnight
-     * UTC: converting it into a negative-offset zone walks it back past midnight and
-     * the card reads a day early. Move only the "today" it is measured against, and
-     * compare the two as dates rather than instants. Midnight UTC and midnight in
-     * Los Angeles are the same calendar day but seven hours apart, so an instant
-     * comparison would call a date closing today overdue.
-     */
-    private function formatCloseDateBadge(?string $state): string
-    {
-        if (blank($state)) {
-            return '';
-        }
-
-        $date = Date::parse($state);
-        $viewerToday = Date::now(FilamentTimezone::get())->startOfDay();
-
-        $shortDate = $date->isoFormat(__('formats.iso.date_without_year'));
-        $closesOn = $date->toDateString();
-        $today = $viewerToday->toDateString();
-        $tomorrow = $viewerToday->copy()->addDay()->toDateString();
-
-        return match (true) {
-            $closesOn < $today => __('filament/pages/boards.opportunities.badges.overdue', ['date' => $shortDate]),
-            $closesOn === $today => __('filament/pages/boards.opportunities.badges.today'),
-            $closesOn === $tomorrow => __('filament/pages/boards.opportunities.badges.tomorrow'),
-            default => $shortDate,
-        };
     }
 
     /**

@@ -79,7 +79,7 @@
                 <div class="fi-board-switch-row" x-on:click="$wire.setCardLabels({{ $showLabels ? 'false' : 'true' }}).finally(() => syncSwitch($el))">
                     <x-filament::icon icon="lucide-tag" />
                     <span class="fi-board-switch-label">{{ __('filament/pages/boards.view_settings.show_labels') }}</span>
-                    <span class="fi-board-stage-switch">
+                    <span class="fi-board-stage-switch" wire:key="board-labels.{{ (int) $showLabels }}">
                         <x-filament::toggle
                             :state="$showLabels ? 'true' : 'false'"
                             :aria-label="__('filament/pages/boards.view_settings.show_labels')"
@@ -92,7 +92,7 @@
                 <div class="fi-board-switch-row" x-on:click="$wire.setHideEmptyAttributes({{ $hideEmpty ? 'false' : 'true' }}).finally(() => syncSwitch($el))">
                     <x-filament::icon icon="lucide-eye" />
                     <span class="fi-board-switch-label">{{ __('filament/pages/boards.view_settings.hide_empty') }}</span>
-                    <span class="fi-board-stage-switch">
+                    <span class="fi-board-stage-switch" wire:key="board-empty.{{ (int) $hideEmpty }}">
                         <x-filament::toggle
                             :state="$hideEmpty ? 'true' : 'false'"
                             :aria-label="__('filament/pages/boards.view_settings.hide_empty')"
@@ -146,6 +146,7 @@
                     role="button"
                     tabindex="0"
                     data-board-add-attribute
+                    x-ref="addAttribute"
                     data-panel-trigger="add"
                     x-bind:aria-expanded="(panel === 'add').toString()"
                     x-on:click="openPanel('add')"
@@ -155,6 +156,18 @@
                         <x-filament::icon icon="lucide-chevron-right" class="fi-view-settings-add-chevron" />
                     </span>
                 </x-filament::dropdown.list.item>
+
+                @if ($canResetCards)
+                    <x-filament::dropdown.list.item
+                        icon="lucide-rotate-ccw"
+                        role="button"
+                        tabindex="0"
+                        data-board-reset-cards
+                        x-on:click="$refs.addAttribute.focus(); $wire.resetCardSettings()"
+                    >
+                        {{ __('filament/pages/boards.view_settings.reset_cards') }}
+                    </x-filament::dropdown.list.item>
+                @endif
             </div>
         </div>
 

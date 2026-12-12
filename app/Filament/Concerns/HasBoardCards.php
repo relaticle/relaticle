@@ -15,7 +15,9 @@ use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\SavedView;
+use App\Models\Task;
 use App\Queries\Views\BoardCardAttributesQuery;
+use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry;
@@ -25,7 +27,9 @@ use Filament\Schemas\Components\Text;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\Flowforge\Components\CardFlex;
@@ -70,7 +74,7 @@ trait HasBoardCards
      */
     private function changeCardAttributes(Closure $change): void
     {
-        $saved = $this->writingBoardState(fn (?SavedView $view): BoardStateData => resolve(SetCardAttributes::class)->execute($this->viewSwitcherUser(), $this->viewSwitcherWorkspace(), $this->viewSwitcherEntity(), $change, $view));
+        $saved = $this->writingBoardState(fn (?SavedView $view): BoardStateData => resolve(SetCardAttributes::class)->execute($this->viewSwitcherUser(), $this->viewSwitcherWorkspace(), $this->viewSwitcherEntity(), $change, $view, $this->groupBy));
 
         if ($saved instanceof BoardStateData) {
             $this->boardStateWritten($saved);
@@ -90,18 +94,23 @@ trait HasBoardCards
         $size = is_string($size) ? BoardCardSize::tryFrom($size) : null;
 
         if ($size instanceof BoardCardSize && $size !== $this->storedBoardState()->cardSize) {
-            $this->saveCardSetting('card_size', $size->value);
+            $this->saveCardSettings(['card_size' => $size->value]);
         }
     }
 
     public function setCardLabels(mixed $show = false): void
     {
-        $this->saveCardSetting('show_labels', filter_var($show, FILTER_VALIDATE_BOOL));
+        $this->saveCardSettings(['show_labels' => filter_var($show, FILTER_VALIDATE_BOOL)]);
     }
 
     public function setHideEmptyAttributes(mixed $hide = true): void
     {
-        $this->saveCardSetting('hide_empty', filter_var($hide, FILTER_VALIDATE_BOOL));
+        $this->saveCardSettings(['hide_empty' => filter_var($hide, FILTER_VALIDATE_BOOL)]);
+    }
+
+    public function resetCardSettings(): void
+    {
+        $this->saveCardSettings(Arr::only((new BoardStateData)->toArray(), ['card_attributes', 'show_labels', 'hide_empty']));
     }
 
     protected function attributeEntity(): CrmEntity
@@ -122,7 +131,7 @@ trait HasBoardCards
     }
 
     /**
-     * @return array{cardAttributes: list<array{key: string, label: string, icon: string}>, addableAttributes: list<array{key: string, label: string, icon: string}>, entityLabel: string, showLabels: bool, hideEmpty: bool, canCreateAttribute: bool}
+     * @return array{cardAttributes: list<array{key: string, label: string, icon: string}>, addableAttributes: list<array{key: string, label: string, icon: string}>, entityLabel: string, showLabels: bool, hideEmpty: bool, canResetCards: bool, canCreateAttribute: bool}
      */
     protected function cardSettingsView(): array
     {
@@ -137,6 +146,7 @@ trait HasBoardCards
             'entityLabel' => static::getResource()::getModelLabel(),
             'showLabels' => $state->showLabels,
             'hideEmpty' => $state->hideEmpty,
+            'canResetCards' => $state->cardAttributes !== null || $state->showLabels || ! $state->hideEmpty,
             'canCreateAttribute' => $this->canCreateTableAttribute(),
         ];
     }
@@ -149,9 +159,10 @@ trait HasBoardCards
         return ['key' => $key, 'label' => $this->cardAttributeLabel($key), 'icon' => $this->cardAttributeIcon($key)];
     }
 
-    private function saveCardSetting(string $key, bool|string $value): void
+    /** @param array<string, mixed> $settings */
+    private function saveCardSettings(array $settings): void
     {
-        $saved = $this->writingBoardState(fn (?SavedView $view): BoardStateData => resolve(SaveBoardState::class)->execute($this->viewSwitcherUser(), $this->viewSwitcherWorkspace(), $this->viewSwitcherEntity(), [$key => $value], $view));
+        $saved = $this->writingBoardState(fn (?SavedView $view): BoardStateData => resolve(SaveBoardState::class)->execute($this->viewSwitcherUser(), $this->viewSwitcherWorkspace(), $this->viewSwitcherEntity(), $settings, $view));
 
         if ($saved instanceof BoardStateData) {
             $this->boardStateWritten($saved);
@@ -172,7 +183,7 @@ trait HasBoardCards
     private function resolveCardAttributeKeys(): array
     {
         $entity = $this->viewSwitcherEntity();
-        $chosen = $this->storedBoardState()->cardAttributes ?? $entity->defaultCardAttributes();
+        $chosen = $this->storedBoardState()->cardAttributes ?? $entity->defaultCardAttributes($this->boardColumnField()->code, $this->groupBy);
         $offered = $this->offeredCardAttributes();
         $columnKey = FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$this->boardColumnField()->code;
 
@@ -279,6 +290,10 @@ trait HasBoardCards
 
             $block = in_array($key, $blocks, true);
 
+            if ($key === 'assignees') {
+                $entry->hidden(fn (Task $record): bool => $this->laneShowsAssignees($record, $state));
+            }
+
             if ($state->showLabels) {
                 $body = [...$body, ...$this->flushInlineCardUnits($inline), $this->cardRow($key, $entry, in_array($key, $stacked, true), $state)];
                 $inline = [];
@@ -313,15 +328,26 @@ trait HasBoardCards
      */
     private function flushInlineCardUnits(array $units): array
     {
-        return $units === [] ? [] : [CardFlex::make($units)->align('center')];
+        return $units === [] ? [] : [CardFlex::make($units)->align('center')->extraAttributes(['class' => 'fi-board-metadata'])];
+    }
+
+    private function laneShowsAssignees(Task $record, BoardStateData $state): bool
+    {
+        return $this->groupBy === 'assignee' && $state->cardAttributes === null && $record->assignees->count() <= 1;
     }
 
     private function cardRow(string $key, ?Component $entry, bool $stacked, BoardStateData $state): CardFlex
     {
         $field = $this->cardCustomAttribute($key);
-        $shown = fn (Model $record): bool => $state->showLabels
-            ? ! $state->hideEmpty || ! $this->cardAttributeIsEmpty($record, $key, $field)
-            : $this->cardAttributeIsEmpty($record, $key, $field);
+        $shown = function (Model $record) use ($key, $field, $state): bool {
+            if ($key === 'assignees' && $record instanceof Task && $this->laneShowsAssignees($record, $state)) {
+                return false;
+            }
+
+            return $state->showLabels
+                ? ! $state->hideEmpty || ! $this->cardAttributeIsEmpty($record, $key, $field)
+                : $this->cardAttributeIsEmpty($record, $key, $field);
+        };
 
         $row = CardFlex::make([
             $this->cardLabel($key, $shown),
@@ -365,7 +391,13 @@ trait HasBoardCards
         }
 
         if ($entry instanceof TextEntry) {
-            return $entry->size(TextSize::ExtraSmall)->wrap()->grow();
+            $field = $this->cardCustomAttribute($entry->getName());
+
+            if ($field && CustomAttributeType::from($field->type)->isChoice()) {
+                $entry->badge()->color('gray');
+            }
+
+            $entry->size(TextSize::ExtraSmall)->wrap();
         }
 
         return $entry->grow(false);
@@ -383,21 +415,91 @@ trait HasBoardCards
                 ->grow(false),
             'creator' => TextEntry::make('creator.name')
                 ->hiddenLabel()
-                ->badge()
+                ->size(TextSize::ExtraSmall)
                 ->color('gray')
-                ->icon('lucide-circle-user')
+                ->formatStateUsing(fn (string $state): string => $this->storedBoardState()->showLabels ? $state : __('filament/pages/boards.card_attributes.created_by', ['name' => $state]))
                 ->grow(false)
                 ->visible(fn (?string $state): bool => filled($state)),
-            'created_at', 'updated_at' => TextEntry::make($key)
-                ->hiddenLabel()
-                ->badge()
-                ->color('gray')
-                ->icon($key === 'created_at' ? 'lucide-calendar' : 'lucide-clock')
-                ->isoDateTime('ll', FilamentTimezone::get())
-                ->grow(false)
-                ->visible(fn (mixed $state): bool => filled($state)),
+            'created_at', 'updated_at' => $this->cardHistoryDate($key),
             default => null,
         };
+    }
+
+    private function cardHistoryDate(string $key): TextEntry
+    {
+        $labels = $this->storedBoardState()->showLabels;
+        $history = array_values(array_intersect($this->cardAttributeKeys(), ['created_at', 'updated_at']));
+        $timezone = FilamentTimezone::get();
+
+        return TextEntry::make($key)
+            ->hiddenLabel()
+            ->color('gray')
+            ->size(TextSize::ExtraSmall)
+            ->grow(false)
+            ->state(static function (Model $record) use ($key, $labels, $history, $timezone): ?string {
+                $date = $record->getAttribute($key)?->setTimezone($timezone);
+
+                if (! $date instanceof CarbonImmutable) {
+                    return null;
+                }
+
+                $value = $date->isoFormat($date->isCurrentYear() ? __('formats.iso.date_without_year') : 'll');
+
+                if ($labels) {
+                    return $value;
+                }
+
+                $other = $key === 'created_at' ? 'updated_at' : 'created_at';
+                $paired = count($history) === 2 && $record->getAttribute($other)?->setTimezone($timezone)->isSameDay($date);
+
+                if ($paired && $key !== $history[0]) {
+                    return null;
+                }
+
+                $caption = $paired ? 'created_and_updated' : $key;
+
+                return __("filament/pages/boards.card_attributes.{$caption}", ['date' => $value]);
+            })
+            ->visible(fn (?string $state): bool => filled($state));
+    }
+
+    private function cardDeadline(?Entry $entry, bool $dateOnly): ?TextEntry
+    {
+        if (! $entry instanceof TextEntry) {
+            return null;
+        }
+
+        $timezone = FilamentTimezone::get();
+        $now = now($timezone);
+        $prefix = $dateOnly ? 'filament/pages/boards.opportunities.badges' : 'filament/pages/boards.tasks.badges';
+        $status = $this->defaultBoardColumnField();
+        $terminal = $status?->terminalOptionIds() ?? [];
+        $finished = static fn (HasCustomAttributes $record): bool => $status && in_array((string) $record->getCustomAttributeValue($status), $terminal, true);
+
+        // A close date is a calendar day. Only task deadlines are UTC instants.
+        $cutoff = $dateOnly ? Date::parse($now->toDateString(), 'UTC') : $now;
+        $overdue = static fn (?string $state, HasCustomAttributes $record): bool => filled($state) && Date::parse($state)->lt($cutoff) && ! $finished($record);
+
+        return $entry
+            ->visible(fn (?string $state): bool => filled($state))
+            ->hiddenLabel()
+            ->grow(false)
+            ->size(TextSize::ExtraSmall)
+            ->badge($overdue)
+            ->color(fn (TextEntry $component): string => $component->isBadge() ? 'danger' : 'gray')
+            ->icon(fn (TextEntry $component): string => $component->isBadge() ? 'lucide-triangle-alert' : 'lucide-calendar')
+            ->formatStateUsing(static function (string $state, HasCustomAttributes $record) use ($timezone, $now, $prefix, $dateOnly, $cutoff, $finished): string {
+                $date = $dateOnly ? Date::parse($state) : Date::parse($state)->setTimezone($timezone);
+                $value = $date->isoFormat($date->year === $now->year ? __('formats.iso.date_without_year') : 'll');
+
+                return match (true) {
+                    $finished($record) => $value,
+                    $date->lt($cutoff) => __("{$prefix}.overdue", ['date' => $value]),
+                    $date->isSameDay($now) => __("{$prefix}.today"),
+                    $date->isSameDay($now->addDay()) => __("{$prefix}.tomorrow"),
+                    default => $value,
+                };
+            });
     }
 
     private function cardLabel(string $key, Closure $shown): Text

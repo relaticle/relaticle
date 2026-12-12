@@ -22,6 +22,7 @@ return [
         'no_value_column' => 'Ohne :attribute',
         'show_labels' => 'Attributbezeichnungen anzeigen',
         'hide_empty' => 'Leere Attribute ausblenden',
+        'reset_cards' => 'Empfohlene Werte verwenden',
         'visible_attributes' => 'Sichtbare Attribute',
         'attribute_actions' => 'Aktionen für :attribute',
         'remove_attribute' => 'Von der Karte entfernen',
@@ -33,6 +34,10 @@ return [
         'no_attribute_matches' => 'Kein Attribut passt',
     ],
     'card_attributes' => [
+        'created_by' => 'Erstellt von :name',
+        'created_at' => 'Erstellt am :date',
+        'updated_at' => 'Aktualisiert am :date',
+        'created_and_updated' => 'Erstellt und aktualisiert am :date',
         'description' => 'Beschreibung',
         'checklist' => 'Checkliste',
         'empty' => 'Leer',

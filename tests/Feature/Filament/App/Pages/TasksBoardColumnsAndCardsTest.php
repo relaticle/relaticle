@@ -44,6 +44,7 @@ use Livewire\Livewire;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Flowforge\Services\DecimalPosition;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -604,6 +605,26 @@ it('draws a task card as before when nothing is chosen', function (): void {
         ->assertSeeInOrder(['Plan the visit', '1/2', 'High', 'Mar 4, 2031', $this->user->profile_photo_url]);
 });
 
+it('combines matching history dates inline without swallowing the deadline or labelled rows', function (): void {
+    $this->travelTo('2026-12-12 12:00:00');
+    $task = taskInStatus($this, 'Follow up', 'To do');
+    $task->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'task', 'due_date'), now()->subHour());
+    $task->forceFill(['created_at' => now()->subHours(2), 'updated_at' => now()])->save();
+    rememberedTaskCard($this, ['updated_at', 'custom_attributes.due_date', 'created_at']);
+
+    livewire(TasksBoard::class)
+        ->assertSeeInOrder(['Created and updated Dec 12', 'Overdue Dec 12'])
+        ->assertDontSee('Created Dec 12')
+        ->call('setCardLabels', true)
+        ->assertDontSee('Created and updated Dec 12')
+        ->assertSeeInOrder(['Dec 12', 'Overdue Dec 12', 'Dec 12']);
+
+    $this->travel(1)->day();
+    $task->touch();
+    livewire(TasksBoard::class)->call('setCardLabels', false)
+        ->assertSeeInOrder(['Updated Dec 13', 'Overdue Dec 12', 'Created Dec 12']);
+});
+
 it('draws a compact task card with its title only', function (): void {
     $priority = taskPriority();
     $task = tasksBoardCardWithDescription($this, '<p>Plan the visit</p>'.tasksBoardChecklistHtml());
@@ -702,6 +723,36 @@ function rememberedTaskCard(object $test, array $keys): TablePreference
         'board_state' => new BoardStateData(cardAttributes: $keys),
     ]);
 }
+
+it('keeps shared assignees visible and skips a lone avatar in its own lane', function (): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => 'member']);
+    $task = taskInStatus($this, 'Book demo', 'To do');
+    $task->assignees()->attach($member);
+
+    $board = livewire(TasksBoard::class);
+    $avatars = fn (): array => (new Crawler($board->html()))->filter('.ff-card img')->extract(['src']);
+    expect($avatars())->toContain($member->profile_photo_url);
+    $board->call('setBoardGrouping', 'assignee')->assertSee('Book demo');
+    expect($avatars())->toBeEmpty();
+    $board->call('setBoardGrouping', null);
+    expect($avatars())->toContain($member->profile_photo_url);
+
+    $task->assignees()->attach($this->user);
+    $board->call('setBoardGrouping', 'assignee');
+    expect($avatars())->toContain($member->profile_photo_url, $this->user->profile_photo_url);
+});
+
+it('recommends status in priority columns and honors a manual removal until reset', function (): void {
+    livewire(TasksBoard::class)
+        ->call('setBoardColumnField', 'priority')
+        ->assertSeeHtml('data-card-attribute="custom_attributes.status"')
+        ->call('removeCardAttribute', 'custom_attributes.status')
+        ->assertDontSeeHtml('data-card-attribute="custom_attributes.status"')
+        ->call('resetCardSettings')
+        ->assertSeeHtml('data-card-attribute="custom_attributes.status"')
+        ->assertDontSeeHtml('data-card-attribute="custom_attributes.priority"');
+});
 
 it('lists the task card attributes in order with the two switches', function (): void {
     livewire(TasksBoard::class)
