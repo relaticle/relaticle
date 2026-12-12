@@ -22,7 +22,7 @@ final readonly class SetCardAttributes
     /**
      * @param  array<array-key, mixed>|Closure(list<string>): array<array-key, mixed>  $keys
      */
-    public function execute(User $user, Workspace $workspace, CrmEntity $entity, array|Closure $keys, ?SavedView $view = null): BoardStateData
+    public function execute(User $user, Workspace $workspace, CrmEntity $entity, array|Closure $keys, ?SavedView $view = null, ?string $grouping = null): BoardStateData
     {
         abort_unless($user->belongsToWorkspaceId($workspace->getKey()), 403);
 
@@ -32,8 +32,8 @@ final readonly class SetCardAttributes
             $user,
             $workspace,
             $entity,
-            function (BoardStateData $stored) use ($keys, $offered, $entity): array {
-                $kept = $keys instanceof Closure ? ($stored->cardAttributes ?? $entity->defaultCardAttributes()) : [];
+            function (BoardStateData $stored) use ($keys, $offered, $entity, $grouping): array {
+                $kept = $keys instanceof Closure ? ($stored->cardAttributes ?? $entity->defaultCardAttributes($stored->columnField, $grouping)) : [];
                 $next = $keys instanceof Closure ? $keys($kept) : $keys;
 
                 abort_unless(array_all($next, static fn (mixed $key): bool => is_string($key)), 422);

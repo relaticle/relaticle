@@ -24,6 +24,7 @@ return [
         'no_value_column' => 'Sin :attribute',
         'show_labels' => 'Mostrar etiquetas de atributos',
         'hide_empty' => 'Ocultar atributos vacíos',
+        'reset_cards' => 'Restaurar valores recomendados',
         'visible_attributes' => 'Atributos visibles',
         'attribute_actions' => 'Acciones para :attribute',
         'remove_attribute' => 'Quitar de la tarjeta',
@@ -36,6 +37,10 @@ return [
     ],
 
     'card_attributes' => [
+        'created_by' => 'Creado por :name',
+        'created_at' => 'Creación: :date',
+        'updated_at' => 'Actualización: :date',
+        'created_and_updated' => 'Creación y actualización: :date',
         'description' => 'Descripción',
         'checklist' => 'Lista de verificación',
         'empty' => 'Vacío',

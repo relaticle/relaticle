@@ -496,6 +496,7 @@ trait HasBoardViews
 
         $this->groupBy = $group;
         $this->updatedGroupBy();
+        $this->forgetBoardCards();
         $this->rebuildBoard();
     }
 

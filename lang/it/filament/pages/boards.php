@@ -22,6 +22,7 @@ return [
         'no_value_column' => 'Senza :attribute',
         'show_labels' => 'Mostra le etichette degli attributi',
         'hide_empty' => 'Nascondi gli attributi vuoti',
+        'reset_cards' => 'Ripristina valori consigliati',
         'visible_attributes' => 'Attributi visibili',
         'attribute_actions' => 'Azioni per :attribute',
         'remove_attribute' => 'Rimuovi dalla scheda',
@@ -33,6 +34,10 @@ return [
         'no_attribute_matches' => 'Nessun attributo corrispondente',
     ],
     'card_attributes' => [
+        'created_by' => 'Creato da :name',
+        'created_at' => 'Creazione: :date',
+        'updated_at' => 'Aggiornamento: :date',
+        'created_and_updated' => 'Creazione e aggiornamento: :date',
         'description' => 'Descrizione',
         'checklist' => 'Checklist',
         'empty' => 'Vuoto',

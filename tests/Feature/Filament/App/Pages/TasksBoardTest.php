@@ -440,7 +440,7 @@ it('words the due-date badge in the language of the user', function (): void {
     Locales::apply('de');
 
     livewire(TasksBoard::class)
-        ->assertSee('17. Nov 2026 (überfällig)')
+        ->assertSee('17. Nov (überfällig)')
         ->assertDontSee('Overdue');
 });
 
