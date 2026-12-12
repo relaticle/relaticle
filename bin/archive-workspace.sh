@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tears down what bin/setup-workspace.sh provisioned for a worktree: its Amp
-# services, Herd site and certificate, testing databases (with the parallel
-# _test_N clones) and Redis keys. The shared dev database is never touched.
+# services, Herd site and certificate, private development and testing databases
+# (with the parallel _test_N clones) and Redis keys.
 #
 #   bin/archive-workspace.sh           tear down the worktree you are in
 #   bin/archive-workspace.sh --reap    tear down every worktree whose folder is gone
@@ -13,6 +13,7 @@
 
 set -uo pipefail
 
+unset PGSERVICE PGHOSTADDR
 export PATH="$HOME/Library/Application Support/Herd/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 STATE_DIR="${RELATICLE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees}"
 SERVICES_DIR="$HOME/.local/share/amp/orb-services"
@@ -38,8 +39,6 @@ worktree_present() {
 
 stop_services() {
     local worktree="$1" spec dir name home
-    # `amp orb service stop` only acts from the service's own folder, which a removed worktree lacks.
-    mkdir -p "$worktree"
     # herd-web goes first: in its first 10 seconds it can still ensure herd-horizon back up.
     for spec in "$SERVICES_DIR"/herd-web*/spec.json "$SERVICES_DIR"/*/spec.json; do
         [[ -f "$spec" ]] || continue
@@ -55,7 +54,8 @@ stop_services() {
             continue
         fi
         echo "→ Stopping Amp service ${name}"
-        (cd "$worktree" && amp orb service stop "$name" >/dev/null 2>&1) || true
+        # Git can finish deleting the folder during the scan. Amp needs its original working directory.
+        (mkdir -p "$worktree" && cd "$worktree" && amp orb service stop "$name" >/dev/null 2>&1) || true
         # Amp keeps listing a stopped service, and a dead one as running, until its folder goes.
         if [[ -f "$dir/supervisor.pid" ]] && kill -0 "$(cat "$dir/supervisor.pid")" 2>/dev/null; then
             warn "Amp service ${name} did not stop"
@@ -120,17 +120,17 @@ remove_site() {
 }
 
 # Other worktrees' databases, so a name that merely looks like one of this worktree's clones survives.
-other_test_databases() {
+other_databases() {
     local manifest="$1" other
     for other in "$STATE_DIR"/*.env; do
         [[ -f "$other" && "$other" != "$manifest" ]] || continue
-        (source "$other" && echo "$TEST_DB")
+        (DEV_DB=''; source "$other" && echo "$TEST_DB $DEV_DB")
     done | xargs
 }
 
 drop_databases() {
     echo "→ Dropping ${TEST_DB} and its parallel clones"
-    TEARDOWN_DB="$TEST_DB" TEARDOWN_KEEP="$1" TEARDOWN_HOST="$DB_HOST" TEARDOWN_PORT="$DB_PORT" \
+    TEARDOWN_DEV="$DEV_DB" TEARDOWN_DB="$TEST_DB" TEARDOWN_KEEP="$1" TEARDOWN_HOST="$DB_HOST" TEARDOWN_PORT="$DB_PORT" \
         TEARDOWN_USER="$DB_USERNAME" TEARDOWN_PASSWORD="$DB_PASSWORD" php <<'PHP' || warn "could not drop ${TEST_DB}"
 <?php
 
@@ -147,6 +147,10 @@ if (preg_match('/^relaticle_testing_[A-Za-z0-9_]+$/', $db) !== 1) {
     exit(1);
 }
 $keep = array_filter(explode(' ', (string) getenv('TEARDOWN_KEEP')));
+$dev = (string) getenv('TEARDOWN_DEV');
+if ($dev !== '' && preg_match('/^relaticle_dev_[a-f0-9]{24}$/D', $dev) !== 1) {
+    throw new RuntimeException('Invalid development database name');
+}
 
 $pdo = new PDO(
     sprintf('pgsql:host=%s;port=%s;dbname=postgres', getenv('TEARDOWN_HOST') ?: '127.0.0.1', getenv('TEARDOWN_PORT') ?: '5432'),
@@ -155,8 +159,8 @@ $pdo = new PDO(
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
 );
 
-$names = $pdo->prepare("SELECT datname FROM pg_database WHERE datname = :db OR datname ~ ('^' || :db || '_test_[0-9]+$')");
-$names->execute(['db' => $db]);
+$names = $pdo->prepare("SELECT datname FROM pg_database WHERE datname IN (:db, :dev) OR datname ~ ('^' || :db || '_test_[0-9]+$')");
+$names->execute(['db' => $db, 'dev' => $dev]);
 foreach ($names->fetchAll(PDO::FETCH_COLUMN) as $name) {
     foreach ($keep as $other) {
         if ($name === $other || preg_match('/^'.preg_quote($other, '/').'_test_[0-9]+$/', $name) === 1) {
@@ -219,6 +223,7 @@ PHP
 
 teardown() {
     local manifest="$1"
+    local DEV_DB=''
     local WORKTREE SITE_NAME TEST_DB DB_HOST DB_PORT DB_USERNAME DB_PASSWORD REDIS_HOST REDIS_PORT REDIS_PASSWORD REDIS_DBS
     # shellcheck source=/dev/null
     source "$manifest"
@@ -234,7 +239,7 @@ teardown() {
     stop_services "$WORKTREE"
     kill_leftovers "$WORKTREE"
     remove_site "$SITE_NAME" "$WORKTREE"
-    drop_databases "$(other_test_databases "$manifest")"
+    drop_databases "$(other_databases "$manifest")"
     delete_redis_keys
     if ((FAILED == 0)); then
         rm -f "$manifest"
@@ -247,6 +252,18 @@ if [[ "${1:-}" == --reap ]]; then
         [[ -f "$manifest" ]] || continue
         worktree="$(source "$manifest" && echo "$WORKTREE")"
         worktree_present "$worktree" && continue
+        # Git can remove .git before finishing the directory. A move updates the backlink instead.
+        link=$(source "$manifest" && echo "${GIT_LINK:-}")
+        if [[ -f "$link" ]]; then
+            [[ -d "$worktree" ]] && continue
+            target=$(cat "$link") || continue
+            [[ -n "$target" ]] || continue
+            [[ "$target" == /* ]] || target="${link%/*}/$target"
+            if [[ -f "$target" ]]; then
+                echo "→ ${worktree} moved, keeping its databases"
+                continue
+            fi
+        fi
         echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${worktree} is gone"
         teardown "$manifest"
     done
@@ -269,6 +286,11 @@ fi
 OWNER="$(source "$MANIFEST" && echo "$WORKTREE")"
 if [[ ! "$OWNER" -ef "$PWD" ]]; then
     echo "✗ ${MANIFEST} belongs to ${OWNER}, not this folder; leaving it" >&2
+    exit 1
+fi
+dev=$(source "$MANIFEST" && echo "${DEV_DB:-}")
+if [[ -n "$dev" ]] && ! grep -Fxq "DB_DATABASE=$dev" .env; then
+    echo "✗ ${MANIFEST} names another development database; leaving it" >&2
     exit 1
 fi
 

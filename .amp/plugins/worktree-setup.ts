@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const description =
-	'Runs bin/setup-workspace.sh in the background when a thread starts in a new Relaticle worktree on a Mac, shows its progress beside the prompt, and tells the agent to wait for it, or to fix it when it failed.'
+	'Sets up new Relaticle worktrees on a Mac in the background. Commands that need the app wait for setup, while other work can start immediately.'
 
 type Worktree = { root: string; status: string; log: string }
 
@@ -45,7 +45,10 @@ function setupState(worktree: Worktree): string | null {
 	}
 	const pid = Number(status.match(/^running (\d+)$/)?.[1])
 	if (pid) {
-		return isAlive(pid) ? 'running' : 'interrupted'
+		if (isAlive(pid)) {
+			return 'running'
+		}
+		return readFileSync(worktree.status, 'utf8').trim() === '0' ? null : 'interrupted'
 	}
 	// The login shell writes its PID within a second or two; a bare marker older than that never started.
 	if (status === 'running') {
@@ -61,12 +64,25 @@ function shellQuote(value: string): string {
 // Stops when setup ends, when its shell dies, or after ten minutes.
 function waitCommand(worktree: Worktree): string {
 	const status = shellQuote(worktree.status)
-	const live = `case $s in running) true;; "running "*) kill -0 \${s#running } 2>/dev/null;; *) false;; esac`
-	return `\`n=0; while s=$(cat ${status}); ${live} && [ $n -lt 120 ]; do n=$((n+1)); sleep 5; done; cat ${status}; tail -5 ${shellQuote(worktree.log)}\``
+	return `(
+		for n in {1..600}; do
+			s=$(cat ${status}) || break
+			case "$s" in
+				0) exit 0 ;;
+				running) [ "$n" -lt 60 ] || break ;;
+				"running "*) kill -0 "\${s#running }" 2>/dev/null || break ;;
+				*) break ;;
+			esac
+			sleep 1
+		done
+		[ "$(cat ${status})" = 0 ] && exit 0
+		echo 'Worktree setup did not finish successfully. Check' ${shellQuote(worktree.log)} >&2
+		exit 1
+	) || exit 1`
 }
 
 function startSetup(worktree: Worktree, thread: ThreadID): void {
-	if (existsSync(join(worktree.root, 'node_modules'))) {
+	if (['.env', 'vendor/autoload.php', 'node_modules/.bin/vite', 'public/build/manifest.json'].every(file => existsSync(join(worktree.root, file)))) {
 		return
 	}
 	// Two threads can start in one new worktree together; only the one that creates the file runs setup.
@@ -78,7 +94,7 @@ function startSetup(worktree: Worktree, thread: ThreadID): void {
 	const status = shellQuote(worktree.status)
 	writeFileSync(worktree.log, '$ bash bin/setup-workspace.sh\n\n')
 	// A login shell puts nvm's node and composer on PATH; the script puts Herd's PHP first itself.
-	const script = `echo "running $$" > ${status}; bash bin/setup-workspace.sh >> ${shellQuote(worktree.log)} 2>&1; echo $? > ${status}.tmp && mv ${status}.tmp ${status}`
+	const script = `echo "running $$" > ${status}.tmp && mv ${status}.tmp ${status}; bash bin/setup-workspace.sh >> ${shellQuote(worktree.log)} 2>&1; echo $? > ${status}.tmp && mv ${status}.tmp ${status}`
 	// The portal services belong to the thread in AMP_THREAD_ID; without it no Portal tab lists them.
 	const child = spawn(process.env.SHELL || '/bin/zsh', ['-ilc', script], {
 		cwd: worktree.root,
@@ -96,12 +112,7 @@ function notice(worktree: Worktree): string | null {
 		return null
 	}
 	if (status === 'running') {
-		return [
-			'<workspace-setup>',
-			`This new worktree is still running bin/setup-workspace.sh in the background (Herd site, .env, databases, composer, pnpm, build, portal services). Its log is ${worktree.log}.`,
-			`Before you run tests, composer, pnpm, artisan or the app, wait for it: ${waitCommand(worktree)}. A final status of 0 means it succeeded.`,
-			'</workspace-setup>',
-		].join('\n')
+		return 'Worktree setup runs in the background. App commands wait automatically. If Laravel Boost is unavailable after setup, call amp.reload_configuration once.'
 	}
 	// A failure is repeated on every turn until setup succeeds, so it cannot scroll out of sight.
 	return [
@@ -116,13 +127,20 @@ function notice(worktree: Worktree): string | null {
 // Only a program in command position counts, so `rg artisan` or `cat composer.json` still runs. A new
 // line, a loop body and wrappers such as `env` or `time` still lead to a command.
 function runs(names: string, rest = String.raw`(\s|$|;|&|\|)`): string {
-	return String.raw`(^|[;&|(\x60\n]|\$\()\s*((do|then|else|env|exec|time|nice|command|xargs)(\s+-\S+)*\s+|\w+=\S*\s+)*(\S*php\S*(\s+-\S+)*(\s+-d\s+\S+)*\s+)?(\S*/)?(${names})${rest}`
+	return String.raw`(^|[;&|(\x60\n])\s*((if|elif|while|until|do|then|else|herd|env|exec|time|nice|command|xargs)(\s+-\S+)*\s+|\w+=\S*\s+)*(\S*php[\d.]*(\s+-d\s+\S+|\s+-\S+)*\s+)?(\S*/)?(${names})${rest}`
 }
 const INSTALL_COMMAND = new RegExp(runs('composer|pnpm|npm|npx'))
 // A second setup while one runs would race its composer and pnpm installs.
 const SETUP_COMMAND = new RegExp(runs(String.raw`(bash|sh|zsh)\s+(\S*/)?setup-workspace\.sh|setup-workspace\.sh`))
 const APP_COMMAND = new RegExp(
-	[runs('artisan|pest|phpunit|vite'), runs('composer', String.raw`\s+(test|run)\b`), runs('curl|wget', String.raw`\s[^|;&]*\.test\b`)].join('|'),
+	[
+		runs(String.raw`artisan|pest|phpunit|phpstan|pint|rector|vite|vendor/bin/[^\s;&|]+`),
+		runs(String.raw`((bash|sh|zsh)\s+(\S*/)?)?test-affected\.sh`),
+		runs(String.raw`php[\d.]*`, String.raw`\s+[^\n]*vendor/autoload\.php`),
+		runs('composer|pnpm|npm|npx', String.raw`(\s+-\S+)*\s+(test|run|build|dev|lint|exec|vite|playwright|app-install)\b`),
+		runs('amp', String.raw`\s+orb\s+(services\s+ensure|service\s+(start|restart))\b`),
+		runs('agent-browser|curl|wget', String.raw`\s[^|;&]*(\.(test|onamp\.dev)|\b\w*URL)\b`),
+	].join('|'),
 )
 
 function tail(path: string, lines: number): string {
@@ -133,25 +151,25 @@ function tail(path: string, lines: number): string {
 	}
 }
 
-function gate(worktree: Worktree, command: string): string | null {
+function gate(worktree: Worktree, command: string, input: Record<string, unknown>) {
 	const status = setupState(worktree)
 	if (!status) {
-		return null
+		return { action: 'allow' } as const
 	}
-	if (status === 'running') {
-		if (!INSTALL_COMMAND.test(command) && !APP_COMMAND.test(command) && !SETUP_COMMAND.test(command)) {
-			return null
-		}
-		return `Not run: bin/setup-workspace.sh is still setting up this worktree (about 90 s). Wait for it with ${waitCommand(worktree)}, then retry this command.`
+	// Quoted search patterns such as 'foo|artisan test' are not pipelines.
+	const programs = command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, value => value.replace(/[|;&\n]/g, ' '))
+	if (status === 'running' && SETUP_COMMAND.test(programs)) {
+		return { action: 'reject-and-continue', message: 'Worktree setup is already running.' } as const
 	}
-	if (!APP_COMMAND.test(command)) {
-		return null
+	const needsApp = APP_COMMAND.test(programs)
+	if (status === 'running' && (INSTALL_COMMAND.test(programs) || needsApp)) {
+		const field = 'cmd' in input ? 'cmd' : 'command'
+		return { action: 'modify', input: { ...input, [field]: `${waitCommand(worktree)}\n${command}` } } as const
 	}
-	return [
-		`Not run: bin/setup-workspace.sh failed in this worktree (status ${status}), so the app is not ready. The end of ${worktree.log}:`,
-		tail(worktree.log, 15),
-		`Fix the cause, rerun \`bash bin/setup-workspace.sh\` from the worktree root, then write 0 to ${worktree.status} and retry. Tell the user if you cannot fix it.`,
-	].join('\n')
+	if (needsApp) {
+		return { action: 'reject-and-continue', message: `${notice(worktree)}\n${tail(worktree.log, 15)}` } as const
+	}
+	return { action: 'allow' } as const
 }
 
 // The script prints `→ <step> (<elapsed>s)` before each step and `✗ <reason>` when it fails.
@@ -164,7 +182,7 @@ function lastLine(worktree: Worktree, pattern: RegExp): string | null {
 // status items still get the start and the result as notifications.
 function watchProgress(amp: PluginAPI, worktree: Worktree, ui: () => PluginUI | null): void {
 	const notify = (message: string) => ui()?.notify(message).catch(() => {})
-	notify('Relaticle worktree setup started: Herd site, dependencies, build and portal, about a minute.')
+	notify('Setting up the Relaticle worktree and portal.')
 	let item: StatusItem | null = null
 	const started = (() => {
 		try {
@@ -228,9 +246,8 @@ export default function (amp: PluginAPI) {
 	})
 
 	amp.on('tool.call', (event) => {
-		const command = amp.helpers.shellCommandFromToolCall({ tool: event.tool, input: event.input, toolUseID: '' })?.command
-		const reason = command ? gate(worktree, command) : null
-		return reason ? { action: 'reject-and-continue', message: reason } : { action: 'allow' }
+		const command = amp.helpers.shellCommandFromToolCall(event)?.command
+		return command ? gate(worktree, command, event.input) : { action: 'allow' }
 	})
 
 	amp.on('agent.start', async (event, ctx) => {

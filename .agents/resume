@@ -4,13 +4,23 @@
 
 set -euo pipefail
 
+cd "$(dirname "$0")/.."
+
+if [[ -e storage/framework/orb-setup.pending ]]; then
+    echo "Setup did not finish. Rerun .agents/setup before starting services." >&2
+    exit 1
+fi
+
+unset PGSERVICE PGHOSTADDR PGDATABASE PGPORT
 pg_isready -q -h 127.0.0.1 || sudo pg_ctlcluster 17 main start
-redis-cli ping >/dev/null 2>&1 || sudo redis-server --daemonize yes --save '' --appendonly no
+redis-cli ping >/dev/null 2>&1 || sudo redis-server --bind 127.0.0.1 --daemonize yes --save '' --appendonly no
 
 for _ in $(seq 1 25); do
-    pg_isready -q -h 127.0.0.1 && exit 0
+    if pg_isready -q -h 127.0.0.1 && [[ "$(redis-cli ping)" == PONG ]]; then
+        exec amp orb services ensure
+    fi
     sleep 0.2
 done
 
-echo "PostgreSQL did not become ready" >&2
+echo "PostgreSQL or Redis did not become ready" >&2
 exit 1
