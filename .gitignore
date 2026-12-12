@@ -13,6 +13,7 @@
 /storage/*.key.*
 /.env.fetch.*
 /vendor
+/vendor-releases
 .env
 .env.backup
 .env.bak*
