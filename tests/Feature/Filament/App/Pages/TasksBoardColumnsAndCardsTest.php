@@ -749,7 +749,7 @@ it('recommends status in priority columns and honors a manual removal until rese
         ->assertSeeHtml('data-card-attribute="custom_attributes.status"')
         ->call('removeCardAttribute', 'custom_attributes.status')
         ->assertDontSeeHtml('data-card-attribute="custom_attributes.status"')
-        ->call('resetCardSettings')
+        ->call('restoreCardAttributes')
         ->assertSeeHtml('data-card-attribute="custom_attributes.status"')
         ->assertDontSeeHtml('data-card-attribute="custom_attributes.priority"');
 });

@@ -933,9 +933,9 @@ it('resets only the active view card settings and follows company lanes again', 
 
     $board = livewire(OpportunitiesBoard::class)->call('applySavedView', $view->getKey())
         ->assertSeeHtml('data-card-attribute="company"')
-        ->assertSee('Reset to recommended')
-        ->call('resetCardSettings')
-        ->assertDontSee('Reset to recommended')
+        ->assertSeeHtml('data-card-attribute-menu')
+        ->call('restoreCardAttributes')
+        ->assertDontSeeHtml('data-card-attribute-menu')
         ->assertDontSeeHtml('data-card-attribute="company"')
         ->assertSeeHtml('data-board-add-item="company"')
         ->assertSeeHtml('data-card-attribute="custom_attributes.amount"');
@@ -943,11 +943,27 @@ it('resets only the active view card settings and follows company lanes again', 
     $state = $view->refresh()->boardState();
     expect($state->cardAttributes)->toBeNull()
         ->and($state->grouping)->toBe('company')
-        ->and($state->showLabels)->toBeFalse()
-        ->and($state->hideEmpty)->toBeTrue()
+        ->and($state->showLabels)->toBeTrue()
+        ->and($state->hideEmpty)->toBeFalse()
         ->and($personal->refresh()->board_state->cardAttributes)->toBe([]);
 
     $board->call('setBoardGrouping', null)->assertSeeHtml('data-card-attribute="company"');
+});
+
+it('keeps undo on its original board and never overwrites newer choices', function (): void {
+    $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
+        'entity' => CrmEntity::Opportunity,
+        'type' => SavedViewType::Board,
+        'state' => new BoardStateData,
+    ]);
+    $personal = rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: []));
+    $board = livewire(OpportunitiesBoard::class)->call('restoreCardAttributes');
+    $id = $board->get('cardRestore.id');
+    $board->call('applySavedView', $view->getKey())->dispatch('undo-card-restore', id: $id);
+    expect($view->refresh()->boardState()->cardAttributes)->toBeNull();
+
+    $board->call('applyOwnBoard')->call('addCardAttribute', 'contact')->dispatch('undo-card-restore', id: $id);
+    expect($personal->refresh()->board_state->cardAttributes)->toContain('contact');
 });
 
 it('lists the card attributes in order with the two switches', function (): void {

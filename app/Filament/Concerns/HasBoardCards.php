@@ -19,6 +19,7 @@ use App\Models\Task;
 use App\Queries\Views\BoardCardAttributesQuery;
 use Carbon\CarbonImmutable;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
@@ -27,9 +28,11 @@ use Filament\Schemas\Components\Text;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\Flowforge\Components\CardFlex;
@@ -37,6 +40,10 @@ use Relaticle\Flowforge\Components\CardFlex;
 trait HasBoardCards
 {
     private const array CARD_RELATIONS = ['company' => 'company.media', 'contact' => 'contact', 'creator' => 'creator', 'assignees' => 'assignees'];
+
+    /** @var array{id: string, view: ?string, keys: list<string>}|null */
+    #[Locked]
+    public ?array $cardRestore = null;
 
     /** @var list<string>|null */
     private ?array $cardAttributeKeyList = null;
@@ -108,9 +115,42 @@ trait HasBoardCards
         $this->saveCardSettings(['hide_empty' => filter_var($hide, FILTER_VALIDATE_BOOL)]);
     }
 
-    public function resetCardSettings(): void
+    public function restoreCardAttributes(): void
     {
-        $this->saveCardSettings(Arr::only((new BoardStateData)->toArray(), ['card_attributes', 'show_labels', 'hide_empty']));
+        $previous = null;
+        $this->saveCardSettings(static function (BoardStateData $stored) use (&$previous): array {
+            $previous = $stored->cardAttributes;
+
+            return ['card_attributes' => null];
+        });
+
+        if ($previous === null) {
+            return;
+        }
+
+        $id = (string) Str::uuid();
+        $this->cardRestore = ['id' => $id, 'view' => $this->activeSavedViewId, 'keys' => $previous];
+
+        Notification::make()->success()->seconds(10)
+            ->title(__('filament/pages/boards.view_settings.cards_restored'))
+            ->actions([
+                Action::make('undo')->label(__('filament/pages/boards.view_settings.undo'))
+                    ->dispatch('undo-card-restore', ['id' => $id])->close(),
+            ])->send();
+    }
+
+    #[On('undo-card-restore')]
+    public function undoCardRestore(string $id): void
+    {
+        $restore = $this->cardRestore;
+        if ($restore === null || $restore['id'] !== $id || $restore['view'] !== $this->activeSavedViewId) {
+            return;
+        }
+
+        $this->cardRestore = null;
+        $this->saveCardSettings(static fn (BoardStateData $stored): array => $stored->cardAttributes === null
+            ? ['card_attributes' => $restore['keys']]
+            : []);
     }
 
     protected function attributeEntity(): CrmEntity
@@ -146,7 +186,7 @@ trait HasBoardCards
             'entityLabel' => static::getResource()::getModelLabel(),
             'showLabels' => $state->showLabels,
             'hideEmpty' => $state->hideEmpty,
-            'canResetCards' => $state->cardAttributes !== null || $state->showLabels || ! $state->hideEmpty,
+            'canResetCards' => $state->cardAttributes !== null,
             'canCreateAttribute' => $this->canCreateTableAttribute(),
         ];
     }
@@ -159,8 +199,8 @@ trait HasBoardCards
         return ['key' => $key, 'label' => $this->cardAttributeLabel($key), 'icon' => $this->cardAttributeIcon($key)];
     }
 
-    /** @param array<string, mixed> $settings */
-    private function saveCardSettings(array $settings): void
+    /** @param array<string, mixed>|Closure(BoardStateData): array<string, mixed> $settings */
+    private function saveCardSettings(array|Closure $settings): void
     {
         $saved = $this->writingBoardState(fn (?SavedView $view): BoardStateData => resolve(SaveBoardState::class)->execute($this->viewSwitcherUser(), $this->viewSwitcherWorkspace(), $this->viewSwitcherEntity(), $settings, $view));
 
