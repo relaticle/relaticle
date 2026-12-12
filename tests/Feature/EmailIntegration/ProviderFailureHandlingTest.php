@@ -243,6 +243,21 @@ it('fails the mailbox with a plain reason when the workspace has switched the ma
     'initial email' => [fn (ConnectedAccount $account): InitialEmailSyncJob => new InitialEmailSyncJob($account)],
 ]);
 
+it('marks a switched-off mail service quietly on a sync queue too', function (Closure $job): void {
+    $account = mailboxWithCursors();
+    providerThrows(googleMailServiceNotEnabled());
+
+    dispatch_sync($job($account));
+
+    Exceptions::assertNothingReported();
+
+    expect($account->fresh()?->status)->toBe(EmailAccountStatus::ERROR)
+        ->and($account->fresh()?->last_error)->toBe(SyncErrorReason::GoogleMailDisabled->value);
+})->with([
+    'incremental email' => [fn (ConnectedAccount $account): IncrementalEmailSyncJob => new IncrementalEmailSyncJob($account)],
+    'initial email' => [fn (ConnectedAccount $account): InitialEmailSyncJob => new InitialEmailSyncJob($account)],
+]);
+
 function graphMailboxNotEnabled(): RequestException
 {
     return new RequestException(new Response(new PsrResponse(

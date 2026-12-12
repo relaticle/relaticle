@@ -36,9 +36,8 @@ final class HandlesProviderFailures
         try {
             $next($job);
         } catch (Throwable $exception) {
-            // A sync queue cannot run a released job again, so the failure stays loud there.
-            throw_if($job->job instanceof SyncJob, $exception);
-
+            // A switched-off service is permanent: the mailbox is marked and nothing is
+            // released, so it is handled the same way on every queue, sync included.
             $disabledService = $this->disabledService($exception);
 
             if ($disabledService === 'calendar') {
@@ -58,6 +57,9 @@ final class HandlesProviderFailures
 
                 return;
             }
+
+            // A sync queue cannot run a released job again, so the failure stays loud there.
+            throw_if($job->job instanceof SyncJob, $exception);
 
             $outageSeconds = ProviderRateLimit::outageSeconds($exception);
 
