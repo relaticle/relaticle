@@ -6,6 +6,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+touch storage/framework/orb-setup.pending
 
 step() {
     echo "→ $1"
@@ -36,11 +37,11 @@ if ((${#missing[@]} > 0)); then
     # Written on every run: an orb that moved Debian releases keeps lists naming the old codename.
     CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
     [[ -f /etc/apt/keyrings/sury-php.gpg ]] ||
-        curl -fsSL https://packages.sury.org/php/apt.gpg | sudo tee /etc/apt/keyrings/sury-php.gpg >/dev/null
+        curl --compressed -fsSL https://packages.sury.org/php/apt.gpg | sudo tee /etc/apt/keyrings/sury-php.gpg >/dev/null
     echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ ${CODENAME} main" |
         sudo tee /etc/apt/sources.list.d/php.list >/dev/null
     [[ -f /etc/apt/keyrings/pgdg.gpg ]] ||
-        curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/pgdg.gpg
+        curl --compressed -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/pgdg.gpg
     echo "deb [signed-by=/etc/apt/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt ${CODENAME}-pgdg main" |
         sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
     sudo apt-get update -qq
@@ -51,14 +52,14 @@ done_step
 
 step "Composer"
 if ! command -v composer >/dev/null 2>&1; then
-    curl -fsSL https://getcomposer.org/installer | sudo php -- --install-dir=/usr/local/bin --filename=composer --quiet
+    curl --compressed -fsSL https://getcomposer.org/installer | sudo php -- --install-dir=/usr/local/bin --filename=composer --quiet
 fi
 done_step
 
 step "watchexec (restarts Horizon on PHP edits, see bin/workspace-queue.sh)"
 WATCHEXEC_VERSION=2.8.0
 if ! grep -q "$WATCHEXEC_VERSION" <<<"$(watchexec --version 2>/dev/null)"; then
-    curl -fsSL "https://github.com/watchexec/watchexec/releases/download/v${WATCHEXEC_VERSION}/watchexec-${WATCHEXEC_VERSION}-x86_64-unknown-linux-gnu.tar.xz" |
+    curl --compressed -fsSL "https://github.com/watchexec/watchexec/releases/download/v${WATCHEXEC_VERSION}/watchexec-${WATCHEXEC_VERSION}-x86_64-unknown-linux-gnu.tar.xz" |
         sudo tar -xJ -C /usr/local/bin --strip-components=1 "watchexec-${WATCHEXEC_VERSION}-x86_64-unknown-linux-gnu/watchexec"
 fi
 done_step
@@ -88,7 +89,7 @@ done
 done_step
 
 step "Redis"
-redis-cli ping >/dev/null 2>&1 || sudo redis-server --daemonize yes --save '' --appendonly no
+redis-cli ping >/dev/null 2>&1 || sudo redis-server --bind 127.0.0.1 --daemonize yes --save '' --appendonly no
 done_step
 
 step "Environment"
@@ -102,6 +103,7 @@ if [[ ! -f .env ]]; then
         -e 's|^BROADCAST_REVERB_PORT=.*|BROADCAST_REVERB_PORT=8080|' \
         .env
 fi
+grep -q '^RELATICLE_CLOUD=' .env || printf '\nRELATICLE_CLOUD=true\n' >>.env
 # env() returns "" for an empty value instead of its default, which breaks broadcasts to Reverb.
 sed -i \
     -e 's|^BROADCAST_REVERB_SCHEME=$|BROADCAST_REVERB_SCHEME=http|' \
@@ -109,21 +111,30 @@ sed -i \
     .env
 done_step
 
+# Seeding writes demo data, so it runs only against this orb's own PostgreSQL.
+if [[ -n "${DB_URL:-}" || ! "${DB_HOST-127.0.0.1}" =~ ^(127\.0\.0\.1|localhost)$ ]] ||
+    grep -Eq '^DB_URL=.+' .env || ! grep -Eq '^DB_HOST=(127\.0\.0\.1|localhost)$' .env; then
+    echo "✗ Setup requires this orb's local PostgreSQL without DB_URL" >&2
+    exit 1
+fi
+for setting in DB_DATABASE=relaticle DB_PORT=5432 DB_CONNECTION=pgsql APP_ENV=local; do
+    key=${setting%=*}
+    if ! grep -Fxq "$setting" .env || [[ "${!key-${setting#*=}}" != "${setting#*=}" ]]; then
+        echo "✗ Setup requires $setting in .env and the shell" >&2
+        exit 1
+    fi
+done
+
 step "PHP dependencies"
-composer install --no-interaction --no-progress --prefer-dist
+source bin/workspace-php.sh
+install_workspace_php
 grep -q '^APP_KEY=base64:' .env || php artisan key:generate --no-interaction
 [[ -f storage/oauth-private.key ]] || php artisan passport:keys --no-interaction
 [[ -e public/storage ]] || php artisan storage:link --no-interaction
 done_step
 
 step "Database migrations and seed data"
-# Seeding writes demo data, so it runs only against this orb's own PostgreSQL.
-if grep -Eq '^DB_URL=.+' .env || ! grep -Eq '^DB_HOST=(127\.0\.0\.1|localhost)$' .env; then
-    echo "✗ .env points the database away from this orb's PostgreSQL; refusing to migrate and seed" >&2
-    exit 1
-fi
-php artisan migrate --force --no-interaction
-php artisan db:seed --force --no-interaction
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGPASSWORD='' PGDATABASE=relaticle migrate_workspace_database
 done_step
 
 step "JS dependencies and frontend build"
@@ -151,7 +162,7 @@ cat >>"$GUIDANCE_FILE" <<'GUIDE'
 
 # Relaticle in this orb
 
-- There is no Herd and no `*.test` host here. Run `amp orb services ensure`: it starts `web`
+- There is no Herd and no `*.test` host here. `.agents/resume` runs `amp orb services ensure` to start `web`
   (port 8000, the portal: `/reverb` goes to Reverb, the rest to `app`), `app` (php artisan serve
   on 8001), `horizon` (Redis queue, restarts on PHP edits) and `reverb` (8080), then prints the
   portal URL. PostgreSQL 17 and Redis run on localhost and `.agents/resume` restarts them.
@@ -160,7 +171,8 @@ cat >>"$GUIDANCE_FILE" <<'GUIDE'
   websocket break. `/app/login` is the CRM panel, `/sysadmin/login` the system admin panel.
 - The login pages list seeded accounts as one-click sign-ins. All use password `password`:
   owner@relaticle.test (Acme Sales), empty@, paused@, trial@, enterprise@, pro@,
-  past-due@relaticle.test, and staff sysadmin@relaticle.com. Re-seed with `php artisan db:seed`.
+  past-due@relaticle.test, and staff sysadmin@relaticle.com. `php artisan db:seed` deletes edits
+  in the showcase and fresh signup workspaces. Ask before re-seeding an existing database.
 - Artisan commands run from the shell read APP_URL=http://localhost:8000 from `.env`.
 - Tests use the `relaticle_testing` database. Browser tests run on the installed Playwright Chromium.
 - Chat needs `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, from an Amp project secret or `.env`.
@@ -169,4 +181,5 @@ cat >>"$GUIDANCE_FILE" <<'GUIDE'
 GUIDE
 done_step
 
+rm storage/framework/orb-setup.pending
 echo "✓ Relaticle orb ready"
