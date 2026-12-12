@@ -67,13 +67,18 @@ if [[ -z "${AMP_THREAD_ID:-}" ]]; then
 fi
 
 FOLDER="$(basename "$PWD")"
-ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+COMMON_DIR="$(git rev-parse --path-format=absolute --git-common-dir)"
+ROOT="$(dirname "$COMMON_DIR")"
 STATE_DIR="${RELATICLE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees}"
 
 if [[ "$ROOT" -ef "$PWD" || ! -f .git ]]; then
     echo "✗ setup requires a linked Git worktree" >&2
     exit 1
 fi
+
+# Git can discard the worktree metadata even when a concurrent install prevents folder removal.
+git worktree lock --reason "Relaticle setup (PID $$)" .
+trap 'wait; git worktree unlock .' EXIT
 
 echo "→ Provisioning worktree '${FOLDER}' (root: ${ROOT})"
 
@@ -332,7 +337,6 @@ PY
 unset PGSERVICE PGHOSTADDR
 source bin/workspace-php.sh
 step "Installing dependencies"
-trap 'wait' EXIT
 (
     clone_dependencies vendor composer.json composer.lock
     install_workspace_php
