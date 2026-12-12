@@ -11,6 +11,7 @@ if [[ -e storage/framework/orb-setup.pending ]]; then
     exit 1
 fi
 
+unset PGSERVICE PGHOSTADDR PGDATABASE PGPORT
 pg_isready -q -h 127.0.0.1 || sudo pg_ctlcluster 17 main start
 redis-cli ping >/dev/null 2>&1 || sudo redis-server --bind 127.0.0.1 --daemonize yes --save '' --appendonly no
 

@@ -13,6 +13,7 @@
 
 set -uo pipefail
 
+unset PGSERVICE PGHOSTADDR
 export PATH="$HOME/Library/Application Support/Herd/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 STATE_DIR="${RELATICLE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/relaticle-worktrees}"
 SERVICES_DIR="$HOME/.local/share/amp/orb-services"
@@ -253,10 +254,15 @@ if [[ "${1:-}" == --reap ]]; then
         worktree_present "$worktree" && continue
         # Git can remove .git before finishing the directory. A move updates the backlink instead.
         link=$(source "$manifest" && echo "${GIT_LINK:-}")
-        [[ -f "$link" && -d "$worktree" ]] && continue
-        if [[ -f "$link" && -f "$(cat "$link")" ]]; then
-            echo "→ ${worktree} moved, keeping its databases"
-            continue
+        if [[ -f "$link" ]]; then
+            [[ -d "$worktree" ]] && continue
+            target=$(cat "$link") || continue
+            [[ -n "$target" ]] || continue
+            [[ "$target" == /* ]] || target="${link%/*}/$target"
+            if [[ -f "$target" ]]; then
+                echo "→ ${worktree} moved, keeping its databases"
+                continue
+            fi
         fi
         echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${worktree} is gone"
         teardown "$manifest"

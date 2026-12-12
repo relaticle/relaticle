@@ -12,6 +12,8 @@ install_workspace_php() (
 )
 
 migrate_workspace_database() (
+    # A libpq service can send the empty-database check to a different database than Artisan seeds.
+    unset PGSERVICE PGHOSTADDR
     export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
     export DB_CONNECTION=pgsql DB_URL='' DB_HOST="$PGHOST" DB_PORT="$PGPORT" DB_DATABASE="$PGDATABASE"
     export DB_USERNAME="$PGUSER" DB_PASSWORD="$PGPASSWORD" APP_CONFIG_CACHE=/nonexistent/relaticle-setup.php

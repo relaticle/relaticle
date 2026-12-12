@@ -329,6 +329,7 @@ if libc.clonefile(os.fsencode(sys.argv[1]), os.fsencode(sys.argv[2]), 0):
 PY
 }
 
+unset PGSERVICE PGHOSTADDR
 source bin/workspace-php.sh
 step "Installing dependencies"
 trap 'wait' EXIT

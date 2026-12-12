@@ -65,6 +65,7 @@ fi
 done_step
 
 step "PostgreSQL ${PG_VERSION} (tuned for speed, trust auth on localhost)"
+unset PGSERVICE PGHOSTADDR PGDATABASE PGPORT
 PG_CONF="/etc/postgresql/${PG_VERSION}/main"
 sudo tee "${PG_CONF}/conf.d/orb.conf" >/dev/null <<'CONF'
 fsync = off
