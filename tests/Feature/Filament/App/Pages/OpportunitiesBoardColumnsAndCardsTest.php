@@ -606,6 +606,19 @@ function opportunityWithCardValues(object $test, string $name): Opportunity
     return $opportunity;
 }
 
+it('keeps closed dates visible and warns only on open opportunities', function (): void {
+    $this->travelTo('2026-12-12 12:00:00');
+    $close = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'close_date');
+
+    foreach (['Closed Won', 'Closed Lost', 'Qualification'] as $index => $stage) {
+        opportunityInStage($this, 'Renewal '.$index, $stage)->saveCustomAttributeValue($close, now()->subDays($index + 1));
+    }
+
+    livewire(OpportunitiesBoard::class)
+        ->assertSee(['Dec 11', 'Dec 10', 'Overdue Dec 9'])
+        ->assertDontSee(['Overdue Dec 11', 'Overdue Dec 10']);
+});
+
 it('draws the chosen attributes in their order', function (): void {
     $opportunity = opportunityWithCardValues($this, 'Order deal');
     $opportunity->update(['contact_id' => People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Priya Contact'])->getKey()]);
@@ -908,6 +921,49 @@ it('shows the new view\'s card settings in the same request that opens it', func
     $component->call('applySavedView', $view->getKey())->assertSee('$5,000.00');
 
     $component->call('applyOwnBoard')->assertDontSee('$5,000.00');
+});
+
+it('resets only the active view card settings and follows company lanes again', function (): void {
+    $personal = rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: []));
+    $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
+        'entity' => CrmEntity::Opportunity,
+        'type' => SavedViewType::Board,
+        'state' => new BoardStateData(grouping: 'company', cardAttributes: ['company'], showLabels: true, hideEmpty: false),
+    ]);
+
+    $board = livewire(OpportunitiesBoard::class)->call('applySavedView', $view->getKey())
+        ->assertSeeHtml('data-card-attribute="company"')
+        ->assertSeeHtml('data-card-attribute-menu')
+        ->call('restoreCardAttributes')
+        ->assertDontSeeHtml('data-card-attribute-menu')
+        ->assertDontSeeHtml('data-card-attribute="company"')
+        ->assertSeeHtml('data-board-add-item="company"')
+        ->assertSeeHtml('data-card-attribute="custom_attributes.amount"');
+
+    $state = $view->refresh()->boardState();
+    expect($state->cardAttributes)->toBeNull()
+        ->and($state->grouping)->toBe('company')
+        ->and($state->showLabels)->toBeTrue()
+        ->and($state->hideEmpty)->toBeFalse()
+        ->and($personal->refresh()->board_state->cardAttributes)->toBe([]);
+
+    $board->call('setBoardGrouping', null)->assertSeeHtml('data-card-attribute="company"');
+});
+
+it('keeps undo on its original board and never overwrites newer choices', function (): void {
+    $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
+        'entity' => CrmEntity::Opportunity,
+        'type' => SavedViewType::Board,
+        'state' => new BoardStateData,
+    ]);
+    $personal = rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(cardAttributes: []));
+    $board = livewire(OpportunitiesBoard::class)->call('restoreCardAttributes');
+    $id = $board->get('cardRestore.id');
+    $board->call('applySavedView', $view->getKey())->dispatch('undo-card-restore', id: $id);
+    expect($view->refresh()->boardState()->cardAttributes)->toBeNull();
+
+    $board->call('applyOwnBoard')->call('addCardAttribute', 'contact')->dispatch('undo-card-restore', id: $id);
+    expect($personal->refresh()->board_state->cardAttributes)->toContain('contact');
 });
 
 it('lists the card attributes in order with the two switches', function (): void {

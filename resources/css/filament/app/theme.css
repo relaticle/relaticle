@@ -2412,7 +2412,11 @@ html.fi-record-stacked .fi-record-layout {
     --ff-card-ring: var(--surface-block-border);
     --ff-gap: 0.75rem;
     --ff-inset: 0.75rem;
-    --ff-card-gap: 0.5rem;
+    --ff-card-gap: 0.625rem;
+    --ff-card-row-gap: 0.5rem;
+    --ff-card-detail-gap: 0.25rem;
+    --ff-card-chip-height: 1.25rem;
+    --ff-card-chip-radius: 0.375rem;
     --ff-card-label: 6.5rem;
     --ff-card-padding: 0.75rem;
     --ff-overlay-radius: var(--radius-menu);
@@ -2435,6 +2439,70 @@ html.fi-record-stacked .fi-record-layout {
 
 .ff-board .ff-card {
     margin-bottom: 0;
+}
+
+.ff-board .ff-card-body {
+    gap: var(--ff-card-row-gap);
+
+    .ff-card-title {
+        font-weight: 570;
+        letter-spacing: -0.012em;
+        text-wrap: pretty;
+    }
+
+    > .fi-sc > .fi-grid-col:first-child:has(.fi-board-description) {
+        margin-block-start: calc(var(--ff-card-detail-gap) - var(--ff-card-row-gap));
+    }
+
+    .fi-board-description {
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+        @apply text-gray-600 dark:text-gray-400;
+    }
+
+    .fi-board-amount {
+        font-weight: 600;
+    }
+
+    .fi-board-metadata {
+        gap: 0.375rem 0.625rem;
+
+        > * {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        > :last-child:not(:first-child):has(.fi-in-image) {
+            margin-inline-start: auto;
+        }
+    }
+
+    :is(.fi-board-metadata, .fi-board-card-row) :is(.fi-in-text-item, .fi-badge) {
+        display: inline-flex;
+        min-height: var(--ff-card-chip-height);
+        gap: var(--ff-card-detail-gap);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+        align-items: center;
+
+        .fi-icon {
+            @apply m-0 size-3.5 shrink-0 text-current;
+        }
+    }
+
+    .fi-in-text-has-badges {
+        flex-wrap: wrap;
+    }
+
+    .fi-badge {
+        border-radius: var(--ff-card-chip-radius);
+        padding: 0.125rem 0.375rem;
+        line-height: 1rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        box-shadow: none;
+    }
 }
 
 .ff-board .ff-column-header {

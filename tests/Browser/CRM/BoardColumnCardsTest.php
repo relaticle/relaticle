@@ -198,7 +198,17 @@ it('adds an attribute to the card, reorders two with a drag of the handle and re
         ->assertSeeIn($card, $creator);
     expect(storedBoardState($user, $entity)->cardAttributes)->not->toContain($markerKey);
 
-    $page->click('[data-board-add-attribute]')->click('[data-view-settings-create]')->assertVisible('.fi-modal-window');
+    $page->click('[data-card-attribute-menu]')->click('[data-board-reset-cards]')
+        ->assertScript(boardWaitFor('! document.querySelector("[data-card-attribute-menu]")'), true)
+        ->assertSeeIn($card, $marker)
+        ->assertDontSeeIn($card, $creator)
+        ->assertScript('document.activeElement === document.querySelector("[data-board-add-attribute]")', true);
+
+    $page->click('Undo')->assertSeeIn($card, $creator)->assertDontSeeIn($card, $marker);
+    expect(storedBoardState($user, $entity)->cardAttributes)->toBe(array_values(array_diff($order, [$markerKey])));
+
+    openViewSettingsPanel($page, '[data-board-add-attribute]');
+    $page->click('[data-view-settings-create]')->assertVisible('.fi-modal-window');
     $page->assertScript(boardWaitFor('document.activeElement?.closest(".fi-modal-window") !== null'), true)
         ->keys('.fi-modal-window input[type="text"] >> nth=0', 'Escape');
     $page->assertScript(boardWaitFor('! document.querySelector(".fi-modal-open")'), true)

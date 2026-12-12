@@ -24,6 +24,10 @@ return [
         'no_value_column' => 'No :attribute',
         'show_labels' => 'Show attribute labels',
         'hide_empty' => 'Hide empty attributes',
+        'card_actions' => 'Visible attribute options',
+        'reset_cards' => 'Restore defaults',
+        'cards_restored' => 'Default card attributes restored',
+        'undo' => 'Undo',
         'visible_attributes' => 'Visible attributes',
         'attribute_actions' => 'Actions for :attribute',
         'remove_attribute' => 'Remove from card',
@@ -36,6 +40,10 @@ return [
     ],
 
     'card_attributes' => [
+        'created_by' => 'Created by :name',
+        'created_at' => 'Created :date',
+        'updated_at' => 'Updated :date',
+        'created_and_updated' => 'Created and updated :date',
         'description' => 'Description',
         'checklist' => 'Checklist',
         'empty' => 'Empty',
@@ -102,7 +110,7 @@ return [
         'badges' => [
             'today' => 'Closes Today',
             'tomorrow' => 'Closes Tomorrow',
-            'overdue' => ':date (Overdue)',
+            'overdue' => 'Overdue :date',
         ],
         'groupings' => [
             'company' => 'Company',
@@ -120,7 +128,7 @@ return [
         'badges' => [
             'today' => 'Due Today',
             'tomorrow' => 'Due Tomorrow',
-            'overdue' => ':date (Overdue)',
+            'overdue' => 'Overdue :date',
         ],
         'groupings' => [
             'assignee' => 'Assignee',

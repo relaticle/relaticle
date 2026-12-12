@@ -178,11 +178,15 @@ enum CrmEntity: string
     }
 
     /** @return list<string> */
-    public function defaultCardAttributes(): array
+    public function defaultCardAttributes(?string $columnField = null, ?string $grouping = null): array
     {
+        $progress = $columnField !== null && $columnField !== $this->boardFieldCode()
+            ? ['custom_attributes.'.$this->boardFieldCode()]
+            : [];
+
         return match ($this) {
-            self::Opportunity => ['company', 'custom_attributes.amount', 'custom_attributes.close_date'],
-            self::Task => ['description', 'checklist', 'custom_attributes.priority', 'custom_attributes.due_date', 'assignees'],
+            self::Opportunity => [...($grouping === 'company' ? [] : ['company']), ...$progress, 'custom_attributes.amount', 'custom_attributes.close_date'],
+            self::Task => ['description', 'checklist', ...$progress, 'custom_attributes.priority', 'custom_attributes.due_date', 'assignees'],
             self::Company, self::People, self::Note => [],
         };
     }

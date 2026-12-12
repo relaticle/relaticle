@@ -258,7 +258,7 @@ it('gives cards the same inset and gap in a flat column and in a lane cell', fun
     $column = $page->script($flat);
 
     expect($column['left'])->toEqual(12)
-        ->and($column['gap'])->toEqual(8)
+        ->and($column['gap'])->toEqual(10)
         ->and($column['right'])->toBe($column['left'])
         ->and($column['top'])->toBe($column['left'])
         ->and($column['headerLeft'])->toBe(0)
@@ -281,7 +281,7 @@ it('gives cards the same inset and gap in a flat column and in a lane cell', fun
     'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'company'],
 ]);
 
-it('puts one row gap between the title and every row of a default card', function (string $model, string $columnFieldCode): void {
+it('keeps the preview close to the title and separates the metadata', function (string $model, string $columnFieldCode): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -334,8 +334,8 @@ it('puts one row gap between the title and every row of a default card', functio
         })();
     JS);
 
-    expect($rows['gaps'])->toHaveCount(2)
-        ->and(array_unique($rows['gaps']))->toBe([$rows['rowGap']])
+    expect($rows['gaps'])->toBe($model === Task::class ? [4, 8] : [8, 8])
+        ->and($rows['rowGap'])->toBe(8)
         ->and($rows['margin'])->toBe(0);
 })->with([
     'tasks' => [Task::class, TaskField::STATUS->value],
