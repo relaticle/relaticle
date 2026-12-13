@@ -8,6 +8,7 @@ use App\Enums\Plan;
 use App\Features\EmailIntegration;
 use App\Models\Workspace;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
@@ -18,8 +19,11 @@ final readonly class CloudFacts
 {
     public static function register(DocFacts $facts): void
     {
+        $facts->define('api.extra_resources', fn (): string => Route::has('enrichments.store')
+            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. |'
+            : '');
+
         if (LinkedInPilot::configured()) {
-            $facts->define('api.extra_resources', fn (): string => '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. |');
             $facts->define('mcp.extra_tools', fn (): string => <<<'MD'
                 ### Private enrichment pilot
 
