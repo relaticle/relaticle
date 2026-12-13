@@ -54,8 +54,7 @@ final readonly class LinkedInPilot
 
         $approval = $this->fixture($person);
         if (($approval['purpose'] ?? null) !== 'linkedin' || ! is_int($approval['expires'] ?? null) || $approval['expires'] <= now()->timestamp
-            || blank($approval['participant'] ?? null) || blank($approval['evidence'] ?? null)
-            || $this->suppressed($approval['participant'])) {
+            || blank($approval['participant'] ?? null) || blank($approval['evidence'] ?? null)) {
             return null;
         }
 
@@ -64,7 +63,7 @@ final readonly class LinkedInPilot
         $addresses = $field ? $person->getCustomAttributeValue($field) : [];
         $email = collect($addresses)->map(EmailAddress::canonicalize(...))->first(fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) && $this->approved($email, $approval['email'] ?? null)
             && ! preg_match('/^(?:admin|billing|contact|hello|help|info|marketing|no-?reply|office|sales|support|team)(?:\+[^@]*)?@/i', $email));
-        if ($email === null || $this->suppressed($email)) {
+        if ($email === null) {
             return null;
         }
 
@@ -72,7 +71,7 @@ final readonly class LinkedInPilot
             && ! str_contains($person->name, '@') && preg_match('/\pL.*\s+.*\pL/u', $person->name) ? $person->name : null;
 
         $company = $name ? $this->company($person, $approval['company'] ?? null) : null;
-        if (($name && $this->suppressed($name)) || ($company && $this->suppressed($company))) {
+        if ($this->suppressed($approval['participant'], $email, $name, $company)) {
             return null;
         }
 
@@ -91,9 +90,11 @@ final readonly class LinkedInPilot
         return $approval;
     }
 
-    public function suppressed(string $value): bool
+    public function suppressed(?string ...$values): bool
     {
-        return Cache::store('database')->has($this->suppressionKey($value));
+        $keys = array_map($this->suppressionKey(...), array_filter($values, is_string(...)));
+
+        return in_array(true, Cache::store('database')->many($keys), true);
     }
 
     public function suppress(string $value): void

@@ -47,10 +47,7 @@ final readonly class RunLinkedInLookup
 
             $this->recheck($user, $person, $run);
             throw_if($suggestions === [], DomainException::class, 'empty');
-
-            foreach ($suggestions as $suggestion) {
-                throw_if($this->pilot->suppressed($suggestion->url), DomainException::class, 'restricted');
-            }
+            throw_if($this->pilot->suppressed(...array_column($suggestions, 'url')), DomainException::class, 'restricted');
 
             return LinkedInReview::start($user, $person, $inputs, $suggestions);
         } catch (UnexpectedValueException) {

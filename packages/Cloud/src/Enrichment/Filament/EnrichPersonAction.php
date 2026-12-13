@@ -175,7 +175,7 @@ final class EnrichPersonAction extends Action
             $pilot = resolve(LinkedInPilot::class);
 
             return $person instanceof People && $pilot->inputs($this->actor(), $person)?->fingerprint() === $review->fingerprint
-                && ! array_any($review->suggestions, fn (LinkedInSuggestion $profile): bool => $pilot->suppressed($profile->url));
+                && ! $pilot->suppressed(...array_column($review->suggestions, 'url'));
         });
     }
 
