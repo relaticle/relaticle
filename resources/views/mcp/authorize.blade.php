@@ -59,6 +59,11 @@
                         'label' => $grant->consentTitle(),
                         'asked' => $connectsOverMcp,
                     ]),
+                    [
+                        'abilities' => [\App\Models\User::ENRICHMENT_PERMISSION],
+                        'label' => __('access-tokens.permissions.enrichment_description'),
+                        'asked' => collect($abilitiesByWorkspace)->contains(fn (array $abilities): bool => in_array(\App\Models\User::ENRICHMENT_PERMISSION, $abilities, true)),
+                    ],
                 ])->where('asked', true);
 
                 $choosesWorkspace = $workspaces->count() > 1 || $pausedWorkspaceIds !== [];
