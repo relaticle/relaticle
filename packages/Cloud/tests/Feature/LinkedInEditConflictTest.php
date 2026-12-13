@@ -21,7 +21,14 @@ beforeEach(function (): void {
     $workspace = $this->user->currentWorkspace;
     Filament::setTenant($workspace);
     Filament::setCurrentPanel(Filament::getPanel('app'));
-    config(['hq.linkedin_simulation' => true, 'hq.workspace_id' => $workspace->getKey()]);
+    config([
+        'hq.workspace_id' => $workspace->getKey(),
+        'hq.linkedin_live' => true,
+        'hq.linkedin_key' => str_repeat('k', 32),
+        'hq.treg_token' => 'offline-only',
+        'hq.treg_org' => 42,
+        'hq.treg_daily_micro' => 100000,
+    ]);
 
     $this->person = People::factory()->recycle([$this->user, $workspace])->create();
     $this->linkedin = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
@@ -90,7 +97,7 @@ it('holds the entire draft for review when the editor also changed LinkedIn', fu
         ->and($person->getCustomAttributeValue($this->linkedin))->toBe($this->saved);
 });
 
-it('leaves ordinary edits alone outside the simulation', function (array $settings): void {
+it('leaves ordinary edits alone outside the pilot', function (array $settings): void {
     config($settings);
     $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
         ->mountAction($this->edit)
@@ -103,7 +110,7 @@ it('leaves ordinary edits alone outside the simulation', function (array $settin
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     expect($person->getCustomAttributeValue($this->linkedin))->toBe($this->draft);
 })->with([
-    'disabled' => [['hq.linkedin_simulation' => false]],
+    'disabled' => [['hq.linkedin_live' => false]],
     'another workspace' => [['hq.workspace_id' => 'another-workspace']],
 ]);
 

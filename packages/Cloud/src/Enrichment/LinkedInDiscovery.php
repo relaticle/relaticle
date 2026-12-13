@@ -12,7 +12,7 @@ use UnexpectedValueException;
 final readonly class LinkedInDiscovery
 {
     /**
-     * @param  Closure(string, array<string, int|string>): ?array<array-key, mixed>  $call
+     * @param  Closure(string, array<string, string>): ?array<array-key, mixed>  $call
      * @return list<LinkedInSuggestion>
      */
     public function suggest(string $email, ?string $name, ?string $company, Closure $call): array
@@ -33,7 +33,7 @@ final readonly class LinkedInDiscovery
             return [];
         }
 
-        $params = ['name' => $name, 'page' => 1];
+        $params = ['search' => $name, 'page' => '1'];
         $unfiltered = $this->shortlist($call('harvestapi.linkedin.profile.search', $params), 3);
         $filtered = $company === null ? [] : $this->shortlist($call('harvestapi.linkedin.profile.search', $params + ['currentCompany' => $company]), 1);
 

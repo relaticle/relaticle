@@ -7,13 +7,13 @@ namespace Relaticle\Cloud\Enrichment\Actions;
 use App\Models\People;
 use App\Models\User;
 use DomainException;
-use Illuminate\Cache\DatabaseStore;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Client\ConnectionException;
 use Relaticle\Cloud\Enrichment\Data\LookupInputs;
 use Relaticle\Cloud\Enrichment\LinkedInDiscovery;
 use Relaticle\Cloud\Enrichment\LinkedInPilot;
 use Relaticle\Cloud\Enrichment\LinkedInReview;
-use Relaticle\Cloud\Enrichment\SimulatedTreg;
+use Relaticle\Cloud\Enrichment\LinkedInUsage;
+use Relaticle\Cloud\Enrichment\TregClient;
 use UnexpectedValueException;
 
 final readonly class RunLinkedInLookup
@@ -21,37 +21,63 @@ final readonly class RunLinkedInLookup
     public function __construct(
         private LinkedInPilot $pilot,
         private LinkedInDiscovery $discovery,
-        private SimulatedTreg $client,
+        private TregClient $client,
     ) {}
 
     public function execute(User $user, People $person, string $id): LinkedInReview
     {
+        $deadline = hrtime(true) + 30_000_000_000;
         $lock = LinkedInReview::lock($person);
         throw_unless($lock->get(), DomainException::class, 'busy');
 
         try {
             $run = LinkedInReview::get($user, $person, $id);
-            throw_if(! $run instanceof LinkedInReview || $run->suggestions !== [], DomainException::class, 'expired');
+            throw_unless($run instanceof LinkedInReview, DomainException::class, 'expired');
+            if ($run->status !== 'pending') {
+                return $run;
+            }
 
-            LinkedInReview::discard($user, $person, $id);
+            $run = $run->transition($user, 'running');
             $inputs = $this->recheck($user, $person, $run);
-            $responses = $this->pilot->fixture($person)['responses'] ?? [];
-            $this->reserve($person);
-            $deadline = hrtime(true) + 30_000_000_000;
+            $limit = $this->client->assertReady($deadline);
+            $usage = new LinkedInUsage($person->workspace_id, $limit);
             $suggestions = $this->discovery->suggest($inputs->email, $inputs->name, $inputs->company,
-                function (string $endpoint, array $params) use ($user, $person, $run, $responses, $deadline): ?array {
-                    throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
+                function (string $endpoint, array $params) use ($user, $person, $run, $inputs, $deadline, $usage): ?array {
+                    $authorize = function () use ($user, $person, $run, $params, $deadline): void {
+                        $this->recheck($user, $person, $run);
+                        throw_if(isset($params['url']) && $this->pilot->suppressed($params['url']), DomainException::class, 'restricted');
+                        throw_if(hrtime(true) >= $deadline - 10_000_000, DomainException::class, 'failed');
+                    };
 
-                    return $this->client->request($responses, $this->recheck($user, $person, $run), $endpoint, $params);
+                    $reserved = $this->client->maxCost($endpoint, $params);
+                    $usage->reserve($reserved, ($params['mode'] ?? null) === 'lite', $authorize);
+
+                    try {
+                        return $this->client->request($endpoint, $params, $deadline, $usage, $reserved);
+                    } catch (DomainException $error) {
+                        if ($error->getMessage() === 'restricted') {
+                            $this->restrict($inputs, $params);
+                        }
+
+                        throw $error;
+                    }
                 });
 
+            throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
             $this->recheck($user, $person, $run);
             throw_if($suggestions === [], DomainException::class, 'empty');
             throw_if($this->pilot->suppressed(...array_column($suggestions, 'url')), DomainException::class, 'restricted');
 
-            return LinkedInReview::start($user, $person, $inputs, $suggestions);
-        } catch (UnexpectedValueException) {
+            return $run->transition($user, 'review', $suggestions);
+        } catch (ConnectionException|UnexpectedValueException) {
+            $run->transition($user, 'failed', error: 'failed');
             throw new DomainException('failed');
+        } catch (DomainException $error) {
+            if (isset($run) && $run->status === 'running') {
+                $run->transition($user, 'failed', error: $error->getMessage());
+            }
+
+            throw $error;
         } finally {
             $lock->release();
         }
@@ -59,6 +85,7 @@ final readonly class RunLinkedInLookup
 
     private function recheck(User $user, People $person, LinkedInReview $run): LookupInputs
     {
+        throw_if($run->expiresAt->isPast(), DomainException::class, 'expired');
         $fresh = People::query()->whereKey($person->getKey())->first();
         $inputs = $fresh ? $this->pilot->inputs($user, $fresh) : null;
         throw_if(! $inputs instanceof LookupInputs || $inputs->fingerprint() !== $run->fingerprint, DomainException::class, 'changed');
@@ -66,18 +93,21 @@ final readonly class RunLinkedInLookup
         return $inputs;
     }
 
-    private function reserve(People $person): void
+    /** @param array<string, string> $params */
+    private function restrict(LookupInputs $inputs, array $params): void
     {
-        $cache = Cache::store('database');
-        $key = $this->pilot->usageKey($person);
-        /** @var DatabaseStore $store */
-        $store = $cache->getStore();
-        $reserved = $store->lock($key.':lock', 5)->get(function () use ($cache, $key): bool {
-            $used = $cache->get($key, 0);
-            throw_if($used >= LinkedInPilot::LIMIT, DomainException::class, 'limit');
+        if (isset($params['url'])) {
+            $this->pilot->suppress($params['url']);
 
-            return $cache->put($key, $used + 1, now('UTC')->addMonthNoOverflow()->startOfMonth());
-        });
-        throw_unless($reserved, DomainException::class, 'busy');
+            return;
+        }
+
+        if (isset($params['email'])) {
+            $this->pilot->suppress($inputs->email);
+
+            return;
+        }
+
+        $this->pilot->suppress($inputs->participant, $inputs->email, $inputs->name, $inputs->company);
     }
 }

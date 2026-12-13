@@ -16,10 +16,9 @@ use Filament\Notifications\Notification;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Cloud\Enrichment\Actions\RequestEnrichment;
 use Relaticle\Cloud\Enrichment\Actions\RunLinkedInLookup;
 use Relaticle\Cloud\Enrichment\Actions\SaveLinkedInProfile;
 use Relaticle\Cloud\Enrichment\Data\LinkedInSuggestion;
@@ -51,26 +50,22 @@ final class EnrichPersonAction extends Action
             ->databaseTransaction(false)
             ->modalHeading(__('cloud::enrichment.find'))
             ->modalWidth(Width::Medium)
-            ->fillForm(function (People $record, LinkedInPilot $pilot): array {
-                $inputs = $pilot->inputs($this->actor(), $record);
-                if (! $inputs instanceof LookupInputs) {
-                    return [];
+            ->fillForm(function (People $record, RequestEnrichment $request): array {
+                try {
+                    return ['run' => $request->execute($this->actor(), $record)->id];
+                } catch (DomainException $error) {
+                    return $error->getMessage() === 'restricted' ? [] : ['run' => $error->getMessage()];
                 }
-
-                if (Cache::store('database')->get($pilot->usageKey($record), 0) >= LinkedInPilot::LIMIT) {
-                    return ['run' => 'limit'];
-                }
-
-                $review = LinkedInReview::lock($record)->get(fn (): LinkedInReview => LinkedInReview::start($this->actor(), $record, $inputs));
-
-                return ['run' => $review ? $review->id : 'busy'];
             })
             ->modalDescription(fn (People $record, LinkedInPilot $pilot): HtmlString => new HtmlString(nl2br(e($this->descriptionFor($record, $pilot)))))
             ->schema([
                 Hidden::make('run')->string(),
                 Radio::make('candidate')->label(__('cloud::enrichment.profile'))
                     ->visible(fn (): bool => $this->reviewing())
-                    ->options(fn (): array => array_map($this->profile(...), $this->current()->suggestions)),
+                    ->options(fn (): array => array_map(
+                        fn (LinkedInSuggestion $suggestion): View => view('cloud::enrichment.profile', ['suggestion' => $suggestion]),
+                        $this->current()->suggestions,
+                    )),
             ])
             ->modalSubmitAction(fn (Action $action): Action|false => $this->current()?->suggestions === [] || $this->reviewing() ? $action : false)
             ->modalSubmitActionLabel(fn (): string => $this->reviewing() ? __('cloud::enrichment.save') : __('cloud::enrichment.find'))
@@ -146,21 +141,10 @@ final class EnrichPersonAction extends Action
         }
 
         return implode("\n", array_filter([
-            __('cloud::enrichment.simulation', ['limit' => LinkedInPilot::LIMIT]),
+            __('cloud::enrichment.live', ['limit' => LinkedInPilot::LIMIT]),
             __('cloud::enrichment.email', ['email' => $inputs->email]),
             $inputs->name ? __('cloud::enrichment.fallback', ['inputs' => implode(' · ', array_filter([$inputs->name, $inputs->company]))]) : null,
         ]));
-    }
-
-    private function profile(LinkedInSuggestion $suggestion): View
-    {
-        $photo = Storage::disk(config('hq.linkedin_simulation_disk'))->get('private/linkedin-simulation/'.hash('sha256', $suggestion->url).'.jpg');
-
-        return view('cloud::enrichment.profile', [
-            'suggestion' => $suggestion,
-            'portrait' => $photo && strlen($photo) <= 32768 && str_starts_with($photo, "\xff\xd8\xff")
-                ? 'data:image/jpeg;base64,'.base64_encode($photo) : null,
-        ]);
     }
 
     private function reviewing(): bool

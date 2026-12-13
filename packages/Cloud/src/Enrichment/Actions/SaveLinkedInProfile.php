@@ -20,9 +20,9 @@ final readonly class SaveLinkedInProfile
 {
     public function __construct(private LinkedInPilot $pilot, private UpdatePeople $update) {}
 
-    public function execute(User $user, People $person, string $id, int $candidate): void
+    public function execute(User $user, People $person, string $id, int $candidate): LinkedInReview
     {
-        DB::transaction(function () use ($user, $person, $id, $candidate): void {
+        $saved = DB::transaction(function () use ($user, $person, $id, $candidate): LinkedInReview {
             $fresh = People::query()->whereKey($person->getKey())->lockForUpdate()->first();
             $review = LinkedInReview::get($user, $person, $id);
             $suggestion = $review?->suggestions[$candidate] ?? null;
@@ -45,7 +45,9 @@ final readonly class SaveLinkedInProfile
                 throw new DomainException('changed');
             }
 
-            LinkedInReview::discard($user, $person, $id);
+            return $review;
         });
+
+        return $saved->transition($user, 'applied', selection: $saved->suggestions[$candidate]->id);
     }
 }

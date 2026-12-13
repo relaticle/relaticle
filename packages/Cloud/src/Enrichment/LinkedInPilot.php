@@ -10,8 +10,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Enrichment\Data\LookupInputs;
 
@@ -19,15 +18,25 @@ final readonly class LinkedInPilot
 {
     public const int LIMIT = 500;
 
-    public function usageKey(People $person): string
-    {
-        return 'linkedin:'.$person->workspace_id.':'.now('UTC')->format('Y-m');
-    }
-
     public static function enabled(): bool
     {
-        return app()->environment('local', 'testing') && config('relaticle.cloud') && config('hq.linkedin_simulation') === true
-            && filled(config('hq.workspace_id')) && resolve(CurrentWorkspace::class)->get()?->getKey() === config('hq.workspace_id');
+        return self::configuredFor(resolve(CurrentWorkspace::class)->get()?->getKey());
+    }
+
+    public static function configuredFor(?string $workspaceId): bool
+    {
+        return $workspaceId === config('hq.workspace_id') && self::configured();
+    }
+
+    public static function configured(): bool
+    {
+        return app()->environment('production', 'testing')
+            && config('relaticle.cloud') && config('hq.linkedin_live') === true
+            && filled(config('hq.workspace_id'))
+            && is_string(config('hq.linkedin_key')) && strlen(trim(config('hq.linkedin_key'))) >= 32
+            && is_string(config('hq.treg_token')) && filled(config('hq.treg_token'))
+            && filter_var(config('hq.treg_org'), FILTER_VALIDATE_INT) > 0
+            && filter_var(config('hq.treg_daily_micro'), FILTER_VALIDATE_INT) > 0;
     }
 
     public function destination(User $user, People $person): ?string
@@ -45,6 +54,10 @@ final readonly class LinkedInPilot
 
     public function inputs(User $user, People $person): ?LookupInputs
     {
+        if (EnrichmentAccess::connection($user) !== 'panel' && ! EnrichmentAccess::allowed($user)) {
+            return null;
+        }
+
         // The panel memoizes membership on the user, even across a multi-step lookup.
         $actor = $user->fresh();
         $destination = $actor ? $this->destination($actor, $person) : null;
@@ -52,9 +65,8 @@ final readonly class LinkedInPilot
             return null;
         }
 
-        $approval = $this->fixture($person);
-        if (($approval['purpose'] ?? null) !== 'linkedin' || ! is_int($approval['expires'] ?? null) || $approval['expires'] <= now()->timestamp
-            || blank($approval['participant'] ?? null) || blank($approval['evidence'] ?? null)) {
+        $approval = $this->approval($person);
+        if (blank($approval['participant'] ?? null) || blank($approval['evidence'] ?? null)) {
             return null;
         }
 
@@ -79,37 +91,37 @@ final readonly class LinkedInPilot
     }
 
     /** @return array<string, mixed> */
-    public function fixture(People $person): array
+    private function approval(People $person): array
     {
-        $file = Storage::disk(config('hq.linkedin_simulation_disk'))->json('private/linkedin-simulation.json');
-        $approval = $file[$person->workspace_id][$person->getKey()] ?? [];
-        if (! is_array($approval) || in_array($approval['participant'] ?? null, $file['withdrawn'] ?? [], true)) {
-            return [];
-        }
+        $approvals = DB::table('linkedin_approvals')->where('workspace_id', $person->workspace_id);
 
-        return $approval;
+        return (array) (clone $approvals)->where('person_id', $person->getKey())
+            ->where('approved_at', '<=', now())->where('expires_at', '>', now())
+            ->whereNotIn('participant', $approvals->select('participant')->whereNotNull('withdrawn_at'))
+            ->first();
     }
 
     public function suppressed(?string ...$values): bool
     {
-        $keys = array_map($this->suppressionKey(...), array_filter($values, is_string(...)));
-
-        return in_array(true, Cache::store('database')->many($keys), true);
+        return DB::table('linkedin_suppressions')->where('workspace_id', config('hq.workspace_id'))
+            ->whereIn('digest', array_map($this->digest(...), array_filter($values, is_string(...))))->exists();
     }
 
-    public function suppress(string $value): void
+    public function suppress(?string ...$values): void
     {
-        Cache::store('database')->forever($this->suppressionKey($value), true);
+        DB::table('linkedin_suppressions')->insertOrIgnore(array_map(fn (string $value): array => [
+            'workspace_id' => config('hq.workspace_id'), 'digest' => $this->digest($value),
+        ], array_filter($values, is_string(...))));
     }
 
-    private function suppressionKey(string $value): string
+    private function digest(string $value): string
     {
-        return 'linkedin:blocked:'.hash_hmac('sha256', $value, config('app.key'));
+        return hash_hmac('sha256', $value, config('hq.linkedin_key'));
     }
 
     private function approved(?string $value, ?string $digest): bool
     {
-        return $value !== null && $digest !== null && hash_equals($digest, hash_hmac('sha256', $value, config('app.key')));
+        return $value !== null && $digest !== null && hash_equals($digest, $this->digest($value));
     }
 
     private function company(People $person, ?string $digest): ?string

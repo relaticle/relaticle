@@ -4,7 +4,7 @@ description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen
 order: 1
 updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 83a11167f3aa
+source: 9a8079fa648f
 ---
 
 Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
@@ -41,6 +41,7 @@ Relaticle Cloud stellt die API unter `https://api.relaticle.com/v1` bereit. Eine
 | Notizen | `/v1/notes` |
 | Benutzerdefinierte Attribute (Custom Attributes) | `/v1/custom-attributes` (nur lesen) |
 | Authentifizierung | `/v1/user`, das Mitglied, als das ein Token handelt. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
+{{ fact:api.extra_resources }}
 
 Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_attributes`, so wie `GET /v1/custom-attributes` die Codes auflistet:
 

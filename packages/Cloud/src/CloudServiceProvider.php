@@ -13,6 +13,7 @@ use App\Events\WorkspaceSetupCompleted;
 use App\Features\Billing;
 use App\Features\Documentation;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Mcp\Servers\RelaticleServer;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Providers\Filament\AppPanelProvider;
@@ -33,12 +34,14 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Foundation\Exceptions\Handler;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -88,8 +91,16 @@ use Relaticle\Cloud\Docs\Listeners\RecordDocsSearchMiss;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Cloud\Docs\Models\DocSearchGap;
 use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
+use Relaticle\Cloud\Enrichment\EnrichmentAccess;
 use Relaticle\Cloud\Enrichment\Filament\EnrichPersonAction;
+use Relaticle\Cloud\Enrichment\LinkedInPilot;
+use Relaticle\Cloud\Enrichment\Mcp\Tools\ApplyEnrichmentTool;
+use Relaticle\Cloud\Enrichment\Mcp\Tools\DismissEnrichmentTool;
+use Relaticle\Cloud\Enrichment\Mcp\Tools\GetEnrichmentTool;
+use Relaticle\Cloud\Enrichment\Mcp\Tools\RequestEnrichmentTool;
+use Relaticle\Cloud\Enrichment\Mcp\Tools\RunEnrichmentTool;
 use Relaticle\Cloud\Enrichment\ProtectLinkedInEdits;
+use Relaticle\Cloud\Enrichment\TregClient;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
@@ -128,9 +139,23 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
         $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
 
-        if ($this->app->environment('local', 'testing')) {
+        if ($this->app->runningUnitTests() || LinkedInPilot::configured()) {
+            // A private factory keeps profile queries out of global HTTP events and tracing middleware.
+            $this->app->scoped('hq.linkedin.http', static fn (): HttpFactory => (new HttpFactory)
+                ->preventStrayRequests()
+                ->allowStrayRequests(app()->isProduction() && LinkedInPilot::configured() ? [
+                    'https://treg.to/orgs/'.config('hq.treg_org').'/settings',
+                    'https://treg.to/call/descovo.people.identity.resolve',
+                    'https://treg.to/call/harvestapi.linkedin.profile.search?*',
+                    'https://treg.to/call/harvestapi.linkedin.user.profile?*',
+                ] : []));
+            $this->app->when(TregClient::class)->needs(HttpFactory::class)->give('hq.linkedin.http');
             $this->app->bind(EnrichPersonAction::class.':quick', static fn (): EnrichPersonAction => EnrichPersonAction::make());
             $this->app->tag(EnrichPersonAction::class.':quick', ViewPeople::class.':quick-actions');
+            $this->app->tag([
+                RequestEnrichmentTool::class, RunEnrichmentTool::class, GetEnrichmentTool::class,
+                ApplyEnrichmentTool::class, DismissEnrichmentTool::class,
+            ], RelaticleServer::class.':tools');
             ProtectLinkedInEdits::register();
         }
 
@@ -151,6 +176,13 @@ final class CloudServiceProvider extends ServiceProvider
         $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->configureAnalytics();
+
+        if ($this->app->runningUnitTests() || LinkedInPilot::configured()) {
+            Gate::define('offer-enrichment', EnrichmentAccess::offered(...));
+            Gate::define('use-enrichment', EnrichmentAccess::allowed(...));
+            $this->loadRoutesFrom(__DIR__.'/../routes/enrichment.php');
+        }
+
         $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
         $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
         $this->registerMarketingRoutes();
