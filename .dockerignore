@@ -12,6 +12,9 @@
 
 # Dependencies (will be installed during build)
 /vendor
+/vendor.next
+/vendor-release-*
+/storage/framework/deploy-build
 /node_modules
 
 # Build artifacts

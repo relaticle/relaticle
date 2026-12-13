@@ -41,6 +41,9 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --ansi --prefer-dist --optimize-autoloader
 
+      - name: Rehearse the in-place Forge deployment
+        run: bash bin/test-deploy.sh
+
       # PHPStan and Rector both do a full cold analysis without their result cache
       # (~22s each). The key is deliberately stable, one entry per dependency and
       # config set reused by every PR, because the PHPStan cache is ~150MB and a
