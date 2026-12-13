@@ -175,7 +175,7 @@ final class CloudServiceProvider extends ServiceProvider
             $schedule->command('model:prune', ['--model' => [DocFeedback::class, DocSearchGap::class]])->daily()->onOneServer();
 
             if (filled(config('hq.workspace_id'))) {
-                $schedule->command('cloud:sync-good-users', ['--force'])->weeklyOn(1, '05:00')->withoutOverlapping()->onOneServer();
+                $schedule->command('cloud:sync-good-users', ['--force'])->dailyAt('05:00')->withoutOverlapping()->onOneServer();
             }
         });
 
