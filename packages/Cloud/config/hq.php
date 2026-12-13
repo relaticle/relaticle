@@ -9,4 +9,5 @@ return [
     'signed_up_since' => '2026-06-01',
 
     'linkedin_simulation' => env('HQ_LINKEDIN_SIMULATION', false),
+    'linkedin_simulation_disk' => 'local',
 ];

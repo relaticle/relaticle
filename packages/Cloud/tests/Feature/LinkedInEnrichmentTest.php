@@ -88,7 +88,7 @@ it('expires an abandoned review without leaving candidate details in the databas
     $page->callMountedAction()->assertNotified(__('cloud::enrichment.expired'));
 });
 
-it('shows a local portrait only for its matching suggestion and never loads a remote photo', function (): void {
+it('shows a local photo only for its matching suggestion and never loads a remote photo', function (): void {
     $profile = 'https://www.linkedin.com/in/nora';
     $other = 'https://www.linkedin.com/in/other';
     $photo = UploadedFile::fake()->image('portrait.jpg', 64, 64)->getContent();

@@ -81,7 +81,7 @@ final readonly class LinkedInPilot
     /** @return array<string, mixed> */
     public function fixture(People $person): array
     {
-        $file = Storage::disk('local')->json('private/linkedin-simulation.json');
+        $file = Storage::disk(config('hq.linkedin_simulation_disk'))->json('private/linkedin-simulation.json');
         $approval = $file[$person->workspace_id][$person->getKey()] ?? [];
         if (! is_array($approval) || in_array($approval['participant'] ?? null, $file['withdrawn'] ?? [], true)) {
             return [];

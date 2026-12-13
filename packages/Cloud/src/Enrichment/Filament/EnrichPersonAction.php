@@ -154,7 +154,7 @@ final class EnrichPersonAction extends Action
 
     private function profile(LinkedInSuggestion $suggestion): View
     {
-        $photo = Storage::disk('local')->get('private/linkedin-simulation/'.hash('sha256', $suggestion->url).'.jpg');
+        $photo = Storage::disk(config('hq.linkedin_simulation_disk'))->get('private/linkedin-simulation/'.hash('sha256', $suggestion->url).'.jpg');
 
         return view('cloud::enrichment.profile', [
             'suggestion' => $suggestion,
