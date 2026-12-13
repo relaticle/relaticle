@@ -225,6 +225,52 @@ function googleRateLimited(): GoogleServiceException
     );
 }
 
+function googlePreconditionFailed(): GoogleServiceException
+{
+    return new GoogleServiceException(
+        '{"error":{"code":400,"message":"Precondition check failed.","errors":[{"message":"Precondition check failed.","domain":"global","reason":"failedPrecondition"}],"status":"FAILED_PRECONDITION"}}',
+        400,
+        null,
+        [['message' => 'Precondition check failed.', 'domain' => 'global', 'reason' => 'failedPrecondition']],
+    );
+}
+
+it('parks the job and keeps the mailbox active when Gmail answers a passing precondition failure', function (Closure $job): void {
+    config()->set('app.url', 'https://app.relaticle.com');
+    $account = mailboxWithCursors();
+    providerThrows(googlePreconditionFailed());
+
+    workMailboxJob($job($account));
+
+    expect($account->fresh()?->status)->toBe(EmailAccountStatus::ACTIVE)
+        ->and($account->fresh()?->last_error)->toBeNull()
+        ->and(ProviderRateLimit::remainingSeconds((string) $account->getKey()))->toBeBetween(55, 60)
+        ->and(DB::table('jobs')->count())->toBe(1)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+
+    Exceptions::assertNothingReported();
+})->with('provider-calling jobs');
+
+it('reports the provider error once when an outage outlasts the day of retries', function (Closure $job, Closure $failure): void {
+    config()->set('app.url', 'https://app.relaticle.com');
+    $this->travelTo('2026-12-13 09:00:00');
+    $account = mailboxWithCursors();
+    $error = $failure();
+    providerThrows($error);
+
+    Queue::connection('database')->push($job($account), '', 'provider-failures');
+    $this->travelTo('2026-12-14 08:59:30');
+    workMailboxJob();
+
+    expect(Exceptions::reported())->toBe([$error])
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(1)
+        ->and((string) DB::table('failed_jobs')->value('exception'))->not->toContain('attempted too many times');
+})->with('provider-calling jobs')->with([
+    'gmail precondition' => [fn (): GoogleServiceException => googlePreconditionFailed()],
+    'graph 502' => [fn (): RequestException => graphBadGateway()],
+]);
+
 it('fails the mailbox with a plain reason when the workspace has switched the mail service off', function (Closure $job): void {
     $account = mailboxWithCursors();
     providerThrows(googleMailServiceNotEnabled());
