@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
+use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -67,7 +68,7 @@ final readonly class ProviderRateLimit
         $current = $exception;
 
         while ($current instanceof Throwable) {
-            if (self::isUnreachable($current) || self::isTokenRefreshOutage($current) || self::isHtmlBadRequest($current) || (self::httpStatus($current) ?? 0) >= 500) {
+            if (self::isUnreachable($current) || self::isTokenRefreshOutage($current) || self::isHtmlBadRequest($current) || self::isGooglePreconditionFailure($current) || (self::httpStatus($current) ?? 0) >= 500) {
                 return self::clamp(self::headerSeconds($current) ?? self::FALLBACK_SECONDS);
             }
 
@@ -90,6 +91,14 @@ final readonly class ProviderRateLimit
 
         return str_contains($exception->response->header('Content-Type'), 'text/html')
             || str_starts_with(ltrim($exception->response->body()), '<');
+    }
+
+    // Gmail answers "Precondition check failed." now and then and succeeds on the next run.
+    // HandlesProviderFailures classifies a switched-off mail service before it asks here.
+    private static function isGooglePreconditionFailure(Throwable $exception): bool
+    {
+        return $exception instanceof GoogleServiceException
+            && in_array('failedPrecondition', array_column($exception->getErrors() ?? [], 'reason'), true);
     }
 
     private static function isTokenRefreshOutage(Throwable $exception): bool
