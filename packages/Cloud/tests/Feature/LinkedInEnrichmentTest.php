@@ -11,6 +11,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
@@ -23,6 +24,7 @@ mutates(EnrichPersonAction::class);
 beforeEach(function (): void {
     Http::fake();
     Storage::fake('local');
+    config(['cache.stores.redis' => ['driver' => 'array']]);
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
@@ -73,6 +75,17 @@ it('only saves the selected profile after review and keeps other attributes', fu
     expect($this->person->refresh()->load('customAttributeValues.customAttribute')->getCustomAttributeValue($link))->toBe(['https://www.linkedin.com/in/nora'])
         ->and($this->person->getCustomAttributeValue($title))->toBe('Director')
         ->and(Cache::store('database')->get($this->usage))->toBe(1);
+});
+
+it('expires an abandoned review without leaving candidate details in the database cache', function (): void {
+    approvedProfile(['lite' => ['url' => 'https://linkedin.com/in/abandoned-profile']]);
+    $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertMountedActionModalSeeHtml('https://www.linkedin.com/in/abandoned-profile');
+
+    $this->travel(10)->minutes();
+
+    expect(DB::table('cache')->where('value', 'like', '%abandoned-profile%')->exists())->toBeFalse();
+    $page->callMountedAction()->assertNotified(__('cloud::enrichment.expired'));
 });
 
 it('shows a local portrait only for its matching suggestion and never loads a remote photo', function (): void {

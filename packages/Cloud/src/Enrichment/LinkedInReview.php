@@ -34,14 +34,15 @@ final readonly class LinkedInReview
     public static function start(User $user, People $person, LookupInputs $inputs, array $suggestions = []): self
     {
         $review = new self((string) Str::uuid(), $inputs->fingerprint(), $suggestions);
-        Cache::store('database')->put(self::key($user, $person), $review, now()->addMinutes(10));
+        // The database cache leaves abandoned reviews on disk until the next read.
+        Cache::store('redis')->put(self::key($user, $person), $review, now()->addMinutes(10));
 
         return $review;
     }
 
     public static function get(User $user, People $person, string $id): ?self
     {
-        $review = Cache::store('database')->get(self::key($user, $person));
+        $review = Cache::store('redis')->get(self::key($user, $person));
 
         return $review instanceof self && $review->id === $id ? $review : null;
     }
@@ -49,7 +50,7 @@ final readonly class LinkedInReview
     public static function discard(User $user, People $person, string $id): void
     {
         if (self::get($user, $person, $id) instanceof LinkedInReview) {
-            Cache::store('database')->forget(self::key($user, $person));
+            Cache::store('redis')->forget(self::key($user, $person));
         }
     }
 
