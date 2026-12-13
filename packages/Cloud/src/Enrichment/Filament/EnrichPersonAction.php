@@ -17,6 +17,7 @@ use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Cloud\Enrichment\Actions\RunLinkedInLookup;
@@ -69,8 +70,7 @@ final class EnrichPersonAction extends Action
                 Hidden::make('run')->string(),
                 Radio::make('candidate')->label(__('cloud::enrichment.profile'))
                     ->visible(fn (): bool => $this->reviewing())
-                    ->options(fn (): array => array_map(static fn (LinkedInSuggestion $suggestion): View => view('cloud::enrichment.profile', ['suggestion' => $suggestion]), $this->current()->suggestions))
-                    ->descriptions(fn (): array => array_map(static fn (LinkedInSuggestion $suggestion): string => implode(' ', $suggestion->evidence), $this->current()->suggestions)),
+                    ->options(fn (): array => array_map($this->profile(...), $this->current()->suggestions)),
             ])
             ->modalSubmitAction(fn (Action $action): Action|false => $this->current()?->suggestions === [] || $this->reviewing() ? $action : false)
             ->modalSubmitActionLabel(fn (): string => $this->reviewing() ? __('cloud::enrichment.save') : __('cloud::enrichment.find'))
@@ -150,6 +150,17 @@ final class EnrichPersonAction extends Action
             __('cloud::enrichment.email', ['email' => $inputs->email]),
             $inputs->name ? __('cloud::enrichment.fallback', ['inputs' => implode(' · ', array_filter([$inputs->name, $inputs->company]))]) : null,
         ]));
+    }
+
+    private function profile(LinkedInSuggestion $suggestion): View
+    {
+        $photo = Storage::disk('local')->get('private/linkedin-simulation/'.hash('sha256', $suggestion->url).'.jpg');
+
+        return view('cloud::enrichment.profile', [
+            'suggestion' => $suggestion,
+            'portrait' => $photo && strlen($photo) <= 32768 && str_starts_with($photo, "\xff\xd8\xff")
+                ? 'data:image/jpeg;base64,'.base64_encode($photo) : null,
+        ]);
     }
 
     private function reviewing(): bool

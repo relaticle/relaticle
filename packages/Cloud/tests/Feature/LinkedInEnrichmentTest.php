@@ -9,6 +9,7 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -72,6 +73,26 @@ it('only saves the selected profile after review and keeps other attributes', fu
     expect($this->person->refresh()->load('customAttributeValues.customAttribute')->getCustomAttributeValue($link))->toBe(['https://www.linkedin.com/in/nora'])
         ->and($this->person->getCustomAttributeValue($title))->toBe('Director')
         ->and(Cache::store('database')->get($this->usage))->toBe(1);
+});
+
+it('shows a local portrait only for its matching suggestion and never loads a remote photo', function (): void {
+    $profile = 'https://www.linkedin.com/in/nora';
+    $other = 'https://www.linkedin.com/in/other';
+    $photo = UploadedFile::fake()->image('portrait.jpg', 64, 64)->getContent();
+    Storage::disk('local')->put('private/linkedin-simulation/'.hash('sha256', $profile).'.jpg', $photo);
+    approvedProfile([
+        'lite' => null, 'standard' => null, 'search' => [$profile, $other],
+        $profile => ['url' => $profile, 'name' => 'Nora Reyes'],
+        $other => ['url' => $other, 'name' => 'Nora R.', 'photo' => 'https://photos.example.test/other.jpg'],
+    ]);
+
+    $html = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->getMountedActionModalHtml();
+
+    $src = 'data:image/jpeg;base64,'.base64_encode($photo);
+    expect($html)->toContain($src, 'Nora R.')->not->toContain('photos.example.test');
+    expect(substr_count($html, $src))->toBe(1);
+    expect(strpos($html, $src))->toBeLessThan(strpos($html, $profile));
 });
 
 it('offers enrichment on both surfaces but blocks an unapproved email', function (bool $embedded): void {
