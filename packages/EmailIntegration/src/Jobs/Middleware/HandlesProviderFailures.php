@@ -62,6 +62,14 @@ final class HandlesProviderFailures
             $outageSeconds = ProviderRateLimit::outageSeconds($exception);
 
             if ($outageSeconds !== null) {
+                // The last attempt reports the provider's own error instead of a generic "attempted too many times".
+                if ($this->outlastsRetryWindow($job, $outageSeconds)) {
+                    report($exception);
+                    $job->fail($exception);
+
+                    return;
+                }
+
                 ProviderRateLimit::trip((string) $job->connectedAccount->getKey(), $outageSeconds);
                 $job->release($outageSeconds);
 
@@ -79,6 +87,15 @@ final class HandlesProviderFailures
 
             $job->fail($exception);
         }
+    }
+
+    private function outlastsRetryWindow(
+        IncrementalEmailSyncJob|InitialEmailSyncJob|IncrementalCalendarSyncJob|InitialCalendarSyncJob|EnsureCalendarPushChannelJob $job,
+        int $releaseSeconds,
+    ): bool {
+        $deadline = $job->job?->retryUntil();
+
+        return is_int($deadline) && now()->getTimestamp() + $releaseSeconds >= $deadline;
     }
 
     private function disabledService(Throwable $exception): ?string
