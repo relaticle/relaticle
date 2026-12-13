@@ -106,9 +106,15 @@ trait HasRecordPageLayout
     public function content(Schema $schema): Schema
     {
         if ($this->isEmbedded) {
+            $title = View::make('filament.app.record-preview-title')
+                ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]);
+            $actions = [...app()->tagged(static::class.':quick-actions')];
+
             return $schema->components([
-                View::make('filament.app.record-preview-title')
-                    ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]),
+                $actions === [] ? $title : Flex::make([
+                    $title,
+                    Actions::make($actions)->key('previewActions')->grow(false)->extraAttributes(['class' => 'pe-6']),
+                ])->verticallyAlignCenter(),
                 Group::make([$this->getRelationManagersContentComponent()])
                     ->extraAttributes(['class' => 'fi-record-pane']),
             ]);
@@ -241,6 +247,7 @@ trait HasRecordPageLayout
                 ->authorize(fn (): bool => Gate::allows('create', Task::class))
                 ->relationship(fn (): MorphToMany => $this->crmRecord()->tasks())
                 ->schema(fn (Schema $schema): Schema => TaskForm::get($schema, [$this->crmRecord()->getTable()])),
+            ...($this->isEmbedded ? [] : app()->tagged(static::class.':quick-actions')),
         ])
             ->key('quickActions')
             ->extraAttributes(['class' => 'fi-record-rail-quick-actions']);

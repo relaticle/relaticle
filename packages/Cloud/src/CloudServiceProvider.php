@@ -12,6 +12,7 @@ use App\Events\WorkspaceDeleted;
 use App\Events\WorkspaceSetupCompleted;
 use App\Features\Billing;
 use App\Features\Documentation;
+use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Providers\Filament\AppPanelProvider;
@@ -87,6 +88,8 @@ use Relaticle\Cloud\Docs\Listeners\RecordDocsSearchMiss;
 use Relaticle\Cloud\Docs\Models\DocFeedback;
 use Relaticle\Cloud\Docs\Models\DocSearchGap;
 use Relaticle\Cloud\Docs\Support\DocsMcpLinks;
+use Relaticle\Cloud\Enrichment\Filament\EnrichPersonAction;
+use Relaticle\Cloud\Enrichment\ProtectLinkedInEdits;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
@@ -124,6 +127,12 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/marketing.php', 'marketing');
         $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
         $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
+
+        if ($this->app->environment('local', 'testing')) {
+            $this->app->bind(EnrichPersonAction::class.':quick', static fn (): EnrichPersonAction => EnrichPersonAction::make());
+            $this->app->tag(EnrichPersonAction::class.':quick', ViewPeople::class.':quick-actions');
+            ProtectLinkedInEdits::register();
+        }
 
         $this->configureBlog();
 

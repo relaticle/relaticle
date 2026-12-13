@@ -7,4 +7,6 @@ return [
     'workspace_id' => env('RELATICLE_HQ_WORKSPACE_ID'),
 
     'signed_up_since' => '2026-06-01',
+
+    'linkedin_simulation' => env('HQ_LINKEDIN_SIMULATION', false),
 ];
