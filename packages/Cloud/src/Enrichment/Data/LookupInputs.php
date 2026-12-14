@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Enrichment\Data;
 
+use Illuminate\Support\Facades\Crypt;
+
 final readonly class LookupInputs
 {
     public function __construct(
@@ -17,6 +19,8 @@ final readonly class LookupInputs
 
     public function fingerprint(): string
     {
-        return hash_hmac('sha256', json_encode($this, JSON_THROW_ON_ERROR), config('app.key'));
+        $key = hash_hkdf('sha256', Crypt::getKey(), 32, 'relaticle.linkedin.review.v1');
+
+        return hash_hmac('sha256', json_encode($this, JSON_THROW_ON_ERROR), $key);
     }
 }

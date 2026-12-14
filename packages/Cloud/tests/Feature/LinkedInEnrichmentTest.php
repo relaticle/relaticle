@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\ResponseSequence;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -22,10 +23,11 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Cloud\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Cloud\Enrichment\Filament\EnrichPersonAction;
+use Relaticle\Cloud\Enrichment\LinkedInPilot;
 use Relaticle\Cloud\Enrichment\LinkedInReview;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(EnrichPersonAction::class, HandleEnrichment::class);
+mutates(EnrichPersonAction::class, HandleEnrichment::class, LinkedInPilot::class);
 
 beforeEach(function (): void {
     Http::fake();
@@ -38,7 +40,6 @@ beforeEach(function (): void {
     config([
         'hq.workspace_id' => $this->workspace->getKey(),
         'hq.linkedin_live' => true,
-        'hq.linkedin_key' => str_repeat('k', 32),
         'hq.treg_token' => 'offline-only',
         'hq.treg_org' => 42,
         'hq.treg_daily_micro' => 100000,
@@ -152,7 +153,7 @@ it('offers production access only with an explicit opt-in and complete HQ settin
     $this->app['env'] = 'production';
     expect($offered())->toBeTrue();
 
-    foreach (['linkedin_live', 'linkedin_key', 'treg_token', 'treg_org', 'treg_daily_micro'] as $setting) {
+    foreach (['linkedin_live', 'treg_token', 'treg_org', 'treg_daily_micro'] as $setting) {
         $value = config("hq.{$setting}");
         config(["hq.{$setting}" => null]);
         expect($offered())->toBeFalse();
@@ -278,7 +279,7 @@ it('blocks an opted-out candidate without withdrawing the participant', function
 
 it('blocks a shared inbox even if it appears on the approval list', function (): void {
     $this->person->update(['custom_attributes' => ['emails' => ['sales@example.test']]]);
-    approveLinkedInInputs($this->person, overrides: ['email' => hash_hmac('sha256', 'sales@example.test', config('hq.linkedin_key'))]);
+    approveLinkedInInputs($this->person, overrides: ['email' => linkedInDigest('sales@example.test')]);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     expect($this->usage->value('attempts'))->toBeNull();
@@ -348,27 +349,44 @@ function linkedinGateway(array $settings = []): Factory
     return $http;
 }
 
+function linkedInDigest(string $value): string
+{
+    $key = hash_hkdf('sha256', Crypt::getKey(), 32, 'relaticle.linkedin.identity.v1');
+
+    return hash_hmac('sha256', $value, $key);
+}
+
 function approveLinkedInInputs(People $person, ?string $company = null, array $overrides = []): void
 {
-    $key = config('hq.linkedin_key');
     DB::table('linkedin_approvals')->insert([
         'workspace_id' => $person->workspace_id, 'person_id' => $person->id,
         'participant' => 'volunteer-1', 'evidence' => 'submission-1',
         'approved_at' => now()->subDay(), 'expires_at' => now()->addDay(),
-        'email' => hash_hmac('sha256', 'nora@example.test', $key),
-        'name' => hash_hmac('sha256', 'Nora Reyes', $key),
-        'company' => $company ? hash_hmac('sha256', $company, $key) : null,
+        'email' => linkedInDigest('nora@example.test'),
+        'name' => linkedInDigest('Nora Reyes'),
+        'company' => $company ? linkedInDigest($company) : null,
         ...$overrides,
     ]);
 }
 
-it('requires an active database approval and a dedicated digest key before lookup', function (): void {
+it('requires an active approval and honors prior opt-outs after application key rotation', function (): void {
     $http = linkedinGateway();
-    $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id]);
-    $open()->mountAction(enrichPerson())->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
+    $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
+    $open()->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     approveLinkedInInputs($this->person);
-    config(['hq.linkedin_key' => null]);
-    $open()->assertActionDoesNotExist(enrichPerson());
+    $digest = linkedInDigest('nora@example.test');
+
+    config([
+        'app.previous_keys' => [str_repeat('b', 32), 'base64:'.base64_encode(Crypt::getKey())],
+        'app.key' => 'base64:'.base64_encode(str_repeat('c', 32)),
+    ]);
+    $this->app->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance();
+
+    expect(linkedInDigest('nora@example.test'))->not->toBe($digest);
+    $open()->assertMountedActionModalSee('nora@example.test')->assertMountedActionModalSee('Nora Reyes');
+    DB::table('linkedin_suppressions')->insert(['workspace_id' => $this->workspace->id, 'digest' => $digest]);
+    $open()->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     $http->assertNothingSent();
 });
 
@@ -519,12 +537,13 @@ it('honors a withdrawal during a provider lookup and on duplicate records', func
 
 it('persists a gateway opt-out even without a charge header', function (int $status, array $body): void {
     $http = linkedinGateway();
+    Crypt::previousKeys([str_repeat('b', 32)]);
     approveLinkedInInputs($this->person);
     $http->fakeSequence('https://treg.to/call/*')->push($body, $status);
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     $open()->callMountedAction()->assertNotified(__('cloud::enrichment.restricted'));
     $open()->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
-    expect(DB::table('linkedin_suppressions')->sole()->digest)->toBe(hash_hmac('sha256', 'nora@example.test', config('hq.linkedin_key')));
+    expect(DB::table('linkedin_suppressions')->sole()->digest)->toBe(linkedInDigest('nora@example.test'));
     $http->assertSentCount(2);
 })->with([[451, ['error' => 'opted_out']], [200, ['status' => 451]], [200, ['data' => ['status' => 451]]]]);
 
@@ -540,7 +559,7 @@ it('rejects an approved selection when the permission changes before saving', fu
         'withdrawn' => DB::table('linkedin_approvals')->update(['withdrawn_at' => now()]),
         'email' => $this->person->update(['custom_attributes' => ['emails' => ['other@example.test']]]),
         'suppressed' => DB::table('linkedin_suppressions')->insert([
-            'workspace_id' => $this->workspace->id, 'digest' => hash_hmac('sha256', $url, config('hq.linkedin_key')),
+            'workspace_id' => $this->workspace->id, 'digest' => linkedInDigest($url),
         ]),
     };
     $page->callMountedAction()->assertNotified(__('cloud::enrichment.changed'));
@@ -719,7 +738,7 @@ describe('remote enrichment', function (): void {
             'withdrawn' => DB::table('linkedin_approvals')->where('person_id', $this->person->id)->update(['withdrawn_at' => now()]),
             'edited' => $this->putJson('/api/v1/people/'.$this->person->id, ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/in/manual']]])->assertOk(),
             'suppressed' => DB::table('linkedin_suppressions')->insert([
-                'workspace_id' => $this->workspace->id, 'digest' => hash_hmac('sha256', 'https://www.linkedin.com/in/nora', config('hq.linkedin_key')),
+                'workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('https://www.linkedin.com/in/nora'),
             ]),
             'expired' => $this->travel(10)->minutes(),
         };

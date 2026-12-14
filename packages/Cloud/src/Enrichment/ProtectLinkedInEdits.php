@@ -9,6 +9,7 @@ use App\Models\People;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 
 final class ProtectLinkedInEdits
@@ -78,6 +79,8 @@ final class ProtectLinkedInEdits
     /** @param array<array-key, mixed> $links */
     private static function fingerprint(People $person, array $links): string
     {
-        return hash_hmac('sha256', json_encode([$person->getKey(), array_values($links)], JSON_THROW_ON_ERROR), config('app.key'));
+        $key = hash_hkdf('sha256', Crypt::getKey(), 32, 'relaticle.linkedin.edit.v1');
+
+        return hash_hmac('sha256', json_encode([$person->getKey(), array_values($links)], JSON_THROW_ON_ERROR), $key);
     }
 }
