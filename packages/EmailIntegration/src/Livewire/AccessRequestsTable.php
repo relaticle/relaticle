@@ -197,6 +197,14 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
                 ->action(function (): void {
                     $this->removeTableFilter('status');
                 }),
+            Action::make('showSentRequests')
+                ->label(__('filament/pages/email-access-requests.empty.show_sent'))
+                ->color('gray')
+                ->visible(fn (): bool => ! $this->hasTableSearch() && ! $this->filteredStatus() instanceof EmailAccessRequestStatus && ! $this->isShowingSent())
+                ->action(function (): void {
+                    $this->tableDeferredFilters['direction']['value'] = 'outgoing';
+                    $this->applyTableFilters();
+                }),
         ];
     }
 

@@ -43,6 +43,7 @@ return [
         ],
         'filtered_description' => 'Versuchen Sie einen anderen Filter oder entfernen Sie den aktiven.',
         'show_all' => 'Alle anzeigen',
+        'show_sent' => 'Gesendete Anfragen anzeigen',
         'unavailable' => 'Diese Anfrage ist nicht verfügbar.',
         'incoming_heading' => 'Keine eingehenden Anfragen',
         'outgoing_heading' => 'Keine gesendeten Anfragen',

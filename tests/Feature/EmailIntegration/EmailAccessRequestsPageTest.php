@@ -321,9 +321,10 @@ describe('Empty state', function (): void {
         livewire(AccessRequestsTable::class)
             ->assertSee(__('filament/pages/email-access-requests.empty.incoming_heading'))
             ->assertSee(__('filament/pages/email-access-requests.empty.incoming_description'))
-            ->filterTable('direction', 'outgoing')
+            ->callAction(TestAction::make('showSentRequests')->table())
             ->assertSee(__('filament/pages/email-access-requests.empty.outgoing_heading'))
-            ->assertSee(__('filament/pages/email-access-requests.empty.outgoing_description'));
+            ->assertSee(__('filament/pages/email-access-requests.empty.outgoing_description'))
+            ->assertDontSeeText(__('filament/pages/email-access-requests.empty.show_sent'));
     });
 
     it('names the status filter and clears it when the filter hides every request', function (): void {

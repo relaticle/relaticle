@@ -43,6 +43,7 @@ return [
         ],
         'filtered_description' => 'Pruebe con otro filtro o borre el activo.',
         'show_all' => 'Mostrar todas',
+        'show_sent' => 'Ver solicitudes enviadas',
         'unavailable' => 'Esta solicitud no está disponible.',
         'incoming_heading' => 'No hay solicitudes recibidas',
         'outgoing_heading' => 'No hay solicitudes enviadas',

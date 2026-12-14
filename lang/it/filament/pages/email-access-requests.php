@@ -43,6 +43,7 @@ return [
         ],
         'filtered_description' => 'Prova un altro filtro o rimuovi quello attivo.',
         'show_all' => 'Mostra tutte',
+        'show_sent' => 'Mostra richieste inviate',
         'unavailable' => 'Questa richiesta non è disponibile.',
         'incoming_heading' => 'Nessuna richiesta in arrivo',
         'outgoing_heading' => 'Nessuna richiesta inviata',

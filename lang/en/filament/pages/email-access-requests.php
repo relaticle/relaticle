@@ -43,6 +43,7 @@ return [
         ],
         'filtered_description' => 'Try a different filter or clear the active one.',
         'show_all' => 'Show all',
+        'show_sent' => 'Show sent requests',
         'unavailable' => 'This request is unavailable.',
         'incoming_heading' => 'No incoming requests',
         'outgoing_heading' => 'No sent requests',
