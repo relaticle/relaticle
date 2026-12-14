@@ -124,8 +124,7 @@ abstract class BaseEmailsRelationManager extends RelationManager
                 'from', 'labels', 'participants', 'shares', 'user', 'connectedAccount.user',
                 'accessRequests' => fn (HasMany $requests): HasMany => $requests
                     ->where('workspace_id', $user->current_workspace_id)
-                    ->where('requester_id', $user->getKey())
-                    ->scopes(['open']),
+                    ->scopes(['openFrom' => [$user]]),
             ])
             ->withReadStateFor($user->getKey());
 
@@ -182,9 +181,8 @@ abstract class BaseEmailsRelationManager extends RelationManager
         return EmailAccessRequest::query()
             ->with(['owner', 'email.participants', 'email.shares'])
             ->where('workspace_id', $user->current_workspace_id)
-            ->where('requester_id', $user->getKey())
+            ->openFrom($user)
             ->whereIn('email_id', $emails)
-            ->open()
             ->find($requestId);
     }
 

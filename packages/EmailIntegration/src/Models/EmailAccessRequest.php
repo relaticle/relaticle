@@ -81,6 +81,16 @@ final class EmailAccessRequest extends Model
      * @return Builder<self>
      */
     #[Scope]
+    protected function openFrom(Builder $query, User $requester): Builder
+    {
+        return $query->where('requester_id', $requester->getKey())->open();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
     protected function overdue(Builder $query): Builder
     {
         return $query

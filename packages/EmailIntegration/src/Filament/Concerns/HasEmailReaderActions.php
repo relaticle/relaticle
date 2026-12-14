@@ -239,7 +239,7 @@ trait HasEmailReaderActions
                     return ! array_key_exists('emailId', $arguments);
                 }
 
-                return $this->canOpenRequestAccess($email);
+                return $email->canBeRequestedBy($this->readerUser());
             })
             ->schema(function (array $arguments, mixed $record = null): array {
                 $email = $this->emailForReaderAction($record instanceof Email ? $record : null, $arguments, 'requestAccess');
@@ -302,14 +302,6 @@ trait HasEmailReaderActions
                 'context' => $email->accessContext($viewer),
             ])
             ->required();
-    }
-
-    private function canOpenRequestAccess(Email $email): bool
-    {
-        $user = $this->readerUser();
-
-        return $user->can('requestAccess', $email)
-            && ! $email->hasPendingAccessRequestFrom($user);
     }
 
     /**

@@ -501,10 +501,20 @@ final class Email extends Model
 
     public function hasPendingAccessRequestFrom(User $viewer): bool
     {
-        return $this->accessRequests()
-            ->where('requester_id', $viewer->getKey())
-            ->open()
-            ->exists();
+        return $this->accessRequests()->openFrom($viewer)->exists();
+    }
+
+    public function canBeRequestedBy(User $user): bool
+    {
+        if ($user->cannot('requestAccess', $this)) {
+            return false;
+        }
+
+        if ($this->relationLoaded('accessRequests')) {
+            return ! $this->accessRequests->contains(fn (EmailAccessRequest $request): bool => $request->requester_id === $user->getKey() && $request->isOpen());
+        }
+
+        return ! $this->hasPendingAccessRequestFrom($user);
     }
 
     /**

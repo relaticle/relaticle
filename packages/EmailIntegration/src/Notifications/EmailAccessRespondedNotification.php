@@ -139,8 +139,7 @@ final class EmailAccessRespondedNotification extends InboxNotification
                 ->dispatch('open-email-from-access-request', ['emailId' => $email->id])]);
         }
 
-        if ($outcome === EmailAccessRequestStatus::EXPIRED && $viewer->can('requestAccess', $email)
-            && ! $email->accessRequests->contains(fn (EmailAccessRequest $other): bool => $other->requester_id === $viewer->id && $other->isOpen())) {
+        if ($outcome === EmailAccessRequestStatus::EXPIRED && $email->canBeRequestedBy($viewer)) {
             return $notification->actions([Action::make('requestAgain')->label(__(self::LANG.'.retry'))
                 ->dispatch('request-email-access', ['emailId' => $email->id])]);
         }

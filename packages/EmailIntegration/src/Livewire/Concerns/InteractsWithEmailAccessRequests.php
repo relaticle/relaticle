@@ -171,9 +171,7 @@ trait InteractsWithEmailAccessRequests
         $query = EmailAccessRequest::query()
             ->with(['requester', 'owner', 'email' => function (BelongsTo $email) use ($user): void {
                 $email->with(['shares', 'participants'])->withExists([
-                    'accessRequests as viewer_has_pending_access_request' => fn (Builder $requests): Builder => $requests
-                        ->where('requester_id', $user->getKey())
-                        ->scopes(['open']),
+                    'accessRequests as viewer_has_pending_access_request' => fn (Builder $requests): Builder => $requests->scopes(['openFrom' => [$user]]),
                 ]);
             }])
             ->where('workspace_id', $user->current_workspace_id)

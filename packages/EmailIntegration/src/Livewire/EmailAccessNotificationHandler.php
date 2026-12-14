@@ -81,7 +81,7 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
         $this->closeNotificationsPanel();
         $email = $this->resolveWorkspaceEmail($emailId, 'requestAccess');
 
-        if (! $email instanceof Email || $email->hasPendingAccessRequestFrom($this->authUser())) {
+        if (! $email instanceof Email || ! $email->canBeRequestedBy($this->authUser())) {
             $this->refreshAccessRequestHistoryAndBell();
             Notification::make()->warning()->title($email instanceof Email
                 ? __('filament/pages/record-emails.notifications.pending_request.title')
