@@ -340,7 +340,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
             });
     }
 
-    private function cancelAccessRequestAction(): Action
+    private function cancelAccessRequestAction(): CancelAccessRequestAction
     {
         return CancelAccessRequestAction::make()
             ->visible(fn (EmailAccessRequest $request): bool => $this->isShowingSent() && $request->isOpen())
