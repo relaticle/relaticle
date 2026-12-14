@@ -60,6 +60,7 @@ abstract class BaseEnrichmentTool extends Tool
             'status' => $schema->string()->required(),
             'expires_at' => $schema->string()->required(),
             'disclosure' => $schema->object([
+                'notice' => $schema->string()->required(),
                 'email' => $schema->string()->required(),
                 'name' => $schema->string(),
                 'company' => $schema->string(),

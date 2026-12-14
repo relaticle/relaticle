@@ -10,6 +10,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -66,45 +67,49 @@ final readonly class LinkedInPilot
             return null;
         }
 
-        $approval = $this->approval($person);
-        if (blank($approval['participant'] ?? null) || blank($approval['evidence'] ?? null)) {
-            return null;
-        }
-
         $field = $person->customAttributes()->active()->where('code', PeopleField::EMAILS->value)->first();
         /** @var list<string>|null $addresses */
         $addresses = $field ? $person->getCustomAttributeValue($field) : [];
-        $email = collect($addresses)->map(EmailAddress::canonicalize(...))->first(fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) && $this->approved($email, $approval['email'] ?? null)
+        $emails = array_map(EmailAddress::canonicalize(...), $addresses ?? []);
+        $email = array_find($emails, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL)
             && ! preg_match('/^(?:admin|billing|contact|hello|help|info|marketing|no-?reply|office|sales|support|team)(?:\+[^@]*)?@/i', $email));
-        if ($email === null) {
+        if ($email === null || $this->withdrawn($person, $emails)) {
             return null;
         }
 
-        $name = $this->approved($person->name, $approval['name'] ?? null)
-            && ! str_contains($person->name, '@') && preg_match('/\pL.*\s+.*\pL/u', $person->name) ? $person->name : null;
-
-        $company = $name ? $this->company($person, $approval['company'] ?? null) : null;
-        if ($this->suppressed($approval['participant'], $email, $name, $company)) {
+        $name = ! str_contains($person->name, '@') && preg_match('/\pL.*\s+.*\pL/u', $person->name) ? $person->name : null;
+        $company = $name ? $this->company($person) : null;
+        if ($this->suppressed($person->id, $name, $company, ...$emails)) {
             return null;
         }
 
-        return new LookupInputs($approval['participant'], $approval['evidence'], $email, $name, $company, $destination);
+        return new LookupInputs($person->id, $email, $name, $company, $destination);
     }
 
-    /** @return array<string, mixed> */
-    private function approval(People $person): array
+    /** @param list<string> $emails */
+    private function withdrawn(People $person, array $emails): bool
     {
         $approvals = DB::table('linkedin_approvals')->where('workspace_id', $person->workspace_id);
 
-        return (array) (clone $approvals)->where('person_id', $person->getKey())
-            ->where('approved_at', '<=', now())->where('expires_at', '>', now())
-            ->whereNotIn('participant', $approvals->select('participant')->whereNotNull('withdrawn_at'))
-            ->first();
+        return (clone $approvals)->where(fn (Builder $query): Builder => $query->where('person_id', $person->id)
+            ->orWhereIn('email', $this->digests($emails)))
+            ->where(fn (Builder $query): Builder => $query->where('expires_at', '<=', now())
+                ->orWhereIn('participant', $approvals->select('participant')->whereNotNull('withdrawn_at')))
+            ->exists();
     }
 
     public function suppressed(?string ...$values): bool
     {
-        $values = array_filter($values, is_string(...));
+        return DB::table('linkedin_suppressions')->where('workspace_id', config('hq.workspace_id'))
+            ->whereIn('digest', $this->digests(array_filter($values, is_string(...))))->exists();
+    }
+
+    /**
+     * @param  array<array-key, string>  $values
+     * @return list<string>
+     */
+    private function digests(array $values): array
+    {
         $digests = [];
         foreach (Crypt::getAllKeys() as $key) {
             foreach ($values as $value) {
@@ -112,8 +117,7 @@ final readonly class LinkedInPilot
             }
         }
 
-        return DB::table('linkedin_suppressions')->where('workspace_id', config('hq.workspace_id'))
-            ->whereIn('digest', $digests)->exists();
+        return $digests;
     }
 
     public function suppress(?string ...$values): void
@@ -130,17 +134,9 @@ final readonly class LinkedInPilot
         return hash_hmac('sha256', $value, $key);
     }
 
-    private function approved(?string $value, ?string $digest): bool
+    private function company(People $person): ?string
     {
-        return $value !== null && $digest !== null && array_any(
-            Crypt::getAllKeys(),
-            fn (string $key): bool => hash_equals($digest, $this->digest($value, $key)),
-        );
-    }
-
-    private function company(People $person, ?string $digest): ?string
-    {
-        if (! $digest || ! $person->company) {
+        if (! $person->company) {
             return null;
         }
 
@@ -148,7 +144,7 @@ final readonly class LinkedInPilot
         $field = $person->company->customAttributes()->active()->where('code', CompanyField::LINKEDIN->value)->first();
         $links = $field ? $person->company->getCustomAttributeValue($field) : [];
         foreach ($links ?? [] as $url) {
-            if ($this->approved($url, $digest) && preg_match('~^https://(?:www\.)?linkedin\.com/company/([\w-]+)/?$~iD', $url, $match)) {
+            if (preg_match('~^https://(?:www\.)?linkedin\.com/company/([\w-]+)/?$~iD', $url, $match)) {
                 return 'https://www.linkedin.com/company/'.Str::lower($match[1]);
             }
         }
