@@ -92,6 +92,7 @@ describe('EmailAccessRequestedNotification', function (): void {
 
     it('is sent when a teammate requests access', function (): void {
         NotificationFacade::fake();
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
 
         resolve(RequestEmailAccessAction::class)->execute(
             $this->email,

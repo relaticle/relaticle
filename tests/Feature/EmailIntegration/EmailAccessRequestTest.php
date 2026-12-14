@@ -319,6 +319,7 @@ describe('ApproveEmailAccessRequestAction', function (): void {
     });
 
     it('does not approve an expired request', function (): void {
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
         $request = resolve(RequestEmailAccessAction::class)
             ->execute($this->email, $this->requester, EmailPrivacyTier::FULL);
 
@@ -604,6 +605,10 @@ describe('CancelEmailAccessRequestAction', function (): void {
 });
 
 describe('RequestEmailAccessAction', function (): void {
+    beforeEach(function (): void {
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+    });
+
     it('creates a pending access request for a team member', function (): void {
         Notification::fake();
 
@@ -666,6 +671,19 @@ describe('RequestEmailAccessAction', function (): void {
         expect(EmailAccessRequest::query()->where('email_id', $this->email->getKey())->count())->toBe(0);
     });
 
+    it('aborts with 403 when the requester cannot request access to the email', function (): void {
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::PRIVATE]);
+
+        expect($this->requester->can('requestAccess', $this->email))->toBeFalse()
+            ->and($this->requester->can('viewBody', $this->email))->toBeFalse();
+
+        expect(fn () => resolve(RequestEmailAccessAction::class)
+            ->execute($this->email, $this->requester, EmailPrivacyTier::FULL))
+            ->toThrow(HttpException::class);
+
+        expect(EmailAccessRequest::query()->where('email_id', $this->email->getKey())->count())->toBe(0);
+    });
+
     it('stores the email workspace and a thirty day expiry', function (): void {
         Notification::fake();
 
@@ -717,6 +735,10 @@ describe('RequestEmailAccessAction', function (): void {
 });
 
 describe('EmailAccessRequestedNotification', function (): void {
+    beforeEach(function (): void {
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+    });
+
     it('mails the owner and stores no database row', function (): void {
         $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
             'requester_id' => $this->requester->id,

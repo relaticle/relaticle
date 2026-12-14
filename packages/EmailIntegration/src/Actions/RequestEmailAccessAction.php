@@ -23,6 +23,7 @@ final readonly class RequestEmailAccessAction
 
     public function execute(Email $email, User $requester, EmailPrivacyTier $tierRequested): ?EmailAccessRequest
     {
+        abort_unless($requester->can('requestAccess', $email), 403);
         abort_unless($requester->current_workspace_id === $email->workspace_id, 403);
         abort_unless(match ($tierRequested) {
             EmailPrivacyTier::SUBJECT => $requester->cannot('viewSubject', $email),
