@@ -119,7 +119,8 @@ final readonly class EmailAccessRequestSource implements RequestSource
         $email = $request->email;
         $requester = $request->requester;
         $available = $email !== null && $owner->can('viewBody', $email);
-        $restriction = $available ? $email->sharingRestriction() : null;
+        $blocked = $available && $email->isSharingBlocked();
+        $restriction = $blocked ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : '';
 
         return new InboxRequest(
             id: (string) $request->getKey(),
@@ -132,7 +133,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
             createdAt: CarbonImmutable::instance($request->created_at),
             expiresAt: $request->deadline(),
             detail: $available ? trim($request->accessLabel()."\n".$email->accessContext($owner)."\n".$restriction) : '',
-            primaryLabel: $available && $requester !== null && $restriction === null ? $request->approvalLabel() : null,
+            primaryLabel: $available && $requester !== null && ! $blocked ? $request->approvalLabel() : null,
             reviewEvent: $request->requiresReview() ? 'review-email-access' : null,
         );
     }

@@ -59,7 +59,9 @@ trait InteractsWithEmailAccessRequests
                 TextColumn::make('tier_requested')
                     ->label(__('filament/pages/email-access-requests.columns.access'))
                     ->badge()
-                    ->description(fn (EmailAccessRequest $request): ?string => ! $this->isShowingSent() && $request->isOpen() ? $request->email?->sharingRestriction() : null)
+                    ->description(fn (EmailAccessRequest $request): ?string => ! $this->isShowingSent() && $request->isOpen() && $this->isSharingBlocked($request)
+                        ? __('filament/pages/record-emails.notifications.sharing_unavailable.title')
+                        : null)
                     ->formatStateUsing(fn (EmailAccessRequest $request): string => $request->accessLabel()),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('created_at')
@@ -229,7 +231,14 @@ trait InteractsWithEmailAccessRequests
 
     private function needsReview(EmailAccessRequest $request): bool
     {
-        return ! $this->isShowingSent() && $request->isOpen() && $request->requiresReview() && $request->email?->sharingRestriction() === null;
+        return ! $this->isShowingSent() && $request->isOpen() && $request->requiresReview() && ! $this->isSharingBlocked($request);
+    }
+
+    private function isSharingBlocked(EmailAccessRequest $request): bool
+    {
+        $email = $request->email;
+
+        return $email instanceof Email && once(fn (): bool => $email->isSharingBlocked());
     }
 
     private function requestAgainAction(): Action
@@ -255,7 +264,7 @@ trait InteractsWithEmailAccessRequests
             ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent()
                 && $request->isOpen()
                 && ! $request->requiresReview()
-                && $request->email?->sharingRestriction() === null
+                && ! $this->isSharingBlocked($request)
                 && $this->canOpenEmail($request))
             ->action(function (EmailAccessRequest $request): void {
                 if ($request->requiresReview()) {

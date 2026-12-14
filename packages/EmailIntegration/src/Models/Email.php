@@ -462,9 +462,14 @@ final class Email extends Model
         return filled($this->subject) ? $this->subject : __('filament/pages/email-inbox.subject.none');
     }
 
+    public function isSharingBlocked(): bool
+    {
+        return resolve(EmailVisibilityService::class)->isHiddenFromTeammate($this);
+    }
+
     public function sharingRestriction(): ?string
     {
-        if (! resolve(EmailVisibilityService::class)->isHiddenFromTeammate($this)) {
+        if (! $this->isSharingBlocked()) {
             return null;
         }
 
