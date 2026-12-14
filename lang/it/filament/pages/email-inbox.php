@@ -62,7 +62,6 @@ return [
         'access_granted_via' => 'Accesso concesso tramite',
         'timestamp_yesterday' => 'Ieri, :time',
         'request_access' => 'Richiedi l\'accesso a :name',
-        'requested' => 'Richiesto',
         'requested_level' => 'Richiesto: :level',
         'opening' => 'Apertura…',
     ],

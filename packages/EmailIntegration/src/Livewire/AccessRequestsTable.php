@@ -308,7 +308,6 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     {
         return Action::make('approveAccessRequest')
             ->label(fn (EmailAccessRequest $request): string => $request->approvalLabel())
-            ->icon('lucide-check')
             ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent()
                 && $request->isOpen()
                 && ! $request->requiresReview()

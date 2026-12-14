@@ -467,15 +467,6 @@ final class Email extends Model
         return resolve(EmailVisibilityService::class)->isHiddenFromTeammate($this);
     }
 
-    public function sharingRestriction(): ?string
-    {
-        if (! $this->isSharingBlocked()) {
-            return null;
-        }
-
-        return __('filament/pages/record-emails.notifications.sharing_unavailable.title');
-    }
-
     public function accessContext(User $viewer): string
     {
         $outbound = $this->direction === EmailDirection::OUTBOUND;

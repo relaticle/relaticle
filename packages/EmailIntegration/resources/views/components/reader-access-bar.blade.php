@@ -4,7 +4,7 @@
 ])
 
 @if ($pendingAccessRequests->isNotEmpty())
-    @php($restriction = $email->sharingRestriction())
+    @php($restriction = $email->isSharingBlocked() ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : null)
     <div class="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-900/20">
         @if ($restriction)
             <p class="mb-2 text-sm font-medium text-amber-950 dark:text-amber-100">{{ $restriction }}</p>

@@ -62,7 +62,6 @@ return [
         'access_granted_via' => 'Zugriff gewährt über',
         'timestamp_yesterday' => 'Gestern, :time',
         'request_access' => 'Zugriff bei :name anfragen',
-        'requested' => 'Angefragt',
         'requested_level' => 'Angefragt: :level',
         'opening' => 'Wird geöffnet…',
     ],
