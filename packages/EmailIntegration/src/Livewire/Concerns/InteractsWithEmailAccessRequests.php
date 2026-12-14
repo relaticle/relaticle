@@ -20,6 +20,7 @@ use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
+use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
@@ -220,7 +221,7 @@ trait InteractsWithEmailAccessRequests
             ->visible($this->canOpenEmail(...))
             ->action(function (EmailAccessRequest $request): void {
                 if ($this->needsReview($request)) {
-                    $this->dispatch('review-email-access', requestId: $request->getKey());
+                    $this->dispatch(EmailAccessNotificationHandler::REVIEW_EVENT, requestId: $request->getKey());
 
                     return;
                 }

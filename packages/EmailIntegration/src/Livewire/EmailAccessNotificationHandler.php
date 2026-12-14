@@ -43,6 +43,8 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
 
     public const string LIVEWIRE_ALIAS = 'email-integration.access-request-handler';
 
+    public const string REVIEW_EVENT = 'review-email-access';
+
     #[Url(as: 'email')]
     public ?string $selectedEmailId = null;
 
@@ -58,7 +60,7 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
         }
     }
 
-    #[On('review-email-access')]
+    #[On(self::REVIEW_EVENT)]
     public function reviewEmailAccess(string $requestId): void
     {
         $this->closeNotificationsPanel();

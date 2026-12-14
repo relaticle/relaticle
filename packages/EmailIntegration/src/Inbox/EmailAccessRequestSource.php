@@ -16,6 +16,7 @@ use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
+use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
 final readonly class EmailAccessRequestSource implements RequestSource
@@ -47,7 +48,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
         }
 
         return $this->pending($user, $workspace)
-            ->with(['requester', 'email.workspace', 'email.participants'])
+            ->with(['requester', 'email.participants'])
             ->latest()
             ->get()
             ->map(fn (EmailAccessRequest $request): InboxRequest => $this->present($request, $user));
@@ -60,7 +61,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
         }
 
         $request = $this->pending($user, $workspace)
-            ->with(['requester', 'email.workspace', 'email.participants'])
+            ->with(['requester', 'email.participants'])
             ->whereKey($requestId)
             ->first();
 
@@ -79,7 +80,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
     public function approve(User $user, Workspace $workspace, string $requestId): bool
     {
         $request = $this->findOwned($user, $workspace, $requestId);
-        if (! $request->isOpen() || $request->email === null || $user->cannot('viewBody', $request->email)) {
+        if (! $request->isOpen() || $request->email === null) {
             return false;
         }
 
@@ -137,7 +138,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
                 $blocked ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : null,
             ])->filter()->implode("\n") : '',
             primaryLabel: $available && $requester !== null && ! $blocked ? $request->approvalLabel() : null,
-            reviewEvent: $request->requiresReview() ? 'review-email-access' : null,
+            reviewEvent: $request->requiresReview() ? EmailAccessNotificationHandler::REVIEW_EVENT : null,
         );
     }
 }

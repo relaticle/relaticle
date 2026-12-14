@@ -66,7 +66,6 @@ final class EmailAccessRequestedNotification extends InboxNotification
     public function facts(): array
     {
         return [
-            'email_subject' => $this->request->emailIncludingHidden->subject,
             'email_id' => $this->request->email_id,
         ];
     }
