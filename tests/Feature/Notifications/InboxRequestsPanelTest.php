@@ -9,6 +9,7 @@ use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\People;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Support\Inbox\InboxRequests;
 use Filament\Facades\Filament;
@@ -111,16 +112,8 @@ it('identifies the requester and scope outside the reader buttons', function (Em
     [EmailPrivacyTier::FULL, 'Full email and attachments', 'Share email and attachments'],
 ]);
 
-it('identifies an approved email in the bell and rechecks a revoked grant', function (EmailPrivacyTier $tier): void {
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'June renewal', 'Dana Whitfield', attributes: ['tier_requested' => $tier->value]);
-    $request->requester->switchWorkspace($this->workspaceA);
-    $request->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'sent_at' => '2026-06-02 12:00:00']);
-    EmailParticipant::factory()->from()->create(['email_id' => $request->email_id, 'name' => 'Alex Chen', 'email_address' => 'alex@globex.com']);
-
-    Livewire::actingAs($this->user)->test(EmailAccessNotificationHandler::class)
-        ->dispatch('review-email-access', requestId: $request->id)
-        ->assertSet('selectedEmailId', $request->email_id)
-        ->callAction('approveAccessRequest', arguments: ['requestId' => $request->id]);
+it('identifies an approved email in the bell', function (EmailPrivacyTier $tier): void {
+    $request = approvedJuneRenewalRequest($this->user, $this->workspaceA, $tier);
 
     $panel = ($this->panel)($request->requester)
         ->assertSee('June renewal')
@@ -141,26 +134,66 @@ it('identifies an approved email in the bell and rechecks a revoked grant', func
     }
 
     expect($request->requester->notifications()->sole()->data)->toBe(['outcome' => 'approved']);
-    $request->email->shares()->update(['tier' => $tier === EmailPrivacyTier::FULL ? EmailPrivacyTier::SUBJECT : EmailPrivacyTier::FULL]);
-    $panel->call('$refresh')
+})->with([EmailPrivacyTier::FULL, EmailPrivacyTier::SUBJECT]);
+
+it('flags changed access once a full grant drops to the subject', function (): void {
+    $request = approvedJuneRenewalRequest($this->user, $this->workspaceA, EmailPrivacyTier::FULL);
+    $request->email->shares()->update(['tier' => EmailPrivacyTier::SUBJECT]);
+
+    ($this->panel)($request->requester)
+        ->assertSee('Access has changed')
         ->assertSee('June renewal')
         ->assertDontSee('View email')
-        ->assertSee($requestUrl);
+        ->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id));
+});
 
+it('keeps the subject request link when the grant widens to the full email', function (): void {
+    $request = approvedJuneRenewalRequest($this->user, $this->workspaceA, EmailPrivacyTier::SUBJECT);
+    $request->email->shares()->update(['tier' => EmailPrivacyTier::FULL]);
+
+    ($this->panel)($request->requester)
+        ->assertSee('June renewal')
+        ->assertDontSee('Access has changed')
+        ->assertDontSee('View email')
+        ->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id));
+});
+
+it('hides the subject and keeps the request link once the grant is revoked', function (EmailPrivacyTier $tier): void {
+    $request = approvedJuneRenewalRequest($this->user, $this->workspaceA, $tier);
     $request->email->shares()->delete();
-    $panel->call('$refresh')
+
+    ($this->panel)($request->requester)
         ->assertDontSee('June renewal')
         ->assertDontSee('View email')
         ->assertSee('Access has changed')
         ->assertSee('From Alex Chen')
         ->assertSee('View request')
-        ->assertSee($requestUrl);
-    $request->email->delete();
-    $panel->call('$refresh')
-        ->assertDontSee('Alex Chen')
-        ->assertDontSee($requestUrl)
-        ->assertSee('This email is unavailable');
+        ->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id));
 })->with([EmailPrivacyTier::FULL, EmailPrivacyTier::SUBJECT]);
+
+it('reports a deleted email without the sender or the request link', function (): void {
+    $request = approvedJuneRenewalRequest($this->user, $this->workspaceA, EmailPrivacyTier::FULL);
+    $request->email->delete();
+
+    ($this->panel)($request->requester)
+        ->assertDontSee('Alex Chen')
+        ->assertDontSee(EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id))
+        ->assertSee('This email is unavailable');
+});
+
+function approvedJuneRenewalRequest(User $owner, Workspace $workspace, EmailPrivacyTier $tier): EmailAccessRequest
+{
+    $request = pendingEmailAccessRequest($owner, $workspace, 'June renewal', 'Dana Whitfield', attributes: ['tier_requested' => $tier->value]);
+    $request->requester->switchWorkspace($workspace);
+    $request->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'sent_at' => '2026-06-02 12:00:00']);
+    EmailParticipant::factory()->from()->create(['email_id' => $request->email_id, 'name' => 'Alex Chen', 'email_address' => 'alex@globex.com']);
+
+    Livewire::actingAs($owner)->test(EmailAccessNotificationHandler::class)
+        ->dispatch('review-email-access', requestId: $request->id)
+        ->callAction('approveAccessRequest', arguments: ['requestId' => $request->id]);
+
+    return $request;
+}
 
 it('links to sent requests even without incoming requests', function (): void {
     ($this->panel)()->assertSee('Sent requests')->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA));
