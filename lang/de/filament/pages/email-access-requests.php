@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Zugriffsanfragen',
-    'tabs' => [
-        'aria' => 'Tabs für Zugriffsanfragen',
+    'filters' => [
+        'direction' => 'Richtung',
         'incoming' => 'Eingehend',
         'outgoing' => 'Gesendet',
-    ],
-    'filters' => [
-        'label' => 'Status',
-        'all' => 'Alle',
+        'status' => 'Status',
     ],
     'statuses' => [
         'pending' => 'Ausstehend',
@@ -46,19 +43,15 @@ return [
         ],
         'filtered_description' => 'Versuchen Sie einen anderen Filter oder entfernen Sie den aktiven.',
         'show_all' => 'Alle anzeigen',
+        'unavailable' => 'Diese Anfrage ist nicht verfügbar.',
         'incoming_heading' => 'Keine eingehenden Anfragen',
         'outgoing_heading' => 'Keine gesendeten Anfragen',
         'incoming_description' => 'Wenn jemand Zugriff auf eine Ihrer privaten E-Mails anfragt, erscheint die Anfrage hier.',
         'outgoing_description' => 'Sie haben noch keinen Zugriff auf E-Mails angefragt.',
     ],
     'actions' => [
+        'all_sent' => 'Alle gesendeten Anfragen',
         'open_email' => 'E-Mail öffnen',
-        'approve' => [
-            'label' => 'Genehmigen',
-            'modal_heading' => 'Zugriffsanfrage genehmigen',
-            'modal_description' => ':name Zugriff auf diese E-Mail gewähren?',
-            'modal_submit_label' => 'Genehmigen',
-        ],
         'deny' => [
             'label' => 'Ablehnen',
             'modal_heading' => 'Zugriffsanfrage ablehnen',
@@ -69,6 +62,7 @@ return [
             'label' => 'Anfrage abbrechen',
             'modal_heading' => 'Zugriffsanfrage abbrechen',
             'modal_description' => 'Ihre Anfrage für den Zugriff auf die E-Mail von :name zurückziehen?',
+            'keep' => 'Anfrage behalten',
             'modal_submit_label' => 'Anfrage abbrechen',
         ],
         'fallback_user' => 'dieser Person',

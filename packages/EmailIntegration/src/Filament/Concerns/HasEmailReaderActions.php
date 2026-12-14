@@ -225,6 +225,8 @@ trait HasEmailReaderActions
             ->extraAttributes(['class' => 'fi-email-reader-action'])
             ->tooltip(__('filament/pages/record-emails.actions.request_access.label'))
             ->modalHeading(__('filament/pages/record-emails.actions.request_access.modal_heading'))
+            ->modalDescription(__('filament/pages/record-emails.actions.request_access.scope'))
+            ->modalSubmitActionLabel(__('filament/pages/record-emails.actions.request_access.submit'))
             ->modalWidth(Width::Large)
             ->visible(function (mixed $record = null, array $arguments = []): bool {
                 $email = $record instanceof Email
@@ -237,19 +239,11 @@ trait HasEmailReaderActions
 
                 return $this->canOpenRequestAccess($email);
             })
-            ->schema([
-                Radio::make('tier_requested')
-                    ->hiddenLabel()
-                    ->options([
-                        EmailPrivacyTier::SUBJECT->value => EmailPrivacyTier::SUBJECT->getLabel(),
-                        EmailPrivacyTier::FULL->value => EmailPrivacyTier::FULL->getLabel(),
-                    ])
-                    ->view('email-integration::forms.request-access-tier-cards')
-                    ->viewData([
-                        'ariaLabel' => __('filament/pages/record-emails.fields.tier_requested.label'),
-                    ])
-                    ->required(),
-            ])
+            ->schema(function (array $arguments, mixed $record = null): array {
+                $email = $this->emailForReaderAction($record instanceof Email ? $record : null, $arguments, 'requestAccess');
+
+                return $email instanceof Email ? [$this->requestAccessTierField($email)] : [];
+            })
             ->action(function (array $data, array $arguments, mixed $record = null): void {
                 $email = $this->emailForReaderAction($record instanceof Email ? $record : null, $arguments, 'requestAccess');
 
@@ -272,6 +266,8 @@ trait HasEmailReaderActions
                     return;
                 }
 
+                $this->refreshAccessRequestHistoryAndBell();
+
                 Notification::make()
                     ->success()
                     ->title(__('filament/pages/record-emails.notifications.access_request_sent.title'))
@@ -279,12 +275,38 @@ trait HasEmailReaderActions
             });
     }
 
+    private function requestAccessTierField(Email $email): Radio
+    {
+        $email->loadMissing(['user', 'participants']);
+        $viewer = $this->readerUser();
+        $canViewSubject = $viewer->can('viewSubject', $email);
+        $options = [];
+
+        if (! $canViewSubject) {
+            $options[EmailPrivacyTier::SUBJECT->value] = __('filament/notifications/email-access-requested.level.subject');
+        }
+
+        $options[EmailPrivacyTier::FULL->value] = __('filament/pages/record-emails.fields.tier_requested.full');
+
+        return Radio::make('tier_requested')
+            ->label(__('filament/pages/record-emails.fields.tier_requested.label'))
+            ->hiddenLabel()
+            ->options($options)
+            ->default($canViewSubject ? EmailPrivacyTier::FULL->value : null)
+            ->view('email-integration::forms.request-access-tier-cards')
+            ->viewData([
+                'ownerName' => $email->user?->name ?: $email->user?->email ?: __('filament/pages/email-inbox.pending_access.unknown_user'),
+                'subject' => $canViewSubject ? $email->displaySubject() : null,
+                'context' => $email->accessContext($viewer),
+            ])
+            ->required();
+    }
+
     private function canOpenRequestAccess(Email $email): bool
     {
         $user = $this->readerUser();
 
-        return $user->cannot('viewBody', $email)
-            && $user->can('requestAccess', $email)
+        return $user->can('requestAccess', $email)
             && ! $email->hasPendingAccessRequestFrom($user);
     }
 
@@ -423,14 +445,6 @@ trait HasEmailReaderActions
     protected function approveAccessRequestAction(): Action
     {
         return Action::make('approveAccessRequest')
-            ->requiresConfirmation()
-            ->modalIcon('lucide-circle-check')
-            ->modalIconColor('success')
-            ->modalHeading(__('filament/pages/email-access-requests.actions.approve.modal_heading'))
-            ->modalDescription(fn (array $arguments): string => __('filament/pages/email-access-requests.actions.approve.modal_description', [
-                'name' => $this->requesterNameForOwnedRequest($this->readerAccessRequestId($arguments)),
-            ]))
-            ->modalSubmitActionLabel(__('filament/pages/email-access-requests.actions.approve.modal_submit_label'))
             ->color('success')
             ->action(function (array $arguments): void {
                 $this->decideOwnedReaderAccessRequest($this->readerAccessRequestId($arguments), approve: true);
@@ -454,17 +468,31 @@ trait HasEmailReaderActions
 
     protected function decideOwnedReaderAccessRequest(?string $requestId, bool $approve): void
     {
-        $accessRequest = $this->ownedPendingRequest($requestId);
-
-        if ($accessRequest === null) {
+        $email = $this->selectedEmail();
+        if ($email === null || $email->user_id !== $this->readerUser()->getKey()) {
             return;
         }
 
-        $decided = $approve
-            ? resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->readerUser())
-            : resolve(DenyEmailAccessRequestAction::class)->execute($accessRequest, $this->readerUser());
+        $accessRequest = $this->ownedPendingRequest($requestId);
+        if ($accessRequest !== null && $accessRequest->email_id !== $email->getKey()) {
+            $this->refreshDatabaseNotifications();
+
+            return;
+        }
+
+        $action = $approve ? ApproveEmailAccessRequestAction::class : DenyEmailAccessRequestAction::class;
+        $decided = $accessRequest !== null && resolve($action)->execute($accessRequest, $this->readerUser());
+
+        $this->refreshAccessRequestHistoryAndBell();
 
         if (! $decided) {
+            Notification::make()
+                ->warning()
+                ->title($approve && $accessRequest?->fresh()?->isOpen()
+                    ? __('filament/pages/record-emails.notifications.sharing_unavailable.title')
+                    : __('filament/pages/email-access-requests.notifications.no_longer_pending'))
+                ->send();
+
             return;
         }
 
@@ -474,6 +502,11 @@ trait HasEmailReaderActions
     protected function afterOwnedReaderAccessRequestDecided(bool $approved): void
     {
         $this->notifyOwnedReaderAccessRequestDecision($approved);
+    }
+
+    protected function refreshAccessRequestHistoryAndBell(): void
+    {
+        $this->dispatch('access-requests:changed');
         $this->refreshDatabaseNotifications();
     }
 
@@ -502,6 +535,7 @@ trait HasEmailReaderActions
             ->with(['email', 'owner', 'requester'])
             ->whereKey($requestId)
             ->where('owner_id', $this->readerUser()->getKey())
+            ->where('workspace_id', $this->readerUser()->current_workspace_id)
             ->open()
             ->first();
     }

@@ -1,39 +1,53 @@
 ---
 title: Richiedi a un collega l'accesso a un'email
-description: Clicca Richiedi l'accesso su un'email riservata di un collega per chiederne l'oggetto o il messaggio completo. Se approva, solo tu ottieni quell'accesso.
+description: Chiedi a un collega di condividere l'oggetto o l'email completa con gli allegati. Controlla lo stato della richiesta e leggi la risposta nelle notifiche.
 order: 7
-updated: "2026-12-05"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: b2d82f2cac4d
+source: 11f496d8790e
 ---
 
-Nella scheda **Email** di un record, su un'email riservata clicca **Richiedi l'accesso a** con il nome del collega, scegli un livello e clicca **Invia**. Un'approvazione apre quella sola email solo per te, e una richiesta senza risposta scade dopo {{ fact:email.access_request_days }} giorni.
+Puoi chiedere a un collega di condividere l'oggetto o il messaggio completo. Se accetta, solo tu ottieni l'accesso e solo per quella singola email.
 
 ::::steps
 1. Apri la scheda **Email** del record.
-2. Sull'email riservata, clicca **Richiedi l'accesso a** con il nome del collega.
-3. Scegli **Oggetto e partecipanti** o **Accesso completo**.
-4. Clicca **Invia**. Compare "Richiesta di accesso inviata.", e la riga mostra **Richiesto** finché il collega non risponde.
+2. Sull'email riservata, clicca **Richiedi l'accesso a [nome]**.
+3. Scegli **Solo oggetto** per vedere l'oggetto senza il corpo del messaggio né gli allegati. Scegli **Email completa** per leggere il messaggio e aprire gli allegati. Se vedi già l'oggetto, compare solo **Email completa**.
+4. Controlla chi riceverà la richiesta e clicca **Invia richiesta**.
 ::::
 
-La riga ti dice cosa resta nascosto. **(oggetto nascosto)** significa che vedi solo i partecipanti e la data. Una riga che mostra l'oggetto ma nessuna anteprima nasconde il messaggio stesso. Un'email riservata non si apre finché il collega non approva una richiesta.
+La riga mostra il livello richiesto e **In attesa di [nome]**. Per ritirare la richiesta, clicca **Annulla richiesta** sulla stessa riga.
+
+Apri **Notifiche** > **Richieste** > **Richieste inviate** per consultare la cronologia. Usa il filtro **Direzione** per passare da **Inviate** a **In arrivo** e viceversa.
+
+## Controlla la risposta
+
+| Esito | Cosa fare in **Notifiche** |
+|---|---|
+| Oggetto condiviso | Leggi l'oggetto nella notifica. **Visualizza la richiesta** apre la richiesta corrispondente, non il messaggio o gli allegati |
+| Accesso completo concesso | Clicca **Visualizza email** per aprire il messaggio |
+| Richiesta rifiutata | Clicca **Visualizza la richiesta** per vedere la richiesta che hai inviato |
+| Richiesta scaduta | Dopo {{ fact:email.access_request_days }} giorni senza risposta, clicca **Richiedi di nuovo** se l'opzione è disponibile |
+
+Se i permessi cambiano dopo l'approvazione, la notifica mostra solo le informazioni che puoi ancora vedere. Da una singola richiesta, clicca **Tutte le richieste inviate** per tornare alla cronologia.
 
 ## Rispondi a una richiesta
 
-Quando un collega chiede una delle tue email, ricevi un'email, "ha richiesto l'accesso a un'email", con **Esamina la richiesta**. La richiesta ti aspetta anche nella tua casella in **Richieste**, e sopra l'email stessa.
+Apri **Notifiche** > **Richieste**. Clicca sul riepilogo della richiesta per vedere i dettagli e i pulsanti. Controlla il nome del collega e il livello richiesto.
 
-1. Clicca **Approva** o **Rifiuta** nella casella, dove ha effetto subito.
-2. Oppure apri l'email, clicca **Approva** o **Rifiuta** sopra di essa e conferma nella finestra.
+- **Solo oggetto**: clicca **Condividi l'oggetto** per condividerlo subito.
+- **Email completa e allegati**: clicca **Esamina l'email** per leggere il messaggio senza condividerlo. Per concedere l'accesso, clicca **Condividi l'email e gli allegati** sopra il messaggio.
+- Per respingere la richiesta in entrambi i casi, clicca **Rifiuta**.
 
-Approvare condivide quella sola email con quel solo collega, al livello che ha chiesto. Il livello della tua casella di posta e le altre tue email restano come sono. **Richieste di accesso** elenca tutte le richieste: **In arrivo** per quelle inviate a te e **Inviate** per le tue, dove **Annulla richiesta** ne ritira una. Per togliere l'accesso in seguito, apri l'email, clicca **Condivisione** e rimuovi il collega in **Condividi con colleghi specifici**.
+Anche **Esamina la richiesta** nell'email di notifica apre il messaggio. Se il collega chiede solo l'oggetto, il pulsante indica **Condividi l'oggetto**.
+
+Per revocare l'accesso, apri **Condivisione** nell'email. Rimuovi il collega in **Condividi con colleghi specifici** e clicca **Salva**.
 
 ## Limiti e cosa non è possibile
 
 | Limite | Dettaglio |
 |---|---|
-| Tempo di attesa | Una richiesta senza risposta scade dopo {{ fact:email.access_request_days }} giorni, e chi l'ha inviata viene avvisato |
-| Una alla volta | Una seconda richiesta per la stessa email mostra "Hai già una richiesta in attesa per questa email." |
-| Email **Privato** | I colleghi non la vedono affatto, quindi non c'è nulla da richiedere. Se il proprietario la condivide con te a un livello più basso, puoi chiedere di più |
-| Cosa puoi chiedere | **Oggetto e partecipanti** o **Accesso completo**, per un'email alla volta |
+| Richieste in attesa | Puoi avere una sola richiesta in attesa per email |
+| Email con livello **Privato** | Puoi chiedere un livello di accesso superiore solo se il proprietario ha già condiviso l'email direttamente con te |
 | Avvisi | L'email di richiesta e la risposta seguono **Accesso alle email** nelle tue impostazioni delle notifiche |
 | Chi ha chiesto se ne va | Le richieste che aveva ancora aperte vengono annullate |

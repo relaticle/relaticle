@@ -3,6 +3,24 @@
 declare(strict_types=1);
 
 return [
+    'summary' => [
+        'approved' => [
+            'full' => ':owner hat den Vollzugriff genehmigt',
+            'subject' => ':owner hat den Betreff geteilt',
+        ],
+        'denied' => [
+            'full' => ':owner hat den Vollzugriff abgelehnt',
+            'subject' => ':owner hat es abgelehnt, den Betreff zu teilen',
+        ],
+        'expired' => [
+            'full' => 'Ihre Anfrage an :owner nach Vollzugriff ist abgelaufen',
+            'subject' => 'Ihre Anfrage an :owner nach dem Betreff ist abgelaufen',
+        ],
+    ],
+    'changed' => 'Die Zugriffsrechte haben sich seit der Genehmigung geändert.',
+    'unavailable' => 'Diese E-Mail ist nicht verfügbar.',
+    'view_request' => 'Anfrage ansehen',
+    'retry' => 'Erneut anfragen',
     'approved' => [
         'title' => 'E-Mail-Zugriff genehmigt',
         'body' => ':owner hat Ihre Anfrage genehmigt.',

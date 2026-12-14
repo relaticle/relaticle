@@ -3,6 +3,24 @@
 declare(strict_types=1);
 
 return [
+    'summary' => [
+        'approved' => [
+            'full' => ':owner a accordé l\'accès complet',
+            'subject' => ':owner a partagé l\'objet',
+        ],
+        'denied' => [
+            'full' => ':owner a refusé l\'accès complet',
+            'subject' => ':owner a refusé de partager l\'objet',
+        ],
+        'expired' => [
+            'full' => 'Votre demande d\'accès complet envoyée à :owner a expiré',
+            'subject' => 'Votre demande d\'accès à l\'objet envoyée à :owner a expiré',
+        ],
+    ],
+    'changed' => 'Les droits d\'accès ont changé depuis l\'approbation de votre demande.',
+    'unavailable' => 'Cet e-mail est indisponible.',
+    'view_request' => 'Voir la demande',
+    'retry' => 'Renouveler la demande',
     'approved' => [
         'title' => 'Accès à l\'e-mail accordé',
         'body' => ':owner a accepté votre demande.',

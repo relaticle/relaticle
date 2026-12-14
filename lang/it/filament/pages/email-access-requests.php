@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Richieste di accesso',
-    'tabs' => [
-        'aria' => 'Schede delle richieste di accesso',
+    'filters' => [
+        'direction' => 'Direzione',
         'incoming' => 'In arrivo',
         'outgoing' => 'Inviate',
-    ],
-    'filters' => [
-        'label' => 'Stato',
-        'all' => 'Tutte',
+        'status' => 'Stato',
     ],
     'statuses' => [
         'pending' => 'In attesa',
@@ -46,19 +43,15 @@ return [
         ],
         'filtered_description' => 'Prova un altro filtro o rimuovi quello attivo.',
         'show_all' => 'Mostra tutte',
+        'unavailable' => 'Questa richiesta non è disponibile.',
         'incoming_heading' => 'Nessuna richiesta in arrivo',
         'outgoing_heading' => 'Nessuna richiesta inviata',
         'incoming_description' => 'Quando qualcuno chiede di accedere a una delle tue email private, la richiesta comparirà qui.',
         'outgoing_description' => 'Non hai ancora chiesto l\'accesso a nessuna email.',
     ],
     'actions' => [
+        'all_sent' => 'Tutte le richieste inviate',
         'open_email' => 'Apri email',
-        'approve' => [
-            'label' => 'Approva',
-            'modal_heading' => 'Approva la richiesta di accesso',
-            'modal_description' => 'Vuoi concedere a :name l\'accesso a questa email?',
-            'modal_submit_label' => 'Approva',
-        ],
         'deny' => [
             'label' => 'Rifiuta',
             'modal_heading' => 'Rifiuta la richiesta di accesso',
@@ -69,6 +62,7 @@ return [
             'label' => 'Annulla richiesta',
             'modal_heading' => 'Annulla la richiesta di accesso',
             'modal_description' => 'Vuoi ritirare la tua richiesta di accesso all\'email di :name?',
+            'keep' => 'Mantieni richiesta',
             'modal_submit_label' => 'Annulla richiesta',
         ],
         'fallback_user' => 'questo utente',

@@ -23,10 +23,12 @@ final readonly class RequestEmailAccessAction
 
     public function execute(Email $email, User $requester, EmailPrivacyTier $tierRequested): ?EmailAccessRequest
     {
-        // Access requests are only valid within the email's own workspace. Never
-        // let a user from another workspace open a cross-workspace request (mirrors the workspace
-        // check already enforced on the approval path).
         abort_unless($requester->current_workspace_id === $email->workspace_id, 403);
+        abort_unless(match ($tierRequested) {
+            EmailPrivacyTier::SUBJECT => $requester->cannot('viewSubject', $email),
+            EmailPrivacyTier::FULL => $requester->cannot('viewBody', $email),
+            EmailPrivacyTier::PRIVATE, EmailPrivacyTier::METADATA_ONLY => false,
+        }, 403);
 
         $this->expireOverdueRequests($email, $requester);
 

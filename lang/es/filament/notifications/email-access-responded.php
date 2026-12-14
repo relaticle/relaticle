@@ -3,6 +3,24 @@
 declare(strict_types=1);
 
 return [
+    'summary' => [
+        'approved' => [
+            'full' => ':owner aprobó el acceso completo',
+            'subject' => ':owner compartió el asunto',
+        ],
+        'denied' => [
+            'full' => ':owner denegó el acceso completo',
+            'subject' => ':owner rechazó la solicitud de compartir el asunto',
+        ],
+        'expired' => [
+            'full' => 'Venció su solicitud de acceso completo enviada a :owner',
+            'subject' => 'Venció su solicitud para ver el asunto enviada a :owner',
+        ],
+    ],
+    'changed' => 'El acceso cambió desde que se aprobó la solicitud.',
+    'unavailable' => 'Este correo no está disponible.',
+    'view_request' => 'Ver solicitud',
+    'retry' => 'Volver a solicitar',
     'approved' => [
         'title' => 'Acceso al correo aprobado',
         'body' => ':owner aprobó su solicitud.',

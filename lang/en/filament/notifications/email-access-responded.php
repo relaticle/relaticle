@@ -3,6 +3,24 @@
 declare(strict_types=1);
 
 return [
+    'summary' => [
+        'approved' => [
+            'full' => ':owner approved full access',
+            'subject' => ':owner shared the subject',
+        ],
+        'denied' => [
+            'full' => ':owner denied full access',
+            'subject' => ':owner declined to share the subject',
+        ],
+        'expired' => [
+            'full' => 'Your request to :owner for full access expired',
+            'subject' => 'Your request to :owner for the subject expired',
+        ],
+    ],
+    'changed' => 'Access has changed since approval.',
+    'unavailable' => 'This email is unavailable.',
+    'view_request' => 'View request',
+    'retry' => 'Request again',
     'approved' => [
         'title' => 'Email access approved',
         'body' => ':owner approved your request.',

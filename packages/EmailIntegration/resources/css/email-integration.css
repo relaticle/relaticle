@@ -4,35 +4,6 @@
    EmailIntegration package views.
    =================================== */
 
-/* Segmented pill-style tabs (opt-in via .ei-tabs-segmented on the <x-filament::tabs>) */
-.fi-tabs.ei-tabs-segmented {
-    @apply !mx-0 !w-fit !max-w-full !gap-x-0 !rounded-lg !bg-gray-100 !p-1 !shadow-none !ring-0 dark:!bg-gray-800;
-
-    & .fi-tabs-item {
-        @apply rounded-md px-3 py-1.5 hover:bg-transparent focus-visible:bg-transparent dark:hover:bg-transparent dark:focus-visible:bg-transparent;
-    }
-
-    & .fi-tabs-item:not(.fi-active):hover {
-        @apply bg-gray-200/70 dark:bg-white/10;
-
-        & .fi-tabs-item-label {
-            @apply text-gray-700 dark:text-gray-200;
-        }
-    }
-
-    & .fi-tabs-item.fi-active {
-        @apply bg-white shadow-sm dark:bg-gray-900;
-
-        & .fi-tabs-item-label {
-            @apply text-gray-900 dark:text-gray-100;
-        }
-
-        & > .fi-icon {
-            @apply text-gray-700 dark:text-gray-200;
-        }
-    }
-}
-
 /* Radio cards for the connected-account "Email sharing" tab. The selected state is
    driven by :has() so picking a tier needs no Livewire round trip. */
 .ei-sharing-card {
@@ -182,6 +153,10 @@
 
 .fi-email-reader-panel {
     animation: fi-email-reader-panel-in 200ms ease-out;
+
+    & [data-email-scroll-region] {
+        @apply min-h-40 max-sm:flex-none;
+    }
 }
 
 /* The composer window opens over this frame, so the frame carries the entrance
@@ -268,6 +243,28 @@
    Custom Blade table with a described enforcement picker per row. */
 .ei-visibility-search .fi-ta-search-field {
     @apply w-full;
+}
+
+.ei-access-requests .fi-ta-row {
+    & .fi-ta-cell {
+        @apply max-sm:grid-cols-[32%_minmax(0,1fr)]! max-sm:items-start!;
+    }
+
+    & .fi-ta-cell-label, & .fi-badge {
+        @apply max-sm:whitespace-normal! max-sm:wrap-anywhere;
+    }
+
+    & td:has(.fi-ta-actions) {
+        @apply max-sm:static!;
+    }
+
+    & .fi-ta-actions {
+        @apply max-sm:flex-wrap max-sm:px-4 max-sm:pt-2;
+
+        & button {
+            @apply min-h-6 max-sm:min-h-9;
+        }
+    }
 }
 
 /* Below sm a row is a card, as list tables stack: the heading cell heads it, then one label and value per line, the value under its label on the narrowest phones. */

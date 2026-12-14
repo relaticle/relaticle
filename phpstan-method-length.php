@@ -63,7 +63,6 @@ return [
                 'Relaticle\EmailIntegration\Console\Commands\DispatchOutboxCommand::dispatchForAccount' => 64,
                 'Relaticle\EmailIntegration\EmailIntegrationServiceProvider::boot' => 75,
                 'Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions::manageSharingAction' => 103,
-                'Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions::requestAccessAction' => 63,
                 'Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist::section' => 66,
                 'Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist::configure' => 95,
                 'Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationManager::table' => 80,

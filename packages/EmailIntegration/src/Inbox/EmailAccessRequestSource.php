@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
 use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
 final readonly class EmailAccessRequestSource implements RequestSource
@@ -28,6 +29,13 @@ final readonly class EmailAccessRequestSource implements RequestSource
     public function kind(): string
     {
         return self::KIND;
+    }
+
+    public function historyLinks(Workspace $workspace): array
+    {
+        return EmailIntegrationServiceProvider::enabled()
+            ? [EmailAccessRequestsPage::sentUrl($workspace) => __('filament/notifications/email-access-requested.sent')]
+            : [];
     }
 
     /** @return Collection<int, InboxRequest> */
@@ -69,7 +77,14 @@ final readonly class EmailAccessRequestSource implements RequestSource
 
     public function approve(User $user, Workspace $workspace, string $requestId): bool
     {
-        return $this->approve->execute($this->findOwned($user, $workspace, $requestId), $user);
+        $request = $this->findOwned($user, $workspace, $requestId);
+        if (! $request->isOpen() || $request->email === null || $user->cannot('viewBody', $request->email)) {
+            return false;
+        }
+
+        abort_if($request->requiresReview(), 403);
+
+        return $this->approve->execute($request, $user);
     }
 
     public function deny(User $user, Workspace $workspace, string $requestId): bool
@@ -102,18 +117,22 @@ final readonly class EmailAccessRequestSource implements RequestSource
     {
         $email = $request->email;
         $requester = $request->requester;
+        $available = $email !== null && $owner->can('viewBody', $email);
+        $restriction = $available ? $email->sharingRestriction() : null;
 
         return new InboxRequest(
             id: (string) $request->getKey(),
             kind: self::KIND,
             title: $requester === null
                 ? __('filament/notifications/email-access-requested.title_without_requester')
-                : __('filament/notifications/email-access-requested.title', ['name' => $requester->name]),
-            body: $email?->displaySubject() ?? __('filament/pages/email-inbox.subject.none'),
+                : __('filament/notifications/email-access-requested.requested_by_'.$request->tier_requested, ['name' => $requester->name]),
+            body: $available ? $email->displaySubject() : __('filament/notifications/email-access-responded.unavailable'),
             requester: $requester,
             createdAt: CarbonImmutable::instance($request->created_at),
             expiresAt: $request->deadline(),
-            url: $email?->appUrlFor($owner),
+            detail: $available ? trim($request->accessLabel()."\n".$email->accessContext($owner)."\n".$restriction) : '',
+            primaryLabel: $available && $requester !== null && $restriction === null ? $request->approvalLabel() : null,
+            reviewEvent: $request->requiresReview() ? 'review-email-access' : null,
         );
     }
 }

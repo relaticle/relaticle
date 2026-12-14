@@ -1,39 +1,53 @@
 ---
 title: Demander l'accès à un e-mail d'un membre
-description: Cliquez sur Demander l'accès sur l'e-mail restreint d'un membre pour voir son objet ou tout le message. S'il approuve, vous seul obtenez cet accès.
+description: Demandez à un membre de partager l'objet ou l'e-mail complet avec ses pièces jointes. Suivez votre demande et lisez la réponse dans vos notifications.
 order: 7
-updated: "2026-12-05"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: b2d82f2cac4d
+source: 11f496d8790e
 ---
 
-Dans l'onglet **E-mails** d'un enregistrement, cliquez sur **Demander l'accès à** suivi du nom du membre sur un e-mail restreint, choisissez un niveau et cliquez sur **Soumettre**. Une approbation ouvre cet e-mail pour vous seul, et une demande sans réponse expire au bout de {{ fact:email.access_request_days }} jours.
+Vous pouvez demander à un membre de partager l'objet ou le message complet. S'il accepte, vous seul obtenez cet accès et uniquement pour cet e-mail.
 
 ::::steps
 1. Ouvrez l'onglet **E-mails** de l'enregistrement.
-2. Sur l'e-mail restreint, cliquez sur **Demander l'accès à** suivi du nom du membre.
-3. Choisissez **Objet et participants** ou **Accès complet**.
-4. Cliquez sur **Soumettre**. « Demande d'accès envoyée. » s'affiche, et la ligne indique **Demandé** jusqu'à la réponse du membre.
+2. Sur l'e-mail restreint, cliquez sur **Demander l'accès à [nom]**.
+3. Choisissez **Objet uniquement** pour voir l'objet sans le corps du message ni les pièces jointes. Choisissez **E-mail complet** pour lire le message et ouvrir les pièces jointes. Si vous voyez déjà l'objet, seul **E-mail complet** apparaît.
+4. Vérifiez qui recevra la demande et cliquez sur **Envoyer la demande**.
 ::::
 
-La ligne indique ce qui vous est masqué. **(objet masqué)** signifie que vous ne voyez que les participants et la date. Une ligne qui affiche l'objet sans aperçu vous masque le message lui-même. Un e-mail restreint ne s'ouvre qu'une fois la demande approuvée par le membre.
+La ligne indique le niveau demandé et **En attente de [nom]**. Cliquez sur **Annuler la demande** sur cette même ligne pour la retirer.
+
+Ouvrez **Boîte de réception** > **Demandes** > **Demandes envoyées** pour consulter votre historique. Le filtre **Sens** permet de passer de **Envoyées** à **Reçues** et inversement.
+
+## Consulter la réponse
+
+| Résultat | Que faire dans **Notifications** ? |
+|---|---|
+| Objet partagé | Lisez l'objet dans la notification. **Voir la demande** ouvre la demande correspondante, pas le message ni les pièces jointes |
+| Accès complet accordé | Cliquez sur **Voir l'e-mail** pour ouvrir le message |
+| Demande refusée | Cliquez sur **Voir la demande** pour consulter la demande envoyée |
+| Demande expirée | Après {{ fact:email.access_request_days }} jours sans réponse, cliquez sur **Renouveler la demande** si cette option apparaît |
+
+Si vos droits changent après l'approbation, la notification n'affiche que les informations auxquelles vous avez encore accès. Depuis une demande, cliquez sur **Toutes les demandes envoyées** pour revenir à l'historique.
 
 ## Répondre à une demande
 
-Quand un membre demande l'un de vos e-mails, vous recevez un e-mail, « [nom] a demandé l'accès à un e-mail », avec **Examiner la demande**. La demande attend aussi dans votre boîte de notifications sous **Demandes**, et au-dessus de l'e-mail lui-même.
+Ouvrez **Boîte de réception** > **Demandes**. Cliquez sur le résumé de la demande pour afficher les détails et les boutons. Vérifiez le nom du membre et le niveau demandé.
 
-1. Cliquez sur **Approuver** ou **Refuser** dans la boîte de notifications, où cela prend effet immédiatement.
-2. Ou ouvrez l'e-mail, cliquez sur **Approuver** ou **Refuser** au-dessus, puis confirmez dans la fenêtre.
+- **Objet uniquement** : cliquez sur **Partager l'objet** pour le partager immédiatement.
+- **E-mail complet et pièces jointes** : cliquez sur **Examiner l'e-mail** pour lire le message sans le partager. Pour accorder l'accès, cliquez sur **Partager l'e-mail et les pièces jointes** au-dessus du message.
+- Pour rejeter l'une ou l'autre demande, cliquez sur **Refuser**.
 
-Approuver partage cet e-mail avec ce membre seulement, au niveau demandé. Le niveau de votre boîte mail et vos autres e-mails ne changent pas. **Demandes d'accès** liste toutes les demandes : **Reçues** pour celles qui vous sont adressées et **Envoyées** pour les vôtres, où **Annuler la demande** en retire une. Pour retirer l'accès plus tard, ouvrez l'e-mail, cliquez sur **Partage** et retirez le membre sous **Partager avec des membres précis**.
+Dans l'e-mail de notification, **Examiner la demande** ouvre aussi le message. Si la demande concerne uniquement l'objet, le bouton indique **Partager l'objet**.
+
+Pour retirer l'accès, ouvrez **Partage** dans l'e-mail. Retirez le membre sous **Partager avec des membres précis** et cliquez sur **Enregistrer**.
 
 ## Limites et ce qui n'est pas possible
 
 | Limite | Détail |
 |---|---|
-| Délai | Une demande sans réponse expire au bout de {{ fact:email.access_request_days }} jours, et son auteur est prévenu |
-| Une à la fois | Une deuxième demande pour le même e-mail affiche « Vous avez déjà une demande en attente pour cet e-mail. » |
-| E-mails au niveau **Privé** | Les autres membres ne les voient pas du tout, il n'y a donc rien à demander. Si son propriétaire vous le partage nommément à un niveau inférieur, vous pouvez demander plus |
-| Ce que vous pouvez demander | **Objet et participants** ou **Accès complet**, pour un e-mail à la fois |
+| Demandes en attente | Vous ne pouvez avoir qu'une demande en attente par e-mail |
+| E-mails au niveau **Privé** | Vous pouvez demander un accès plus large uniquement si le propriétaire a déjà partagé l'e-mail directement avec vous |
 | Notifications | L'e-mail de demande et la réponse suivent **Accès aux e-mails** dans vos paramètres de notification |
 | L'auteur d'une demande s'en va | Les demandes qu'il avait encore en cours sont annulées |

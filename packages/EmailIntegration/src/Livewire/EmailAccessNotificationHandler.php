@@ -45,19 +45,63 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
     #[Url(as: 'email')]
     public ?string $selectedEmailId = null;
 
+    #[Url(as: 'reviewEmail')]
+    public ?string $reviewRequestId = null;
+
     public function mount(): void
     {
-        if ($this->selectedEmailId !== null) {
-            $this->openEmailReader($this->selectedEmailId);
+        if ($this->reviewRequestId !== null) {
+            $this->reviewEmailAccess($this->reviewRequestId);
+        } elseif ($this->selectedEmailId !== null) {
+            $this->selectEmail($this->selectedEmailId);
         }
+    }
+
+    #[On('review-email-access')]
+    public function reviewEmailAccess(string $requestId): void
+    {
+        $this->closeNotificationsPanel();
+        $request = $this->ownedPendingRequest($requestId);
+
+        if (! $request instanceof EmailAccessRequest || ! $this->openEmailReader($request->email_id)) {
+            $this->deselectEmail();
+            $this->refreshAccessRequestHistoryAndBell();
+            Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'))->send();
+
+            return;
+        }
+
+        $this->reviewRequestId = $requestId;
+    }
+
+    #[On('request-email-access')]
+    public function requestEmailAccess(string $emailId): void
+    {
+        $this->closeNotificationsPanel();
+        $email = $this->resolveWorkspaceEmail($emailId, 'requestAccess');
+
+        if (! $email instanceof Email || $email->hasPendingAccessRequestFrom($this->authUser())) {
+            $this->refreshAccessRequestHistoryAndBell();
+            Notification::make()->warning()->title($email instanceof Email
+                ? __('filament/pages/record-emails.notifications.pending_request.title')
+                : __('filament/notifications/email-access-responded.unavailable'))->send();
+
+            return;
+        }
+
+        $this->mountAction('requestAccess', ['emailId' => $emailId]);
     }
 
     #[On('open-email-from-access-request')]
     public function selectEmail(string $emailId): void
     {
         $this->closeNotificationsPanel();
+        $this->reviewRequestId = null;
 
-        $this->openEmailReader($emailId);
+        if (! $this->openEmailReader($emailId)) {
+            Notification::make()->warning()->title(__('filament/notifications/email-access-responded.unavailable'))->send();
+            $this->refreshDatabaseNotifications();
+        }
     }
 
     /**
@@ -71,6 +115,7 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
 
     public function deselectEmail(): void
     {
+        $this->reviewRequestId = null;
         $this->selectedEmailId = null;
         unset($this->selectedEmail);
 
@@ -97,17 +142,15 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
     #[Computed]
     public function pendingAccessRequests(): Collection
     {
-        $email = $this->selectedEmail();
+        $email = $this->selectedEmail;
 
-        if (! $email instanceof Email || $email->user_id !== $this->authUser()->getKey()) {
+        if (! $email instanceof Email) {
             return collect();
         }
 
-        return EmailAccessRequest::query()
-            ->with('requester')
-            ->where('email_id', $email->getKey())
-            ->open()
-            ->get();
+        $pending = $this->pendingAccessRequestsFor($email);
+
+        return $this->reviewRequestId === null ? $pending : $pending->where('id', $this->reviewRequestId);
     }
 
     #[On('retry-mailbox-history-import')]
@@ -181,7 +224,6 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
         $this->deselectEmail();
         $this->closeNotificationsPanel();
         $this->notifyOwnedReaderAccessRequestDecision($approved);
-        $this->refreshDatabaseNotifications();
     }
 
     private function closeNotificationsPanel(): void

@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Solicitudes de acceso',
-    'tabs' => [
-        'aria' => 'Pestañas de solicitudes de acceso',
+    'filters' => [
+        'direction' => 'Dirección',
         'incoming' => 'Recibidas',
         'outgoing' => 'Enviadas',
-    ],
-    'filters' => [
-        'label' => 'Estado',
-        'all' => 'Todas',
+        'status' => 'Estado',
     ],
     'statuses' => [
         'pending' => 'Pendiente',
@@ -46,19 +43,15 @@ return [
         ],
         'filtered_description' => 'Pruebe con otro filtro o borre el activo.',
         'show_all' => 'Mostrar todas',
+        'unavailable' => 'Esta solicitud no está disponible.',
         'incoming_heading' => 'No hay solicitudes recibidas',
         'outgoing_heading' => 'No hay solicitudes enviadas',
         'incoming_description' => 'Cuando alguien pida acceso a uno de sus correos privados, aparecerá aquí.',
         'outgoing_description' => 'Aún no ha pedido acceso a ningún correo.',
     ],
     'actions' => [
+        'all_sent' => 'Todas las solicitudes enviadas',
         'open_email' => 'Abrir correo',
-        'approve' => [
-            'label' => 'Aprobar',
-            'modal_heading' => 'Aprobar solicitud de acceso',
-            'modal_description' => '¿Conceder a :name acceso a este correo?',
-            'modal_submit_label' => 'Aprobar',
-        ],
         'deny' => [
             'label' => 'Denegar',
             'modal_heading' => 'Denegar solicitud de acceso',
@@ -69,6 +62,7 @@ return [
             'label' => 'Cancelar solicitud',
             'modal_heading' => 'Cancelar solicitud de acceso',
             'modal_description' => '¿Retirar su solicitud de acceso al correo de :name?',
+            'keep' => 'Mantener solicitud',
             'modal_submit_label' => 'Cancelar solicitud',
         ],
         'fallback_user' => 'esta persona',

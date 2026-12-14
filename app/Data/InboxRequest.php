@@ -17,6 +17,8 @@ final readonly class InboxRequest
         public ?User $requester,
         public CarbonImmutable $createdAt,
         public ?CarbonImmutable $expiresAt,
-        public ?string $url,
+        public string $detail,
+        public ?string $primaryLabel,
+        public ?string $reviewEvent,
     ) {}
 }

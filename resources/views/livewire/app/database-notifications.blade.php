@@ -9,6 +9,7 @@
     x-data="{
         open: false,
         tab: 'notifications',
+        expandedRequest: null,
         left: 8,
         toggle() {
             this.open ? this.hide() : this.show()
@@ -24,6 +25,7 @@
             }
 
             this.open = false
+            this.expandedRequest = null
 
             if (Object.keys(this.$wire.decidedRequests).length) {
                 this.$wire.forgetDecidedRequests()
@@ -229,6 +231,14 @@
                     x-show="tab === 'requests'"
                     x-cloak
                 >
+                    @foreach ($historyLinks as $url => $label)
+                        <a {{ \Filament\Support\generate_href_html($url) }} x-on:click="hide(false)"
+                            class="flex items-center gap-2 border-b border-gray-100 px-4 py-3 text-sm font-medium text-primary-600 hover:bg-gray-50 dark:border-white/10 dark:text-primary-400 dark:hover:bg-white/5">
+                            <x-filament::icon icon="lucide-send" class="size-4" />
+                            {{ $label }}
+                            <x-filament::icon icon="lucide-chevron-right" class="ms-auto size-4 rtl:rotate-180" />
+                        </a>
+                    @endforeach
                     @if ($requests !== [])
                         <ul role="list">
                             @foreach ($requests as $request)

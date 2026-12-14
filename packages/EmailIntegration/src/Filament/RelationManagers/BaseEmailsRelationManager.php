@@ -8,16 +8,20 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Query\Builder;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Relaticle\EmailIntegration\Actions\CancelEmailAccessRequestAction;
+use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Filament\Actions\ConnectMailboxAction;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailComposeActions;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
@@ -116,13 +120,14 @@ abstract class BaseEmailsRelationManager extends RelationManager
         $query = $this->ownerRecordWithEmails()
             ->emails()
             // participants + shares are read per row by the privacy policy; eager-load to avoid N+1.
-            ->with(['from', 'labels', 'participants', 'shares', 'user', 'connectedAccount.user'])
-            ->withReadStateFor($user->getKey())
-            ->withExists([
-                'accessRequests as viewer_has_pending_access_request' => fn (EloquentBuilder $requests): EloquentBuilder => $requests
+            ->with([
+                'from', 'labels', 'participants', 'shares', 'user', 'connectedAccount.user',
+                'accessRequests' => fn (HasMany $requests): HasMany => $requests
+                    ->where('workspace_id', $user->current_workspace_id)
                     ->where('requester_id', $user->getKey())
                     ->scopes(['open']),
-            ]);
+            ])
+            ->withReadStateFor($user->getKey());
 
         if (filled($this->search)) {
             resolve(EmailSearchService::class)->applyToQuery($query, $user, $this->search);
@@ -135,6 +140,52 @@ abstract class BaseEmailsRelationManager extends RelationManager
         resolve(PreferredEmailCopyService::class)->hydrateMailboxAccess($paginator->getCollection(), $user, $this->ownerRecordWithEmails());
 
         return $paginator;
+    }
+
+    #[On('access-requests:changed')]
+    public function refreshAccessRequests(): void
+    {
+        unset($this->emails, $this->pendingAccessRequests);
+    }
+
+    protected function cancelAccessRequestAction(): Action
+    {
+        return CancelAccessRequestAction::make()
+            ->record(fn (array $arguments): ?EmailAccessRequest => $this->pendingRequestOnRecord($arguments['requestId'] ?? ''))
+            ->mountUsing(function (Action $action, mixed $record): void {
+                if (! $record instanceof EmailAccessRequest) {
+                    Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'))->send();
+                    $action->cancel();
+                }
+            })
+            ->action(function (mixed $record): void {
+                if (! $record instanceof EmailAccessRequest || ! resolve(CancelEmailAccessRequestAction::class)->execute($record, $this->authUser())) {
+                    Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'))->send();
+
+                    return;
+                }
+
+                $this->dispatch('access-requests:changed');
+                Notification::make()->success()->title(__('filament/pages/email-access-requests.notifications.cancelled'))->send();
+            });
+    }
+
+    private function pendingRequestOnRecord(string $requestId): ?EmailAccessRequest
+    {
+        abort_if($this->hidesRecordMailbox(), 403);
+
+        $user = $this->authUser();
+        $emails = $this->ownerRecordWithEmails()->emails()
+            ->withGlobalScope('visible', new VisibleEmailScope($user))
+            ->select('emails.id');
+
+        return EmailAccessRequest::query()
+            ->with(['owner', 'email.participants', 'email.shares'])
+            ->where('workspace_id', $user->current_workspace_id)
+            ->where('requester_id', $user->getKey())
+            ->whereIn('email_id', $emails)
+            ->open()
+            ->find($requestId);
     }
 
     public function connectMailboxAction(): ConnectMailboxAction

@@ -9,107 +9,152 @@ use App\Support\LikePattern;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Attributes\Computed;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\CancelEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
-use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 
 trait InteractsWithEmailAccessRequests
 {
-    public string $tab = 'incoming';
-
-    public function setTab(string $tab): void
-    {
-        $this->tab = $tab;
-        $this->resetTable();
-    }
-
     public function table(Table $table): Table
     {
+        $isHistory = $this->requestId === null;
+
         return $table
-            ->query($this->requestsQuery())
+            ->query($this->requestsQuery(...))
             ->defaultSort('created_at', 'desc')
+            ->columnManager($isHistory)
+            ->paginated($isHistory)
+            ->searchPlaceholder(__('filament/pages/email-access-requests.search.placeholder'))
             ->emptyStateIcon('lucide-key')
             ->emptyStateHeading($this->accessRequestsEmptyHeading(...))
-            ->emptyStateDescription(fn (): string => match (true) {
-                $this->filteredStatus() instanceof EmailAccessRequestStatus => __('filament/pages/email-access-requests.empty.filtered_description'),
-                $this->tab === 'incoming' => __('filament/pages/email-access-requests.empty.incoming_description'),
-                default => __('filament/pages/email-access-requests.empty.outgoing_description'),
-            })
-            ->emptyStateActions([
-                Action::make('showAllRequests')
-                    ->label(__('filament/pages/email-access-requests.empty.show_all'))
-                    ->color('gray')
-                    ->visible(fn (): bool => $this->filteredStatus() instanceof EmailAccessRequestStatus)
-                    ->action(function (): void {
-                        $this->removeTableFilters();
-                    }),
-            ])
+            ->emptyStateDescription($this->accessRequestsEmptyDescription(...))
+            ->emptyStateActions($isHistory ? $this->historyEmptyActions() : [])
             ->columns([
                 TextColumn::make('requester.name')
                     ->label(__('filament/pages/email-access-requests.columns.requested_by'))
-                    ->searchable()
-                    ->visible(fn (): bool => $this->tab === 'incoming'),
+                    ->searchable($isHistory)
+                    ->visible(fn (): bool => ! $this->isShowingSent()),
                 TextColumn::make('owner.name')
                     ->label(__('filament/pages/email-access-requests.columns.sent_to'))
-                    ->searchable()
-                    ->visible(fn (): bool => $this->tab === 'outgoing'),
+                    ->searchable($isHistory)
+                    ->visible($this->isShowingSent(...)),
                 TextColumn::make('email.subject')
                     ->label(__('filament/pages/email-access-requests.columns.email'))
-                    ->placeholder(__('filament/pages/email-inbox.subject.none'))
-                    ->searchable(query: $this->searchVisibleEmailSubject(...))
-                    ->getStateUsing($this->visibleEmailSubject(...))
-                    ->limit(60),
+                    ->searchable($isHistory, query: $this->searchVisibleEmailSubject(...))
+                    ->getStateUsing(fn (EmailAccessRequest $request): string => $request->visibleSubject($this->authUser()))
+                    ->description(fn (EmailAccessRequest $request): ?string => $request->visibleContext($this->authUser()))
+                    ->wrap()
+                    ->extraAttributes(['class' => 'wrap-anywhere max-sm:[&_.fi-ta-text-item]:line-clamp-none!']),
                 TextColumn::make('tier_requested')
                     ->label(__('filament/pages/email-access-requests.columns.access'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => EmailPrivacyTier::from($state)->getLabel()),
+                    ->description(fn (EmailAccessRequest $request): ?string => ! $this->isShowingSent() && $request->isOpen() ? $request->email?->sharingRestriction() : null)
+                    ->formatStateUsing(fn (EmailAccessRequest $request): string => $request->accessLabel()),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('created_at')
                     ->label(__('filament/pages/email-access-requests.columns.requested'))
                     ->since()
-                    ->sortable(),
+                    ->sortable($isHistory),
             ])
-            ->filters([
+            ->filters($isHistory ? [
+                $this->directionFilter(),
                 SelectFilter::make('status')
-                    ->label(__('filament/pages/email-access-requests.filters.label'))
+                    ->label(__('filament/pages/email-access-requests.filters.status'))
                     ->options(EmailAccessRequestStatus::class),
-            ])
+            ] : [])
             ->recordActions([
                 $this->openEmailAction(),
+                $this->requestAgainAction(),
                 $this->approveAccessRequestAction(),
                 $this->denyAccessRequestAction(),
                 $this->cancelAccessRequestAction(),
             ]);
     }
 
-    #[Computed]
-    public function pendingIncomingCount(): int
+    private function directionFilter(): SelectFilter
     {
-        $user = $this->authUser();
+        $incoming = __('filament/pages/email-access-requests.filters.incoming');
+        $sent = __('filament/pages/email-access-requests.filters.outgoing');
 
-        return EmailAccessRequest::countPendingIncomingFor($user, $user->currentWorkspace);
+        return SelectFilter::make('direction')
+            ->label(__('filament/pages/email-access-requests.filters.direction'))
+            ->options(['incoming' => $incoming, 'outgoing' => $sent])
+            ->default('incoming')
+            ->selectablePlaceholder(false)
+            ->resetState(['value' => 'incoming'])
+            ->indicateUsing(fn (): Indicator => Indicator::make($this->isShowingSent() ? $sent : $incoming)
+                ->removable($this->isShowingSent()))
+            ->static();
+    }
+
+    private function isShowingSent(): bool
+    {
+        return $this->requestId !== null || ($this->getTableFilterState('direction')['value'] ?? null) === 'outgoing';
     }
 
     private function accessRequestsEmptyHeading(): string
     {
+        if ($this->requestId !== null) {
+            return __('filament/pages/email-access-requests.empty.unavailable');
+        }
+
+        if ($this->hasTableSearch()) {
+            return __('filament/pages/email-inbox.list_empty.no_results', ['search' => $this->getTableSearch()]);
+        }
+
         $status = $this->filteredStatus();
 
         if ($status instanceof EmailAccessRequestStatus) {
             return __("filament/pages/email-access-requests.empty.filtered_heading.{$status->value}");
         }
 
-        return $this->tab === 'incoming'
-            ? __('filament/pages/email-access-requests.empty.incoming_heading')
-            : __('filament/pages/email-access-requests.empty.outgoing_heading');
+        return $this->isShowingSent()
+            ? __('filament/pages/email-access-requests.empty.outgoing_heading')
+            : __('filament/pages/email-access-requests.empty.incoming_heading');
+    }
+
+    private function accessRequestsEmptyDescription(): ?string
+    {
+        if ($this->requestId !== null || $this->hasTableSearch()) {
+            return null;
+        }
+
+        if ($this->filteredStatus() instanceof EmailAccessRequestStatus) {
+            return __('filament/pages/email-access-requests.empty.filtered_description');
+        }
+
+        return $this->isShowingSent()
+            ? __('filament/pages/email-access-requests.empty.outgoing_description')
+            : __('filament/pages/email-access-requests.empty.incoming_description');
+    }
+
+    /** @return list<Action> */
+    private function historyEmptyActions(): array
+    {
+        return [
+            Action::make('clearSearch')
+                ->label(__('filament/pages/email-inbox.search.clear'))
+                ->color('gray')
+                ->visible($this->hasTableSearch(...))
+                ->action($this->resetTableSearch(...)),
+            Action::make('showAllRequests')
+                ->label(__('filament/pages/email-access-requests.empty.show_all'))
+                ->color('gray')
+                ->visible(fn (): bool => ! $this->hasTableSearch() && $this->filteredStatus() instanceof EmailAccessRequestStatus)
+                ->action(function (): void {
+                    $this->removeTableFilter('status');
+                }),
+        ];
     }
 
     private function filteredStatus(): ?EmailAccessRequestStatus
@@ -122,32 +167,26 @@ trait InteractsWithEmailAccessRequests
     {
         $user = $this->authUser();
 
-        return EmailAccessRequest::query()
-            ->with(['email.shares', 'requester', 'owner'])
+        $query = EmailAccessRequest::query()
+            ->with(['requester', 'owner', 'email' => function (BelongsTo $email) use ($user): void {
+                $email->with(['shares', 'participants'])->withExists([
+                    'accessRequests as viewer_has_pending_access_request' => fn (Builder $requests): Builder => $requests
+                        ->where('requester_id', $user->getKey())
+                        ->scopes(['open']),
+                ]);
+            }])
+            ->where('workspace_id', $user->current_workspace_id)
             ->whereHas('email', fn (Builder $query): Builder => $query->where('workspace_id', $user->current_workspace_id))
             ->where(fn (Builder $listed): Builder => $listed
                 ->open()
-                ->orWhere('status', '!=', EmailAccessRequestStatus::PENDING))
-            ->when(
-                $this->tab === 'incoming',
-                fn (Builder $query): Builder => $query->where('owner_id', $user->getKey()),
-                fn (Builder $query): Builder => $query->where('requester_id', $user->getKey()),
-            );
-    }
+                ->orWhere('status', '!=', EmailAccessRequestStatus::PENDING));
 
-    private function visibleEmailSubject(EmailAccessRequest $request): ?string
-    {
-        $email = $request->email;
-
-        if (! $email instanceof Email) {
-            return null;
+        if (! $this->isShowingSent()) {
+            return $query->where('owner_id', $user->getKey());
         }
 
-        if (! $this->authUser()->can('viewSubject', $email)) {
-            return __('filament/pages/email-inbox.subject.hidden');
-        }
-
-        return $email->subject;
+        return $query->where('requester_id', $user->getKey())
+            ->when($this->requestId !== null, fn (Builder $query): Builder => $query->whereKey($this->requestId));
     }
 
     /**
@@ -166,45 +205,68 @@ trait InteractsWithEmailAccessRequests
         });
     }
 
+    private function canOpenEmail(EmailAccessRequest $request): bool
+    {
+        return $request->email instanceof Email && $this->authUser()->can('viewBody', $request->email);
+    }
+
     private function openEmailAction(): Action
     {
         return Action::make('openEmail')
-            ->label(__('filament/pages/email-access-requests.actions.open_email'))
-            ->hiddenLabel()
-            ->tooltip(__('filament/pages/email-access-requests.actions.open_email'))
-            ->icon('lucide-external-link')
-            ->iconButton()
-            ->color('gray')
-            ->visible(fn (EmailAccessRequest $request): bool => $request->email_id !== null)
+            ->label(fn (EmailAccessRequest $request): string => $this->needsReview($request)
+                ? $request->approvalLabel()
+                : __('filament/pages/email-access-requests.actions.open_email'))
+            ->visible($this->canOpenEmail(...))
             ->action(function (EmailAccessRequest $request): void {
+                if ($this->needsReview($request)) {
+                    $this->dispatch('review-email-access', requestId: $request->getKey());
+
+                    return;
+                }
+
                 $this->dispatch('open-email-from-access-request', emailId: $request->email_id);
+            });
+    }
+
+    private function needsReview(EmailAccessRequest $request): bool
+    {
+        return ! $this->isShowingSent() && $request->isOpen() && $request->requiresReview() && $request->email?->sharingRestriction() === null;
+    }
+
+    private function requestAgainAction(): Action
+    {
+        return Action::make('requestAgain')
+            ->label(__('filament/notifications/email-access-responded.retry'))
+            ->visible(fn (EmailAccessRequest $request): bool => $this->isShowingSent()
+                && $request->status === EmailAccessRequestStatus::EXPIRED
+                && $request->email instanceof Email
+                && $this->authUser()->can('requestAccess', $request->email)
+                && ! $request->email->getAttribute('viewer_has_pending_access_request'))
+            ->action(function (EmailAccessRequest $request): void {
+                $this->dispatch('request-email-access', emailId: $request->email_id);
             });
     }
 
     private function approveAccessRequestAction(): Action
     {
         return Action::make('approveAccessRequest')
-            ->label(__('filament/pages/email-access-requests.actions.approve.label'))
-            ->hiddenLabel()
-            ->tooltip(__('filament/pages/email-access-requests.actions.approve.label'))
+            ->label(fn (EmailAccessRequest $request): string => $request->approvalLabel())
             ->icon('lucide-check')
-            ->iconButton()
             ->color('success')
-            ->visible(fn (EmailAccessRequest $request): bool => $this->tab === 'incoming' && $request->isOpen())
-            ->requiresConfirmation()
-            ->modalIcon('lucide-circle-check')
-            ->modalIconColor('success')
-            ->modalHeading(__('filament/pages/email-access-requests.actions.approve.modal_heading'))
-            ->modalDescription(fn (EmailAccessRequest $request): string => __('filament/pages/email-access-requests.actions.approve.modal_description', ['name' => $request->requester->name ?? __('filament/pages/email-access-requests.actions.fallback_user')]))
-            ->modalSubmitActionLabel(__('filament/pages/email-access-requests.actions.approve.modal_submit_label'))
+            ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent()
+                && $request->isOpen()
+                && ! $request->requiresReview()
+                && $request->email?->sharingRestriction() === null
+                && $this->canOpenEmail($request))
             ->action(function (EmailAccessRequest $request): void {
                 $accessRequest = EmailAccessRequest::query()->with(['email', 'owner', 'requester'])->whereKey($request->getKey())->where('owner_id', $this->authUser()->getKey())->first();
 
-                if ($accessRequest === null) {
+                if ($accessRequest === null || $accessRequest->requiresReview()) {
                     return;
                 }
 
-                $this->afterDecision(resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()), 'approved');
+                $approved = resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser());
+                $this->afterDecision($approved, 'approved', ! $approved && $accessRequest->fresh()?->isOpen());
             });
     }
 
@@ -212,12 +274,8 @@ trait InteractsWithEmailAccessRequests
     {
         return Action::make('denyAccessRequest')
             ->label(__('filament/pages/email-access-requests.actions.deny.label'))
-            ->hiddenLabel()
-            ->tooltip(__('filament/pages/email-access-requests.actions.deny.label'))
-            ->icon('lucide-x')
-            ->iconButton()
             ->color('danger')
-            ->visible(fn (EmailAccessRequest $request): bool => $this->tab === 'incoming' && $request->isOpen())
+            ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent() && $request->isOpen())
             ->requiresConfirmation()
             ->modalHeading(__('filament/pages/email-access-requests.actions.deny.modal_heading'))
             ->modalDescription(fn (EmailAccessRequest $request): string => __('filament/pages/email-access-requests.actions.deny.modal_description', ['name' => $request->requester->name ?? __('filament/pages/email-access-requests.actions.fallback_user')]))
@@ -235,18 +293,8 @@ trait InteractsWithEmailAccessRequests
 
     private function cancelAccessRequestAction(): Action
     {
-        return Action::make('cancelAccessRequest')
-            ->label(__('filament/pages/email-access-requests.actions.cancel.label'))
-            ->hiddenLabel()
-            ->tooltip(__('filament/pages/email-access-requests.actions.cancel.label'))
-            ->icon('lucide-x')
-            ->iconButton()
-            ->color('danger')
-            ->visible(fn (EmailAccessRequest $request): bool => $this->tab === 'outgoing' && $request->isOpen())
-            ->requiresConfirmation()
-            ->modalHeading(__('filament/pages/email-access-requests.actions.cancel.modal_heading'))
-            ->modalDescription(fn (EmailAccessRequest $request): string => __('filament/pages/email-access-requests.actions.cancel.modal_description', ['name' => $request->owner->name ?? __('filament/pages/email-access-requests.actions.fallback_user')]))
-            ->modalSubmitActionLabel(__('filament/pages/email-access-requests.actions.cancel.modal_submit_label'))
+        return CancelAccessRequestAction::make()
+            ->visible(fn (EmailAccessRequest $request): bool => $this->isShowingSent() && $request->isOpen())
             ->action(function (EmailAccessRequest $request): void {
                 $accessRequest = EmailAccessRequest::query()->whereKey($request->getKey())->where('requester_id', $this->authUser()->getKey())->first();
 
@@ -258,24 +306,20 @@ trait InteractsWithEmailAccessRequests
             });
     }
 
-    private function afterDecision(bool $decided, string $outcome): void
+    private function afterDecision(bool $decided, string $outcome, bool $sharingBlocked = false): void
     {
-        unset($this->pendingIncomingCount);
-        $this->resetTable();
+        $this->refresh();
         $this->dispatch('access-requests:changed');
         $this->dispatch('databaseNotificationsSent');
 
-        $this->notifyDecision($decided, $outcome);
-    }
-
-    private function notifyDecision(bool $decided, string $outcome): void
-    {
         $notification = Notification::make();
 
         if ($decided) {
             $notification->success()->title(__("filament/pages/email-access-requests.notifications.{$outcome}"));
         } else {
-            $notification->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
+            $notification->warning()->title($sharingBlocked
+                ? __('filament/pages/record-emails.notifications.sharing_unavailable.title')
+                : __('filament/pages/email-access-requests.notifications.no_longer_pending'));
         }
 
         $notification->send();

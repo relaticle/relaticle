@@ -9,15 +9,18 @@ use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Relaticle\EmailIntegration\Actions\CancelEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\CancelQueuedEmailAction;
 use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -26,7 +29,7 @@ use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Notifications\EmailSendHeldNotification;
 use Relaticle\EmailIntegration\Support\QueuedSendNotifier;
 
-mutates(EmailAccessNotificationHandler::class, EmailAccessRequestedNotification::class, EmailSendHeldNotification::class, QueuedSendNotifier::class, RequestEmailAccessAction::class, CancelQueuedEmailAction::class);
+mutates(EmailAccessNotificationHandler::class, HasEmailReaderActions::class, EmailAccessRequestedNotification::class, EmailSendHeldNotification::class, QueuedSendNotifier::class, RequestEmailAccessAction::class, CancelQueuedEmailAction::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -68,6 +71,9 @@ describe('EmailAccessRequestedNotification', function (): void {
         expect($payload['actions'] ?? [])->toBe([])
             ->and($payload['body'])->toBe('Q4 pipeline review')
             ->and($payload['title'])->toBe('Dana Whitfield requested email access');
+
+        $this->email->delete();
+        expect(EmailAccessRequestedNotification::present($notification->fresh())->getBody())->toBe(__('filament/notifications/email-access-responded.unavailable'));
     });
 
     it('shows an access request notice written before this change in the bell', function (): void {
@@ -150,9 +156,63 @@ describe('EmailAccessNotificationHandler', function (): void {
         Livewire::test(EmailAccessNotificationHandler::class)
             ->dispatch('open-email-from-access-request', emailId: $this->email->getKey())
             ->assertSee($this->requester->name)
-            ->assertSee(__('filament/pages/email-inbox.pending_access.approve'))
+            ->assertSee('Share email and attachments with '.$this->requester->name)
             ->assertSee(__('filament/pages/email-inbox.pending_access.deny'));
     });
+
+    it('limits the review link to the requested teammate and rejects a stale link', function (): void {
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->id,
+        ]);
+        $other = User::factory()->create(['name' => 'Dana Morgan']);
+        $this->workspace->users()->attach($other, ['role' => 'member']);
+        EmailAccessRequest::factory()->create(['requester_id' => $other->id, 'owner_id' => $this->owner->id, 'email_id' => $this->email->id]);
+
+        Livewire::withQueryParams(['reviewEmail' => $request->id])->test(EmailAccessNotificationHandler::class)
+            ->assertSee('Q4 pipeline review')->assertSee($this->requester->name)->assertDontSee('Dana Morgan');
+
+        $request->update(['status' => EmailAccessRequestStatus::CANCELLED]);
+        Livewire::withQueryParams(['reviewEmail' => $request->id])->test(EmailAccessNotificationHandler::class)
+            ->assertDontSee('Q4 pipeline review')->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
+    });
+
+    it('refreshes the bell and history when Review opens a cancelled request', function (): void {
+        $request = EmailAccessRequest::factory()->cancelled()->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->id,
+        ]);
+
+        Livewire::test(EmailAccessNotificationHandler::class)
+            ->dispatch('review-email-access', requestId: $request->id)
+            ->assertSet('selectedEmailId', null)
+            ->assertSet('reviewRequestId', null)
+            ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'))
+            ->assertDispatched('databaseNotificationsSent')
+            ->assertDispatched('access-requests:changed');
+    });
+
+    it('refreshes the bell and history when Request again is stale', function (bool $pending): void {
+        if ($pending) {
+            $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+            EmailAccessRequest::factory()->pending()->create([
+                'requester_id' => $this->requester->id,
+                'owner_id' => $this->owner->id,
+                'email_id' => $this->email->id,
+            ]);
+        }
+
+        Livewire::actingAs($this->requester)->test(EmailAccessNotificationHandler::class)
+            ->dispatch('request-email-access', emailId: $this->email->id)
+            ->assertSet('mountedActions', [])
+            ->assertNotified($pending
+                ? __('filament/pages/record-emails.notifications.pending_request.title')
+                : __('filament/notifications/email-access-responded.unavailable'))
+            ->assertDispatched('databaseNotificationsSent')
+            ->assertDispatched('access-requests:changed');
+    })->with(['already pending' => true, 'email unavailable' => false]);
 
     it('closes the overlay after approving from the reader bar', function (): void {
         $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
@@ -240,6 +300,51 @@ describe('EmailAccessNotificationHandler', function (): void {
             ->and($this->owner->notifications()->where('type', EmailAccessRequestedNotification::class)->count())->toBe(1);
     });
 
+    it('warns and refreshes the bell and history when the requester cancels during review', function (string $action): void {
+        NotificationFacade::fake();
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->id,
+        ]);
+        $reader = Livewire::test(EmailAccessNotificationHandler::class)
+            ->dispatch('review-email-access', requestId: $request->id)
+            ->assertSee($this->requester->name);
+
+        resolve(CancelEmailAccessRequestAction::class)->execute($request, $this->requester);
+
+        $reader->callAction(TestAction::make($action)->arguments(['requestId' => $request->id]))
+            ->assertNotified(Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending')))
+            ->assertDispatched('databaseNotificationsSent')
+            ->assertDispatched('access-requests:changed')
+            ->assertDontSee($this->requester->name);
+
+        expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::CANCELLED);
+        $this->assertDatabaseMissing('email_shares', ['email_id' => $this->email->id]);
+        NotificationFacade::assertNothingSent();
+    })->with(['approveAccessRequest', 'denyAccessRequest']);
+
+    it('does not decide a request for another email owned by the reviewer', function (): void {
+        $other = Email::factory()->private()->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->owner->id,
+            'connected_account_id' => $this->account->id,
+        ]);
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $other->id,
+        ]);
+
+        Livewire::test(EmailAccessNotificationHandler::class)
+            ->dispatch('open-email-from-access-request', emailId: $this->email->id)
+            ->callAction(TestAction::make('approveAccessRequest')->arguments(['requestId' => $request->id]))
+            ->assertSet('selectedEmailId', $this->email->id);
+
+        expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
+        $this->assertDatabaseMissing('email_shares', ['email_id' => $other->id]);
+    });
+
     it('does not claim success when accepting a request that is no longer pending', function (): void {
         $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
             'requester_id' => $this->requester->id,
@@ -255,7 +360,7 @@ describe('EmailAccessNotificationHandler', function (): void {
             ->dispatch('open-email-from-access-request', emailId: $this->email->getKey())
             ->callAction(TestAction::make('approveAccessRequest')->arguments(['requestId' => $request->getKey()]))
             ->assertSet('selectedEmailId', $this->email->getKey())
-            ->assertNotNotified();
+            ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
 
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED)
             ->and($this->owner->notifications()->where('type', EmailAccessRequestedNotification::class)->count())->toBe(1);
@@ -273,7 +378,7 @@ describe('EmailAccessNotificationHandler', function (): void {
         $component = Livewire::test(EmailAccessNotificationHandler::class)
             ->dispatch('open-email-from-access-request', emailId: $this->email->getKey())
             ->callAction(TestAction::make('approveAccessRequest')->arguments(['requestId' => $request->getKey()]))
-            ->assertNotNotified();
+            ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
 
         expect($component->instance()->pendingAccessRequests)->toHaveCount(0)
             ->and($request->fresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
@@ -426,6 +531,10 @@ describe('EmailSendHeldNotification', function (): void {
 
     it('offers cancel while the hold lasts and stops once the email is sent', function (): void {
         resolve(QueuedSendNotifier::class)->sendHeld($this->held, $this->owner, 'Claude', 300);
+
+        Livewire::test(AppDatabaseNotifications::class)
+            ->assertSee('undo-queued-send')
+            ->assertDontSeeHtml('data-inbox-hint');
 
         $held = EmailSendHeldNotification::present($this->owner->notifications()->sole());
 

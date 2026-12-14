@@ -21,6 +21,10 @@ return [
         'request_access' => [
             'label' => 'Zugriff anfragen',
             'modal_heading' => 'Zugriff anfragen',
+            'scope' => 'Bei Genehmigung erhalten nur Sie Zugriff und nur auf diese eine E-Mail.',
+            'recipient' => ':name erhält Ihre Anfrage.',
+            'submit' => 'Anfrage senden',
+            'waiting' => 'Warten auf :name',
         ],
         'approve_access_request' => [
             'modal_heading' => 'Zugriffsanfrage genehmigen',
@@ -44,6 +48,11 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Angefragte Zugriffsstufe',
+            'full' => 'Vollständige E-Mail',
+            'descriptions' => [
+                'subject' => 'Sie sehen den Betreff, aber weder den Nachrichtentext noch die Anhänge.',
+                'full' => 'Sie können den Betreff und den Nachrichtentext lesen und Anhänge öffnen.',
+            ],
         ],
     ],
     'empty' => [
@@ -63,6 +72,9 @@ return [
     'notifications' => [
         'sharing_saved' => [
             'title' => 'Freigabeeinstellungen gespeichert.',
+        ],
+        'sharing_unavailable' => [
+            'title' => 'Die Datenschutzeinstellungen verhindern die Freigabe dieser E-Mail.',
         ],
         'pending_request' => [
             'title' => 'Für diese E-Mail liegt bereits eine ausstehende Anfrage vor.',

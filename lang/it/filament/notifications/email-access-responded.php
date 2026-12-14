@@ -3,6 +3,24 @@
 declare(strict_types=1);
 
 return [
+    'summary' => [
+        'approved' => [
+            'full' => ':owner ha approvato l\'accesso completo',
+            'subject' => ':owner ha condiviso l\'oggetto',
+        ],
+        'denied' => [
+            'full' => ':owner ha negato l\'accesso completo',
+            'subject' => ':owner ha rifiutato di condividere l\'oggetto',
+        ],
+        'expired' => [
+            'full' => 'La tua richiesta di accesso completo inviata a :owner è scaduta',
+            'subject' => 'La tua richiesta di vedere l\'oggetto inviata a :owner è scaduta',
+        ],
+    ],
+    'changed' => 'I permessi di accesso sono cambiati dopo l\'approvazione della richiesta.',
+    'unavailable' => 'Questa email non è disponibile.',
+    'view_request' => 'Visualizza la richiesta',
+    'retry' => 'Richiedi di nuovo',
     'approved' => [
         'title' => 'Accesso all\'email approvato',
         'body' => ':owner ha approvato la tua richiesta.',

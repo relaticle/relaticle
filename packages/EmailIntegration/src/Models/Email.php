@@ -39,6 +39,7 @@ use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\EmailIntegration\Observers\EmailObserver;
 use Relaticle\EmailIntegration\Policies\EmailPolicy;
+use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
 use Relaticle\EmailIntegration\Support\EmailHtmlSanitizer;
 
@@ -459,6 +460,29 @@ final class Email extends Model
     public function displaySubject(): string
     {
         return filled($this->subject) ? $this->subject : __('filament/pages/email-inbox.subject.none');
+    }
+
+    public function sharingRestriction(): ?string
+    {
+        if (! resolve(EmailVisibilityService::class)->isHiddenFromTeammate($this)) {
+            return null;
+        }
+
+        return __('filament/pages/record-emails.notifications.sharing_unavailable.title');
+    }
+
+    public function accessContext(User $viewer): string
+    {
+        $outbound = $this->direction === EmailDirection::OUTBOUND;
+        $participant = $outbound ? $this->toParticipants()->first() : $this->fromParticipant();
+        $direction = $outbound ? 'to' : 'from';
+
+        return collect([
+            $participant === null ? null : __("filament/notifications/email-access-requested.{$direction}", [
+                'name' => $participant->name ?: $participant->email_address,
+            ]),
+            $this->sent_at?->setTimezone($viewer->effectiveTimezone())->isoFormat(__('formats.iso.date_at_time')),
+        ])->filter()->implode(' · ');
     }
 
     public function appUrlFor(User $viewer): string

@@ -6,23 +6,17 @@ namespace Relaticle\EmailIntegration\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Models\User;
+use App\Models\Workspace;
 use Filament\Pages\Page;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
-use Relaticle\EmailIntegration\Livewire\Concerns\InteractsWithEmailAccessRequests;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-final class EmailAccessRequestsPage extends Page implements HasTable
+final class EmailAccessRequestsPage extends Page
 {
     use HasEmailFeatureFlag;
     use HasEmailSettingsHeader;
     use HasWorkspaceSettingsNavigation;
-    use InteractsWithEmailAccessRequests;
-    use InteractsWithTable {
-        InteractsWithEmailAccessRequests::table insteadof InteractsWithTable;
-    }
 
     protected string $view = 'email-integration::filament.pages.email-access-requests';
 
@@ -37,6 +31,15 @@ final class EmailAccessRequestsPage extends Page implements HasTable
     protected static ?int $navigationSort = 6;
 
     protected ?string $heading = '';
+
+    public static function sentUrl(Workspace $workspace, ?string $requestId = null): string
+    {
+        $parameters = $requestId === null
+            ? ['tableFilters' => ['direction' => ['value' => 'outgoing']]]
+            : ['request' => $requestId];
+
+        return self::getUrl($parameters, panel: 'app', tenant: $workspace);
+    }
 
     public static function getNavigationLabel(): string
     {

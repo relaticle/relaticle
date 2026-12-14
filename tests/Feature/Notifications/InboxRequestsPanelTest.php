@@ -20,12 +20,16 @@ use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Inbox\EmailAccessRequestSource;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
+use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
+use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
+use Relaticle\EmailIntegration\Notifications\EmailAccessRespondedNotification;
 
-mutates(InboxRequests::class, EmailAccessRequestSource::class);
+mutates(InboxRequests::class, EmailAccessRequestSource::class, EmailAccessRespondedNotification::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -42,15 +46,148 @@ beforeEach(function (): void {
     $this->panel = fn (?User $viewer = null) => Livewire::actingAs($viewer ?? $this->user)->test(AppDatabaseNotifications::class);
 });
 
-it('lists a request with its sentence, subject, deadline and link to the email', function (): void {
+it('requires review of the exact email before sharing attachments', function (): void {
     $this->travelTo(now()->startOfSecond());
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
 
     ($this->panel)()
-        ->assertSee('Dana Whitfield requested email access')
+        ->assertSee('Dana Whitfield requested full access')
         ->assertSee('Confidential Thread')
         ->assertSee('Expires '.$request->deadline()->diffForHumans())
-        ->assertSeeHtml('href="'.e($request->email->appUrlFor($this->user)).'"');
+        ->assertSee('Full email and attachments')
+        ->assertSee('Review email')
+        ->assertDontSeeHtml('data-inbox-approve')
+        ->call('approveRequest', 'email_access', $request->id)
+        ->assertForbidden();
+
+    expect($request->fresh()->isOpen())->toBeTrue();
+});
+
+it('keeps denial available without offering a share that privacy settings prevent', function (): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'June renewal', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
+    $request->email->update(['is_internal' => true]);
+    $warning = __('filament/pages/record-emails.notifications.sharing_unavailable.title');
+
+    ($this->panel)()
+        ->assertSeeText([$warning, 'Deny'])
+        ->assertDontSeeHtml('data-inbox-approve')
+        ->call('approveRequest', 'email_access', $request->id)
+        ->assertSet('decidedRequests', [])
+        ->assertDispatched('access-requests:changed');
+
+    Livewire::actingAs($this->user)->test(EmailAccessNotificationHandler::class)
+        ->dispatch('review-email-access', requestId: $request->id)
+        ->assertSeeText([$warning, 'Deny'])
+        ->assertDontSeeText('Share subject');
+
+    Livewire::actingAs($this->user)->test(AccessRequestsTable::class)
+        ->assertSeeText($warning)
+        ->assertTableActionHidden('approveAccessRequest', $request)
+        ->assertTableActionVisible('denyAccessRequest', $request);
+
+    expect($request->refresh()->isOpen())->toBeTrue();
+});
+
+it('identifies the requester and scope outside the reader buttons', function (EmailPrivacyTier $tier, string $scope, string $share): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'June renewal', 'Dana Whitfield', attributes: ['tier_requested' => $tier->value]);
+
+    Livewire::actingAs($this->user)->test(EmailAccessNotificationHandler::class)
+        ->dispatch('review-email-access', requestId: $request->id)
+        ->assertSeeText(['Dana Whitfield', $scope, $share, 'Deny'])
+        ->assertDontSeeText(['1 pending access request', $share.' with Dana Whitfield'])
+        ->assertSeeHtml('aria-label="'.$share.' with Dana Whitfield"')
+        ->assertSeeHtml('aria-label="Deny request from Dana Whitfield"');
+})->with([
+    [EmailPrivacyTier::SUBJECT, 'Subject only', 'Share subject'],
+    [EmailPrivacyTier::FULL, 'Full email and attachments', 'Share email and attachments'],
+]);
+
+it('identifies an approved email in the bell and rechecks a revoked grant', function (EmailPrivacyTier $tier): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'June renewal', 'Dana Whitfield', attributes: ['tier_requested' => $tier->value]);
+    $request->requester->switchWorkspace($this->workspaceA);
+    $request->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'sent_at' => '2026-06-02 12:00:00']);
+    EmailParticipant::factory()->from()->create(['email_id' => $request->email_id, 'name' => 'Alex Chen', 'email_address' => 'alex@globex.com']);
+
+    Livewire::actingAs($this->user)->test(EmailAccessNotificationHandler::class)
+        ->dispatch('review-email-access', requestId: $request->id)
+        ->assertSet('selectedEmailId', $request->email_id)
+        ->callAction('approveAccessRequest', arguments: ['requestId' => $request->id]);
+
+    $panel = ($this->panel)($request->requester)
+        ->assertSee('June renewal')
+        ->assertSee('From Alex Chen')
+        ->assertSee('Jun 2');
+
+    $requestUrl = EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id);
+    if ($tier === EmailPrivacyTier::FULL) {
+        $panel->assertSee('approved full access')
+            ->assertSee('View email')
+            ->assertSee('open-email-from-access-request')
+            ->assertDontSee($requestUrl);
+    } else {
+        $panel->assertSee('shared the subject')
+            ->assertDontSee('View email')
+            ->assertSee('View request')
+            ->assertSee($requestUrl);
+    }
+
+    expect($request->requester->notifications()->sole()->data)->toBe(['outcome' => 'approved']);
+    $request->email->shares()->update(['tier' => $tier === EmailPrivacyTier::FULL ? EmailPrivacyTier::SUBJECT : EmailPrivacyTier::FULL]);
+    $panel->call('$refresh')
+        ->assertSee('June renewal')
+        ->assertDontSee('View email')
+        ->assertSee($requestUrl);
+
+    $request->email->shares()->delete();
+    $panel->call('$refresh')
+        ->assertDontSee('June renewal')
+        ->assertDontSee('View email')
+        ->assertSee('Access has changed')
+        ->assertSee('From Alex Chen')
+        ->assertSee('View request')
+        ->assertSee($requestUrl);
+    $request->email->delete();
+    $panel->call('$refresh')
+        ->assertDontSee('Alex Chen')
+        ->assertDontSee($requestUrl)
+        ->assertSee('This email is unavailable');
+})->with([EmailPrivacyTier::FULL, EmailPrivacyTier::SUBJECT]);
+
+it('links to sent requests even without incoming requests', function (): void {
+    ($this->panel)()->assertSee('Sent requests')->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA));
+});
+
+it('links a denial to the exact sent request without revealing the hidden subject', function (): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Private renewal', 'Dana Whitfield');
+    $request->requester->switchWorkspace($this->workspaceA);
+    $request->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+
+    ($this->panel)()->call('denyRequest', 'email_access', $request->id);
+
+    ($this->panel)($request->requester)
+        ->assertSee('denied full access')
+        ->assertDontSee('Private renewal')
+        ->assertSee('View request')
+        ->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id));
+});
+
+it('offers a new request after expiry until the requester sends it', function (): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Private renewal', 'Dana Whitfield', attributes: ['expires_at' => now()->subMinute()]);
+    $request->requester->switchWorkspace($this->workspaceA);
+    $request->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+    $this->artisan('email:expire-access-requests')->assertSuccessful();
+
+    $panel = ($this->panel)($request->requester)->assertSee('Request again')->assertDontSee('Private renewal');
+
+    Livewire::actingAs($request->requester)->test(EmailAccessNotificationHandler::class)
+        ->dispatch('request-email-access', emailId: $request->email_id)
+        ->assertMountedActionModalSee('Subject only')
+        ->setActionData(['tier_requested' => EmailPrivacyTier::SUBJECT->value])
+        ->callMountedAction()
+        ->assertDispatched('databaseNotificationsSent');
+
+    $panel->call('$refresh')->assertDontSee('Request again')->assertSee('View request');
+    expect($request->email->accessRequests()->open()->sole()->tier_requested)->toBe('subject');
 });
 
 it('reports the thirty day deadline of an undated open request', function (): void {
@@ -65,7 +202,7 @@ it('never shows a request to its requester', function (): void {
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
 
     ($this->panel)($request->requester)
-        ->assertDontSee('Dana Whitfield requested email access');
+        ->assertDontSee('Dana Whitfield requested full access');
 });
 
 it('leaves out decided and overdue requests', function (): void {
@@ -73,17 +210,17 @@ it('leaves out decided and overdue requests', function (): void {
     pendingEmailAccessRequest($this->user, $this->workspaceA, 'Overdue Thread', 'Priya Natarajan', attributes: ['expires_at' => now()->subMinute()]);
 
     ($this->panel)()
-        ->assertDontSee('Dana Whitfield requested email access')
-        ->assertDontSee('Priya Natarajan requested email access');
+        ->assertDontSee('Dana Whitfield requested full access')
+        ->assertDontSee('Priya Natarajan requested full access');
 });
 
 it('lists the newest request first', function (): void {
     pendingEmailAccessRequest($this->user, $this->workspaceA, 'Older Thread', 'Dana Whitfield');
     $this->travelTo(now()->addMinute());
-    pendingEmailAccessRequest($this->user, $this->workspaceA, 'Newer Thread', 'Priya Natarajan');
+    pendingEmailAccessRequest($this->user, $this->workspaceA, 'Newer Thread', 'Priya Natarajan', attributes: ['tier_requested' => 'subject']);
 
     ($this->panel)()
-        ->assertSeeInOrder(['Priya Natarajan requested email access', 'Dana Whitfield requested email access']);
+        ->assertSeeInOrder(['Priya Natarajan requested the subject', 'Dana Whitfield requested full access']);
 });
 
 it('shows nothing and refuses a decision while the email integration flag is off', function (string $method): void {
@@ -91,7 +228,7 @@ it('shows nothing and refuses a decision while the email integration flag is off
     Feature::for(null)->deactivate(EmailIntegration::class);
 
     ($this->panel)()
-        ->assertDontSee('Dana Whitfield requested email access')
+        ->assertDontSee('Dana Whitfield requested full access')
         ->call($method, 'email_access', $request->getKey())
         ->assertNotFound();
 
@@ -100,7 +237,7 @@ it('shows nothing and refuses a decision while the email integration flag is off
 
 it('shares the email with the requester when the request is approved, and not when it is denied', function (): void {
     Notification::fake();
-    $approved = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Approved Thread', 'Dana Whitfield');
+    $approved = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Approved Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
     $denied = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Denied Thread', 'Priya Natarajan');
 
     ($this->panel)()
@@ -153,7 +290,7 @@ it('does not approve a request whose email was deleted, and still denies it', fu
     $component = ($this->panel)()
         ->call('approveRequest', 'email_access', $unapproved->getKey())
         ->call('denyRequest', 'email_access', $undenied->getKey())
-        ->assertDontSee('Dana Whitfield requested email access');
+        ->assertDontSee('Dana Whitfield requested full access');
 
     expect($unapproved->fresh()->status)->toBe(EmailAccessRequestStatus::PENDING)
         ->and($undenied->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED)
@@ -211,7 +348,7 @@ describe('owner bell', function (): void {
         Event::fake([DatabaseNotificationsSent::class]);
 
         Livewire::test(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->callTableAction('cancelAccessRequest', $request);
 
         expect(($this->sentToOwner)())->toBeTrue();
