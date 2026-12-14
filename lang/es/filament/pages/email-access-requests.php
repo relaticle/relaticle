@@ -25,7 +25,7 @@ return [
         'requested' => 'Solicitada',
     ],
     'search' => [
-        'placeholder' => 'Buscar por nombre o asunto…',
+        'placeholder' => 'Buscar solicitudes…',
     ],
     'request' => [
         'requested_incoming' => 'solicitó acceso',

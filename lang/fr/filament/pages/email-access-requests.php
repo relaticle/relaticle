@@ -25,7 +25,7 @@ return [
         'requested' => 'Demandé',
     ],
     'search' => [
-        'placeholder' => 'Rechercher par nom ou objet…',
+        'placeholder' => 'Rechercher…',
     ],
     'request' => [
         'requested_incoming' => 'a demandé l\'accès',

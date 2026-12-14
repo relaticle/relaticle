@@ -25,7 +25,7 @@ return [
         'requested' => 'Data richiesta',
     ],
     'search' => [
-        'placeholder' => 'Cerca per nome o oggetto…',
+        'placeholder' => 'Cerca richieste…',
     ],
     'request' => [
         'requested_incoming' => 'ha richiesto l\'accesso',

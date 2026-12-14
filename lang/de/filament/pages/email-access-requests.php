@@ -25,7 +25,7 @@ return [
         'requested' => 'Angefragt',
     ],
     'search' => [
-        'placeholder' => 'Nach Name oder Betreff suchen…',
+        'placeholder' => 'Anfragen suchen…',
     ],
     'request' => [
         'requested_incoming' => 'hat Zugriff angefragt',

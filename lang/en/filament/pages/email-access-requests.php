@@ -25,7 +25,7 @@ return [
         'requested' => 'Requested',
     ],
     'search' => [
-        'placeholder' => 'Search by name or subject…',
+        'placeholder' => 'Search requests…',
     ],
     'request' => [
         'requested_incoming' => 'requested access',
