@@ -1,38 +1,52 @@
 ---
 title: Request access to an email from a teammate
-description: Click Request access on a teammate's restricted email to ask for its subject or full message. If they approve, only you get that access.
+description: Ask a teammate to share the subject or the full email and attachments. Track your request and see their answer in your notifications.
 order: 7
-updated: "2026-12-05"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
 ---
 
-On a record's **Emails** tab, click **Request access from** and the teammate's name on a restricted email, pick a level and click **Submit**. An approval opens that one email for you alone, and a request nobody answers expires after {{ fact:email.access_request_days }} days.
+You can ask a teammate to share the subject or the full message. If they agree, only you get that access, and only for that one email.
 
 ::::steps
 1. Open the record's **Emails** tab.
-2. On the restricted email, click **Request access from** and the teammate's name.
-3. Pick **Subject line and participants** or **Full access**.
-4. Click **Submit**. "Access request sent." appears, and the row shows **Requested** until your teammate answers.
+2. On the restricted email, click **Request access from [name]**.
+3. Choose **Subject only** to see the subject without the body or attachments. Choose **Full email and attachments** to read the message and open attachments. If you already see the subject, only **Full email and attachments** appears.
+4. Check who will receive the request and click **Send request**.
 ::::
 
-The row tells you what is held back. **(subject hidden)** means you see only the participants and the date. A row that shows its subject but no preview holds back the message itself. A restricted email does not open until your teammate approves a request.
+The row shows the level you requested and **Waiting for [name]**. Click **Cancel request** there to withdraw it.
+
+Open **Inbox** > **Requests** > **Sent requests** to see your request history. Use the **Direction** filter to switch between **Sent** and **Incoming**.
+
+## Check the answer
+
+| Outcome | What to do in **Notifications** |
+|---|---|
+| Subject shared | Read the subject in the notification. **View request** opens the exact request you sent, not the message or attachments |
+| Email and attachments shared | Click **View email** to open the message |
+| Denied | Click **View request** to see the request you sent |
+| Expired | After {{ fact:email.access_request_days }} days without an answer, click **Request again** if available |
+
+If access changes after approval, the notification shows only what you can still see. Click **All sent requests** on a single request to return to your history.
 
 ## Answer a request
 
-When a teammate asks for one of your emails, you get an email, "requested email access", with **Review request**. The request also waits in your inbox under **Requests**, and above the email itself.
+Open **Inbox** > **Requests**. Click the request summary to see the details and buttons. Check the teammate's name and the access they want.
 
-1. Click **Approve** or **Deny** in the inbox, where it takes effect at once.
-2. Or open the email and click **Approve** or **Deny** above it, then confirm in the dialog.
+- **Subject only**: Click **Share subject** to share it immediately.
+- **Full email and attachments**: Click **Review email** to read the message without sharing it. To grant access, click **Share email and attachments** above the message.
+- To refuse either request, click **Deny**.
 
-Approving shares that one email with that one teammate at the level they asked for. Your mailbox's level and your other email stay as they are. **Access requests** lists every request: **Incoming** for those sent to you and **Sent** for yours, where **Cancel request** withdraws one. To take access back later, open the email, click **Sharing** and remove the teammate under **Share with specific teammates**.
+The request email has the same **Review email** button. For a subject request, the message opens with **Share subject** above it.
+
+To take back access, open **Sharing** on the email, remove the teammate under **Share with specific teammates** and click **Save**.
 
 ## Limits and what it can't do
 
 | Limit | Detail |
 |---|---|
-| Waiting time | A request nobody answers expires after {{ fact:email.access_request_days }} days, and the requester is told |
-| One at a time | A second request for the same email shows "You already have a pending request for this email." |
-| **Private** email | Teammates don't see it at all, so there is nothing to request. If its owner shares it with you at a lower level, you can request more |
-| What you can ask for | **Subject line and participants** or **Full access**, for one email at a time |
+| Pending requests | You can have only one pending request per email |
+| **Private** email | You can request more access only if the owner has already shared the email with you by name |
 | Notices | The request email and the answer follow **Email Access** in your notification settings |
 | A requester leaves | The requests they still had open are cancelled |

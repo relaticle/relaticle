@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
+use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 
 /**
@@ -80,6 +81,16 @@ final class EmailAccessRequest extends Model
      * @return Builder<self>
      */
     #[Scope]
+    protected function openFrom(Builder $query, User $requester): Builder
+    {
+        return $query->where('requester_id', $requester->getKey())->open();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
     protected function overdue(Builder $query): Builder
     {
         return $query
@@ -117,6 +128,41 @@ final class EmailAccessRequest extends Model
     public function deadline(): ?CarbonImmutable
     {
         return $this->expires_at ?? $this->created_at?->addDays(self::EXPIRES_AFTER_DAYS);
+    }
+
+    public function requiresReview(): bool
+    {
+        return $this->tier_requested === EmailPrivacyTier::FULL->value;
+    }
+
+    public function accessLabel(): string
+    {
+        return __("filament/notifications/email-access-requested.level.{$this->tier_requested}");
+    }
+
+    public function visibleSubject(User $viewer): string
+    {
+        $email = $this->email;
+
+        if (! $email instanceof Email || $viewer->cannot('view', $email)) {
+            return __('filament/pages/email-access-requests.request.email_unavailable');
+        }
+
+        return $viewer->can('viewSubject', $email) ? $email->displaySubject() : __('filament/pages/email-inbox.subject.hidden');
+    }
+
+    public function visibleContext(User $viewer): ?string
+    {
+        $email = $this->email;
+
+        return $email instanceof Email && $viewer->can('view', $email) ? $email->accessContext($viewer) : null;
+    }
+
+    public function approvalLabel(): string
+    {
+        return $this->requiresReview()
+            ? __('filament/notifications/email-access-requested.review')
+            : __('filament/notifications/email-access-requested.share');
     }
 
     public function isOpen(): bool

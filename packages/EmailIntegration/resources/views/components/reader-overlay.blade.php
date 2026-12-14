@@ -61,8 +61,8 @@
                 </button>
             </div>
 
-            <div class="flex min-h-0 flex-1 flex-col">
-                <x-email-integration::reader-access-bar :pending-access-requests="$pendingAccessRequests" />
+            <div class="flex min-h-0 flex-1 flex-col overflow-y-auto wrap-anywhere">
+                <x-email-integration::reader-access-bar :email="$email" :pending-access-requests="$pendingAccessRequests" />
 
                 <x-email-integration::email-view :record="$email" />
             </div>

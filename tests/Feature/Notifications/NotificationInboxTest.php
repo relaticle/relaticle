@@ -361,7 +361,7 @@ it('lists the pending email access requests of the current workspace only', func
     pendingEmailAccessRequest($this->user, $this->workspaceB, 'Elsewhere Thread', 'Priya Natarajan');
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Dana Whitfield requested email access')
+        ->assertSee('Dana Whitfield requested the email and attachments')
         ->assertSee('Confidential Thread')
         ->assertDontSee('Priya Natarajan')
         ->assertDontSee('Elsewhere Thread');
@@ -369,18 +369,19 @@ it('lists the pending email access requests of the current workspace only', func
 
 it('approves a request from the panel and shows the outcome in place', function (): void {
     NotificationFacade::fake();
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
 
     $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('approveRequest', 'email_access', $request->getKey())
-        ->assertSee('Dana Whitfield requested email access')
-        ->assertSee('Approved')
+        ->assertDispatched('inbox-requests:changed')
+        ->assertSee('Dana Whitfield requested the subject')
+        ->assertSee('Shared')
         ->assertDontSee('Expires');
 
     expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED)
         ->and($component->get('decidedRequests'))->toHaveKey($request->getKey());
 
-    $component->call('forgetDecidedRequests')->assertDontSee('Dana Whitfield requested email access');
+    $component->call('forgetDecidedRequests')->assertDontSee('Dana Whitfield requested the subject');
 });
 
 it('denies a request from the panel and shows the outcome in place', function (): void {
@@ -389,7 +390,8 @@ it('denies a request from the panel and shows the outcome in place', function ()
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('denyRequest', 'email_access', $request->getKey())
-        ->assertSee('Dana Whitfield requested email access')
+        ->assertDispatched('inbox-requests:changed')
+        ->assertSee('Dana Whitfield requested the email and attachments')
         ->assertSee('Denied');
 
     expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED);
@@ -400,7 +402,7 @@ it('drops a request someone else already decided instead of recording an outcome
 
     $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call($method, 'email_access', $request->getKey())
-        ->assertDontSee('Dana Whitfield requested email access');
+        ->assertDontSee('Dana Whitfield requested the email and attachments');
 
     expect($component->get('decidedRequests'))->toBe([])
         ->and($request->fresh()->status)->toBe($decidedAs);
@@ -411,14 +413,14 @@ it('drops a request someone else already decided instead of recording an outcome
 
 it('says the request was already decided when another member decides it mid-click', function (string $method): void {
     NotificationFacade::fake();
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
     $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
 
     denyRequestMidDecision($request);
 
     $component->call($method, 'email_access', $request->getKey())
         ->assertSee('This request was already decided.')
-        ->assertDontSee('Approved')
+        ->assertDontSee('Shared')
         ->assertDontSee('Denied');
 
     expect($component->get('decidedRequests')[$request->getKey()]['outcome'])->toBe('already_decided')
@@ -514,11 +516,11 @@ it('announces an archive through the live region', function (): void {
 
 it('announces a decision through the live region', function (): void {
     NotificationFacade::fake();
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('approveRequest', 'email_access', $request->getKey())
-        ->assertSee('Approved: Dana Whitfield requested email access');
+        ->assertSee('Shared: Dana Whitfield requested the subject');
 });
 
 it('shows a notice with two link actions the same way for both', function (): void {

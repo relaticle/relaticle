@@ -11,8 +11,11 @@ use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
+use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
+use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -24,7 +27,7 @@ use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
-mutates(BaseEmailsRelationManager::class, EmailVisibilityService::class, Email::class);
+mutates(BaseEmailsRelationManager::class, EmailVisibilityService::class, Email::class, HasEmailReaderActions::class, RequestEmailAccessAction::class, CancelAccessRequestAction::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -48,6 +51,72 @@ beforeEach(function (): void {
 });
 
 describe('requestAccess action', function (): void {
+    it('identifies the message and explains personal access without exposing hidden content', function (): void {
+        $this->viewer->forceFill(['timezone' => 'UTC'])->save();
+        $this->actingAs($this->viewer);
+
+        $email = Email::factory()->inbound()->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->owner->id,
+            'connected_account_id' => $this->account->getKey(),
+            'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
+            'sent_at' => '2025-10-08 15:30:00',
+        ]);
+        EmailParticipant::factory()->from()->create(['email_id' => $email->getKey(), 'name' => 'Lena Ortiz', 'email_address' => 'lena@northwind.test']);
+        EmailParticipant::factory()->bcc()->create(['email_id' => $email->getKey(), 'name' => 'Daniel Klein']);
+        $this->person->emails()->attach($email->getKey());
+
+        livewire(EmailsRelationManager::class, [
+            'ownerRecord' => $this->person,
+            'pageClass' => ViewPeople::class,
+        ])
+            ->mountAction('requestAccess', arguments: ['emailId' => $email->getKey()])
+            ->assertMountedActionModalSee([
+                $this->owner->name,
+                'Lena Ortiz',
+                'Oct 8, 2025 at 3:30 PM',
+                'Subject only',
+                __('filament/pages/record-emails.fields.tier_requested.descriptions.subject'),
+                'Full email',
+                __('filament/pages/record-emails.fields.tier_requested.descriptions.full'),
+                __('filament/pages/record-emails.actions.request_access.scope'),
+                'Send request',
+            ])
+            ->assertMountedActionModalDontSee(['Daniel Klein', $email->subject, $email->snippet, 'Your workspace sees']);
+    });
+
+    it('limits the form options to full email when a personal share already reveals the subject', function (): void {
+        $this->actingAs($this->viewer);
+
+        $email = Email::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->owner->id,
+            'connected_account_id' => $this->account->getKey(),
+            'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
+        ]);
+        $this->person->emails()->attach($email->getKey());
+        EmailShare::factory()->tier(EmailPrivacyTier::SUBJECT)->create([
+            'email_id' => $email->getKey(),
+            'shared_by' => $this->owner->id,
+            'shared_with' => $this->viewer->id,
+        ]);
+
+        livewire(EmailsRelationManager::class, [
+            'ownerRecord' => $this->person,
+            'pageClass' => ViewPeople::class,
+        ])
+            ->mountAction('requestAccess', arguments: ['emailId' => $email->getKey()])
+            ->assertMountedActionModalDontSee('Subject only')
+            ->assertMountedActionModalSee(['Full email', $email->subject])
+            ->assertActionDataSet(['tier_requested' => EmailPrivacyTier::FULL->value])
+            ->setActionData(['tier_requested' => EmailPrivacyTier::SUBJECT->value])
+            ->callMountedAction()
+            ->assertHasActionErrors(['tier_requested' => 'in'])
+            ->assertNotDispatched('inbox-requests:changed');
+
+        expect($email->accessRequests()->exists())->toBeFalse();
+    });
+
     it('creates an EmailAccessRequest and notifies the owner', function (): void {
         $this->actingAs($this->viewer);
 
@@ -69,6 +138,10 @@ describe('requestAccess action', function (): void {
             ->callAction('requestAccess', data: [
                 'tier_requested' => EmailPrivacyTier::FULL->value,
             ], arguments: ['emailId' => $email->getKey()])
+            ->assertDispatched('inbox-requests:changed')
+            ->assertSee('Full email')
+            ->assertSee(__('filament/pages/record-emails.actions.request_access.waiting', ['name' => $this->owner->name]))
+            ->assertSee(__('filament/pages/email-access-requests.actions.cancel.label'))
             ->assertNotified('Access request sent.');
 
         expect(
@@ -80,6 +153,63 @@ describe('requestAccess action', function (): void {
         )->toBeTrue();
 
         Notification::assertSentTo($this->owner, EmailAccessRequestedNotification::class);
+    });
+
+    it('cancels only the selected request for the viewer on this record', function (): void {
+        $this->actingAs($this->viewer);
+
+        [$email, $second, $unlinked] = Email::factory()->count(3)->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->owner->id,
+            'connected_account_id' => $this->account->getKey(),
+            'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
+        ]);
+        $this->person->emails()->attach([$email->getKey(), $second->getKey()]);
+        $requests = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->state([
+            'requester_id' => $this->viewer->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $email->getKey(),
+        ]);
+        $other = $requests->create(['requester_id' => User::factory()]);
+        $elsewhere = $requests->create(['email_id' => $unlinked->getKey()]);
+        $cancel = __('filament/pages/email-access-requests.actions.cancel.label');
+
+        $tab = livewire(EmailsRelationManager::class, [
+            'ownerRecord' => $this->person,
+            'pageClass' => ViewPeople::class,
+        ])->assertDontSee($cancel);
+
+        $mine = $requests->create();
+        $another = $requests->forTier(EmailPrivacyTier::FULL)->create(['email_id' => $second->getKey()]);
+
+        $tab->dispatch('inbox-requests:changed')
+            ->assertSee('Subject only')
+            ->assertSee('Full email')
+            ->assertSee($cancel)
+            ->callAction('cancelAccessRequest', arguments: ['requestId' => $other->getKey()])
+            ->assertNotDispatched('inbox-requests:changed')
+            ->callAction('cancelAccessRequest', arguments: ['requestId' => $elsewhere->getKey()])
+            ->assertNotDispatched('inbox-requests:changed')
+            ->mountAction('cancelAccessRequest', arguments: ['requestId' => $mine->getKey()])
+            ->assertMountedActionModalSee(['Keep request', $this->owner->name, __('filament/pages/email-inbox.subject.hidden')])
+            ->assertMountedActionModalDontSee($email->subject);
+
+        expect($mine->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
+
+        $tab->callMountedAction()
+            ->assertDispatched('inbox-requests:changed')
+            ->assertDontSee('Subject only')
+            ->assertSee('Full email')
+            ->assertSee($cancel)
+            ->assertSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
+            ->mountAction('cancelAccessRequest', arguments: ['requestId' => $mine->getKey()])
+            ->assertNotDispatched('inbox-requests:changed')
+            ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
+
+        expect($mine->refresh()->status)->toBe(EmailAccessRequestStatus::CANCELLED)
+            ->and($another->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING)
+            ->and($other->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING)
+            ->and($elsewhere->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
     });
 
     it('is hidden when a pending request already exists', function (): void {
@@ -131,15 +261,13 @@ describe('requestAccess action', function (): void {
             'owner_id' => $this->owner->id,
         ]);
 
-        $component = livewire(EmailsRelationManager::class, [
+        livewire(EmailsRelationManager::class, [
             'ownerRecord' => $this->person,
             'pageClass' => ViewPeople::class,
         ])
-            ->assertActionVisible('requestAccess', ['emailId' => $email->getKey()]);
-
-        $row = collect($component->instance()->emails()->items())->firstWhere('id', $email->getKey());
-
-        expect($row->viewer_has_pending_access_request)->toBeFalsy();
+            ->assertActionVisible('requestAccess', ['emailId' => $email->getKey()])
+            ->assertSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
+            ->assertDontSee(__('filament/pages/email-access-requests.actions.cancel.label'));
     });
 
     it('is hidden when the authenticated user is the email owner', function (): void {
@@ -454,8 +582,9 @@ describe('access request approve and deny from the reader overlay', function ():
             ->assertSet('selectedEmailId', $email->getKey())
             ->assertSee('fi-email-reader-panel')
             ->assertSee($this->viewer->name)
-            ->assertSee(__('filament/pages/email-inbox.pending_access.approve'))
+            ->assertSee(__('filament/notifications/email-access-requested.share_full', ['name' => $this->viewer->name]))
             ->callAction(TestAction::make('approveAccessRequest')->arguments(['requestId' => $request->getKey()]))
+            ->assertDispatched('inbox-requests:changed')
             ->assertDispatched('databaseNotificationsSent')
             ->assertNotified(__('filament/pages/email-access-requests.notifications.approved'));
 

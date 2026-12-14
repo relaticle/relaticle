@@ -21,6 +21,10 @@ return [
         'request_access' => [
             'label' => 'Solicitar acceso',
             'modal_heading' => 'Solicitar acceso',
+            'scope' => 'Si se aprueba la solicitud, solo usted recibirá acceso y únicamente a este correo.',
+            'recipient' => ':name recibirá su solicitud.',
+            'submit' => 'Enviar solicitud',
+            'waiting' => 'A la espera de :name',
         ],
         'approve_access_request' => [
             'modal_heading' => 'Aprobar solicitud de acceso',
@@ -44,6 +48,10 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Nivel de acceso solicitado',
+            'descriptions' => [
+                'subject' => 'Puede ver el asunto, pero no el cuerpo del correo ni los archivos adjuntos.',
+                'full' => 'Puede leer el asunto y el cuerpo del correo y abrir los archivos adjuntos.',
+            ],
         ],
     ],
     'empty' => [
@@ -63,6 +71,9 @@ return [
     'notifications' => [
         'sharing_saved' => [
             'title' => 'Configuración de uso compartido guardada.',
+        ],
+        'sharing_unavailable' => [
+            'title' => 'La configuración de privacidad impide compartir este correo.',
         ],
         'pending_request' => [
             'title' => 'Ya tiene una solicitud pendiente para este correo.',

@@ -39,6 +39,7 @@ use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\EmailIntegration\Observers\EmailObserver;
 use Relaticle\EmailIntegration\Policies\EmailPolicy;
+use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
 use Relaticle\EmailIntegration\Support\EmailHtmlSanitizer;
 
@@ -461,6 +462,25 @@ final class Email extends Model
         return filled($this->subject) ? $this->subject : __('filament/pages/email-inbox.subject.none');
     }
 
+    public function isSharingBlocked(): bool
+    {
+        return resolve(EmailVisibilityService::class)->isHiddenFromTeammate($this);
+    }
+
+    public function accessContext(User $viewer): string
+    {
+        $outbound = $this->direction === EmailDirection::OUTBOUND;
+        $participant = $outbound ? $this->toParticipants()->first() : $this->fromParticipant();
+        $direction = $outbound ? 'to' : 'from';
+
+        return collect([
+            $participant === null ? null : __("filament/notifications/email-access-requested.{$direction}", [
+                'name' => $participant->name ?: $participant->email_address,
+            ]),
+            $this->sent_at?->setTimezone($viewer->effectiveTimezone())->isoFormat(__('formats.iso.date_at_time')),
+        ])->filter()->implode(' · ');
+    }
+
     public function appUrlFor(User $viewer): string
     {
         return $this->appUrl($viewer->can('viewBody', $this));
@@ -477,10 +497,20 @@ final class Email extends Model
 
     public function hasPendingAccessRequestFrom(User $viewer): bool
     {
-        return $this->accessRequests()
-            ->where('requester_id', $viewer->getKey())
-            ->open()
-            ->exists();
+        return $this->accessRequests()->openFrom($viewer)->exists();
+    }
+
+    public function canBeRequestedBy(User $user): bool
+    {
+        if ($user->cannot('requestAccess', $this)) {
+            return false;
+        }
+
+        if ($this->relationLoaded('accessRequests')) {
+            return ! $this->accessRequests->contains(fn (EmailAccessRequest $request): bool => $request->requester_id === $user->getKey() && $request->isOpen());
+        }
+
+        return ! $this->hasPendingAccessRequestFrom($user);
     }
 
     /**

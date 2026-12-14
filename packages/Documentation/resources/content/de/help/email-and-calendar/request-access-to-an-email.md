@@ -1,39 +1,53 @@
 ---
 title: Zugriff auf eine E-Mail eines Mitglieds anfragen
-description: Klicken Sie bei einer eingeschränkten E-Mail eines Mitglieds auf Zugriff anfragen. Bei Genehmigung sehen nur Sie den Betreff oder die ganze Nachricht.
+description: Bitten Sie ein Mitglied, den Betreff oder die ganze E-Mail mit Anhängen zu teilen. Die Antwort finden Sie in den Benachrichtigungen.
 order: 7
-updated: "2026-12-05"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: b2d82f2cac4d
+source: 26039715daef
 ---
 
-Klicken Sie im Tab **E-Mails** eines Eintrags bei einer eingeschränkten E-Mail auf **Zugriff bei [Name] anfragen**, wählen Sie eine Stufe und klicken Sie auf **Absenden**. Eine Genehmigung öffnet diese eine E-Mail nur für Sie, und eine unbeantwortete Anfrage läuft nach {{ fact:email.access_request_days }} Tagen ab.
+Sie können ein Mitglied bitten, den Betreff oder die ganze Nachricht zu teilen. Stimmt das Mitglied zu, erhalten nur Sie Zugriff und nur auf diese eine E-Mail.
 
 ::::steps
 1. Öffnen Sie den Tab **E-Mails** des Eintrags.
 2. Klicken Sie bei der eingeschränkten E-Mail auf **Zugriff bei [Name] anfragen**.
-3. Wählen Sie **Betreffzeile und Teilnehmer** oder **Vollzugriff**.
-4. Klicken Sie auf **Absenden**. „Zugriffsanfrage gesendet.“ erscheint, und die Zeile zeigt **Angefragt**, bis das Mitglied antwortet.
+3. Mit **Nur Betreff** sehen Sie weder den Nachrichtentext noch die Anhänge. Mit **Vollständige E-Mail mit Anhängen** können Sie die Nachricht lesen und Anhänge öffnen. Sehen Sie den Betreff bereits, erscheint nur **Vollständige E-Mail mit Anhängen**.
+4. Prüfen Sie, wer die Anfrage erhält, und klicken Sie auf **Anfrage senden**.
 ::::
 
-Die Zeile zeigt, was für Sie ausgeblendet ist. **(Betreff ausgeblendet)** bedeutet, dass Sie nur die Teilnehmer und das Datum sehen. Eine Zeile mit Betreff, aber ohne Vorschau blendet die Nachricht selbst aus. Eine eingeschränkte E-Mail lässt sich erst öffnen, wenn das Mitglied eine Anfrage genehmigt.
+Die Zeile zeigt die angefragte Stufe und **Warten auf [Name]**. Mit **Anfrage abbrechen** ziehen Sie die Anfrage direkt dort zurück.
+
+Unter **Posteingang** > **Anfragen** > **Gesendete Anfragen** finden Sie Ihre bisherigen Anfragen. Mit dem Filter **Richtung** wechseln Sie zwischen **Gesendet** und **Eingehend**.
+
+## Die Antwort prüfen
+
+| Ergebnis | Was Sie unter **Benachrichtigungen** tun können |
+|---|---|
+| Betreff geteilt | Lesen Sie den Betreff direkt in der Benachrichtigung. **Anfrage ansehen** öffnet die zugehörige Anfrage, nicht die Nachricht oder ihre Anhänge |
+| E-Mail und Anhänge geteilt | Klicken Sie auf **E-Mail ansehen**, um die Nachricht zu öffnen |
+| Abgelehnt | **Anfrage ansehen** öffnet Ihre gesendete Anfrage |
+| Abgelaufen | Nach {{ fact:email.access_request_days }} Tagen ohne Antwort können Sie auf **Erneut anfragen** klicken, sofern die Option verfügbar ist |
+
+Ändert sich der Zugriff nach der Freigabe, zeigt die Benachrichtigung nur noch die für Sie sichtbaren Angaben. Mit **Alle gesendeten Anfragen** gelangen Sie von einer einzelnen Anfrage zurück zur Übersicht.
 
 ## Eine Anfrage beantworten
 
-Fragt ein Mitglied nach einer Ihrer E-Mails, erhalten Sie eine E-Mail „[Name] hat Zugriff auf eine E-Mail angefragt“ mit **Anfrage prüfen**. Die Anfrage wartet auch in Ihrem Posteingang unter **Anfragen** und über der E-Mail selbst.
+Öffnen Sie **Posteingang** > **Anfragen**. Klicken Sie auf die Zusammenfassung der Anfrage, um die Details und Schaltflächen einzublenden. Prüfen Sie den Namen des Mitglieds und die angefragte Stufe.
 
-1. Klicken Sie im Posteingang auf **Genehmigen** oder **Ablehnen**. Das wirkt sofort.
-2. Oder öffnen Sie die E-Mail, klicken Sie darüber auf **Genehmigen** oder **Ablehnen** und bestätigen Sie im Dialog.
+- **Nur Betreff**: Mit **Betreff teilen** geben Sie den Betreff sofort frei.
+- **Vollständige E-Mail mit Anhängen**: Mit **E-Mail prüfen** lesen Sie die Nachricht, ohne sie zu teilen. Zur Freigabe klicken Sie über der Nachricht auf **E-Mail und Anhänge teilen**.
+- Um die Anfrage abzulehnen, klicken Sie auf **Ablehnen**.
 
-Eine Genehmigung teilt diese eine E-Mail mit diesem einen Mitglied in der angefragten Stufe. Die Stufe Ihres Postfachs und Ihre anderen E-Mails bleiben, wie sie sind. **Zugriffsanfragen** listet jede Anfrage: **Eingehend** für die an Sie gerichteten und **Gesendet** für Ihre eigenen, wo **Anfrage abbrechen** eine zurückzieht. Um den Zugriff später zu entziehen, öffnen Sie die E-Mail, klicken auf **Freigabe** und entfernen das Mitglied unter **Mit bestimmten Mitgliedern teilen**.
+Die Benachrichtigungs-E-Mail enthält dieselbe Schaltfläche **E-Mail prüfen**. Geht es nur um den Betreff, steht über der Nachricht **Betreff teilen**.
+
+Um den Zugriff zu entziehen, öffnen Sie **Freigabe** in der E-Mail. Entfernen Sie das Mitglied unter **Mit bestimmten Mitgliedern teilen** und klicken Sie auf **Speichern**.
 
 ## Grenzen und was nicht geht
 
 | Grenze | Details |
 |---|---|
-| Wartezeit | Eine unbeantwortete Anfrage läuft nach {{ fact:email.access_request_days }} Tagen ab, und wer angefragt hat, wird benachrichtigt |
-| Eine Anfrage gleichzeitig | Eine zweite Anfrage für dieselbe E-Mail zeigt „Für diese E-Mail liegt bereits eine ausstehende Anfrage vor.“ |
-| E-Mails mit der Stufe **Privat** | Andere Mitglieder sehen sie gar nicht, also gibt es nichts anzufragen. Teilt der Inhaber sie in einer niedrigeren Stufe namentlich mit Ihnen, können Sie mehr anfragen |
-| Was Sie anfragen können | **Betreffzeile und Teilnehmer** oder **Vollzugriff**, jeweils für eine E-Mail |
+| Offene Anfragen | Sie können pro E-Mail nur eine offene Anfrage haben |
+| E-Mails mit der Stufe **Privat** | Sie können erst mehr Zugriff anfragen, wenn der Inhaber die E-Mail gezielt für Sie freigegeben hat |
 | Benachrichtigungen | Die Anfrage-E-Mail und die Antwort folgen **E-Mail-Zugriff** in Ihren Benachrichtigungseinstellungen |
 | Die anfragende Person verlässt den Arbeitsbereich | Ihre noch offenen Anfragen werden abgebrochen |

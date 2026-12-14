@@ -1116,7 +1116,7 @@ it('shows a requested label on the list pill when an access request is pending',
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
-        ->assertSee(__('filament/pages/email-inbox.list_row.requested'))
+        ->assertSee(__('filament/pages/email-inbox.list_row.requested_level', ['level' => __('filament/notifications/email-access-requested.level.full')]))
         ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $owner->name]))
         ->assertActionHidden('requestAccess', ['emailId' => $email->getKey()]);
 });

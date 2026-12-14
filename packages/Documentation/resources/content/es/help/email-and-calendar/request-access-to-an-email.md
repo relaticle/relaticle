@@ -1,39 +1,53 @@
 ---
 title: Solicite acceso a un correo de otro miembro
-description: Haga clic en Solicitar acceso en un correo restringido de otro miembro para ver su asunto o el mensaje completo. Si lo aprueba, solo usted obtiene ese acceso.
+description: Pida a otro miembro que comparta el asunto o el correo completo con sus adjuntos. Consulte el estado de su solicitud y la respuesta en las notificaciones.
 order: 7
-updated: "2026-12-05"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: b2d82f2cac4d
+source: 26039715daef
 ---
 
-En la pestaña **Correos electrónicos** de un registro, haga clic en **Solicitar acceso a** y el nombre del miembro en un correo restringido, elija un nivel y haga clic en **Enviar**. Una aprobación abre ese único correo solo para usted, y una solicitud que nadie responde vence a los {{ fact:email.access_request_days }} días.
+Puede pedir a otro miembro que comparta el asunto o el mensaje completo. Si acepta, solo usted obtiene ese acceso y únicamente para ese correo.
 
 ::::steps
 1. Abra la pestaña **Correos electrónicos** del registro.
-2. En el correo restringido, haga clic en **Solicitar acceso a** y el nombre del miembro.
-3. Elija **Asunto y participantes** o **Acceso completo**.
-4. Haga clic en **Enviar**. Aparece "Solicitud de acceso enviada.", y la fila muestra **Solicitado** hasta que el miembro responda.
+2. En el correo restringido, haga clic en **Solicitar acceso a [nombre]**.
+3. Elija **Solo el asunto** para ver el asunto sin el cuerpo ni los adjuntos. Elija **Correo completo y archivos adjuntos** para leer el mensaje y abrir los adjuntos. Si ya ve el asunto, solo aparece **Correo completo y archivos adjuntos**.
+4. Compruebe quién recibirá la solicitud y haga clic en **Enviar solicitud**.
 ::::
 
-La fila muestra qué está oculto para usted. **(asunto oculto)** significa que solo ve los participantes y la fecha. Una fila que muestra el asunto pero no la vista previa le oculta el mensaje en sí. Un correo restringido no se abre hasta que el miembro apruebe una solicitud.
+La fila muestra el nivel solicitado y **A la espera de [nombre]**. Haga clic en **Cancelar solicitud** en esa misma fila para retirarla.
+
+Abra **Bandeja de entrada** > **Solicitudes** > **Solicitudes enviadas** para consultar el historial. Use el filtro **Dirección** para alternar entre **Enviadas** y **Recibidas**.
+
+## Consulte la respuesta
+
+| Resultado | Qué hacer en **Notificaciones** |
+|---|---|
+| Asunto compartido | Lea el asunto en la notificación. **Ver solicitud** abre la solicitud correspondiente, no el mensaje ni los adjuntos |
+| Correo y archivos adjuntos compartidos | Haga clic en **Ver correo** para abrir el mensaje |
+| Denegada | Haga clic en **Ver solicitud** para consultar la solicitud que envió |
+| Vencida | Tras {{ fact:email.access_request_days }} días sin respuesta, haga clic en **Volver a solicitar** si aparece la opción |
+
+Si el acceso cambia tras la aprobación, la notificación solo muestra los datos que aún puede ver. Desde una solicitud, haga clic en **Todas las solicitudes enviadas** para volver al historial.
 
 ## Responda una solicitud
 
-Cuando un miembro pide uno de sus correos, usted recibe un correo, "[nombre] solicitó acceso a un correo", con **Revisar solicitud**. La solicitud también espera en su bandeja de notificaciones en **Solicitudes**, y encima del propio correo.
+Abra **Bandeja de entrada** > **Solicitudes**. Haga clic en el resumen de la solicitud para ver los detalles y los botones. Compruebe el nombre del miembro y el nivel que solicita.
 
-1. Haga clic en **Aprobar** o **Denegar** en la bandeja de notificaciones, donde surte efecto al instante.
-2. O abra el correo, haga clic en **Aprobar** o **Denegar** encima de él y confirme en el diálogo.
+- **Solo el asunto**: Haga clic en **Compartir el asunto** para compartirlo de inmediato.
+- **Correo completo y archivos adjuntos**: Haga clic en **Revisar correo** para leer el mensaje sin compartirlo. Para conceder acceso, haga clic en **Compartir el correo y los archivos adjuntos** encima del mensaje.
+- Para rechazar cualquiera de las dos solicitudes, haga clic en **Denegar**.
 
-Aprobar comparte ese único correo con ese único miembro, en el nivel que pidió. El nivel de su buzón y sus otros correos quedan como estaban. **Solicitudes de acceso** enumera todas las solicitudes: **Recibidas** para las que le enviaron y **Enviadas** para las suyas, donde **Cancelar solicitud** retira una. Para quitar el acceso más adelante, abra el correo, haga clic en **Uso compartido** y quite al miembro en **Compartir con miembros específicos**.
+El correo de notificación tiene el mismo botón **Revisar correo**. Si solo le piden el asunto, encima del mensaje aparece **Compartir el asunto**.
+
+Para retirar el acceso, abra **Uso compartido** en el correo. Quite al miembro en **Compartir con miembros específicos** y haga clic en **Guardar**.
 
 ## Límites y lo que no puede hacer
 
 | Límite | Detalle |
 |---|---|
-| Tiempo de espera | Una solicitud que nadie responde vence a los {{ fact:email.access_request_days }} días, y se avisa a quien la hizo |
-| Una a la vez | Una segunda solicitud para el mismo correo muestra "Ya tiene una solicitud pendiente para este correo." |
-| Correo **Privado** | Los demás miembros no lo ven en absoluto, así que no hay nada que solicitar. Si su propietario se lo comparte por su nombre en un nivel menor, puede solicitar más |
-| Qué puede pedir | **Asunto y participantes** o **Acceso completo**, para un correo a la vez |
+| Solicitudes pendientes | Solo puede tener una solicitud pendiente por correo |
+| Correo **Privado** | Solo puede solicitar más acceso si el propietario ya compartió el correo directamente con usted |
 | Avisos | El correo de solicitud y la respuesta siguen **Acceso a correos** en su configuración de notificaciones |
 | Quien solicitó se va | Las solicitudes que aún tenía abiertas se cancelan |

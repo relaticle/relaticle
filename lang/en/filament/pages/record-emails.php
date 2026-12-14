@@ -21,6 +21,10 @@ return [
         'request_access' => [
             'label' => 'Request access',
             'modal_heading' => 'Request access',
+            'scope' => 'If approved, only you get access to this one email.',
+            'recipient' => ':name will receive your request.',
+            'submit' => 'Send request',
+            'waiting' => 'Waiting for :name',
         ],
         'approve_access_request' => [
             'modal_heading' => 'Approve access request',
@@ -44,6 +48,10 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Access level requested',
+            'descriptions' => [
+                'subject' => 'You can see the subject, but not the body or attachments.',
+                'full' => 'You can read the subject and body and open attachments.',
+            ],
         ],
     ],
     'empty' => [
@@ -63,6 +71,9 @@ return [
     'notifications' => [
         'sharing_saved' => [
             'title' => 'Sharing settings saved.',
+        ],
+        'sharing_unavailable' => [
+            'title' => 'Privacy settings prevent sharing this email.',
         ],
         'pending_request' => [
             'title' => 'You already have a pending request for this email.',
