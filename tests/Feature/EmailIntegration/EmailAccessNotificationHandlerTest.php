@@ -25,6 +25,7 @@ use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
+use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Notifications\EmailSendHeldNotification;
 use Relaticle\EmailIntegration\Support\QueuedSendNotifier;
@@ -178,6 +179,54 @@ describe('EmailAccessNotificationHandler', function (): void {
         Livewire::withQueryParams(['reviewEmail' => $request->id])->test(EmailAccessNotificationHandler::class)
             ->assertDontSee('Q4 pipeline review')->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
     });
+
+    it('opens a review link only in the workspace the request was made in', function (): void {
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->id,
+        ]);
+        $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+        $otherWorkspace->users()->attach($this->owner, ['role' => 'member']);
+        $this->owner->switchWorkspace($otherWorkspace);
+
+        Livewire::withQueryParams(['reviewEmail' => $request->id])->test(EmailAccessNotificationHandler::class)
+            ->assertSet('selectedEmailId', null)
+            ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'))
+            ->assertDontSee('Q4 pipeline review');
+
+        $this->owner->switchWorkspace($this->workspace);
+
+        Livewire::withQueryParams(['reviewEmail' => $request->id])->test(EmailAccessNotificationHandler::class)
+            ->assertSet('selectedEmailId', $this->email->id)
+            ->assertSee('Q4 pipeline review');
+    });
+
+    it('reports an email the viewer cannot read instead of opening it', function (bool $shared): void {
+        $this->actingAs($this->requester);
+
+        if ($shared) {
+            EmailShare::factory()->tier(EmailPrivacyTier::FULL)->create([
+                'email_id' => $this->email->id,
+                'shared_by' => $this->owner->id,
+                'shared_with' => $this->requester->id,
+            ]);
+        }
+
+        $handler = Livewire::test(EmailAccessNotificationHandler::class)
+            ->dispatch('open-email-from-access-request', emailId: $this->email->getKey());
+
+        if ($shared) {
+            $handler->assertSet('selectedEmailId', $this->email->getKey())->assertSee('Q4 pipeline review');
+
+            return;
+        }
+
+        $handler->assertSet('selectedEmailId', null)
+            ->assertNotified(__('filament/notifications/email-access-responded.unavailable'))
+            ->assertDispatched('databaseNotificationsSent')
+            ->assertDontSee('Q4 pipeline review');
+    })->with(['not shared' => false, 'shared in full' => true]);
 
     it('refreshes the bell and history when Review opens a cancelled request', function (): void {
         $request = EmailAccessRequest::factory()->cancelled()->create([
