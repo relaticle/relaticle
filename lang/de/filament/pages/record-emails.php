@@ -48,7 +48,6 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Angefragte Zugriffsstufe',
-            'full' => 'Vollständige E-Mail',
             'descriptions' => [
                 'subject' => 'Sie sehen den Betreff, aber weder den Nachrichtentext noch die Anhänge.',
                 'full' => 'Sie können den Betreff und den Nachrichtentext lesen und Anhänge öffnen.',

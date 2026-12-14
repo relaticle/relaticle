@@ -10,7 +10,7 @@ return [
         ],
         'denied' => [
             'full' => ':owner denegó el acceso completo',
-            'subject' => ':owner rechazó la solicitud de compartir el asunto',
+            'subject' => ':owner denegó su solicitud para ver el asunto',
         ],
         'expired' => [
             'full' => 'Venció su solicitud de acceso completo enviada a :owner',

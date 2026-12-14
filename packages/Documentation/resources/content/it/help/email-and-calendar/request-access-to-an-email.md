@@ -12,7 +12,7 @@ Puoi chiedere a un collega di condividere l'oggetto o il messaggio completo. Se 
 ::::steps
 1. Apri la scheda **Email** del record.
 2. Sull'email riservata, clicca **Richiedi l'accesso a [nome]**.
-3. Scegli **Solo oggetto** per vedere l'oggetto senza il corpo del messaggio né gli allegati. Scegli **Email completa** per leggere il messaggio e aprire gli allegati. Se vedi già l'oggetto, compare solo **Email completa**.
+3. Scegli **Solo oggetto** per vedere l'oggetto senza il corpo del messaggio né gli allegati. Scegli **Email completa e allegati** per leggere il messaggio e aprire gli allegati. Se vedi già l'oggetto, compare solo **Email completa e allegati**.
 4. Controlla chi riceverà la richiesta e clicca **Invia richiesta**.
 ::::
 
@@ -39,7 +39,7 @@ Apri **Notifiche** > **Richieste**. Clicca sul riepilogo della richiesta per ved
 - **Email completa e allegati**: clicca **Esamina l'email** per leggere il messaggio senza condividerlo. Per concedere l'accesso, clicca **Condividi l'email e gli allegati** sopra il messaggio.
 - Per respingere la richiesta in entrambi i casi, clicca **Rifiuta**.
 
-Anche **Esamina la richiesta** nell'email di notifica apre il messaggio. Se il collega chiede solo l'oggetto, il pulsante indica **Condividi l'oggetto**.
+L'email di notifica ha lo stesso pulsante **Esamina l'email**. Se il collega chiede solo l'oggetto, sopra il messaggio compare **Condividi l'oggetto**.
 
 Per revocare l'accesso, apri **Condivisione** nell'email. Rimuovi il collega in **Condividi con colleghi specifici** e clicca **Salva**.
 

@@ -24,6 +24,6 @@ return [
         'subject' => ':name ha richiesto l\'accesso a un\'email',
         'line' => ':name ha chiesto l\'accesso a una delle tue email.',
         'subject_line' => 'Oggetto: :subject',
-        'action' => 'Esamina la richiesta',
+        'action' => 'Esamina l\'email',
     ],
 ];

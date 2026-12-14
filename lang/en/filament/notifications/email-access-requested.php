@@ -25,6 +25,6 @@ return [
         'subject' => ':name requested email access',
         'line' => ':name asked for access to one of your emails.',
         'subject_line' => 'Subject: :subject',
-        'action' => 'Review request',
+        'action' => 'Review email',
     ],
 ];

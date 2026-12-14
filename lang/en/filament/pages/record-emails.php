@@ -48,7 +48,6 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Access level requested',
-            'full' => 'Full email',
             'descriptions' => [
                 'subject' => 'You can see the subject, but not the body or attachments.',
                 'full' => 'You can read the subject and body and open attachments.',

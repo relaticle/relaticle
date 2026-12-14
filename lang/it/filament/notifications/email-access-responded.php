@@ -10,7 +10,7 @@ return [
         ],
         'denied' => [
             'full' => ':owner ha negato l\'accesso completo',
-            'subject' => ':owner ha rifiutato di condividere l\'oggetto',
+            'subject' => ':owner ha negato la tua richiesta di vedere l\'oggetto',
         ],
         'expired' => [
             'full' => 'La tua richiesta di accesso completo inviata a :owner è scaduta',

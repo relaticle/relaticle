@@ -48,7 +48,6 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Nivel de acceso solicitado',
-            'full' => 'Correo completo',
             'descriptions' => [
                 'subject' => 'Puede ver el asunto, pero no el cuerpo del correo ni los archivos adjuntos.',
                 'full' => 'Puede leer el asunto y el cuerpo del correo y abrir los archivos adjuntos.',

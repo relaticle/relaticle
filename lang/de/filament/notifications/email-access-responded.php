@@ -10,7 +10,7 @@ return [
         ],
         'denied' => [
             'full' => ':owner hat den Vollzugriff abgelehnt',
-            'subject' => ':owner hat es abgelehnt, den Betreff zu teilen',
+            'subject' => ':owner hat Ihre Anfrage nach dem Betreff abgelehnt',
         ],
         'expired' => [
             'full' => 'Ihre Anfrage an :owner nach Vollzugriff ist abgelaufen',

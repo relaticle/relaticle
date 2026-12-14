@@ -12,7 +12,7 @@ Puede pedir a otro miembro que comparta el asunto o el mensaje completo. Si acep
 ::::steps
 1. Abra la pestaña **Correos electrónicos** del registro.
 2. En el correo restringido, haga clic en **Solicitar acceso a [nombre]**.
-3. Elija **Solo el asunto** para ver el asunto sin el cuerpo ni los adjuntos. Elija **Correo completo** para leer el mensaje y abrir los adjuntos. Si ya ve el asunto, solo aparece **Correo completo**.
+3. Elija **Solo el asunto** para ver el asunto sin el cuerpo ni los adjuntos. Elija **Correo completo y archivos adjuntos** para leer el mensaje y abrir los adjuntos. Si ya ve el asunto, solo aparece **Correo completo y archivos adjuntos**.
 4. Compruebe quién recibirá la solicitud y haga clic en **Enviar solicitud**.
 ::::
 
@@ -39,7 +39,7 @@ Abra **Bandeja de entrada** > **Solicitudes**. Haga clic en el resumen de la sol
 - **Correo completo y archivos adjuntos**: Haga clic en **Revisar correo** para leer el mensaje sin compartirlo. Para conceder acceso, haga clic en **Compartir el correo y los archivos adjuntos** encima del mensaje.
 - Para rechazar cualquiera de las dos solicitudes, haga clic en **Denegar**.
 
-**Revisar solicitud** en el correo de notificación también abre el mensaje. Si solo le piden el asunto, el botón indica **Compartir el asunto**.
+El correo de notificación tiene el mismo botón **Revisar correo**. Si solo le piden el asunto, encima del mensaje aparece **Compartir el asunto**.
 
 Para retirar el acceso, abra **Uso compartido** en el correo. Quite al miembro en **Compartir con miembros específicos** y haga clic en **Guardar**.
 

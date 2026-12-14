@@ -48,7 +48,6 @@ return [
         ],
         'tier_requested' => [
             'label' => 'Niveau d\'accès demandé',
-            'full' => 'E-mail complet',
             'descriptions' => [
                 'subject' => 'Vous pouvez voir l’objet, mais pas le corps du message ni les pièces jointes.',
                 'full' => 'Vous pouvez lire l’objet et le corps du message et ouvrir les pièces jointes.',

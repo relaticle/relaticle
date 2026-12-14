@@ -12,7 +12,7 @@ Sie können ein Mitglied bitten, den Betreff oder die ganze Nachricht zu teilen.
 ::::steps
 1. Öffnen Sie den Tab **E-Mails** des Eintrags.
 2. Klicken Sie bei der eingeschränkten E-Mail auf **Zugriff bei [Name] anfragen**.
-3. Mit **Nur Betreff** sehen Sie weder den Nachrichtentext noch die Anhänge. Mit **Vollständige E-Mail** können Sie die Nachricht lesen und Anhänge öffnen. Sehen Sie den Betreff bereits, erscheint nur **Vollständige E-Mail**.
+3. Mit **Nur Betreff** sehen Sie weder den Nachrichtentext noch die Anhänge. Mit **Vollständige E-Mail mit Anhängen** können Sie die Nachricht lesen und Anhänge öffnen. Sehen Sie den Betreff bereits, erscheint nur **Vollständige E-Mail mit Anhängen**.
 4. Prüfen Sie, wer die Anfrage erhält, und klicken Sie auf **Anfrage senden**.
 ::::
 
@@ -39,7 +39,7 @@ Unter **Posteingang** > **Anfragen** > **Gesendete Anfragen** finden Sie Ihre bi
 - **Vollständige E-Mail mit Anhängen**: Mit **E-Mail prüfen** lesen Sie die Nachricht, ohne sie zu teilen. Zur Freigabe klicken Sie über der Nachricht auf **E-Mail und Anhänge teilen**.
 - Um die Anfrage abzulehnen, klicken Sie auf **Ablehnen**.
 
-Auch **Anfrage prüfen** in der Benachrichtigungs-E-Mail öffnet die Nachricht. Geht es nur um den Betreff, steht darüber **Betreff teilen**.
+Die Benachrichtigungs-E-Mail enthält dieselbe Schaltfläche **E-Mail prüfen**. Geht es nur um den Betreff, steht über der Nachricht **Betreff teilen**.
 
 Um den Zugriff zu entziehen, öffnen Sie **Freigabe** in der E-Mail. Entfernen Sie das Mitglied unter **Mit bestimmten Mitgliedern teilen** und klicken Sie auf **Speichern**.
 

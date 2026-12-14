@@ -12,7 +12,7 @@ Vous pouvez demander à un membre de partager l'objet ou le message complet. S'i
 ::::steps
 1. Ouvrez l'onglet **E-mails** de l'enregistrement.
 2. Sur l'e-mail restreint, cliquez sur **Demander l'accès à [nom]**.
-3. Choisissez **Objet uniquement** pour voir l'objet sans le corps du message ni les pièces jointes. Choisissez **E-mail complet** pour lire le message et ouvrir les pièces jointes. Si vous voyez déjà l'objet, seul **E-mail complet** apparaît.
+3. Choisissez **Objet uniquement** pour voir l'objet sans le corps du message ni les pièces jointes. Choisissez **E-mail complet et pièces jointes** pour lire le message et ouvrir les pièces jointes. Si vous voyez déjà l'objet, seul **E-mail complet et pièces jointes** apparaît.
 4. Vérifiez qui recevra la demande et cliquez sur **Envoyer la demande**.
 ::::
 
@@ -39,7 +39,7 @@ Ouvrez **Boîte de réception** > **Demandes**. Cliquez sur le résumé de la de
 - **E-mail complet et pièces jointes** : cliquez sur **Examiner l'e-mail** pour lire le message sans le partager. Pour accorder l'accès, cliquez sur **Partager l'e-mail et les pièces jointes** au-dessus du message.
 - Pour rejeter l'une ou l'autre demande, cliquez sur **Refuser**.
 
-Dans l'e-mail de notification, **Examiner la demande** ouvre aussi le message. Si la demande concerne uniquement l'objet, le bouton indique **Partager l'objet**.
+L'e-mail de notification contient le même bouton **Examiner l'e-mail**. Si la demande concerne uniquement l'objet, le bouton au-dessus du message indique **Partager l'objet**.
 
 Pour retirer l'accès, ouvrez **Partage** dans l'e-mail. Retirez le membre sous **Partager avec des membres précis** et cliquez sur **Enregistrer**.
 

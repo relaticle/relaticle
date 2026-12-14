@@ -10,7 +10,7 @@ return [
         ],
         'denied' => [
             'full' => ':owner denied full access',
-            'subject' => ':owner declined to share the subject',
+            'subject' => ':owner denied your request for the subject',
         ],
         'expired' => [
             'full' => 'Your request to :owner for full access expired',
