@@ -309,7 +309,6 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
         return Action::make('approveAccessRequest')
             ->label(fn (EmailAccessRequest $request): string => $request->approvalLabel())
             ->icon('lucide-check')
-            ->color('success')
             ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent()
                 && $request->isOpen()
                 && ! $request->requiresReview()
@@ -329,7 +328,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     {
         return Action::make('denyAccessRequest')
             ->label(__('filament/pages/email-access-requests.actions.deny.label'))
-            ->color('danger')
+            ->color('gray')
             ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent() && $request->isOpen())
             ->requiresConfirmation()
             ->modalHeading(__('filament/pages/email-access-requests.actions.deny.modal_heading'))

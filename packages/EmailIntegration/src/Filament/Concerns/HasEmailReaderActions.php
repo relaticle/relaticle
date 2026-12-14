@@ -288,7 +288,7 @@ trait HasEmailReaderActions
             $options[EmailPrivacyTier::SUBJECT->value] = __('filament/notifications/email-access-requested.level.subject');
         }
 
-        $options[EmailPrivacyTier::FULL->value] = __('filament/pages/record-emails.fields.tier_requested.full');
+        $options[EmailPrivacyTier::FULL->value] = __('filament/notifications/email-access-requested.level.full');
 
         return Radio::make('tier_requested')
             ->label(__('filament/pages/record-emails.fields.tier_requested.label'))
