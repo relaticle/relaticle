@@ -59,9 +59,9 @@ final readonly class ApproveEmailAccessRequestAction
             $current = $this->privacy->effectiveTier($email, $requester);
             $requested = EmailPrivacyTier::from($accessRequest->tier_requested);
 
-            if (! $current instanceof EmailPrivacyTier || $current->openness() < $requested->openness()) {
-                $this->sharingService->shareEmail($email, $owner, $requester, $requested);
-            }
+            $granted = $current instanceof EmailPrivacyTier && $current->openness() > $requested->openness() ? $current : $requested;
+
+            $this->sharingService->shareEmail($email, $owner, $requester, $granted);
 
             return AccessApprovalOutcome::Approved;
         });

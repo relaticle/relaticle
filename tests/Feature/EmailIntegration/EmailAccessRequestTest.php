@@ -139,9 +139,13 @@ describe('ApproveEmailAccessRequestAction', function (): void {
 
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED);
         expect($privacy->effectiveTier($this->email->fresh(), $this->requester))->toBe(EmailPrivacyTier::FULL);
-        expect($this->email->shares()->count())->toBe($direct ? 1 : 0);
+        expect($this->email->shares()->sole()->tier)->toBe(EmailPrivacyTier::FULL->value);
         Notification::assertSentToTimes($this->requester, EmailSharedNotification::class, $direct ? 1 : 0);
         Notification::assertSentToTimes($this->requester, EmailAccessRespondedNotification::class, 1);
+
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+
+        expect($privacy->effectiveTier($this->email->fresh(), $this->requester))->toBe(EmailPrivacyTier::FULL);
     })->with(['direct share' => true, 'email default' => false]);
 
     it('updates request status to APPROVED', function (): void {
