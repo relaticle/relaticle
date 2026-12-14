@@ -22,6 +22,7 @@ use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
 use Relaticle\Enrichment\Data\LinkedInSuggestion;
 use Relaticle\Enrichment\Data\LookupInputs;
+use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\Enrichment\LinkedInReview;
 
 mutates(CloudServiceProvider::class, PlanEntitlements::class, StripeBilling::class, NoBilling::class);
@@ -185,7 +186,9 @@ it('offers enrichment for the HQ workspace alone, whichever workspace is open', 
         resolve(CurrentWorkspace::class)->set($open);
 
         expect($user->can('offer-enrichment', $hq->getKey()))->toBeTrue()
-            ->and($user->can('offer-enrichment', $other->getKey()))->toBeFalse();
+            ->and($user->can('offer-enrichment', $other->getKey()))->toBeFalse()
+            ->and(LinkedInPilot::allowance($hq->getKey()))->toBe(500)
+            ->and(LinkedInPilot::allowance($other->getKey()))->toBe(0);
     }
 });
 

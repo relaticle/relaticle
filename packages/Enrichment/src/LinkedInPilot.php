@@ -26,19 +26,21 @@ final readonly class LinkedInPilot
         return self::configuredFor(self::workspaceId());
     }
 
-    public static function configuredFor(?string $workspaceId): bool
+    public static function configuredFor(?string $workspaceId, ?User $member = null): bool
     {
-        return self::allowance($workspaceId) > 0;
+        return self::allowance($workspaceId, $member) > 0;
     }
 
-    public static function allowance(?string $workspaceId): int
+    public static function allowance(?string $workspaceId, ?User $member = null): int
     {
         if ($workspaceId === null || ! self::configured()) {
             return 0;
         }
 
         $current = resolve(CurrentWorkspace::class)->get();
-        $workspace = $current?->getKey() === $workspaceId ? $current : Workspace::query()->find($workspaceId);
+        $workspace = $current?->getKey() === $workspaceId
+            ? $current
+            : $member?->allWorkspaces()->firstWhere('id', $workspaceId) ?? Workspace::query()->find($workspaceId);
 
         return $workspace instanceof Workspace ? resolve(Entitlements::class)->enrichmentAllowance($workspace) : 0;
     }

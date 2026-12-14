@@ -18,7 +18,7 @@ final readonly class EnrichmentAccess
 {
     public static function offered(User $user, string $workspaceId): bool
     {
-        return LinkedInPilot::configuredFor($workspaceId)
+        return LinkedInPilot::configuredFor($workspaceId, $user)
             && $user->hasWorkspaceCapability($workspaceId, WorkspaceCapability::RecordsView)
             && $user->hasWorkspaceCapability($workspaceId, WorkspaceCapability::RecordsUpdate);
     }
