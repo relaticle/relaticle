@@ -69,7 +69,6 @@ return [
     'pending_access' => [
         'heading' => '{1}1 pending access request|[2,*]:count pending access requests',
         'unknown_user' => 'Unknown user',
-        'approve' => 'Approve',
         'deny' => 'Deny',
     ],
     'compose' => [

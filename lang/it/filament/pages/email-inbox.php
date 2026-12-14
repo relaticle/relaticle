@@ -69,7 +69,6 @@ return [
     'pending_access' => [
         'heading' => '{1}1 richiesta di accesso in attesa|[2,*]:count richieste di accesso in attesa',
         'unknown_user' => 'Utente sconosciuto',
-        'approve' => 'Approva',
         'deny' => 'Rifiuta',
     ],
     'compose' => [

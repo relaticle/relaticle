@@ -85,8 +85,6 @@ return [
             'archive' => 'Archivar',
         ],
         'requests' => [
-            'view' => 'Ver',
-            'approve' => 'Aprobar',
             'deny' => 'Denegar',
             'approved' => 'Compartido',
             'denied' => 'Denegada',

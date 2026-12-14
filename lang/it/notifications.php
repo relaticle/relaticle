@@ -78,8 +78,6 @@ return [
             'archive' => 'Archivia',
         ],
         'requests' => [
-            'view' => 'Visualizza',
-            'approve' => 'Approva',
             'deny' => 'Rifiuta',
             'approved' => 'Condiviso',
             'denied' => 'Rifiutata',

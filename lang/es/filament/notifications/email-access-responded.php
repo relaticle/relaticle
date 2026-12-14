@@ -42,6 +42,5 @@ return [
     'mail' => [
         'subject_line' => 'Asunto: :subject',
         'action_view' => 'Ver correo',
-        'action_open' => 'Abrir Relaticle',
     ],
 ];
