@@ -27,10 +27,10 @@ final readonly class EnrichmentController
 
     public function __construct(private HandleEnrichment $handler) {}
 
-    #[Endpoint('Preview a lookup', 'Show the inputs, recipients and monthly limit. Ask before running. Reuses an active request without spending.')]
+    #[Endpoint('Preview a lookup', 'Show the full disclosure. Ask before running. Reuses an active request without spending.')]
     #[BodyParam('kind', 'string', required: true, example: EnrichmentKind::PeopleLinkedIn->value)]
     #[BodyParam('record_id', 'string', 'Person ULID.', required: true, example: self::EXAMPLE['record_id'])]
-    #[Response(['data' => [...self::EXAMPLE, 'status' => 'pending', 'disclosure' => ['email' => 'nora@example.test', 'recipients' => ['Descovo via Treg'], 'monthly_limit' => 500]]])]
+    #[Response(['data' => [...self::EXAMPLE, 'status' => 'pending', 'disclosure' => ['notice' => 'Use only details obtained outside synced email and calendars.', 'email' => 'nora@example.test', 'recipients' => ['Descovo via Treg'], 'monthly_limit' => 500]]])]
     public function store(Request $request): JsonResponse
     {
         return $this->respond($request, EnrichmentOperation::Request);

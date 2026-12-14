@@ -113,6 +113,7 @@ final readonly class HandleEnrichment
         throw_unless($inputs instanceof LookupInputs && $inputs->fingerprint() === $review->fingerprint, DomainException::class, 'changed');
         if ($review->status === 'pending') {
             return $result + ['disclosure' => array_filter([
+                'notice' => __('cloud::enrichment.live', ['limit' => LinkedInPilot::LIMIT]),
                 'email' => $inputs->email, 'name' => $inputs->name, 'company' => $inputs->company,
                 'recipients' => $inputs->name ? ['Descovo via Treg', 'HarvestAPI via Treg'] : ['Descovo via Treg'],
                 'monthly_limit' => LinkedInPilot::LIMIT,

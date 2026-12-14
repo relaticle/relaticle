@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Crypt;
 final readonly class LookupInputs
 {
     public function __construct(
-        public string $participant,
-        public string $evidence,
+        public string $personId,
         public string $email,
         public ?string $name,
         public ?string $company,

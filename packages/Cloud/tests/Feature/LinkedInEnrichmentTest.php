@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
@@ -74,7 +75,6 @@ function linkedInSearchCalls(): ResponseSequence
 }
 
 it('only saves the selected profile after review and keeps other attributes', function (): void {
-    approveLinkedInInputs($this->person);
     linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
         'url' => 'https://linkedin.com/in/NORA/?trk=email', 'name' => 'Nora Reyes',
         'current_job' => ['title' => 'Founder', 'is_current' => true],
@@ -94,7 +94,6 @@ it('only saves the selected profile after review and keeps other attributes', fu
 });
 
 it('expires an abandoned review without leaving candidate details in the database cache', function (): void {
-    approveLinkedInInputs($this->person);
     linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
         'url' => 'https://linkedin.com/in/abandoned-profile',
     ]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
@@ -109,7 +108,6 @@ it('expires an abandoned review without leaving candidate details in the databas
 
 it('never embeds portraits or loads photos from a search result', function (): void {
     $profile = 'https://www.linkedin.com/in/nora';
-    approveLinkedInInputs($this->person);
     linkedInSearchCalls()
         ->push(['status' => 200, 'elements' => [['linkedinUrl' => $profile]]], 200, ['X-Treg-Cost-Micro' => '4000'])
         ->push(['status' => 200, 'element' => [
@@ -122,13 +120,54 @@ it('never embeds portraits or loads photos from a search result', function (): v
     expect($html)->toContain($profile, 'Nora R.')->not->toContain('photos.example.test', 'data:image/', '<img');
 });
 
-it('offers enrichment on both surfaces but blocks an unapproved email', function (bool $embedded): void {
+it('previews a mailbox-created person on both surfaces without a signup or approval', function (bool $embedded): void {
+    $this->person->update(['creation_source' => CreationSource::MAILBOX]);
     livewire(ViewPeople::class, ['record' => $this->person->id, 'isEmbedded' => $embedded])
         ->assertSeeHtml("mountAction('enrich'")
         ->assertActionVisible(enrichPerson($embedded))
         ->mountAction(enrichPerson($embedded))
-        ->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
+        ->assertMountedActionModalSee('nora@example.test')
+        ->assertMountedActionModalSee('Nora Reyes');
+    expect($this->usage->value('attempts'))->toBeNull();
 })->with([false, true]);
+
+it('skips a shared address but honors an opt-out on any address', function (): void {
+    $this->person->update(['custom_attributes' => ['emails' => ['sales@example.test', 'invoices@example.test', 'helpdesk@example.test', 'Nora@example.test', 'other@example.test']]]);
+    $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
+    $open()->assertMountedActionModalSee('nora@example.test')->assertMountedActionModalDontSee('other@example.test');
+    DB::table('linkedin_suppressions')->insert(['workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('other@example.test')]);
+    $open()->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
+    expect($this->usage->value('attempts'))->toBeNull();
+});
+
+it('still finds a profile by email when the employer link is unusable', function (): void {
+    $url = 'https://www.linkedin.com/company/acme_inc';
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_attributes' => ['linkedin' => [$url]],
+    ]);
+    $this->person->company()->associate($company)->save();
+    linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
+        'url' => 'https://linkedin.com/in/nora',
+    ]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->assertMountedActionModalDontSee($url)->callMountedAction()->assertMountedActionModalSeeHtml('https://www.linkedin.com/in/nora');
+});
+
+it('restricts a rejected name search without blocking coworkers', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']],
+    ]);
+    $this->person->company()->associate($company)->save();
+    $coworker = People::factory()->recycle([$this->user, $this->workspace])->create([
+        'company_id' => $company->id, 'name' => 'Sam Thomas', 'custom_attributes' => ['emails' => ['sam@example.test']],
+    ]);
+    linkedInSearchCalls()->pushStatus(451);
+    $open = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson());
+    $open($this->person)->callMountedAction()->assertNotified(__('cloud::enrichment.restricted'));
+    $open($this->person)->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
+    $open($coworker)->assertMountedActionModalSee('sam@example.test');
+});
 
 it('hides the action outside the configured pilot and for a populated link', function (): void {
     $view = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id]);
@@ -175,7 +214,6 @@ it('rechecks the editor’s current membership before starting a lookup', functi
     $this->workspace->users()->attach($editor, ['role' => WorkspaceRole::Member->value]);
     $editor->switchWorkspace($this->workspace);
     $this->actingAs($editor);
-    approveLinkedInInputs($this->person);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee('nora@example.test');
     $this->workspace->users()->updateExistingPivot($editor, ['role' => WorkspaceRole::Viewer->value]);
@@ -191,7 +229,6 @@ it('ranks both searches by employer and name, keeps tied results in order and sa
     ]);
     $this->person->company()->associate($company)->save();
     $base = 'https://www.linkedin.com/in/';
-    approveLinkedInInputs($this->person, $companyUrl);
     $calls = linkedInSearchCalls();
     foreach ([['first', 'second', 'last', 'ignored'], ['filtered']] as $slugs) {
         $calls->push(['status' => 200, 'elements' => array_map(fn (string $slug): array => ['linkedinUrl' => $base.$slug], $slugs)], 200, ['X-Treg-Cost-Micro' => '4000']);
@@ -218,7 +255,6 @@ it('ranks both searches by employer and name, keeps tied results in order and sa
 });
 
 it('stops on a miss, failure or restriction and counts only the dispatched attempt', function (string $response, string $status): void {
-    approveLinkedInInputs($this->person);
     if ($response === 'empty') {
         linkedInSearchCalls()->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty']);
     } else {
@@ -240,8 +276,8 @@ it('stops on a miss, failure or restriction and counts only the dispatched attem
     'opted out' => ['restricted', 'restricted'],
 ]);
 
-it('never sends an unapproved name to fallback after both email misses', function (): void {
-    approveLinkedInInputs($this->person, overrides: ['name' => null]);
+it('never sends an email placeholder as a name after both email misses', function (): void {
+    $this->person->update(['name' => 'Nora Reyes <nora@example.test>']);
     linkedInSearchCalls();
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalDontSee('Nora Reyes')
@@ -249,7 +285,6 @@ it('never sends an unapproved name to fallback after both email misses', functio
 });
 
 it('blocks the same opted-out address on a different record without charging again', function (): void {
-    approveLinkedInInputs($this->person);
     linkedinGateway()->fakeSequence('https://treg.to/call/*')->pushStatus(451);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('cloud::enrichment.restricted'));
@@ -257,16 +292,14 @@ it('blocks the same opted-out address on a different record without charging aga
     $this->person = People::factory()->recycle([$this->user, $this->workspace])->create([
         'custom_attributes' => ['emails' => ['nora@example.test']],
     ]);
-    approveLinkedInInputs($this->person, overrides: ['participant' => 'volunteer-2']);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     expect($this->usage->value('attempts'))->toBe(1);
 });
 
-it('blocks an opted-out candidate without withdrawing the participant', function (): void {
+it('blocks an opted-out candidate without blocking the person', function (): void {
     $profile = 'https://www.linkedin.com/in/nora';
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
-    approveLinkedInInputs($this->person);
     linkedInSearchCalls()
         ->push(['status' => 200, 'elements' => [['linkedinUrl' => $profile]]], 200, ['X-Treg-Cost-Micro' => '4000'])
         ->pushStatus(451)
@@ -277,16 +310,14 @@ it('blocks an opted-out candidate without withdrawing the participant', function
     $open()->callMountedAction()->assertMountedActionModalSeeHtml($profile.'-reyes');
 });
 
-it('blocks a shared inbox even if it appears on the approval list', function (): void {
+it('blocks a shared inbox', function (): void {
     $this->person->update(['custom_attributes' => ['emails' => ['sales@example.test']]]);
-    approveLinkedInInputs($this->person, overrides: ['email' => linkedInDigest('sales@example.test')]);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     expect($this->usage->value('attempts'))->toBeNull();
 });
 
 it('does not save a stale review or spend another lookup', function (string $change): void {
-    approveLinkedInInputs($this->person);
     linkedInEmailMiss(linkedinGateway()->fakeSequence('https://treg.to/call/*'))
         ->push(['data' => ['data' => [['url' => 'https://linkedin.com/in/nora', 'name' => 'Ella Reyes']]]], 200, ['X-Treg-Cost-Micro' => '39600']);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
@@ -295,7 +326,7 @@ it('does not save a stale review or spend another lookup', function (string $cha
     $manual = ['https://www.linkedin.com/in/manual'];
     match ($change) {
         'expired' => $this->travel(11)->minutes(),
-        'revoked' => DB::table('linkedin_approvals')->where('person_id', $this->person->id)->delete(),
+        'revoked' => DB::table('linkedin_suppressions')->insert(['workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('nora@example.test')]),
         'edited' => $this->person->update(['name' => 'Other Name']),
         'filled' => $this->person->update(['custom_attributes' => ['linkedin' => $manual]]),
         'superseded' => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson()),
@@ -317,7 +348,6 @@ it('rejects a competing start, permits immediate retries and resets the allowanc
         'workspace_id' => $this->workspace->id, 'month' => '2026-12-01',
         'attempts' => 498, 'spend_day' => '2026-12-31',
     ]);
-    approveLinkedInInputs($this->person);
     linkedinGateway()->fake(['https://treg.to/call/*' => Http::response(['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]], 200, ['X-Treg-Cost-Micro' => '19800'])]);
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     LinkedInReview::lock($this->person)->get(fn (): Testable => $open()->assertMountedActionModalSee(__('cloud::enrichment.busy')));
@@ -356,7 +386,7 @@ function linkedInDigest(string $value): string
     return hash_hmac('sha256', $value, $key);
 }
 
-function approveLinkedInInputs(People $person, ?string $company = null, array $overrides = []): void
+function seedPreviousLinkedInApproval(People $person): void
 {
     DB::table('linkedin_approvals')->insert([
         'workspace_id' => $person->workspace_id, 'person_id' => $person->id,
@@ -364,16 +394,12 @@ function approveLinkedInInputs(People $person, ?string $company = null, array $o
         'approved_at' => now()->subDay(), 'expires_at' => now()->addDay(),
         'email' => linkedInDigest('nora@example.test'),
         'name' => linkedInDigest('Nora Reyes'),
-        'company' => $company ? linkedInDigest($company) : null,
-        ...$overrides,
     ]);
 }
 
-it('requires an active approval and honors prior opt-outs after application key rotation', function (): void {
+it('honors prior opt-outs after application key rotation', function (): void {
     $http = linkedinGateway();
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
-    $open()->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
-    approveLinkedInInputs($this->person);
     $digest = linkedInDigest('nora@example.test');
 
     config([
@@ -393,7 +419,6 @@ it('requires an active approval and honors prior opt-outs after application key 
 it('confirms the disclosure and maps a native Lite hit without HTTP telemetry or a second request', function (): void {
     Event::fake([RequestSending::class]);
     $http = linkedinGateway();
-    approveLinkedInInputs($this->person);
     $http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
         'name' => 'Nora Reyes', 'url' => 'https://linkedin.com/in/NORA/?ref=lookup',
         'current_job' => ['company_name' => 'Birch Works', 'title' => 'Designer', 'is_current' => true],
@@ -423,7 +448,6 @@ it('only widens a provider lookup on explicit misses and ranks history in the pr
     $this->person->company()->associate(Company::factory()->recycle([$this->user, $this->workspace])->create([
         'custom_attributes' => ['linkedin' => [$company]],
     ]))->save();
-    approveLinkedInInputs($this->person, $company);
     $base = 'https://www.linkedin.com/in/';
     $empty = ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty'];
     $search = ['X-Treg-Cost-Micro' => '4000'];
@@ -456,9 +480,8 @@ it('only widens a provider lookup on explicit misses and ranks history in the pr
     expect($usage->attempts)->toBe(1)->and($usage->spent_micro)->toBe(18400);
 });
 
-it('sends no approved inputs and spends no quota if gateway controls are not confirmed', function (array $settings): void {
+it('sends no inputs and spends no quota if gateway controls are not confirmed', function (array $settings): void {
     $http = linkedinGateway($settings);
-    approveLinkedInInputs($this->person);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('cloud::enrichment.failed'));
     $http->assertSentCount(1);
@@ -472,7 +495,6 @@ it('sends no approved inputs and spends no quota if gateway controls are not con
 
 it('stops on ambiguous email responses without widening the search or losing the reservation', function (string $failure): void {
     $http = linkedinGateway();
-    approveLinkedInInputs($this->person);
     $empty = ['data' => ['data' => []]];
     $headers = ['X-Treg-Cost-Micro' => '19800', 'X-Treg-Result-State' => 'empty'];
     $http->fake(['https://treg.to/call/*' => match ($failure) {
@@ -494,7 +516,6 @@ it('stops on ambiguous email responses without widening the search or losing the
 
 it('stops before Standard when the remaining daily budget cannot cover it', function (): void {
     $http = linkedinGateway(['daily_cap_set_by_team' => 39599, 'daily_cap_micro' => 39599]);
-    approveLinkedInInputs($this->person);
     $http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('cloud::enrichment.budget'));
@@ -504,7 +525,7 @@ it('stops before Standard when the remaining daily budget cannot cover it', func
 
 it('does not dispatch or charge when approval expires while waiting for the quota lock', function (): void {
     $http = linkedinGateway();
-    approveLinkedInInputs($this->person);
+    seedPreviousLinkedInApproval($this->person);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     DB::listen(function (QueryExecuted $query): void {
         if (str_contains($query->sql, 'linkedin_usage') && str_contains($query->sql, 'for update')) {
@@ -518,7 +539,7 @@ it('does not dispatch or charge when approval expires while waiting for the quot
 
 it('honors a withdrawal during a provider lookup and on duplicate records', function (): void {
     $http = linkedinGateway();
-    approveLinkedInInputs($this->person);
+    seedPreviousLinkedInApproval($this->person);
     $http->fake(['https://treg.to/call/*' => function (): mixed {
         DB::table('linkedin_approvals')->update(['withdrawn_at' => now()]);
 
@@ -529,7 +550,6 @@ it('honors a withdrawal during a provider lookup and on duplicate records', func
     $other = People::factory()->recycle([$this->user, $this->workspace])->create([
         'custom_attributes' => ['emails' => ['nora@example.test']],
     ]);
-    approveLinkedInInputs($other);
     livewire(ViewPeople::class, ['record' => $other->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     $http->assertSentCount(2);
@@ -538,7 +558,6 @@ it('honors a withdrawal during a provider lookup and on duplicate records', func
 it('persists a gateway opt-out even without a charge header', function (int $status, array $body): void {
     $http = linkedinGateway();
     Crypt::previousKeys([str_repeat('b', 32)]);
-    approveLinkedInInputs($this->person);
     $http->fakeSequence('https://treg.to/call/*')->push($body, $status);
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     $open()->callMountedAction()->assertNotified(__('cloud::enrichment.restricted'));
@@ -547,9 +566,9 @@ it('persists a gateway opt-out even without a charge header', function (int $sta
     $http->assertSentCount(2);
 })->with([[451, ['error' => 'opted_out']], [200, ['status' => 451]], [200, ['data' => ['status' => 451]]]]);
 
-it('rejects an approved selection when the permission changes before saving', function (string $change): void {
+it('rejects a selection when the permission changes before saving', function (string $change): void {
     $http = linkedinGateway();
-    approveLinkedInInputs($this->person);
+    seedPreviousLinkedInApproval($this->person);
     $url = 'https://www.linkedin.com/in/nora';
     $http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [['url' => $url]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
@@ -570,7 +589,6 @@ it('rejects an approved selection when the permission changes before saving', fu
 
 it('stops before another provider receives data after the editor loses access', function (): void {
     $http = linkedinGateway();
-    approveLinkedInInputs($this->person);
     $editor = User::factory()->create();
     $this->workspace->users()->attach($editor, ['role' => WorkspaceRole::Member->value]);
     $editor->switchWorkspace($this->workspace);
@@ -588,7 +606,6 @@ it('stops before another provider receives data after the editor loses access', 
 it('accounts for excess charges and resets spending without resetting attempts the next UTC day', function (): void {
     $this->travelTo('2026-12-16 23:59:00 UTC');
     $http = linkedinGateway(['daily_cap_set_by_team' => 20000, 'daily_cap_micro' => 20000]);
-    approveLinkedInInputs($this->person);
     $hit = ['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]];
     $http->fakeSequence('https://treg.to/call/*')->push($hit, 200, ['X-Treg-Cost-Micro' => '20400'])
         ->push($hit, 200, ['X-Treg-Cost-Micro' => '19800']);
@@ -621,7 +638,6 @@ function enrichmentCall(string $operation, array $arguments): TestResponse
 
 describe('remote enrichment', function (): void {
     beforeEach(function (): void {
-        approveLinkedInInputs($this->person);
         $this->http = linkedinGateway();
         $this->http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
             'url' => 'https://linkedin.com/in/NORA/?ref=lookup', 'name' => 'Nora Reyes', 'photo' => 'private.jpg',
@@ -636,6 +652,7 @@ describe('remote enrichment', function (): void {
 
     it('recovers a REST lookup and applies a suggestion once without create permission', function (): void {
         $request = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+            ->assertJsonPath('data.disclosure.notice', __('cloud::enrichment.live', ['limit' => 500]))
             ->assertJsonPath('data.disclosure.email', 'nora@example.test')->assertDontSee('submission-1')->json('data');
         $this->postJson('/api/v1/enrichments', $this->payload)->assertExactJson(['data' => $request]);
         $this->http->assertNothingSent();
@@ -665,7 +682,8 @@ describe('remote enrichment', function (): void {
         }
         $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => ['per_page' => 7]])
             ->assertJsonCount(7, 'result.tools')->assertJsonStructure(['result' => ['nextCursor']]);
-        $start = enrichmentCall('request', $this->payload)->assertJsonPath('result.structuredContent.disclosure.monthly_limit', 500);
+        $start = enrichmentCall('request', $this->payload)->assertJsonPath('result.structuredContent.disclosure.monthly_limit', 500)
+            ->assertJsonPath('result.structuredContent.disclosure.notice', __('cloud::enrichment.live', ['limit' => 500]));
         $id = ['id' => $start->json('result.structuredContent.id')];
         $this->http->assertNothingSent();
         $review = enrichmentCall('run', $id)->assertDontSee('private.jpg')->json('result.structuredContent');
@@ -731,6 +749,7 @@ describe('remote enrichment', function (): void {
     })->with(['role', 'workspace']);
 
     it('withholds review data and prevents a write after eligibility changes', function (string $change): void {
+        seedPreviousLinkedInApproval($this->person);
         $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
         $path = '/api/v1/enrichments/'.$id;
         $choice = $this->postJson($path.'/run')->assertOk()->json('data.suggestions.0.id');
