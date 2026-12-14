@@ -6,7 +6,7 @@ return [
     'title' => ':name ha richiesto l\'accesso a un\'email',
     'title_without_requester' => 'Qualcuno ha richiesto l\'accesso a un\'email',
     'requested_by_subject' => ':name ha chiesto di vedere l\'oggetto',
-    'requested_by_full' => ':name ha richiesto l\'accesso completo',
+    'requested_by_full' => ':name ha chiesto di vedere l\'email e gli allegati',
     'from' => 'Da :name',
     'to' => 'A :name',
     'level' => [

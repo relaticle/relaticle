@@ -5,15 +5,15 @@ declare(strict_types=1);
 return [
     'summary' => [
         'approved' => [
-            'full' => ':owner a accordé l\'accès complet',
+            'full' => ':owner a partagé l\'e-mail et les pièces jointes',
             'subject' => ':owner a partagé l\'objet',
         ],
         'denied' => [
-            'full' => ':owner a refusé l\'accès complet',
+            'full' => ':owner a refusé votre demande d\'accès à l\'e-mail et aux pièces jointes',
             'subject' => ':owner a refusé votre demande d\'accès à l\'objet',
         ],
         'expired' => [
-            'full' => 'Votre demande d\'accès complet envoyée à :owner a expiré',
+            'full' => 'Votre demande d\'accès à l\'e-mail et aux pièces jointes envoyée à :owner a expiré',
             'subject' => 'Votre demande d\'accès à l\'objet envoyée à :owner a expiré',
         ],
     ],

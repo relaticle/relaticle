@@ -361,7 +361,7 @@ it('lists the pending email access requests of the current workspace only', func
     pendingEmailAccessRequest($this->user, $this->workspaceB, 'Elsewhere Thread', 'Priya Natarajan');
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Dana Whitfield requested full access')
+        ->assertSee('Dana Whitfield requested the email and attachments')
         ->assertSee('Confidential Thread')
         ->assertDontSee('Priya Natarajan')
         ->assertDontSee('Elsewhere Thread');
@@ -391,7 +391,7 @@ it('denies a request from the panel and shows the outcome in place', function ()
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('denyRequest', 'email_access', $request->getKey())
         ->assertDispatched('inbox-requests:changed')
-        ->assertSee('Dana Whitfield requested full access')
+        ->assertSee('Dana Whitfield requested the email and attachments')
         ->assertSee('Denied');
 
     expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED);
@@ -402,7 +402,7 @@ it('drops a request someone else already decided instead of recording an outcome
 
     $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call($method, 'email_access', $request->getKey())
-        ->assertDontSee('Dana Whitfield requested full access');
+        ->assertDontSee('Dana Whitfield requested the email and attachments');
 
     expect($component->get('decidedRequests'))->toBe([])
         ->and($request->fresh()->status)->toBe($decidedAs);

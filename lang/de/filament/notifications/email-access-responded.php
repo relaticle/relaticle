@@ -5,15 +5,15 @@ declare(strict_types=1);
 return [
     'summary' => [
         'approved' => [
-            'full' => ':owner hat den Vollzugriff genehmigt',
+            'full' => ':owner hat die E-Mail und Anhänge geteilt',
             'subject' => ':owner hat den Betreff geteilt',
         ],
         'denied' => [
-            'full' => ':owner hat den Vollzugriff abgelehnt',
+            'full' => ':owner hat Ihre Anfrage nach der E-Mail und den Anhängen abgelehnt',
             'subject' => ':owner hat Ihre Anfrage nach dem Betreff abgelehnt',
         ],
         'expired' => [
-            'full' => 'Ihre Anfrage an :owner nach Vollzugriff ist abgelaufen',
+            'full' => 'Ihre Anfrage an :owner nach der E-Mail und den Anhängen ist abgelaufen',
             'subject' => 'Ihre Anfrage an :owner nach dem Betreff ist abgelaufen',
         ],
     ],

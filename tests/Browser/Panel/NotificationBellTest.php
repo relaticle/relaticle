@@ -261,7 +261,7 @@ it('reviews full access from Requests and opens the approved email over the requ
     openInbox($owner, $workspace)
         ->click(INBOX_PANEL.' [role=tab]:nth-child(2)')
         ->wait(0.3)
-        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Dana Whitfield requested full access')
+        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Dana Whitfield requested the email and attachments')
         ->assertMissing(INBOX_PANEL.' [data-inbox-review]')
         ->click(INBOX_PANEL.' [aria-expanded=false]')
         ->click(INBOX_PANEL.' [data-inbox-review]')

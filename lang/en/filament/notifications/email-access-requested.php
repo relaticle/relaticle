@@ -6,7 +6,7 @@ return [
     'title' => ':name requested email access',
     'title_without_requester' => 'Someone requested email access',
     'requested_by_subject' => ':name requested the subject',
-    'requested_by_full' => ':name requested full access',
+    'requested_by_full' => ':name requested the email and attachments',
     'from' => 'From :name',
     'to' => 'To :name',
     'level' => [

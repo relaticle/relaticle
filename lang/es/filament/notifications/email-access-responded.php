@@ -5,15 +5,15 @@ declare(strict_types=1);
 return [
     'summary' => [
         'approved' => [
-            'full' => ':owner aprobó el acceso completo',
+            'full' => ':owner compartió el correo y los archivos adjuntos',
             'subject' => ':owner compartió el asunto',
         ],
         'denied' => [
-            'full' => ':owner denegó el acceso completo',
+            'full' => ':owner denegó su solicitud para ver el correo y los archivos adjuntos',
             'subject' => ':owner denegó su solicitud para ver el asunto',
         ],
         'expired' => [
-            'full' => 'Venció su solicitud de acceso completo enviada a :owner',
+            'full' => 'Venció su solicitud para ver el correo y los archivos adjuntos enviada a :owner',
             'subject' => 'Venció su solicitud para ver el asunto enviada a :owner',
         ],
     ],

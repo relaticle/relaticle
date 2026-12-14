@@ -52,7 +52,7 @@ it('requires review of the exact email before sharing attachments', function ():
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
 
     ($this->panel)()
-        ->assertSee('Dana Whitfield requested full access')
+        ->assertSee('Dana Whitfield requested the email and attachments')
         ->assertSee('Confidential Thread')
         ->assertSee('Expires '.$request->deadline()->diffForHumans())
         ->assertSee('Full email and attachments')
@@ -122,7 +122,7 @@ it('identifies an approved email in the bell', function (EmailPrivacyTier $tier)
 
     $requestUrl = EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id);
     if ($tier === EmailPrivacyTier::FULL) {
-        $panel->assertSee('approved full access')
+        $panel->assertSee('shared the email and attachments')
             ->assertSee('View email')
             ->assertSee('open-email-from-access-request')
             ->assertDontSee($requestUrl);
@@ -207,7 +207,7 @@ it('links a denial to the exact sent request without revealing the hidden subjec
     ($this->panel)()->call('denyRequest', 'email_access', $request->id);
 
     ($this->panel)($request->requester)
-        ->assertSee('denied full access')
+        ->assertSee('denied your request for the email and attachments')
         ->assertDontSee('Private renewal')
         ->assertSee('View request')
         ->assertSee(EmailAccessRequestsPage::sentUrl($this->workspaceA, $request->id));
@@ -244,7 +244,7 @@ it('never shows a request to its requester', function (): void {
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
 
     ($this->panel)($request->requester)
-        ->assertDontSee('Dana Whitfield requested full access');
+        ->assertDontSee('Dana Whitfield requested the email and attachments');
 });
 
 it('leaves out decided and overdue requests', function (): void {
@@ -252,8 +252,8 @@ it('leaves out decided and overdue requests', function (): void {
     pendingEmailAccessRequest($this->user, $this->workspaceA, 'Overdue Thread', 'Priya Natarajan', attributes: ['expires_at' => now()->subMinute()]);
 
     ($this->panel)()
-        ->assertDontSee('Dana Whitfield requested full access')
-        ->assertDontSee('Priya Natarajan requested full access');
+        ->assertDontSee('Dana Whitfield requested the email and attachments')
+        ->assertDontSee('Priya Natarajan requested the email and attachments');
 });
 
 it('lists the newest request first', function (): void {
@@ -262,7 +262,7 @@ it('lists the newest request first', function (): void {
     pendingEmailAccessRequest($this->user, $this->workspaceA, 'Newer Thread', 'Priya Natarajan', attributes: ['tier_requested' => 'subject']);
 
     ($this->panel)()
-        ->assertSeeInOrder(['Priya Natarajan requested the subject', 'Dana Whitfield requested full access']);
+        ->assertSeeInOrder(['Priya Natarajan requested the subject', 'Dana Whitfield requested the email and attachments']);
 });
 
 it('shows nothing and refuses a decision while the email integration flag is off', function (string $method): void {
@@ -270,7 +270,7 @@ it('shows nothing and refuses a decision while the email integration flag is off
     Feature::for(null)->deactivate(EmailIntegration::class);
 
     ($this->panel)()
-        ->assertDontSee('Dana Whitfield requested full access')
+        ->assertDontSee('Dana Whitfield requested the email and attachments')
         ->call($method, 'email_access', $request->getKey())
         ->assertNotFound();
 
@@ -332,7 +332,7 @@ it('does not approve a request whose email was deleted, and still denies it', fu
     $component = ($this->panel)()
         ->call('approveRequest', 'email_access', $unapproved->getKey())
         ->call('denyRequest', 'email_access', $undenied->getKey())
-        ->assertDontSee('Dana Whitfield requested full access');
+        ->assertDontSee('Dana Whitfield requested the email and attachments');
 
     expect($unapproved->fresh()->status)->toBe(EmailAccessRequestStatus::PENDING)
         ->and($undenied->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED)

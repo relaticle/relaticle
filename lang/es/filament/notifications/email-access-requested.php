@@ -6,7 +6,7 @@ return [
     'title' => ':name solicitó acceso a un correo',
     'title_without_requester' => 'Alguien solicitó acceso a un correo',
     'requested_by_subject' => ':name solicitó ver el asunto',
-    'requested_by_full' => ':name solicitó acceso completo',
+    'requested_by_full' => ':name solicitó ver el correo y los archivos adjuntos',
     'from' => 'De :name',
     'to' => 'Para :name',
     'level' => [

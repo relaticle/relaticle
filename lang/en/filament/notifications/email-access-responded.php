@@ -5,15 +5,15 @@ declare(strict_types=1);
 return [
     'summary' => [
         'approved' => [
-            'full' => ':owner approved full access',
+            'full' => ':owner shared the email and attachments',
             'subject' => ':owner shared the subject',
         ],
         'denied' => [
-            'full' => ':owner denied full access',
+            'full' => ':owner denied your request for the email and attachments',
             'subject' => ':owner denied your request for the subject',
         ],
         'expired' => [
-            'full' => 'Your request to :owner for full access expired',
+            'full' => 'Your request to :owner for the email and attachments expired',
             'subject' => 'Your request to :owner for the subject expired',
         ],
     ],
