@@ -4,7 +4,7 @@ description: Pida a otro miembro que comparta el asunto o el correo completo con
 order: 7
 updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 11f496d8790e
+source: 26039715daef
 ---
 
 Puede pedir a otro miembro que comparta el asunto o el mensaje completo. Si acepta, solo usted obtiene ese acceso y únicamente para ese correo.
@@ -25,7 +25,7 @@ Abra **Bandeja de entrada** > **Solicitudes** > **Solicitudes enviadas** para co
 | Resultado | Qué hacer en **Notificaciones** |
 |---|---|
 | Asunto compartido | Lea el asunto en la notificación. **Ver solicitud** abre la solicitud correspondiente, no el mensaje ni los adjuntos |
-| Acceso completo concedido | Haga clic en **Ver correo** para abrir el mensaje |
+| Correo y archivos adjuntos compartidos | Haga clic en **Ver correo** para abrir el mensaje |
 | Denegada | Haga clic en **Ver solicitud** para consultar la solicitud que envió |
 | Vencida | Tras {{ fact:email.access_request_days }} días sin respuesta, haga clic en **Volver a solicitar** si aparece la opción |
 

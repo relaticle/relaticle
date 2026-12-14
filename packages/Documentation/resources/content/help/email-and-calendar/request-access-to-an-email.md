@@ -24,7 +24,7 @@ Open **Inbox** > **Requests** > **Sent requests** to see your request history. U
 | Outcome | What to do in **Notifications** |
 |---|---|
 | Subject shared | Read the subject in the notification. **View request** opens the exact request you sent, not the message or attachments |
-| Full access granted | Click **View email** to open the message |
+| Email and attachments shared | Click **View email** to open the message |
 | Denied | Click **View request** to see the request you sent |
 | Expired | After {{ fact:email.access_request_days }} days without an answer, click **Request again** if available |
 

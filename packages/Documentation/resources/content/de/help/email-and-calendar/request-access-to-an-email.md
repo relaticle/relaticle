@@ -4,7 +4,7 @@ description: Bitten Sie ein Mitglied, den Betreff oder die ganze E-Mail mit Anh�
 order: 7
 updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 11f496d8790e
+source: 26039715daef
 ---
 
 Sie können ein Mitglied bitten, den Betreff oder die ganze Nachricht zu teilen. Stimmt das Mitglied zu, erhalten nur Sie Zugriff und nur auf diese eine E-Mail.
@@ -25,7 +25,7 @@ Unter **Posteingang** > **Anfragen** > **Gesendete Anfragen** finden Sie Ihre bi
 | Ergebnis | Was Sie unter **Benachrichtigungen** tun können |
 |---|---|
 | Betreff geteilt | Lesen Sie den Betreff direkt in der Benachrichtigung. **Anfrage ansehen** öffnet die zugehörige Anfrage, nicht die Nachricht oder ihre Anhänge |
-| Vollzugriff gewährt | Klicken Sie auf **E-Mail ansehen**, um die Nachricht zu öffnen |
+| E-Mail und Anhänge geteilt | Klicken Sie auf **E-Mail ansehen**, um die Nachricht zu öffnen |
 | Abgelehnt | **Anfrage ansehen** öffnet Ihre gesendete Anfrage |
 | Abgelaufen | Nach {{ fact:email.access_request_days }} Tagen ohne Antwort können Sie auf **Erneut anfragen** klicken, sofern die Option verfügbar ist |
 

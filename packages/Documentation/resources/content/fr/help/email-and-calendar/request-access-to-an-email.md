@@ -4,7 +4,7 @@ description: Demandez à un membre de partager l'objet ou l'e-mail complet avec 
 order: 7
 updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 11f496d8790e
+source: 26039715daef
 ---
 
 Vous pouvez demander à un membre de partager l'objet ou le message complet. S'il accepte, vous seul obtenez cet accès et uniquement pour cet e-mail.
@@ -25,7 +25,7 @@ Ouvrez **Boîte de réception** > **Demandes** > **Demandes envoyées** pour con
 | Résultat | Que faire dans **Notifications** ? |
 |---|---|
 | Objet partagé | Lisez l'objet dans la notification. **Voir la demande** ouvre la demande correspondante, pas le message ni les pièces jointes |
-| Accès complet accordé | Cliquez sur **Voir l'e-mail** pour ouvrir le message |
+| E-mail et pièces jointes partagés | Cliquez sur **Voir l'e-mail** pour ouvrir le message |
 | Demande refusée | Cliquez sur **Voir la demande** pour consulter la demande envoyée |
 | Demande expirée | Après {{ fact:email.access_request_days }} jours sans réponse, cliquez sur **Renouveler la demande** si cette option apparaît |
 

@@ -4,7 +4,7 @@ description: Chiedi a un collega di condividere l'oggetto o l'email completa con
 order: 7
 updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 11f496d8790e
+source: 26039715daef
 ---
 
 Puoi chiedere a un collega di condividere l'oggetto o il messaggio completo. Se accetta, solo tu ottieni l'accesso e solo per quella singola email.
@@ -25,7 +25,7 @@ Apri **Notifiche** > **Richieste** > **Richieste inviate** per consultare la cro
 | Esito | Cosa fare in **Notifiche** |
 |---|---|
 | Oggetto condiviso | Leggi l'oggetto nella notifica. **Visualizza la richiesta** apre la richiesta corrispondente, non il messaggio o gli allegati |
-| Accesso completo concesso | Clicca **Visualizza email** per aprire il messaggio |
+| Email e allegati condivisi | Clicca **Visualizza email** per aprire il messaggio |
 | Richiesta rifiutata | Clicca **Visualizza la richiesta** per vedere la richiesta che hai inviato |
 | Richiesta scaduta | Dopo {{ fact:email.access_request_days }} giorni senza risposta, clicca **Richiedi di nuovo** se l'opzione è disponibile |
 
