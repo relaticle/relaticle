@@ -275,6 +275,11 @@ it('offers no billing link when a metered turn runs out of credits while billing
         {
             return null;
         }
+
+        public function enrichmentAllowance(Workspace $workspace): int
+        {
+            return 0;
+        }
     });
 
     $user = User::factory()->withPersonalWorkspace()->create();

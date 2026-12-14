@@ -128,3 +128,32 @@ it('never lets an inactivity deletion proceed when billing is off', function ():
 
     expect(resolve(BillingContract::class)->inactivityDeletionStands(Workspace::factory()->make()))->toBeFalse();
 });
+
+it('gives only the HQ workspace an enrichment allowance when billing is on', function (): void {
+    Feature::define(Billing::class, true);
+    $hq = Workspace::factory()->create();
+    $other = Workspace::factory()->create();
+    config(['hq.workspace_id' => $hq->getKey(), 'enrichment.treg.token' => 'offline-only']);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance($hq))->toBe(500)
+        ->and(resolve(Entitlements::class)->enrichmentAllowance($other))->toBe(0);
+});
+
+it('gives no hosted workspace an enrichment allowance while the HQ workspace is unset', function (): void {
+    Feature::define(Billing::class, true);
+    config(['hq.workspace_id' => null]);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance(Workspace::factory()->create()))->toBe(0);
+});
+
+it('gives a self-hosted workspace the configured allowance only once a provider token is set', function (): void {
+    Feature::define(Billing::class, false);
+    $workspace = Workspace::factory()->create();
+    config(['enrichment.allowance' => 120, 'enrichment.treg.token' => null]);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance($workspace))->toBe(0);
+
+    config(['enrichment.treg.token' => 'offline-only']);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance($workspace))->toBe(120);
+});

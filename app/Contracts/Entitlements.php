@@ -20,4 +20,6 @@ interface Entitlements
     public function allowsAccess(Workspace $workspace): bool;
 
     public function mailboxLimit(Workspace $workspace): ?int;
+
+    public function enrichmentAllowance(Workspace $workspace): int;
 }
