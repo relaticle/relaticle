@@ -23,12 +23,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\Actions\RequestEnrichment;
 use Relaticle\Enrichment\Filament\EnrichPersonAction;
 use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\Enrichment\LinkedInReview;
-use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(EnrichPersonAction::class, HandleEnrichment::class, LinkedInPilot::class);
 
@@ -133,6 +133,13 @@ it('previews a mailbox-created person on both surfaces without a signup or appro
         ->assertMountedActionModalSee('Nora Reyes');
     expect($this->usage->value('attempts'))->toBeNull();
 })->with([false, true]);
+
+it('leaves the person preview without an actions row while enrichment is not configured', function (): void {
+    config(['enrichment.live' => false]);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id, 'isEmbedded' => true])
+        ->assertSchemaComponentDoesNotExist('previewActions', 'content');
+});
 
 it('skips a shared address but honors an opt-out on any address', function (): void {
     $this->person->update(['custom_attributes' => ['emails' => ['sales@example.test', 'invoices@example.test', 'helpdesk@example.test', 'Nora@example.test', 'other@example.test']]]);
@@ -721,6 +728,18 @@ describe('remote enrichment', function (): void {
         enrichmentCall('apply', $id + ['suggestion_id' => $review['suggestions'][0]['id']])->assertJsonPath('result.structuredContent.status', 'applied');
         enrichmentCall('get', $id)->assertDontSee('linkedin.com/in/nora')->assertJsonPath('result.structuredContent.status', 'applied');
         expect($this->usage->value('attempts'))->toBe(1);
+    });
+
+    it('drops the enrichment tools and keeps the CRM tools for a workspace with no allowance', function (): void {
+        config(['enrichment.allowance' => 0]);
+        auth()->forgetGuards();
+
+        $names = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools.*.name');
+
+        expect($names)->toContain('list-people-tool')
+            ->not->toContain('request-enrichment-tool')
+            ->not->toContain('run-enrichment-tool')
+            ->not->toContain('apply-enrichment-tool');
     });
 
     it('requires an explicit grant on a pinned editor credential on both transports', function (array $abilities, bool $pinned): void {

@@ -2,25 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Relaticle\Enrichment\Mcp\Tools;
+namespace App\Mcp\Tools\Concerns;
 
-use App\Mcp\Tools\Concerns\HasExplicitToolAnnotations;
 use App\Models\User;
 use DomainException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
-use Laravel\Mcp\Server\Tool;
 use Override;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 
-abstract class BaseEnrichmentTool extends Tool
+trait HandlesEnrichment
 {
-    use HasExplicitToolAnnotations;
-
     abstract protected function operation(): EnrichmentOperation;
 
     public function shouldRegister(): bool

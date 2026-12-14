@@ -4,17 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Mcp\Servers\RelaticleServer;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use Relaticle\Enrichment\Filament\EnrichPersonAction;
-use Relaticle\Enrichment\Mcp\Tools\ApplyEnrichmentTool;
-use Relaticle\Enrichment\Mcp\Tools\DismissEnrichmentTool;
-use Relaticle\Enrichment\Mcp\Tools\GetEnrichmentTool;
-use Relaticle\Enrichment\Mcp\Tools\RequestEnrichmentTool;
-use Relaticle\Enrichment\Mcp\Tools\RunEnrichmentTool;
 
 final class EnrichmentServiceProvider extends ServiceProvider
 {
@@ -37,12 +29,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
                 'https://treg.to/call/harvestapi.linkedin.user.profile?*',
             ] : []));
         $this->app->when(TregClient::class)->needs(HttpFactory::class)->give('enrichment.http');
-        $this->app->bind(EnrichPersonAction::class.':quick', static fn (): EnrichPersonAction => EnrichPersonAction::make());
-        $this->app->tag(EnrichPersonAction::class.':quick', ViewPeople::class.':quick-actions');
-        $this->app->tag([
-            RequestEnrichmentTool::class, RunEnrichmentTool::class, GetEnrichmentTool::class,
-            ApplyEnrichmentTool::class, DismissEnrichmentTool::class,
-        ], RelaticleServer::class.':tools');
         ProtectLinkedInEdits::register();
     }
 
