@@ -88,6 +88,15 @@ it('keeps denial available without offering a share that privacy settings preven
     expect($request->refresh()->isOpen())->toBeTrue();
 });
 
+it('leaves no blank line in the detail when the email has no sender or date', function (): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'June renewal', 'Dana Whitfield');
+    $request->email->update(['is_internal' => true, 'sent_at' => null]);
+
+    $detail = resolve(InboxRequests::class)->find($this->user, $this->workspaceA, EmailAccessRequestSource::KIND, $request->id)->detail;
+
+    expect($detail)->toBe(__('filament/notifications/email-access-requested.level.full')."\n".__('filament/pages/record-emails.notifications.sharing_unavailable.title'));
+});
+
 it('identifies the requester and scope outside the reader buttons', function (EmailPrivacyTier $tier, string $scope, string $share): void {
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'June renewal', 'Dana Whitfield', attributes: ['tier_requested' => $tier->value]);
 
