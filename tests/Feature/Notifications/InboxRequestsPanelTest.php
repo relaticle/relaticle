@@ -29,7 +29,7 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRespondedNotification;
 
-mutates(InboxRequests::class, EmailAccessRequestSource::class, EmailAccessRespondedNotification::class);
+mutates(InboxRequests::class, EmailAccessRequestSource::class, EmailAccessRespondedNotification::class, EmailAccessRequest::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);

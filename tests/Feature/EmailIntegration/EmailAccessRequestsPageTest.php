@@ -10,6 +10,7 @@ use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -20,7 +21,7 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 
-mutates(AccessRequestsTable::class, EmailAccessRequestsPage::class, EmailSearchService::class);
+mutates(AccessRequestsTable::class, EmailAccessRequestsPage::class, EmailSearchService::class, CancelAccessRequestAction::class, EmailAccessRequest::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -717,6 +718,7 @@ describe('getNavigationBadge', function (): void {
 
 describe('subject privacy', function (): void {
     it('hides the email subject on outgoing requests when the viewer cannot see it', function (): void {
+        $this->user->forceFill(['timezone' => 'UTC'])->save();
         $owner = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
         $ownerAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
@@ -745,11 +747,11 @@ describe('subject privacy', function (): void {
             ->assertCanSeeTableRecords([$request])
             ->assertTableColumnStateSet('email.subject', __('filament/pages/email-inbox.subject.hidden'), $request)
             ->assertSeeText('Clara Bennett')
-            ->assertSeeText('2025')
+            ->assertSeeText('Apr 2, 2025 at 12:00 PM')
             ->assertTableActionHidden('openEmail', $request)
             ->assertDontSee('Confidential Thread XYZ')
             ->mountTableAction('cancelAccessRequest', $request)
-            ->assertMountedActionModalSee([$owner->name, 'Clara Bennett', '2025'])
+            ->assertMountedActionModalSee([$owner->name, 'Clara Bennett', 'Apr 2, 2025 at 12:00 PM'])
             ->assertMountedActionModalDontSee('Confidential Thread XYZ');
     });
 

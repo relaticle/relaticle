@@ -221,8 +221,7 @@ it('keeps keyboard focus in the email when opening a review link', function (): 
     [$owner, $workspace, $requests] = ownerWithAccessRequests('Dana Whitfield');
     $requests[0]->email->update(['subject' => str_repeat('Pricing and renewal terms for next year ', 5)]);
 
-    visitAs($owner, "/app/{$workspace->slug}?reviewEmail={$requests[0]->id}")
-        ->resize(320, 480)
+    visitAs($owner, "/app/{$workspace->slug}?reviewEmail={$requests[0]->id}", 320, 480)
         ->assertVisible('.fi-email-reader-panel button[aria-label="Share subject with Dana Whitfield"]')
         ->assertScript('document.querySelector(".fi-email-reader-panel [data-email-scroll-region]").clientHeight > 0', true)
         ->assertScript('document.activeElement.closest(".fi-email-reader-panel") !== null', true)

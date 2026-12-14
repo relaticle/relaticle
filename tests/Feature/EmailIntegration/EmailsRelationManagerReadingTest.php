@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -26,7 +27,7 @@ use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
-mutates(BaseEmailsRelationManager::class, EmailVisibilityService::class, Email::class, HasEmailReaderActions::class, RequestEmailAccessAction::class);
+mutates(BaseEmailsRelationManager::class, EmailVisibilityService::class, Email::class, HasEmailReaderActions::class, RequestEmailAccessAction::class, CancelAccessRequestAction::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
