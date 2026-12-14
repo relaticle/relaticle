@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
-use Relaticle\Cloud\Enrichment\LinkedInPilot;
 use Relaticle\Documentation\Facts\DocFacts;
+use Relaticle\Enrichment\LinkedInPilot;
 
 final readonly class CloudFacts
 {

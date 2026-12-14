@@ -278,6 +278,7 @@ $packageServiceLayers = [
     'Relaticle\Documentation\Support',
     'Relaticle\EmailIntegration\Actions',
     'Relaticle\EmailIntegration\Services',
+    'Relaticle\Enrichment\Actions',
     'Relaticle\ImportWizard\Support',
     'Relaticle\OnboardSeed\Support',
     'Relaticle\SystemAdmin\Actions',

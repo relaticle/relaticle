@@ -987,10 +987,7 @@ it('keeps the retired team word out of identifiers', function (): void {
                     continue;
                 }
 
-                if ($token === 'daily_cap_set_by_team' && in_array($relativePath, [
-                    'packages/Cloud/src/Enrichment/TregClient.php',
-                    'packages/Cloud/tests/Feature/LinkedInEnrichmentTest.php',
-                ], true)) {
+                if ($token === 'daily_cap_set_by_team' && $relativePath === 'packages/Enrichment/src/TregClient.php') {
                     continue;
                 }
 
