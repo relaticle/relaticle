@@ -160,7 +160,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
             ? $requests->approve($user, $workspace, $kind, $id)
             : $requests->deny($user, $workspace, $kind, $id);
 
-        $this->dispatch('access-requests:changed');
+        $this->dispatch('inbox-requests:changed');
 
         if (! $request instanceof InboxRequest || (! $decided && $requests->find($user, $workspace, $kind, $id) !== null)) {
             return;

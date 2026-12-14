@@ -294,7 +294,7 @@ describe('Sent history', function (): void {
             ->assertDispatched('request-email-access', emailId: $this->email->id);
 
         $pending = $this->sent->pending()->create();
-        $table->dispatch('access-requests:changed')
+        $table->dispatch('inbox-requests:changed')
             ->assertCanSeeTableRecords([$expired, $pending])
             ->assertTableActionHidden('requestAgain', $expired)
             ->assertTableActionHidden('requestAgain', $pending);
@@ -356,6 +356,7 @@ describe('Empty state', function (): void {
             ->call('setPage', 2)
             ->assertCanSeeTableRecords([$last])
             ->callTableAction('denyAccessRequest', $last)
+            ->assertNotDispatched('inbox-requests:changed')
             ->assertCanSeeTableRecords($requests->skip(1))
             ->assertCanNotSeeTableRecords([$last]);
     });

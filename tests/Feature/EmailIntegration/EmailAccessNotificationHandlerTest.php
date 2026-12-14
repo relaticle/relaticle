@@ -192,7 +192,7 @@ describe('EmailAccessNotificationHandler', function (): void {
             ->assertSet('reviewRequestId', null)
             ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'))
             ->assertDispatched('databaseNotificationsSent')
-            ->assertDispatched('access-requests:changed');
+            ->assertDispatched('inbox-requests:changed');
     });
 
     it('refreshes the bell and history when Request again is stale', function (bool $pending): void {
@@ -212,7 +212,7 @@ describe('EmailAccessNotificationHandler', function (): void {
                 ? __('filament/pages/record-emails.notifications.pending_request.title')
                 : __('filament/notifications/email-access-responded.unavailable'))
             ->assertDispatched('databaseNotificationsSent')
-            ->assertDispatched('access-requests:changed');
+            ->assertDispatched('inbox-requests:changed');
     })->with(['already pending' => true, 'email unavailable' => false]);
 
     it('closes the overlay after approving from the reader bar', function (): void {
@@ -317,7 +317,7 @@ describe('EmailAccessNotificationHandler', function (): void {
         $reader->callAction(TestAction::make($action)->arguments(['requestId' => $request->id]))
             ->assertNotified(Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending')))
             ->assertDispatched('databaseNotificationsSent')
-            ->assertDispatched('access-requests:changed')
+            ->assertDispatched('inbox-requests:changed')
             ->assertDontSee($this->requester->name);
 
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::CANCELLED);

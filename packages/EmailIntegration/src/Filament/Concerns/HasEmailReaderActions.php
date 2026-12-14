@@ -498,7 +498,7 @@ trait HasEmailReaderActions
 
     protected function refreshAccessRequestHistoryAndBell(): void
     {
-        $this->dispatch('access-requests:changed');
+        $this->dispatch('inbox-requests:changed');
         $this->refreshDatabaseNotifications();
     }
 

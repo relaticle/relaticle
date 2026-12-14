@@ -141,7 +141,7 @@ abstract class BaseEmailsRelationManager extends RelationManager
         return $paginator;
     }
 
-    #[On('access-requests:changed')]
+    #[On('inbox-requests:changed')]
     public function refreshAccessRequests(): void
     {
         unset($this->emails, $this->pendingAccessRequests);
@@ -164,7 +164,7 @@ abstract class BaseEmailsRelationManager extends RelationManager
                     return;
                 }
 
-                $this->dispatch('access-requests:changed');
+                $this->dispatch('inbox-requests:changed');
                 Notification::make()->success()->title(__('filament/pages/email-access-requests.notifications.cancelled'))->send();
             });
     }

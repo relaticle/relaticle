@@ -111,7 +111,7 @@ describe('requestAccess action', function (): void {
             ->setActionData(['tier_requested' => EmailPrivacyTier::SUBJECT->value])
             ->callMountedAction()
             ->assertHasActionErrors(['tier_requested' => 'in'])
-            ->assertNotDispatched('access-requests:changed');
+            ->assertNotDispatched('inbox-requests:changed');
 
         expect($email->accessRequests()->exists())->toBeFalse();
     });
@@ -137,7 +137,7 @@ describe('requestAccess action', function (): void {
             ->callAction('requestAccess', data: [
                 'tier_requested' => EmailPrivacyTier::FULL->value,
             ], arguments: ['emailId' => $email->getKey()])
-            ->assertDispatched('access-requests:changed')
+            ->assertDispatched('inbox-requests:changed')
             ->assertSee('Full email')
             ->assertSee(__('filament/pages/record-emails.actions.request_access.waiting', ['name' => $this->owner->name]))
             ->assertSee(__('filament/pages/email-access-requests.actions.cancel.label'))
@@ -181,14 +181,14 @@ describe('requestAccess action', function (): void {
         $mine = $requests->create();
         $another = $requests->forTier(EmailPrivacyTier::FULL)->create(['email_id' => $second->getKey()]);
 
-        $tab->dispatch('access-requests:changed')
+        $tab->dispatch('inbox-requests:changed')
             ->assertSee('Subject only')
             ->assertSee('Full email')
             ->assertSee($cancel)
             ->callAction('cancelAccessRequest', arguments: ['requestId' => $other->getKey()])
-            ->assertNotDispatched('access-requests:changed')
+            ->assertNotDispatched('inbox-requests:changed')
             ->callAction('cancelAccessRequest', arguments: ['requestId' => $elsewhere->getKey()])
-            ->assertNotDispatched('access-requests:changed')
+            ->assertNotDispatched('inbox-requests:changed')
             ->mountAction('cancelAccessRequest', arguments: ['requestId' => $mine->getKey()])
             ->assertMountedActionModalSee(['Keep request', $this->owner->name, __('filament/pages/email-inbox.subject.hidden')])
             ->assertMountedActionModalDontSee($email->subject);
@@ -196,13 +196,13 @@ describe('requestAccess action', function (): void {
         expect($mine->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
 
         $tab->callMountedAction()
-            ->assertDispatched('access-requests:changed')
+            ->assertDispatched('inbox-requests:changed')
             ->assertDontSee('Subject only')
             ->assertSee('Full email')
             ->assertSee($cancel)
             ->assertSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
             ->callAction('cancelAccessRequest', arguments: ['requestId' => $mine->getKey()])
-            ->assertNotDispatched('access-requests:changed');
+            ->assertNotDispatched('inbox-requests:changed');
 
         expect($mine->refresh()->status)->toBe(EmailAccessRequestStatus::CANCELLED)
             ->and($another->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING)
@@ -582,7 +582,7 @@ describe('access request approve and deny from the reader overlay', function ():
             ->assertSee($this->viewer->name)
             ->assertSee(__('filament/notifications/email-access-requested.share_full', ['name' => $this->viewer->name]))
             ->callAction(TestAction::make('approveAccessRequest')->arguments(['requestId' => $request->getKey()]))
-            ->assertDispatched('access-requests:changed')
+            ->assertDispatched('inbox-requests:changed')
             ->assertDispatched('databaseNotificationsSent')
             ->assertNotified(__('filament/pages/email-access-requests.notifications.approved'));
 

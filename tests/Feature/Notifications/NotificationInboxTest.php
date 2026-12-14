@@ -373,7 +373,7 @@ it('approves a request from the panel and shows the outcome in place', function 
 
     $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('approveRequest', 'email_access', $request->getKey())
-        ->assertDispatched('access-requests:changed')
+        ->assertDispatched('inbox-requests:changed')
         ->assertSee('Dana Whitfield requested the subject')
         ->assertSee('Approved')
         ->assertDontSee('Expires');
@@ -390,7 +390,7 @@ it('denies a request from the panel and shows the outcome in place', function ()
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('denyRequest', 'email_access', $request->getKey())
-        ->assertDispatched('access-requests:changed')
+        ->assertDispatched('inbox-requests:changed')
         ->assertSee('Dana Whitfield requested full access')
         ->assertSee('Denied');
 

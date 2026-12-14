@@ -73,7 +73,7 @@ it('keeps denial available without offering a share that privacy settings preven
         ->assertDontSeeHtml('data-inbox-approve')
         ->call('approveRequest', 'email_access', $request->id)
         ->assertSet('decidedRequests', [])
-        ->assertDispatched('access-requests:changed');
+        ->assertDispatched('inbox-requests:changed');
 
     Livewire::actingAs($this->user)->test(EmailAccessNotificationHandler::class)
         ->dispatch('review-email-access', requestId: $request->id)

@@ -48,7 +48,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     #[Url(as: 'request')]
     public ?string $requestId = null;
 
-    #[On('access-requests:changed')]
+    #[On('inbox-requests:changed')]
     public function refresh(): void
     {
         $this->flushCachedTableRecords();
@@ -353,7 +353,6 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     private function afterDecision(string $decision, AccessApprovalOutcome|bool $outcome): void
     {
         $this->refresh();
-        $this->dispatch('access-requests:changed');
         $this->dispatch('databaseNotificationsSent');
 
         $warning = match ($outcome) {
