@@ -202,8 +202,9 @@ describe('requestAccess action', function (): void {
             ->assertSee('Full email')
             ->assertSee($cancel)
             ->assertSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
-            ->callAction('cancelAccessRequest', arguments: ['requestId' => $mine->getKey()])
-            ->assertNotDispatched('inbox-requests:changed');
+            ->mountAction('cancelAccessRequest', arguments: ['requestId' => $mine->getKey()])
+            ->assertNotDispatched('inbox-requests:changed')
+            ->assertNotified(__('filament/pages/email-access-requests.notifications.no_longer_pending'));
 
         expect($mine->refresh()->status)->toBe(EmailAccessRequestStatus::CANCELLED)
             ->and($another->refresh()->status)->toBe(EmailAccessRequestStatus::PENDING)
