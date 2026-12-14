@@ -72,7 +72,7 @@ final readonly class LinkedInPilot
         $addresses = $field ? $person->getCustomAttributeValue($field) : [];
         $emails = array_map(EmailAddress::canonicalize(...), $addresses ?? []);
         $email = array_find($emails, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL)
-            && ! preg_match('/^(?:admin|billing|contact|hello|help|info|marketing|no-?reply|office|sales|support|team)(?:\+[^@]*)?@/i', $email));
+            && ! preg_match('/^(?:admin|billing|contact|hello|help|helpdesk|info|invoices?|marketing|no-?reply|office|sales|support|team)(?:\+[^@]*)?@/i', $email));
         if ($email === null || $this->withdrawn($person, $emails)) {
             return null;
         }
@@ -141,10 +141,11 @@ final readonly class LinkedInPilot
         }
 
         $person->company->loadMissing('customAttributeValues.customAttribute');
-        $field = $person->company->customAttributes()->active()->where('code', CompanyField::LINKEDIN->value)->first();
+        $field = $person->company->customAttributes()->active()->where('code', CompanyField::LINKEDIN->value)
+            ->where('type', CompanyField::LINKEDIN->getFieldType())->first();
         $links = $field ? $person->company->getCustomAttributeValue($field) : [];
         foreach ($links ?? [] as $url) {
-            if (preg_match('~^https://(?:www\.)?linkedin\.com/company/([\w-]+)/?$~iD', $url, $match)) {
+            if (preg_match('~^https://(?:www\.)?linkedin\.com/company/([a-z0-9][a-z0-9-]*)/?$~iD', $url, $match)) {
                 return 'https://www.linkedin.com/company/'.Str::lower($match[1]);
             }
         }

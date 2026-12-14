@@ -132,12 +132,41 @@ it('previews a mailbox-created person on both surfaces without a signup or appro
 })->with([false, true]);
 
 it('skips a shared address but honors an opt-out on any address', function (): void {
-    $this->person->update(['custom_attributes' => ['emails' => ['sales@example.test', 'Nora@example.test', 'other@example.test']]]);
+    $this->person->update(['custom_attributes' => ['emails' => ['sales@example.test', 'invoices@example.test', 'helpdesk@example.test', 'Nora@example.test', 'other@example.test']]]);
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     $open()->assertMountedActionModalSee('nora@example.test')->assertMountedActionModalDontSee('other@example.test');
     DB::table('linkedin_suppressions')->insert(['workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('other@example.test')]);
     $open()->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
     expect($this->usage->value('attempts'))->toBeNull();
+});
+
+it('still finds a profile by email when the employer link is unusable', function (): void {
+    $url = 'https://www.linkedin.com/company/acme_inc';
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_attributes' => ['linkedin' => [$url]],
+    ]);
+    $this->person->company()->associate($company)->save();
+    linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
+        'url' => 'https://linkedin.com/in/nora',
+    ]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->assertMountedActionModalDontSee($url)->callMountedAction()->assertMountedActionModalSeeHtml('https://www.linkedin.com/in/nora');
+});
+
+it('restricts a rejected name search without blocking coworkers', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']],
+    ]);
+    $this->person->company()->associate($company)->save();
+    $coworker = People::factory()->recycle([$this->user, $this->workspace])->create([
+        'company_id' => $company->id, 'name' => 'Sam Thomas', 'custom_attributes' => ['emails' => ['sam@example.test']],
+    ]);
+    linkedInSearchCalls()->pushStatus(451);
+    $open = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson());
+    $open($this->person)->callMountedAction()->assertNotified(__('cloud::enrichment.restricted'));
+    $open($this->person)->assertMountedActionModalSee(__('cloud::enrichment.restricted'));
+    $open($coworker)->assertMountedActionModalSee('sam@example.test');
 });
 
 it('hides the action outside the configured pilot and for a populated link', function (): void {

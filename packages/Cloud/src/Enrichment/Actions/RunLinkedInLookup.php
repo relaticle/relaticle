@@ -108,6 +108,6 @@ final readonly class RunLinkedInLookup
             return;
         }
 
-        $this->pilot->suppress($inputs->personId, $inputs->email, $inputs->name, $inputs->company);
+        $this->pilot->suppress($inputs->personId, $inputs->email, $inputs->name);
     }
 }

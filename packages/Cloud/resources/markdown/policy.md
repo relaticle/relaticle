@@ -68,7 +68,7 @@ Our staff can look up one person at a time in our internal workspace to identify
 
 When a staff member starts a search, Treg sends one email address to Descovo. If that finds no match, Treg may send the person's name and their employer's LinkedIn URL to HarvestAPI. HarvestAPI also receives possible profile URLs to check work history. We do not send messages, calendar events or notes.
 
-Our review expires after ten minutes. It can show names, roles, employers and profile URLs, including those of other people with similar names. We save only the selected URL on the person's record until we remove the link or delete the record. Providers and connected clients may retain separate logs.
+Our review expires after ten minutes. It can show names, roles, employers and profile URLs, including those of other people with similar names. We save only the selected URL on the person's record until we remove the link or permanently delete the record. Activity history may retain the link. Providers and connected clients may retain separate logs.
 
 Email privacy@relaticle.com to object to searches, correct a match or request removal. We keep coded identifiers to prevent repeat searches after an opt-out.
 
