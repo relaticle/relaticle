@@ -10,9 +10,11 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Enrichment\Data\LookupInputs;
+use SensitiveParameter;
 
 final readonly class LinkedInPilot
 {
@@ -33,7 +35,6 @@ final readonly class LinkedInPilot
         return app()->environment('production', 'testing')
             && config('relaticle.cloud') && config('hq.linkedin_live') === true
             && filled(config('hq.workspace_id'))
-            && is_string(config('hq.linkedin_key')) && strlen(trim(config('hq.linkedin_key'))) >= 32
             && is_string(config('hq.treg_token')) && filled(config('hq.treg_token'))
             && filter_var(config('hq.treg_org'), FILTER_VALIDATE_INT) > 0
             && filter_var(config('hq.treg_daily_micro'), FILTER_VALIDATE_INT) > 0;
@@ -103,25 +104,38 @@ final readonly class LinkedInPilot
 
     public function suppressed(?string ...$values): bool
     {
+        $values = array_filter($values, is_string(...));
+        $digests = [];
+        foreach (Crypt::getAllKeys() as $key) {
+            foreach ($values as $value) {
+                $digests[] = $this->digest($value, $key);
+            }
+        }
+
         return DB::table('linkedin_suppressions')->where('workspace_id', config('hq.workspace_id'))
-            ->whereIn('digest', array_map($this->digest(...), array_filter($values, is_string(...))))->exists();
+            ->whereIn('digest', $digests)->exists();
     }
 
     public function suppress(?string ...$values): void
     {
         DB::table('linkedin_suppressions')->insertOrIgnore(array_map(fn (string $value): array => [
-            'workspace_id' => config('hq.workspace_id'), 'digest' => $this->digest($value),
+            'workspace_id' => config('hq.workspace_id'), 'digest' => $this->digest($value, Crypt::getKey()),
         ], array_filter($values, is_string(...))));
     }
 
-    private function digest(string $value): string
+    private function digest(string $value, #[SensitiveParameter] string $appKey): string
     {
-        return hash_hmac('sha256', $value, config('hq.linkedin_key'));
+        $key = hash_hkdf('sha256', $appKey, 32, 'relaticle.linkedin.identity.v1');
+
+        return hash_hmac('sha256', $value, $key);
     }
 
     private function approved(?string $value, ?string $digest): bool
     {
-        return $value !== null && $digest !== null && hash_equals($digest, $this->digest($value));
+        return $value !== null && $digest !== null && array_any(
+            Crypt::getAllKeys(),
+            fn (string $key): bool => hash_equals($digest, $this->digest($value, $key)),
+        );
     }
 
     private function company(People $person, ?string $digest): ?string

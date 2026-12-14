@@ -24,7 +24,6 @@ beforeEach(function (): void {
     config([
         'hq.workspace_id' => $workspace->getKey(),
         'hq.linkedin_live' => true,
-        'hq.linkedin_key' => str_repeat('k', 32),
         'hq.treg_token' => 'offline-only',
         'hq.treg_org' => 42,
         'hq.treg_daily_micro' => 100000,
