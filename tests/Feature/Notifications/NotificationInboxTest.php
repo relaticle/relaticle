@@ -375,7 +375,7 @@ it('approves a request from the panel and shows the outcome in place', function 
         ->call('approveRequest', 'email_access', $request->getKey())
         ->assertDispatched('inbox-requests:changed')
         ->assertSee('Dana Whitfield requested the subject')
-        ->assertSee('Approved')
+        ->assertSee('Shared')
         ->assertDontSee('Expires');
 
     expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED)
@@ -420,7 +420,7 @@ it('says the request was already decided when another member decides it mid-clic
 
     $component->call($method, 'email_access', $request->getKey())
         ->assertSee('This request was already decided.')
-        ->assertDontSee('Approved')
+        ->assertDontSee('Shared')
         ->assertDontSee('Denied');
 
     expect($component->get('decidedRequests')[$request->getKey()]['outcome'])->toBe('already_decided')
@@ -520,7 +520,7 @@ it('announces a decision through the live region', function (): void {
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->call('approveRequest', 'email_access', $request->getKey())
-        ->assertSee('Approved: Dana Whitfield requested the subject');
+        ->assertSee('Shared: Dana Whitfield requested the subject');
 });
 
 it('shows a notice with two link actions the same way for both', function (): void {
