@@ -154,13 +154,13 @@ abstract class BaseEmailsRelationManager extends RelationManager
             ->record(fn (array $arguments): ?EmailAccessRequest => $this->pendingRequestOnRecord($arguments['requestId'] ?? ''))
             ->mountUsing(function (Action $action, mixed $record): void {
                 if (! $record instanceof EmailAccessRequest) {
-                    Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'))->send();
+                    $this->notifyAccessRequestNoLongerPending();
                     $action->cancel();
                 }
             })
             ->action(function (mixed $record): void {
                 if (! $record instanceof EmailAccessRequest || ! resolve(CancelEmailAccessRequestAction::class)->execute($record, $this->authUser())) {
-                    Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'))->send();
+                    $this->notifyAccessRequestNoLongerPending();
 
                     return;
                 }

@@ -23,6 +23,7 @@ use Relaticle\EmailIntegration\Actions\DecideEmailAccessRequest;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Console\Commands\ExpireEmailAccessRequestsCommand;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
@@ -312,7 +313,7 @@ describe('ApproveEmailAccessRequestAction', function (): void {
             resolve(DenyEmailAccessRequestAction::class)->execute($staleCopy, $this->owner),
         ];
 
-        expect($outcomes)->toBe([true, false, false]);
+        expect($outcomes)->toBe([AccessApprovalOutcome::Approved, AccessApprovalOutcome::NoLongerPending, false]);
         Notification::assertSentToTimes($this->requester, EmailAccessRespondedNotification::class, 1);
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED)
             ->and(EmailShare::query()->where('email_id', $this->email->getKey())->count())->toBe(1);
@@ -344,7 +345,7 @@ describe('ApproveEmailAccessRequestAction', function (): void {
 
         Notification::fake();
 
-        expect(resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->owner))->toBeTrue();
+        expect(resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->owner))->toBe(AccessApprovalOutcome::Approved);
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED);
     });
 
@@ -355,7 +356,7 @@ describe('ApproveEmailAccessRequestAction', function (): void {
             'email_id' => $this->email->getKey(),
         ]);
 
-        expect(resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->owner))->toBeFalse();
+        expect(resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->owner))->toBe(AccessApprovalOutcome::NoLongerPending);
     });
 });
 

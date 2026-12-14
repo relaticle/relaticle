@@ -22,6 +22,8 @@ use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\MarkEmailAsReadAction;
 use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Actions\UpdateEmailSharingAction;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
+use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -447,7 +449,7 @@ trait HasEmailReaderActions
         return Action::make('approveAccessRequest')
             ->color('success')
             ->action(function (array $arguments): void {
-                $this->decideOwnedReaderAccessRequest($this->readerAccessRequestId($arguments), approve: true);
+                $this->decideOwnedReaderAccessRequest($this->readerAccessRequestId($arguments), EmailAccessRequestStatus::APPROVED);
             });
     }
 
@@ -462,11 +464,11 @@ trait HasEmailReaderActions
             ->modalSubmitActionLabel(__('filament/pages/email-access-requests.actions.deny.modal_submit_label'))
             ->color('danger')
             ->action(function (array $arguments): void {
-                $this->decideOwnedReaderAccessRequest($this->readerAccessRequestId($arguments), approve: false);
+                $this->decideOwnedReaderAccessRequest($this->readerAccessRequestId($arguments), EmailAccessRequestStatus::DENIED);
             });
     }
 
-    protected function decideOwnedReaderAccessRequest(?string $requestId, bool $approve): void
+    protected function decideOwnedReaderAccessRequest(?string $requestId, EmailAccessRequestStatus $decision): void
     {
         $email = $this->selectedEmail();
         if ($email === null || $email->user_id !== $this->readerUser()->getKey()) {
@@ -480,28 +482,26 @@ trait HasEmailReaderActions
             return;
         }
 
-        $action = $approve ? ApproveEmailAccessRequestAction::class : DenyEmailAccessRequestAction::class;
-        $decided = $accessRequest !== null && resolve($action)->execute($accessRequest, $this->readerUser());
+        $warning = match (true) {
+            $accessRequest === null => AccessApprovalOutcome::NoLongerPending->warning(),
+            $decision === EmailAccessRequestStatus::APPROVED => resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->readerUser())->warning(),
+            default => resolve(DenyEmailAccessRequestAction::class)->execute($accessRequest, $this->readerUser()) ? null : AccessApprovalOutcome::NoLongerPending->warning(),
+        };
 
         $this->refreshAccessRequestHistoryAndBell();
 
-        if (! $decided) {
-            Notification::make()
-                ->warning()
-                ->title($approve && $accessRequest?->fresh()?->isOpen()
-                    ? __('filament/pages/record-emails.notifications.sharing_unavailable.title')
-                    : __('filament/pages/email-access-requests.notifications.no_longer_pending'))
-                ->send();
+        if ($warning !== null) {
+            Notification::make()->warning()->title($warning)->send();
 
             return;
         }
 
-        $this->afterOwnedReaderAccessRequestDecided($approve);
+        $this->afterOwnedReaderAccessRequestDecided($decision);
     }
 
-    protected function afterOwnedReaderAccessRequestDecided(bool $approved): void
+    protected function afterOwnedReaderAccessRequestDecided(EmailAccessRequestStatus $decision): void
     {
-        $this->notifyOwnedReaderAccessRequestDecision($approved);
+        $this->notifyOwnedReaderAccessRequestDecision($decision);
     }
 
     protected function refreshAccessRequestHistoryAndBell(): void
@@ -515,14 +515,17 @@ trait HasEmailReaderActions
         $this->dispatch('databaseNotificationsSent');
     }
 
-    protected function notifyOwnedReaderAccessRequestDecision(bool $approved): void
+    protected function notifyOwnedReaderAccessRequestDecision(EmailAccessRequestStatus $decision): void
     {
         Notification::make()
             ->success()
-            ->title($approved
-                ? __('filament/pages/email-access-requests.notifications.approved')
-                : __('filament/pages/email-access-requests.notifications.denied'))
+            ->title(__("filament/pages/email-access-requests.notifications.{$decision->value}"))
             ->send();
+    }
+
+    protected function notifyAccessRequestNoLongerPending(): void
+    {
+        Notification::make()->warning()->title(AccessApprovalOutcome::NoLongerPending->warning())->send();
     }
 
     protected function ownedPendingRequest(?string $requestId): ?EmailAccessRequest

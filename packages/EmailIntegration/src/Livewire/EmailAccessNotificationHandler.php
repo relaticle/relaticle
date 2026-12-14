@@ -18,6 +18,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\CancelQueuedEmailAction;
 use Relaticle\EmailIntegration\Actions\RetryMailboxHistoryImportFailuresAction;
+use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -66,7 +67,7 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
         if (! $request instanceof EmailAccessRequest || ! $this->openEmailReader($request->email_id)) {
             $this->deselectEmail();
             $this->refreshAccessRequestHistoryAndBell();
-            Notification::make()->warning()->title(__('filament/pages/email-access-requests.notifications.no_longer_pending'))->send();
+            $this->notifyAccessRequestNoLongerPending();
 
             return;
         }
@@ -219,11 +220,11 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
         }
     }
 
-    protected function afterOwnedReaderAccessRequestDecided(bool $approved): void
+    protected function afterOwnedReaderAccessRequestDecided(EmailAccessRequestStatus $decision): void
     {
         $this->deselectEmail();
         $this->closeNotificationsPanel();
-        $this->notifyOwnedReaderAccessRequestDecision($approved);
+        $this->notifyOwnedReaderAccessRequestDecision($decision);
     }
 
     private function closeNotificationsPanel(): void

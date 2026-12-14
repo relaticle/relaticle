@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Actions;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -23,36 +24,36 @@ final readonly class ApproveEmailAccessRequestAction
         private PrivacyService $privacy,
     ) {}
 
-    public function execute(EmailAccessRequest $accessRequest, User $actor): bool
+    public function execute(EmailAccessRequest $accessRequest, User $actor): AccessApprovalOutcome
     {
         abort_unless($accessRequest->owner_id === $actor->getKey(), 403);
 
         if (! $accessRequest->isOpen()) {
-            return false;
+            return AccessApprovalOutcome::NoLongerPending;
         }
 
         $owner = $accessRequest->owner;
         $requester = $accessRequest->requester;
 
         if ($owner === null || $requester === null) {
-            return false;
+            return AccessApprovalOutcome::NoLongerPending;
         }
 
-        $approved = DB::transaction(function () use ($accessRequest, $actor, $owner, $requester): bool {
+        $outcome = DB::transaction(function () use ($accessRequest, $actor, $owner, $requester): AccessApprovalOutcome {
             $email = $accessRequest->email()->lockForUpdate()->first();
 
             if ($email === null) {
-                return false;
+                return AccessApprovalOutcome::NoLongerPending;
             }
 
             abort_unless($requester->belongsToWorkspaceId($email->workspace_id), 403);
 
             if ($this->visibility->isHiddenFromTeammate($email)) {
-                return false;
+                return AccessApprovalOutcome::SharingBlocked;
             }
 
             if (! $this->decide->execute($accessRequest, EmailAccessRequestStatus::APPROVED, $actor)) {
-                return false;
+                return AccessApprovalOutcome::NoLongerPending;
             }
 
             $current = $this->privacy->effectiveTier($email, $requester);
@@ -62,15 +63,13 @@ final readonly class ApproveEmailAccessRequestAction
                 $this->sharingService->shareEmail($email, $owner, $requester, $requested);
             }
 
-            return true;
+            return AccessApprovalOutcome::Approved;
         });
 
-        if (! $approved) {
-            return false;
+        if ($outcome === AccessApprovalOutcome::Approved) {
+            $requester->notify(new EmailAccessRespondedNotification($accessRequest));
         }
 
-        $requester->notify(new EmailAccessRespondedNotification($accessRequest));
-
-        return true;
+        return $outcome;
     }
 }

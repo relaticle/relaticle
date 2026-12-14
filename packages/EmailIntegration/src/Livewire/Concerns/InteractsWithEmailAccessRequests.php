@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\CancelEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Models\Email;
@@ -265,8 +266,7 @@ trait InteractsWithEmailAccessRequests
                     return;
                 }
 
-                $approved = resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser());
-                $this->afterDecision($approved, 'approved', ! $approved && $accessRequest->fresh()?->isOpen());
+                $this->afterDecision('approved', resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()));
             });
     }
 
@@ -287,7 +287,7 @@ trait InteractsWithEmailAccessRequests
                     return;
                 }
 
-                $this->afterDecision(resolve(DenyEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()), 'denied');
+                $this->afterDecision('denied', resolve(DenyEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()));
             });
     }
 
@@ -302,27 +302,25 @@ trait InteractsWithEmailAccessRequests
                     return;
                 }
 
-                $this->afterDecision(resolve(CancelEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()), 'cancelled');
+                $this->afterDecision('cancelled', resolve(CancelEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()));
             });
     }
 
-    private function afterDecision(bool $decided, string $outcome, bool $sharingBlocked = false): void
+    private function afterDecision(string $decision, AccessApprovalOutcome|bool $outcome): void
     {
         $this->refresh();
         $this->dispatch('access-requests:changed');
         $this->dispatch('databaseNotificationsSent');
 
-        $notification = Notification::make();
+        $warning = match ($outcome) {
+            true => null,
+            false => AccessApprovalOutcome::NoLongerPending->warning(),
+            default => $outcome->warning(),
+        };
 
-        if ($decided) {
-            $notification->success()->title(__("filament/pages/email-access-requests.notifications.{$outcome}"));
-        } else {
-            $notification->warning()->title($sharingBlocked
-                ? __('filament/pages/record-emails.notifications.sharing_unavailable.title')
-                : __('filament/pages/email-access-requests.notifications.no_longer_pending'));
-        }
-
-        $notification->send();
+        $warning === null
+            ? Notification::make()->success()->title(__("filament/pages/email-access-requests.notifications.{$decision}"))->send()
+            : Notification::make()->warning()->title($warning)->send();
     }
 
     private function authUser(): User

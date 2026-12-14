@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
 use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
@@ -84,7 +85,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
 
         abort_if($request->requiresReview(), 403);
 
-        return $this->approve->execute($request, $user);
+        return $this->approve->execute($request, $user) === AccessApprovalOutcome::Approved;
     }
 
     public function deny(User $user, Workspace $workspace, string $requestId): bool
