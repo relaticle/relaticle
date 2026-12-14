@@ -82,9 +82,7 @@ use Override;
 #[Icon('web-app-manifest-512x512.png', 'image/png', ['512x512'])]
 final class RelaticleServer extends Server
 {
-    public int $defaultPaginationLength = 50;
-
-    /** @var array<int, class-string<Tool>> */
+    /** @var array<int, class-string<Tool>|Tool> */
     protected array $tools = [
         WhoAmiTool::class,
         SearchTool::class,
@@ -152,6 +150,14 @@ final class RelaticleServer extends Server
     protected array $prompts = [
         CrmOverviewPrompt::class,
     ];
+
+    #[Override]
+    protected function boot(): void
+    {
+        $this->tools = [...$this->tools, ...app()->tagged(self::class.':tools')];
+        $this->defaultPaginationLength = count($this->tools);
+        $this->maxPaginationLength = $this->defaultPaginationLength;
+    }
 
     #[Override]
     protected function runMethodHandle(JsonRpcRequest $request, ServerContext $context): iterable|JsonRpcResponse

@@ -115,6 +115,7 @@ use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegi
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Passport\Scope;
 use Laravel\Sanctum\Sanctum;
 use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
@@ -341,9 +342,12 @@ final class AppServiceProvider extends ServiceProvider
                 ? $currentWorkspaceId
                 : $workspaces->first(fn (Workspace $workspace): bool => ! in_array((string) $workspace->getKey(), $pausedWorkspaceIds, true))?->getKey();
 
+            /** @var Scope[] $scopes */
+            $scopes = $parameters['scopes'];
+            $requestedScopes = array_column($scopes, 'id');
             $parameters['abilitiesByWorkspace'] = $user instanceof User
                 ? $workspaces->mapWithKeys(fn (Workspace $workspace): array => [
-                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey()),
+                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey(), $requestedScopes),
                 ])->all()
                 : [];
 
@@ -360,6 +364,7 @@ final class AppServiceProvider extends ServiceProvider
             'update' => 'Update existing CRM records',
             'delete' => 'Delete CRM records',
             ...EmailGrant::passportScopes(),
+            User::ENRICHMENT_PERMISSION => __('access-tokens.permissions.enrichment_description'),
         ]);
     }
 

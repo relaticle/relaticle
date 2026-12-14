@@ -55,6 +55,8 @@ final readonly class CoreFacts
             __(' and '),
         ));
         $facts->define('api.limits', self::apiLimits(...));
+        $facts->define('api.extra_resources', fn (): string => '');
+        $facts->define('mcp.extra_tools', fn (): string => '');
 
         foreach (['workspace', 'read', 'write'] as $counter) {
             $facts->define("api.{$counter}_limit", fn (): string => (string) Number::format(Plan::default()->apiLimits()[$counter]));

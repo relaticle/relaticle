@@ -70,27 +70,26 @@ final class ApproveAuthorizationController extends BaseApproveAuthorizationContr
      */
     private function scopesFor(User $user, Workspace $workspace, array $requested): array
     {
-        $grantable = $user->grantableTokenPermissions($workspace->getKey());
-        $withheld = array_diff(WorkspaceCapability::tokenPermissions(WorkspaceCapability::forOwner()), $grantable);
+        $identifiers = array_values(array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $requested));
+        $grantable = $user->grantableTokenPermissions($workspace->getKey(), $identifiers);
+        $recordScopes = array_intersect(WorkspaceCapability::tokenPermissions(WorkspaceCapability::forOwner()), $grantable);
 
-        $requested = array_values(array_filter(
+        $granted = array_values(array_filter(
             $requested,
-            fn (ScopeEntityInterface $scope): bool => EmailGrant::tryFrom($scope->getIdentifier()) === null
-                && ! in_array($scope->getIdentifier(), $withheld, true),
+            fn (ScopeEntityInterface $scope): bool => $scope->getIdentifier() === Registrar::OAUTH_SCOPE
+                || in_array($scope->getIdentifier(), $recordScopes, true),
         ));
 
-        $identifiers = array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $requested);
-
-        if (! in_array(Registrar::OAUTH_SCOPE, $identifiers, true)) {
-            return $requested;
+        if (in_array(Registrar::OAUTH_SCOPE, $identifiers, true)) {
+            foreach (EmailGrant::fromValues($grantable) as $grant) {
+                $granted[] = new Scope($grant->value);
+            }
         }
 
-        return [
-            ...$requested,
-            ...array_map(
-                fn (EmailGrant $grant): Scope => new Scope($grant->value),
-                EmailGrant::fromValues($grantable),
-            ),
-        ];
+        if (in_array(User::ENRICHMENT_PERMISSION, $grantable, true)) {
+            $granted[] = new Scope(User::ENRICHMENT_PERMISSION);
+        }
+
+        return $granted;
     }
 }
