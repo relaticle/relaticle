@@ -84,7 +84,7 @@ describe('requestAccess action', function (): void {
             ->assertMountedActionModalDontSee(['Daniel Klein', $email->subject, $email->snippet, 'Your workspace sees']);
     });
 
-    it('only offers full email when a personal share already reveals the subject', function (): void {
+    it('limits the form options to full email when a personal share already reveals the subject', function (): void {
         $this->actingAs($this->viewer);
 
         $email = Email::factory()->create([

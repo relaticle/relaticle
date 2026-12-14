@@ -684,6 +684,38 @@ describe('RequestEmailAccessAction', function (): void {
         expect(EmailAccessRequest::query()->where('email_id', $this->email->getKey())->count())->toBe(0);
     });
 
+    it('aborts with 403 when the requester already holds the requested access', function (EmailPrivacyTier $held, EmailPrivacyTier $requested): void {
+        EmailShare::factory()->tier($held)->create([
+            'email_id' => $this->email->getKey(),
+            'shared_by' => $this->owner->id,
+            'shared_with' => $this->requester->id,
+        ]);
+
+        expect(fn () => resolve(RequestEmailAccessAction::class)
+            ->execute($this->email->fresh(), $this->requester, $requested))
+            ->toThrow(HttpException::class);
+
+        expect(EmailAccessRequest::query()->where('email_id', $this->email->getKey())->count())->toBe(0);
+    })->with([
+        'subject share asking for the subject' => [EmailPrivacyTier::SUBJECT, EmailPrivacyTier::SUBJECT],
+        'full share asking for the full email' => [EmailPrivacyTier::FULL, EmailPrivacyTier::FULL],
+    ]);
+
+    it('opens a request for the full email when the requester holds only the subject', function (): void {
+        Notification::fake();
+        EmailShare::factory()->tier(EmailPrivacyTier::SUBJECT)->create([
+            'email_id' => $this->email->getKey(),
+            'shared_by' => $this->owner->id,
+            'shared_with' => $this->requester->id,
+        ]);
+
+        $request = resolve(RequestEmailAccessAction::class)
+            ->execute($this->email->fresh(), $this->requester, EmailPrivacyTier::FULL);
+
+        expect($request?->tier_requested)->toBe(EmailPrivacyTier::FULL->value)
+            ->and(EmailAccessRequest::query()->where('email_id', $this->email->getKey())->count())->toBe(1);
+    });
+
     it('stores the email workspace and a thirty day expiry', function (): void {
         Notification::fake();
 
