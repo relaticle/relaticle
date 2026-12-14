@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationReason;
+use App\Filament\Pages\Dashboard;
 use App\Models\ActivityLog\Activity;
 use App\Models\Notification as NotificationRow;
 use App\Models\User;
@@ -819,8 +820,32 @@ describe('EmailAccessRequestedNotification', function (): void {
             ->and($mail->introLines)->toContain('Dana \\*Whitfield\\* asked for access to one of your emails.')
             ->and($mail->introLines)->toContain('Subject: Confidential Thread')
             ->and($mail->introLines)->toContain('Full email and attachments')
-            ->and($mail->actionUrl)->toContain('reviewEmail='.$request->id);
+            ->and($mail->actionUrl)->toBe(Dashboard::getUrl(['reviewEmail' => $request->id], panel: 'app', tenant: $this->workspace));
     });
+
+    it('sends no mail once the owner can no longer read the email', function (string $change): void {
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->getKey(),
+        ]);
+        $notification = new EmailAccessRequestedNotification($request->fresh());
+
+        expect($notification->shouldSend($this->owner, 'mail'))->toBeTrue();
+
+        if ($change === 'deleted') {
+            $this->email->delete();
+        } else {
+            EmailParticipant::factory()->from()->create(['email_id' => $this->email->id, 'email_address' => 'clara@northwind.test']);
+            WorkspaceEmailBlocklist::factory()->blocked()->email('clara@northwind.test')->create([
+                'workspace_id' => $this->workspace->id,
+                'created_by' => $this->owner->id,
+            ]);
+            $this->app->forgetInstance(EmailVisibilityService::class);
+        }
+
+        expect(new EmailAccessRequestedNotification($request->fresh())->shouldSend($this->owner, 'mail'))->toBeFalse();
+    })->with(['deleted', 'sender blocked']);
 
     it('sends no mail once the request is decided before the job runs', function (): void {
         $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
@@ -928,6 +953,44 @@ describe('EmailAccessRespondedNotification', function (): void {
                 && $mail->actionText === 'View email'
                 && str_contains($mail->actionUrl, 'email='.$this->email->getKey());
         });
+    });
+
+    it('mails an approval as unavailable once the requester can no longer see the email', function (): void {
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->getKey(),
+        ]);
+        Notification::fake();
+        resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->owner);
+        $this->email->shares()->delete();
+
+        $mail = new EmailAccessRespondedNotification($request->fresh())->toMail($this->requester);
+
+        expect($mail->introLines)->toContain(__('filament/notifications/email-access-responded.unavailable'))
+            ->and($mail->actionText)->toBe(__('filament/notifications/email-access-responded.view_request'))
+            ->and($mail->actionUrl)->toBe(EmailAccessRequestsPage::sentUrl($this->workspace, $request->id))
+            ->and((string) $mail->render())->not->toContain('Confidential Thread');
+    });
+
+    it('links an approved subject request to the sent request even when the requester can read the email', function (): void {
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
+            'requester_id' => $this->requester->id,
+            'owner_id' => $this->owner->id,
+            'email_id' => $this->email->getKey(),
+        ]);
+        Notification::fake();
+        resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->owner);
+        $this->email->shares()->update(['tier' => EmailPrivacyTier::FULL->value]);
+
+        expect($this->requester->can('viewBody', $this->email->fresh()))->toBeTrue();
+
+        $mail = new EmailAccessRespondedNotification($request->fresh())->toMail($this->requester);
+
+        expect($mail->actionUrl)->toBe(EmailAccessRequestsPage::sentUrl($this->workspace, $request->id))
+            ->and($mail->actionUrl)->not->toBe($this->email->appUrl(openReader: true))
+            ->and((string) $mail->render())->toContain('Confidential Thread');
     });
 
     it('mails a denial without the subject and links to the sent request', function (): void {
