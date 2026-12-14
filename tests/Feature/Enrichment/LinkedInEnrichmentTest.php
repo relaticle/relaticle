@@ -236,6 +236,22 @@ it('refuses a lookup once the month\'s attempts reach a lowered allowance', func
     expect(resolve(RequestEnrichment::class)->execute($this->user, $this->person)->status)->toBe('pending');
 });
 
+it('refuses the run when another lookup takes the last attempt after the review opens', function (): void {
+    config(['enrichment.allowance' => 3]);
+    $this->usage->insert([
+        'workspace_id' => $this->workspace->id,
+        'month' => today('UTC')->startOfMonth()->toDateString(),
+        'spend_day' => today('UTC')->toDateString(),
+        'attempts' => 2,
+    ]);
+    linkedinGateway();
+    $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
+    $this->usage->update(['attempts' => 3]);
+
+    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.limit'));
+    expect($this->usage->value('attempts'))->toBe(3);
+});
+
 it('keeps the lookup away from viewers', function (): void {
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
