@@ -49,8 +49,8 @@ return [
         'tier_requested' => [
             'label' => 'Livello di accesso richiesto',
             'descriptions' => [
-                'subject' => 'Puoi vedere l’oggetto, ma non il corpo del messaggio né gli allegati.',
-                'full' => 'Puoi leggere l’oggetto e il corpo del messaggio e aprire gli allegati.',
+                'subject' => 'Puoi vedere l\'oggetto, ma non il corpo del messaggio né gli allegati.',
+                'full' => 'Puoi leggere l\'oggetto e il corpo del messaggio e aprire gli allegati.',
             ],
         ],
     ],

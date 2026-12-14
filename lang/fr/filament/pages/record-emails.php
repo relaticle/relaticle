@@ -21,7 +21,7 @@ return [
         'request_access' => [
             'label' => 'Demander l\'accès',
             'modal_heading' => 'Demander l\'accès',
-            'scope' => 'Si la demande est acceptée, l’accès vous sera réservé et ne concernera que cet e-mail.',
+            'scope' => 'Si la demande est acceptée, l\'accès vous sera réservé et ne concernera que cet e-mail.',
             'recipient' => ':name recevra votre demande.',
             'submit' => 'Envoyer la demande',
             'waiting' => 'En attente de :name',
@@ -49,8 +49,8 @@ return [
         'tier_requested' => [
             'label' => 'Niveau d\'accès demandé',
             'descriptions' => [
-                'subject' => 'Vous pouvez voir l’objet, mais pas le corps du message ni les pièces jointes.',
-                'full' => 'Vous pouvez lire l’objet et le corps du message et ouvrir les pièces jointes.',
+                'subject' => 'Vous pouvez voir l\'objet, mais pas le corps du message ni les pièces jointes.',
+                'full' => 'Vous pouvez lire l\'objet et le corps du message et ouvrir les pièces jointes.',
             ],
         ],
     ],
