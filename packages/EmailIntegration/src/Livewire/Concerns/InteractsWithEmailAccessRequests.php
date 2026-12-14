@@ -260,13 +260,12 @@ trait InteractsWithEmailAccessRequests
                 && $request->email?->sharingRestriction() === null
                 && $this->canOpenEmail($request))
             ->action(function (EmailAccessRequest $request): void {
-                $accessRequest = EmailAccessRequest::query()->with(['email', 'owner', 'requester'])->whereKey($request->getKey())->where('owner_id', $this->authUser()->getKey())->first();
-
-                if ($accessRequest === null || $accessRequest->requiresReview()) {
+                if ($request->requiresReview()) {
                     return;
                 }
 
-                $this->afterDecision('approved', resolve(ApproveEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()));
+                $request->loadMissing(['owner', 'requester']);
+                $this->afterDecision('approved', resolve(ApproveEmailAccessRequestAction::class)->execute($request, $this->authUser()));
             });
     }
 
@@ -281,13 +280,8 @@ trait InteractsWithEmailAccessRequests
             ->modalDescription(fn (EmailAccessRequest $request): string => __('filament/pages/email-access-requests.actions.deny.modal_description', ['name' => $request->requester->name ?? __('filament/pages/email-access-requests.actions.fallback_user')]))
             ->modalSubmitActionLabel(__('filament/pages/email-access-requests.actions.deny.modal_submit_label'))
             ->action(function (EmailAccessRequest $request): void {
-                $accessRequest = EmailAccessRequest::query()->with(['requester'])->whereKey($request->getKey())->where('owner_id', $this->authUser()->getKey())->first();
-
-                if ($accessRequest === null) {
-                    return;
-                }
-
-                $this->afterDecision('denied', resolve(DenyEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()));
+                $request->loadMissing('requester');
+                $this->afterDecision('denied', resolve(DenyEmailAccessRequestAction::class)->execute($request, $this->authUser()));
             });
     }
 
@@ -296,13 +290,7 @@ trait InteractsWithEmailAccessRequests
         return CancelAccessRequestAction::make()
             ->visible(fn (EmailAccessRequest $request): bool => $this->isShowingSent() && $request->isOpen())
             ->action(function (EmailAccessRequest $request): void {
-                $accessRequest = EmailAccessRequest::query()->whereKey($request->getKey())->where('requester_id', $this->authUser()->getKey())->first();
-
-                if ($accessRequest === null) {
-                    return;
-                }
-
-                $this->afterDecision('cancelled', resolve(CancelEmailAccessRequestAction::class)->execute($accessRequest, $this->authUser()));
+                $this->afterDecision('cancelled', resolve(CancelEmailAccessRequestAction::class)->execute($request, $this->authUser()));
             });
     }
 
