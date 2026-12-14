@@ -23,6 +23,7 @@ return [
     'mail' => [
         'subject' => ':name ha richiesto l\'accesso a un\'email',
         'line' => ':name ha chiesto l\'accesso a una delle tue email.',
+        'level_line' => 'Richiesto: :level',
         'subject_line' => 'Oggetto: :subject',
         'action' => 'Esamina l\'email',
     ],

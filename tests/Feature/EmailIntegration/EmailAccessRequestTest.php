@@ -819,7 +819,7 @@ describe('EmailAccessRequestedNotification', function (): void {
         expect($mail->subject)->toBe('Dana *Whitfield* requested email access')
             ->and($mail->introLines)->toContain('Dana \\*Whitfield\\* asked for access to one of your emails.')
             ->and($mail->introLines)->toContain('Subject: Confidential Thread')
-            ->and($mail->introLines)->toContain('Full email and attachments')
+            ->and($mail->introLines)->toContain('Requested: Full email and attachments')
             ->and($mail->actionUrl)->toBe(Dashboard::getUrl(['reviewEmail' => $request->id], panel: 'app', tenant: $this->workspace));
     });
 

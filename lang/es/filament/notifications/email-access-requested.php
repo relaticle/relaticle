@@ -24,6 +24,7 @@ return [
     'mail' => [
         'subject' => ':name solicitó acceso a un correo',
         'line' => ':name pidió acceso a uno de sus correos.',
+        'level_line' => 'Solicitado: :level',
         'subject_line' => 'Asunto: :subject',
         'action' => 'Revisar correo',
     ],

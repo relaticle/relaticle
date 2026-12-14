@@ -24,6 +24,7 @@ return [
     'mail' => [
         'subject' => ':name a demandé l\'accès à un e-mail',
         'line' => ':name a demandé l\'accès à l\'un de vos e-mails.',
+        'level_line' => 'Demandé : :level',
         'subject_line' => 'Objet : :subject',
         'action' => 'Examiner l\'e-mail',
     ],

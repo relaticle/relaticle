@@ -24,6 +24,7 @@ return [
     'mail' => [
         'subject' => ':name requested email access',
         'line' => ':name asked for access to one of your emails.',
+        'level_line' => 'Requested: :level',
         'subject_line' => 'Subject: :subject',
         'action' => 'Review email',
     ],

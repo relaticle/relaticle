@@ -84,7 +84,7 @@ final class EmailAccessRequestedNotification extends InboxNotification
         return (new MailMessage)
             ->subject(__(self::LANG.'.mail.subject', ['name' => $requesterName]))
             ->line(__(self::LANG.'.mail.line', ['name' => MarkdownText::escape($requesterName)]))
-            ->line($this->request->accessLabel())
+            ->line(__(self::LANG.'.mail.level_line', ['level' => $this->request->accessLabel()]))
             ->line(__(self::LANG.'.mail.subject_line', [
                 'subject' => MarkdownText::escape($email->displaySubject()),
             ]))

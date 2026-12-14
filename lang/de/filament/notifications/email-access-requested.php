@@ -24,6 +24,7 @@ return [
     'mail' => [
         'subject' => ':name hat Zugriff auf eine E-Mail angefragt',
         'line' => ':name hat um Zugriff auf eine Ihrer E-Mails gebeten.',
+        'level_line' => 'Angefragt: :level',
         'subject_line' => 'Betreff: :subject',
         'action' => 'E-Mail prüfen',
     ],
