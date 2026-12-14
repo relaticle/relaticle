@@ -31,13 +31,13 @@
         <span class="min-w-0 flex-1 text-sm wrap-anywhere">
             <span class="block font-medium text-gray-950 dark:text-white">{{ $request['title'] }}</span>
             @if (filled($request['body']))
-                <span data-request-subject class="mt-0.5 block truncate text-gray-600 group-aria-expanded:whitespace-normal dark:text-gray-300">{{ $request['body'] }}</span>
+                <span data-request-subject class="mt-0.5 block truncate text-gray-500 group-aria-expanded:whitespace-normal dark:text-gray-400">{{ $request['body'] }}</span>
             @endif
             @if ($outcome)
                 <span @class([
                     'mt-1 flex items-center gap-1 text-xs font-medium',
                     'text-success-700 dark:text-success-400' => $outcome->color() === 'success',
-                    'text-gray-600 dark:text-gray-400' => $outcome->color() === 'gray',
+                    'text-gray-500 dark:text-gray-400' => $outcome->color() === 'gray',
                 ])>
                     <x-filament::icon :icon="$outcome->icon()" class="size-4" />
                     {{ $outcome->label() }}
@@ -52,7 +52,7 @@
     @unless ($outcome)
         <div id="request-details-{{ $requestId }}" x-cloak x-show="expandedRequest === requestId" class="ps-15 pe-4 pb-3">
             @if ($request['detail'])
-                <p class="text-xs whitespace-pre-line wrap-anywhere text-gray-600 dark:text-gray-300">{{ $request['detail'] }}</p>
+                <p class="text-xs whitespace-pre-line wrap-anywhere text-gray-500 dark:text-gray-400">{{ $request['detail'] }}</p>
             @endif
 
             <p class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">

@@ -25,27 +25,25 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
                         @if ($accessRequest->requester && ! $restriction)
-                            <button
+                            <x-filament::button
+                                size="sm"
                                 wire:click="mountAction('approveAccessRequest', { requestId: '{{ $accessRequest->id }}' })"
                                 wire:loading.attr="disabled"
-                                type="button"
-                                aria-label="{{ __('filament/notifications/email-access-requested.share_'.$accessRequest->tier_requested, ['name' => $name]) }}"
-                                class="inline-flex max-w-full items-center gap-1 rounded-md bg-primary-600 px-3 py-2 text-start text-xs font-medium wrap-anywhere text-white hover:bg-primary-700"
+                                :aria-label="__('filament/notifications/email-access-requested.share_'.$accessRequest->tier_requested, ['name' => $name])"
+                                class="max-w-full text-start wrap-anywhere"
                             >
-                                <x-lucide-check class="size-4 shrink-0" />
                                 {{ $accessRequest->requiresReview() ? __('filament/notifications/email-access-requested.share_email') : __('filament/notifications/email-access-requested.share') }}
-                            </button>
+                            </x-filament::button>
                         @endif
-                        <button
+                        <x-filament::button
+                            size="sm"
+                            color="gray"
                             wire:click="mountAction('denyAccessRequest', { requestId: '{{ $accessRequest->id }}' })"
                             wire:loading.attr="disabled"
-                            type="button"
-                            aria-label="{{ __('filament/notifications/email-access-requested.deny_request', ['name' => $name]) }}"
-                            class="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                            :aria-label="__('filament/notifications/email-access-requested.deny_request', ['name' => $name])"
                         >
-                            <x-lucide-x class="size-4 shrink-0" />
                             {{ __('filament/pages/email-inbox.pending_access.deny') }}
-                        </button>
+                        </x-filament::button>
                     </div>
                 </div>
             @endforeach

@@ -63,6 +63,7 @@ return [
         'timestamp_yesterday' => 'Yesterday, :time',
         'request_access' => 'Request access from :name',
         'requested' => 'Requested',
+        'requested_level' => 'Requested: :level',
         'opening' => 'Opening…',
     ],
     'pending_access' => [
