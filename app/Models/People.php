@@ -34,8 +34,10 @@ use Relaticle\EmailIntegration\Models\Concerns\HasEmails;
 use Relaticle\EmailIntegration\Models\Concerns\HasMeetings;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * @property CarbonImmutable|null $deleted_at
@@ -74,6 +76,11 @@ final class People extends Model implements HasCustomAttributes, HasMedia, HasTi
     use SoftDeletes;
     use UsesCustomAttributes;
 
+    public const string AVATAR_CONVERSION = 'avatar';
+
+    /** @var list<string> */
+    public const array AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     /**
      * The attributes that should be cast.
      *
@@ -107,8 +114,22 @@ final class People extends Model implements HasCustomAttributes, HasMedia, HasTi
 
     public function registerMediaCollections(): void
     {
+        $this->addMediaCollection(MediaCollection::Avatar->value)
+            ->singleFile()
+            ->acceptsMimeTypes(self::AVATAR_MIME_TYPES);
+
         $this->addMediaCollection(MediaCollection::Attachments->value)
             ->acceptsMimeTypes(UploadAllowlist::mimeTypes());
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        // Spatie writes JPEG by default, which turns a transparent PNG black.
+        $this->addMediaConversion(self::AVATAR_CONVERSION)
+            ->keepOriginalImageFormat()
+            ->nonQueued()
+            ->performOnCollections(MediaCollection::Avatar->value)
+            ->fit(Fit::Crop, 256, 256);
     }
 
     /**

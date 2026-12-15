@@ -7,13 +7,16 @@ use App\Http\Controllers\Media\ShowMediaController;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\UploadFileTool;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Media\MediaUrlGenerator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-mutates(MediaUrlGenerator::class, ShowMediaController::class, Workspace::class);
+mutates(MediaUrlGenerator::class, ShowMediaController::class, Workspace::class, People::class);
 
 beforeEach(function (): void {
     Storage::fake('local');
@@ -142,4 +145,58 @@ it('keeps plain public urls when laravel cloud replaces the public disk config',
     expect($media->disk)->toBe('public')
         ->and($media->getUrl())->not->toContain('signature=')
         ->and($media->getUrl())->not->toContain('/media/'.$media->uuid);
+});
+
+function personWithAvatar(Workspace $workspace): People
+{
+    return People::factory()->recycle($workspace)->withAvatar()->create();
+}
+
+it('stores a person avatar on the private disk with a 256 pixel copy', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $media = $person->getFirstMedia(MediaCollection::Avatar->value);
+    $copy = Storage::disk('local')->get($media->getPathRelativeToRoot(People::AVATAR_CONVERSION));
+
+    expect($media->disk)->toBe('local')
+        ->and($media->workspace_id)->toBe($person->workspace_id)
+        ->and($media->hasGeneratedConversion(People::AVATAR_CONVERSION))->toBeTrue()
+        ->and(array_slice(getimagesizefromstring($copy), 0, 2))->toBe([256, 256]);
+});
+
+it('keeps one avatar per person', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $first = $person->getFirstMedia(MediaCollection::Avatar->value);
+
+    $person->addMedia(UploadedFile::fake()->image('second.png', 300, 300))->toMediaCollection(MediaCollection::Avatar->value);
+
+    expect($person->refresh()->getMedia(MediaCollection::Avatar->value))->toHaveCount(1)
+        ->and(Storage::disk('local')->exists($first->getPathRelativeToRoot()))->toBeFalse();
+});
+
+it('refuses an svg or a text file as an avatar', function (string $contents, string $fileName): void {
+    $person = People::factory()->recycle($this->workspace)->create();
+
+    $person->addMediaFromString($contents)->usingFileName($fileName)->toMediaCollection(MediaCollection::Avatar->value);
+})->with([
+    'svg' => ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'face.svg'],
+    'text named png' => ['not an image at all', 'photo.png'],
+])->throws(FileUnacceptableForCollection::class);
+
+it('keeps the avatar through a soft delete and removes it on a permanent delete', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $media = $person->getFirstMedia(MediaCollection::Avatar->value);
+    $original = $media->getPathRelativeToRoot();
+    $copy = $media->getPathRelativeToRoot(People::AVATAR_CONVERSION);
+
+    $person->delete();
+
+    expect(Storage::disk('local')->exists($original))->toBeTrue()
+        ->and(Media::query()->whereKey($media->getKey())->exists())->toBeTrue();
+
+    $person->restore();
+    $person->forceDelete();
+
+    expect(Storage::disk('local')->exists($original))->toBeFalse()
+        ->and(Storage::disk('local')->exists($copy))->toBeFalse()
+        ->and(Media::query()->whereKey($media->getKey())->exists())->toBeFalse();
 });
