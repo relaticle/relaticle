@@ -48,6 +48,7 @@ use Relaticle\Cloud\Billing\Notifications\ManagedInvoiceOverdueNotification;
 use Relaticle\Cloud\Billing\Notifications\PaymentFailedNotification;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Stripe\Exception\AuthenticationException;
+use Stripe\Exception\InvalidRequestException;
 use Tests\Helpers\StripeRecorder;
 
 mutates(SyncWorkspacePlanFromSubscription::class);
@@ -251,6 +252,29 @@ it('preserves an administrator deduction when verifying a legacy paid balance', 
 
     $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
     expect($balance->refresh()->credits_remaining)->toBe(1910);
+});
+
+it('reports a workspace Stripe refuses and still reconciles the rest', function (): void {
+    withHostedBilling();
+    Exceptions::fake();
+    $failing = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($failing, 'created', ['id' => 'sub_failing']))->assertOk();
+    $workspace = stripeBillingWorkspace();
+    $event = stripeSubscriptionEvent($workspace, 'created');
+    $event['data']['object']['items']['data'][0]['id'] = 'si_second';
+    sendStripeWebhook($event)->assertOk();
+    $paid = paidDefaultSubscriptionEvent($workspace)['data']['object'];
+    $unverifiable = array_replace_recursive($paid, ['id' => 'in_unverifiable', 'customer' => $failing->stripe_id, 'parent' => ['subscription_details' => ['subscription' => 'sub_failing']]]);
+    unset($unverifiable['amount_paid_off_stripe']);
+    StripeRecorder::install()
+        ->respondTo('GET /v1/invoices/in_unverifiable', ['error' => ['type' => 'api_error', 'message' => 'Stripe refused']], 400)
+        ->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [$unverifiable, $paid]]);
+
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+
+    Exceptions::assertReported(fn (InvalidRequestException $exception): bool => $exception->getMessage() === 'Stripe refused');
+    expect(resolve(Entitlements::class)->hasPremiumAi($workspace->refresh()))->toBeTrue()
+        ->and(resolve(Entitlements::class)->hasPremiumAi($failing->refresh()))->toBeFalse();
 });
 
 it('allocates only one unpaid budget across direct checkouts', function (): void {
