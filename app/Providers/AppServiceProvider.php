@@ -32,6 +32,7 @@ use App\Models\CustomAttributeValue;
 use App\Models\Export;
 use App\Models\Passport\AuthCode as McpAuthCode;
 use App\Models\PersonalAccessToken;
+use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
@@ -692,6 +693,7 @@ final class AppServiceProvider extends ServiceProvider
             'blog_category' => Category::class,
             'workspace_invitation' => WorkspaceInvitation::class,
             'import' => Import::class,
+            'saved_view' => SavedView::class,
         ]);
 
         // Use custom models for custom-attributes package

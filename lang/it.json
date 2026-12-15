@@ -755,5 +755,12 @@
     "will be linked": "da collegare",
     "will be updated": "da aggiornare",
     "you approve it on its own, next": "da approvare a parte, subito dopo",
-    "{1} The value on :count record|[2,*] The values on :count records": "{1} Il valore di :count record|[2,*] I valori di :count record"
+    "{1} The value on :count record|[2,*] The values on :count records": "{1} Il valore di :count record|[2,*] I valori di :count record",
+    "Drafting a saved view…": "Preparazione di una vista salvata…",
+    "Filters": "Filtri",
+    "Layout": "Layout",
+    "Preparing saved view changes…": "Preparazione delle modifiche alla vista salvata…",
+    "Reading your saved views…": "Lettura delle tue viste salvate…",
+    "Update Saved View": "Aggiorna vista salvata",
+    "Update saved view \":name\"": "Aggiorna la vista salvata \":name\""
 }

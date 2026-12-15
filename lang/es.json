@@ -755,5 +755,12 @@
     "you approve it on its own, next": "usted lo aprueba por separado, a continuación",
     "{1} The value on :count record|[2,*] The values on :count records": "{1} El valor en :count registro|[2,*] Los valores en :count registros",
     ":field (:entity)": ":field (:entity)",
-    "Following the links between records…": "Siguiendo los enlaces entre registros…"
+    "Following the links between records…": "Siguiendo los enlaces entre registros…",
+    "Drafting a saved view…": "Preparando una vista guardada…",
+    "Filters": "Filtros",
+    "Layout": "Diseño",
+    "Preparing saved view changes…": "Preparando cambios en la vista guardada…",
+    "Reading your saved views…": "Leyendo sus vistas guardadas…",
+    "Update Saved View": "Actualizar vista guardada",
+    "Update saved view \":name\"": "Actualizar la vista guardada \":name\""
 }

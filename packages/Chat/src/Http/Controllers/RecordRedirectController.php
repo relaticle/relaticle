@@ -55,6 +55,9 @@ use Relaticle\Chat\Support\RecordReferenceResolver;
  * `workspace_invitations` is the same shape as `custom_attribute`: no per-record route,
  * so every id resolves to the same destination (the Members page) against the
  * caller's own current workspace, with no record fetch at all.
+ *
+ * `saved_view` resolves only to a view the caller owns in their current workspace, so another
+ * member's view 404s like a missing one.
  */
 final readonly class RecordRedirectController
 {
@@ -62,9 +65,11 @@ final readonly class RecordRedirectController
 
     private const string WORKSPACE_INVITATION_TYPE = 'workspace_invitations';
 
+    private const string SAVED_VIEW_TYPE = 'saved_view';
+
     public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): RedirectResponse|Response
     {
-        if ($type === self::CUSTOM_ATTRIBUTE_TYPE || $type === self::WORKSPACE_INVITATION_TYPE) {
+        if (in_array($type, [self::CUSTOM_ATTRIBUTE_TYPE, self::WORKSPACE_INVITATION_TYPE, self::SAVED_VIEW_TYPE], true)) {
             $url = $resolver->urlFor($type, $id);
 
             abort_if($url === null, 404);

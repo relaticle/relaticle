@@ -98,6 +98,7 @@ it('keeps a badge row on a card that carries no custom attributes', function (Pr
 
     expect($display['fields'])->toContain($row);
 })->with([
+    'saved view filters' => [ProposalEntity::SavedView, 'Filters'],
     'custom attribute options' => [ProposalEntity::CustomAttribute, 'Options'],
 ]);
 

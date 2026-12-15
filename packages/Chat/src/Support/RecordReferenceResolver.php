@@ -17,11 +17,13 @@ use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\SavedView;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
+use Illuminate\Support\Str;
 use Throwable;
 
 final readonly class RecordReferenceResolver
@@ -128,6 +130,7 @@ final readonly class RecordReferenceResolver
                 // lives in the Members page's list, so every invitation resolves there
                 // regardless of id.
                 'workspace_invitations' => Members::getUrl(panel: 'app', tenant: $workspace),
+                'saved_view' => $this->savedViewUrl($authUser, $recordId, $workspace),
                 default => null,
             };
         } catch (Throwable) {
@@ -197,6 +200,23 @@ final readonly class RecordReferenceResolver
         ]);
     }
 
+    private function savedViewUrl(User $user, string $recordId, Workspace $workspace): ?string
+    {
+        $view = $this->ownSavedView($user, $recordId, $workspace);
+        $index = $view instanceof SavedView ? $this->indexUrlFor($view->entity->value, $workspace) : null;
+
+        return $index === null ? null : $index.'?'.http_build_query(['view' => $view->getKey()]);
+    }
+
+    private function ownSavedView(User $user, string $recordId, Workspace $workspace): ?SavedView
+    {
+        return Str::isUlid($recordId) ? SavedView::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereBelongsTo($user)
+            ->find($recordId) : null;
+    }
+
     private function resolveLabel(string $entityType, string $recordId): ?string
     {
         // A label is the cheapest cross-tenant disclosure a foreign id can buy, so the explicit
@@ -227,6 +247,7 @@ final readonly class RecordReferenceResolver
                 'opportunity' => Opportunity::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('name'),
                 'task' => Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('title'),
                 'note' => Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('title'),
+                'saved_view' => $this->ownSavedView($authUser, $recordId, $workspace)?->name,
                 default => null,
             };
         } catch (Throwable) {
