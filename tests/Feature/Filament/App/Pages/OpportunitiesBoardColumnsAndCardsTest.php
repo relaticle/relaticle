@@ -38,6 +38,7 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
@@ -861,7 +862,8 @@ it('keeps card settings inside a board view and leaves the plain board alone', f
 function opportunityWithEveryRelation(object $test): Opportunity
 {
     $opportunity = opportunityInStage($test, 'Related deal', 'Prospecting', Company::factory()->recycle([$test->user, $test->workspace])->create());
-    $opportunity->update(['contact_id' => People::factory()->recycle([$test->user, $test->workspace])->create()->getKey(), 'creator_id' => $test->user->getKey()]);
+    Storage::fake('local');
+    $opportunity->update(['contact_id' => People::factory()->recycle([$test->user, $test->workspace])->withAvatar()->create()->getKey(), 'creator_id' => $test->user->getKey()]);
 
     return $opportunity;
 }

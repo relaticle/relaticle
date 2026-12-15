@@ -2320,3 +2320,26 @@ function teammateSentEmailReturningEmail(
 
     return $email;
 }
+
+it('loads recipient photos in one query', function (): void {
+    Storage::fake('local');
+    $emailsField = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->user->current_workspace_id)
+        ->where('entity_type', 'people')
+        ->where('code', PeopleField::EMAILS->value)
+        ->firstOrFail();
+    $people = People::factory(3)->for($this->user->currentWorkspace)->withAvatar()->create();
+    $people->each(fn (People $person, int $index) => $person->saveCustomAttributeValue($emailsField, ["person{$index}@example.test"], $person->workspace));
+    $component = Livewire::test(EmailComposer::class)->dispatch('composer:open');
+    $photo = $people->first()->getFilamentAvatarUrl();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $options = collect($component->instance()->recipientOptions());
+    $mediaQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], '"media"'))->count();
+    DB::disableQueryLog();
+
+    expect($options->pluck('avatarUrl'))->toContain($photo)
+        ->and($mediaQueries)->toBeLessThanOrEqual(1);
+});

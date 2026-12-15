@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
+use App\Enums\MediaCollection;
 use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
@@ -28,7 +29,9 @@ use App\Queries\Filters\TreeFilter;
 use App\Queries\FilterTree;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Once;
 use Laravel\Sanctum\Sanctum;
 
@@ -377,10 +380,15 @@ it('reads only the columns and the logo collection a company option needs', func
         ->toContain('"collection_name" = ?');
 });
 
-it('reads no media for records that carry no logo', function (string $page, string $entity, string $lookup, string $related): void {
+it('reads media in at most one query when searching linked records', function (string $page, string $entity, string $lookup, string $related, int $mediaQueries): void {
+    Storage::fake('local');
     filterBarField($this->user, $entity, 'pick', CustomAttributeType::RECORD->value, lookup: $lookup);
     foreach (range(1, 3) as $number) {
-        filterBarRecord($this->user, $related, "Logo {$number}");
+        $record = filterBarRecord($this->user, $related, "Logo {$number}");
+
+        if ($record instanceof People) {
+            $record->addMedia(UploadedFile::fake()->image('face.jpg', 300, 300))->toMediaCollection(MediaCollection::Avatar->value);
+        }
     }
     $component = livewire($page);
 
@@ -389,10 +397,10 @@ it('reads no media for records that carry no logo', function (string $page, stri
     $media = collect(DB::getQueryLog())->filter(fn (array $log): bool => str_contains($log['query'], '"media"'));
     DB::disableQueryLog();
 
-    expect($found)->toHaveCount(3)->and($media)->toHaveCount(0);
+    expect($found)->toHaveCount(3)->and($media)->toHaveCount($mediaQueries);
 })->with([
-    'people on an opportunity' => [ListOpportunities::class, 'opportunity', 'people', People::class],
-    'opportunities on a person' => [ListPeople::class, 'people', 'opportunity', Opportunity::class],
+    'people on an opportunity' => [ListOpportunities::class, 'opportunity', 'people', People::class, 1],
+    'opportunities on a person' => [ListPeople::class, 'people', 'opportunity', Opportunity::class, 0],
 ]);
 
 it('searches the lookup records of a record custom attribute', function (): void {

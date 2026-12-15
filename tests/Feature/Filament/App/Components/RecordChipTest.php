@@ -11,17 +11,27 @@ use App\Filament\Components\RecordChip;
 use App\Filament\Components\Tables\RecordChipColumn;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
+use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
+use App\Filament\Resources\NoteResource\Forms\NoteForm;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Filament\Resources\TaskResource\Pages\ManageTasks;
+use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
+use App\Models\Favorite;
 use App\Models\Note;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -264,3 +274,87 @@ it('renders no chip when the related record is missing', function (): void {
 
     expect(RecordChip::forRecords(null))->toBe([]);
 });
+
+/**
+ * @return Collection<int, People>
+ */
+function peopleWithPhotos(User $user, Workspace $workspace, array $attributes = []): Collection
+{
+    Storage::fake('local');
+
+    return People::factory(3)->recycle([$user, $workspace])->withAvatar()->create($attributes);
+}
+
+it('loads person photos in one query on the people list', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(ListPeople::class)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(1);
+});
+
+it('loads person photos in one query in people global search', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace, ['name' => 'Adam Clark']);
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    $titles = PeopleResource::getGlobalSearchResults('Adam')->map(fn (GlobalSearchResult $result): string => $result->title->toHtml());
+
+    expect($titles)->toHaveCount(3)
+        ->and($titles->implode(''))->toContain($photo)
+        ->and(mediaQueryCount())->toBeLessThanOrEqual(1);
+});
+
+it('loads person photos in one query on a company people tab', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $people = peopleWithPhotos($this->user, $this->workspace, ['company_id' => $company->getKey()]);
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
+        ->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(2);
+});
+
+it('loads person photos in one query in the favorites sidebar', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+    $people->each(fn (People $person, int $index): Favorite => favoriteFor($this->user, $this->workspace, $person, $index + 1));
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(FavoritesSidebarNav::class)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(1);
+});
+
+it('loads person photos in one query in a linked records picker', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+    $picker = NoteForm::get(Schema::make(app(ManageTasks::class))->model(Note::class))->getFlatFields()['relations'];
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    $groups = json_encode($picker->getRecordGroupsForJs(), JSON_UNESCAPED_SLASHES);
+
+    expect($groups)->toContain($photo)
+        ->and(mediaQueryCount())->toBeLessThanOrEqual(2);
+});
+
+it('loads linked person photos in one query on the notes and tasks lists', function (string $model, string $page): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+
+    foreach ($people as $person) {
+        $model::factory()->recycle([$this->user, $this->workspace])->create()->people()->attach($person);
+    }
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire($page)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(2);
+})->with([
+    'notes' => [Note::class, ManageNotes::class],
+    'tasks' => [Task::class, ManageTasks::class],
+]);
