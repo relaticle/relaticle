@@ -14,7 +14,7 @@
 
     $costAnswer = $billingActive
         ? __(
-            'Relaticle Cloud meters AI by credits, never by seat. New workspaces get a :days-day Cloud Pro trial with :trialCredits credits. The paid plan includes a :credits-credit monthly allowance for unlimited users. A self-hosted install brings its own provider key or a local model and pays that provider directly.',
+            'Relaticle Cloud meters AI by credits, never by seat. Your first workspace gets a :days-day Cloud Pro trial with :trialCredits credits. The paid plan includes a :credits-credit monthly allowance for unlimited users. A self-hosted install brings its own provider key or a local model and pays that provider directly.',
             ['days' => $trialDays, 'trialCredits' => \Illuminate\Support\Number::format(\App\Enums\Plan::trialCredits()), 'credits' => $proCredits]
         )
         : __(
