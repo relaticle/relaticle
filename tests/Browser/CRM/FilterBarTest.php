@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Models\Company;
@@ -57,10 +57,10 @@ it('marks the table busy while a sort change from the bar is in flight and clear
 });
 
 it('names a chip after an attribute whose name holds a replacement pattern', function (): void {
-    resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Cost $& total', 'code' => 'cost_total', 'type' => 'text']);
+    resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Cost $& total', 'code' => 'cost_total', 'type' => 'text']);
 
     $page = ($this->open)();
-    addChip($page, 'custom_fields.cost_total', 'contains')->type(valueInput(), 'x');
+    addChip($page, 'custom_attributes.cost_total', 'contains')->type(valueInput(), 'x');
 
     $page->assertScript('document.querySelector("[data-filter-more]").getAttribute("aria-label").includes("Cost $& total")', true)
         ->assertScript('document.querySelector("[data-filter-chip]").getAttribute("aria-label").includes("Cost $& total")', true)

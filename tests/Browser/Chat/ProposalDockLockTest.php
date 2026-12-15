@@ -99,7 +99,7 @@ it('hides the message box while a proposal waits and brings it back after a deci
 
     expect(lockTestVisibility($page))->toBe(['docked' => true, 'editor' => false]);
 
-    $page->assertSeeIn('[wire\:click="createCurrent"]', 'Approve')
+    $page->assertSeeIn('[wire\:click="createCurrent"]', 'Create company')
         ->click('[wire\:click="createCurrent"]')
         ->assertMissing('[data-proposal-shortcut]');
 
@@ -202,7 +202,7 @@ it('ignores Cmd+Enter on an email, a delete and a plan with a draft in the box',
     if ($case !== 'a plan with a draft in the box') {
         $label = match ($case) {
             'an email' => 'Send email',
-            'a delete' => 'Delete 1 task',
+            'a delete' => 'Delete task',
             'a plan with a delete' => 'Approve 3 changes',
         };
 
@@ -258,7 +258,7 @@ it('warns about an edit made after the proposal and overwrites it only on a clic
 
     $opportunity = resolve(CurrentWorkspace::class)->within($workspace, fn (): Opportunity => Opportunity::factory()->for($workspace)->create([
         'name' => 'Figma Enterprise Renewal',
-        'custom_fields' => ['amount' => 10000],
+        'custom_attributes' => ['amount' => 10000],
     ]));
 
     $this->travel(5)->seconds();
@@ -266,7 +266,7 @@ it('warns about an edit made after the proposal and overwrites it only on a clic
     $proposal = lockTestProposal($conversation, UpdateOpportunity::class, 'opportunity', [
         '_record_id' => $opportunity->getKey(),
         '_model_class' => Opportunity::class,
-        'custom_fields' => ['amount' => 48000],
+        'custom_attributes' => ['amount' => 48000],
     ], [
         'title' => 'Update Opportunity',
         'summary' => 'Update opportunity "Figma Enterprise Renewal"',
@@ -275,7 +275,7 @@ it('warns about an edit made after the proposal and overwrites it only on a clic
 
     $this->travel(2)->minutes();
     $this->actingAs($teammate);
-    resolve(CurrentWorkspace::class)->within($workspace, fn (): Opportunity => resolve(UpdateOpportunity::class)->execute($teammate, $opportunity->fresh(), ['custom_fields' => ['amount' => 20000]]));
+    resolve(CurrentWorkspace::class)->within($workspace, fn (): Opportunity => resolve(UpdateOpportunity::class)->execute($teammate, $opportunity->fresh(), ['custom_attributes' => ['amount' => 20000]]));
     $this->app['auth']->forgetGuards();
 
     $page = ChatBrowser::logIn($conversation['user'], $workspace->slug, $conversation['conversationId'])

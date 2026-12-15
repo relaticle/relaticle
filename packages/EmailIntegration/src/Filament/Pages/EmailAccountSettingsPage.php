@@ -445,7 +445,7 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
             TextInput::make('name')
                 ->label(__('filament/pages/email-signatures.fields.name'))
                 ->required()
-                ->maxLength(100),
+                ->maxLength(EmailSignature::NAME_MAX_LENGTH),
             RichEditor::make('content_html')
                 ->label(__('filament/pages/email-signatures.fields.content'))
                 ->required()

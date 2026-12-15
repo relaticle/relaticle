@@ -14,11 +14,13 @@ use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Cloud\Admin\Enums\LeadStage;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\SalesLeads;
+use Relaticle\Cloud\Admin\Metrics\GoodUsersQuery;
 use Relaticle\Cloud\Admin\Metrics\SalesLeadsQuery;
+use Relaticle\Cloud\Admin\Metrics\UsageLine;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Tests\Helpers\OverviewData;
 
-mutates(SalesLeads::class, SalesLeadsQuery::class, LeadStage::class);
+mutates(SalesLeads::class, SalesLeadsQuery::class, GoodUsersQuery::class, UsageLine::class, LeadStage::class);
 
 beforeEach(function (): void {
     $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin');
@@ -101,7 +103,7 @@ it('leaves out a workspace whose only records a mailbox sync created', function 
     leadsOn(LeadStage::Free)->assertCanNotSeeTableRecords([OverviewData::workspaceOf($synced)]);
 });
 
-it('lists a workspace that typed to the assistant on two days without records of its own', function (): void {
+it('lists a workspace whose owner came back to the assistant a week after signing up, without records of their own', function (): void {
     $chatter = OverviewData::owner(CarbonImmutable::parse('2026-09-01'));
     $workspace = OverviewData::workspaceOf($chatter);
     OverviewData::ownRecord($workspace, $chatter, now()->subDays(5), CreationSource::MAILBOX);
@@ -126,13 +128,39 @@ it('leaves out a trial abuse bot that pings the assistant every day', function (
     leadsOn(LeadStage::TrialEnded)->assertCanNotSeeTableRecords([$workspace]);
 });
 
-it('leaves out a workspace that typed to the assistant on one day only', function (): void {
-    $tryer = OverviewData::owner(CarbonImmutable::parse('2026-09-01'));
-    $workspace = OverviewData::workspaceOf($tryer);
-    OverviewData::typedMessage($workspace, $tryer, now()->subDay());
-    OverviewData::typedMessage($workspace, $tryer, now()->subDay()->addHour());
+it('leaves out a workspace whose owner only tried it in the first week', function (): void {
+    $tryer = OverviewData::owner(now()->subDays(6));
+    OverviewData::typedMessage(OverviewData::workspaceOf($tryer), $tryer, now()->subDay());
+    OverviewData::typedMessage(OverviewData::workspaceOf($tryer), $tryer, now());
 
-    leadsOn(LeadStage::Free)->assertCanNotSeeTableRecords([$workspace]);
+    $sampler = OverviewData::owner(now()->subDays(6));
+    for ($record = 0; $record < 9; $record++) {
+        OverviewData::ownRecord(OverviewData::workspaceOf($sampler), $sampler, now());
+    }
+
+    leadsOn(LeadStage::Free)->assertCanNotSeeTableRecords([OverviewData::workspaceOf($tryer), OverviewData::workspaceOf($sampler)]);
+});
+
+it('lists a workspace that made ten records in its first week or wrote through the API on day one', function (): void {
+    $builder = OverviewData::owner(now()->subDays(2));
+    for ($record = 0; $record < 10; $record++) {
+        OverviewData::ownRecord(OverviewData::workspaceOf($builder), $builder, now());
+    }
+
+    $integrator = OverviewData::owner(now());
+    OverviewData::ownRecord(OverviewData::workspaceOf($integrator), $integrator, now(), CreationSource::API);
+
+    leadsOn(LeadStage::Free)->assertCanSeeTableRecords([OverviewData::workspaceOf($builder), OverviewData::workspaceOf($integrator)]);
+});
+
+it('lists a workspace where a teammate does the work the owner never did', function (): void {
+    $owner = OverviewData::owner(CarbonImmutable::parse('2026-09-01'));
+    $workspace = OverviewData::workspaceOf($owner);
+    $teammate = OverviewData::owner(CarbonImmutable::parse('2026-09-01'));
+    $workspace->users()->attach($teammate, ['role' => 'member']);
+    OverviewData::ownRecord($workspace, $teammate, now()->subDay());
+
+    leadsOn(LeadStage::Free)->assertCanSeeTableRecords([$workspace]);
 });
 
 it('leaves out workspaces that already pay or are on a negotiated plan', function (): void {
@@ -200,7 +228,7 @@ it('explains who makes the list in a tooltip', function (): void {
 });
 
 it('opens on trials with their own data, the one ending soonest first', function (): void {
-    $later = OverviewData::owner(CarbonImmutable::parse('2026-10-10'));
+    $later = OverviewData::owner(CarbonImmutable::parse('2026-10-01'));
     $laterTrial = OverviewData::trial(OverviewData::workspaceOf($later));
     OverviewData::ownRecord($laterTrial, $later, now()->subDay());
 
@@ -231,11 +259,11 @@ it('opens on trials with their own data, the one ending soonest first', function
 it('lists ended trials with their own data, the most recent first', function (): void {
     $recent = OverviewData::owner(CarbonImmutable::parse('2026-09-28'));
     $recentEnded = endedTrial(OverviewData::workspaceOf($recent), CarbonImmutable::parse('2026-09-28 12:00:00'));
-    OverviewData::ownRecord($recentEnded, $recent, CarbonImmutable::parse('2026-09-29 12:00:00'));
+    OverviewData::ownRecord($recentEnded, $recent, CarbonImmutable::parse('2026-10-10 12:00:00'));
 
     $older = OverviewData::owner(CarbonImmutable::parse('2026-09-01'));
     $olderEnded = endedTrial(OverviewData::workspaceOf($older), CarbonImmutable::parse('2026-09-01 12:00:00'));
-    OverviewData::ownRecord($olderEnded, $older, CarbonImmutable::parse('2026-09-02 12:00:00'));
+    OverviewData::ownRecord($olderEnded, $older, CarbonImmutable::parse('2026-09-20 12:00:00'));
 
     $empty = OverviewData::owner(CarbonImmutable::parse('2026-09-28'));
     endedTrial(OverviewData::workspaceOf($empty), CarbonImmutable::parse('2026-09-28 12:00:00'));

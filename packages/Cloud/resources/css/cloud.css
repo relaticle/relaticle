@@ -205,6 +205,21 @@ html:has(#main-header) {
     @apply outline-2 -outline-offset-2 outline-primary-400;
 }
 
+/* Phiki writes the theme background inline; the page surface wins in both themes. */
+:is(.blog-prose, .prose-docs) pre.phiki {
+    @apply bg-gray-50! dark:bg-gray-950!;
+}
+
+/* Phiki inlines the light theme and carries the dark one in --phiki-dark-* variables. */
+:is(.blog-prose, .prose-docs) :is(pre.phiki, pre.phiki span) {
+    @variant dark {
+        color: var(--phiki-dark-color) !important;
+        font-style: var(--phiki-dark-font-style) !important;
+        font-weight: var(--phiki-dark-font-weight) !important;
+        text-decoration: var(--phiki-dark-text-decoration) !important;
+    }
+}
+
 @media (scripting: none) {
     .faq-item [x-cloak] {
         display: block !important;

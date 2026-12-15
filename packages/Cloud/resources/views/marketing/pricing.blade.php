@@ -127,6 +127,11 @@
             ),
         ];
 
+        $refundFaq = [
+            __('What is your refund policy?'),
+            __('When you cancel, we do not refund the unused part of a monthly or yearly period. You can cancel anytime, and your plan stays active until the end of the period you paid for.'),
+        ];
+
         $faqGroups = array_filter([
             __('Plans and billing') => [
                 [
@@ -134,7 +139,7 @@
                     __('No. Relaticle has never charged per seat. Hosted plans are priced per workspace, and self-hosting is free, so you can add as many teammates as you need without the bill changing.'),
                 ],
                 [__("What's included in the hosted plan?"), $hostedPlanAnswer],
-                ...($billingActive ? [$trialFaq] : []),
+                ...($billingActive ? [$trialFaq, $refundFaq] : []),
                 [__('What happens when I hit a plan limit?'), $planLimitAnswer],
             ],
             __('AI credits') => [

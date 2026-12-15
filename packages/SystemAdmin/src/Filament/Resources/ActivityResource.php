@@ -96,14 +96,14 @@ final class ActivityResource extends Resource
     }
 
     /**
-     * A custom-field edit is logged under its own event name, but to an
+     * A custom-attribute edit is logged under its own event name, but to an
      * administrator it is the same act as any other edit.
      */
     public static function eventLabel(?string $state): string
     {
         return match ($state) {
             null => '—',
-            'custom_field_changes' => 'Updated',
+            'custom_attribute_changes' => 'Updated',
             default => Str::headline($state),
         };
     }
@@ -330,7 +330,7 @@ final class ActivityResource extends Resource
     public static function buildChangeSummary(Activity $record): array
     {
         // Spatie activitylog v5 stores trait-logged native diffs in `attribute_changes`,
-        // while manual `activity()->withProperties()` calls (custom-field edits, etc.)
+        // while manual `activity()->withProperties()` calls (custom-attribute edits, etc.)
         // use `properties`. Merge both, mirroring the timeline's ActivityLogSource.
         /** @var array<string, mixed> $properties */
         $properties = [
@@ -338,8 +338,8 @@ final class ActivityResource extends Resource
             ...($record->attribute_changes?->toArray() ?? []),
         ];
 
-        if (isset($properties['custom_field_changes']) && is_array($properties['custom_field_changes'])) {
-            return collect($properties['custom_field_changes'])
+        if (isset($properties['custom_attribute_changes']) && is_array($properties['custom_attribute_changes'])) {
+            return collect($properties['custom_attribute_changes'])
                 ->map(function (array $change): string {
                     $label = (string) ($change['label'] ?? $change['code'] ?? 'Field');
                     $old = self::stringifyValue($change['old'] ?? null);

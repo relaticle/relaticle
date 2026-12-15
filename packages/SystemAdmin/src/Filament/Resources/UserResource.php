@@ -14,6 +14,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\IconEntry;
@@ -283,6 +284,17 @@ final class UserResource extends Resource
                         ->map(fn (string $label, string $field): Indicator => Indicator::make("{$label}: {$data[$field]}")->removeField($field))
                         ->values()
                         ->all()),
+                Filter::make('listed')
+                    ->schema([
+                        Textarea::make('values')
+                            ->label('User IDs or emails')
+                            ->helperText('Paste a list, one per line or separated by commas or spaces.')
+                            ->rows(4),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => self::whereListed($query, self::listedValues($data['values'] ?? null)))
+                    ->indicateUsing(fn (array $data): ?string => ($count = count(self::listedValues($data['values'] ?? null))) > 0
+                        ? "Pasted list ({$count})"
+                        : null),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -294,6 +306,32 @@ final class UserResource extends Resource
                     QueuePurge::bulkAction(),
                 ]),
             ]);
+    }
+
+    /** @return list<string> */
+    private static function listedValues(mixed $values): array
+    {
+        return is_string($values)
+            ? array_values(array_unique(preg_split('/[\s,;]+/', $values, -1, PREG_SPLIT_NO_EMPTY) ?: []))
+            : [];
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @param  list<string>  $values
+     * @return Builder<User>
+     */
+    private static function whereListed(Builder $query, array $values): Builder
+    {
+        if ($values === []) {
+            return $query;
+        }
+
+        [$emails, $ids] = collect($values)->partition(fn (string $value): bool => str_contains($value, '@'));
+
+        return $query->where(fn (Builder $listed): Builder => $listed
+            ->whereKey($ids->all())
+            ->orWhere(fn (Builder $byEmail): Builder => $byEmail->withEmailIn($emails->all())));
     }
 
     public static function engagementBadge(User $record): ?string

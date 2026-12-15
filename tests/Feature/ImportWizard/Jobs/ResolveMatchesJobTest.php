@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use Filament\Events\TenantSet;
@@ -111,7 +111,7 @@ it('resolves Update when email matches existing record', function (): void {
         'workspace_id' => $this->workspace->id,
     ]);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -119,8 +119,8 @@ it('resolves Update when email matches existing record', function (): void {
         ->first();
 
     if ($emailField) {
-        CustomFieldValue::factory()->withJsonValue(['existing@test.com'])->create([
-            'custom_field_id' => $emailField->id,
+        CustomAttributeValue::factory()->withJsonValue(['existing@test.com'])->create([
+            'custom_attribute_id' => $emailField->id,
             'entity_type' => 'people',
             'entity_id' => $person->id,
             'tenant_id' => $this->workspace->id,
@@ -131,7 +131,7 @@ it('resolves Update when email matches existing record', function (): void {
         makeMatchRow(2, ['Name' => 'John', 'Email' => 'existing@test.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     (new ResolveMatchesJob($this->import->id, (string) $this->workspace->id))->handle();
@@ -226,7 +226,7 @@ it('resolves Update when CSV email column contains comma-separated values matchi
         'workspace_id' => $this->workspace->id,
     ]);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -234,11 +234,11 @@ it('resolves Update when CSV email column contains comma-separated values matchi
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No email custom field seeded for workspace');
+        $this->markTestSkipped('No email custom attribute seeded for workspace');
     }
 
-    CustomFieldValue::factory()->withJsonValue(['existing@test.com', 'other@test.com'])->create([
-        'custom_field_id' => $emailField->id,
+    CustomAttributeValue::factory()->withJsonValue(['existing@test.com', 'other@test.com'])->create([
+        'custom_attribute_id' => $emailField->id,
         'entity_type' => 'people',
         'entity_id' => $person->id,
         'tenant_id' => $this->workspace->id,
@@ -248,7 +248,7 @@ it('resolves Update when CSV email column contains comma-separated values matchi
         makeMatchRow(2, ['Name' => 'John', 'Email' => 'existing@test.com, new@test.com']),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     (new ResolveMatchesJob($this->import->id, (string) $this->workspace->id))->handle();

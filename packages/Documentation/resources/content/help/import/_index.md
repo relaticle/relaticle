@@ -1,15 +1,17 @@
 ---
 title: Importing data
-description: Move your existing data into Relaticle from CSV files, and fix anything the import wizard flags.
+description: Bring companies, people, opportunities, tasks and notes in from CSV files, update the records you have, and fix what the import flags.
 order: 2
 ---
 
-Everything about bringing data into Relaticle: preparing a CSV the wizard
-accepts on the first try, linking rows to the records you already have, and
-sorting out the values it flags along the way.
+An import adds or updates one record type from a CSV file: {{ fact:import.record_types }}, up to {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }} per file. A row that matches a record you already have updates it instead of adding a copy.
 
-If you've never run an import, start with the walkthrough:
-[Import your existing data](/help/getting-started/import-your-existing-data).
+For the clicks, start with [Import your existing data](/help/getting-started/import-your-existing-data).
 
-To bring in new leads as they arrive, see
-[Capture leads from a web form](/help/import/capture-leads-from-a-web-form).
+| Page | Read it when |
+|---|---|
+| [Prepare your CSV file](/help/import/prepare-your-csv) | You are building or exporting the file |
+| [Columns each record type can import](/help/import/what-each-record-type-needs) | You want to link rows to companies, people or members |
+| [Update existing records with an import](/help/import/update-existing-records) | The records are already in Relaticle |
+| [Fix import errors](/help/import/fix-import-errors) | The upload is refused, a value is flagged or a row failed |
+| [Capture leads from a web form](/help/import/capture-leads-from-a-web-form) | New leads should arrive on their own, not in a file |

@@ -32,12 +32,12 @@ final class LegacyCompanyDomains
      */
     public static function write(Workspace $workspace, Company $company, array $domains): void
     {
-        DB::table('custom_field_values')->insert([
+        DB::table('custom_attribute_values')->insert([
             'id' => (string) Str::ulid(),
             'tenant_id' => $workspace->getKey(),
             'entity_type' => 'company',
             'entity_id' => $company->getKey(),
-            'custom_field_id' => WorkspaceCustomField::byCode($workspace->getKey(), 'company', 'domains')->getKey(),
+            'custom_attribute_id' => WorkspaceCustomAttribute::byCode($workspace->getKey(), 'company', 'domains')->getKey(),
             'json_value' => json_encode($domains),
         ]);
     }

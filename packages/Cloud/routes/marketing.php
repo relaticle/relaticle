@@ -24,6 +24,7 @@ Route::middleware([ProvideMarkdownResponse::class, AddVaryAcceptHeader::class])-
     Route::get('/privacy-policy', PrivacyPolicyController::class)->name('policy.show');
     Route::get('/pricing', fn (): View => view('cloud::marketing.pricing'))->name('pricing');
     Route::get('/press', fn (): View => view('cloud::marketing.press'))->name('press');
+    Route::get('/about', fn (): View => view('cloud::marketing.about'))->name('about');
     Route::get('/ai', fn (): View => view('cloud::marketing.ai'))->name('ai');
     Route::get('/ai-native-crm', fn (): View => view('cloud::marketing.ai-native-crm'))->name('aiNativeCrm');
     Route::get('/self-hosted', fn (): View => view('cloud::marketing.self-hosted'))->name('selfHosted');

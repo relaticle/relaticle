@@ -12,4 +12,10 @@ return [
         'date_time' => 'd.m.Y H:i',
         'short_date' => 'j. M',
     ],
+    'file_size_units' => [
+        'B' => 'B',
+        'KB' => 'KB',
+        'MB' => 'MB',
+        'GB' => 'GB',
+    ],
 ];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Queries;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterFieldKind;
 use App\Enums\FilterKind;
 use App\Queries\Filters\AssignedToMeFilter;
@@ -17,7 +17,7 @@ final readonly class FilterDefinition
 {
     public const array LINK_OPERATORS = ['$in', '$not_in', '$is_empty'];
 
-    public const string RELATION_OPERAND = '$in, $not_in or $is_empty on record ids, or conditions on the related record that use that record type\'s own filter names, including custom_fields. Prefer conditions over listing the related records first and passing their ids';
+    public const string RELATION_OPERAND = '$in, $not_in or $is_empty on record ids, or conditions on the related record that use that record type\'s own filter names, including custom_attributes. Prefer conditions over listing the related records first and passing their ids';
 
     public const string MEMBER_OPERAND = '$in, $not_in or $is_empty on workspace member ids only, with no nested conditions';
 
@@ -87,9 +87,9 @@ final readonly class FilterDefinition
     public function operators(): array
     {
         return match ($this->kind) {
-            FilterKind::Text => CustomFieldFilterSchema::operatorKeys(CustomFieldType::TEXT->value),
-            FilterKind::DateTime => CustomFieldFilterSchema::operatorKeys(CustomFieldType::DATE_TIME->value),
-            FilterKind::Enum => CustomFieldFilterSchema::operatorKeys(CustomFieldType::SELECT->value),
+            FilterKind::Text => CustomAttributeFilterSchema::operatorKeys(CustomAttributeType::TEXT->value),
+            FilterKind::DateTime => CustomAttributeFilterSchema::operatorKeys(CustomAttributeType::DATE_TIME->value),
+            FilterKind::Enum => CustomAttributeFilterSchema::operatorKeys(CustomAttributeType::SELECT->value),
             FilterKind::Members, FilterKind::Relation => self::LINK_OPERATORS,
             FilterKind::Computed => array_keys($this->computedExample),
         };

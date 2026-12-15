@@ -53,6 +53,9 @@ return [
         'email_read' => 'Read email',
         'email_draft' => 'Draft email',
         'email_send' => 'Send email',
+        'enrichment' => 'Find LinkedIn profiles',
+        'enrichment_description' => 'Share details with search providers to find and save LinkedIn URLs within your monthly limit.',
+        'enrichment_requires' => 'Also select :read and :update.',
     ],
 
     'modals' => [

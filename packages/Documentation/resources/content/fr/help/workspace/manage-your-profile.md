@@ -1,110 +1,75 @@
 ---
 title: Gérer votre profil
-description: Gérez votre profil, mot de passe, clés d'accès, authentification à deux facteurs et sessions du navigateur, et demandez la suppression de votre compte.
+description: Ouvrez Paramètres dans le menu de votre avatar pour changer nom, e-mail, photo, langue, mot de passe et méthodes de connexion, dans chaque espace.
 order: 4
-updated: "2026-09-09"
+updated: "2026-12-05"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
+source: 8ee92e845476
 ---
 
-Vos paramètres personnels se trouvent sous votre avatar, en haut à droite. Choisissez
-**Paramètres**. Ils vous appartiennent et vous suivent dans tous les espaces de
-travail dont vous faites partie.
+Ouvrez **Paramètres** dans le menu de votre avatar pour changer votre nom, votre e-mail, votre photo, votre fuseau horaire, votre langue, votre mot de passe et vos méthodes de connexion. Ces paramètres vous appartiennent et non à un espace de travail, ils s'appliquent donc dans chaque espace de travail que vous rejoignez.
+
+::::steps
+1. Cliquez sur votre avatar en haut à droite, puis sur **Paramètres**. L'onglet **Profil** s'ouvre.
+2. Modifiez **Photo**, **Nom**, **E-mail**, **Fuseau horaire** ou **Langue**.
+3. Cliquez sur **Enregistrer**.
+::::
 
 ## Informations de profil
 
-Importez une photo de profil (recadrez-la dans l'éditeur, ou **Supprimer la photo**
-pour revenir aux initiales), et changez votre nom ou votre e-mail. Changer l'e-mail
-envoie un lien de vérification à la nouvelle adresse. Le changement s'applique une
-fois que vous l'avez confirmé.
+Recadrez une nouvelle photo dans l'éditeur, ou cliquez sur **Supprimer la photo** pour revenir à vos initiales. Pour une nouvelle adresse e-mail, vous confirmez votre identité, puis un lien de vérification est envoyé à la nouvelle adresse. Le changement s'applique quand vous ouvrez ce lien.
 
-**Fuseau horaire** détermine comment chaque date et chaque heure de l'application
-s'affichent pour vous. Les autres membres gardent leur propre réglage : chacun voit
-donc le même enregistrement à sa propre heure locale.
+**Fuseau horaire** détermine l'affichage de chaque date et heure dans l'application pour vous, et chaque membre garde le sien. **Langue** définit la langue de l'application, de vos e-mails et de vos notifications.
+
+Dans l'onglet **Apparence**, à côté de **Profil**, vous choisissez un **Thème** clair, sombre ou système et une **Couleur d'accentuation** pour le navigateur que vous utilisez.
 
 ## Mot de passe
 
-Ouvrez l'onglet **Sécurité** pour votre mot de passe, vos clés d'accès,
-l'authentification à deux facteurs et vos sessions du navigateur.
-
-Saisissez et confirmez votre nouveau mot de passe, puis choisissez **Enregistrer**.
-Confirmez votre identité avec une clé d'accès, un mot de passe ou un fournisseur lié.
-Les comptes sans mot de passe affichent **Définir un mot de passe** dans la même
-section.
+Dans l'onglet **Sécurité**, saisissez un **Nouveau mot de passe**, confirmez-le, cliquez sur **Enregistrer** et confirmez votre identité. Un compte qui se connecte uniquement avec Google ou Microsoft affiche **Définir un mot de passe** au même endroit. Changer ou réinitialiser votre mot de passe déconnecte vos autres appareils.
 
 ## Clés d'accès
 
-Une clé d'accès vous connecte avec Face ID, Touch ID ou le verrouillage d'écran de
-votre appareil, à la place d'un mot de passe. **Clés d'accès** liste celles de votre
-compte, la date d'ajout de chacune et la date de sa dernière utilisation.
+Une clé d'accès vous connecte avec Face ID, Touch ID ou le verrouillage d'écran de votre appareil au lieu d'un mot de passe. **Clés d'accès** liste les vôtres, avec la date d'ajout et de dernière utilisation de chacune.
 
-**Ajouter une clé d'accès** confirme que c'est bien vous, puis passe la main à votre
-navigateur ou à votre gestionnaire de mots de passe pour créer la clé. Relaticle la
-nomme d'après l'authentificateur qu'il reconnaît. Utilisez **Renommer** si vous
-préférez l'étiqueter par appareil. **Supprimer** retire une clé d'accès de votre
-compte : cet appareil ne peut plus vous connecter. Relaticle conserve votre dernière
-méthode de connexion. Ajoutez une autre clé d'accès ou définissez un mot de passe
-avant de la supprimer.
+**Ajouter une clé d'accès** confirme votre identité, puis passe la main à votre navigateur ou gestionnaire de mots de passe, qui crée la clé. Relaticle la nomme d'après l'authentificateur qu'il reconnaît, et **Renommer** lui donne plutôt le nom de l'appareil. **Supprimer** retire une clé d'accès de votre compte, mais pas votre dernière méthode de connexion. Ajoutez d'abord une autre clé d'accès, définissez un mot de passe ou associez Google ou Microsoft.
 
-À votre prochaine connexion, saisissez votre e-mail et l'invite de clé d'accès
-apparaît d'elle-même. Sur un appareil qui en détient déjà une, le champ e-mail la
-propose dès que vous cliquez dedans.
+À votre prochaine connexion, saisissez votre e-mail et continuez, et la demande de clé d'accès apparaît d'elle-même.
 
 ## Confirmer que c'est vous
 
-Les modifications sensibles vous demandent de confirmer votre identité avec une clé
-d'accès ou un mot de passe. Une clé d'accès confirme votre identité avec votre
-empreinte, votre visage ou le code PIN de l'appareil. Si vous utilisez un mot de passe
-et que l'authentification à deux facteurs est activée, saisissez aussi un code
-d'authentification.
-
-Si vous vous connectez uniquement avec Google ou Microsoft, confirmez via ce
-fournisseur. Vous saisissez aussi un code d'authentification si l'authentification à
-deux facteurs est activée.
+Les modifications sensibles vous demandent de confirmer votre identité avec une clé d'accès, votre mot de passe, ou Google ou Microsoft si c'est ainsi que vous vous connectez. Avec un mot de passe ou un fournisseur, vous saisissez aussi un code d'authentification quand l'authentification à deux facteurs est activée.
 
 ## Authentification à deux facteurs
 
-Dans **Sécurité**, choisissez **Activer** sous **Authentification à deux facteurs**.
-Confirmez votre identité, scannez le code avec votre application d'authentification et
-saisissez son code à six chiffres. Enregistrez vos codes de récupération avant de
-fermer la fenêtre de configuration.
+Sous **Authentification à deux facteurs**, cliquez sur **Activer**, confirmez votre identité, scannez le code avec votre application d'authentification et saisissez son code à six chiffres. Enregistrez vos codes de récupération avant de fermer la boîte de dialogue.
 
-Se connecter avec une clé d'accès satisfait l'authentification à deux facteurs sans
-code d'authentification supplémentaire. Se connecter avec un mot de passe, Google ou
-Microsoft exige toujours un code d'authentification. Utilisez un code de récupération
-si vous ne pouvez pas accéder à votre application d'authentification.
+Se connecter avec une clé d'accès compte comme authentification à deux facteurs. Tant qu'elle est activée, se connecter avec un mot de passe, Google ou Microsoft demande aussi un code d'authentification, et un code de récupération le remplace si vous n'avez pas accès à l'application.
 
 ## Sessions du navigateur
 
-**Sessions du navigateur** liste tous les endroits où vous êtes connecté : appareil,
-navigateur et dernière activité. **Déconnecter les autres sessions du navigateur**
-déconnecte tous les appareils sauf celui que vous utilisez. Faites-le chaque fois que
-vous avez utilisé une machine partagée.
+**Sessions du navigateur** liste les appareils et navigateurs sur lesquels vous êtes connecté, avec leur dernière activité. **Déconnecter les autres sessions du navigateur** les déconnecte tous sauf l'appareil que vous utilisez. Si vous avez oublié de vous déconnecter sur un ordinateur partagé, lancez la déconnexion depuis un autre appareil.
 
-Changer ou réinitialiser votre mot de passe déconnecte aussi vos autres appareils.
-
-Sur une installation auto-hébergée qui garde les sessions dans Redis, **Déconnecter
-les autres sessions du navigateur** fonctionne différemment. Un appareil n'est
-déconnecté qu'après deux heures d'inactivité, la durée de session par défaut. Un
-appareil sur lequel Relaticle reste ouvert reste connecté. Changez votre mot de passe
-pour le déconnecter tout de suite.
+Sur une installation auto-hébergée qui garde les sessions dans Redis, cette déconnexion ne peut pas mettre fin aux autres sessions. Chacune prend fin après deux heures d'inactivité, la durée de session par défaut, alors changez votre mot de passe pour déconnecter un appareil tout de suite.
 
 ## Notifications
 
-La page **Notifications**, à côté de vos paramètres de profil, contrôle les alertes
-d'assignation de tâches et le résumé quotidien, décrits dans
-[Travailler avec les tâches](/fr/help/tasks-and-notes/work-with-tasks).
+L'onglet **Notifications** active ou désactive le résumé quotidien des tâches en retard et à échéance aujourd'hui, et choisit des alertes dans l'application ou par e-mail pour les assignations de tâches, les demandes d'accès aux e-mails et les e-mails partagés. [Créer et assigner une tâche](/fr/help/tasks-and-notes/work-with-tasks) explique les alertes de tâches.
 
 ## Supprimer votre compte
 
-Pour demander la suppression de votre compte, écrivez à [privacy@relaticle.com](mailto:privacy@relaticle.com) ou [contactez-nous](/fr/contact).
-Pour une installation auto-hébergée, contactez la personne qui l'administre.
+Pour demander la suppression de votre compte, écrivez à [privacy@relaticle.com](mailto:privacy@relaticle.com) ou [contactez-nous](/fr/contact). Pour une installation auto-hébergée, contactez la personne qui la gère.
 
-Si **Supprimer le compte** est disponible en bas de **Profil**, vous pouvez y programmer
-la suppression. Saisissez l'e-mail de votre compte et confirmez votre identité. La
-suppression est programmée **dans 30 jours**. Connectez-vous pendant ces 30 jours et
-choisissez **Conserver mon compte** pour l'annuler. Après le délai de grâce, votre
-compte et vos données personnelles sont supprimés définitivement. Les enregistrements
-des espaces de travail partagés restent.
+Quand **Supprimer le compte** apparaît en bas de **Profil**, vous pouvez programmer la suppression vous-même. Saisissez l'e-mail de votre compte, confirmez votre identité, et la suppression est programmée {{ fact:deletion.grace_days }} jours plus tard. Connectez-vous pendant ce temps et choisissez **Conserver mon compte** pour l'annuler.
 
-Avant de programmer la suppression, retirez les autres membres des espaces de travail
-dont vous êtes propriétaire, ou supprimez ces espaces de travail.
+Après ce délai, votre compte est supprimé définitivement, avec chaque espace de travail dont vous êtes propriétaire et ses enregistrements. Les enregistrements que vous avez ajoutés dans les espaces de travail d'autres personnes sont conservés.
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Nouvel e-mail | Ne s'applique qu'une fois ouvert le lien de vérification envoyé à cette adresse |
+| Dernière méthode de connexion | Ne peut pas être supprimée. Ajoutez d'abord une clé d'accès, définissez un mot de passe ou associez Google ou Microsoft |
+| **Supprimer le compte** | N'apparaît que si l'installation a activé la fonction. Sinon, écrivez-nous ou contactez-nous |
+| Espaces de travail avec d'autres membres dont vous êtes propriétaire | Bloquent la suppression du compte jusqu'à ce que vous retiriez les membres ou supprimiez ces espaces de travail |
+| Espace de travail sur une offre facturée par Relaticle | Bloque la suppression du compte jusqu'à ce que nous mettions fin à l'offre |
+| Délai avant suppression | {{ fact:deletion.grace_days }} jours |

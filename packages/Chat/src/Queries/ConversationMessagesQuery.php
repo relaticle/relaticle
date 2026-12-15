@@ -20,6 +20,7 @@ use Relaticle\Chat\Support\NextSteps;
 use Relaticle\Chat\Support\PendingActionEnvelope;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\StoredSteps;
+use Relaticle\Chat\Support\ToolTrace;
 use Relaticle\Chat\Support\WebSources;
 use stdClass;
 
@@ -35,7 +36,7 @@ final readonly class ConversationMessagesQuery
     ) {}
 
     /**
-     * @return array<int, array{id: string, role: string, content: string, document: array<string, mixed>, created_at: ?string, pending_actions: array<int, mixed>, display_blocks: list<array<string, mixed>>, next_steps: list<array{id: ?string, kind: string, label: string, prompt: ?string, url: ?string, icon: ?string}>, sources: list<array{url: string, title: string|null, domain: string}>, feedback: ?array{rating: string, category: ?string}, mentions: list<array{type: string, id: string, label: string, url: ?string}>, page_context: array{type: string, id: string, label: string, url: string|null}|null, attachment: array{id: string, name: string, kind: string, row_count: int}|null}>
+     * @return array<int, array{id: string, role: string, content: string, document: array<string, mixed>, created_at: ?string, pending_actions: array<int, mixed>, display_blocks: list<array<string, mixed>>, tools: list<array{name: string, count: ?int}>, next_steps: list<array{id: ?string, kind: string, label: string, prompt: ?string, url: ?string, icon: ?string}>, sources: list<array{url: string, title: string|null, domain: string}>, feedback: ?array{rating: string, category: ?string}, mentions: list<array{type: string, id: string, label: string, url: ?string}>, page_context: array{type: string, id: string, label: string, url: string|null}|null, attachment: array{id: string, name: string, kind: string, row_count: int}|null}>
      */
     public function get(User $user, string $conversationId, ?string $beforeMessageId = null, int $limit = 50): array
     {
@@ -98,28 +99,19 @@ final readonly class ConversationMessagesQuery
                 'created_at' => $msg->created_at === null ? null : Date::parse((string) $msg->created_at, 'UTC')->toISOString(),
                 'pending_actions' => $this->extractPendingActions($envelopesByMessage[(string) $msg->id] ?? [], $records, $receipts),
                 'display_blocks' => DisplayBlocks::collect($toolResultsByMessage[(string) $msg->id]),
+                'tools' => ToolTrace::of($toolResultsByMessage[(string) $msg->id]),
                 'next_steps' => NextSteps::fromMeta($meta),
                 'sources' => WebSources::fromMeta($meta),
                 'feedback' => $this->feedbackFrom($feedbackByMessage[$msg->id] ?? null),
                 'mentions' => array_values(
                     ($mentionsByMessage[$msg->id] ?? collect())
                         ->filter(fn (stdClass $row): bool => (string) $row->source !== 'page_context')
-                        ->map(fn (stdClass $row): array => [
-                            'type' => (string) $row->type,
-                            'id' => (string) $row->record_id,
-                            'label' => (string) $row->label,
-                            'url' => $this->resolver->urlFor((string) $row->type, (string) $row->record_id),
-                        ])
+                        ->map($this->mentionFrom(...))
                         ->all()
                 ),
                 'page_context' => ($mentionsByMessage[$msg->id] ?? collect())
                     ->filter(fn (stdClass $row): bool => (string) $row->source === 'page_context')
-                    ->map(fn (stdClass $row): array => [
-                        'type' => (string) $row->type,
-                        'id' => (string) $row->record_id,
-                        'label' => (string) $row->label,
-                        'url' => $this->resolver->urlFor((string) $row->type, (string) $row->record_id),
-                    ])
+                    ->map($this->mentionFrom(...))
                     ->first(),
                 'attachment' => $attachment,
             ];
@@ -220,6 +212,19 @@ final readonly class ConversationMessagesQuery
         $decoded = $raw === null ? null : json_decode((string) $raw, true);
 
         return is_array($decoded) ? $decoded : ['type' => 'doc', 'content' => []];
+    }
+
+    /**
+     * @return array{type: string, id: string, label: string, url: ?string}
+     */
+    private function mentionFrom(stdClass $row): array
+    {
+        return [
+            'type' => (string) $row->type,
+            'id' => (string) $row->record_id,
+            'label' => (string) $row->label,
+            'url' => $this->resolver->urlFor((string) $row->type, (string) $row->record_id),
+        ];
     }
 
     /**

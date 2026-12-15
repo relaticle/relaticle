@@ -1,33 +1,47 @@
 ---
 title: Tome notas en sus registros
-description: Capture notas de reuniones y contexto en texto enriquecido, adjuntas a las empresas y personas de las que tratan.
+description: Una nota guarda actas o contexto en texto con formato, vinculado a empresas, personas y oportunidades. Agréguela desde Notas o la pestaña Notas de un registro.
 order: 3
-updated: "2026-10-05"
-related: [help/tasks-and-notes/work-with-tasks, help/records/company-records]
+updated: "2026-12-04"
+related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
+source: 71a13a4540b6
 ---
 
-Una nota es donde vive el contexto: actas de reuniones, resúmenes de llamadas y
-el párrafo de antecedentes que no cabe en ningún campo. Las notas tienen un
-título, un **Contenido** en texto enriquecido y vínculos a los registros de los
-que tratan.
+Para tomar una nota sobre una empresa, persona u oportunidad, abra su pestaña **Notas** y haga clic en **Crear nota**. Escriba un **Título** de hasta {{ fact:notes.max_title_length }} caracteres, escriba en **Contenido** y haga clic en **Crear** para guardar la nota en ese registro.
 
-## Cree una nota
+:::who
+{{ fact:roles.can.records.create }}
+:::
 
-- Desde la lista de **Notas**, haga clic en **Nueva nota**, escriba y vincule
-  **Empresas** y **Personas** sobre la marcha.
-- Desde la página de una empresa, persona u oportunidad, use la pestaña
-  **Notas**. La nota se crea ya adjunta a ese registro. En las empresas y
-  oportunidades también puede **Vincular** una nota existente desde allí.
+::::steps
+1. Abra la página del registro y haga clic en su pestaña **Notas**, luego en **Crear nota**. O haga clic en **Notas** en la barra lateral, luego en **Crear nota**, y vincule los registros en **Relaciones**.
+2. Escriba un **Título**.
+3. Escriba en **Contenido**. Escriba `/` para agregar un encabezado, una lista, una tabla o una imagen.
+4. Haga clic en **Crear**, o en **Crear y crear otro** para agregar la siguiente.
+::::
 
-Una nota puede estar en varios registros a la vez. Adjunte la nota de la reunión
-de arranque a la empresa *y* a las dos personas que estuvieron en la sala. Si la
-desvincula de un registro, no se quita de los demás, y la nota sigue existiendo
-en la lista de Notas de todos modos.
+## Una nota en varios registros
 
-## Encuentre las notas de nuevo
+Una nota puede estar en varios registros a la vez, como una empresa y las dos personas que estuvieron en la reunión. Agréguelos en **Relaciones** al escribir la nota, o haga clic en **Editar** más tarde y agregue más.
 
-La lista de **Notas** muestra todas las notas con sus empresas y personas
-vinculadas como columnas en las que se puede hacer clic. Las notas se pueden
-buscar por título desde la búsqueda de la barra lateral, Rela las lee cuando
-usted le pregunta por un registro, y la pestaña **Notas** de cada registro es el
-historial continuo de ese registro.
+En la pestaña **Notas** de una empresa o de una oportunidad, **Vincular** enlaza una nota que ya existe, y **Desvincular** en el menú **Acciones** de una fila quita solo el vínculo. La pestaña **Notas** de una persona no tiene **Vincular** ni **Desvincular**, así que cambie las **Relaciones** de la nota. **Eliminar registro** es distinto: quita la nota de todos los registros en los que está.
+
+## Encuentre una nota de nuevo
+
+- **Notas** en la barra lateral se abre en **Tarjetas**, las más nuevas primero y agrupadas como "Creadas hoy", "Creadas esta semana" y así sucesivamente. **Búsqueda** allí encuentra títulos de notas, y **Filtrar** acota las tarjetas.
+- Elija **Lista completa de notas** en el selector de vista para ver una tabla con **Título**, **Relaciones**, **Creada por** y **Creada el**.
+- La pestaña **Notas** de cada registro lista sus notas, con su propia **Búsqueda**.
+- La **Búsqueda global** de la barra lateral encuentra una nota por su título.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Título | Obligatorio, de hasta {{ fact:notes.max_title_length }} caracteres. Uno más largo se rechaza al guardar |
+| **Contenido** | Un atributo del sistema: no puede eliminarlo ni cambiar su tipo |
+| Listas de verificación | Solo la **Descripción** de una tarea las tiene. En una nota, use una lista con viñetas |
+| Imágenes en **Contenido** | PNG, JPEG, GIF o WebP, de hasta {{ fact:editor.max_image_size }} cada una |
+| Quién ve una nota | Todos en el espacio de trabajo que pueden ver registros. No hay notas privadas |
+| Búsqueda | **Búsqueda** en **Tarjetas** y la **Búsqueda global** encuentran títulos, no el texto de **Contenido** |
+| Pestaña de una persona | Sin **Vincular** ni **Desvincular**. Edite las **Relaciones** de la nota |
+| Borrar | Quita la nota de todos los registros. Pasa a **Registros eliminados**, vea [Restaure un registro eliminado](/es/help/records/restore-deleted-records) |

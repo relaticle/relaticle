@@ -1,6 +1,6 @@
 name: Alex Martinez
 company: clearbit
-custom_fields:
+custom_attributes:
   emails:
     - alex@clearbit.com
   phone_number: "+14155550201"

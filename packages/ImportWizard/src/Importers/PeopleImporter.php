@@ -65,8 +65,8 @@ final class PeopleImporter extends BaseImporter
     {
         return [
             MatchableField::id(),
-            MatchableField::email('custom_fields_emails'),
-            MatchableField::phone('custom_fields_phone_number'),
+            MatchableField::email('custom_attributes_emails'),
+            MatchableField::phone('custom_attributes_phone_number'),
         ];
     }
 

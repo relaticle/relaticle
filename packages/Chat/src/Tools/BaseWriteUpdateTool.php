@@ -7,7 +7,7 @@ namespace Relaticle\Chat\Tools;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Queries\ViewerZone;
-use App\Support\CustomFields\WorkspaceCustomFields;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -16,9 +16,9 @@ use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Services\PendingActionService;
-use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
-use Relaticle\Chat\Services\Tools\CustomFieldsRequestValidator;
-use Relaticle\Chat\Services\Tools\CustomFieldsSchemaDescriber;
+use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
+use Relaticle\Chat\Services\Tools\CustomAttributesRequestValidator;
+use Relaticle\Chat\Services\Tools\CustomAttributesSchemaDescriber;
 use Relaticle\Chat\Support\PendingActionEnvelope;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Tools\Concerns\GuardsRecordNames;
@@ -70,7 +70,7 @@ abstract class BaseWriteUpdateTool implements Tool
     abstract protected function extractActionData(Request $request): array;
 
     /**
-     * Entity-specific request validation beyond custom fields. Return an
+     * Entity-specific request validation beyond custom attributes. Return an
      * error message to abort the proposal, or null to proceed.
      */
     protected function validateRequest(Request $request, User $user): ?string
@@ -82,16 +82,16 @@ abstract class BaseWriteUpdateTool implements Tool
     {
         $user = auth()->user();
 
-        $customFieldsDescription = $user instanceof User
-            ? resolve(CustomFieldsSchemaDescriber::class)->describe($user->currentWorkspace, $this->entityType())
-            : 'Custom attribute (custom field) values as key-value pairs.';
+        $customAttributesDescription = $user instanceof User
+            ? resolve(CustomAttributesSchemaDescriber::class)->describe($user->currentWorkspace, $this->entityType())
+            : 'Custom attribute values as key-value pairs.';
 
         $label = strtolower($this->entityLabel());
 
         $recordProperties = array_merge(
             ['id' => $schema->string()->description("The {$label} ULID to update.")->required()],
             $this->entitySchema($schema),
-            ['custom_fields' => $schema->object()->description($customFieldsDescription)],
+            ['custom_attributes' => $schema->object()->description($customAttributesDescription)],
         );
 
         return [
@@ -136,9 +136,9 @@ abstract class BaseWriteUpdateTool implements Tool
             return (string) json_encode(['error' => "Too many records: at most {$maxBatchSize} per proposal."], JSON_UNESCAPED_SLASHES);
         }
 
-        $validator = resolve(CustomFieldsRequestValidator::class);
-        $formatter = resolve(CustomFieldsDisplayFormatter::class);
-        $definitions = resolve(WorkspaceCustomFields::class)->forEntity($user->currentWorkspace, $this->entityType())->where('active', true)->keyBy('code');
+        $validator = resolve(CustomAttributesRequestValidator::class);
+        $formatter = resolve(CustomAttributesDisplayFormatter::class);
+        $definitions = resolve(WorkspaceCustomAttributes::class)->forEntity($user->currentWorkspace, $this->entityType())->where('active', true)->keyBy('code');
         $models = $this->targetRecords($user, $records);
         $label = $this->entityLabel();
 
@@ -172,7 +172,7 @@ abstract class BaseWriteUpdateTool implements Tool
                 return (string) json_encode(['error' => "records[{$index}]: {$nameError}"], JSON_UNESCAPED_SLASHES);
             }
 
-            $validation = $validator->validate($user, $this->entityType(), $record['custom_fields'] ?? null, ignoreEntityId: $model->getKey(), viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions);
+            $validation = $validator->validate($user, $this->entityType(), $record['custom_attributes'] ?? null, ignoreEntityId: $model->getKey(), viewerZone: ViewerZone::strict($user->effectiveTimezone()), definitions: $definitions, conversationId: $this->resolveConversationId(), turnId: $this->resolveTurnId());
 
             if ($validation->error !== null) {
                 return (string) json_encode(['error' => "records[{$index}]: {$validation->error}"], JSON_UNESCAPED_SLASHES);
@@ -195,16 +195,16 @@ abstract class BaseWriteUpdateTool implements Tool
             $actionData['_model_class'] = $model::class;
 
             if ($validation->cleanFields !== []) {
-                $actionData['custom_fields'] = $validation->cleanFields;
+                $actionData['custom_attributes'] = $validation->cleanFields;
             }
 
             $displayData = $this->buildDisplayData($recordRequest, $model);
             $displayData['name'] = (string) $model->getAttribute($this->proposalEntity()->titleKey());
-            $customFieldRows = $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: $model, definitions: $definitions);
+            $customAttributeRows = $formatter->format($user, $this->entityType(), $validation->cleanFields, oldModel: $model, definitions: $definitions);
 
-            if ($customFieldRows !== []) {
+            if ($customAttributeRows !== []) {
                 $existingFields = $displayData['fields'] ?? [];
-                $displayData['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customFieldRows);
+                $displayData['fields'] = array_merge(is_array($existingFields) ? $existingFields : [], $customAttributeRows);
             }
 
             $requestedRows = is_array($displayData['fields'] ?? null) ? array_values($displayData['fields']) : [];
@@ -279,7 +279,7 @@ abstract class BaseWriteUpdateTool implements Tool
         return $this->modelClass()::query()
             ->whereBelongsTo($user->currentWorkspace)
             ->whereKey($ids)
-            ->with('customFieldValues')
+            ->with('customAttributeValues')
             ->get()
             ->keyBy(fn (Model $model): string => (string) $model->getKey());
     }

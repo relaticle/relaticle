@@ -1,6 +1,6 @@
 name: Peter Fenton
 company: benchmark
-custom_fields:
+custom_attributes:
   emails:
     - peter@benchmark.com
   phone_number: "+14155550202"

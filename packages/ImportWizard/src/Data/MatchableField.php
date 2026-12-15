@@ -28,7 +28,7 @@ final class MatchableField extends Data
     }
 
     public static function email(
-        string $fieldKey = 'custom_fields_emails',
+        string $fieldKey = 'custom_attributes_emails',
         MatchBehavior $behavior = MatchBehavior::MatchOrCreate,
     ): self {
         return new self(
@@ -41,7 +41,7 @@ final class MatchableField extends Data
     }
 
     public static function domain(
-        string $fieldKey = 'custom_fields_domains',
+        string $fieldKey = 'custom_attributes_domains',
         MatchBehavior $behavior = MatchBehavior::MatchOrCreate,
     ): self {
         return new self(
@@ -54,7 +54,7 @@ final class MatchableField extends Data
     }
 
     public static function phone(
-        string $fieldKey = 'custom_fields_phone_number',
+        string $fieldKey = 'custom_attributes_phone_number',
         MatchBehavior $behavior = MatchBehavior::MatchOrCreate,
     ): self {
         return new self(

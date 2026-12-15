@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament\App\Exports;
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\WorkspaceRole;
 use App\Events\WorkspaceCreated;
 use App\Filament\Exports\CompanyExporter;
@@ -14,7 +14,7 @@ use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Export;
 use App\Models\User;
 use App\Models\Workspace;
@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(CompanyExporter::class);
 
@@ -74,7 +74,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom fields', function () {
+test('export columns include system-seeded custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = CompanyExporter::getColumns();
@@ -85,10 +85,10 @@ test('export columns include system-seeded custom fields', function () {
     }
 });
 
-test('export columns include user-created custom fields', function () {
+test('export columns include user-created custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
-    CustomField::forceCreate([
+    CustomAttribute::forceCreate([
         'name' => 'Company Size',
         'code' => 'company_size',
         'type' => 'text',
@@ -97,13 +97,39 @@ test('export columns include user-created custom fields', function () {
         'sort_order' => 99,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $columns = CompanyExporter::getColumns();
     $columnLabels = collect($columns)->map(fn ($column) => $column->getLabel())->all();
 
     expect($columnLabels)->toContain('Company Size');
+});
+
+test('lists and exports a company whose multi-select attribute was cleared', function () {
+    TenantContextService::setTenantId($this->workspace->id);
+
+    $field = CustomAttribute::forceCreate([
+        'name' => 'Segments',
+        'code' => 'segments',
+        'type' => 'multi-select',
+        'entity_type' => 'company',
+        'tenant_id' => $this->workspace->id,
+        'sort_order' => 99,
+        'active' => true,
+        'system_defined' => false,
+        'settings' => new CustomAttributeSettingsData,
+    ]);
+    $company = Company::factory()->create(['workspace_id' => $this->workspace->id]);
+    $company->saveCustomAttributeValue($field, []);
+
+    Livewire::test(ListCompanies::class)
+        ->callAction('export')
+        ->assertHasNoFormErrors();
+
+    $exporter = new CompanyExporter(Export::latest()->first(), [$field->getFieldName() => 'Segments'], []);
+
+    expect($exporter($company->fresh())[0])->toBeEmpty();
 });
 
 test('export generates CSV with correct data', function () {

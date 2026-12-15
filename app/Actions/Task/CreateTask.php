@@ -39,7 +39,7 @@ final readonly class CreateTask
         $opportunityIds = Arr::pull($data, 'opportunity_ids');
         $assigneeIds = Arr::pull($data, 'assignee_ids');
 
-        $attributes = Arr::only($data, ['title', 'custom_fields']);
+        $attributes = Arr::only($data, ['title', 'custom_attributes']);
         /** @var array<int, string> $newAssigneeIds */
         $newAssigneeIds = [];
 
@@ -65,6 +65,6 @@ final readonly class CreateTask
 
         $this->notifyAssignees->execute($task, $newAssigneeIds, $user);
 
-        return $task->load('customFieldValues.customField.options');
+        return $task->load('customAttributeValues.customAttribute.options');
     }
 }

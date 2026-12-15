@@ -219,11 +219,11 @@ it('renders the native initial values stored in attribute_changes for a created 
         ->assertDontSee('No field changes recorded');
 });
 
-it('renders the view page for a custom-field-changes activity', function (): void {
+it('renders the view page for a custom-attribute-changes activity', function (): void {
     $activity = seedActivity($this->workspaceA, $this->ownerA, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [[
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'priority',
             'label' => 'Priority',
             'type' => 'select',
@@ -243,9 +243,9 @@ it('renders the view page for a custom-field-changes activity', function (): voi
 
 it('cuts a long change short on the view page', function (): void {
     $activity = seedActivity($this->workspaceA, $this->ownerA, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [[
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [[
             'label' => 'Body',
             'old' => 'Draft',
             'new' => str_repeat('lorem ', 500).'closing words',

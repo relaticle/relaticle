@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
 
 final readonly class EmailSearchService
 {
@@ -62,7 +63,10 @@ final readonly class EmailSearchService
      */
     public function whereSubjectVisibleTo(Builder $query, User $viewer): Builder
     {
-        return $this->whereViewerCanSeeSubject($query, $viewer->getKey());
+        return $this->whereViewerCanSeeSubject(
+            $query->withGlobalScope('visible', new VisibleEmailScope($viewer)),
+            $viewer->getKey(),
+        );
     }
 
     /**

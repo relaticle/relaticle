@@ -122,7 +122,7 @@ final readonly class ListActivityTool implements Tool
         $scope = $this->scopedQuery((string) $workspace->getKey(), $days, $recordType, $recordId);
 
         // Paged by SAVE, never by row. A save that touches a native column and a
-        // custom field writes one row for each, and paging the rows put those two
+        // custom attribute writes one row for each, and paging the rows put those two
         // halves on either side of the boundary: the same record, at the same
         // instant, rendered as the tail of one page and the head of the next, each
         // showing half the change. Selecting the page's save keys first and then
@@ -286,7 +286,7 @@ final readonly class ListActivityTool implements Tool
 
     /**
      * Rows written by one save, collapsed into one entry. A save that touches a
-     * native column and a custom field writes one row for each, sharing a
+     * native column and a custom attribute writes one row for each, sharing a
      * `batch_uuid` -- the same grouping the record timeline does, so chat and
      * the panel never disagree about how many times a record was edited.
      *
@@ -356,8 +356,8 @@ final readonly class ListActivityTool implements Tool
     }
 
     /**
-     * The row that names the save. A custom-field row logs the event
-     * `custom_field_changes`, so a save that also touched a native column is
+     * The row that names the save. A custom-attribute row logs the event
+     * `custom_attribute_changes`, so a save that also touched a native column is
      * better described by that column's row.
      *
      * @param  list<Activity>  $group
@@ -377,7 +377,7 @@ final readonly class ListActivityTool implements Tool
      * Both payload columns of every row in the save, in one array.
      *
      * Spatie v5 splits a change across two columns: trait-logged native diffs
-     * land in `attribute_changes`, manual `withProperties()` calls (custom-field
+     * land in `attribute_changes`, manual `withProperties()` calls (custom-attribute
      * edits) in `properties`. Reading only one is the known cause of an empty
      * "no field changes" summary. Both are cast to a Collection, and a
      * Collection stringifies to its own JSON, so every read goes through
@@ -398,8 +398,8 @@ final readonly class ListActivityTool implements Tool
 
             foreach ($row as $key => $value) {
                 // Repeated array-valued keys accumulate rather than overwrite: a
-                // save touching several custom fields emits one row each, all
-                // under `custom_field_changes`.
+                // save touching several custom attributes emits one row each, all
+                // under `custom_attribute_changes`.
                 $merged[$key] = isset($merged[$key]) && is_array($merged[$key]) && is_array($value)
                     ? array_merge($merged[$key], $value)
                     : $value;
@@ -447,11 +447,11 @@ final readonly class ListActivityTool implements Tool
             ];
         }
 
-        $customFieldChanges = is_array($properties['custom_field_changes'] ?? null)
-            ? $properties['custom_field_changes']
+        $customAttributeChanges = is_array($properties['custom_attribute_changes'] ?? null)
+            ? $properties['custom_attribute_changes']
             : [];
 
-        foreach ($customFieldChanges as $change) {
+        foreach ($customAttributeChanges as $change) {
             if (! is_array($change)) {
                 continue;
             }
@@ -462,7 +462,7 @@ final readonly class ListActivityTool implements Tool
                 'field' => is_string($label) ? $label : '',
                 // The writer already rendered both sides into a human label
                 // (option names, Yes/No, formatted dates) when it logged the
-                // change -- CustomFieldValueObserver::describe(). Re-deriving
+                // change -- CustomAttributeValueObserver::describe(). Re-deriving
                 // them here would be a second, divergent formatter.
                 'old' => ActivityValue::forAgent($change['old'] ?? null),
                 'new' => ActivityValue::forAgent($change['new'] ?? null),

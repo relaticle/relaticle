@@ -6,10 +6,10 @@ namespace App\Mcp\Resources;
 
 use App\Enums\CrmEntity;
 use App\Mcp\Resources\Contracts\ProvidesEntitySchema;
-use App\Mcp\Schema\CustomFieldSchema;
+use App\Mcp\Schema\CustomAttributeSchema;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
-use App\Support\CustomFields\CustomFieldSchemaCache;
+use App\Support\CustomAttributes\CustomAttributeSchemaCache;
 use Laravel\Mcp\Enums\CacheScope;
 use Laravel\Mcp\Enums\Role;
 use Laravel\Mcp\Request;
@@ -22,15 +22,15 @@ use Laravel\Mcp\Server\Attributes\MimeType;
 use Laravel\Mcp\Server\Attributes\Uri;
 use Laravel\Mcp\Server\Resource;
 
-#[Description('Schema for notes including available custom attributes (custom fields). Read this before creating or updating notes.')]
+#[Description('Schema for notes including available custom attributes. Read this before creating or updating notes.')]
 #[Uri('relaticle://schema/note')]
 #[MimeType('application/json')]
-#[Cacheable(ttlMs: CustomFieldSchemaCache::TTL * 1000, scope: CacheScope::Private)]
+#[Cacheable(ttlMs: CustomAttributeSchemaCache::TTL * 1000, scope: CacheScope::Private)]
 #[Audience(Role::Assistant)]
 #[Priority(0.8)]
 final class NoteSchemaResource extends Resource implements ProvidesEntitySchema
 {
-    public function __construct(private readonly CustomFieldSchema $schema) {}
+    public function __construct(private readonly CustomAttributeSchema $schema) {}
 
     private function entity(): CrmEntity
     {
@@ -67,7 +67,7 @@ final class NoteSchemaResource extends Resource implements ProvidesEntitySchema
             'fields' => [
                 'title' => ['type' => 'string', 'required' => true],
             ],
-            'custom_fields' => $this->schema->fields($user, $this->entity()),
+            'custom_attributes' => $this->schema->fields($user, $this->entity()),
             'filterable_fields' => $this->schema->filterableFields($user, $this->entity()),
             'relationships' => ['creator', 'companies', 'people', 'opportunities'],
             'writable_relationships' => [
@@ -90,7 +90,7 @@ final class NoteSchemaResource extends Resource implements ProvidesEntitySchema
                 'peopleCount' => 'Count of related people',
                 'opportunitiesCount' => 'Count of related opportunities',
             ],
-            'usage' => CustomFieldSchema::usage($this->entity()),
+            'usage' => CustomAttributeSchema::usage($this->entity()),
         ];
     }
 }

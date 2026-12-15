@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\OnboardSeed\ModelSeeders;
 
-use App\Enums\CustomFields\CompanyField as CompanyCustomField;
+use App\Enums\CustomAttributes\CompanyField as CompanyCustomAttribute;
 use App\Models\Company;
 use App\Models\Workspace;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -17,9 +17,9 @@ final class CompanySeeder extends BaseModelSeeder
     protected string $entityType = 'companies';
 
     protected array $fieldCodes = [
-        CompanyCustomField::DOMAINS->value,
-        CompanyCustomField::ICP->value,
-        CompanyCustomField::LINKEDIN->value,
+        CompanyCustomAttribute::DOMAINS->value,
+        CompanyCustomAttribute::ICP->value,
+        CompanyCustomAttribute::LINKEDIN->value,
     ];
 
     protected function createEntitiesFromFixtures(Workspace $workspace, Authenticatable $user): void
@@ -43,9 +43,9 @@ final class CompanySeeder extends BaseModelSeeder
             'account_owner_id' => $user->getAuthIdentifier(),
         ];
 
-        $customFields = $data['custom_fields'] ?? [];
+        $customAttributes = $data['custom_attributes'] ?? [];
 
         /** @var Company */
-        return $this->registerEntityFromFixture($key, $attributes, $customFields, $workspace, $user);
+        return $this->registerEntityFromFixture($key, $attributes, $customAttributes, $workspace, $user);
     }
 }

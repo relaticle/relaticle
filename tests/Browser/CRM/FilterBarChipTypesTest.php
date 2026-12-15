@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Models\Company;
@@ -12,7 +12,7 @@ use App\Models\SavedView;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Pest\Browser\Api\AwaitableWebpage;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(HasFilterBar::class);
 
@@ -29,21 +29,21 @@ beforeEach(function (): void {
         ->assertPresent('[data-filter-add]');
 });
 
-function customFieldOn(User $user, string $entity, string $code, string $type): void
+function customAttributeOn(User $user, string $entity, string $code, string $type): void
 {
-    resolve(CreateCustomField::class)->execute($user, ['entity_type' => $entity, 'name' => ucfirst($code), 'code' => $code, 'type' => $type]);
+    resolve(CreateCustomAttribute::class)->execute($user, ['entity_type' => $entity, 'name' => ucfirst($code), 'code' => $code, 'type' => $type]);
 }
 
 function setCustomValue(User $user, object $record, string $entity, string $code, mixed $value): void
 {
     $workspace = $user->currentWorkspace;
 
-    resolve(CurrentWorkspace::class)->within($workspace, fn () => $record->saveCustomFieldValue(WorkspaceCustomField::byCode($workspace->getKey(), $entity, $code), $value));
+    resolve(CurrentWorkspace::class)->within($workspace, fn () => $record->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($workspace->getKey(), $entity, $code), $value));
 }
 
 function selectFieldOn(User $user, string $entity, string $code, array $options): void
 {
-    resolve(CreateCustomField::class)->execute($user, [
+    resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => $entity,
         'name' => ucfirst($code),
         'code' => $code,
@@ -54,11 +54,11 @@ function selectFieldOn(User $user, string $entity, string $code, array $options)
 
 function optionIdOf(User $user, string $entity, string $code, string $name): string
 {
-    return (string) WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), $entity, $code)->options->firstWhere('name', $name)->getKey();
+    return (string) WorkspaceCustomAttribute::byCode($user->currentWorkspace->getKey(), $entity, $code)->options->firstWhere('name', $name)->getKey();
 }
 
 it('narrows opportunities with a number chip', function (): void {
-    customFieldOn($this->user, 'opportunity', 'budget', 'number');
+    customAttributeOn($this->user, 'opportunity', 'budget', 'number');
     foreach (['Small' => 100, 'Mid' => 1000, 'Big' => 5000] as $name => $budget) {
         setCustomValue($this->user, Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]), 'opportunity', 'budget', $budget);
     }
@@ -67,7 +67,7 @@ it('narrows opportunities with a number chip', function (): void {
         ->assertPresent('[data-filter-add]');
     expect(companyRows($page, 3))->toBeTrue();
 
-    addChip($page, 'custom_fields.budget', 'greater_than')
+    addChip($page, 'custom_attributes.budget', 'greater_than')
         ->assertAttribute(valueInput(), 'type', 'number')
         ->assertAttribute(valueInput(), 'placeholder', '0')
         ->type(valueInput(), '1000');
@@ -78,14 +78,14 @@ it('narrows opportunities with a number chip', function (): void {
 });
 
 it('narrows companies with a checkbox chip that takes no value', function (): void {
-    customFieldOn($this->user, 'company', 'vip', 'checkbox');
+    customAttributeOn($this->user, 'company', 'vip', 'checkbox');
     $marked = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Marked']);
     setCustomValue($this->user, $marked, 'company', 'vip', true);
 
     $page = ($this->open)();
     expect(companyRows($page, 4))->toBeTrue();
 
-    addChip($page, 'custom_fields.vip', 'is_checked')
+    addChip($page, 'custom_attributes.vip', 'is_checked')
         ->assertMissing('[data-filter-segment="value"]')
         ->assertScript('document.querySelector("[data-filter-chip]").dataset.complete === "true"', true);
     expect(companyRows($page, 1))->toBeTrue();
@@ -207,7 +207,7 @@ it('narrows opportunities with a pipeline checklist and summarises the picks', f
         ->assertPresent('[data-filter-add]');
     expect(companyRows($page, 4))->toBeTrue();
 
-    addChip($page, 'custom_fields.pipeline', 'is_none_of')
+    addChip($page, 'custom_attributes.pipeline', 'is_none_of')
         ->assertMissing('[data-filter-search]')
         ->click(optionButton(optionIdOf($this->user, 'opportunity', 'pipeline', 'Won')));
     expect(companyRows($page, 3))->toBeTrue();
@@ -227,7 +227,7 @@ it('lists a long choice with a search field and keeps the checked option on top 
     selectFieldOn($this->user, 'company', 'tier', $names);
     $page = ($this->open)();
 
-    addChip($page, 'custom_fields.tier', 'is_any_of')
+    addChip($page, 'custom_attributes.tier', 'is_any_of')
         ->assertPresent(searchInput())
         ->click(optionButton(optionIdOf($this->user, 'company', 'tier', 'Tier 7')))
         ->type(searchInput(), 'Tier 2');
@@ -343,7 +343,7 @@ it('works the checklist with the keyboard alone', function (): void {
     $second = optionIdOf($this->user, 'company', 'tier', 'Tier 2');
     $page = ($this->open)();
 
-    addChip($page, 'custom_fields.tier', 'is_any_of')
+    addChip($page, 'custom_attributes.tier', 'is_any_of')
         ->assertScript(chipFocus('[data-filter-search]'), true)
         ->keys(searchInput(), 'ArrowDown')
         ->assertScript(chipFocus('[data-option="'.$first.'"]'), true)
@@ -360,14 +360,14 @@ it('works the checklist with the keyboard alone', function (): void {
 });
 
 it('picks tags from a tags chip and narrows the list', function (): void {
-    customFieldOn($this->user, 'company', 'labels', 'tags-input');
+    customAttributeOn($this->user, 'company', 'labels', 'tags-input');
     $companies = Company::query()->withoutGlobalScopes()->where('workspace_id', $this->workspace->getKey())->pluck('id', 'name');
     setCustomValue($this->user, Company::query()->withoutGlobalScopes()->findOrFail($companies['Acme Robotics']), 'company', 'labels', ['vip', 'lead']);
     setCustomValue($this->user, Company::query()->withoutGlobalScopes()->findOrFail($companies['Globex']), 'company', 'labels', ['vip']);
     $page = ($this->open)();
     expect(companyRows($page, 3))->toBeTrue();
 
-    addChip($page, 'custom_fields.labels', 'has_any_of')
+    addChip($page, 'custom_attributes.labels', 'has_any_of')
         ->click(optionButton('lead'));
     expect(companyRows($page, 1))->toBeTrue();
     $page->assertSee('Acme Robotics')
@@ -383,7 +383,7 @@ function amountInput(): string
 }
 
 it('keeps a date in the next 30 days with a saved view and reads the same after a reload', function (): void {
-    customFieldOn($this->user, 'company', 'renewal', 'date');
+    customAttributeOn($this->user, 'company', 'renewal', 'date');
     foreach (['Soon' => 10, 'Later' => 90] as $name => $days) {
         setCustomValue($this->user, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]), 'company', 'renewal', now()->addDays($days)->toDateString());
     }
@@ -395,7 +395,7 @@ it('keeps a date in the next 30 days with a saved view and reads the same after 
         ->assertSeeIn('.fi-view-switcher-trigger', 'Renewals');
     expect(companyRows($page, 5))->toBeTrue();
 
-    addChip($page, 'custom_fields.renewal', 'in_the_next');
+    addChip($page, 'custom_attributes.renewal', 'in_the_next');
     $page->assertScript(popVisible(), true)
         ->assertPresent('[data-pop] [data-filter-unit]')
         ->assertSeeIn('[data-pop]', 'Stays relative when this view is saved.')
@@ -412,10 +412,10 @@ it('keeps a date in the next 30 days with a saved view and reads the same after 
 });
 
 it('keeps a period chip unfinished until its amount fits the unit', function (): void {
-    customFieldOn($this->user, 'company', 'renewal', 'date');
+    customAttributeOn($this->user, 'company', 'renewal', 'date');
 
     $page = ($this->open)();
-    addChip($page, 'custom_fields.renewal', 'in_the_past');
+    addChip($page, 'custom_attributes.renewal', 'in_the_past');
     $page->assertScript(popVisible(), true)
         ->assertAttribute(amountInput(), 'placeholder', '1')
         ->type(amountInput(), '0');

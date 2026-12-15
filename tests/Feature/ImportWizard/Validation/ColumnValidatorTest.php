@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\Locales;
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Enums\DateFormat;

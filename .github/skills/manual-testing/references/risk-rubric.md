@@ -34,13 +34,13 @@ Any path match in the diff forces **Impact = 5**, regardless of the anchor. Run 
 | `Gate::define`, `->authorize(`, `Auth::user()` | Authorization wiring |
 | `BelongsToTeamCreator`, `tenant_id`, `team_id`, `belongsToTeam(` | Multi-tenant boundary |
 | Global scope additions/removals | Tenant scoping |
-| `app/Models/{Company,People,Opportunity,Task,Note}.php` | The 5 custom-fields-bearing models, exposed on every surface |
+| `app/Models/{Company,People,Opportunity,Task,Note}.php` | The 5 custom-attributes-bearing models, exposed on every surface |
 | `database/migrations/**` with `drop`, `dropColumn`, `dropIfExists` | Destructive schema |
 | `app/Mcp/Tools/Base*Tool.php` | Changes propagate to all 29 entity tools |
 | `app/Filament/Resources/**Policy*` | Filament-level role enforcement |
 | `Sanctum`, `Fortify`, `Socialite` | Auth subsystems |
 | Password / login / 2FA / email-verification paths | Auth surface |
-| `relaticle/custom-fields` integration code | 22-field-type engine |
+| `packages/CustomAttributes/**` | 22-field-type engine |
 
 ## Risk-score → action gates
 

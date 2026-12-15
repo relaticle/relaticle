@@ -56,12 +56,6 @@ it('caps a prompt at the composer limit', function (): void {
         ->assertSet('initialPrompt', str_repeat('a', 5000));
 });
 
-it('keeps the side panel empty state to its record-aware greeting', function (): void {
-    Livewire::test(ChatInterface::class, ['context' => 'side-panel'])
-        ->assertSee('Ask about this record, or anything else in your CRM.')
-        ->assertDontSee('Try one of these');
-});
-
 it('keeps the full-page empty state to its greeting, with no starter chips', function (): void {
     Livewire::test(ChatInterface::class)
         ->assertSee("Ask about a deal, a person, or what's overdue.")

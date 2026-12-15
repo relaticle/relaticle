@@ -1,5 +1,5 @@
 {{-- Static twin of a record list in the app panel: checkbox column, the record chip, column icons from
-     CustomFieldType::icon(), a tinted header and 41px rows. The first column is the record name.
+     CustomAttributeType::icon(), a tinted header and 41px rows. The first column is the record name.
      A cell is a string, a select badge (`badge`, `color`), a linked record (`record`, `icon`, `shape`, `tone`),
      or a list of those, shown one at a time through their `attributes`. A row is a list of cells, or
      `cells` with the row's own `attributes`. --}}

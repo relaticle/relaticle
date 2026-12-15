@@ -154,8 +154,14 @@ final class SendEmailJob implements ShouldQueue
             return null;
         }
 
-        if (! resolve(LiveAgentCredentialsQuery::class)->isLive((string) $email->user_id, $email->oauth_client_id, $email->personal_access_token_id)) {
+        $credentials = resolve(LiveAgentCredentialsQuery::class);
+
+        if (! $credentials->isLive((string) $email->user_id, $email->oauth_client_id, $email->personal_access_token_id)) {
             return __('filament/notifications/email-send-failed.reasons.agent_connection_revoked');
+        }
+
+        if (! $credentials->personalAccessTokenCanSend($email->personal_access_token_id)) {
+            return __('filament/notifications/email-send-failed.reasons.agent_send_permission_removed');
         }
 
         if ($email->user?->hasWorkspaceCapability($email->workspace_id, WorkspaceCapability::EmailAgentSend) !== true) {

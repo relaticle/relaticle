@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
+use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
-use Tests\Helpers\WorkspaceCustomField;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 beforeEach(function (): void {
     $this->withVite();
@@ -16,6 +21,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
     Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 
     foreach (['Hot leads', 'Renewals'] as $name) {
         SavedView::factory()->for($this->user)->for($this->workspace)->create([
@@ -31,7 +37,7 @@ const BOARD_MAIN_ICONS = '.fi-board-main-view .fi-dropdown-list-item > svg, .fi-
 
 function addBoardChoiceField(User $user): void
 {
-    resolve(CreateCustomField::class)->execute($user, [
+    resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'opportunity',
         'name' => 'Region',
         'code' => 'region',
@@ -42,7 +48,7 @@ function addBoardChoiceField(User $user): void
 
 const CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'name', condition: 'contains', value: 'chip' }])";
 
-const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'custom_fields.region', condition: 'is_any_of', value: ['%option%'] }])";
+const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'custom_attributes.region', condition: 'is_any_of', value: ['%option%'] }])";
 
 const ADD_COLUMN_IN_VIEW = 'js:document.querySelector("[data-add-column-trigger]").scrollIntoView({ inline: "end" })';
 
@@ -50,7 +56,7 @@ const DELETED_CHIP = "js:Livewire.all().find((component) => component.name.inclu
 
 function addCompanyRegionField(User $user): void
 {
-    resolve(CreateCustomField::class)->execute($user, [
+    resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Region',
         'code' => 'region',
@@ -73,14 +79,28 @@ function runMenuSteps(AwaitableWebpage $page, array $steps): void
     }
 }
 
-it('draws every menu with the shared row, icon and corner spec', function (string $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false): void {
+it('draws every menu with the shared row, icon and corner spec', function (string $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
     if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
     }
 
+    if ($links) {
+        RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer', RelationshipCardinality::OneToMany);
+        $this->actingAs($this->user);
+        TenantContextService::setTenantId($this->workspace->getKey());
+        Company::factory()->recycle([$this->user, $this->workspace])->create()->update(['custom_attributes' => [
+            'contacts' => People::factory()->count(3)->recycle([$this->user, $this->workspace])->create()->modelKeys(),
+        ]]);
+    }
+
+    if ($favorites) {
+        $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
+        favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), 1, $folder);
+    }
+
     if ($region) {
         addCompanyRegionField($this->user);
-        $option = (string) WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
+        $option = (string) WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
         $steps = str_replace('%option%', $option, $steps);
     }
 
@@ -124,6 +144,11 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
     'view settings row menu' => ['[data-view-settings-menu] >> nth=0', '.fi-view-settings-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['.fi-view-settings-trigger'], ['pitch' => []]],
     'board stage menu' => ['[data-column-root] .ff-column-heading >> nth=1', '.ff-column-menu > .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board'],
     'board stage row menu' => ['[data-stage-actions] >> nth=0', '.fi-board-stages-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger', '[data-board-columns-trigger]']],
+    'chat model picker' => ['[data-chat-context="dashboard"] [data-model-picker] > button', '[data-chat-context="dashboard"] [data-model-menu]', '[data-model-option]', '[data-model-option-icon]', ''],
+    'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
+    'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
+    'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
+    'favorite row folder picker' => ['.fi-sidebar-favorite-menu button[aria-haspopup=menu]', '.fi-sidebar-favorite-folder-picker', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['[data-favorite-kind="record"] button[aria-label$=" options"]'], ['pitch' => []], false, true],
 ]);
 
 it('draws one keyboard focus ring on a header trigger, the filter button, a chip part and a column header', function (): void {
@@ -184,8 +209,8 @@ it('draws a rule only between the groups a menu shows', function (array $steps, 
     'view settings on a column that cannot hide' => [[['click', '.fi-view-settings-trigger'], ['click', '[data-column-locked] [data-view-settings-menu]']], '.fi-view-settings-row-menu'],
     'views on the default list' => [[['click', '.fi-view-switcher .fi-dropdown-trigger button'], ['hover', '.fi-ta-views-row[data-view-kind=list]'], ['click', '.fi-ta-views-row[data-view-kind=list] [data-view-actions]']], '.fi-ta-views-row-menu'],
     'column header that cannot sort' => [[
-        ['assertPresent', "th[x-data^=\"resizableColumn('custom_fields.domains'\"] [data-column-menu-trigger]"],
-        ['script', "document.querySelector(`th[x-data^=\"resizableColumn('custom_fields.domains'\"] [data-column-menu-trigger]`).click()"],
+        ['assertPresent', "th[x-data^=\"resizableColumn('custom_attributes.domains'\"] [data-column-menu-trigger]"],
+        ['script', "document.querySelector(`th[x-data^=\"resizableColumn('custom_attributes.domains'\"] [data-column-menu-trigger]`).click()"],
     ], '.fi-ta-column-menu'],
 ]);
 
@@ -196,7 +221,7 @@ it('keeps a long menu above the window edge and scrolls only its list', function
 
     if ($region) {
         addCompanyRegionField($this->user);
-        $option = (string) WorkspaceCustomField::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
+        $option = (string) WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
         $steps = str_replace('%option%', $option, $steps);
     }
 
@@ -252,15 +277,24 @@ it('marks the current item with a trailing check and no fill', function (string 
         addBoardChoiceField($this->user);
     }
 
+    $favorited = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    if (str_starts_with($surface, 'favorite ')) {
+        favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
+        favoriteFor($this->user, $this->workspace, $favorited, 2);
+    }
+
     $path = match (true) {
+        $surface === 'favorite folder picker' => 'companies/'.$favorited->getKey(),
         $onBoard => 'opportunities/board',
         $surface === 'filter group' => 'tasks',
+        $surface === 'chat model picker' => '',
         default => 'companies',
     };
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900);
 
-    if (! in_array($surface, ['views', 'filter group'], true) && ! $onBoard) {
+    if (! in_array($surface, ['views', 'filter group', 'chat model picker', 'favorite folder picker'], true) && ! $onBoard) {
         $page->click($column)->click('[data-column-menu-item="sortAscending"]')->assertPresent('[data-filter-sort-label]');
     }
 
@@ -271,6 +305,8 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board grouped by' => ['[data-board-column-field][aria-checked="true"]', '[data-board-column-field][aria-checked="false"]'],
         'board lanes' => ['[data-board-grouping][aria-checked="true"]', '[data-board-grouping][aria-checked="false"]'],
         'filter group' => ['[data-group-option][aria-checked="true"]', '[data-group-option][aria-checked="false"]'],
+        'chat model picker' => ['[data-chat-context="dashboard"] [data-model-option][aria-selected="true"]', '[data-chat-context="dashboard"] [data-model-option][aria-selected="false"]:not([aria-disabled="true"])'],
+        'favorite folder picker', 'favorite row folder picker' => ['.fi-dropdown-list-item:has(.fi-menu-check)', '.fi-dropdown-panel:has(.fi-menu-check) .fi-dropdown-list-item:not(:has(.fi-menu-check))'],
     };
 
     match ($surface) {
@@ -280,6 +316,9 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board grouped by' => $page->click('.fi-view-settings-trigger')->click('[data-board-column-field-trigger]'),
         'board lanes' => $page->click('.fi-view-settings-trigger')->click('[data-board-lanes-trigger]'),
         'filter group' => $page->click('[data-filter-group]')->click('[data-group="priority_group"]'),
+        'chat model picker' => $page->click('[data-chat-context="dashboard"] [data-model-picker] > button'),
+        'favorite folder picker' => $page->click('.fi-record-rail-actions [aria-label="Actions"], .fi-record-rail-actions .fi-dropdown-trigger >> nth=0')->click('.fi-dropdown-panel:visible .fi-dropdown-list-item:has-text("'.__('favorites.actions.move').'")')->wait(0.4),
+        'favorite row folder picker' => $page->click('[data-favorite-kind="record"] button[aria-label$=" options"]')->click('.fi-sidebar-favorite-menu button[aria-haspopup=menu]')->wait(0.4),
     };
 
     $page->hover('.fi-sidebar-nav .fi-sidebar-item-btn >> nth=0');
@@ -292,7 +331,29 @@ it('marks the current item with a trailing check and no fill', function (string 
         'otherCheck' => false,
     ]);
     $page->assertNoJavaScriptErrors();
-})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group']);
+})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'favorite folder picker', 'favorite row folder picker']);
+
+it('keeps the chat model picker below the window top and scrolls only its list', function (): void {
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}", 1440, 220);
+
+    $page->click('[data-chat-context="dashboard"] [data-model-picker] > button')
+        ->assertVisible('[data-chat-context="dashboard"] [data-model-menu]');
+
+    expect($page->script(<<<'JS'
+        (() => {
+            const panel = document.querySelector('[data-chat-context="dashboard"] [data-model-menu]');
+            const list = panel.querySelector('[data-model-options]');
+
+            return {
+                top: panel.getBoundingClientRect().top >= 16,
+                height: panel.getBoundingClientRect().height <= 448,
+                listScrolls: list.scrollHeight > list.clientHeight,
+                panelScrolls: panel.scrollHeight > panel.clientHeight + 1,
+            };
+        })()
+        JS))->toBe(['top' => true, 'height' => true, 'listScrolls' => true, 'panelScrolls' => false]);
+    $page->assertNoJavaScriptErrors();
+});
 
 it('draws the board view settings with the shared row, icon and corner spec', function (string $path): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900)

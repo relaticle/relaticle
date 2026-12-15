@@ -83,6 +83,11 @@ return [
             'benefit_timeline' => 'E-Mails und Meetings beim richtigen Eintrag',
             'benefit_send' => 'Mit Ihrer eigenen Adresse aus Relaticle senden',
             'skip' => 'Ich lege Personen und Unternehmen selbst an',
+            'skip_confirm' => [
+                'heading' => 'Ohne Ihr Postfach fortfahren?',
+                'description' => 'Mit verbundenem Postfach erledigt Relaticle diese Arbeit für Sie.',
+                'submit' => 'Ja, ich bin sicher',
+            ],
         ],
         'sharing' => [
             'heading' => 'Legen Sie fest, was Ihr Team sieht',

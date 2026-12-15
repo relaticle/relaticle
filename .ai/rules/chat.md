@@ -161,16 +161,16 @@ line it reports values it never set, the same defect class `skippedItemLabels()`
 ## Duplicates are caught by the REAL field rules, which need the tenant bound
 The card-level "Heads up: already proposed a moment ago" warning was removed
 (user-directed, 2026-08). Duplicate values (a person email above all) are
-rejected by the custom-fields package's own unique rules running inside
-`CustomFieldsRequestValidator` at proposal time. Never re-implement them as
+rejected by the custom-attributes package's own unique rules running inside
+`CustomAttributesRequestValidator` at proposal time. Never re-implement them as
 bespoke lookups in a tool; they drift, and any escape hatch they offer is a
 lie the real rule blocks later. Two load-bearing pieces:
 - `ProcessChatMessage::handle()` runs the whole job inside
   `CurrentWorkspace::within()`, which binds the CRM workspace and the
-  custom-fields tenant and restores both. Without it the unique rules silently
+  custom-attributes tenant and restores both. Without it the unique rules silently
   no-op in the queued job. That is the exact bug that let chat create
   duplicate emails while the panel form rejected them. Any new chat entry point that
-  validates or writes custom fields needs the same binding.
+  validates or writes custom attributes needs the same binding.
 - `BaseWriteCreateTool` SKIPS a record that fails validation instead of
   aborting the call: the valid records still become one proposal, and
   `skipped_records` (+ `skipped_note`) in the tool result tell the model each

@@ -16,7 +16,7 @@ use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
-use Relaticle\Chat\Tools\CustomField\CreateCustomFieldTool;
+use Relaticle\Chat\Tools\CustomAttribute\CreateCustomAttributeTool;
 
 function seedResolvedConv(string $id, User $user): void
 {
@@ -284,7 +284,7 @@ it('labels each record of an approved batch with its own title and url', functio
         ]);
 });
 
-it('labels each record of a batch update that changes only a custom field by the record name its display carries', function (): void {
+it('labels each record of a batch update that changes only a custom attribute by the record name its display carries', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     seedResolvedConv('conv-U', $user);
@@ -296,7 +296,7 @@ it('labels each record of a batch update that changes only a custom field by the
         'conversation_id' => 'conv-U', 'action_class' => CreateTask::class,
         'operation' => PendingActionOperation::Update, 'entity_type' => 'people',
         'action_data' => ['_batch' => true, 'records' => array_map(
-            static fn (int $position): array => ['_record_id' => "p-{$position}", '_model_class' => 'App\\Models\\People', 'custom_fields' => ['tier' => 'gold']],
+            static fn (int $position): array => ['_record_id' => "p-{$position}", '_model_class' => 'App\\Models\\People', 'custom_attributes' => ['tier' => 'gold']],
             [1, 2, 3],
         )],
         'display_data' => ['title' => 'Update People', 'summary' => 'Update 3 people', 'items' => array_map(
@@ -334,7 +334,7 @@ it('names an unchecked field by its label and the code the proposal summary uses
         'workspace_id' => $user->currentWorkspace->getKey(), 'user_id' => $user->getKey(),
         'conversation_id' => 'conv-X', 'action_class' => CreateTask::class,
         'operation' => PendingActionOperation::Update, 'entity_type' => 'company',
-        'action_data' => ['_record_id' => 'c-1', '_model_class' => 'App\\Models\\Company', 'name' => 'Acme', 'custom_fields' => ['industry' => 'Retail']],
+        'action_data' => ['_record_id' => 'c-1', '_model_class' => 'App\\Models\\Company', 'name' => 'Acme', 'custom_attributes' => ['industry' => 'Retail']],
         'display_data' => [
             'title' => 'Update Company',
             'summary' => 'Update company "Acme"',
@@ -349,7 +349,7 @@ it('names an unchecked field by its label and the code the proposal summary uses
     expect($resolved[0]['excluded'])->toBe([['record' => null, 'fields' => ['Industry (industry)']]]);
 });
 
-it('labels an update by the record name its display carries when a custom field is named like a title row', function (): void {
+it('labels an update by the record name its display carries when a custom attribute is named like a title row', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     seedResolvedConv('conv-E', $user);
@@ -358,7 +358,7 @@ it('labels an update by the record name its display carries when a custom field 
         'workspace_id' => $user->currentWorkspace->getKey(), 'user_id' => $user->getKey(),
         'conversation_id' => 'conv-E', 'action_class' => CreateTask::class,
         'operation' => PendingActionOperation::Update, 'entity_type' => 'people',
-        'action_data' => ['_record_id' => 'p-1', '_model_class' => 'App\\Models\\People', 'custom_fields' => ['email' => 'ada@acme.test']],
+        'action_data' => ['_record_id' => 'p-1', '_model_class' => 'App\\Models\\People', 'custom_attributes' => ['email' => 'ada@acme.test']],
         'display_data' => [
             'title' => 'Update Person',
             'name' => 'Ada Lovelace',
@@ -374,7 +374,7 @@ it('labels an update by the record name its display carries when a custom field 
     expect($resolved[0]['label'])->toBe('Ada Lovelace');
 });
 
-it('labels an update by the record name its display carries when a custom field shares the title key', function (): void {
+it('labels an update by the record name its display carries when a custom attribute shares the title key', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     seedResolvedConv('conv-K', $user);
@@ -383,7 +383,7 @@ it('labels an update by the record name its display carries when a custom field 
         'workspace_id' => $user->currentWorkspace->getKey(), 'user_id' => $user->getKey(),
         'conversation_id' => 'conv-K', 'action_class' => CreateTask::class,
         'operation' => PendingActionOperation::Update, 'entity_type' => 'company',
-        'action_data' => ['_record_id' => 'c-1', '_model_class' => 'App\\Models\\Company', 'custom_fields' => ['name' => 'Legal name']],
+        'action_data' => ['_record_id' => 'c-1', '_model_class' => 'App\\Models\\Company', 'custom_attributes' => ['name' => 'Legal name']],
         'display_data' => [
             'title' => 'Update Company',
             'name' => 'Acme',
@@ -421,12 +421,12 @@ it('labels a delete by its Name row when the row label is translated', function 
     expect($resolved[0]['label'])->toBe('Acme');
 });
 
-it('names each field of an approved custom field batch', function (): void {
+it('names each field of an approved custom attribute batch', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     seedResolvedConv('conv-F', $user);
 
-    resolve(CreateCustomFieldTool::class)->setConversationId('conv-F')->handle(new Request(['records' => [
+    resolve(CreateCustomAttributeTool::class)->setConversationId('conv-F')->handle(new Request(['records' => [
         ['entity_type' => 'company', 'name' => 'Region', 'type' => 'text'],
         ['entity_type' => 'people', 'name' => 'Tier', 'type' => 'select', 'options' => [['name' => 'Gold']]],
     ]]));

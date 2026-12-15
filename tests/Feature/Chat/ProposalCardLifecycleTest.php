@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Features\OnboardSeed;
 use App\Models\Company;
@@ -60,18 +60,18 @@ it('loads and renders the active pending action summary', function (): void {
         ->assertSee('Acme Corp');
 });
 
-it('leads a custom field proposal with the custom field icon and the field name', function (): void {
+it('leads a custom attribute proposal with the custom attribute icon and the field name', function (): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['entity_type' => 'company', 'name' => 'Tier', 'type' => 'text'],
-        ['title' => 'Create Custom Field', 'summary' => 'Create "Tier" (text) on company', 'fields' => [['label' => 'Name', 'value' => 'Tier']]],
+        ['title' => 'Create Custom Attribute', 'summary' => 'Create "Tier" (text) on company', 'fields' => [['label' => 'Name', 'value' => 'Tier']]],
     );
-    $action->update(['entity_type' => 'custom_field', 'action_class' => CreateCustomField::class]);
+    $action->update(['entity_type' => 'custom_attribute', 'action_class' => CreateCustomAttribute::class]);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->assertSeeHtml('data-proposal-record-chip')
-        ->assertSeeHtml('data-record-type="custom_field"')
-        ->assertSeeHtml(RecordChipRenderer::iconPath('custom_field'));
+        ->assertSeeHtml('data-record-type="custom_attribute"')
+        ->assertSeeHtml(RecordChipRenderer::iconPath('custom_attribute'));
 });
 
 it('refuses a pending action from another tenant', function (): void {
@@ -474,12 +474,12 @@ it('refuses to approve an update whose every change is unchecked', function (): 
 it('shows the old value in the dock when a setting changes from zero', function (): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp'],
-        ['title' => 'Update Custom Field', 'summary' => 'Update custom field "Amount"', 'fields' => [['label' => 'Decimal Places', 'old' => '0', 'new' => '2']]],
+        ['title' => 'Update Custom Attribute', 'summary' => 'Update custom attribute "Amount"', 'fields' => [['label' => 'Decimal Places', 'old' => '0', 'new' => '2']]],
     );
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtml('dark:decoration-gray-600">0</span>');
+        ->assertSeeHtml('class="chat-value-old">0</span>');
 });
 
 it('renders a single (non-batch) proposal without a stepper', function (): void {
@@ -488,7 +488,7 @@ it('renders a single (non-batch) proposal without a stepper', function (): void 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
         ->assertSee('Solo Inc')
-        ->assertSeeText('Approve')
+        ->assertSeeText('Create company')
         ->assertSeeText('Discard')
         ->assertSeeHtml('data-proposal-shortcut');
 });
@@ -528,6 +528,24 @@ it('words a delete as the count it deletes and gives it no shortcut', function (
         ->assertDontSeeHtml('<kbd');
 });
 
+it('shows a row warning without the shortcut until that row is left out', function (): void {
+    $action = ProposalCardFixture::proposal($this->user,
+        ['_batch' => true, 'records' => [['name' => 'Acme'], ['name' => 'Globex']]],
+        ['title' => 'Create Companies', 'summary' => 'Create 2 companies', 'items' => [
+            ['summary' => 'Create company "Acme"', 'fields' => [['label' => 'Name', 'value' => 'Acme']]],
+            ['summary' => 'Create company "Globex"', 'fields' => [['label' => 'Name', 'value' => 'Globex']], 'warning' => 'Removes 3 options from Stage for good.'],
+        ]],
+    );
+
+    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
+        ->assertSee('Removes 3 options from Stage for good.')
+        ->assertDontSeeHtml('data-proposal-shortcut')
+        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
+        ->assertDontSee('Removes 3 options from Stage for good.')
+        ->assertSeeHtml('data-proposal-shortcut');
+});
+
 it('deletes nothing when the shortcut event reaches a single delete card', function (): void {
     $task = Task::factory()->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => [$task->getKey()]]));
@@ -541,7 +559,7 @@ it('deletes nothing when the shortcut event reaches a single delete card', funct
         ->and(Task::query()->whereKey($task->getKey())->exists())->toBeTrue();
 });
 
-it('stacks an old and new value that are longer than 28 characters together', function (): void {
+it('keeps the arrow with the new value so a long change wraps as one', function (): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp'],
         ['title' => 'Update Company', 'summary' => 'Update company "Acme Corp"', 'fields' => [
@@ -553,8 +571,13 @@ it('stacks an old and new value that are longer than 28 characters together', fu
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtml('flex min-w-0 gap-x-1.5 gap-y-0.5 flex-col')
-        ->assertSeeText('Approve');
+        ->assertSeeHtmlInOrder([
+            'class="chat-value-old">Enterprise software</span>',
+            '<span class="flex min-w-0 max-w-full items-center gap-x-1.5">',
+            'chat-value-arrow',
+            'Industrial automation',
+        ])
+        ->assertSeeText('Update company');
 });
 
 function proposeOpportunityUpdate(User $user, array $records): PendingAction
@@ -574,8 +597,8 @@ function editAsTeammate(User $teammate, Opportunity $opportunity, array $data): 
 
 function amountOf(Opportunity $opportunity): mixed
 {
-    return $opportunity->fresh()->load('customFieldValues.customField.options')->getCustomFieldValue(
-        $opportunity->customFields()->where('code', 'amount')->firstOrFail(),
+    return $opportunity->fresh()->load('customAttributeValues.customAttribute.options')->getCustomAttributeValue(
+        $opportunity->customAttributes()->where('code', 'amount')->firstOrFail(),
     );
 }
 
@@ -587,21 +610,21 @@ describe('an edit made after the proposal', function (): void {
         $this->workspace->users()->attach($this->teammate, ['role' => 'member']);
         $this->opportunity = Opportunity::factory()->for($this->workspace)->create([
             'name' => 'Figma Enterprise Renewal',
-            'custom_fields' => ['amount' => 10000],
+            'custom_attributes' => ['amount' => 10000],
         ]);
         $this->travel(5)->seconds();
     });
 
     it('names who set the field and when, and asks for Overwrite without the shortcut', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]]]);
+        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_fields' => ['amount' => 20000]]);
+        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM, after Rela proposed this. Approving replaces that change.')
-            ->assertSeeHtml('line-through decoration-gray-300 dark:text-gray-500 dark:decoration-gray-600">$20,000.00</span>')
+            ->assertSeeHtml('class="chat-value-old">$20,000.00</span>')
             ->assertDontSee('$10,000.00')
             ->assertSee('Overwrite')
             ->assertDontSeeHtml('data-proposal-shortcut')
@@ -614,10 +637,10 @@ describe('an edit made after the proposal', function (): void {
     });
 
     it('keeps Approve and its shortcut when the edit landed before the proposal', function (): void {
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_fields' => ['amount' => 20000]]);
+        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
         $this->travel(2)->minutes();
 
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]]]);
+        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
@@ -627,7 +650,7 @@ describe('an edit made after the proposal', function (): void {
     });
 
     it('keeps Approve and its shortcut when the edit touched a field the proposal does not write', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]]]);
+        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
         $this->travel(2)->minutes();
         editAsTeammate($this->teammate, $this->opportunity, ['name' => 'Figma Renewal 2027']);
@@ -640,14 +663,14 @@ describe('an edit made after the proposal', function (): void {
     });
 
     it('refuses an approval that would overwrite an edit the card never showed, then shows it', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]]]);
+        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
         $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertDontSeeHtml('data-proposal-overwrite-notice');
 
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_fields' => ['amount' => 20000]]);
+        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
 
         $card->call('createCurrent')
             ->assertHasErrors('resolve')
@@ -663,10 +686,10 @@ describe('an edit made after the proposal', function (): void {
     });
 
     it('never overwrites from the keyboard shortcut', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]]]);
+        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_fields' => ['amount' => 20000]]);
+        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
@@ -680,11 +703,11 @@ describe('an edit made after the proposal', function (): void {
         $proposal = proposeOpportunityUpdate($this->user, [[
             'id' => $this->opportunity->getKey(),
             'name' => 'Figma Enterprise Renewal 2027',
-            'custom_fields' => ['amount' => 48000],
+            'custom_attributes' => ['amount' => 48000],
         ]]);
 
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_fields' => ['amount' => 20000]]);
+        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
@@ -703,7 +726,7 @@ describe('an edit made after the proposal', function (): void {
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertSee('Maya Chen set Name to Figma Renewal FY27 at 2:32 PM, after Rela proposed this.')
-            ->assertSeeHtml('dark:decoration-gray-600">Figma Renewal FY27</span>')
+            ->assertSeeHtml('class="chat-value-old">Figma Renewal FY27</span>')
             ->assertSee('Overwrite');
     });
 
@@ -718,15 +741,15 @@ describe('an edit made after the proposal', function (): void {
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
             ->assertSee('Maya Chen set Company to Notion at 2:32 PM, after Rela proposed this.')
-            ->assertSeeHtml('dark:decoration-gray-600">Notion</span>')
+            ->assertSeeHtml('class="chat-value-old">Notion</span>')
             ->assertSee('Overwrite');
     });
 
     it('says you made the change when the viewer edited the record', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]]]);
+        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
         $this->travel(2)->minutes();
-        resolve(UpdateOpportunity::class)->execute($this->user, $this->opportunity->fresh(), ['custom_fields' => ['amount' => 20000]]);
+        resolve(UpdateOpportunity::class)->execute($this->user, $this->opportunity->fresh(), ['custom_attributes' => ['amount' => 20000]]);
 
         Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
@@ -737,12 +760,12 @@ describe('an edit made after the proposal', function (): void {
         $other = Opportunity::factory()->for($this->workspace)->create(['name' => 'Notion Expansion']);
 
         $proposal = proposeOpportunityUpdate($this->user, [
-            ['id' => $this->opportunity->getKey(), 'custom_fields' => ['amount' => 48000]],
-            ['id' => $other->getKey(), 'custom_fields' => ['amount' => 9000]],
+            ['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]],
+            ['id' => $other->getKey(), 'custom_attributes' => ['amount' => 9000]],
         ]);
 
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_fields' => ['amount' => 20000]]);
+        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
 
         $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
             ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')

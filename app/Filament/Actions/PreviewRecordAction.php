@@ -65,6 +65,7 @@ final class PreviewRecordAction extends ViewAction
             ->tableIcon('lucide-panel-right')
             ->groupedIcon('lucide-panel-right')
             ->authorize('view')
+            ->modal()
             ->slideOver()
             ->modalClickThrough()
             ->modalWidth(Width::FourExtraLarge)

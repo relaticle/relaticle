@@ -108,10 +108,10 @@ it('keeps one summary entry per record of a batch create in the replayed echo', 
         ->and($replayed['summary']['records'][0])->toBe(['label' => 'Acme', 'fields' => ['name']]);
 });
 
-it('names each custom field a record changes in the replayed echo', function (): void {
+it('names each custom attribute a record changes in the replayed echo', function (): void {
     $action = ProposalCardFixture::proposal(
         $this->user,
-        ['_record_id' => '01ABC', '_model_class' => 'company', 'name' => 'Acme', 'custom_fields' => ['tier' => 'gold', 'region' => 'EMEA']],
+        ['_record_id' => '01ABC', '_model_class' => 'company', 'name' => 'Acme', 'custom_attributes' => ['tier' => 'gold', 'region' => 'EMEA']],
         ['title' => 'Update Company', 'summary' => 'Update Acme'],
     );
     $action->forceFill(['operation' => 'update'])->save();
@@ -124,7 +124,7 @@ it('names each custom field a record changes in the replayed echo', function ():
 it('labels an update by the record name the display carries when the data carries no name', function (): void {
     $action = ProposalCardFixture::proposal(
         $this->user,
-        ['_record_id' => '01ABC', '_model_class' => 'company', 'custom_fields' => ['tier' => 'gold']],
+        ['_record_id' => '01ABC', '_model_class' => 'company', 'custom_attributes' => ['tier' => 'gold']],
         ['title' => 'Update Company', 'name' => 'Acme', 'summary' => 'Update company "Acme"'],
     );
     $action->forceFill(['operation' => 'update'])->save();

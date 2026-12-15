@@ -7,19 +7,18 @@
 
 @php
     $count = collect($steps)->sum(fn (array $step): int => isset($step['items']) ? count($step['items']) : 1);
-    $leaveOut = 'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md text-gray-400 sm:opacity-0';
+    $leaveOut = 'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded-md text-gray-400';
 @endphp
 
 <div {{ $attributes->class('overflow-hidden rounded-xl border border-primary-200 bg-[var(--surface-block-bg)] ring-[3px] ring-primary-100 dark:border-primary-400/30 dark:ring-primary-400/10') }} data-ai-plan>
     <div class="flex items-center gap-2.5 border-b border-gray-100 px-4 py-2.5 dark:border-white/5">
         <p class="min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white">{{ trans_choice(':count change|:count changes', $count, ['count' => $count]) }}</p>
-        <span class="hidden shrink-0 text-micro text-gray-400 sm:inline dark:text-gray-500">{{ __('Hover a line to leave it out') }}</span>
     </div>
 
     <ol class="divide-y divide-gray-100 dark:divide-white/5">
         @foreach($steps as $step)
             @php($isBatch = isset($step['items']))
-            <li class="group/line" data-ai-plan-step>
+            <li data-ai-plan-step>
                 <div class="flex items-start gap-2.5 px-4 pb-1.5 pt-3">
                     <span class="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="{{ \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['entity']) }}"/></svg>
@@ -35,7 +34,7 @@
                             <span class="block text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $step['shared'] }}</span>
                         @endif
                     </span>
-                    <span class="{{ $leaveOut }} sm:group-hover/line:opacity-100" aria-hidden="true">
+                    <span class="{{ $leaveOut }}" aria-hidden="true">
                         <x-lucide-x class="h-4 w-4"/>
                     </span>
                 </div>
@@ -43,10 +42,10 @@
                 @if($isBatch)
                     <div class="divide-y divide-gray-100 pb-2 pe-2 ps-[3.125rem] dark:divide-white/5">
                         @foreach($step['items'] as $item)
-                            <div class="group/row py-1.5">
+                            <div class="py-1.5">
                                 <div class="flex items-center gap-2">
                                     <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-900 dark:text-white">{{ $item['name'] }}</span>
-                                    <span class="{{ $leaveOut }} sm:group-hover/row:opacity-100" aria-hidden="true">
+                                    <span class="{{ $leaveOut }}" aria-hidden="true">
                                         <x-lucide-x class="h-4 w-4"/>
                                     </span>
                                 </div>

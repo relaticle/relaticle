@@ -23,7 +23,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(PreviewRecordAction::class, RecordChipColumn::class, RecordDetails::class, RecordOverview::class);
 

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
-use App\Actions\CustomFields\UpdateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\CustomAttributes\UpdateCustomAttribute;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\Task\UpdateTask;
 use App\Console\Commands\ResetDemoAccountCommand;
@@ -15,12 +15,12 @@ use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
 use App\Mcp\Tools\ListActivityTool;
-use App\Mcp\Tools\ListCustomFieldsTool;
+use App\Mcp\Tools\ListCustomAttributesTool;
 use App\Mcp\Tools\SearchTool;
 use App\Mcp\Tools\WhoAmiTool;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -45,7 +45,7 @@ use Relaticle\OnboardSeed\OnboardSeedManager;
 mutates(
     OpportunityAggregatesQuery::class,
     AggregateOpportunitiesTool::class,
-    CreateCustomField::class,
+    CreateCustomAttribute::class,
     ResetDemoAccountCommand::class,
     FetchTool::class,
     GetCrmSchemaTool::class,
@@ -53,10 +53,10 @@ mutates(
     GetCrmSummaryTool::class,
     SelfHostedEntitlements::class,
     ListActivityTool::class,
-    ListCustomFieldsTool::class,
+    ListCustomAttributesTool::class,
     OnboardSeedManager::class,
     SearchTool::class,
-    UpdateCustomField::class,
+    UpdateCustomAttribute::class,
     UpdateOpportunity::class,
     UpdateTask::class,
     WhoAmiTool::class,
@@ -133,6 +133,7 @@ it('clears reviewer leftovers and restores credits without touching another work
 
         Import::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
         WorkspaceInvitation::factory()->create(['workspace_id' => $workspace->getKey()]);
+        favoriteFor($user, $workspace, Company::factory()->recycle([$workspace])->create(), 1, favoriteFolderFor($user, $workspace, 'Q4 renewals', 1));
 
         return $conversationId;
     };
@@ -152,6 +153,9 @@ it('clears reviewer leftovers and restores credits without touching another work
         expect(DB::table($table)->where('workspace_id', $workspace->getKey())->count())->toBe(0, $table)
             ->and(DB::table($table)->where('workspace_id', $otherWorkspace->getKey())->count())->toBe(1, $table);
     }
+
+    expect(DB::table('favorites')->where('workspace_id', $workspace->getKey())->count())->toBe(0)
+        ->and(DB::table('favorites')->where('workspace_id', $otherWorkspace->getKey())->count())->toBe(2);
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->firstOrFail();
     $rebuiltOpportunity = Opportunity::query()
@@ -212,7 +216,7 @@ it('creates a deterministic reviewer workspace and safely refreshes it', functio
     $notionOpportunity = Opportunity::query()->where('workspace_id', $workspace->getKey())->where('name', 'Notion API Integration')->firstOrFail();
     $notionTask = Task::query()->where('workspace_id', $workspace->getKey())->where('title', 'Integration meeting with Ivan')->firstOrFail();
     $notionNote = Note::query()->where('workspace_id', $workspace->getKey())->where('title', 'API integration possibilities')->firstOrFail();
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'people')
@@ -221,9 +225,9 @@ it('creates a deterministic reviewer workspace and safely refreshes it', functio
     $executiveEmails = People::query()
         ->where('workspace_id', $workspace->getKey())
         ->whereIn('name', ['Brian Chesky', 'Dylan Field', 'Ivan Zhao', 'Tim Cook'])
-        ->withCustomFieldValues()
+        ->withCustomAttributeValues()
         ->get()
-        ->mapWithKeys(fn (People $person): array => [$person->name => $person->getCustomFieldValue($emailField)])
+        ->mapWithKeys(fn (People $person): array => [$person->name => $person->getCustomAttributeValue($emailField)])
         ->all();
     ksort($executiveEmails);
 
@@ -238,7 +242,7 @@ it('creates a deterministic reviewer workspace and safely refreshes it', functio
             'Tim Cook' => ['tim@apple.example'],
         ]);
 
-    $statusField = CustomField::query()
+    $statusField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
@@ -249,16 +253,16 @@ it('creates a deterministic reviewer workspace and safely refreshes it', functio
     $completedTask = Task::query()
         ->where('workspace_id', $workspace->getKey())
         ->where('title', 'Send proposal to Tim')
-        ->with('customFieldValues.customField.options')
+        ->with('customAttributeValues.customAttribute.options')
         ->firstOrFail();
     $unassignedTask = Task::query()
         ->where('workspace_id', $workspace->getKey())
         ->where('title', 'Discovery call with Brian')
         ->firstOrFail();
 
-    expect($completedTask->getCustomFieldValue($statusField))->toBe($doneOptionId)
+    expect($completedTask->getCustomAttributeValue($statusField))->toBe($doneOptionId)
         ->and($unassignedTask->assignees()->exists())->toBeFalse()
-        ->and(CustomField::query()->withoutGlobalScopes()
+        ->and(CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $workspace->getKey())
             ->where('code', ResetDemoAccountCommand::INACTIVE_FIELD_CODE)
             ->where('active', false)
@@ -314,7 +318,7 @@ it('creates a deterministic reviewer workspace and safely refreshes it', functio
         ->assertDontSee($password);
 
     RelaticleServer::actingAs($reviewer)
-        ->tool(ListCustomFieldsTool::class, ['active' => false])
+        ->tool(ListCustomAttributesTool::class, ['active' => false])
         ->assertOk()
         ->assertSee(ResetDemoAccountCommand::INACTIVE_FIELD_NAME)
         ->assertDontSee($password);

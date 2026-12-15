@@ -1,6 +1,6 @@
 name: Tim Cook
 company: apple
-custom_fields:
+custom_attributes:
   emails:
     - tim@apple.com
   phone_number: "+14155550103"

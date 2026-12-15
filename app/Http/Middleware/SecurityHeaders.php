@@ -54,6 +54,7 @@ final readonly class SecurityHeaders
         $full = ContentSecurityPolicy::full(
             apiDocs: $request->routeIs('scribe'),
             horizon: $request->is(trim(config()->string('horizon.path'), '/').'*'),
+            scribeView: ($request->route()?->defaults['view'] ?? null) === 'scribe.index',
         );
 
         return match (strtolower(trim((string) config('app.csp.mode')))) {

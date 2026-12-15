@@ -62,6 +62,15 @@ it('names the newest reader when several reads are unexpected', function (): voi
         ->and($result->notificationMessage)->toContain('/usr/bin/less');
 });
 
+it('names the command and login behind the newest read when the scan recorded them', function (): void {
+    writeSecretAccessStatus($this->statusPath, now()->timestamp, [
+        [...unexpectedSecretRead(now()->subMinute()->timestamp, '/usr/bin/php8.5'), 'command' => 'artisan tinker', 'origin' => 'ssh from 203.0.113.9'],
+    ]);
+
+    expect(SecretFileAccessCheck::new()->run()->notificationMessage)
+        ->toBe('1 unexpected read of a production secret file in the last 24 hours. Newest: artisan tinker (/usr/bin/php8.5, ssh from 203.0.113.9, user forge) read /home/forge/relaticle.com/.env.');
+});
+
 it('fails when the scan file is older than 30 minutes', function (): void {
     writeSecretAccessStatus($this->statusPath, now()->subMinutes(31)->timestamp);
 

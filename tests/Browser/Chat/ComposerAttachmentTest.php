@@ -78,6 +78,8 @@ it('attaches a large csv, stores the handoff and lands on the mapping step', fun
     $page->waitForText('40 rows')
         ->assertVisible('[data-chat-context="conversation"] [data-chat-attachment-chip]');
 
+    expect($page->script('(() => { const box = document.querySelector(\'[data-chat-context="conversation"] [data-chat-attachment-remove]\').getBoundingClientRect(); return Math.round(Math.min(box.width, box.height)); })()'))->toBeGreaterThanOrEqual(32);
+
     $page->script(<<<'JS'
         (() => {
             const wrapper = document.querySelector('[data-chat-context="conversation"][x-data*="chatEditor"]');

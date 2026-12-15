@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Actions\Company\CreateCompany;
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Opportunity\CreateOpportunity;
 use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -19,7 +19,7 @@ use Laravel\Ai\Tools\Request;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
-use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
+use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\DisplayBlocks;
@@ -29,11 +29,12 @@ use Relaticle\Chat\Tools\Opportunity\GetOpportunityTool;
 use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\Task\GetTaskTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\ChatDocument;
+use Tests\Helpers\RecordFieldFixture;
 
-mutates(CustomFieldsDisplayFormatter::class);
+mutates(CustomAttributesDisplayFormatter::class);
 mutates(DisplayFieldSelector::class);
 mutates(DisplayBlocks::class);
 mutates(ListCompaniesTool::class);
@@ -41,6 +42,7 @@ mutates(GetCompanyTool::class);
 mutates(ListOpportunitiesTool::class);
 mutates(GetOpportunityTool::class);
 mutates(ListTasksTool::class);
+mutates(GetTaskTool::class);
 mutates(ConversationMessagesQuery::class);
 mutates(SupersededAwareConversationStore::class);
 
@@ -50,26 +52,21 @@ beforeEach(function (): void {
 });
 
 /**
- * Create a text custom field and force its display settings, which
- * UpdateCustomField deliberately does not expose.
+ * Create a text custom attribute and force its display settings, which
+ * UpdateCustomAttribute deliberately does not expose.
  *
  * @param  array<string, mixed>  $settings
  */
-function seedDisplayField(User $user, string $entityType, string $code, string $name, array $settings = []): CustomField
+function seedDisplayField(User $user, string $entityType, string $code, string $name, array $settings = []): CustomAttribute
 {
-    $field = app(CreateCustomField::class)->execute($user, [
+    $field = app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => $entityType,
         'name' => $name,
         'code' => $code,
         'type' => 'text',
     ]);
 
-    $field->settings = CustomFieldSettingsData::from([
-        'visible_in_list' => true,
-        'list_toggleable_hidden' => false,
-        'visible_in_view' => true,
-        ...$settings,
-    ]);
+    $field->settings = CustomAttributeSettingsData::from($settings);
     $field->save();
 
     return $field->refresh();
@@ -154,18 +151,15 @@ function blockFieldValues(array $block, string $label): ?array
  *
  * @param  array<string, mixed>  $settings
  */
-function forceDisplaySettings(User $user, string $entityType, string $code, array $settings = []): CustomField
+function forceDisplaySettings(User $user, string $entityType, string $code, array $settings = []): CustomAttribute
 {
-    $field = CustomField::query()
+    $field = CustomAttribute::query()
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', $entityType)
         ->where('code', $code)
         ->firstOrFail();
 
-    $field->settings = CustomFieldSettingsData::from([
-        'visible_in_list' => true,
-        'list_toggleable_hidden' => false,
-        'visible_in_view' => true,
+    $field->settings = CustomAttributeSettingsData::from([
         'additional' => $field->settings->additional,
         ...$settings,
     ]);
@@ -259,7 +253,7 @@ it('returns a records_table block with reference urls and formatted cells', func
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['segment' => 'Enterprise'],
+        'custom_attributes' => ['segment' => 'Enterprise'],
     ]);
 
     $block = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
@@ -383,7 +377,7 @@ it('returns a record_card block for a single record', function (): void {
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['segment' => 'Enterprise'],
+        'custom_attributes' => ['segment' => 'Enterprise'],
     ]);
 
     $block = displayBlockOf(app(GetCompanyTool::class)->handle(new Request(['id' => (string) $company->getKey()])));
@@ -402,7 +396,7 @@ it('shows a stored date-time on the calendar day of the viewer', function (): vo
     $user->forceFill(['timezone' => 'America/Los_Angeles'])->save();
     $dueDate = forceDisplaySettings($user, 'task', 'due_date');
     $task = Task::factory()->for($user->currentWorkspace)->create(['title' => 'Call Ana']);
-    $task->saveCustomFieldValue($dueDate, '2026-10-02 01:00:00');
+    $task->saveCustomAttributeValue($dueDate, '2026-10-02 01:00:00');
 
     $block = displayBlockOf(app(GetTaskTool::class)->handle(new Request(['id' => (string) $task->getKey()])));
 
@@ -420,7 +414,7 @@ it('caps a long free-text value harder in a table cell than on a card', function
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['briefing' => $long],
+        'custom_attributes' => ['briefing' => $long],
     ]);
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
@@ -440,16 +434,16 @@ it('caps a long free-text value harder in a table cell than on a card', function
         ->and(mb_strlen((string) $cardValue))->toBeGreaterThan(123);
 });
 
-// --- a custom field may be coded like the core column ---
+// --- a custom attribute may be coded like the core column ---
 
-it('keeps the core column single when a custom field shares its code', function (): void {
+it('keeps the core column single when a custom attribute shares its code', function (): void {
     $user = $this->user;
 
     seedDisplayField($user, 'company', 'name', 'Legal Name');
 
     app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['name' => 'Acme Holdings GmbH'],
+        'custom_attributes' => ['name' => 'Acme Holdings GmbH'],
     ]);
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
@@ -458,14 +452,14 @@ it('keeps the core column single when a custom field shares its code', function 
         ->and($table['rows'][0]['cells']['name'])->toBe('Acme');
 });
 
-it('keeps the core column single when a same-coded custom field is promoted', function (): void {
+it('keeps the core column single when a same-coded custom attribute is promoted', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'company', 'name', 'Legal Name', ['visible_in_list' => false]);
+    seedDisplayField($user, 'company', 'name', 'Legal Name');
 
     app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['name' => 'Acme Holdings GmbH'],
+        'custom_attributes' => ['name' => 'Acme Holdings GmbH'],
     ]);
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request(['sort' => '-name'])));
@@ -479,11 +473,12 @@ it('keeps the core column single when a same-coded custom field is promoted', fu
 it('names the core column even when a promoted field leads the table', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source', ['visible_in_list' => false]);
+    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source');
+    pushPastRelaColumnCap($user, 'opportunity', 'deal_source');
 
     app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
-        'custom_fields' => ['deal_source' => 'Referral'],
+        'custom_attributes' => ['deal_source' => 'Referral'],
     ]);
 
     $block = displayBlockOf(app(ListOpportunitiesTool::class)->handle(new Request(['sort' => '-deal_source'])));
@@ -526,7 +521,7 @@ it('keeps a long link value whole so a card href cannot break', function (): voi
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['linkedin' => [$long]],
+        'custom_attributes' => ['linkedin' => [$long]],
     ]);
 
     $card = displayBlockOf(app(GetCompanyTool::class)->handle(new Request(['id' => (string) $company->getKey()])));
@@ -543,7 +538,7 @@ it('carries choice option names as a values list so the card renders chips', fun
 
     $opportunity = app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
-        'custom_fields' => ['stage' => (string) $option->getKey()],
+        'custom_attributes' => ['stage' => (string) $option->getKey()],
     ]);
 
     $card = displayBlockOf(app(GetOpportunityTool::class)->handle(new Request(['id' => (string) $opportunity->getKey()])));
@@ -552,30 +547,30 @@ it('carries choice option names as a values list so the card renders chips', fun
         ->and(blockFieldValues($card, $stage->name))->toBe([$option->name]);
 });
 
-it('names record custom fields in a list table with one lookup per page, not per row', function (int $rows): void {
+it('names record custom attributes in a list table with one lookup per page, not per row', function (int $rows): void {
     $user = $this->user;
     $workspaceId = $user->currentWorkspace->getKey();
 
-    $field = CustomField::query()->create([
+    $field = CustomAttribute::query()->create([
         'tenant_id' => $workspaceId,
         'entity_type' => 'task',
         'code' => 'linked_company',
         'name' => 'Linked Company',
         'type' => 'record',
-        'lookup_type' => 'company',
         'sort_order' => 60,
-        'validation_rules' => [],
         'active' => true,
         'system_defined' => false,
     ]);
-    $field->settings = CustomFieldSettingsData::from(['visible_in_list' => true, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
+
+    RecordFieldFixture::pointAt($field, 'company');
+    $field->settings = CustomAttributeSettingsData::from(['visible_in_list' => true, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
     $field->save();
 
     TenantContextService::setTenantId($workspaceId);
 
     foreach (range(1, $rows) as $index) {
         $company = Company::factory()->for($user->currentWorkspace)->create(['name' => "Linked {$index}"]);
-        Task::factory()->for($user->currentWorkspace)->create()->saveCustomFieldValue($field, [$company->getKey()]);
+        Task::factory()->for($user->currentWorkspace)->create()->saveCustomAttributeValue($field, [$company->getKey()]);
     }
 
     DB::enableQueryLog();
@@ -591,6 +586,68 @@ it('names record custom fields in a list table with one lookup per page, not per
         ->toBe(collect(range(1, $rows))->map(fn (int $index): string => "Linked {$index}")->sort()->values()->all())
         ->and($companyLookups)->toHaveCount(1);
 })->with([3, 12]);
+
+it('names the records a task links to on its record card', function (): void {
+    $user = $this->user;
+    $workspaceId = $user->currentWorkspace->getKey();
+
+    $field = CustomAttribute::query()->create([
+        'tenant_id' => $workspaceId,
+        'entity_type' => 'task',
+        'code' => 'linked_company',
+        'name' => 'Linked Company',
+        'type' => 'record',
+        'sort_order' => 60,
+        'active' => true,
+        'system_defined' => false,
+    ]);
+
+    RecordFieldFixture::pointAt($field, 'company');
+    TenantContextService::setTenantId($workspaceId);
+
+    $company = Company::factory()->for($user->currentWorkspace)->create(['name' => 'Acme Robotics']);
+    $task = Task::factory()->for($user->currentWorkspace)->create();
+    $task->saveCustomAttributeValue($field, [$company->getKey()]);
+
+    $card = displayBlockOf(app(GetTaskTool::class)->handle(new Request(['id' => (string) $task->getKey()])));
+
+    expect(blockFieldValues($card, 'Linked Company'))->toBe(['Acme Robotics']);
+});
+
+it('caps the records a link field names on a card and in a table cell', function (): void {
+    $user = $this->user;
+    $workspaceId = $user->currentWorkspace->getKey();
+
+    $field = CustomAttribute::query()->create([
+        'tenant_id' => $workspaceId,
+        'entity_type' => 'task',
+        'code' => 'linked_companies',
+        'name' => 'Linked Companies',
+        'type' => 'record',
+        'sort_order' => 60,
+        'active' => true,
+        'system_defined' => false,
+    ]);
+
+    RecordFieldFixture::pointAt($field, 'company');
+    $field->settings = CustomAttributeSettingsData::from(['visible_in_list' => true, 'list_toggleable_hidden' => false, 'visible_in_view' => true]);
+    $field->save();
+
+    TenantContextService::setTenantId($workspaceId);
+
+    $companies = collect(range(1, 13))->map(fn (int $index): Company => Company::factory()->for($user->currentWorkspace)->create(['name' => "Linked {$index}"]));
+    $task = Task::factory()->for($user->currentWorkspace)->create();
+    $task->saveCustomAttributeValue($field, $companies->map->getKey()->all());
+
+    $expected = [...$companies->take(10)->map->name->all(), '+3 more'];
+
+    $card = displayBlockOf(app(GetTaskTool::class)->handle(new Request(['id' => (string) $task->getKey()])));
+    $table = displayBlockOf(app(ListTasksTool::class)->handle(new Request([])));
+
+    expect(blockFieldValues($card, 'Linked Companies'))->toBe($expected)
+        ->and($table['rows'][0]['cells']['linked_companies'])->toBe(implode(', ', $companies->take(10)->map->name->all()))
+        ->and($table['rows'][0]['more'])->toBe(['linked_companies' => '+3 more']);
+});
 
 // --- (c) blocks are re-derived from persisted tool results on reload ---
 
@@ -640,29 +697,45 @@ it('returns display_blocks on the latest assistant message for stream-end reconc
         ->and($latest['display_blocks'][0]['block'])->toBe('records_table');
 });
 
-// --- (d) selection derives from the workspace's own visibility settings ---
+// --- (d) every active attribute is a display field ---
 
-it('applies the workspace visibility settings to the table and the card', function (array $settings, bool $inTable, bool $onCard): void {
+it('shows every active attribute in the table and on the card, whatever retired visibility flags it stored', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'company', 'hq', 'HQ', $settings);
+    seedDisplayField($user, 'company', 'hq', 'HQ', [
+        'visible_in_list' => false,
+        'visible_in_view' => false,
+        'list_toggleable_hidden' => true,
+    ]);
+    $retired = seedDisplayField($user, 'company', 'retired_tier', 'Retired tier');
 
     $company = app(CreateCompany::class)->execute($user, [
         'name' => 'Acme',
-        'custom_fields' => ['hq' => 'Berlin'],
+        'custom_attributes' => ['hq' => 'Berlin', 'retired_tier' => 'Gold'],
     ]);
+    $retired->update(['active' => false]);
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
     $card = displayBlockOf(app(GetCompanyTool::class)->handle(new Request(['id' => (string) $company->getKey()])));
 
-    expect(in_array('hq', blockColumnKeys($table), true))->toBe($inTable)
-        ->and(in_array('HQ', blockFieldLabels($card), true))->toBe($onCard);
-})->with([
-    'list-toggleable hidden: card only' => [['list_toggleable_hidden' => true], false, true],
-    'list hidden: card only' => [['visible_in_list' => false, 'visible_in_view' => true], false, true],
-    'view hidden: table only' => [['visible_in_list' => true, 'visible_in_view' => false], true, false],
-    'hidden from both: dropped' => [['visible_in_list' => false, 'visible_in_view' => false], false, false],
-]);
+    expect(blockColumnKeys($table))->toContain('hq')->not->toContain('retired_tier')
+        ->and(blockFieldLabels($card))->toContain('HQ')->not->toContain('Retired tier');
+});
+
+it('stops the table at six columns when a workspace has many attributes', function (): void {
+    $user = $this->user;
+
+    foreach (range(1, 8) as $index) {
+        seedDisplayField($user, 'company', "extra_{$index}", "Extra {$index}");
+    }
+
+    app(CreateCompany::class)->execute($user, ['name' => 'Acme']);
+
+    $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
+
+    expect(blockColumnKeys($table))->toHaveCount(6)
+        ->and(blockColumnKeys($table)[0])->toBe('name');
+});
 
 it('never selects another workspace display fields', function (): void {
     $owner = User::factory()->withPersonalWorkspace()->create();
@@ -678,41 +751,34 @@ it('never selects another workspace display fields', function (): void {
     TenantContextService::setTenantId(null);
 
     $selector = resolve(DisplayFieldSelector::class);
-    $listCodes = array_map(
-        static fn (CustomField $field): string => $field->code,
-        $selector->listFields($owner->currentWorkspace, 'company'),
-    );
-    $cardCodes = array_map(
-        static fn (CustomField $field): string => $field->code,
-        $selector->cardFields($owner->currentWorkspace, 'company'),
+    $codes = array_map(
+        static fn (CustomAttribute $field): string => $field->code,
+        $selector->fields($owner->currentWorkspace, 'company'),
     );
 
     $table = displayBlockOf(app(ListCompaniesTool::class)->handle(new Request([])));
 
-    expect($listCodes)->toContain('our_field')->not->toContain('their_field')
-        ->and($cardCodes)->toContain('our_field')->not->toContain('their_field')
+    expect($codes)->toContain('our_field')->not->toContain('their_field')
         ->and(blockColumnKeys($table))->toContain('our_field')->not->toContain('their_field');
 });
 
-// --- (e) query-aware promotion overrides the workspace's list settings ---
+// --- (e) query-aware promotion brings a field past the column cap to the front ---
 
-it('promotes a filtered hidden field to the first column', function (): void {
+it('promotes a filtered field past the column cap to the first column', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source', [
-        'visible_in_list' => false,
-        'visible_in_view' => false,
-    ]);
+    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source');
+    pushPastRelaColumnCap($user, 'opportunity', 'deal_source');
 
     app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
-        'custom_fields' => ['deal_source' => 'Referral'],
+        'custom_attributes' => ['deal_source' => 'Referral'],
     ]);
 
     $unfiltered = displayBlockOf(app(ListOpportunitiesTool::class)->handle(new Request([])));
 
     $filtered = displayBlockOf(app(ListOpportunitiesTool::class)->handle(new Request([
-        'filter' => ['custom_fields' => ['deal_source' => ['$eq' => 'Referral']]],
+        'filter' => ['custom_attributes' => ['deal_source' => ['$eq' => 'Referral']]],
     ])));
 
     expect(blockColumnKeys($unfiltered))->not->toContain('deal_source')
@@ -723,11 +789,12 @@ it('promotes a filtered hidden field to the first column', function (): void {
 it('promotes a sorted field to the first column', function (): void {
     $user = $this->user;
 
-    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source', ['visible_in_list' => false]);
+    seedDisplayField($user, 'opportunity', 'deal_source', 'Deal Source');
+    pushPastRelaColumnCap($user, 'opportunity', 'deal_source');
 
     app(CreateOpportunity::class)->execute($user, [
         'name' => 'Big deal',
-        'custom_fields' => ['deal_source' => 'Referral'],
+        'custom_attributes' => ['deal_source' => 'Referral'],
     ]);
 
     $block = displayBlockOf(app(ListOpportunitiesTool::class)->handle(new Request(['sort' => '-deal_source'])));
@@ -740,13 +807,15 @@ it('promotes this workspace field when both workspaces share the code', function
     $other = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($other);
-    seedDisplayField($other, 'opportunity', 'deal_source', 'Their Source', ['visible_in_list' => false]);
+    seedDisplayField($other, 'opportunity', 'deal_source', 'Their Source');
+    pushPastRelaColumnCap($other, 'opportunity', 'deal_source');
 
     $this->actingAs($owner);
-    seedDisplayField($owner, 'opportunity', 'deal_source', 'Our Source', ['visible_in_list' => false]);
+    seedDisplayField($owner, 'opportunity', 'deal_source', 'Our Source');
+    pushPastRelaColumnCap($owner, 'opportunity', 'deal_source');
     app(CreateOpportunity::class)->execute($owner, [
         'name' => 'Big deal',
-        'custom_fields' => ['deal_source' => 'Referral'],
+        'custom_attributes' => ['deal_source' => 'Referral'],
     ]);
 
     TenantContextService::setTenantId(null);

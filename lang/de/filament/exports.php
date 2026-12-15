@@ -20,6 +20,8 @@ return [
         'contact_person' => 'Ansprechpartner',
         'notes_count' => 'Anzahl der Notizen',
         'tasks_count' => 'Anzahl der Aufgaben',
+        'person_name' => 'Name',
+        'title' => 'Titel',
     ],
     'notifications' => [
         'completed' => [

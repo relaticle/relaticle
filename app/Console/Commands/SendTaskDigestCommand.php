@@ -22,15 +22,13 @@ use Illuminate\Support\Facades\Mail;
 #[Signature('notifications:send-task-digest')]
 final class SendTaskDigestCommand extends Command
 {
-    private const int ACTIVE_WITHIN_DAYS = 30;
-
     public function handle(DigestService $digestService): int
     {
         $sent = 0;
 
         User::query()
-            ->atLocalHour(8)
-            ->where('last_login_at', '>=', now()->subDays(self::ACTIVE_WITHIN_DAYS))
+            ->atLocalHour(DigestService::SEND_HOUR)
+            ->where('last_login_at', '>=', now()->subDays(DigestService::ACTIVE_WITHIN_DAYS))
             ->with(['ownedWorkspaces.subscriptions', 'workspaces.subscriptions'])
             ->chunkById(500, function (Collection $users) use ($digestService, &$sent): void {
                 foreach ($users as $user) {
@@ -45,7 +43,7 @@ final class SendTaskDigestCommand extends Command
 
     private function sendForUser(User $user, DigestService $digestService): int
     {
-        if (Date::now($user->effectiveTimezone())->hour !== 8) {
+        if (Date::now($user->effectiveTimezone())->hour !== DigestService::SEND_HOUR) {
             return 0;
         }
 

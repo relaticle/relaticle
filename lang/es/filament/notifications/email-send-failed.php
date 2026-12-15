@@ -25,5 +25,6 @@ return [
         'workspace_paused' => 'El espacio de trabajo estaba en pausa cuando debía enviarse este correo, por lo que no se envió.',
         'agent_connection_revoked' => 'La conexión del asistente que puso este correo en cola se eliminó antes de la hora de envío, por lo que no se envió.',
         'agent_send_not_allowed' => 'Su rol en este espacio de trabajo ya no permite que un asistente envíe correos en su nombre, por lo que no se envió.',
+        'agent_send_permission_removed' => 'El token de acceso que puso este correo en cola perdió el permiso para enviar correos antes de la hora de envío, por lo que no se envió.',
     ],
 ];

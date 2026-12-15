@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\Company;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
-use App\Support\CustomFields\CanonicalValue;
+use App\Support\CustomAttributes\CanonicalValue;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\MatchableField;
 use Relaticle\ImportWizard\Enums\EntityLinkSource;
 use Relaticle\ImportWizard\Support\EntityLinkResolver;
 use Tests\Helpers\LegacyCompanyDomains;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(EntityLinkResolver::class, CanonicalValue::class);
 
@@ -101,7 +101,7 @@ it('links a row to the company storing the legacy www spelling of its domain', f
 
     $resolver = new EntityLinkResolver($this->workspace->id);
 
-    $result = $resolver->batchResolve(EntityLink::company(), MatchableField::domain('custom_fields_domains'), ['https://www.acme.com']);
+    $result = $resolver->batchResolve(EntityLink::company(), MatchableField::domain('custom_attributes_domains'), ['https://www.acme.com']);
 
     expect($result['https://www.acme.com'])->toBe($company->id);
 });
@@ -112,17 +112,17 @@ it('links a row to the company storing its domain in another letter case', funct
 
     $resolver = new EntityLinkResolver($this->workspace->id);
 
-    $result = $resolver->batchResolve(EntityLink::company(), MatchableField::domain('custom_fields_domains'), ['acme.com']);
+    $result = $resolver->batchResolve(EntityLink::company(), MatchableField::domain('custom_attributes_domains'), ['acme.com']);
 
     expect($result['acme.com'])->toBe($company->id);
 });
 
 it('matches a legacy-format value by the identical csv value and a canonical value by a formatted one', function (string $stored, string $csvValue): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'people', 'phone_number');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'people', 'phone_number');
     $person = People::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    CustomFieldValue::factory()->withJsonValue([$stored])->create([
-        'custom_field_id' => $field->id,
+    CustomAttributeValue::factory()->withJsonValue([$stored])->create([
+        'custom_attribute_id' => $field->id,
         'entity_type' => 'people',
         'entity_id' => $person->id,
         'tenant_id' => $this->workspace->id,
@@ -139,13 +139,13 @@ it('matches a legacy-format value by the identical csv value and a canonical val
 ]);
 
 it('prefers the record storing the exact csv value over one storing its canonical form', function (): void {
-    $field = WorkspaceCustomField::byCode($this->workspace->id, 'people', 'phone_number');
+    $field = WorkspaceCustomAttribute::byCode($this->workspace->id, 'people', 'phone_number');
     $legacy = People::factory()->create(['workspace_id' => $this->workspace->id]);
     $canonical = People::factory()->create(['workspace_id' => $this->workspace->id]);
 
     foreach ([[$legacy, '+1 415-555-0100'], [$canonical, '+14155550100']] as [$person, $stored]) {
-        CustomFieldValue::factory()->withJsonValue([$stored])->create([
-            'custom_field_id' => $field->id,
+        CustomAttributeValue::factory()->withJsonValue([$stored])->create([
+            'custom_attribute_id' => $field->id,
             'entity_type' => 'people',
             'entity_id' => $person->id,
             'tenant_id' => $this->workspace->id,

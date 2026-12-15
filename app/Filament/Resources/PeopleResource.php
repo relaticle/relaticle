@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 
@@ -76,13 +76,14 @@ final class PeopleResource extends Resource
                                     ->model(Company::class)
                                     ->schema(fn (Schema $schema): Schema => $schema->components([
                                         TextInput::make('name')
-                                            ->required(),
+                                            ->required()
+                                            ->maxLength(255),
                                         WorkspaceMemberSelect::make('account_owner_id')
                                             ->model(Company::class)
                                             ->relationship('accountOwner', 'name')
                                             ->label(__('filament/resources/person.fields.account_owner_id.label'))
                                             ->default(fn (): ?string => auth()->user()?->id),
-                                        CustomFields::form()->forModel(Company::class)->build()->columns(1),
+                                        CustomAttributes::form()->forModel(Company::class)->build()->columns(1),
                                     ]))
                                     ->modalWidth(Width::Large)
                                     ->slideOver()
@@ -97,7 +98,7 @@ final class PeopleResource extends Resource
                             ->columnSpan(5),
                     ])
                     ->columns(12),
-                CustomFields::form()->build()->columnSpanFull(),
+                CustomAttributes::form()->build()->columnSpanFull(),
             ]);
     }
 
@@ -223,7 +224,7 @@ final class PeopleResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['company.media', 'company.domainValue', 'customFieldValues.customField.options'])
+            ->with(['company.media', 'company.domainValue', 'customAttributeValues.customAttribute.options'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

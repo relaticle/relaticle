@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\OnboardSeed;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Illuminate\Support\Facades\Lang;
 use Laravel\Pennant\Feature;
@@ -18,7 +18,7 @@ beforeEach(function (): void {
 });
 
 it('builds company display with title, name row, and custom link rows', function (): void {
-    $linkedinField = CustomField::query()
+    $linkedinField = CustomAttribute::query()
         ->where('tenant_id', $this->user->currentWorkspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'linkedin')
@@ -27,7 +27,7 @@ it('builds company display with title, name row, and custom link rows', function
     $record = [
         'name' => 'Acme Corp',
         'account_owner_id' => null,
-        'custom_fields' => $linkedinField !== null
+        'custom_attributes' => $linkedinField !== null
             ? ['linkedin' => ['https://linkedin.com/company/acme']]
             : [],
     ];
@@ -55,7 +55,7 @@ it('builds company display with title, name row, and custom link rows', function
 it('carries forward read-only core rows not owned by the builder', function (): void {
     $record = [
         'name' => 'Jane Doe',
-        'custom_fields' => [],
+        'custom_attributes' => [],
     ];
 
     $existingFields = [
@@ -75,7 +75,7 @@ it('carries forward read-only core rows not owned by the builder', function (): 
 it('does not duplicate custom rows when existingFields already has a type-bearing row', function (): void {
     $record = [
         'name' => 'Acme Corp',
-        'custom_fields' => [],
+        'custom_attributes' => [],
     ];
 
     $existingFields = [
@@ -92,22 +92,22 @@ it('does not duplicate custom rows when existingFields already has a type-bearin
 });
 
 it('does not duplicate a custom row when the stored display row carries no type key', function (): void {
-    $linkedinField = CustomField::query()
+    $linkedinField = CustomAttribute::query()
         ->where('tenant_id', $this->user->currentWorkspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'linkedin')
         ->first();
 
     if ($linkedinField === null) {
-        $this->markTestSkipped('linkedin custom field not seeded for this tenant');
+        $this->markTestSkipped('linkedin custom attribute not seeded for this tenant');
     }
 
     $record = [
         'name' => 'Acme Corp',
-        'custom_fields' => ['linkedin' => ['https://linkedin.com/company/acme']],
+        'custom_attributes' => ['linkedin' => ['https://linkedin.com/company/acme']],
     ];
 
-    // Mirrors what Create*Tool::buildRecordDisplay persists: a custom-field row keyed by
+    // Mirrors what Create*Tool::buildRecordDisplay persists: a custom-attribute row keyed by
     // {label, new} with NO `type` key. The rebuild re-derives the same field, so without
     // label-based dedup the card renders LinkedIn twice.
     $existingFields = [
@@ -132,7 +132,7 @@ it('drops a stored English title row once, in every language', function (string 
 
     $stored = [['label' => 'Title', 'value' => 'Call Jane'], ['label' => 'Priority', 'value' => 'High']];
 
-    $display = resolve(ProposalDisplayBuilder::class)->build($this->user, ProposalEntity::Task, ['title' => 'Call Jane', 'custom_fields' => []], $stored);
+    $display = resolve(ProposalDisplayBuilder::class)->build($this->user, ProposalEntity::Task, ['title' => 'Call Jane', 'custom_attributes' => []], $stored);
 
     expect(collect($display['fields'])->where('code', 'title'))->toHaveCount(1)
         ->and(collect($display['fields'])->where('value', 'Call Jane'))->toHaveCount(1)

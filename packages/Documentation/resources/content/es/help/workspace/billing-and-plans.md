@@ -1,82 +1,64 @@
 ---
 title: Facturación y planes
-description: Relaticle Cloud se cobra por espacio de trabajo, nunca por usuario. Pruebas, suscripciones, créditos y pausas, explicados.
+description: Relaticle Cloud cobra un precio de plan por espacio de trabajo, sin importar sus miembros. El propietario se suscribe en Facturación, en la prueba o después.
 order: 3
-updated: "2026-11-08"
+updated: "2026-12-05"
+feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
+source: 76e1be81625a
 ---
 
-Relaticle Cloud se factura **por espacio de trabajo, nunca por usuario**, así que
-puede invitar a todo su equipo sin que el precio cambie. La página
-**Facturación** está bajo el nombre de su espacio de trabajo en la barra lateral.
-Las acciones de suscripción allí corresponden al propietario del espacio de
-trabajo, y los demás miembros ven a quién pedírselas.
+Relaticle Cloud cobra a cada espacio de trabajo un solo precio de plan, sin importar cuántos miembros tenga. Su primer espacio de trabajo empieza con una prueba de Cloud Pro de {{ fact:trial.days }} días que no requiere tarjeta.
 
-## Cuánto cuesta Cloud Pro
+:::who
+{{ fact:roles.can.billing.manage }}
+:::
 
-Cloud Pro es el plan de entrada: usuarios y registros ilimitados, 2,000 créditos
-de IA al mes, modelos de IA premium, hasta 10 buzones conectados, la API REST y
-el MCP server, y soporte por correo. Cuesta **$19/mes por espacio de trabajo con
-facturación anual** ($228 al año), o **$24/mes con facturación mensual**. Para despliegues más grandes, la implementación Enterprise comienza en $20,000 al año. La [página de precios](/es/pricing) tiene los detalles.
+::::steps
+1. Haga clic en el nombre de su espacio de trabajo en la parte superior de la barra lateral y luego en **Facturación**.
+2. En **Elija su plan**, seleccione **Anual** o **Mensual**.
+3. Haga clic en **Suscribirse ahora** en Cloud Pro o Cloud Scale y complete la página de pago de Stripe.
+::::
 
-## Cuánto cuesta Cloud Scale
+Los demás miembros no ven **Facturación** en el menú ni en **Configuración del espacio de trabajo**. Un enlace a esa página, como el que aparece cuando se agotan los créditos de IA, les muestra el plan y los créditos e indica el propietario que administra la facturación.
 
-Cloud Scale es para los equipos que trabajan todo el día en Relaticle. Incluye
-todo lo de Cloud Pro, sube la asignación a 5,000 créditos de IA al mes, permite
-hasta 50 buzones conectados, triplica el rendimiento de la API REST y del MCP
-server, y viene con soporte prioritario. Cuesta **$49/mes por espacio de trabajo
-con facturación anual** ($588 al año), o **$59/mes con facturación mensual**.
-Cambie entre Pro y Scale desde la página de Facturación. Stripe prorratea el
-cambio.
+## Lo que cuesta cada plan
+
+{{ fact:plans.table }}
+
+Cada plan incluye miembros y registros ilimitados. Enterprise se acuerda con nosotros: haga clic en **Hable con nosotros** en la página Facturación.
 
 ## La prueba
 
-Su primer espacio de trabajo de Cloud inicia **automáticamente una prueba de Pro
-de 14 días, sin tarjeta**. Un espacio de trabajo que agregue después inicia su
-propia prueba solo mientras usted tenga una suscripción en otro. De lo contrario,
-se abre en la elección de plan. La prueba incluye todo lo de Cloud Pro, con 300
-créditos de IA y un buzón conectado. Los modelos de IA premium se desbloquean
-cuando el espacio de trabajo tiene un registro propio. Si se suscribe durante la
-prueba, la asignación completa del plan comienza de inmediato.
-Cuando termina, suscríbase desde la página de Facturación para conservar el
-acceso a Cloud. Sin suscripción, el espacio de trabajo se pausa. Si necesita más
-tiempo, el propietario puede extender la prueba 7 días, una sola vez, desde la
-página de Facturación. Los créditos de IA no se renuevan durante la extensión.
-Relaticle Cloud no tiene plan gratuito.
+La prueba funciona con Cloud Pro, {{ fact:trial.credits }} créditos de IA y hasta {{ fact:trial.mailboxes }} buzón conectado. Los modelos de IA premium se desbloquean cuando el espacio de trabajo tiene un registro propio. Si se suscribe durante la prueba, no se cobra a su tarjeta hasta que la prueba termine.
 
-Conservamos un espacio de trabajo de prueba en pausa durante 60 días después del
-último inicio de sesión. Si nadie inicia sesión ni elige un plan en ese tiempo,
-lo eliminamos junto con sus registros. Antes enviamos dos correos al propietario.
+Cada propietario tiene una prueba. Un espacio de trabajo que usted crea después de usarla empieza su propia prueba solo mientras paga por otro espacio de trabajo. Si no, muestra primero la elección de plan, porque Relaticle Cloud no tiene un plan gratuito.
 
-## Administre la suscripción
+Cuando una prueba termina sin suscripción, el espacio de trabajo se pausa. El propietario puede hacer clic una vez en **Solicitar extensión de la prueba**, en la página del espacio de trabajo pausado, para obtener {{ fact:trial.extension_days }} días más. Los créditos de IA no se recargan durante la extensión.
 
-**Administrar suscripción** abre el portal de facturación, donde usted actualiza
-el método de pago, descarga facturas y cambia entre pago mensual y anual. Si
-cancela, conserva su plan hasta el final del período pagado. En Enterprise, el
-portal es donde usted paga las facturas y actualiza el método de pago. Los
-cambios de plan pasan por nosotros.
+Conservamos un espacio de trabajo de prueba pausado durante {{ fact:trial.keep_days }} días después del último inicio de sesión. Si nadie inicia sesión ni elige un plan en ese tiempo, lo eliminamos junto con sus registros. Antes le enviamos dos correos al propietario. Los días cuentan desde el final de la prueba si nadie ha iniciado sesión desde entonces. Un espacio de trabajo que compró créditos de IA nunca se elimina de esta forma.
 
-## Si la suscripción vence
+## Cambie o cancele el plan
 
-El espacio de trabajo se **pausa**. La aplicación, la API, el MCP server y Rela dejan de estar disponibles, pero **sus registros están seguros** y siguen almacenados. Al
-volver a suscribirse, todo se restablece exactamente como estaba. El propietario
-aún puede eliminar un espacio de trabajo en pausa, y su período de gracia de 30
-días para la eliminación se aplica como de costumbre.
+**Administrar suscripción** en la página Facturación abre el portal de facturación. Ahí actualiza el método de pago, descarga facturas, cambia el plan o cancela. Un plan cancelado sigue activo hasta el final del período pagado, y la página Facturación ofrece hasta entonces un botón con el nombre del plan, como **Mantener Cloud Pro**.
+
+Con un plan que factura Relaticle, como Enterprise, los cambios de plan pasan por nosotros. En **Administrar suscripción** paga sus facturas.
+
+## Cuando una suscripción vence
+
+El espacio de trabajo se pausa: la aplicación, la REST API, el MCP server y Rela, el asistente de IA integrado, se detienen, y la sincronización de correo y calendario también se pausa. Sus registros siguen guardados. El propietario reabre el espacio de trabajo con todos ellos al hacer clic en **Elegir un plan** en la página del espacio de trabajo pausado y suscribirse.
 
 ## Créditos de IA
 
-La asignación mensual de créditos del plan se restablece en cada período de
-facturación. Los espacios de trabajo de pago pueden comprar **paquetes de créditos** de compra única desde la página de Facturación. Los créditos comprados
-se gastan solo después de la asignación mensual y nunca vencen. La misma página
-muestra cuántos créditos ha usado el espacio de trabajo en este período. Qué son
-los créditos y cuánto cuestan los mensajes se explica en
-[Créditos de IA y límites de uso](/es/help/ai-assistant/ai-credits-and-limits).
+Los créditos del plan se recargan cada mes en la fecha en que empezó la suscripción, también en los planes anuales. **Comprar más créditos** en la página Facturación agrega un paquete de créditos de compra única, sin renovación. Los créditos comprados se gastan después de los mensuales y se conservan en cada recarga. Lo que cuesta un mensaje está en [Revisar sus créditos y límites de IA](/es/help/ai-assistant/ai-credits-and-limits).
 
-## Autoalojamiento en su lugar
+## Límites y lo que no puede hacer
 
-Relaticle es de código abierto (AGPL-3.0). Las instalaciones autoalojadas son
-gratuitas para siempre, sin suscripción ni pausa del espacio de trabajo, y la IA
-funciona con sus propias claves de proveedor. El asistente no mide créditos allí.
-Solo se aplica un límite de envío por minuto, que es 60 de forma predeterminada
-y que el operador puede cambiar. Consulte la
-[Guía de autoalojamiento](/es/developers/self-hosting).
+| Límite | Detalle |
+|---|---|
+| Quién paga | Solo el propietario del espacio de trabajo se suscribe, extiende una prueba, compra créditos o abre el portal de facturación |
+| Prueba | {{ fact:trial.days }} días, una por propietario, o en otro espacio de trabajo mientras paga por uno distinto, más una extensión de {{ fact:trial.extension_days }} días cuando termina |
+| Plan gratuito | Ninguno. Las instalaciones autoalojadas son gratuitas, como explica [Autoalojamiento](/es/developers/self-hosting) |
+| Espacio de trabajo de prueba pausado | Se elimina después de {{ fact:trial.keep_days }} días sin inicios de sesión, salvo que haya comprado créditos de IA |
+| Eliminar un espacio de trabajo | Cancela su suscripción al final del período pagado. Cancelar la eliminación no la reactiva: elija el botón para mantener el plan mientras dure el período pagado, o suscríbase de nuevo después |
+| Plan que factura Relaticle | El espacio de trabajo no se puede eliminar hasta que terminemos el plan |

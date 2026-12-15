@@ -16,6 +16,12 @@ final readonly class InboxRequests
     /** @param  iterable<int, RequestSource>  $sources */
     public function __construct(#[Tag(RequestSource::class)] private iterable $sources) {}
 
+    /** @return array<string, string> */
+    public function historyLinks(Workspace $workspace): array
+    {
+        return collect($this->sources)->flatMap(fn (RequestSource $source): array => $source->historyLinks($workspace))->all();
+    }
+
     /** @return Collection<int, InboxRequest> */
     public function for(User $user, Workspace $workspace): Collection
     {

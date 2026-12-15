@@ -53,10 +53,6 @@ return [
         'body' => [
             'label' => 'Body',
         ],
-        'scheduled_for' => [
-            'label' => 'Send at',
-            'helper_text' => 'Leave blank to send with a 5-second undo window.',
-        ],
         'signature' => [
             'label' => 'Signature',
             'placeholder' => 'No signature',

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\Notifications\NotificationReason;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -531,7 +531,7 @@ it('completes the batch when a later step fails after the provider already accep
 });
 
 it('retries linking after a post-send crash without double-counting the batch or CRM metrics', function (): void {
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -539,7 +539,7 @@ it('retries linking after a post-send crash without double-counting the batch or
         ->first();
 
     if (! $emailsField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::create([
@@ -549,7 +549,7 @@ it('retries linking after a post-send crash without double-counting the batch or
         'email_count' => 0,
         'outbound_email_count' => 0,
     ]);
-    $person->saveCustomFieldValue($emailsField, ['recipient@partner.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['recipient@partner.com'], $this->workspace);
 
     $batch = EmailBatch::factory()->create([
         'workspace_id' => $this->workspace->id,

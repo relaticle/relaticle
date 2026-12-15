@@ -14,6 +14,7 @@ return [
         'save' => 'Speichern',
     ],
     'visibility' => [
+        'invalid_domain' => '„:domain“ ist keine Domain. Geben Sie eine wie acme.com ein.',
         'heading' => 'E-Mail-Sichtbarkeit',
         'description' => 'Blenden Sie E-Mails und Kalendertermine mit bestimmten Adressen überall in Relaticle aus.',
         'add' => 'Adressen hinzufügen',

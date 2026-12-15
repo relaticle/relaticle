@@ -15,5 +15,12 @@ final readonly class DocCategory
         public int $order,
         public string $body,
         public ?string $feature = null,
+        public bool $staleTranslation = false,
+        public ?string $source = null,
     ) {}
+
+    public function asStaleTranslation(): self
+    {
+        return clone ($this, ['staleTranslation' => true]);
+    }
 }

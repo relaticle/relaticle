@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\OnboardSeed\ModelSeeders;
 
-use App\Enums\CustomFields\OpportunityField as OpportunityCustomField;
+use App\Enums\CustomAttributes\OpportunityField as OpportunityCustomAttribute;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\Workspace;
@@ -20,9 +20,9 @@ final class OpportunitySeeder extends BaseModelSeeder
     protected string $entityType = 'opportunities';
 
     protected array $fieldCodes = [
-        OpportunityCustomField::AMOUNT->value,
-        OpportunityCustomField::CLOSE_DATE->value,
-        OpportunityCustomField::STAGE->value,
+        OpportunityCustomAttribute::AMOUNT->value,
+        OpportunityCustomAttribute::CLOSE_DATE->value,
+        OpportunityCustomAttribute::STAGE->value,
     ];
 
     protected function createEntitiesFromFixtures(Workspace $workspace, Authenticatable $user): void
@@ -67,16 +67,16 @@ final class OpportunitySeeder extends BaseModelSeeder
             'company_id' => $company->id,
         ];
 
-        $customFields = $data['custom_fields'] ?? [];
+        $customAttributes = $data['custom_attributes'] ?? [];
 
         // Define field mappings for custom processing
         $fieldMappings = [
-            OpportunityCustomField::CLOSE_DATE->value => fn (mixed $value): mixed => is_string($value) ? $this->evaluateTemplateExpression($value) : $value,
-            OpportunityCustomField::STAGE->value => 'option',
+            OpportunityCustomAttribute::CLOSE_DATE->value => fn (mixed $value): mixed => is_string($value) ? $this->evaluateTemplateExpression($value) : $value,
+            OpportunityCustomAttribute::STAGE->value => 'option',
         ];
 
-        // Process custom fields using utility method
-        $processedFields = $this->processCustomFieldValues($customFields, $fieldMappings);
+        // Process custom attributes using utility method
+        $processedFields = $this->processCustomAttributeValues($customAttributes, $fieldMappings);
 
         /** @var Opportunity */
         return $this->registerEntityFromFixture($key, $attributes, $processedFields, $workspace, $user);

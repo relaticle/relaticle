@@ -8,6 +8,7 @@ const cloudInputs = [
     'packages/Cloud/resources/js/motion.js',
     'packages/Cloud/resources/css/documentation.css',
     'packages/Cloud/resources/js/documentation.js',
+    'packages/Cloud/resources/js/api-reference.js',
     'packages/Cloud/resources/css/filament/app/theme.css',
     'packages/Cloud/resources/css/filament/admin/theme.css',
 ];

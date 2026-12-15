@@ -16,7 +16,7 @@ history. Treat pre-2026-08-18 entries as already disclosed; nothing newly sensit
 goes in git ever again.
 
 - Default path: `~/.claude/business-review/relaticle/regressions.json`; `$BR_LEDGER`
-  overrides (used by self-tests). `~/` (not `.context/`) because Conductor workspaces
+  overrides (used by self-tests). `~/` (not `.context/`) because worktrees
   are disposable, so the ledger must outlive them and be shared by all checkouts on the
   machine.
 - `check_regressions.py` bootstraps an empty skeleton when the file is missing and

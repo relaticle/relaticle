@@ -6,6 +6,7 @@ namespace Relaticle\OnboardSeed;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -50,13 +51,13 @@ final class OnboardSeedManager
             FixtureLoader::setLocale($locale);
             $this->initializeSeeders();
 
-            Locales::within($locale, fn () => DB::transaction(function () use ($user, $workspace): void {
+            Locales::within($locale, fn () => resolve(CurrentWorkspace::class)->within($workspace, fn () => DB::transaction(function () use ($user, $workspace): void {
                 Model::withoutEvents(function () use ($user, $workspace): void {
                     foreach ($this->seeders as $seeder) {
                         $seeder->seed($workspace, $user);
                     }
                 });
-            }));
+            })));
 
             return true;
         } catch (Throwable $e) {

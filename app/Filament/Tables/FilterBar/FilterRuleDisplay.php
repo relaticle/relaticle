@@ -6,11 +6,11 @@ namespace App\Filament\Tables\FilterBar;
 
 use App\Data\LinkOption;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
 use App\Enums\PeriodUnit;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -94,7 +94,7 @@ final readonly class FilterRuleDisplay
     {
         $definition = $field->definition;
 
-        if ($field->type !== CustomFieldType::CURRENCY || ! $definition instanceof CustomField) {
+        if ($field->type !== CustomAttributeType::CURRENCY || ! $definition instanceof CustomAttribute) {
             return (string) Number::format($value, maxPrecision: self::MAX_DECIMALS);
         }
 

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\TransientToken as PassportTransientToken;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -75,7 +75,10 @@ final readonly class SetApiWorkspaceContext
         User::addGlobalScope(self::USER_SCOPE, fn (Builder $query): Builder => $query->memberOf($workspace));
         resolve(CurrentWorkspace::class)->set($workspace);
 
-        return $next($request);
+        $response = $next($request);
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 
     public function terminate(): void

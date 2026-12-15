@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
-use App\Models\CustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
@@ -20,7 +20,7 @@ mutates(BaseReadListTool::class, LongTextForModel::class);
 function describeTasks(User $user, string $html, int $count = 1): void
 {
     $workspace = $user->currentWorkspace;
-    $field = CustomField::query()
+    $field = CustomAttribute::query()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'description')
@@ -28,14 +28,14 @@ function describeTasks(User $user, string $html, int $count = 1): void
 
     resolve(CurrentWorkspace::class)->within($workspace, function () use ($workspace, $field, $html, $count): void {
         Task::factory()->count($count)->for($workspace)->create()
-            ->each(fn (Task $task) => $task->saveCustomFieldValue($field, $html));
+            ->each(fn (Task $task) => $task->saveCustomAttributeValue($field, $html));
     });
 }
 
 function addNotesField(User $user, string $value): void
 {
     $workspace = $user->currentWorkspace;
-    $field = resolve(CreateCustomField::class)->execute($user, [
+    $field = resolve(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'task',
         'name' => 'Handover',
         'code' => 'handover',
@@ -43,7 +43,7 @@ function addNotesField(User $user, string $value): void
     ]);
 
     resolve(CurrentWorkspace::class)->within($workspace, function () use ($workspace, $field, $value): void {
-        Task::factory()->for($workspace)->create()->saveCustomFieldValue($field, $value);
+        Task::factory()->for($workspace)->create()->saveCustomAttributeValue($field, $value);
     });
 }
 
@@ -71,7 +71,7 @@ it('marks the shortened description in truncated_fields', function (): void {
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request(['per_page' => 1])), true);
 
     expect($payload['data'][0]['truncated_fields'])->toBe(['description'])
-        ->and(mb_strlen($payload['data'][0]['attributes']['custom_fields']['description']))->toBeLessThanOrEqual(300);
+        ->and(mb_strlen($payload['data'][0]['attributes']['custom_attributes']['description']))->toBeLessThanOrEqual(300);
 });
 
 it('does not mark a 300 character description as truncated', function (): void {
@@ -80,7 +80,7 @@ it('does not mark a 300 character description as truncated', function (): void {
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request(['per_page' => 1])), true);
 
     expect($payload['data'][0])->not->toHaveKey('truncated_fields')
-        ->and(mb_strlen($payload['data'][0]['attributes']['custom_fields']['description']))->toBe(300);
+        ->and(mb_strlen($payload['data'][0]['attributes']['custom_attributes']['description']))->toBe(300);
 });
 
 it('marks a 301 character description as truncated', function (): void {
@@ -97,7 +97,7 @@ it('returns whole markdown descriptions in detailed mode under 60 KB', function 
     $json = resolve(ListTasksTool::class)->handle(new Request(['per_page' => 25, 'response_format' => 'detailed']));
     $payload = json_decode($json, true);
 
-    expect($payload['data'][0]['attributes']['custom_fields']['description'])->toStartWith('Lorem ipsum')
+    expect($payload['data'][0]['attributes']['custom_attributes']['description'])->toStartWith('Lorem ipsum')
         ->not->toContain('<p>')
         ->and($payload['data'][0])->not->toHaveKey('truncated_fields')
         ->and(strlen((string) DisplayBlocks::strip($json)))->toBeLessThan(60 * 1024);
@@ -113,7 +113,7 @@ it('returns the structure of a rich description as markdown in detailed mode', f
     describeTasks($this->user, '<h2>Plan</h2><ul><li>Call Ann</li><li>Send &amp; quote</li></ul>');
 
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request(['response_format' => 'detailed'])), true);
-    $description = $payload['data'][0]['attributes']['custom_fields']['description'];
+    $description = $payload['data'][0]['attributes']['custom_attributes']['description'];
 
     expect($description)->toContain('## Plan')
         ->toContain('- Call Ann')
@@ -132,7 +132,7 @@ it('decodes entities once when returning markdown in detailed mode', function ()
 
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request(['response_format' => 'detailed'])), true);
 
-    expect($payload['data'][0]['attributes']['custom_fields']['description'])->toBe('Import & Export, A&B');
+    expect($payload['data'][0]['attributes']['custom_attributes']['description'])->toBe('Import & Export, A&B');
 });
 
 it('cuts 400 CJK characters to exactly 300 and marks them truncated', function (): void {
@@ -140,7 +140,7 @@ it('cuts 400 CJK characters to exactly 300 and marks them truncated', function (
 
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request), true);
 
-    expect($payload['data'][0]['attributes']['custom_fields']['description'])->toBe(str_repeat('日', 300))
+    expect($payload['data'][0]['attributes']['custom_attributes']['description'])->toBe(str_repeat('日', 300))
         ->and($payload['data'][0]['truncated_fields'])->toBe(['description']);
 });
 
@@ -149,7 +149,7 @@ it('keeps 300 CJK characters whole and unmarked', function (): void {
 
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request), true);
 
-    expect($payload['data'][0]['attributes']['custom_fields']['description'])->toBe(str_repeat('日', 300))
+    expect($payload['data'][0]['attributes']['custom_attributes']['description'])->toBe(str_repeat('日', 300))
         ->and($payload['data'][0])->not->toHaveKey('truncated_fields');
 });
 
@@ -160,7 +160,7 @@ it('returns a plain text field untouched in both modes', function (): void {
     foreach (['concise', 'detailed'] as $mode) {
         $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request(['response_format' => $mode])), true);
 
-        expect($payload['data'][0]['attributes']['custom_fields']['handover'])->toBe($value)
+        expect($payload['data'][0]['attributes']['custom_attributes']['handover'])->toBe($value)
             ->and($payload['data'][0])->not->toHaveKey('truncated_fields');
     }
 });
@@ -170,7 +170,7 @@ it('cuts a 301 character plain text field by characters and marks it', function 
 
     $payload = json_decode(resolve(ListTasksTool::class)->handle(new Request), true);
 
-    expect($payload['data'][0]['attributes']['custom_fields']['handover'])->toBe(str_repeat('<', 300))
+    expect($payload['data'][0]['attributes']['custom_attributes']['handover'])->toBe(str_repeat('<', 300))
         ->and($payload['data'][0]['truncated_fields'])->toBe(['handover']);
 });
 

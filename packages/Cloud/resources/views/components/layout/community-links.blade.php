@@ -15,10 +15,8 @@
         [
             'url' => route('discord'),
             'icon' => 'ri-discord-fill',
-            'count' => $formattedDiscordMembers,
-            'label' => $formattedDiscordMembers !== null
-                ? __('Discord, :count members', ['count' => $formattedDiscordMembers])
-                : __('Discord'),
+            'count' => null,
+            'label' => __('Discord'),
         ],
     ];
 @endphp

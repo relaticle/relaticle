@@ -7,7 +7,7 @@ namespace App\Actions\People;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use App\Support\CustomFieldMerger;
+use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -25,14 +25,14 @@ final readonly class UpdatePeople
             'company_id' => Company::class,
         ]);
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'custom_fields']);
+        $attributes = Arr::only($data, ['name', 'company_id', 'custom_attributes']);
 
-        $attributes = CustomFieldMerger::merge($people, $attributes);
+        $attributes = CustomAttributeMerger::merge($people, $attributes);
 
         return DB::transaction(function () use ($people, $attributes): People {
             $people->update($attributes);
 
-            return $people->refresh()->load('customFieldValues.customField.options');
+            return $people->refresh()->load('customAttributeValues.customAttribute.options');
         });
     }
 }

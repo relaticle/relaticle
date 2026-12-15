@@ -66,7 +66,7 @@ it('can create a person', function (): void {
                     ->where('name', 'John Doe')
                     ->where('creation_source', CreationSource::API->value)
                     ->whereType('created_at', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -89,13 +89,13 @@ it('validates required fields on create', function (): void {
 it('stores a phone as E.164 and refuses one without a country code', function (): void {
     Sanctum::actingAs($this->user);
 
-    $created = $this->postJson('/api/v1/people', ['name' => 'Ana Costa', 'custom_fields' => ['phone_number' => ['+1 (415) 555-0100']]])->assertCreated();
+    $created = $this->postJson('/api/v1/people', ['name' => 'Ana Costa', 'custom_attributes' => ['phone_number' => ['+1 (415) 555-0100']]])->assertCreated();
 
-    expect($created->json('data.attributes.custom_fields.phone_number.0.id'))->toBe('+14155550100');
+    expect($created->json('data.attributes.custom_attributes.phone_number.0.id'))->toBe('+14155550100');
 
-    $this->patchJson("/api/v1/people/{$created->json('data.id')}", ['name' => 'Renamed', 'custom_fields' => ['phone_number' => ['415 555 0100']]])
+    $this->patchJson("/api/v1/people/{$created->json('data.id')}", ['name' => 'Renamed', 'custom_attributes' => ['phone_number' => ['415 555 0100']]])
         ->assertUnprocessable()
-        ->assertInvalid(['custom_fields.phone_number.0']);
+        ->assertInvalid(['custom_attributes.phone_number.0']);
 
     expect(People::query()->withoutGlobalScope(WorkspaceScope::class)->findOrFail($created->json('data.id'))->name)->toBe('Ana Costa');
 });
@@ -114,7 +114,7 @@ it('can show a person', function (): void {
                 ->has('attributes', fn (AssertableJson $json) => $json
                     ->where('name', 'Show Test')
                     ->whereType('creation_source', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -249,13 +249,13 @@ describe('cross-tenant isolation', function (): void {
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
         $other = People::factory()->recycle([$this->user, $this->workspace])->create();
 
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['emails' => ['unique@example.com']]])
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['emails' => ['unique@example.com']]])
             ->assertOk();
 
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['emails' => ['unique@example.com']]])
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['emails' => ['unique@example.com']]])
             ->assertOk();
 
-        $this->putJson("/api/v1/people/{$other->id}", ['custom_fields' => ['emails' => ['unique@example.com']]])
+        $this->putJson("/api/v1/people/{$other->id}", ['custom_attributes' => ['emails' => ['unique@example.com']]])
             ->assertUnprocessable();
     });
 });

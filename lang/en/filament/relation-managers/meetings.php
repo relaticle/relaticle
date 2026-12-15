@@ -17,6 +17,9 @@ return [
         'attendees_count' => [
             'label' => 'Attendees',
         ],
+        'status' => [
+            'label' => 'Status',
+        ],
         'response_status' => [
             'label' => 'My RSVP',
         ],

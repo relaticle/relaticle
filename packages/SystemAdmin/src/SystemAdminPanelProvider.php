@@ -35,6 +35,7 @@ use Livewire\Mechanisms\HandleComponents\ComponentContext;
 use Relaticle\Ink\Models\Category;
 use Relaticle\Ink\Models\Post;
 use Relaticle\SystemAdmin\Auth\RequiredAppAuthentication;
+use Relaticle\SystemAdmin\Console\Commands\CheckForUpdatesCommand;
 use Relaticle\SystemAdmin\Filament\Pages\Auth\EditProfile;
 use Relaticle\SystemAdmin\Filament\Pages\Auth\Login;
 use Relaticle\SystemAdmin\Filament\Pages\Dashboard;
@@ -97,6 +98,7 @@ final class SystemAdminPanelProvider extends PanelProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'system-admin');
+        $this->commands([CheckForUpdatesCommand::class]);
 
         // Blog MCP requests are not Filament panel requests, so the panel-scoped
         // policy discovery in AppServiceProvider never sees them.

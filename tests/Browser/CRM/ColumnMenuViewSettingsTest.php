@@ -235,13 +235,13 @@ it('creates an attribute from the add panel and shows it as a column, with focus
 
     $page->click('.fi-modal-window button[type="submit"]');
 
-    waitUntil($page, 'document.querySelector(`th[x-data^="resizableColumn(\'custom_fields.lead_score\'"]`) !== null')
-        ->assertScript(headerOrder().'.at(-1)', 'custom_fields.lead_score')
+    waitUntil($page, 'document.querySelector(`th[x-data^="resizableColumn(\'custom_attributes.lead_score\'"]`) !== null')
+        ->assertScript(headerOrder().'.at(-1)', 'custom_attributes.lead_score')
         ->assertScript('document.activeElement.matches(".fi-view-settings-trigger")', true)
         ->assertNoJavaScriptErrors();
 
     openViewSettings($page)
-        ->assertScript(settingsOrder().'.at(-1)', 'custom_fields.lead_score')
+        ->assertScript(settingsOrder().'.at(-1)', 'custom_attributes.lead_score')
         ->assertNoJavaScriptErrors();
 });
 

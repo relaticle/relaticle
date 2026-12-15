@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use App\Filament\Pages\CreateWorkspace;
 use App\Livewire\App\Workspaces\UpdateWorkspaceName;
 use App\Models\User;
@@ -130,3 +131,22 @@ test('the create workspace wizard shows the same slug prefix', function () {
         ->assertSuccessful()
         ->assertSee(WorkspaceUrlPrefix::get());
 });
+
+test('a non-owner sees the name and URL read-only and cannot save them', function (WorkspaceRole $role) {
+    $owner = User::factory()->withWorkspace()->create();
+    $workspace = $owner->currentWorkspace;
+    $member = User::factory()->create();
+    $workspace->users()->attach($member, ['role' => $role->value]);
+
+    $this->actingAs($member);
+
+    Livewire::test(UpdateWorkspaceName::class, ['workspace' => $workspace])
+        ->assertFormFieldDisabled('name')
+        ->assertFormFieldDisabled('slug')
+        ->assertSee(__('workspaces.sections.update_workspace_name.read_only'))
+        ->assertDontSee(__('workspaces.actions.save'))
+        ->call('updateWorkspaceName', $workspace)
+        ->assertForbidden();
+
+    expect($workspace->fresh()->name)->toBe($workspace->name);
+})->with([WorkspaceRole::Admin, WorkspaceRole::Viewer]);

@@ -16,7 +16,7 @@ If the skill cannot articulate which oracle was violated, the observation is not
 | **U** | Users | Real workflow need | Salesperson can't undo accidental delete of a Company |
 | **P** | Product | Internal consistency | CompanyResource sorts by name asc by default; PeopleResource sorts by created_at desc, same table component with a different default |
 | **P** | Purpose | Feature's stated purpose / Definition of Done violation | Charter DoD says "validation errors identical across surfaces"; UI shows field-level, API returns plain string |
-| **S** | Statutes | GDPR/PII/encryption/AGPL compliance | Encrypted custom field returns plaintext in API response |
+| **S** | Statutes | GDPR/PII/encryption/AGPL compliance | Encrypted custom attribute returns plaintext in API response |
 
 ## Disambiguating C / C and P / P
 

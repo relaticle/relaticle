@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Get Note')]
-#[Description('Get a single note by ID with full details and relationships.')]
+#[Description('Read one note by id with its body. Use include to add the records it is linked to.')]
 final class GetNoteTool extends BaseShowTool
 {
     use OperatesOnCrmEntity;

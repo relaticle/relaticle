@@ -14,12 +14,12 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
 });
 
-it('resolves the custom fields destination to an app-panel url', function (): void {
-    $url = app(DestinationResolver::class)->resolve('custom_fields', $this->user->currentWorkspace);
+it('resolves the custom attributes destination to an app-panel url', function (): void {
+    $url = app(DestinationResolver::class)->resolve('custom_attributes', $this->user->currentWorkspace);
 
     expect($url)->toBeString()
         ->and($url)->toContain((string) $this->user->currentWorkspace->slug)
-        ->and($url)->toContain('custom-fields');
+        ->and($url)->toContain('custom-attributes');
 });
 
 it('resolves every declared destination to a non-null url', function (): void {

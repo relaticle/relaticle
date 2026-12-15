@@ -46,7 +46,7 @@ final class HealthServiceProvider extends ServiceProvider
                 ->failWhenSizeAboveGb(errorThresholdGb: 10.0),
 
             DatabaseTableSizeCheck::new()
-                ->table('custom_field_values', maxSizeInMb: 5_000)
+                ->table('custom_attribute_values', maxSizeInMb: 5_000)
                 ->table('notes', maxSizeInMb: 5_000)
                 ->table('companies', maxSizeInMb: 2_000)
                 ->table('people', maxSizeInMb: 2_000)

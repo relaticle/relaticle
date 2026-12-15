@@ -2,18 +2,20 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Tables\Columns\TextColumn;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
 use Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationManager;
@@ -62,6 +64,21 @@ it('shows meetings linked to this person only', function (): void {
         ->loadTable()
         ->assertCanSeeTableRecords([$linked])
         ->assertCanNotSeeTableRecords([$other]);
+});
+
+it('labels the status column in the user language', function (): void {
+    Locales::apply('fr');
+    $person = People::factory()->for($this->workspace)->create();
+    $meeting = Meeting::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'connected_account_id' => $this->account->id,
+    ]);
+    $meeting->people()->attach($person, ['link_source' => 'manual']);
+
+    livewire(MeetingsRelationManager::class, [
+        'ownerRecord' => $person,
+        'pageClass' => ViewPeople::class,
+    ])->assertTableColumnExists('status', fn (TextColumn $column): bool => $column->getLabel() === 'Statut');
 });
 
 it('can render the meetings relation manager', function (): void {
@@ -197,14 +214,14 @@ it('shows the viewers response on a teammates linked copy', function (): void {
 it('hides meetings on a protected person', function (): void {
     $person = People::factory()->for($this->workspace)->create();
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, [$this->user->email], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, [$this->user->email], $this->workspace);
 
     $meeting = Meeting::factory()->create([
         'workspace_id' => $this->workspace->id,

@@ -7,7 +7,7 @@ namespace App\Filament\Resources\OpportunityResource\Forms;
 use App\Filament\Components\Forms\RecordSelect;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class OpportunityForm
 {
@@ -17,6 +17,7 @@ final class OpportunityForm
             ->components([
                 TextInput::make('name')
                     ->required()
+                    ->maxLength(255)
                     ->placeholder(__('filament/resources/opportunity.fields.name.placeholder'))
                     ->columnSpanFull(),
                 RecordSelect::make('company_id')
@@ -30,7 +31,7 @@ final class OpportunityForm
                     ->searchable()
                     ->preload()
                     ->columnSpan(2),
-                CustomFields::form()->build()->columnSpanFull()->columns(1),
+                CustomAttributes::form()->build()->columnSpanFull()->columns(1),
             ])
             ->columns(4);
     }

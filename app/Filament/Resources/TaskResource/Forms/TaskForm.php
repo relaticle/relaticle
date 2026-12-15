@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TaskResource\Forms;
 
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Filament\Components\Forms\WorkspaceMemberSelect;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
-use Relaticle\CustomFields\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class TaskForm
 {
@@ -28,8 +28,9 @@ final class TaskForm
             ->components([
                 TextInput::make('title')
                     ->label(__('filament/resources/task.fields.title.label'))
-                    ->required(),
-                self::customFieldRow(array_values(array_diff($propertyCodes, $excludeFields))),
+                    ->required()
+                    ->maxLength(255),
+                self::customAttributeRow(array_values(array_diff($propertyCodes, $excludeFields))),
                 Grid::make(['default' => 1, 'sm' => 3])
                     ->schema([
                         WorkspaceMemberSelect::make('assignees')
@@ -42,8 +43,8 @@ final class TaskForm
                             ->withoutRelations($excludeFields)
                             ->columnSpan(['default' => 1, 'sm' => 2]),
                     ]),
-                CustomFields::form()->only([TaskField::DESCRIPTION->value])->except($excludeFields)->build(),
-                CustomFields::form()->except([...$placedCodes, ...$excludeFields])->build(),
+                CustomAttributes::form()->only([TaskField::DESCRIPTION->value])->except($excludeFields)->build(),
+                CustomAttributes::form()->except([...$placedCodes, ...$excludeFields])->build(),
             ])
             ->columns(1);
     }
@@ -51,11 +52,11 @@ final class TaskForm
     /**
      * @param  array<int, string>  $codes
      */
-    private static function customFieldRow(array $codes): Grid
+    private static function customAttributeRow(array $codes): Grid
     {
         return Grid::make(['default' => 1, 'sm' => max(count($codes), 1)])
             ->schema(array_map(
-                fn (string $code): Grid => CustomFields::form()->only([$code])->build(),
+                fn (string $code): Grid => CustomAttributes::form()->only([$code])->build(),
                 $codes,
             ));
     }

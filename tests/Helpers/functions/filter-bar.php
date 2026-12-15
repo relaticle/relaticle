@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
@@ -19,17 +19,18 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Livewire;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
-function filterBarField(User $user, string $entity, string $code, string $type, array $options = [], ?string $lookup = null): void
+function filterBarField(User $user, string $entity, string $code, string $type, array $options = [], ?string $lookup = null, array $settings = []): void
 {
-    resolve(CreateCustomField::class)->execute($user, array_filter([
+    resolve(CreateCustomAttribute::class)->execute($user, array_filter([
         'entity_type' => $entity,
         'name' => ucfirst($code),
         'code' => $code,
         'type' => $type,
         'options' => $options === [] ? null : array_map(static fn (string $name): array => ['name' => $name], $options),
         'lookup_type' => $lookup,
+        'settings' => $settings === [] ? null : $settings,
     ]));
 }
 
@@ -40,7 +41,7 @@ function filterBarRecord(User $user, string $model, string $name, array $attribu
     $entity = CrmEntity::tryFromModel($record)->value;
 
     foreach ($values as $code => $value) {
-        $record->saveCustomFieldValue(WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), $entity, $code), $value);
+        $record->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($user->currentWorkspace->getKey(), $entity, $code), $value);
     }
 
     return $record;
@@ -48,7 +49,7 @@ function filterBarRecord(User $user, string $model, string $name, array $attribu
 
 function filterBarOptionId(User $user, string $entity, string $code, int $index): string
 {
-    return (string) WorkspaceCustomField::byCode($user->currentWorkspace->getKey(), $entity, $code)->options->sortBy('sort_order')->values()[$index]->getKey();
+    return (string) WorkspaceCustomAttribute::byCode($user->currentWorkspace->getKey(), $entity, $code)->options->sortBy('sort_order')->values()[$index]->getKey();
 }
 
 function filterBarScenario(string $scenario, User $user): array
@@ -73,7 +74,7 @@ function filterBarScenario(string $scenario, User $user): array
             $record(Company::class, 'Called', ['creation_source' => CreationSource::API]),
         ]],
         'tags' => [ListCompanies::class, 'companies', ['Red', 'Blue', 'Plain'], (function () use ($user, $record): array {
-            filterBarField($user, 'company', 'palette', CustomFieldType::MULTI_SELECT->value, ['Red', 'Blue']);
+            filterBarField($user, 'company', 'palette', CustomAttributeType::MULTI_SELECT->value, ['Red', 'Blue']);
 
             return [
                 $record(Company::class, 'Red', values: ['palette' => [filterBarOptionId($user, 'company', 'palette', 0)]]),
@@ -83,7 +84,7 @@ function filterBarScenario(string $scenario, User $user): array
         })()],
         'merge' => [ListCompanies::class, 'companies', ['Acme Corp', 'Acme Robotics', 'Corp Holdings'], array_map(fn (string $name): Model => $record(Company::class, $name), ['Acme Corp', 'Acme Robotics', 'Corp Holdings'])],
         'seats' => [ListOpportunities::class, 'opportunities', ['Few', 'Many', 'Unset'], (function () use ($user, $record): array {
-            filterBarField($user, 'opportunity', 'seats', CustomFieldType::NUMBER->value);
+            filterBarField($user, 'opportunity', 'seats', CustomAttributeType::NUMBER->value);
 
             return [
                 $record(Opportunity::class, 'Few', values: ['seats' => 10]),
@@ -92,7 +93,7 @@ function filterBarScenario(string $scenario, User $user): array
             ];
         })()],
         'phones' => [ListPeople::class, 'people', ['Cell', 'Desk', 'Silent'], (function () use ($user, $record): array {
-            filterBarField($user, 'people', 'mobile', CustomFieldType::PHONE->value);
+            filterBarField($user, 'people', 'mobile', CustomAttributeType::PHONE->value);
 
             return [
                 $record(People::class, 'Cell', values: ['mobile' => ['+14155550100']]),

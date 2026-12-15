@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Demandes d\'accès',
-    'tabs' => [
-        'aria' => 'Onglets des demandes d\'accès',
+    'filters' => [
+        'direction' => 'Sens',
         'incoming' => 'Reçues',
         'outgoing' => 'Envoyées',
-    ],
-    'filters' => [
-        'label' => 'Statut',
-        'all' => 'Toutes',
+        'status' => 'Statut',
     ],
     'statuses' => [
         'pending' => 'En attente',
@@ -28,7 +25,7 @@ return [
         'requested' => 'Demandé',
     ],
     'search' => [
-        'placeholder' => 'Rechercher par nom ou objet…',
+        'placeholder' => 'Rechercher…',
     ],
     'request' => [
         'requested_incoming' => 'a demandé l\'accès',
@@ -46,19 +43,16 @@ return [
         ],
         'filtered_description' => 'Essayez un autre filtre ou effacez le filtre actif.',
         'show_all' => 'Tout afficher',
+        'show_sent' => 'Voir les demandes envoyées',
+        'unavailable' => 'Cette demande est indisponible.',
         'incoming_heading' => 'Aucune demande reçue',
         'outgoing_heading' => 'Aucune demande envoyée',
         'incoming_description' => 'Quand quelqu\'un demande l\'accès à l\'un de vos e-mails privés, la demande apparaît ici.',
         'outgoing_description' => "Vous n'avez encore demandé l'accès à aucun e-mail.",
     ],
     'actions' => [
+        'all_sent' => 'Toutes les demandes envoyées',
         'open_email' => 'Ouvrir l\'e-mail',
-        'approve' => [
-            'label' => 'Approuver',
-            'modal_heading' => 'Approuver la demande d\'accès',
-            'modal_description' => 'Accorder à :name l\'accès à cet e-mail ?',
-            'modal_submit_label' => 'Approuver',
-        ],
         'deny' => [
             'label' => 'Refuser',
             'modal_heading' => 'Refuser la demande d\'accès',
@@ -69,6 +63,7 @@ return [
             'label' => 'Annuler la demande',
             'modal_heading' => 'Annuler la demande d\'accès',
             'modal_description' => 'Retirer votre demande d\'accès à l\'e-mail de :name ?',
+            'keep' => 'Conserver la demande',
             'modal_submit_label' => 'Annuler la demande',
         ],
         'fallback_user' => 'ce membre',

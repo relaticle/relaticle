@@ -13,7 +13,7 @@ it('uses the configured per-document description as the meta description', funct
 
     preg_match('/<meta name="description" content="([^"]*)"/', $html, $meta);
 
-    $description = app(DocsRepository::class)->find('docs/guides/self-hosting')->description;
+    $description = app(DocsRepository::class)->find('docs/self-hosting/overview')->description;
 
     expect($description)->not->toBeEmpty()
         ->and($meta[1] ?? null)->toBe($description);

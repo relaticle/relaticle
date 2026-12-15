@@ -25,5 +25,6 @@ return [
         'workspace_paused' => 'L\'espace de travail était suspendu à l\'heure d\'envoi prévue, donc l\'e-mail n\'a pas été envoyé.',
         'agent_connection_revoked' => 'La connexion de l\'assistant qui a mis cet e-mail en file a été supprimée avant l\'heure d\'envoi, donc l\'e-mail n\'a pas été envoyé.',
         'agent_send_not_allowed' => 'Votre rôle dans cet espace de travail ne permet plus à un assistant d\'envoyer des e-mails pour vous, donc l\'e-mail n\'a pas été envoyé.',
+        'agent_send_permission_removed' => 'Le jeton d\'accès qui a mis cet e-mail en file a perdu l\'autorisation d\'envoyer des e-mails avant l\'heure d\'envoi, donc l\'e-mail n\'a pas été envoyé.',
     ],
 ];

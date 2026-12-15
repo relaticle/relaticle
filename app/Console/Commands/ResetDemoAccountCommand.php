@@ -6,8 +6,8 @@ namespace App\Console\Commands;
 
 use App\Actions\Chat\SeedWorkspaceCreditBalance;
 use App\Actions\Company\CreateCompany;
-use App\Actions\CustomFields\CreateCustomField;
-use App\Actions\CustomFields\UpdateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\CustomAttributes\UpdateCustomAttribute;
 use App\Actions\Note\CreateNote;
 use App\Actions\Opportunity\CreateOpportunity;
 use App\Actions\Opportunity\UpdateOpportunity;
@@ -19,7 +19,7 @@ use App\Enums\CreationSource;
 use App\Jobs\FetchFaviconForCompany;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\OnboardSeed\OnboardSeedManager;
 use RuntimeException;
 
@@ -65,14 +65,14 @@ final class ResetDemoAccountCommand extends Command
 
     public function __construct(
         private readonly CreateCompany $createCompany,
-        private readonly CreateCustomField $createCustomField,
+        private readonly CreateCustomAttribute $createCustomAttribute,
         private readonly CreateNote $createNote,
         private readonly CreateOpportunity $createOpportunity,
         private readonly CreatePeople $createPeople,
         private readonly CreateTask $createTask,
         private readonly OnboardSeedManager $onboardSeedManager,
         private readonly SeedWorkspaceCreditBalance $seedWorkspaceCreditBalance,
-        private readonly UpdateCustomField $updateCustomField,
+        private readonly UpdateCustomAttribute $updateCustomAttribute,
         private readonly UpdateOpportunity $updateOpportunity,
         private readonly UpdateTask $updateTask,
     ) {
@@ -111,7 +111,7 @@ final class ResetDemoAccountCommand extends Command
         $user->forceFill(['current_workspace_id' => $workspace->getKey()])->save();
         $user->setRelation('currentWorkspace', $workspace);
 
-        $previousTenantId = TenantContextService::getCurrentTenantId();
+        $previousTenantId = TenantContextService::explicitTenantId();
         TenantContextService::setTenantId($workspace->getKey());
 
         // Records are created through the same actions the app uses, and those stamp
@@ -235,7 +235,8 @@ final class ResetDemoAccountCommand extends Command
         DB::table('taskables')->whereIn('task_id', $taskIds)->delete();
         DB::table('task_user')->whereIn('task_id', $taskIds)->delete();
         DB::table('noteables')->whereIn('note_id', $noteIds)->delete();
-        DB::table('custom_field_values')->where('tenant_id', $workspaceId)->delete();
+        DB::table('custom_attribute_links')->where('tenant_id', $workspaceId)->delete();
+        DB::table('custom_attribute_values')->where('tenant_id', $workspaceId)->delete();
         DB::table('chat_message_feedback')->where('workspace_id', $workspaceId)->delete();
         DB::table('pending_actions')->where('workspace_id', $workspaceId)->delete();
         DB::table('agent_conversation_messages')->whereIn('conversation_id', $conversationIds)->delete();
@@ -243,6 +244,7 @@ final class ResetDemoAccountCommand extends Command
         DB::table('failed_import_rows')->where('workspace_id', $workspaceId)->delete();
         DB::table('imports')->where('workspace_id', $workspaceId)->delete();
         DB::table('exports')->where('workspace_id', $workspaceId)->delete();
+        DB::table('favorites')->where('workspace_id', $workspaceId)->delete();
         DB::table('workspace_invitations')->where('workspace_id', $workspaceId)->delete();
         Activity::query()->withoutGlobalScopes()->where('workspace_id', $workspaceId)->delete();
 
@@ -296,7 +298,7 @@ final class ResetDemoAccountCommand extends Command
 
             $this->updateOpportunity->execute($user, $opportunity, [
                 'contact_id' => $person->getKey(),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'stage' => $stageIds->get($specification['stage']),
                 ],
             ]);
@@ -369,7 +371,7 @@ final class ResetDemoAccountCommand extends Command
                 'people_ids' => [$person->getKey()],
                 'opportunity_ids' => [$opportunity->getKey()],
                 'assignee_ids' => $specification['assigned'] ? [$user->getKey()] : [],
-                'custom_fields' => [
+                'custom_attributes' => [
                     'status' => $statusIds->get($specification['status']),
                     'due_date' => $specification['due_at']->utc()->format('Y-m-d H:i:s'),
                 ],
@@ -400,7 +402,7 @@ final class ResetDemoAccountCommand extends Command
             $companies[$name] = $this->createCompany->execute($user, [
                 'name' => $name,
                 'account_owner_id' => $user->getKey(),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'domains' => $fixture['domain'],
                     'icp' => $fixture['icp'],
                     'linkedin' => 'www.linkedin.com/company/'.$fixture['handle'],
@@ -425,7 +427,7 @@ final class ResetDemoAccountCommand extends Command
             $people[$name] = $this->createPeople->execute($user, [
                 'name' => $name,
                 'company_id' => $company->getKey(),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'emails' => [Str::slug($name, '.').'@'.$this->companyFixtures()[$fixture['company']]['domain']],
                     'phone_number' => $fixture['phone'],
                     'job_title' => $fixture['title'],
@@ -456,7 +458,7 @@ final class ResetDemoAccountCommand extends Command
                 'name' => $name,
                 'company_id' => $companies[$fixture['company']]->getKey(),
                 'contact_id' => $people[$fixture['contact']]->getKey(),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'amount' => $fixture['amount'],
                     'close_date' => now()->addDays($fixture['closes_in_days']),
                     'stage' => $stageIds->get($fixture['stage']),
@@ -492,7 +494,7 @@ final class ResetDemoAccountCommand extends Command
                 'people_ids' => [$people[$fixture['contact']]->getKey()],
                 'opportunity_ids' => $opportunity instanceof Opportunity ? [$opportunity->getKey()] : [],
                 'assignee_ids' => $fixture['assigned'] ? [$user->getKey()] : [],
-                'custom_fields' => [
+                'custom_attributes' => [
                     'description' => $fixture['description'],
                     'due_date' => now()->addDays($fixture['due_in_days']),
                     'status' => $statusIds->get($fixture['status']),
@@ -518,7 +520,7 @@ final class ResetDemoAccountCommand extends Command
                 'company_ids' => [$companies[$fixture['company']]->getKey()],
                 'people_ids' => $contact instanceof People ? [$contact->getKey()] : [],
                 'opportunity_ids' => $opportunity instanceof Opportunity ? [$opportunity->getKey()] : [],
-                'custom_fields' => [
+                'custom_attributes' => [
                     'body' => '<p>'.$fixture['body'].'</p>',
                 ],
             ]);
@@ -651,15 +653,15 @@ final class ResetDemoAccountCommand extends Command
 
     private function ensureInactiveField(User $user, Workspace $workspace): void
     {
-        $field = CustomField::query()
+        $field = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', 'company')
             ->where('code', self::INACTIVE_FIELD_CODE)
             ->first();
 
-        if (! $field instanceof CustomField) {
-            $field = $this->createCustomField->execute($user, [
+        if (! $field instanceof CustomAttribute) {
+            $field = $this->createCustomAttribute->execute($user, [
                 'entity_type' => 'company',
                 'type' => 'text',
                 'name' => self::INACTIVE_FIELD_NAME,
@@ -667,7 +669,7 @@ final class ResetDemoAccountCommand extends Command
             ]);
         }
 
-        $this->updateCustomField->execute($user, $field, [
+        $this->updateCustomAttribute->execute($user, $field, [
             'name' => self::INACTIVE_FIELD_NAME,
             'active' => false,
         ]);
@@ -690,9 +692,9 @@ final class ResetDemoAccountCommand extends Command
         }
     }
 
-    private function field(Workspace $workspace, string $entityType, string $code): CustomField
+    private function field(Workspace $workspace, string $entityType, string $code): CustomAttribute
     {
-        $field = CustomField::query()
+        $field = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', $entityType)
@@ -700,7 +702,7 @@ final class ResetDemoAccountCommand extends Command
             ->with(['options' => fn (Relation $query): Relation => $query->withoutGlobalScopes()])
             ->first();
 
-        throw_unless($field instanceof CustomField, RuntimeException::class, "Custom field {$entityType}.{$code} is missing from the reviewer workspace.");
+        throw_unless($field instanceof CustomAttribute, RuntimeException::class, "Custom attribute {$entityType}.{$code} is missing from the reviewer workspace.");
 
         return $field;
     }

@@ -1,6 +1,6 @@
 name: Reid Hoffman
 company: greylock
-custom_fields:
+custom_attributes:
   emails:
     - reid@greylock.com
   phone_number: "+14155550204"

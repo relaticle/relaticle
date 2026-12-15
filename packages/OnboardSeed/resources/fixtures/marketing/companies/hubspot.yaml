@@ -1,5 +1,5 @@
 name: HubSpot
-custom_fields:
+custom_attributes:
   domains: www.hubspot.com
   icp: true
   linkedin: www.linkedin.com/company/hubspot

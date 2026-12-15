@@ -1,9 +1,7 @@
 ---
 title: AI assistant
-description: Ask Rela questions about your CRM, and let it create and update records with your approval.
+description: Ask Rela about your CRM in plain words, approve each change it proposes, and connect Claude or ChatGPT to your workspace.
 order: 3
 ---
 
-Rela is Relaticle's built-in AI assistant. Ask it questions about your pipeline in
-plain language, or tell it to create, update, and delete records. Every
-change waits for your approval before anything is saved.
+Rela, the built-in AI assistant, answers plain-language questions about your companies, people, opportunities, tasks and notes. It can also create, update and delete records, and each change waits on a card until you approve it.

@@ -205,6 +205,13 @@ final class MappingStep extends Component implements HasActions, HasForms
 
     private function autoMapEntityLinks(): void
     {
+        foreach ([true, false] as $byNameOnly) {
+            $this->autoMapEntityLinksBy($byNameOnly);
+        }
+    }
+
+    private function autoMapEntityLinksBy(bool $byNameOnly): void
+    {
         $headers = $this->headers();
         $entityLinks = $this->entityLinks();
 
@@ -218,7 +225,7 @@ final class MappingStep extends Component implements HasActions, HasForms
                     continue;
                 }
 
-                if ($entityLink->matchesHeader($header)) {
+                if ($entityLink->matchesHeader($header, $byNameOnly)) {
                     $highestMatcher = $entityLink->getHighestPriorityMatcher();
                     if ($highestMatcher !== null) {
                         $this->columns[$header] = ColumnData::toEntityLink(

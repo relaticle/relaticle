@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Filament\Pages\Dashboard;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -118,11 +118,11 @@ it('keeps a task due date inside its row however long the title is', function ()
         'title' => str_repeat('Laravel wave: Laravel News link, emails to Eric, Povilas and PHP Weekly, directories ', 3),
     ]);
     $task->assignees()->attach($user);
-    CustomFieldValue::query()->create([
+    CustomAttributeValue::query()->create([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => DB::table('custom_fields')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'due_date')->value('id'),
+        'custom_attribute_id' => DB::table('custom_attributes')->where('tenant_id', $workspace->id)->where('entity_type', 'task')->where('code', 'due_date')->value('id'),
         'tenant_id' => $workspace->id,
         'datetime_value' => now()->addDays(3),
     ]);

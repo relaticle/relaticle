@@ -1,41 +1,41 @@
 ---
 title: Voir qui a modifié un enregistrement
-description: L'onglet Activité d'un enregistrement montre chaque modification de champ et son auteur, et les administrateurs voient le même historique pour tous les types.
+description: L'onglet Activité dit qui a modifié un enregistrement et quand. Propriétaires et administrateurs voient tout sous Paramètres de l'espace de travail, Activité.
 order: 6
-updated: "2026-11-08"
-related: [help/records/company-records, help/records/restore-deleted-records]
+updated: "2026-12-04"
+related: [help/records/company-records, help/records/restore-deleted-records, help/records/export-your-data]
+source: 54d3cccee705
 ---
 
-Les entreprises, les personnes et les opportunités ont chacune un onglet
-**Activité**, un historique en lecture seule des modifications, groupé par date,
-du plus récent au plus ancien. L'onglet **Aperçu** de l'enregistrement affiche
-les trois dernières entrées, et **Tout voir** ouvre l'historique complet.
-Quand une valeur paraît fausse ou qu'une étape a bougé de façon inattendue,
-c'est ici que vous découvrez qui l'a modifiée et quand.
+Ouvrez l'entreprise, la personne ou l'opportunité et cliquez sur son onglet **Activité**, qui liste qui l'a créée, modifiée et quand sur les {{ fact:activity.retention_days }} derniers jours, avec l'ancienne et la nouvelle valeur de chaque attribut. Propriétaires et administrateurs cherchent dans tous les enregistrements à la fois, tâches et notes comprises, sous **Paramètres de l'espace de travail**, **Activité**.
 
-Chaque entrée nomme la personne et le champ, comme dans « Alex a modifié
-Étape », et le défilement charge l'historique plus ancien aussi loin que remonte
-l'enregistrement. Les modifications de champs sont couvertes, attributs
-personnalisés compris ; les changements de tous vos collègues apparaissent, pas
-seulement les vôtres.
+::::steps
+1. Ouvrez l'enregistrement depuis **Entreprises**, **Personnes** ou **Opportunités**.
+2. Cliquez sur l'onglet **Activité**, ou sur **Tout voir** à côté de **Activité** dans **Aperçu**.
+3. Trouvez l'entrée, comme « Pedro Pro a modifié 2 attributs », et cliquez dessus pour voir l'ancienne et la nouvelle valeur de chaque attribut.
+::::
 
-Les tâches et les notes n'ont pas d'onglet d'activité ; pour elles, les colonnes
-de la liste indiquent qui a créé chaque enregistrement et quand il a été modifié
-pour la dernière fois. Si vous devez savoir comment un enregistrement est entré
-dans l'espace de travail, le filtre **Source de création** présent sur chaque
-liste distingue les enregistrements créés à la main, par import, par l'API et
-par Rela.
+L'onglet montre aussi les notes et tâches ajoutées à l'enregistrement. Les modifications de chaque membre y apparaissent, faites dans l'application, par import, via l'API, via le MCP server ou par Rela, l'assistant IA intégré.
 
-## Tout l'espace de travail d'un coup
+## Tout l'espace de travail à la fois
 
-Les administrateurs de l'espace de travail disposent de **Paramètres de l'espace
-de travail → Activité** : le même historique pour tous les types
-d'enregistrements dans un seul tableau, tâches et notes comprises. Chaque ligne
-indique quand, qui, quelle action (créé, mis à jour, supprimé, restauré), quel
-enregistrement, et ce qui a changé. Filtrez selon l'un de ces éléments ou par
-plage de dates.
+:::who
+{{ fact:roles.can.activity.view }}
+:::
 
-C'est aussi là que vivent les suppressions. L'onglet Activité d'un
-enregistrement disparaît avec lui, mais le journal de l'espace de travail
-conserve l'entrée et le nom que portait l'enregistrement à son départ : vous
-pouvez donc toujours voir qui a supprimé quoi.
+Cliquez sur le nom de votre espace de travail en haut de la barre latérale, puis sur **Paramètres de l'espace de travail** et **Activité**. Chaque ligne affiche **Quand**, **Qui**, **Source**, **Action**, **Type**, **Enregistrement** et **Modifications**, et **Voir toutes les modifications** ouvre la liste complète d'une même sauvegarde.
+
+- **Rechercher par nom d'enregistrement** trouve les lignes d'un enregistrement par son nom.
+- **Filtrer** restreint le journal par **Action** (Créé, Mis à jour, Supprimé, Restauré, Importé, Échec de l'import), **Type**, **Qui**, **Source**, et une période avec **Du** et **Au**.
+
+Après une suppression forcée, la page de l'enregistrement disparaît, mais ses lignes restent ici sous le nom qu'il portait, et vous voyez toujours qui l'a supprimé. Chaque import apparaît sur une seule ligne, avec le nombre d'enregistrements créés, mis à jour ou en échec.
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Durée de conservation de l'historique | {{ fact:activity.retention_days }} jours. Les entrées plus anciennes sont retirées chaque jour |
+| Tâches et notes | Aucun onglet **Activité** propre. Leurs modifications apparaissent sous **Paramètres de l'espace de travail**, **Activité** |
+| Membres et lecteurs | Voient l'onglet **Activité** d'un enregistrement, mais pas le journal de l'espace de travail |
+| Annuler | Le journal montre une modification mais ne peut pas l'annuler. Modifiez l'enregistrement en sens inverse, ou [restaurez-le](/fr/help/records/restore-deleted-records) s'il a été supprimé |
+| Export | L'historique ne fait pas partie d'un [export](/fr/help/records/export-your-data) |

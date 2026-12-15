@@ -17,6 +17,9 @@ return [
         'attendees_count' => [
             'label' => 'Asistentes',
         ],
+        'status' => [
+            'label' => 'Estado',
+        ],
         'response_status' => [
             'label' => 'Mi respuesta',
         ],

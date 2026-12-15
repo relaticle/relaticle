@@ -43,7 +43,7 @@ it('keeps empty yaml maps as json objects so the spec stays valid openapi', func
 });
 
 it('documents the error envelope, scoped abilities, and rate limits on every operation', function (): void {
-    expect(Schema::hasTable('custom_fields'))->toBeTrue();
+    expect(Schema::hasTable('custom_attributes'))->toBeTrue();
 
     $generatedView = resource_path('views/scribe/index.blade.php');
     $committedView = File::get($generatedView);
@@ -60,7 +60,9 @@ it('documents the error envelope, scoped abilities, and rate limits on every ope
 
     expect($spec['info']['description'])->toContain('Retry-After')->toContain('six months')
         ->and($spec['components']['schemas'])->toHaveKeys(['Error', 'ValidationError'])
-        ->and($spec['components']['securitySchemes']['default']['description'])->toContain('`read` (GET)');
+        ->and($spec['components']['securitySchemes']['default']['description'])->toContain('`read` (GET)')
+        ->and(collect($spec['tags'])->pluck('name'))->not->toContain('Endpoints')
+        ->and(collect($spec['tags'])->firstWhere('name', 'Companies')['description'])->toContain('Manage companies');
 
     foreach ($spec['paths'] as $path => $operations) {
         foreach ($operations as $method => $operation) {
@@ -68,6 +70,7 @@ it('documents the error envelope, scoped abilities, and rate limits on every ope
                 continue;
             }
 
+            expect($operation['summary'] ?? '')->not->toBe('', "{$method} {$path}");
             expect($operation['responses'])->toHaveKeys(['401', '402', '403', '429'], "{$method} {$path}");
             expect($operation['responses']['403']['description'])->not->toContain('another workspace');
             expect($operation['responses']['429']['headers'])->toHaveKey('Retry-After');

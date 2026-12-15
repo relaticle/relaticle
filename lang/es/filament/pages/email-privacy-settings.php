@@ -14,6 +14,7 @@ return [
         'save' => 'Guardar',
     ],
     'visibility' => [
+        'invalid_domain' => '":domain" no es un dominio. Escriba uno como acme.com.',
         'heading' => 'Visibilidad del correo',
         'description' => 'Oculte en todo Relaticle los correos y eventos del calendario que involucren a ciertos contactos.',
         'add' => 'Agregar contactos',

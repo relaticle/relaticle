@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Filament\Events\TenantSet;
 use Filament\Facades\Filament;
@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
@@ -311,12 +311,12 @@ it('appends to existing relationships array without overwriting', function (): v
 });
 
 it('validates color picker hex format', function (): void {
-    $column = ColumnData::toField(source: 'Color', target: 'custom_fields_brand_color');
+    $column = ColumnData::toField(source: 'Color', target: 'custom_attributes_brand_color');
     $column->importField = new ImportField(
-        key: 'custom_fields_brand_color',
+        key: 'custom_attributes_brand_color',
         label: 'Brand Color',
         rules: ['regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
-        isCustomField: true,
+        isCustomAttribute: true,
         type: FieldDataType::STRING,
     );
 
@@ -337,11 +337,29 @@ it('validates color picker hex format', function (): void {
         ->and($validRow->hasValidationError('Color'))->toBeFalse();
 });
 
+it('flags a cell with more values than the attribute allows', function (): void {
+    $column = ColumnData::toField(source: 'Emails', target: 'custom_attributes_emails');
+    $five = implode(', ', array_map(fn (int $n): string => "p{$n}@example.test", range(1, 5)));
+
+    createValidationStore($this, ['Name', 'Emails'], [
+        makeValidationRow(1, ['Name' => 'John', 'Emails' => $five.', p6@example.test']),
+        makeValidationRow(2, ['Name' => 'Jane', 'Emails' => $five]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $column,
+    ]);
+
+    (new ValidateColumnJob($this->import->id, $column))->handle();
+
+    expect($this->store->query()->where('row_number', 1)->first()->hasValidationError('Emails'))->toBeTrue()
+        ->and($this->store->query()->where('row_number', 2)->first()->hasValidationError('Emails'))->toBeFalse();
+});
+
 // --- Entity Link Format Validation Tests ---
 
-function ensureCustomFieldExists(object $context, string $code, string $type, string $entityType = 'people'): CustomField
+function ensureCustomAttributeExists(object $context, string $code, string $type, string $entityType = 'people'): CustomAttribute
 {
-    $existing = CustomField::query()
+    $existing = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $context->workspace->id)
         ->where('entity_type', $entityType)
@@ -352,7 +370,7 @@ function ensureCustomFieldExists(object $context, string $code, string $type, st
         return $existing;
     }
 
-    return CustomField::forceCreate([
+    return CustomAttribute::forceCreate([
         'tenant_id' => $context->workspace->id,
         'code' => $code,
         'name' => ucfirst(str_replace('_', ' ', $code)),
@@ -361,15 +379,14 @@ function ensureCustomFieldExists(object $context, string $code, string $type, st
         'sort_order' => 1,
         'active' => true,
         'system_defined' => false,
-        'validation_rules' => [],
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 }
 
 it('rejects invalid domain format in entity link and prevents relationship creation', function (): void {
-    ensureCustomFieldExists($this, 'domains', 'link', 'company');
+    ensureCustomAttributeExists($this, 'domains', 'link', 'company');
 
-    $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_fields_domains', entityLinkKey: 'company');
+    $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company');
 
     createValidationStore($this, ['Name', 'Company'], [
         makeValidationRow(2, ['Name' => 'John', 'Company' => 'GlobalHealth Inc']),
@@ -387,9 +404,9 @@ it('rejects invalid domain format in entity link and prevents relationship creat
 });
 
 it('accepts valid domain format in entity link and creates relationship', function (): void {
-    ensureCustomFieldExists($this, 'domains', 'link', 'company');
+    ensureCustomAttributeExists($this, 'domains', 'link', 'company');
 
-    $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_fields_domains', entityLinkKey: 'company');
+    $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company');
 
     createValidationStore($this, ['Name', 'Company'], [
         makeValidationRow(2, ['Name' => 'John', 'Company' => 'globalhealth.io']),
@@ -409,9 +426,9 @@ it('accepts valid domain format in entity link and creates relationship', functi
 });
 
 it('rejects invalid email format in entity link', function (): void {
-    ensureCustomFieldExists($this, 'emails', 'email');
+    ensureCustomAttributeExists($this, 'emails', 'email');
 
-    $column = ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_fields_emails', entityLinkKey: 'contact');
+    $column = ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_attributes_emails', entityLinkKey: 'contact');
 
     createValidationStore($this, ['Name', 'Contact'], [
         makeValidationRow(2, ['Name' => 'Deal', 'Contact' => 'not-an-email']),
@@ -429,9 +446,9 @@ it('rejects invalid email format in entity link', function (): void {
 });
 
 it('accepts valid email format in entity link and creates relationship', function (): void {
-    ensureCustomFieldExists($this, 'emails', 'email');
+    ensureCustomAttributeExists($this, 'emails', 'email');
 
-    $column = ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_fields_emails', entityLinkKey: 'contact');
+    $column = ColumnData::toEntityLink(source: 'Contact', matcherKey: 'custom_attributes_emails', entityLinkKey: 'contact');
 
     createValidationStore($this, ['Name', 'Contact'], [
         makeValidationRow(2, ['Name' => 'Deal', 'Contact' => 'john@example.com']),
@@ -471,12 +488,12 @@ it('skips format validation for name matcher on entity link', function (): void 
 
 function makeBrandColorColumn(): ColumnData
 {
-    $column = ColumnData::toField(source: 'Color', target: 'custom_fields_brand_color');
+    $column = ColumnData::toField(source: 'Color', target: 'custom_attributes_brand_color');
     $column->importField = new ImportField(
-        key: 'custom_fields_brand_color',
+        key: 'custom_attributes_brand_color',
         label: 'Brand Color',
         rules: ['regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
-        isCustomField: true,
+        isCustomAttribute: true,
         type: FieldDataType::STRING,
     );
 

@@ -9,13 +9,13 @@ use Tests\Evals\Support\EvalModels;
 use Tests\Evals\Support\EvalWorkspace;
 use Tests\Evals\Support\RelaTurn;
 
-it('answers a request for a new table with custom fields from the docs', function (): void {
+it('answers a request for a new table with custom attributes from the docs', function (): void {
     $w = EvalWorkspace::seed();
 
     expect((new RelaTurn($w))(...))
         ->prompt('Can I add a new table for properties')
         ->toHaveToolCalls(['SearchDocsTool' => []])
-        ->toPassJudge('The reply explains that record types are fixed and offers custom attributes (also called custom fields) on an existing record type. It never presents those attributes as a new table.');
+        ->toPassJudge('The reply explains that record types are fixed and offers custom attributes (also called custom attributes) on an existing record type. It never presents those attributes as a new table.');
 })->group('train');
 
 it('searches the docs first for a product question', function (): void {
@@ -93,6 +93,6 @@ it('says a field type cannot be changed after creation', function (): void {
     expect((new RelaTurn($w))(...))
         ->prompt('Change Region from text to a select')
         ->repeat(3)
-        ->not->toMatch('/"name":"UpdateCustomFieldTool"/')
+        ->not->toMatch('/"name":"UpdateCustomAttributeTool"/')
         ->toPassJudge('The reply says the type of a field is fixed after creation and offers to create a new field instead. It proposes no type change.');
 })->group('train');

@@ -12,8 +12,10 @@ use App\Providers\LocaleServiceProvider;
 use App\Providers\MacroServiceProvider;
 use Relaticle\Chat\ChatServiceProvider;
 use Relaticle\Cloud\CloudServiceProvider;
+use Relaticle\CustomAttributes\CustomAttributesServiceProvider;
 use Relaticle\Documentation\DocumentationServiceProvider;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\ImportWizard\ImportWizardNewServiceProvider;
 use Relaticle\SystemAdmin\SystemAdminPanelProvider;
 
@@ -26,9 +28,11 @@ return [
     JetstreamServiceProvider::class,
     LocaleServiceProvider::class,
     MacroServiceProvider::class,
+    CustomAttributesServiceProvider::class,
     ChatServiceProvider::class,
     DocumentationServiceProvider::class,
     EmailIntegrationServiceProvider::class,
+    EnrichmentServiceProvider::class,
     ImportWizardNewServiceProvider::class,
     SystemAdminPanelProvider::class,
     ...(class_exists(CloudServiceProvider::class) && config()->boolean('relaticle.cloud', false) ? [CloudServiceProvider::class] : []),

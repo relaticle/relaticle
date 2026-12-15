@@ -10,6 +10,7 @@ use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceSetupStep;
 use App\Exceptions\WorkspaceInvitationRateLimitedException;
 use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
+use App\Models\WorkspaceInvitation;
 use App\Support\EmailAddress;
 use App\Support\Workspaces\RoleOptions;
 use Closure;
@@ -110,8 +111,8 @@ trait RunsInviteStep
             return;
         }
 
-        if (count($emails) > self::MAX_INVITES_PER_SUBMISSION) {
-            $fail(__('workspaces.validation.too_many_invites', ['max' => self::MAX_INVITES_PER_SUBMISSION]));
+        if (count($emails) > WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION) {
+            $fail(__('workspaces.validation.too_many_invites', ['max' => WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION]));
 
             return;
         }

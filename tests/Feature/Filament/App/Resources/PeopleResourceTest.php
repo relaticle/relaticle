@@ -2,19 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(PeopleResource::class);
 
@@ -44,6 +49,36 @@ it('can render the view page', function (): void {
     livewire(ViewPeople::class, ['record' => $record->getKey()])
         ->assertOk();
 });
+
+it('links every email and phone number, in international format, and a link without its scheme', function (string $page): void {
+    $record = People::factory()->recycle([$this->user, $this->workspace])->create([
+        'custom_attributes' => [
+            'emails' => ['brian@airbnb.com', 'brian.chesky@gmail.com'],
+            'phone_number' => ['+14155550100', '+442071838750'],
+            'linkedin' => ['https://www.linkedin.com/in/brianchesky', 'airbnb.com/brian'],
+        ],
+    ]);
+
+    DB::table('custom_attribute_values')
+        ->where('entity_id', $record->getKey())
+        ->whereIn('custom_attribute_id', DB::table('custom_attributes')->where('code', 'emails')->select('id'))
+        ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
+
+    livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+        ->assertDontSeeHtml('href="mailto:"')
+        ->assertSeeHtml('href="https://airbnb.com/brian"')
+        ->assertSeeHtml('href="mailto:brian@airbnb.com"')
+        ->assertSeeHtml('href="mailto:brian.chesky@gmail.com"')
+        ->assertSeeHtml('href="tel:+442071838750"')
+        ->assertSeeHtml('href="tel:+14155550100"')
+        ->assertSee('+1 415-555-0100')
+        ->assertDontSee('>+14155550100<', escape: false)
+        ->assertSeeHtml('href="https://www.linkedin.com/in/brianchesky"')
+        ->assertSeeHtml('>linkedin.com/in/brianchesky</a>');
+})->with([
+    'list' => ListPeople::class,
+    'record page' => ViewPeople::class,
+]);
 
 it('registers the emails and meetings relation managers on the person view page', function (): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create();
@@ -77,6 +112,105 @@ it('exposes the expected table columns', function (): void {
     foreach (['created_at', 'updated_at', 'deleted_at'] as $column) {
         $table->assertCanNotRenderTableColumn($column);
     }
+});
+
+it('renders record attribute titles without a query per row', function (): void {
+    RecordFieldFixture::record($this->workspace, 'people', 'task', 'next_task', RelationshipCardinality::ManyToOne, 'Next task');
+
+    $renderQueryCount = function (int $rows): int {
+        foreach (range(People::query()->count() + 1, $rows) as $row) {
+            $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => "Follow-up {$row}"]);
+            People::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_attributes' => ['next_task' => $task->getKey()],
+            ]);
+        }
+
+        livewire(ListPeople::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        livewire(ListPeople::class)->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
+
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
+});
+
+it('renders linked company logos without a query per row', function (): void {
+    config()->set('services.brandfetch.client_id', 'test-client');
+    Model::preventLazyLoading();
+
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'referred_by', RelationshipCardinality::ManyToOne, 'Referred by');
+
+    $renderQueryCount = function (int $rows): int {
+        foreach (range(People::query()->count() + 1, $rows) as $row) {
+            $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_attributes' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
+            ]);
+            People::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_attributes' => ['referred_by' => $company->getKey()],
+            ]);
+        }
+
+        livewire(ListPeople::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        livewire(ListPeople::class)->assertSee([
+            'https://cdn.brandfetch.io/domain/referrer-1.com/',
+            "https://cdn.brandfetch.io/domain/referrer-{$rows}.com/",
+        ]);
+
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
+});
+
+it('renders the companies a person links to on their page and in the edit form without a query per company', function (): void {
+    config()->set('services.brandfetch.client_id', 'test-client');
+    Model::preventLazyLoading();
+
+    $vendors = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendors', RelationshipCardinality::ManyToMany, 'Vendors');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $renderQueryCount = function (int $companies) use ($person, $vendors): array {
+        foreach (range(Company::query()->count() + 1, $companies) as $index) {
+            Company::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_attributes' => [CompanyField::DOMAINS->value => ["vendor-{$index}.com"]],
+            ]);
+        }
+
+        $person->update(['custom_attributes' => [$vendors->code => Company::query()->pluck('id')->all()]]);
+
+        $count = function (Closure $render): int {
+            $render();
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $render();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        return [
+            'page' => $count(fn () => livewire(ViewPeople::class, ['record' => $person->getKey()])
+                ->assertSee("https://cdn.brandfetch.io/domain/vendor-{$companies}.com/")),
+            'form' => $count(fn () => livewire(ViewPeople::class, ['record' => $person->getKey()])
+                ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+                ->assertSee("https://cdn.brandfetch.io/domain/vendor-{$companies}.com/")),
+        ];
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
 });
 
 it('can sort `:dataset` column', function (string $column): void {
@@ -206,13 +340,13 @@ it('offers delete for a person in the bulk bar, not on its row', function (): vo
 function personWithEmails(User $user, string $name, array $emails, bool $trashed = false): People
 {
     $person = People::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => $name]);
-    $emailsField = CustomField::query()->withoutGlobalScopes()
+    $emailsField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, $emails, $user->currentWorkspace);
+    $person->saveCustomAttributeValue($emailsField, $emails, $user->currentWorkspace);
 
     if ($trashed) {
         $person->delete();

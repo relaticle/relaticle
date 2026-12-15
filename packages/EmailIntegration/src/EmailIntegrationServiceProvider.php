@@ -7,7 +7,7 @@ namespace Relaticle\EmailIntegration;
 use App\Contracts\Inbox\RequestSource;
 use App\Features\EmailIntegration;
 use App\Filament\Pages\Dashboard;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Support\Facades\FilamentView;
@@ -59,7 +59,7 @@ use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
 use Relaticle\EmailIntegration\Support\ComposerPageTo;
 use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\EmailIntegration\Support\QueueRecordHistoryRelink;
-use Relaticle\ImportWizard\Events\CustomFieldValuesImported;
+use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
 use SocialiteProviders\Azure\AzureExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 
@@ -103,8 +103,8 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
             return;
         }
 
-        CustomFieldValue::saved(fn (CustomFieldValue $value) => resolve(QueueRecordHistoryRelink::class)->forIdentityValue($value));
-        Event::listen(CustomFieldValuesImported::class, fn (CustomFieldValuesImported $event) => resolve(QueueRecordHistoryRelink::class)->forImportedValues($event));
+        CustomAttributeValue::saved(fn (CustomAttributeValue $value) => resolve(QueueRecordHistoryRelink::class)->forIdentityValue($value));
+        Event::listen(CustomAttributeValuesImported::class, fn (CustomAttributeValuesImported $event) => resolve(QueueRecordHistoryRelink::class)->forImportedValues($event));
 
         Event::listen(SocialiteWasCalled::class, [AzureExtendSocialite::class, 'handle']);
 

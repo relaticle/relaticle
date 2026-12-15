@@ -14,6 +14,10 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Workspace;
 use App\Onboarding\MailboxProviderHint;
 use App\Services\WorkspaceActivationFacts;
+use Filament\Actions\Action;
+use Filament\Support\Enums\Alignment;
+use Filament\Support\Enums\Width;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
@@ -33,9 +37,26 @@ trait RunsMailboxSteps
         resolve(SaveOnboardingSharing::class)->execute($this->authUser(), $this->workspace, EmailPrivacyTier::from($this->sharingTier));
     }
 
-    public function skipMailbox(): void
+    public function skipMailboxAction(): Action
     {
-        resolve(MoveWorkspaceSetup::class)->execute($this->authUser(), $this->workspace, WorkspaceSetupStep::Email, WorkspaceSetupStep::UseCase);
+        return Action::make('skipMailbox')
+            ->label(__('filament/pages/workspaces.setup_workspace.email.skip'))
+            ->link()
+            ->color('gray')
+            ->modalWidth(Width::Large)
+            ->modalCloseButton(false)
+            ->modalHeading(__('filament/pages/workspaces.setup_workspace.email.skip_confirm.heading'))
+            ->modalDescription(__('filament/pages/workspaces.setup_workspace.email.skip_confirm.description'))
+            ->modalContent(view('filament.pages.setup-workspace.benefits', ['boxed' => true]))
+            ->modalSubmitAction(fn (Action $action): Action => $action
+                ->label(__('filament/pages/workspaces.setup_workspace.email.skip_confirm.submit'))
+                ->color('danger'))
+            ->modalFooterActionsAlignment(Alignment::End)
+            ->action(function (): void {
+                resolve(MoveWorkspaceSetup::class)->execute($this->authUser(), $this->workspace, WorkspaceSetupStep::Email, WorkspaceSetupStep::UseCase);
+
+                $this->dispatch('analytics-event', name: 'mailbox_skipped', id: (string) Str::uuid());
+            });
     }
 
     public function backToMailbox(): void

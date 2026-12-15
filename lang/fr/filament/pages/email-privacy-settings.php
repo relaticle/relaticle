@@ -14,6 +14,7 @@ return [
         'save' => 'Enregistrer',
     ],
     'visibility' => [
+        'invalid_domain' => '« :domain » n\'est pas un domaine. Saisissez-en un comme acme.com.',
         'heading' => 'Visibilité des e-mails',
         'description' => 'Masquez partout dans Relaticle les e-mails et événements d\'agenda impliquant certaines adresses.',
         'add' => 'Ajouter des adresses',

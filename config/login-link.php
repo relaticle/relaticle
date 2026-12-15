@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use Spatie\LoginLink\Http\Controllers\LoginLinkController;
 
-// An Amp orb serves the app on its portal hostname, which only the thread's participants can open.
+// An Amp orb, or an Amp service on a runner, serves the app on a portal hostname only the
+// thread's participants can open. A runner service trusts the one host Amp handed it.
 $orbPortalDomain = env('AMP_ORB') ? env('AMP_PORTAL_DOMAIN') : null;
+$servicePortalHost = env('AMP_ORB_SERVICE') ? parse_url((string) env('PUBLIC_URL'), PHP_URL_HOST) : null;
 
 $isDevelopmentHost = static fn (mixed $host): bool => is_string($host)
     && (in_array($host, ['localhost', '127.0.0.1'], true)
         || str_ends_with($host, '.test')
-        || (is_string($orbPortalDomain) && $orbPortalDomain !== '' && str_ends_with($host, ".{$orbPortalDomain}")));
+        || (is_string($orbPortalDomain) && $orbPortalDomain !== '' && str_ends_with($host, ".{$orbPortalDomain}"))
+        || (is_string($servicePortalHost) && $host === $servicePortalHost));
 
 return [
     /*

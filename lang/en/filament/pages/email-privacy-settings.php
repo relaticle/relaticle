@@ -14,6 +14,7 @@ return [
         'save' => 'Save',
     ],
     'visibility' => [
+        'invalid_domain' => '":domain" is not a domain. Enter one like acme.com.',
         'heading' => 'Email visibility',
         'description' => 'Hide emails and calendar event entries involving certain contacts, everywhere in Relaticle.',
         'add' => 'Add contacts',

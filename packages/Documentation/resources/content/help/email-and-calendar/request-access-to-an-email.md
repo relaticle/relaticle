@@ -1,42 +1,52 @@
 ---
 title: Request access to an email from a teammate
-description: Ask a teammate to share the subject or the full body of a restricted email, and approve or deny the requests teammates send you.
+description: Ask a teammate to share the subject or the full email and attachments. Track your request and see their answer in your notifications.
 order: 7
-updated: "2026-10-07"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
 ---
 
-When a teammate's email shows less than you need, ask them for more. They
-approve or deny the request, and the email opens up for you alone.
+You can ask a teammate to share the subject or the full message. If they agree, only you get that access, and only for that one email.
 
-## Ask for access
-
+::::steps
 1. Open the record's **Emails** tab.
-2. On the restricted email, click **Request access from** and the
-   teammate's name.
-3. Choose the **Access level requested**: **Subject line and participants**, or
-   **Full access**.
-4. Click **Submit**.
+2. On the restricted email, click **Request access from [name]**.
+3. Choose **Subject only** to see the subject without the body or attachments. Choose **Full email and attachments** to read the message and open attachments. If you already see the subject, only **Full email and attachments** appears.
+4. Check who will receive the request and click **Send request**.
+::::
 
-The row shows **Requested** until your teammate answers. Relaticle notifies
-you when they do.
+The row shows the level you requested and **Waiting for [name]**. Click **Cancel request** there to withdraw it.
 
-Opening a restricted email shows what is held back. **Email body and
-subject are restricted** means you see only the participants and the date.
-**Email body is restricted** means you also see the subject line.
+Open **Inbox** > **Requests** > **Sent requests** to see your request history. Use the **Direction** filter to switch between **Sent** and **Incoming**.
 
-A **Private** email is never shown to teammates, so there is nothing to
-request.
+## Check the answer
+
+| Outcome | What to do in **Notifications** |
+|---|---|
+| Subject shared | Read the subject in the notification. **View request** opens the exact request you sent, not the message or attachments |
+| Email and attachments shared | Click **View email** to open the message |
+| Denied | Click **View request** to see the request you sent |
+| Expired | After {{ fact:email.access_request_days }} days without an answer, click **Request again** if available |
+
+If access changes after approval, the notification shows only what you can still see. Click **All sent requests** on a single request to return to your history.
 
 ## Answer a request
 
-Relaticle notifies you when a teammate asks for access to one of your
-emails. Open the email, and the pending request sits above it with
-**Approve** and **Deny**.
+Open **Inbox** > **Requests**. Click the request summary to see the details and buttons. Check the teammate's name and the access they want.
 
-Approving shares that one email with that one teammate at the level they
-asked for. The sharing level of your mailbox and your other email stay as
-they are.
+- **Subject only**: Click **Share subject** to share it immediately.
+- **Full email and attachments**: Click **Review email** to read the message without sharing it. To grant access, click **Share email and attachments** above the message.
+- To refuse either request, click **Deny**.
 
-To take access back later, open the email, click **Sharing**, and remove
-the teammate under **Share with specific teammates**.
+The request email has the same **Review email** button. For a subject request, the message opens with **Share subject** above it.
+
+To take back access, open **Sharing** on the email, remove the teammate under **Share with specific teammates** and click **Save**.
+
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Pending requests | You can have only one pending request per email |
+| **Private** email | You can request more access only if the owner has already shared the email with you by name |
+| Notices | The request email and the answer follow **Email Access** in your notification settings |
+| A requester leaves | The requests they still had open are cancelled |

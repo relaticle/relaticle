@@ -329,17 +329,17 @@ describe('the change list', function (): void {
 
             $person = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [[
                 'name' => 'Priya Nair',
-                'custom_fields' => ['job_title' => 'VP Engineering', 'emails' => ['priya@northwind.test']],
+                'custom_attributes' => ['job_title' => 'VP Engineering', 'emails' => ['priya@northwind.test']],
             ]]);
             $task = ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [[
                 'title' => 'Call Priya',
                 'assignee_ids' => [(string) $this->user->getKey()],
                 'people_ids' => [PlanReference::to((string) $person->getKey())],
-                'custom_fields' => ['due_date' => '2026-11-20'],
+                'custom_attributes' => ['due_date' => '2026-11-20'],
             ]]);
             $note = ProposalCardFixture::planProposal(CreateNoteTool::class, $conversationId, $turnId, [[
                 'title' => 'Intro notes',
-                'custom_fields' => ['body' => 'Met at the Northwind offsite and agreed to a follow-up call.'],
+                'custom_attributes' => ['body' => 'Met at the Northwind offsite and agreed to a follow-up call.'],
             ]]);
 
             return [$person, $task, $note];
@@ -530,7 +530,7 @@ describe('the change list', function (): void {
         ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [[
             'name' => 'Priya Nair',
             'company_id' => PlanReference::to((string) $company->getKey()),
-            'custom_fields' => ['job_title' => 'Lead (step 2)'],
+            'custom_attributes' => ['job_title' => 'Lead (step 2)'],
         ]]);
 
         $html = Livewire::test(ProposalCard::class)

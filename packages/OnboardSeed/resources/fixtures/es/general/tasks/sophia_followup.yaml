@@ -1,7 +1,7 @@
 title: 'Dar seguimiento a Sophia sobre las condiciones del contrato'
 assigned_people:
   - sophia
-custom_fields:
+custom_attributes:
   description: 'Contactar a Sophia para tratar la estructura del contrato, los entregables y las condiciones de facturación del servicio de asesoría.'
   due_date: '{{ +2d }}'
   status: To do

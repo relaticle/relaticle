@@ -8,14 +8,17 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Relaticle\Chat\Actions\StartChatTurn;
 use Relaticle\Chat\Agents\CrmAssistant;
+use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Http\Controllers\ChatController;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Services\CreditService;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatController::class, ProcessChatMessage::class);
+mutates(ChatController::class, StartChatTurn::class, ProcessChatMessage::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -264,4 +267,98 @@ it('runs a job serialized before the next step and claim key existed', function 
 
     expect((new ReflectionProperty($legacy, 'nextStep'))->isInitialized($legacy))->toBeFalse()
         ->and(json_decode((string) $userRow->meta, true))->not->toHaveKey('next_step');
+});
+
+it('refuses to start a turn in a conversation bound to another workspace of the same user', function (): void {
+    withHostedBilling();
+    Queue::fake();
+    $otherWorkspace = Workspace::factory()->create();
+    $this->user->workspaces()->attach($otherWorkspace, ['role' => 'member']);
+    $conversationId = (string) Str::uuid7();
+
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => $this->user->getMorphClass(),
+        'participant_id' => $this->user->getKey(),
+        'workspace_id' => $otherWorkspace->getKey(),
+        'title' => 'other workspace',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(fn (): ?string => resolve(StartChatTurn::class)->execute(
+        user: $this->user,
+        workspace: $this->workspace,
+        conversationId: $conversationId,
+        message: 'hi',
+        text: 'hi',
+        document: ChatDocument::fromText('hi'),
+        model: null,
+    ))->toThrow(fn (HttpException $e): bool => $e->getStatusCode() === 403);
+
+    Queue::assertNotPushed(ProcessChatMessage::class);
+    expect(DB::table('ai_credit_transactions')->where('type', AiCreditType::Reservation->value)->exists())->toBeFalse();
+});
+
+it('refuses to start a turn in a workspace that is not the user\'s current one', function (): void {
+    withHostedBilling();
+    Queue::fake();
+    $otherWorkspace = Workspace::factory()->create();
+    $this->user->workspaces()->attach($otherWorkspace, ['role' => 'member']);
+    $conversationId = (string) Str::uuid7();
+
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => $this->user->getMorphClass(),
+        'participant_id' => $this->user->getKey(),
+        'workspace_id' => null,
+        'title' => 'unbound',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(fn (): ?string => resolve(StartChatTurn::class)->execute(
+        user: $this->user,
+        workspace: $otherWorkspace,
+        conversationId: $conversationId,
+        message: 'hi',
+        text: 'hi',
+        document: ChatDocument::fromText('hi'),
+        model: null,
+    ))->toThrow(fn (HttpException $e): bool => $e->getStatusCode() === 403);
+
+    Queue::assertNotPushed(ProcessChatMessage::class);
+    expect(DB::table('ai_credit_transactions')->where('type', AiCreditType::Reservation->value)->exists())->toBeFalse()
+        ->and(DB::table('agent_conversations')->where('id', $conversationId)->value('workspace_id'))->toBeNull();
+});
+
+it('starts a turn for a caller other than the controller', function (): void {
+    withHostedBilling();
+    Queue::fake();
+    $conversationId = (string) Str::uuid7();
+
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => $this->user->getMorphClass(),
+        'participant_id' => $this->user->getKey(),
+        'workspace_id' => null,
+        'title' => 'hi',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $turnId = resolve(StartChatTurn::class)->execute(
+        user: $this->user,
+        workspace: $this->workspace,
+        conversationId: $conversationId,
+        message: 'hi',
+        text: 'hi',
+        document: ChatDocument::fromText('hi'),
+        model: null,
+    );
+
+    Queue::assertPushed(ProcessChatMessage::class, fn (ProcessChatMessage $job): bool => $job->turnId === $turnId
+        && $job->conversationId === $conversationId);
+    expect(DB::table('ai_credit_transactions')->where('type', AiCreditType::Reservation->value)->where('idempotency_key', "reserve-{$turnId}")->exists())->toBeTrue()
+        ->and(DB::table('agent_conversations')->where('id', $conversationId)->value('workspace_id'))->toBe($this->workspace->getKey());
 });

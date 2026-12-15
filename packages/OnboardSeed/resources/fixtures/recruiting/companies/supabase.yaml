@@ -1,5 +1,5 @@
 name: Supabase
-custom_fields:
+custom_attributes:
   domains: www.supabase.com
   icp: true
   linkedin: www.linkedin.com/company/supabase

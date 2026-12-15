@@ -1,6 +1,6 @@
 name: Priya Natarajan
 company: loom
-custom_fields:
+custom_attributes:
   emails:
     - priya@loom.example
   phone_number: "+14155550120"

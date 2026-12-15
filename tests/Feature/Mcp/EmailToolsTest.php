@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Mcp\RevokeOAuthConnector;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Mcp\Servers\RelaticleServer;
@@ -18,7 +18,7 @@ use App\Mcp\Tools\Email\RetryEmailTool;
 use App\Mcp\Tools\Email\SendEmailDraftTool;
 use App\Mcp\Tools\Email\SendEmailTool;
 use App\Mcp\Tools\Email\UpdateEmailDraftTool;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Notification;
 use App\Models\People;
 use App\Models\User;
@@ -299,14 +299,14 @@ it('filters by the linked record', function (): void {
 it('lists nothing for a record whose mailbox the workspace protects', function (): void {
     $person = People::factory()->recycle([$this->viewer, $this->workspace])->create();
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, ['vip@acme.test'], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['vip@acme.test'], $this->workspace);
 
     $email = ($this->emailFrom)($this->viewer, [], 'vip@acme.test');
     $person->emails()->attach($email->id, ['link_source' => 'manual']);
@@ -695,6 +695,29 @@ it('hides a teammate email whose only participant is protected', function (): vo
     ($this->emailFrom)($this->coworker, ['privacy_tier' => EmailPrivacyTier::FULL], 'vip@acme.test');
 
     expect(listedEmails($this->viewer))->toBe([]);
+});
+
+it('does not let a shared teammate email whose only participant is protected take a place on the page', function (): void {
+    WorkspaceEmailBlocklist::factory()->protected()->email('vip@acme.test')->create([
+        'workspace_id' => $this->workspace->id,
+        'created_by' => $this->viewer->id,
+    ]);
+
+    $hidden = ($this->emailFrom)($this->coworker, ['privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'sent_at' => now()->subHour()], 'vip@acme.test');
+    $own = ($this->emailFrom)($this->viewer, ['sent_at' => now()->subHours(2)]);
+
+    EmailShare::factory()->tier(EmailPrivacyTier::FULL)->create([
+        'workspace_id' => $this->workspace->id,
+        'email_id' => $hidden->id,
+        'shared_with' => $this->viewer->id,
+        'shared_by' => $this->coworker->id,
+    ]);
+
+    expect(array_column(listedEmails($this->viewer, ['per_page' => 1]), 'id'))->toBe([$own->id]);
+
+    RelaticleServer::actingAs($this->viewer)
+        ->tool(GetEmailTool::class, ['id' => $hidden->id])
+        ->assertHasErrors(["Email with ID [{$hidden->id}] not found."]);
 });
 
 it('hides a teammate email that matches the mailbox blocklist', function (): void {
@@ -1246,6 +1269,23 @@ it('does not send an email once the access token that queued it is deleted', fun
     expect($email->fresh())
         ->status->toBe(EmailStatus::FAILED)
         ->last_error->toBe(__('filament/notifications/email-send-failed.reasons.agent_connection_revoked'));
+});
+
+it('does not send an email once the access token that queued it loses its send permission', function (): void {
+    sendOverHttp($this->viewer, ['read', 'email:send'], 'Desk Agent', sendArguments($this->viewerAccount));
+    $email = Email::query()->where('creation_source', EmailCreationSource::MCP)->latest('id')->firstOrFail();
+
+    $this->viewer->tokens()->sole()->update(['abilities' => ['read', 'email:read']]);
+
+    $factory = Mockery::mock(MailServiceFactoryInterface::class);
+    $factory->shouldNotReceive('make');
+    app()->instance(MailServiceFactoryInterface::class, $factory);
+
+    runSendJob($email);
+
+    expect($email->fresh())
+        ->status->toBe(EmailStatus::FAILED)
+        ->last_error->toBe(__('filament/notifications/email-send-failed.reasons.agent_send_permission_removed'));
 });
 
 it('does not send an email once the access token that queued it has expired', function (): void {
@@ -2340,13 +2380,13 @@ it('keeps a draft whose attachment is not ready and sends nothing', function ():
 
 it('fills merge tags in a sent draft from the first recipient, as the composer does', function (): void {
     $person = People::factory()->recycle([$this->viewer, $this->workspace])->create(['name' => 'Dana Reyes']);
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
-    $person->saveCustomFieldValue($emailsField, ['dana@client.test'], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['dana@client.test'], $this->workspace);
 
     $draftId = emailToolData($this->viewer, CreateEmailDraftTool::class, draftArguments($this->viewerAccount, ['to' => ['dana@client.test'], 'subject' => 'Plan for {name}']))['id'];
     EmailBody::query()->where('email_id', $draftId)->update(['body_html' => '<p>Hi {name},</p>']);

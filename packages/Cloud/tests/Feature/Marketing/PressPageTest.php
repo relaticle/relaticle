@@ -15,11 +15,17 @@ beforeEach(function (): void {
 });
 
 it('renders the press page with facts and unique metadata', function (): void {
-    $this->get('/press')
+    $press = $this->get('/press')
         ->assertOk()
         ->assertSee('AGPL-3.0')
-        ->assertSee(config('chat.assistant_name').', a built-in AI assistant, and an MCP server')
-        ->assertSee('<title>'.e(__('Press kit & brand assets')).' - Relaticle</title>', false);
+        ->assertSee(config('chat.assistant_name'))
+        ->getContent();
+
+    preg_match('/<title>(.*?)<\/title>/s', $press, $pressTitle);
+    preg_match('/<title>(.*?)<\/title>/s', $this->get('/')->assertOk()->getContent(), $homeTitle);
+
+    expect(trim($pressTitle[1] ?? ''))->not->toBe('')
+        ->and(trim($pressTitle[1]))->not->toBe(trim($homeTitle[1] ?? ''));
 });
 
 it('shows the live GitHub star count', function (): void {
@@ -28,7 +34,7 @@ it('shows the live GitHub star count', function (): void {
     $this->get('/press')
         ->assertOk()
         ->assertSee('1,734 stars')
-        ->assertDontSee('stars as of');
+        ->assertDontSee(number_format(CompetitorFacts::all()['relaticle']['stars']).' stars');
 });
 
 it('falls back to the dated star count without a live count', function (): void {
@@ -38,7 +44,8 @@ it('falls back to the dated star count without a live count', function (): void 
 
     $this->get('/press')
         ->assertOk()
-        ->assertSee(number_format($facts['stars']).' stars as of '.Date::parse($facts['stars_verified'])->format('F j, Y'));
+        ->assertSee(number_format($facts['stars']).' stars')
+        ->assertSee(Date::parse($facts['stars_verified'])->format('F j, Y'));
 });
 
 it('serves the press page as markdown', function (): void {

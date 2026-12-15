@@ -372,6 +372,7 @@ final class ConnectedAccount extends Model
     public function hasSyncError(): bool
     {
         return filled($this->last_error)
+            && $this->status !== EmailAccountStatus::REAUTH_REQUIRED
             && ! $this->showsMailboxHistoryImportFailureSummary();
     }
 

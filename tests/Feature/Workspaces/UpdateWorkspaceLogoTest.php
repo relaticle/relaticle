@@ -176,3 +176,17 @@ it('offers the logo section on a personal workspace', function (): void {
         ->assertSuccessful()
         ->assertSeeLivewire(UpdateWorkspaceLogo::class);
 });
+
+it('shows a member the workspace avatar read-only, with no upload and no save', function (): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => 'member']);
+
+    $this->actingAs($member);
+
+    Livewire::test(UpdateWorkspaceLogo::class, ['workspace' => $this->workspace])
+        ->assertFormFieldDisabled('logo')
+        ->assertSee(__('workspaces.sections.update_workspace_logo.read_only'))
+        ->assertSeeHtml(e($this->workspace->getFilamentAvatarUrl()))
+        ->assertDontSeeHtml('type="file"')
+        ->assertDontSee(__('profile.actions.save'));
+});

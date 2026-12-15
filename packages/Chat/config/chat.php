@@ -220,15 +220,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Custom Field Schema Caps
+    | Custom Attribute Schema Caps
     |--------------------------------------------------------------------------
     |
-    | Maximum number of custom fields per entity type (across all entities of
+    | Maximum number of custom attributes per entity type (across all entities of
     | that type for a tenant) and maximum options per choice field. Enforced
     | server-side in the action layer, never via prompt text only.
     */
 
-    'max_custom_fields_per_entity' => (int) env('CHAT_MAX_CUSTOM_FIELDS_PER_ENTITY', 50),
+    'max_custom_attributes_per_entity' => (int) env('CHAT_MAX_CUSTOM_ATTRIBUTES_PER_ENTITY', 50),
 
     'max_field_options' => (int) env('CHAT_MAX_FIELD_OPTIONS', 50),
 

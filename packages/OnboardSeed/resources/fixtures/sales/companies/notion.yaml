@@ -1,5 +1,5 @@
 name: Notion
-custom_fields:
+custom_attributes:
   domains: www.notion.com
   icp: true
   linkedin: www.linkedin.com/company/notion-so

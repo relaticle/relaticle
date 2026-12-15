@@ -1,70 +1,52 @@
 ---
 title: Choose who sees your email
-description: Pick how much of each mailbox your workspace can see, from nothing to the full message, and change the level for one email at a time.
+description: Each mailbox has a sharing level from Private to Full access that sets what your workspace sees. Change it for the mailbox or for one email.
 order: 5
-updated: "2026-11-08"
+updated: "2026-12-05"
 related: [help/email-and-calendar/set-workspace-email-privacy, help/email-and-calendar/request-access-to-an-email, help/email-and-calendar/connect-your-google-account]
 ---
 
-You control how much of your synced email your workspace sees. Each mailbox
-has its own level, and you can change the level for any single email. You
-always see your own email in full.
+Click your account under **Workspace Settings**, **Email and Calendar**, and pick a level under **Email sharing** to set what your workspace sees of that mailbox. A new workspace starts on **Participants only**, and you see your own email in full unless a blocklist hides it.
 
-## The four sharing levels
+::::steps
+1. Open **Workspace Settings**, then **Email and Calendar**.
+2. Click your connected account.
+3. On **General**, pick a level under **Email sharing**.
+4. Click **Save changes**. Relaticle asks "Update sharing for existing emails?", because the new level also applies to email this mailbox already synced.
+::::
+
+## The sharing levels
 
 | Level | What your workspace sees |
 |---|---|
-| **Private** | Nothing. Only you can see the email. |
-| **Participants only** | The participants and the time. |
-| **Subject line and participants** | The subject line, the participants, and the time. |
-| **Full access** | The body, the subject line, and the attachments. |
+| **Private** | Nothing, unless you share an email with someone by name |
+| **Participants only** | The participants and the time. The subject and the message stay private |
+| **Subject line and participants** | The subject line, the participants and the time. The message stays private |
+| **Full access** | The message, the subject line and the attachments |
 
-A new workspace starts on **Participants only**. Teammates see that you were in
-touch with a person or company, and not what was said.
+The level applies to that mailbox only, and your other mailboxes keep their own. Saving leaves alone any email you changed one at a time. **Full access** asks you to type "I understand" first, because it shares the message of each email in the mailbox that your workspace's privacy rules don't hide.
 
-## Set the level for a mailbox
-
-1. Open **Workspace Settings**, then **Email and Calendar**.
-2. Click your connected account.
-3. On the **General** tab, pick a level under **Email sharing**.
-4. Click **Save changes**.
-
-The level applies to that mailbox only. Your other mailboxes keep their own
-levels.
-
-Saving also updates the email that mailbox has already synced, except any
-email you changed individually. Choosing **Full access** asks you to type a
-confirmation first, because it shares the body of every email in that mailbox.
-
-Setting up a workspace asks for a level after each mailbox you connect.
-Setup offers **Participants only** and **Subject line and participants**.
-The mailbox's settings offer all four levels afterwards.
+Setting up a workspace asks for a level after each mailbox you connect, and offers **Participants only** and **Subject line and participants**. The mailbox's settings offer every level.
 
 ## Change one email
 
-1. Open the email on a record's **Emails** tab.
+1. Open your own email on a record's **Emails** tab.
 2. Click **Sharing**.
 3. Under **Who can see this email?**, pick a level.
-4. Click **Save**.
+4. Under **Share with specific teammates**, click **Add teammate**, choose the **Teammate** and set their **Access level** to give one person more than the level above.
+5. Click **Save**.
 
 ![The Sharing settings dialog for one email, with the four sharing levels and a Share with specific teammates section](/help-assets/email-and-calendar/choose-who-sees-your-email-1.png)
 
-## Share one email with specific teammates
+## Keep some senders out of one mailbox
 
-In the same **Sharing** dialog, use **Share with specific teammates** to
-give named people more than the level above allows. Click **Add teammate**,
-choose the **Teammate**, and set their **Access level**.
+Click your account and open **Mailbox-only blocklist**. Add addresses or domains under **Blocked addresses and domains**. Email from them stops appearing from that mailbox, and your other connected accounts are not affected. To hide an address from every mailbox in the workspace, an owner or admin uses [Set workspace email privacy](/help/email-and-calendar/set-workspace-email-privacy).
 
-## When a member leaves a workspace
+## Limits and what it can't do
 
-A member removed from a workspace has their mailboxes there disconnected. Their
-email in that workspace is hidden from everyone, and email they had scheduled
-to send from it is cancelled. The same happens when a member leaves. The same
-mailbox in another workspace is not affected.
-
-## Keep some senders out of a mailbox
-
-Click your connected account and open the **Mailbox-only blocklist** tab.
-Add addresses or domains under **Blocked addresses and domains**. Email
-from them stops appearing in that mailbox, and your other connected
-accounts are not affected.
+| Limit | Detail |
+|---|---|
+| Internal email | Email only between workspace members stays hidden from teammates whatever the level. Sharing it with someone by name doesn't change that |
+| Other workspaces | A level applies in the workspace the mailbox is connected to. The same mailbox in another workspace has its own |
+| Mailbox-only blocklist | Hides email in this mailbox only. It doesn't stop the email arriving in your inbox at Google or Microsoft |
+| A member leaves | Their mailboxes in that workspace are disconnected, and email they had queued from them is cancelled |

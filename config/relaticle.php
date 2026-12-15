@@ -10,6 +10,11 @@ return [
         'email' => env('CONTACT_EMAIL', 'hello@relaticle.com'),
     ],
 
+    'update_check' => [
+        'enabled' => filter_var(env('RELATICLE_UPDATE_CHECK', true), FILTER_VALIDATE_BOOLEAN),
+        'url' => env('RELATICLE_UPDATE_CHECK_URL', 'https://relaticle.com/self-hosted/update-check'),
+    ],
+
     'enterprise' => [
         'starting_price_yearly' => 20_000,
     ],

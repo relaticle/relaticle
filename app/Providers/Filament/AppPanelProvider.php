@@ -6,8 +6,8 @@ namespace App\Providers\Filament;
 
 use App\ActivityLog\AppEventPalette;
 use App\ActivityLog\AppEventRenderer;
-use App\Contracts\Billing;
 use App\Enums\AccentColor;
+use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
@@ -22,7 +22,7 @@ use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
@@ -64,6 +64,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -75,6 +76,7 @@ use Filament\Support\Enums\Platform;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentTimezone;
+use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Filament\Tables\View\TablesRenderHook;
@@ -100,9 +102,9 @@ use Laravel\Jetstream\Features;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\ActivityLogPlugin;
-use Relaticle\CustomFields\CustomFields as CustomFieldsConfig;
-use Relaticle\CustomFields\CustomFieldsPlugin;
-use Relaticle\CustomFields\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\CustomAttributes as CustomAttributesConfig;
+use Relaticle\CustomAttributes\CustomAttributesPlugin;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Throwable;
 
@@ -124,7 +126,7 @@ final class AppPanelProvider extends PanelProvider
             ->iconPosition('before')
             ->databaseTransaction(fn (): bool => $this->isCurrentPanel()
                 && ($action instanceof CreateAction || $action instanceof EditAction || $action->getName() === 'edit')
-                && is_a($action->getModel() ?? '', HasCustomFields::class, true)));
+                && is_a($action->getModel() ?? '', HasCustomAttributes::class, true)));
 
         Livewire::listen('exception', function (object $component, Throwable $exception): void {
             if (! $this->isCurrentPanel() || ! $component instanceof HasActions || ! $exception instanceof ValidationException) {
@@ -132,7 +134,7 @@ final class AppPanelProvider extends PanelProvider
             }
 
             foreach ($exception->errors() as $attribute => $messages) {
-                if (str_starts_with($attribute, 'custom_fields.')) {
+                if (str_starts_with($attribute, 'custom_attributes.')) {
                     Notification::make()->title($messages[0])->danger()->send();
 
                     break;
@@ -156,6 +158,7 @@ final class AppPanelProvider extends PanelProvider
         // which panel is actually serving the request before they touch the format.
         $this->configureTables();
         $this->formatDateTimesInSchemas();
+        $this->registerFavoritesSidebar();
 
         /**
          * Filament's calendar decides which cell to circle as "today" with
@@ -177,6 +180,16 @@ final class AppPanelProvider extends PanelProvider
             : $picker);
     }
 
+    private function registerFavoritesSidebar(): void
+    {
+        // Not a panel hook: those register per request, after ChatServiceProvider's,
+        // and hooks render in registration order. Favorites goes above Chats.
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::SIDEBAR_NAV_END,
+            fn (): View|Factory|string => $this->isCurrentPanel() ? view('filament.app.favorites-sidebar-nav-hook') : '',
+        );
+    }
+
     private function configureTables(): void
     {
         Table::configureUsing(fn (Table $table): Table => $this->isCurrentPanel()
@@ -196,10 +209,10 @@ final class AppPanelProvider extends PanelProvider
             : $table);
     }
 
-    private function useCustomFieldDateFormats(string $locale): void
+    private function useCustomAttributeDateFormats(string $locale): void
     {
-        CustomFieldsConfig::useDateDisplayFormat(trans('formats.php.date', [], $locale));
-        CustomFieldsConfig::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
+        CustomAttributesConfig::useDateDisplayFormat(trans('formats.php.date', [], $locale));
+        CustomAttributesConfig::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
     }
 
     private function formatDateTimesInSchemas(): void
@@ -208,8 +221,8 @@ final class AppPanelProvider extends PanelProvider
             ? $schema->defaultDateDisplayFormat(fn (): string => __('formats.php.date'))->defaultDateTimeDisplayFormat(fn (): string => __('formats.php.date_time'))
             : $schema);
 
-        $this->useCustomFieldDateFormats(app()->getLocale());
-        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomFieldDateFormats($event->locale));
+        $this->useCustomAttributeDateFormats(app()->getLocale());
+        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomAttributeDateFormats($event->locale));
     }
 
     /**
@@ -263,6 +276,19 @@ final class AppPanelProvider extends PanelProvider
         $onePage = (int) $table->getDefaultPaginationPageOption();
 
         return [$onePage, $onePage * 2, $onePage * 4];
+    }
+
+    private function customAttributesPlugin(): CustomAttributesPlugin
+    {
+        return CustomAttributesPlugin::make()
+            ->authorize(function (): bool {
+                $user = auth()->user();
+
+                return $user instanceof User
+                    && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
+            })
+            ->managementPage(CustomAttributes::class)
+            ->optionColors(OptionColor::options(...));
     }
 
     /**
@@ -460,11 +486,13 @@ final class AppPanelProvider extends PanelProvider
             );
     }
 
-    private function billingUrl(): ?string
+    private function linkFirstWorkspaceSettingsTab(Action $action): Action
     {
-        $workspace = Filament::getTenant();
+        $url = collect(EditWorkspace::workspaceSettingsTabs())
+            ->first(fn (NavigationItem $tab): bool => $tab->isVisible())
+            ?->getUrl();
 
-        return $workspace instanceof Workspace ? resolve(Billing::class)->url($workspace) : null;
+        return $action->url($url)->visible($url !== null);
     }
 
     private function inviteMembersModal(): string
@@ -560,10 +588,10 @@ final class AppPanelProvider extends PanelProvider
                 Route::get('/{tenant}/team/{page?}', fn (string $tenant, ?string $page = null) => redirect()->to(match ($page) {
                     'members' => Members::getUrl(['tenant' => $tenant]),
                     'activity' => ActivityLog::getUrl(['tenant' => $tenant]),
-                    'custom-fields' => CustomFields::getUrl(['tenant' => $tenant]),
+                    'custom-attributes' => CustomAttributes::getUrl(['tenant' => $tenant]),
                     default => EditWorkspace::getUrl(['tenant' => $tenant]),
                 }, status: 301))
-                    ->where('page', 'members|activity|custom-fields')
+                    ->where('page', 'members|activity|custom-attributes')
                     ->name('team.redirect');
             })
             ->breadcrumbs(false)
@@ -586,14 +614,7 @@ final class AppPanelProvider extends PanelProvider
             ])
             ->tenantMiddleware($this->tenantMiddlewareStack(), isPersistent: true)
             ->plugins([
-                CustomFieldsPlugin::make()
-                    ->authorize(function (): bool {
-                        $user = auth()->user();
-
-                        return $user instanceof User
-                            && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
-                    })
-                    ->managementPage(CustomFields::class),
+                $this->customAttributesPlugin(),
                 ActivityLogPlugin::make()
                     ->renderers(array_fill_keys(
                         array_column(AppEventPalette::cases(), 'value'),
@@ -707,6 +728,13 @@ final class AppPanelProvider extends PanelProvider
             [],
         ]);
 
+        $this->registerTenancy($panel);
+
+        return $panel;
+    }
+
+    private function registerTenancy(Panel $panel): void
+    {
         $panel
             ->tenant(Workspace::class, slugAttribute: 'slug', ownershipRelationship: 'workspace')
             ->tenantRegistration(CreateWorkspace::class)
@@ -715,15 +743,14 @@ final class AppPanelProvider extends PanelProvider
             // workspace switcher, next to Workspace Settings (sort -2), instead
             // of stranding it below the workspace list.
             ->tenantMenuItems([
+                'profile' => $this->linkFirstWorkspaceSettingsTab(...),
                 Action::make('billing')
                     ->label(fn (): string => __('billing.title'))
                     ->icon('lucide-credit-card')
                     ->sort(-1)
-                    ->url(fn (): ?string => $this->billingUrl())
-                    ->visible(fn (): bool => $this->billingUrl() !== null),
+                    ->url(fn (): ?string => EditWorkspace::workspaceBillingUrl())
+                    ->visible(fn (): bool => EditWorkspace::workspaceBillingUrl() !== null),
             ]);
-
-        return $panel;
     }
 
     /**

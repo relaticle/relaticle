@@ -1,5 +1,5 @@
 name: Stripe
-custom_fields:
+custom_attributes:
   domains: www.stripe.com
   icp: true
   linkedin: www.linkedin.com/company/stripe

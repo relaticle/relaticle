@@ -22,8 +22,8 @@ final readonly class PrepareAgentEmailDraft
         'cc.*' => ['required', 'string', 'email', 'max:255'],
         'bcc' => ['sometimes', 'array', 'list', 'max:'.PrepareAgentEmail::MAX_RECIPIENTS],
         'bcc.*' => ['required', 'string', 'email', 'max:255'],
-        'subject' => ['sometimes', 'nullable', 'string', 'max:255'],
-        'body' => ['sometimes', 'nullable', 'string', 'max:50000'],
+        'subject' => ['sometimes', 'nullable', 'string', 'max:'.Email::SUBJECT_MAX_LENGTH],
+        'body' => ['sometimes', 'nullable', 'string', 'max:'.PrepareAgentEmail::MAX_BODY_LENGTH],
         'include_signature' => ['sometimes', 'boolean'],
         'in_reply_to_email_id' => ['sometimes', 'string', 'max:64'],
     ];

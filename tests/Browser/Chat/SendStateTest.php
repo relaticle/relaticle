@@ -830,3 +830,42 @@ it('disables Regenerate/Edit and hides Retry while rate-limited, so the affordan
     // clickable throughout the rate-limited window.
     expect($result['retryHidden'])->toBeTrue();
 });
+
+it('draws Retry, Retry on Auto and Load earlier at least 32px tall', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+
+    $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'test');
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSourceHas('placeholder="Ask anything..."');
+
+    $resolveInterface = ChatBrowser::resolveInterface();
+    $conversationIdJson = json_encode($conversationId);
+
+    $page->script(<<<JS
+        (() => {
+            {$resolveInterface}
+
+            window.Echo = null;
+            data.conversationId = {$conversationIdJson};
+            data.hasMoreMessages = true;
+            data.messages = [
+                data.ensureClientKey({ role: 'user', content: 'second attempt', sendState: 'failed', editing: false, editText: '', page_context: null }),
+                data.ensureClientKey({ role: 'assistant', content: '', streamError: 'The assistant took too long to respond.', retryable: true, retryOnAuto: true, pending_actions: [], paywall: null, sessionExpired: false, rendered: true, prerendered: true }),
+            ];
+            return true;
+        })();
+    JS);
+
+    $page->assertVisible('[data-retry-button]')->assertVisible('[data-retry-on-auto-button]');
+
+    expect($page->script(<<<'JS'
+        (() => {
+            const height = (element) => element ? Math.round(element.getBoundingClientRect().height) : 0;
+            const loadEarlier = [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Load earlier messages'));
+
+            return [height(document.querySelector('[data-retry-button]')), height(document.querySelector('[data-retry-on-auto-button]')), height(loadEarlier)];
+        })()
+        JS))->each->toBeGreaterThanOrEqual(32);
+});

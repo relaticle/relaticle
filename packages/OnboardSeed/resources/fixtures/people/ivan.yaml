@@ -1,6 +1,6 @@
 name: Ivan Zhao
 company: notion
-custom_fields:
+custom_attributes:
   emails:
     - ivan@notion.com
   phone_number: "+14155550102"

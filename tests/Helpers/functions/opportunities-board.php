@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\BoardStateData;
 use App\Enums\CrmEntity;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\TablePreference;
 use App\Models\User;
@@ -18,14 +18,14 @@ use Livewire\Features\SupportTesting\Testable;
 function opportunityInStage(object $test, string $name, string $stage, ?Company $company = null): Opportunity
 {
     $opportunity = Opportunity::factory()->recycle([$test->user, $test->workspace])->create(['name' => $name, 'company_id' => $company?->getKey()]);
-    $opportunity->saveCustomFieldValue($test->stageField, $test->stageField->options->firstWhere('name', $stage)->getKey());
+    $opportunity->saveCustomAttributeValue($test->stageField, $test->stageField->options->firstWhere('name', $stage)->getKey());
 
     return $opportunity;
 }
 
 function opportunityStageCardIds(Testable $component, string $stage): array
 {
-    $option = CustomFieldOption::query()->withoutGlobalScopes()->where('name', $stage)->firstOrFail();
+    $option = CustomAttributeOption::query()->withoutGlobalScopes()->where('name', $stage)->firstOrFail();
 
     return $component->instance()->getBoard()->getBoardRecords((string) $option->getKey())->pluck('id')->all();
 }
@@ -33,9 +33,9 @@ function opportunityStageCardIds(Testable $component, string $stage): array
 /**
  * @return list<string>
  */
-function stageIds(CustomField $field): array
+function stageIds(CustomAttribute $field): array
 {
-    return CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
+    return CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
 }
 
 /**
@@ -53,9 +53,9 @@ function freshOpportunitiesBoard(): Testable
     return livewire(OpportunitiesBoard::class);
 }
 
-function opportunitySelectField(object $test, string $name, array $options): CustomField
+function opportunitySelectField(object $test, string $name, array $options): CustomAttribute
 {
-    return resolve(CreateCustomField::class)->execute($test->user, ['name' => $name, 'type' => 'select', 'entity_type' => 'opportunity', 'options' => array_map(fn (string $option): array => ['name' => $option], $options)]);
+    return resolve(CreateCustomAttribute::class)->execute($test->user, ['name' => $name, 'type' => 'select', 'entity_type' => 'opportunity', 'options' => array_map(fn (string $option): array => ['name' => $option], $options)]);
 }
 
 function rememberedBoard(object $test, CrmEntity $entity, BoardStateData $state, ?User $user = null): TablePreference

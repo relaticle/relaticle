@@ -15,8 +15,6 @@ final readonly class AssistantPagesController
     {
         return view('cloud::marketing.assistants.show', [
             'assistant' => ConnectableAssistant::from($assistant),
-            'mcpUrl' => url()->getMcpUrl(),
-            'chatGptPluginUrl' => self::CHATGPT_PLUGIN_URL,
         ]);
     }
 }

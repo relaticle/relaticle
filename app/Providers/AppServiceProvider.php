@@ -10,10 +10,11 @@ use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
-use App\Filament\CustomFields\DateFieldType;
-use App\Filament\CustomFields\DateTimeFieldType;
-use App\Filament\CustomFields\DomainFieldType;
-use App\Filament\CustomFields\RichEditorFieldType;
+use App\Filament\CustomAttributes\ActionsFieldWriter;
+use App\Filament\CustomAttributes\DateFieldType;
+use App\Filament\CustomAttributes\DateTimeFieldType;
+use App\Filament\CustomAttributes\DomainFieldType;
+use App\Filament\CustomAttributes\RichEditorFieldType;
 use App\Filament\Tables\ResizableColumns;
 use App\Http\Controllers\Mcp\OAuthRegisterController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
@@ -23,10 +24,11 @@ use App\Http\Middleware\SetUserLocale;
 use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
-use App\Models\CustomFieldSection;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeLink;
+use App\Models\CustomAttributeOption;
+use App\Models\CustomAttributeRelationship;
+use App\Models\CustomAttributeValue;
 use App\Models\Export;
 use App\Models\Passport\AuthCode as McpAuthCode;
 use App\Models\PersonalAccessToken;
@@ -45,12 +47,11 @@ use App\Support\ActivityLog\RequestActivityBatch;
 use App\Support\ActivityLog\StampsActivity;
 use App\Support\BrandColors;
 use App\Support\CurrentWorkspace;
-use App\Support\CustomFields\CustomFieldInput;
-use App\Support\CustomFields\CustomFieldSchemaCache;
-use App\Support\CustomFields\RecordNameResolver;
-use App\Support\CustomFields\RestoreConflictMessage;
-use App\Support\CustomFields\WorkspaceCustomFields;
-use App\Support\CustomFieldSettingsSchema;
+use App\Support\CustomAttributes\CustomAttributeInput;
+use App\Support\CustomAttributes\CustomAttributeSchemaCache;
+use App\Support\CustomAttributes\RecordNameResolver;
+use App\Support\CustomAttributes\RestoreConflictMessage;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\Http\RequestAbility;
 use App\Support\Impersonation\ImpersonationSessionHandler;
 use App\Support\Impersonation\Impersonator;
@@ -63,6 +64,7 @@ use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -73,7 +75,6 @@ use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Toggle;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
@@ -114,13 +115,15 @@ use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegi
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Passport\Scope;
 use Laravel\Sanctum\Sanctum;
 use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Facades\Timeline;
 use Relaticle\Chat\Support\ChatTelemetry;
-use Relaticle\CustomFields\CustomFields;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
@@ -156,19 +159,7 @@ final class AppServiceProvider extends ServiceProvider
         // Cashier's own routes verify signatures only when a secret is set; the billing package registers a verified webhook.
         Cashier::ignoreRoutes();
 
-        // One batch_uuid per request/job, lazily generated and forgotten between
-        // them. It is the key the activity timeline groups a single save's rows on.
-        $this->app->scoped(RequestActivityBatch::class);
-        $this->app->scoped(CurrentImport::class);
-        $this->app->scoped(CurrentWorkspace::class);
-
-        // Caches creation-source facts per workspace for the lifetime of a
-        // request/job, scoped so a queue worker resets it between jobs.
-        $this->app->scoped(WorkspaceActivationFacts::class);
-
-        $this->app->scoped(RecordNameResolver::class);
-        $this->app->scoped(MediaLookup::class);
-        $this->app->scoped(WorkspaceCustomFields::class);
+        $this->registerPerRequestCaches();
 
         // spatie/laravel-onboard binds OnboardingSteps as a SINGLETON, which
         // makes every workspace share one OnboardingStep instance. Its complete()
@@ -200,7 +191,7 @@ final class AppServiceProvider extends ServiceProvider
 
         // The shared MarkdownRenderer always loads HeadingPermalinkExtension, which
         // stamps a docs-site anchor onto every heading regardless of add_anchors_to_headings.
-        $this->app->when(CustomFieldInput::class)
+        $this->app->when(CustomAttributeInput::class)
             ->needs(MarkdownRenderer::class)
             ->give(fn (): MarkdownRenderer => new MarkdownRenderer(
                 commonmarkOptions: (array) config('markdown.commonmark_options'),
@@ -217,6 +208,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
         $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
+        $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
         $this->callAfterResolving('redis', function (RedisManager $redis): void {
             $redis->extend('phpredis', fn (): RetryingPhpRedisConnector => new RetryingPhpRedisConnector);
         });
@@ -298,7 +290,7 @@ final class AppServiceProvider extends ServiceProvider
         // Connectors are long-lived but must not be immortal: a user who revokes one from
         // the Access Tokens page should not be outlived by a year-long bearer token.
         Passport::tokensExpireIn(now()->addDays(30));
-        Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         $this->configureConsentScreen();
 
@@ -350,9 +342,12 @@ final class AppServiceProvider extends ServiceProvider
                 ? $currentWorkspaceId
                 : $workspaces->first(fn (Workspace $workspace): bool => ! in_array((string) $workspace->getKey(), $pausedWorkspaceIds, true))?->getKey();
 
+            /** @var Scope[] $scopes */
+            $scopes = $parameters['scopes'];
+            $requestedScopes = array_column($scopes, 'id');
             $parameters['abilitiesByWorkspace'] = $user instanceof User
                 ? $workspaces->mapWithKeys(fn (Workspace $workspace): array => [
-                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey()),
+                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey(), $requestedScopes),
                 ])->all()
                 : [];
 
@@ -369,6 +364,7 @@ final class AppServiceProvider extends ServiceProvider
             'update' => 'Update existing CRM records',
             'delete' => 'Delete CRM records',
             ...EmailGrant::passportScopes(),
+            User::ENRICHMENT_PERMISSION => __('access-tokens.permissions.enrichment_description'),
         ]);
     }
 
@@ -546,11 +542,11 @@ final class AppServiceProvider extends ServiceProvider
         };
     }
 
-    private function planThroughput(?Authenticatable $user): int
+    private function plan(?Authenticatable $user): Plan
     {
         $plan = $user instanceof User ? $user->currentWorkspace?->plan : null;
 
-        return ($plan ?? Plan::default())->throughputMultiplier();
+        return $plan ?? Plan::default();
     }
 
     /** @return list<Limit> */
@@ -561,16 +557,16 @@ final class AppServiceProvider extends ServiceProvider
         $tokenId = $this->rateLimitTokenId($user?->currentAccessToken());
         $workspaceId = $user?->currentWorkspace?->getKey();
         $key = $tokenId ?: $request->ip();
-        $throughput = $this->planThroughput($user);
+        $perMinute = $this->plan($user)->apiLimits();
 
         $limits = [
-            Limit::perMinute(600 * $throughput)->by('workspace:'.($workspaceId ?? $request->ip())),
+            Limit::perMinute($perMinute['workspace'])->by('workspace:'.($workspaceId ?? $request->ip())),
         ];
 
         if (RequestAbility::isRead($request)) {
-            $limits[] = Limit::perMinute(300 * $throughput)->by("token:{$key}:read");
+            $limits[] = Limit::perMinute($perMinute['read'])->by("token:{$key}:read");
         } else {
-            $limits[] = Limit::perMinute(60 * $throughput)->by("token:{$key}:write");
+            $limits[] = Limit::perMinute($perMinute['write'])->by("token:{$key}:write");
         }
 
         return $limits;
@@ -583,7 +579,7 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', function (Request $request): Limit {
             $user = $request->user();
 
-            return Limit::perMinute(120 * $this->planThroughput($user))->by($user?->getAuthIdentifier() ?: $request->ip());
+            return Limit::perMinute($this->plan($user)->mcpLimit())->by($user?->getAuthIdentifier() ?: $request->ip());
         });
 
         RateLimiter::for(
@@ -635,7 +631,7 @@ final class AppServiceProvider extends ServiceProvider
 
                 return response()->json([
                     'error' => 'rate_limited',
-                    'message' => "You're sending messages quickly. You can send again in {$seconds} seconds.",
+                    'message' => __("You're sending messages quickly. You can send again in :seconds seconds.", ['seconds' => $seconds]),
                     'retry_after_seconds' => $seconds,
                     'plan' => $workspace->plan->value,
                 ], 429, $headers);
@@ -690,81 +686,77 @@ final class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             ...CrmEntity::morphMap(),
             'system_administrator' => SystemAdministrator::class,
-            'custom_field' => CustomField::class,
-            'custom_field_option' => CustomFieldOption::class,
+            'custom_attribute' => CustomAttribute::class,
+            'custom_attribute_option' => CustomAttributeOption::class,
             'blog_post' => Post::class,
             'blog_category' => Category::class,
             'workspace_invitation' => WorkspaceInvitation::class,
             'import' => Import::class,
         ]);
 
-        // Use custom models for custom-fields package
-        CustomFields::useCustomFieldModel(CustomField::class);
-        CustomFields::useSectionModel(CustomFieldSection::class);
-        CustomFields::useOptionModel(CustomFieldOption::class);
-        CustomFields::useValueModel(CustomFieldValue::class);
+        // Use custom models for custom-attributes package
+        CustomAttributes::useCustomAttributeModel(CustomAttribute::class);
+        CustomAttributes::useOptionModel(CustomAttributeOption::class);
+        CustomAttributes::useValueModel(CustomAttributeValue::class);
+        CustomAttributes::useRelationshipModel(CustomAttributeRelationship::class);
+        CustomAttributes::useLinkModel(CustomAttributeLink::class);
+        CustomAttributes::resolveTenantUsing(fn (): ?string => resolve(CurrentWorkspace::class)->get()?->getKey());
+        CustomAttributes::readAcrossTenantsWhen(fn (): bool => resolve(CurrentWorkspace::class)->readsAcrossWorkspaces());
+        CustomAttributes::resolveEntityTenantUsing(fn (Model $entity): mixed => $entity->getAttribute('workspace_id'));
 
-        // Replaces the package's definitions so custom-field dates read the same as the
+        // Replaces the package's definitions so custom-attribute dates read the same as the
         // native columns beside them: `date-time` swaps the table column, which otherwise
-        // renders stored UTC to every viewer (App\Filament\CustomFields\DateTimeColumn),
+        // renders stored UTC to every viewer (App\Filament\CustomAttributes\DateTimeColumn),
         // and both swap the infolist entry, which otherwise hardcodes `Y-m-d H:i:s` on
-        // record pages (App\Filament\CustomFields\DateTimeEntry).
+        // record pages (App\Filament\CustomAttributes\DateTimeEntry).
         //
         // `date` gets the entry only. A bare date has no time of day, so converting one
         // would move it a day for every viewer west of UTC.
-        CustomFieldsType::register([
+        CustomAttributesType::register([
             'date-time' => DateTimeFieldType::class,
             'date' => DateFieldType::class,
             'rich-editor' => RichEditorFieldType::class,
             'domain' => DomainFieldType::class,
         ]);
 
-        $this->configureCustomFieldSchemaInvalidation();
-        $this->hideRetiredCustomFieldSettings();
-    }
-
-    private function hideRetiredCustomFieldSettings(): void
-    {
-        $retired = array_map(fn (string $key): string => 'settings.'.$key, CustomFieldSettingsSchema::RETIRED);
-
-        Toggle::configureUsing(fn (Toggle $toggle): Toggle => in_array($toggle->getName(), $retired, true) ? $toggle->hidden() : $toggle);
+        $this->configureCustomAttributeSchemaInvalidation();
     }
 
     /**
-     * The AI list tools memoise which custom fields are filterable, per tenant and
+     * The AI list tools memoise which custom attributes are filterable, per tenant and
      * entity, for a minute. Hooking the model rather than the actions keeps the
      * Filament management page, which writes definitions directly, from leaving
      * the assistant insisting a field the user just added does not exist.
      */
-    private function configureCustomFieldSchemaInvalidation(): void
+    private function configureCustomAttributeSchemaInvalidation(): void
     {
-        $invalidate = static function (CustomField $field): void {
+        $invalidate = static function (CustomAttribute $field): void {
             $tenantId = $field->getAttribute('tenant_id');
             $entityType = $field->getAttribute('entity_type');
 
             if ((is_string($tenantId) || is_int($tenantId)) && is_string($entityType)) {
-                CustomFieldSchemaCache::forget($tenantId, $entityType);
-                resolve(WorkspaceCustomFields::class)->forget($tenantId);
+                CustomAttributeSchemaCache::forget($tenantId, $entityType);
+                resolve(WorkspaceCustomAttributes::class)->forget($tenantId);
             }
         };
 
-        CustomField::saved($invalidate);
-        CustomField::deleted($invalidate);
+        CustomAttribute::saved($invalidate);
+        CustomAttribute::deleted($invalidate);
 
         // An option carries its own tenant_id, so clearing that tenant's five entity
         // schemas beats one SELECT per option row: workspace creation seeds sixteen of
         // them inside the registration transaction.
-        $invalidateOption = static function (CustomFieldOption $option): void {
+        $invalidateOption = static function (CustomAttributeOption $option): void {
             $tenantId = $option->getAttribute('tenant_id');
 
             if (is_string($tenantId) || is_int($tenantId)) {
-                CustomFieldSchemaCache::forgetTenant($tenantId);
-                resolve(WorkspaceCustomFields::class)->forget($tenantId);
+                CustomAttributeSchemaCache::forgetTenant($tenantId);
+                resolve(WorkspaceCustomAttributes::class)->forget($tenantId);
             }
         };
 
-        CustomFieldOption::saved($invalidateOption);
-        CustomFieldOption::deleted($invalidateOption);
+        CustomAttributeOption::saved($invalidateOption);
+        CustomAttributeOption::deleted($invalidateOption);
     }
 
     /**
@@ -895,5 +887,23 @@ final class AppServiceProvider extends ServiceProvider
             'schedule:work',
         );
         DevCommands::except('reverb', 'queue');
+    }
+
+    // Scoped, so a queue worker never carries another job's workspace, batch or field lookups.
+    private function registerPerRequestCaches(): void
+    {
+        // One batch_uuid per request/job, lazily generated and forgotten between
+        // them. It is the key the activity timeline groups a single save's rows on.
+        $this->app->scoped(RequestActivityBatch::class);
+        $this->app->scoped(CurrentImport::class);
+        $this->app->scoped(CurrentWorkspace::class);
+
+        // Caches creation-source facts per workspace for the lifetime of a
+        // request/job, scoped so a queue worker resets it between jobs.
+        $this->app->scoped(WorkspaceActivationFacts::class);
+
+        $this->app->scoped(RecordNameResolver::class);
+        $this->app->scoped(MediaLookup::class);
+        $this->app->scoped(WorkspaceCustomAttributes::class);
     }
 }

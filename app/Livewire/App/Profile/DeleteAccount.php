@@ -34,11 +34,11 @@ final class DeleteAccount extends BaseLivewireComponent
         return $schema
             ->schema([
                 Section::make(__('profile.sections.delete_account.title'))
-                    ->description(__('profile.sections.delete_account.description'))
+                    ->description(__('profile.sections.delete_account.description', ['days' => config('relaticle.deletion.grace_period_days')]))
                     ->schema([
                         TextEntry::make('deleteAccountNotice')
                             ->hiddenLabel()
-                            ->state(fn (): string|array => __('profile.sections.delete_account.notice')),
+                            ->state(fn (): string|array => __('profile.sections.delete_account.notice', ['days' => config('relaticle.deletion.grace_period_days')])),
                         Actions::make([
                             $this->deleteAccountAction(),
                         ]),
@@ -67,7 +67,7 @@ final class DeleteAccount extends BaseLivewireComponent
                     }),
             ])
             ->modalHeading(__('profile.sections.delete_account.title'))
-            ->modalDescription(__('profile.modals.delete_account.notice'))
+            ->modalDescription(__('profile.modals.delete_account.notice', ['days' => config('relaticle.deletion.grace_period_days')]))
             ->modalSubmitActionLabel(__('profile.actions.delete_account'))
             ->modalCancelAction(false)
             ->confirmedUsing(fn (): Redirector|RedirectResponse|null => $this->deleteAccount());

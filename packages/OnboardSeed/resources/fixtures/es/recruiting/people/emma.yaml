@@ -1,6 +1,6 @@
 name: Emma Thompson
 company: vercel
-custom_fields:
+custom_attributes:
   emails:
     - emma.thompson@proton.me
   phone_number: "+14155550147"

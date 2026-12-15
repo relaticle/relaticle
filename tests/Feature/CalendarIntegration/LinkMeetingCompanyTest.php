@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
@@ -72,19 +72,19 @@ it('does not downgrade an existing manual company link to auto', function (): vo
     ]));
     $team->update(['auto_create_companies' => false]);
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $account->workspace_id)
         ->where('entity_type', 'company')
         ->where('code', 'domains')
         ->first();
 
     if (! $domainsField) {
-        $this->markTestSkipped('No domains custom field seeded for this team.');
+        $this->markTestSkipped('No domains custom attribute seeded for this team.');
     }
 
     // A company that owns the attendee's domain, already manually linked to the meeting.
     $company = Company::factory()->create(['workspace_id' => $account->workspace_id, 'name' => 'Acme']);
-    $company->saveCustomFieldValue($domainsField, 'https://acme.com', $company->workspace);
+    $company->saveCustomAttributeValue($domainsField, 'https://acme.com', $company->workspace);
 
     $meeting = Meeting::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -120,7 +120,7 @@ it('advances the meeting counters of linked companies in id order whatever the a
         'user_id' => $user->id,
     ]));
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'company')
         ->where('code', 'domains')
@@ -130,7 +130,7 @@ it('advances the meeting counters of linked companies in id order whatever the a
 
     foreach (['globex.com', 'acme.com'] as $domain) {
         $company = Company::factory()->create(['workspace_id' => $workspace->id, 'name' => $domain]);
-        $company->saveCustomFieldValue($domainsField, "https://{$domain}", $workspace);
+        $company->saveCustomAttributeValue($domainsField, "https://{$domain}", $workspace);
 
         $companyIds[] = $company->getKey();
     }

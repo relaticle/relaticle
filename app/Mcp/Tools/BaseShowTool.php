@@ -87,7 +87,7 @@ abstract class BaseShowTool extends Tool
             return Response::error("You do not have permission to view this {$this->entityLabel()}.");
         }
 
-        $model->loadMissing('customFieldValues.customField.options');
+        $model->loadMissing('customAttributeValues.customAttribute.options');
 
         $requestedIncludes = $validated['include'] ?? [];
         $validIncludes = array_intersect($requestedIncludes, $this->allowedIncludes());

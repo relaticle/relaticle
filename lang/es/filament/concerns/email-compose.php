@@ -53,10 +53,6 @@ return [
         'body' => [
             'label' => 'Cuerpo',
         ],
-        'scheduled_for' => [
-            'label' => 'Enviar a las',
-            'helper_text' => 'Déjelo en blanco para enviar con 5 segundos para deshacer.',
-        ],
         'signature' => [
             'label' => 'Firma',
             'placeholder' => 'Sin firma',

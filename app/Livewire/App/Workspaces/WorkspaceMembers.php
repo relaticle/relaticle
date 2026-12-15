@@ -11,6 +11,7 @@ use App\Actions\Jetstream\UpdateWorkspaceMemberRole;
 use App\Enums\WorkspaceRole;
 use App\Exceptions\WorkspaceInvitationRateLimitedException;
 use App\Features\EmailIntegration;
+use App\Filament\Actions\LeaveWorkspaceAction;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
 use App\Models\Workspace;
@@ -459,32 +460,14 @@ final class WorkspaceMembers extends BaseLivewireComponent implements Tables\Con
             });
     }
 
-    private function leaveWorkspaceAction(): Action
+    private function leaveWorkspaceAction(): LeaveWorkspaceAction
     {
-        return Action::make('leaveWorkspace')
-            ->label(__('workspaces.actions.leave_workspace'))
-            ->icon('lucide-log-out')
-            ->color('danger')
-            ->modalDescription(fn (): string => Feature::active(EmailIntegration::class)
-                ? __('workspaces.modals.leave_workspace.mailbox_notice')
-                : __('workspaces.modals.leave_workspace.notice'))
-            ->requiresConfirmation()
-            // Hidden on the owner row: RemoveWorkspaceMember always rejects the owner,
-            // so showing it could only ever produce an error.
+        // Hidden on the owner row: RemoveWorkspaceMember always rejects the owner,
+        // so showing it could only ever produce an error.
+        return LeaveWorkspaceAction::make()
             ->visible(fn (?array $record): bool => $this->isMember($record)
                 && ! $record['is_owner']
-                && $this->recordKey($record) === (string) $this->authUser()->getKey())
-            ->action(function (): void {
-                $user = $this->authUser();
-
-                try {
-                    resolve(RemoveWorkspaceMember::class)->remove($user, $this->workspace, $user);
-                    $this->sendNotification(__('workspaces.notifications.leave_workspace.success'));
-                    $this->redirect(Filament::getHomeUrl());
-                } catch (ValidationException $exception) {
-                    $this->sendNotification($exception->validator->errors()->first(), type: 'danger');
-                }
-            });
+                && $this->recordKey($record) === (string) $this->authUser()->getKey());
     }
 
     private function resendWorkspaceInvitationAction(): Action

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -545,7 +545,7 @@ it('stores the email in the database', function (): void {
 });
 
 it('runs CRM linking exactly once (no double email_count bump)', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -553,7 +553,7 @@ it('runs CRM linking exactly once (no double email_count bump)', function (): vo
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::query()->create([
@@ -563,7 +563,7 @@ it('runs CRM linking exactly once (no double email_count bump)', function (): vo
         'email_count' => 0,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['counted@partner.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['counted@partner.com'], $this->workspace);
 
     $data = makeFetchedEmailData([
         'direction' => EmailDirection::INBOUND,

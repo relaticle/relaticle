@@ -2,13 +2,28 @@
 
 declare(strict_types=1);
 
+use App\Data\TableStateData;
+use App\Enums\CrmEntity;
+use App\Models\TablePreference;
 use App\Models\User;
+use App\Models\Workspace;
 use Pest\Browser\Api\AwaitableWebpage;
 
 function companiesTable(User $user, string $slug): AwaitableWebpage
 {
     return visitAs($user, "/app/{$slug}/companies", 1440, 900)
         ->assertPresent(columnHeader('created_at').' [data-column-menu-trigger]');
+}
+
+function hideListColumns(User $user, Workspace $workspace, CrmEntity $entity, string ...$columns): void
+{
+    TablePreference::factory()->for($user)->for($workspace)->create([
+        'entity' => $entity,
+        'state' => new TableStateData(columns: array_map(
+            fn (string $name): array => ['type' => 'column', 'name' => $name, 'isToggled' => false],
+            $columns,
+        )),
+    ]);
 }
 
 function columnHeader(string $column): string

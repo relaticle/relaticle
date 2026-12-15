@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Get Company')]
-#[Description('Get a single company by ID with full details and relationships.')]
+#[Description('Read one company by id with all its fields. Use include to add its people, opportunities, tasks and notes when the user asks about everything tied to the company.')]
 final class GetCompanyTool extends BaseShowTool
 {
     use OperatesOnCrmEntity;

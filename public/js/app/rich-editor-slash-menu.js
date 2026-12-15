@@ -19,11 +19,7 @@ const trailingParagraph = (state) =>
 
 const endsInTrappingBlock = (doc) => TRAPPING_BLOCKS.includes(doc.lastChild?.type.name)
 
-const EMPTY_CONFIG = { items: [], noResults: '', placeholder: '', limitReached: '' }
-
-// Livewire rejects a request body over its payload cap (config/livewire.php) before any
-// validation runs, so the only place a document can be held in bounds is here.
-const MAX_DOC_SIZE = 200000
+const EMPTY_CONFIG = { items: [], noResults: '', placeholder: '', limitReached: '', maxDocSize: Infinity }
 
 let limitNoticeAt = 0
 
@@ -438,7 +434,7 @@ export default Extension.create({
 
             new Plugin({
                 filterTransaction(tr, state) {
-                    if (! tr.docChanged || tr.doc.content.size <= MAX_DOC_SIZE) {
+                    if (! tr.docChanged || tr.doc.content.size <= getSettings().maxDocSize) {
                         return true
                     }
 

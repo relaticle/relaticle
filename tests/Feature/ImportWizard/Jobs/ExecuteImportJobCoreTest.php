@@ -6,8 +6,8 @@ use App\Enums\CreationSource;
 use App\Events\WorkspaceCreated;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -96,12 +96,12 @@ it('creates new Company records for rows with match_action=Create', function ():
         ->and($company->creation_source)->toBe(CreationSource::IMPORT);
 });
 
-it('sets custom field values on created records', function (): void {
+it('sets custom attribute values on created records', function (): void {
     ImportExecutionFixture::readyStore($this, ['Name', 'Email'], [
         ImportExecutionFixture::row(2, ['Name' => 'John', 'Email' => 'john@test.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -109,7 +109,7 @@ it('sets custom field values on created records', function (): void {
     $person = People::where('workspace_id', $this->workspace->id)->where('name', 'John')->first();
     expect($person)->not->toBeNull();
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -117,8 +117,8 @@ it('sets custom field values on created records', function (): void {
         ->first();
 
     if ($emailField) {
-        $cfValue = CustomFieldValue::query()
-            ->where('custom_field_id', $emailField->id)
+        $cfValue = CustomAttributeValue::query()
+            ->where('custom_attribute_id', $emailField->id)
             ->where('entity_id', $person->id)
             ->first();
 
@@ -126,8 +126,8 @@ it('sets custom field values on created records', function (): void {
     }
 });
 
-it('resolves multiple custom field values via batch JSON query', function (): void {
-    $emailField = CustomField::query()
+it('resolves multiple custom attribute values via batch JSON query', function (): void {
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
@@ -135,7 +135,7 @@ it('resolves multiple custom field values via batch JSON query', function (): vo
         ->first();
 
     if ($emailField === null) {
-        $this->markTestSkipped('No emails custom field configured');
+        $this->markTestSkipped('No emails custom attribute configured');
     }
 
     $existingPeople = [];
@@ -147,8 +147,8 @@ it('resolves multiple custom field values via batch JSON query', function (): vo
             'workspace_id' => $this->workspace->id,
         ]);
 
-        CustomFieldValue::factory()->withJsonValue([$email])->create([
-            'custom_field_id' => $emailField->id,
+        CustomAttributeValue::factory()->withJsonValue([$email])->create([
+            'custom_attribute_id' => $emailField->id,
             'entity_type' => 'people',
             'entity_id' => $person->id,
             'tenant_id' => $this->workspace->id,
@@ -167,7 +167,7 @@ it('resolves multiple custom field values via batch JSON query', function (): vo
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Email'], $rows, [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -298,7 +298,7 @@ it('skips individual values marked as skipped', function (): void {
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);
@@ -1461,7 +1461,7 @@ it('does not duplicate a person whose email an earlier job already created', fun
         ImportExecutionFixture::row(502, ['Name' => 'Person 1 again', 'Email' => 'person1@example.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
 
     ImportExecutionFixture::run($this);

@@ -32,6 +32,27 @@ it('extracts plain text from a paragraph-only document', function (): void {
     expect($result)->toMatchArray(['text' => 'Hello world', 'mentions' => []]);
 });
 
+it('keeps each pasted line and blank line on its own line', function (): void {
+    $paragraph = fn (?string $text): array => $text === null
+        ? ['type' => 'paragraph']
+        : ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]];
+
+    $document = ['type' => 'doc', 'content' => [
+        $paragraph('On people, add:'),
+        $paragraph('- X profile (link)'),
+        $paragraph('- Topics (tags)'),
+        $paragraph(null),
+        ['type' => 'paragraph', 'content' => [
+            ['type' => 'text', 'text' => 'Thanks'],
+            ['type' => 'hardBreak'],
+            ['type' => 'text', 'text' => 'Manuk'],
+        ]],
+    ]];
+
+    expect(app(TipTapDocumentParser::class)->parse($document, $this->workspace)['text'])
+        ->toBe("On people, add:\n- X profile (link)\n- Topics (tags)\n\nThanks\nManuk");
+});
+
 it('returns empty text for an empty document', function (): void {
     $parser = app(TipTapDocumentParser::class);
 

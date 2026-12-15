@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Helpers;
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -18,13 +18,6 @@ use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Note\CreateNoteTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Data\VisibilityConditionData;
-use Relaticle\CustomFields\Data\VisibilityData;
-use Relaticle\CustomFields\Enums\ConditionSource;
-use Relaticle\CustomFields\Enums\VisibilityMode;
-use Relaticle\CustomFields\Enums\VisibilityOperator;
-use Spatie\LaravelData\DataCollection;
 
 final class ProposalCardFixture
 {
@@ -116,11 +109,11 @@ final class ProposalCardFixture
     }
 
     /**
-     * @return array{0: CustomField, 1: list<string>}
+     * @return array{0: CustomAttribute, 1: list<string>}
      */
     public static function seededTaskChoice(Workspace $workspace): array
     {
-        $status = CustomField::query()
+        $status = CustomAttribute::query()
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', 'task')
             ->where('code', 'status')
@@ -136,48 +129,18 @@ final class ProposalCardFixture
         return [$status, $optionIds];
     }
 
-    public static function taskFieldWithVisibilityCondition(Workspace $workspace): CustomField
-    {
-        [$status] = self::seededTaskChoice($workspace);
-
-        return CustomField::query()->create([
-            'tenant_id' => $workspace->getKey(),
-            'entity_type' => 'task',
-            'code' => 'completion_note',
-            'name' => 'Completion note',
-            'type' => 'text',
-            'sort_order' => 99,
-            'validation_rules' => [],
-            'active' => true,
-            'system_defined' => false,
-            'settings' => new CustomFieldSettingsData(
-                visibility: new VisibilityData(
-                    mode: VisibilityMode::SHOW_WHEN,
-                    conditions: new DataCollection(VisibilityConditionData::class, [
-                        new VisibilityConditionData(
-                            field_code: $status->code,
-                            operator: VisibilityOperator::EQUALS,
-                            value: 'Done',
-                            source: ConditionSource::CustomField,
-                        ),
-                    ]),
-                ),
-            ),
-        ]);
-    }
-
-    public static function customField(User $user, string $entityType, string $name, string $type): PendingAction
+    public static function customAttribute(User $user, string $entityType, string $name, string $type): PendingAction
     {
         return PendingAction::query()->create([
             'workspace_id' => $user->currentWorkspace->getKey(),
             'user_id' => $user->getKey(),
             'conversation_id' => null,
-            'action_class' => 'App\\Actions\\CustomFields\\CreateCustomField',
+            'action_class' => 'App\\Actions\\CustomAttributes\\CreateCustomAttribute',
             'operation' => PendingActionOperation::Create,
-            'entity_type' => 'custom_field',
+            'entity_type' => 'custom_attribute',
             'action_data' => ['entity_type' => $entityType, 'name' => $name, 'type' => $type],
             'display_data' => [
-                'title' => 'Create Custom Field',
+                'title' => 'Create Custom Attribute',
                 'summary' => "Create \"{$name}\" ({$type}) on {$entityType}",
                 'fields' => [
                     ['label' => 'Entity', 'value' => $entityType],

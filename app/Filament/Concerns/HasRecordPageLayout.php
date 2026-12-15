@@ -8,6 +8,8 @@ use App\Enums\CrmEntity;
 use App\Filament\Actions\CopyToClipboardAction;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
+use App\Filament\Actions\FavoriteMenuActions;
+use App\Filament\Actions\ToggleFavoriteAction;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordDetails;
 use App\Filament\Components\Infolists\RecordOverview;
@@ -19,6 +21,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -104,9 +107,15 @@ trait HasRecordPageLayout
     public function content(Schema $schema): Schema
     {
         if ($this->isEmbedded) {
+            $title = View::make('filament.app.record-preview-title')
+                ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]);
+            $actions = $this->extraQuickActions();
+
             return $schema->components([
-                View::make('filament.app.record-preview-title')
-                    ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]),
+                $actions === [] ? $title : Flex::make([
+                    $title,
+                    Actions::make($actions)->key('previewActions')->grow(false)->extraAttributes(['class' => 'pe-6']),
+                ])->verticallyAlignCenter(),
                 Group::make([$this->getRelationManagersContentComponent()])
                     ->extraAttributes(['class' => 'fi-record-pane']),
             ]);
@@ -217,6 +226,12 @@ trait HasRecordPageLayout
         $this->forceRender();
     }
 
+    #[On('favorites-updated')]
+    public function refreshFavoriteActions(): void
+    {
+        $this->forceRender();
+    }
+
     private function quickActions(): Actions
     {
         return Actions::make([
@@ -233,9 +248,16 @@ trait HasRecordPageLayout
                 ->authorize(fn (): bool => Gate::allows('create', Task::class))
                 ->relationship(fn (): MorphToMany => $this->crmRecord()->tasks())
                 ->schema(fn (Schema $schema): Schema => TaskForm::get($schema, [$this->crmRecord()->getTable()])),
+            ...($this->isEmbedded ? [] : $this->extraQuickActions()),
         ])
             ->key('quickActions')
             ->extraAttributes(['class' => 'fi-record-rail-quick-actions']);
+    }
+
+    /** @return array<int, Action> */
+    protected function extraQuickActions(): array
+    {
+        return [];
     }
 
     private function quickCreateAction(CreateAction $action, string $label): CreateAction
@@ -308,16 +330,18 @@ trait HasRecordPageLayout
     private function recordActions(): Actions
     {
         return Actions::make([
+            ToggleFavoriteAction::make()->record($this->crmRecord()),
             EditAction::make()
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
                 ->after(function (): void {
-                    $this->getRecord()->refresh()->load('customFieldValues.customField.options');
+                    $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
 
                     $this->forceRender();
                 }),
             ActionGroup::make([
+                FavoriteMenuActions::group($this->crmRecord()),
                 ActionGroup::make([
                     CopyToClipboardAction::make('copyPageUrl')
                         ->label(__('filament/record-page.actions.copy_page_url'))

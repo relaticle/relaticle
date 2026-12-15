@@ -1,68 +1,45 @@
 ---
-title: Créditos de IA y límites de uso
-description: Cómo gastan créditos los mensajes al asistente en Relaticle Cloud, qué incluye cada plan y qué pasa al llegar a cero. Autoalojado no tiene límite de créditos.
+title: Revisar sus créditos y límites de IA
+description: Cada mensaje a Rela cuesta al menos 1 crédito de la asignación mensual en Relaticle Cloud. Vea lo que incluye cada plan y cómo recargar.
 order: 4
-updated: "2026-11-04"
+updated: "2026-12-04"
+feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
+source: bfb0df27f65c
 ---
 
-En Relaticle Cloud, cada mensaje que envía al asistente consume créditos de la
-asignación mensual de su espacio de trabajo. Una respuesta simple cuesta un
-crédito, y cada herramienta que el asistente usa para responder suma más. Los
-créditos los comparte todo el espacio de trabajo, no cada persona.
+En Relaticle Cloud, cada mensaje a Rela, el asistente de IA integrado, cuesta al menos 1 crédito de la asignación mensual del espacio de trabajo, y más con modelos caros o cuando usa herramientas. El saldo está en la configuración del espacio de trabajo, **Facturación**, **Créditos de IA**, y la asignación se renueva mensualmente el día en que se suscribió.
 
-## Instalaciones autoalojadas
+:::who
+Todos los miembros pueden ver el saldo. Solo el propietario del espacio de trabajo puede comprar créditos.
+:::
 
-Una instalación autoalojada no tiene límite de créditos. El asistente funciona
-con su propia clave de proveedor o con un modelo local, y usted le paga
-directamente a ese proveedor. Solo rige el límite de envíos por minuto, como se
-explica en Límites de uso más abajo.
+::::steps
+1. Haga clic en el nombre de su espacio de trabajo en la barra lateral para abrir su configuración y luego abra **Facturación**.
+2. Lea **Créditos de IA**: los créditos disponibles, cuántos de la asignación mensual se usaron y la fecha de renovación.
+3. Para recargar, haga clic en **Comprar más créditos**.
+::::
 
-## Cuánto cuesta un mensaje
+## Lo que incluye cada plan
 
-En Relaticle Cloud, el costo depende del multiplicador del modelo (consulte
-[Elegir un modelo de IA](/es/help/ai-assistant/choose-an-ai-model)) más un pequeño cargo adicional por cada herramienta que el asistente usa al responder. Buscar
-registros, leer una empresa y redactar una propuesta cuentan cada uno. Una
-pregunta simple con el modelo predeterminado cuesta 1 crédito. Una solicitud de
-varios pasos con un modelo 3x cuesta más. Cada búsqueda web suma 2 créditos
-(consulte
-[Investigar una empresa con Rela](/es/help/ai-assistant/research-a-company-with-rela)).
-El costo final se define cuando termina la respuesta.
+{{ fact:credits.table }}
 
-## Qué incluye cada plan
+Los créditos pertenecen a todo el espacio de trabajo, no a cada persona. Los espacios de trabajo de pago pueden comprar paquetes de créditos. Los créditos comprados se usan solo después de la asignación mensual y nunca vencen. Lo que cuesta cada plan está en [Facturación y planes](/es/help/workspace/billing-and-plans).
 
-| Plan | Créditos por mes | Mensajes por minuto |
-|------|------------------|---------------------|
-| Cloud Pro | 2,000 | 30 |
-| Prueba de Cloud Pro | 300 | 30 |
-| Cloud Scale | 5,000 | 60 |
-| Enterprise | Acordado con su equipo | Acordado con su equipo |
-| Autoalojado | Sin medición | 60, definido por `CHAT_RATE_LIMIT_PER_MINUTE` (0 para quitar el límite) |
+## Lo que cuesta un mensaje
 
-Relaticle Cloud no tiene un plan gratuito. Lo que cuesta cada plan está en
-[Facturación y planes](/es/help/workspace/billing-and-plans).
-
-Las asignaciones de Cloud se restablecen con su período de facturación. Los
-espacios de trabajo de pago también pueden comprar paquetes de créditos. Los
-créditos comprados solo se usan después de agotar la asignación mensual y
-**nunca vencen**. El saldo restante del período aparece en la página
-**Facturación**, debajo del nombre de su espacio de trabajo.
+Una respuesta cuesta el multiplicador de créditos del modelo más medio crédito por cada herramienta que usa Rela, como buscar registros o preparar una propuesta, redondeado hacia arriba. Los multiplicadores están en [Elegir el modelo de IA que usa Rela](/es/help/ai-assistant/choose-an-ai-model). Cada búsqueda web suma {{ fact:chat.web_search_credits }} créditos, como explica [Investigar una empresa con Rela](/es/help/ai-assistant/research-a-company-with-rela). El costo final se fija cuando termina la respuesta.
 
 ## Cuando se acaban los créditos
 
-En Relaticle Cloud, el chat muestra **Ha usado todos sus créditos de IA** con la
-fecha de restablecimiento, y los mensajes nuevos esperan hasta entonces. Nada
-más en Relaticle se ve afectado. Los espacios de trabajo de pago tienen un botón
-**Agregar créditos** en el mismo aviso. El resto del CRM nunca gasta créditos:
-solo los mensajes al asistente.
+El chat muestra **Ha usado todos sus créditos de IA** con su fecha de renovación, y los mensajes nuevos esperan hasta entonces. Los espacios de trabajo de pago ven un botón **Agregar créditos** en el mismo aviso. Solo los mensajes a Rela gastan créditos: el resto del CRM sigue funcionando.
 
-## Límites de uso
+## Límites y lo que no puede hacer
 
-El límite de mensajes por minuto se comparte en todo el espacio de trabajo. Si
-su equipo envía más rápido, el chat muestra **Envío demasiado rápido** con una
-cuenta regresiva y envía su mensaje automáticamente cuando se abre la ventana,
-así que no se pierde nada. Un mensaje puede tener hasta 5,000 caracteres.
-
-En una instalación autoalojada, el límite es de 60 mensajes por minuto de forma
-predeterminada. El operador lo define con `CHAT_RATE_LIMIT_PER_MINUTE`, y 0 lo
-quita.
+| Límite | Detalle |
+|---|---|
+| Respuesta más barata | 1 crédito |
+| Renovación | Mensual, el día en que comenzó su suscripción, también en los planes anuales. La asignación de una prueba dura toda la prueba |
+| Mensajes por minuto | Compartidos por el espacio de trabajo, según el plan, como muestra la tabla de arriba. Si los supera, el chat muestra **Envío demasiado rápido** y envía su mensaje por sí solo |
+| Asistentes conectados | Claude, ChatGPT y otros clientes del MCP server nunca gastan créditos |
+| Instalaciones autoalojadas | Sin límite de créditos. Rela funciona con su propia clave de proveedor o un modelo local, y solo se aplica un límite por minuto, que se configura como describe la [Guía de autoalojamiento](/es/developers/self-hosting) |

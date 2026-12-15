@@ -30,9 +30,9 @@ final class CreateUploadUrlTool extends Tool
     use ChecksTokenAbility;
     use HasExplicitToolAnnotations;
 
-    private const int EXPIRY_MINUTES = 5;
+    public const int EXPIRY_MINUTES = 5;
 
-    private const int URLS_PER_HOUR = 60;
+    public const int URLS_PER_HOUR = 60;
 
     protected function destructiveHint(): bool
     {

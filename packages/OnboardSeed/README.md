@@ -10,7 +10,7 @@ their relationships, with a clean API for generating consistent demo data across
 - Declarative YAML-based fixture definitions
 - Registry pattern for tracking entity relationships
 - All relationships defined directly in YAML fixtures
-- Consistent handling of custom fields
+- Consistent handling of custom attributes
 - Extendable architecture for adding new entity types
 
 ## Fixture Format
@@ -35,8 +35,8 @@ assigned_people: # Use plural form as property name
     - person_key1                  # List related entity keys
     - person_key2
 
-# Custom fields
-custom_fields: # All custom field values under this key
+# Custom attributes
+custom_attributes: # All custom attribute values under this key
     field_code: value              # Simple value
     another_field: [ value1, value2 ]  # Array value
 
@@ -91,7 +91,7 @@ Create a new YAML file in the appropriate directory:
 ```yaml
 # resources/fixtures/companies/new_company.yaml
 name: New Company Name
-custom_fields:
+custom_attributes:
     domain_name: https://example.com
     icp: true
     linkedin: https://www.linkedin.com/company/example
@@ -105,7 +105,7 @@ title: Team Meeting
 assigned_people:
     - person_key1
     - person_key2
-custom_fields:
+custom_attributes:
     description: Weekly team meeting
     due_date: '{{ +2d }}'
     status: To do
@@ -119,7 +119,7 @@ For notes that reference other entities:
 title: Meeting Notes
 noteable_type: company          # Singular form
 noteable_key: new_company       # The key of the company
-custom_fields:
+custom_attributes:
     body: <p>Important meeting notes about this company.</p>
 ```
 
@@ -158,7 +158,7 @@ Create YAML files for your new entity type:
 ```yaml
 # resources/fixtures/new_entity_type/example.yaml
 name: Example
-custom_fields:
+custom_attributes:
     field1: value1
     field2: value2
 ```
@@ -207,9 +207,9 @@ final class NewEntityTypeSeeder extends BaseModelSeeder
             // other attributes
         ];
         
-        $customFields = $data['custom_fields'] ?? [];
+        $customAttributes = $data['custom_attributes'] ?? [];
         
-        return $this->registerEntityFromFixture($key, $attributes, $customFields, $workspace, $user);
+        return $this->registerEntityFromFixture($key, $attributes, $customAttributes, $workspace, $user);
     }
 }
 ```

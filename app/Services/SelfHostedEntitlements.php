@@ -39,4 +39,13 @@ final readonly class SelfHostedEntitlements implements Entitlements
     {
         return null;
     }
+
+    public function enrichmentAllowance(Workspace $workspace): int
+    {
+        if (blank(config('enrichment.treg.token'))) {
+            return 0;
+        }
+
+        return max(0, (int) config('enrichment.allowance'));
+    }
 }

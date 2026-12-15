@@ -40,11 +40,21 @@ final class SecretFileAccessCheck extends Check
         $count = count($recent);
         $noun = $count === 1 ? 'read of a production secret file' : 'reads of production secret files';
 
-        return $result->failed("{$count} unexpected {$noun} in the last ".self::ALERT_WINDOW_HOURS." hours. Newest: {$recent[0]['exe']} read {$recent[0]['path']}.");
+        return $result->failed("{$count} unexpected {$noun} in the last ".self::ALERT_WINDOW_HOURS.' hours. Newest: '.$this->describe($recent[0]).'.');
+    }
+
+    /** @param array{at: int, exe: string, auid: string, path: string, command: ?string, origin: ?string} $read */
+    private function describe(array $read): string
+    {
+        if ($read['command'] === null || $read['origin'] === null) {
+            return "{$read['exe']} read {$read['path']}";
+        }
+
+        return "{$read['command']} ({$read['exe']}, {$read['origin']}, user {$read['auid']}) read {$read['path']}";
     }
 
     /**
-     * @return array{scanned_at: int, unexpected: list<array{at: int, exe: string, auid: string, path: string}>}|null
+     * @return array{scanned_at: int, unexpected: list<array{at: int, exe: string, auid: string, path: string, command: ?string, origin: ?string}>}|null
      */
     private function readStatus(): ?array
     {
@@ -72,6 +82,8 @@ final class SecretFileAccessCheck extends Check
                 'exe' => (string) ($read['exe'] ?? 'unknown'),
                 'auid' => (string) ($read['auid'] ?? 'unknown'),
                 'path' => (string) ($read['path'] ?? 'unknown'),
+                'command' => is_string($read['command'] ?? null) ? $read['command'] : null,
+                'origin' => is_string($read['origin'] ?? null) ? $read['origin'] : null,
             ];
         }
 

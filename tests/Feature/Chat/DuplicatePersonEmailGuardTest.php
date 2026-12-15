@@ -14,7 +14,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\BaseWriteCreateTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(BaseWriteCreateTool::class);
 
@@ -25,7 +25,7 @@ beforeEach(function (): void {
     Auth::guard('web')->setUser($this->user);
 
     // Mirror ProcessChatMessage::bindAuth(): tool validation runs inside the
-    // chat job with the custom-fields tenant bound, which is what arms the
+    // chat job with the custom-attributes tenant bound, which is what arms the
     // per-field unique rules this guard relies on.
     TenantContextService::setTenantId($this->workspace->getKey());
 
@@ -48,7 +48,7 @@ afterEach(function (): void {
 function seedPersonWithEmail(User $user, string $name, string $email): People
 {
     $person = People::factory()->for($user->currentWorkspace)->create(['name' => $name]);
-    resolve(UpdatePeople::class)->execute($user, $person, ['custom_fields' => ['emails' => [$email]]]);
+    resolve(UpdatePeople::class)->execute($user, $person, ['custom_attributes' => ['emails' => [$email]]]);
 
     return $person;
 }
@@ -66,7 +66,7 @@ it('rejects a single create whose email is already taken, with no proposal', fun
 
     $response = runCreatePersonTool($this->convId, ['records' => [[
         'name' => 'Another Person',
-        'custom_fields' => ['emails' => ['test@example.com']],
+        'custom_attributes' => ['emails' => ['test@example.com']],
     ]]]);
 
     expect($response)->toContain('already assigned')
@@ -80,8 +80,8 @@ it('skips only the failing record of a batch and reports it to the model', funct
     seedPersonWithEmail($this->user, 'Test Person', 'test@example.com');
 
     $response = runCreatePersonTool($this->convId, ['records' => [
-        ['name' => 'Fresh Person', 'custom_fields' => ['emails' => ['fresh@example.com']]],
-        ['name' => 'Copy Person', 'custom_fields' => ['emails' => ['test@example.com']]],
+        ['name' => 'Fresh Person', 'custom_attributes' => ['emails' => ['fresh@example.com']]],
+        ['name' => 'Copy Person', 'custom_attributes' => ['emails' => ['test@example.com']]],
     ]]);
 
     $decoded = json_decode($response, true);
@@ -102,7 +102,7 @@ it('proposes normally when the email is unused or absent', function (): void {
 
     $fresh = runCreatePersonTool($this->convId, ['records' => [[
         'name' => 'Fresh Person',
-        'custom_fields' => ['emails' => ['fresh@example.com']],
+        'custom_attributes' => ['emails' => ['fresh@example.com']],
     ]]]);
 
     $noEmail = runCreatePersonTool($this->convId, ['records' => [[
@@ -121,7 +121,7 @@ it('lets an update resubmit the record\'s own unique email', function (): void {
 
     $response = $tool->handle(new Request(['records' => [[
         'id' => (string) $person->getKey(),
-        'custom_fields' => ['emails' => ['test@example.com'], 'job_title' => 'VP of Sales'],
+        'custom_attributes' => ['emails' => ['test@example.com'], 'job_title' => 'VP of Sales'],
     ]]]));
 
     expect($response)->toContain('pending_action_id')
@@ -137,7 +137,7 @@ it('still blocks an update that takes another record\'s unique email', function 
 
     $response = $tool->handle(new Request(['records' => [[
         'id' => (string) $other->getKey(),
-        'custom_fields' => ['emails' => ['test@example.com']],
+        'custom_attributes' => ['emails' => ['test@example.com']],
     ]]]));
 
     expect($response)->toContain('already assigned')
@@ -146,14 +146,14 @@ it('still blocks an update that takes another record\'s unique email', function 
 
 it('ignores matching emails on another workspace', function (): void {
     $other = User::factory()->withPersonalWorkspace()->create();
-    $previousTenantId = TenantContextService::getCurrentTenantId();
+    $previousTenantId = TenantContextService::explicitTenantId();
     TenantContextService::setTenantId($other->currentWorkspace->getKey());
     seedPersonWithEmail($other, 'Foreign Person', 'test@example.com');
     TenantContextService::setTenantId($previousTenantId);
 
     $response = runCreatePersonTool($this->convId, ['records' => [[
         'name' => 'Another Person',
-        'custom_fields' => ['emails' => ['test@example.com']],
+        'custom_attributes' => ['emails' => ['test@example.com']],
     ]]]);
 
     expect($response)->toContain('pending_action_id');

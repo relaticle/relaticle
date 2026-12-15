@@ -13,6 +13,8 @@ use Relaticle\Chat\Support\ModelDescriptor;
 
 final readonly class PlanEntitlements implements Entitlements
 {
+    public const int HQ_ENRICHMENT_ALLOWANCE = 500;
+
     public function __construct(private ModelAccess $modelAccess) {}
 
     public function metersCredits(Workspace $workspace): bool
@@ -72,5 +74,12 @@ final readonly class PlanEntitlements implements Entitlements
         }
 
         return $workspace->plan->connectedMailboxes();
+    }
+
+    public function enrichmentAllowance(Workspace $workspace): int
+    {
+        $hq = config('hq.workspace_id');
+
+        return filled($hq) && $workspace->getKey() === $hq ? self::HQ_ENRICHMENT_ALLOWANCE : 0;
     }
 }

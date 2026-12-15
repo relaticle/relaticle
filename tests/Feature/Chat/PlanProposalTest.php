@@ -23,10 +23,10 @@ use Relaticle\Chat\Services\ProposalPlanService;
 use Relaticle\Chat\Services\Tools\PlanReferenceValidator;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
-use Relaticle\Chat\Tools\CustomField\CreateCustomFieldTool;
-use Relaticle\Chat\Tools\CustomField\DeleteCustomFieldTool;
-use Relaticle\Chat\Tools\CustomField\SetCustomFieldOptionsTool;
-use Relaticle\Chat\Tools\CustomField\UpdateCustomFieldTool;
+use Relaticle\Chat\Tools\CustomAttribute\CreateCustomAttributeTool;
+use Relaticle\Chat\Tools\CustomAttribute\DeleteCustomAttributeTool;
+use Relaticle\Chat\Tools\CustomAttribute\SetCustomAttributeOptionsTool;
+use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\EmailIntegration\Actions\SendAssistantEmail;
@@ -582,7 +582,7 @@ describe('reference validation', function (): void {
             ->and(PendingAction::query()->where('entity_type', 'company')->count())->toBe(2);
     });
 
-    it('stops a custom field tool chaining past the step limit', function (string $toolClass): void {
+    it('stops a custom attribute tool chaining past the step limit', function (string $toolClass): void {
         config()->set('chat.max_plan_steps', 1);
 
         ($this->tool)(CreateCompanyTool::class)->handle(new Request(['records' => [['name' => 'One']]]));
@@ -594,10 +594,10 @@ describe('reference validation', function (): void {
         expect($result)->toContain('maximum for one approval')
             ->and(PendingAction::query()->count())->toBe(1);
     })->with([
-        CreateCustomFieldTool::class,
-        UpdateCustomFieldTool::class,
-        DeleteCustomFieldTool::class,
-        SetCustomFieldOptionsTool::class,
+        CreateCustomAttributeTool::class,
+        UpdateCustomAttributeTool::class,
+        DeleteCustomAttributeTool::class,
+        SetCustomAttributeOptionsTool::class,
     ]);
 });
 
@@ -623,7 +623,7 @@ it('does not surface driver detail when a plan step hits a database error', func
         ->and($result['failed']['message'])->not->toContain('pgsql');
 });
 
-it('renders a plan without re-reading the plan or the custom fields once per step', function (): void {
+it('renders a plan without re-reading the plan or the custom attributes once per step', function (): void {
     ($this->tool)(CreateCompanyTool::class)->handle(new Request([
         'records' => [['name' => 'Acme Robotics']],
     ]));
@@ -651,12 +651,12 @@ it('renders a plan without re-reading the plan or the custom fields once per ste
     DB::disableQueryLog();
 
     $planQueries = $queries->filter(fn (string $q): bool => str_contains($q, 'from "pending_actions"'))->count();
-    $customFieldQueries = $queries->filter(fn (string $q): bool => str_contains($q, 'from "custom_fields"'))->count();
+    $customAttributeQueries = $queries->filter(fn (string $q): bool => str_contains($q, 'from "custom_attributes"'))->count();
 
     // Five steps over two entity types. The plan reads, one read of the conversation's
-    // approved creates, and one custom-field read per distinct entity type, not per step.
+    // approved creates, and one custom-attribute read per distinct entity type, not per step.
     expect($planQueries)->toBeLessThanOrEqual(4, "plan re-read per step: {$planQueries} pending_actions queries")
-        ->and($customFieldQueries)->toBeLessThanOrEqual(4, "custom fields re-read per step: {$customFieldQueries} custom_fields queries");
+        ->and($customAttributeQueries)->toBeLessThanOrEqual(4, "custom attributes re-read per step: {$customAttributeQueries} custom_attributes queries");
 });
 
 it('lists every record of a batch step the dock is not focused on before approving the plan', function (): void {

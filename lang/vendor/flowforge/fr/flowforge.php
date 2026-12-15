@@ -11,7 +11,7 @@ return [
     'plural_card_label' => 'Enregistrements',
     'cards_pagination' => ':current sur :total :cards',
     'all_cards_loaded' => 'Les :total :cards sont chargés',
-    'add_card' => 'Ajouter :card',
+    'add_card' => 'Ajouter une :card',
     'limit_reached' => 'Limite atteinte',
     'unknown_column' => 'Cette colonne ne figure plus sur le board. Rechargez la page pour voir la dernière version.',
     'unknown_card' => 'Cette carte ne figure plus sur le board. Rechargez la page pour voir la dernière version.',

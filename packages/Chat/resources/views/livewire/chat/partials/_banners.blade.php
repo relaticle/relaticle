@@ -1,11 +1,11 @@
 {{-- Send-throttle countdown: the message is kept and auto-sends --}}
 <template x-if="rateLimit">
-    <div class="mb-2 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-900/20">
+    <x-chat::notice :icon="false" class="mb-2 items-center justify-between gap-3 py-1 pe-1">
         {{-- The announcement is a static sr-only sentence: putting aria-live on
              the visible wrapper would re-announce the whole banner on every
              one-second tick of the countdown. --}}
         <span class="sr-only" role="status">{{ __('Sending too fast. Your message will send automatically.') }}</span>
-        <span class="text-xs text-amber-800 dark:text-amber-200" aria-hidden="true">
+        <span aria-hidden="true">
             {{-- Null-safe: this effect can re-evaluate during x-if
                  teardown; throwing here aborts Alpine's flush queue
                  and silently drops queued callbacks. --}}
@@ -17,9 +17,9 @@
         <button
             type="button"
             x-on:click="clearRateLimit()"
-            class="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-amber-200 dark:hover:bg-amber-900/40"
+            class="chat-button text-current hover:bg-amber-100 hover:text-current dark:text-current dark:hover:bg-amber-400/20"
         >
             {{ __('Cancel') }}
         </button>
-    </div>
+    </x-chat::notice>
 </template>

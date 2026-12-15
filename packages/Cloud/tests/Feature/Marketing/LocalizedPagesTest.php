@@ -32,6 +32,7 @@ dataset('public paths', [
     '/',
     '/pricing',
     '/press',
+    '/about',
     '/ai',
     '/ai-native-crm',
     '/crm-for-cleaning-business',
@@ -52,7 +53,7 @@ dataset('public paths', [
     '/developers/mcp',
 ]);
 
-dataset('prefixes', ['de', 'es', 'fr']);
+dataset('prefixes', ['de', 'es', 'fr', 'it']);
 
 function publicPageUrl(string $locale, string $path): string
 {
@@ -78,6 +79,7 @@ it('keeps every English URL unchanged', function (): void {
     $expected = [
         'pricing' => '/pricing',
         'press' => '/press',
+        'about' => '/about',
         'ai' => '/ai',
         'aiNativeCrm' => '/ai-native-crm',
         'crmForCleaningBusiness' => '/crm-for-cleaning-business',
@@ -114,7 +116,7 @@ it('does not treat /developers as a German URL', function (): void {
     $this->get('/developers')->assertOk()->assertSee('lang="en"', false);
 });
 
-it('emits hreflang for all four languages plus x-default and a self canonical', function (): void {
+it('emits hreflang for every language plus x-default and a self canonical', function (): void {
     $html = (string) $this->get('/de/pricing')->assertOk()->getContent();
 
     expect(hreflangLinks($html))->toBe([
@@ -122,6 +124,7 @@ it('emits hreflang for all four languages plus x-default and a self canonical', 
         'de' => url('/de/pricing'),
         'es' => url('/es/pricing'),
         'fr' => url('/fr/pricing'),
+        'it' => url('/it/pricing'),
         'x-default' => url('/pricing'),
     ]);
 
@@ -150,14 +153,16 @@ it('points hreflang and the switcher at the same docs page the reader is on', fu
         'de' => url("/de{$path}"),
         'es' => url("/es{$path}"),
         'fr' => url("/fr{$path}"),
+        'it' => url("/it{$path}"),
         'x-default' => url($path),
     ])->and($switcher->each(fn (Crawler $a): string => $a->attr('href')))->toBe([
         url($path),
         url("/de{$path}"),
         url("/es{$path}"),
         url("/fr{$path}"),
+        url("/it{$path}"),
     ]);
-})->with(['/developers/mcp', '/developers/rest-api', '/help/import/prepare-your-csv']);
+})->with(['/developers/mcp', '/developers/rest-api', '/developers/mcp/laravel-agent-kit', '/help/import/prepare-your-csv']);
 
 it('builds alternates without leaking route defaults into the query string', function (): void {
     $html = (string) $this->get('/fr/crm-for-claude')->assertOk()->getContent();
@@ -177,7 +182,7 @@ it('sets html lang and og:locale from the prefix', function (): void {
 
 function nonLocalizedPublicPath(string $path): bool
 {
-    return in_array($path, ['/login', '/register', '/discord', '/llms.txt', '/openapi.json', '/openapi.yaml', '/developers/api', '/.well-known/security.txt', '/security.txt'], true)
+    return in_array($path, ['/login', '/register', '/discord', '/llms.txt', '/help/llms.txt', '/developers/llms.txt', '/openapi.json', '/openapi.yaml', '/developers/api', '/.well-known/security.txt', '/security.txt'], true)
         || Str::startsWith($path, ['/blog', '/brand/', '/images/', '/build/', '/storage/', '/app', '/auth']);
 }
 
@@ -226,7 +231,7 @@ it('links the API reference at its one English URL from every localized develope
         ->and($hrefs)->not->toContain(url("/{$locale}/developers/api"));
 
     $this->get('/developers/api')->assertOk();
-})->with(['de', 'es', 'fr']);
+})->with(['de', 'es', 'fr', 'it']);
 
 it('leaves a link to the unprefixed-only API reference English', function (): void {
     app()->setLocale('de');
@@ -313,17 +318,23 @@ it('renders the language switcher with every language and a check on the current
 
     $items = $switcher->filter('a[hreflang]');
 
-    expect($items->each(fn (Crawler $a): string => $a->attr('hreflang')))->toBe(['en', 'de', 'es', 'fr'])
+    expect($items->each(fn (Crawler $a): string => $a->attr('hreflang')))->toBe(['en', 'de', 'es', 'fr', 'it'])
         ->and($items->eq(1)->attr('href'))->toBe(url('/de/pricing'))
         ->and($items->eq(1)->attr('aria-current'))->toBe('true')
         ->and($items->eq(0)->attr('href'))->toBe(url('/pricing'))
-        ->and($items->eq(1)->text())->toContain('Deutsch')->toContain('German');
+        ->and($items->eq(1)->text())->toContain('Deutsch')->toContain('German')
+        ->and(substr_count($items->eq(0)->text(), 'English'))->toBe(1);
 });
 
-it('renders the language switcher in the docs shell', function (): void {
-    $html = (string) $this->get('/help')->assertOk()->getContent();
+it('renders the language switcher in the docs shell footer and drawer, each with its own menu', function (): void {
+    $crawler = new Crawler((string) $this->get('/help/getting-started/invite-your-team')->assertOk()->getContent());
+    $menus = $crawler->filter('[data-language-switcher] button')->each(fn (Crawler $button): string => (string) $button->attr('aria-controls'));
 
-    expect((new Crawler($html))->filter('footer [data-language-switcher]'))->toHaveCount(1);
+    expect($crawler->filter('footer [data-language-switcher]'))->toHaveCount(1)
+        ->and($crawler->filter('#docs-drawer [data-language-switcher]'))->toHaveCount(1)
+        ->and(array_unique($menus))->toHaveCount(2)
+        ->and($crawler->filter('#'.$menus[0]))->toHaveCount(1)
+        ->and($crawler->filter('#'.$menus[1]))->toHaveCount(1);
 });
 
 it('does not suggest the localized home page on a German 404', function (): void {
@@ -389,7 +400,7 @@ it('validates the German contact form in German whatever the profile language is
         ->from('/de/contact')
         ->post('/de/contact', contactSubmission(['email' => 'not-an-email']))
         ->assertRedirect('/de/contact')
-        ->assertSessionHasErrors(['email' => 'E-Mail-Adresse muss eine gültige E-Mail-Adresse sein.']);
+        ->assertSessionHasErrors(['email' => 'Das Feld E-Mail-Adresse muss eine gültige E-Mail-Adresse sein.']);
 
     $form = (string) $this->get('/de/contact')->getContent();
 
@@ -448,7 +459,7 @@ it('renders the language switcher as an accessible disclosure', function (): voi
         ->and($list->attr('aria-label'))->not->toBeNull()
         ->and($switcher->attr('x-on:focusout'))->toContain('relatedTarget')
         ->and($switcher->filter('a[lang]'))->toHaveCount(0)
-        ->and($switcher->filter('a span[lang]'))->toHaveCount(4)
+        ->and($switcher->filter('a span[lang]'))->toHaveCount(5)
         ->and($button->filter('span')->text())->toBe('Deutsch');
 });
 
@@ -506,7 +517,7 @@ it('shows the English-governs notice on translated legal pages', function (strin
 
     expect($notice($path))->toBe(0);
 
-    foreach (['de', 'es', 'fr'] as $locale) {
+    foreach (['de', 'es', 'fr', 'it'] as $locale) {
         expect($notice(publicPageUrl($locale, $path)))->toBe(1);
     }
 })->with(['/privacy-policy', '/terms-of-service']);

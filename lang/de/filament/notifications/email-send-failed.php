@@ -25,5 +25,6 @@ return [
         'workspace_paused' => 'Der Arbeitsbereich war pausiert, als diese E-Mail fällig war. Deshalb wurde sie nicht gesendet.',
         'agent_connection_revoked' => 'Die Assistentenverbindung, die diese E-Mail eingeplant hat, wurde vor der Fälligkeit entfernt. Deshalb wurde sie nicht gesendet.',
         'agent_send_not_allowed' => 'Ihre Rolle in diesem Arbeitsbereich erlaubt es einem Assistenten nicht mehr, E-Mails für Sie zu senden. Deshalb wurde sie nicht gesendet.',
+        'agent_send_permission_removed' => 'Das Zugriffstoken, das diese E-Mail eingeplant hat, hat vor der Fälligkeit die Berechtigung zum Senden von E-Mails verloren. Deshalb wurde sie nicht gesendet.',
     ],
 ];

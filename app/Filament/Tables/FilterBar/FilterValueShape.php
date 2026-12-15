@@ -7,7 +7,7 @@ namespace App\Filament\Tables\FilterBar;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
 use App\Enums\PeriodUnit;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\Operand;
 
 final readonly class FilterValueShape
@@ -52,7 +52,7 @@ final readonly class FilterValueShape
     /** @return list<string>|null */
     public static function list(mixed $value): ?array
     {
-        if (! is_array($value) || $value === [] || count($value) > CustomFieldFilterSchema::MAX_LIST_VALUES) {
+        if (! is_array($value) || $value === [] || count($value) > CustomAttributeFilterSchema::MAX_LIST_VALUES) {
             return null;
         }
 

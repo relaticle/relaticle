@@ -10,7 +10,7 @@ use Relaticle\ImportWizard\Data\EntityLink;
 /**
  * Interface for entity link storage strategies.
  *
- * Different storage types (foreign key, morph-to-many, custom field values)
+ * Different storage types (foreign key, morph-to-many, custom attribute values)
  * require different approaches to persist resolved entity links.
  */
 interface EntityLinkStorageInterface

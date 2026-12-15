@@ -33,6 +33,14 @@ enum ConnectableAssistant: string
         };
     }
 
+    public function promptUrl(string $prompt): string
+    {
+        return match ($this) {
+            self::Claude => 'https://claude.ai/new?q=',
+            self::ChatGPT => 'https://chatgpt.com/?q=',
+        }.rawurlencode($prompt);
+    }
+
     public function routeName(): string
     {
         return "assistants.{$this->value}";

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
-use App\Models\CustomField;
+use App\Enums\CustomAttributes\PeopleField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
@@ -58,13 +58,13 @@ it('lists a CRM person once when they are also a recent correspondent', function
     ]));
 
     $person = People::factory()->for($workspace)->create(['name' => 'Dana Globex', 'creator_id' => $user->id]);
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
-    $person->saveCustomFieldValue($emailsField, ['dana@globex.example'], $workspace);
+    $person->saveCustomAttributeValue($emailsField, ['dana@globex.example'], $workspace);
 
     $email = Email::factory()->create([
         'workspace_id' => $workspace->id,
@@ -98,13 +98,13 @@ it('opens the composer from a record emails tab addressed to the person with the
     ]));
 
     $person = People::factory()->for($workspace)->create(['name' => 'Jane Customer', 'creator_id' => $user->id]);
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
-    $person->saveCustomFieldValue($emailsField, ['jane@acme-customer.example'], $workspace);
+    $person->saveCustomAttributeValue($emailsField, ['jane@acme-customer.example'], $workspace);
 
     $floatingComposer = 'Livewire.all().map((component) => Livewire.find(component.id)).find((component) => component.get("dock") === "floating")';
 
@@ -262,7 +262,7 @@ it('adds mass send recipients from the search without a script error', function 
     $workspace = $user->currentWorkspace;
     connectSendingMailbox($user);
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->id)
         ->where('entity_type', 'people')
@@ -271,7 +271,7 @@ it('adds mass send recipients from the search without a script error', function 
 
     foreach (['Dana Globex' => 'dana@globex.example', 'Dara Initech' => 'dara@initech.example'] as $name => $address) {
         $person = People::factory()->for($workspace)->create(['name' => $name, 'creator_id' => $user->id]);
-        $person->saveCustomFieldValue($emailsField, [$address], $workspace);
+        $person->saveCustomAttributeValue($emailsField, [$address], $workspace);
     }
 
     visitAs($user, "/app/{$workspace->slug}/email")

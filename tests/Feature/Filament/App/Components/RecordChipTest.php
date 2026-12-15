@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Components\Forms\RecordSelect;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\RecordChip;
@@ -171,7 +171,7 @@ it('falls back to the company icon when the logo image fails', function (): void
     config()->set('services.brandfetch.client_id', 'test-client');
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
         'name' => 'Acme Corp',
-        'custom_fields' => [CompanyField::DOMAINS->value => ['acme.com']],
+        'custom_attributes' => [CompanyField::DOMAINS->value => ['acme.com']],
     ]);
 
     $html = RecordChip::forRecord($company->fresh())->toHtml();

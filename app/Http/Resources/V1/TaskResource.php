@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\V1;
 
-use App\Http\Resources\V1\Concerns\FormatsCustomFields;
+use App\Http\Resources\V1\Concerns\FormatsCustomAttributes;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\JsonApi\JsonApiResource;
@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\JsonApi\JsonApiResource;
  */
 final class TaskResource extends JsonApiResource
 {
-    use FormatsCustomFields;
+    use FormatsCustomAttributes;
 
     /**
      * @return array<string, mixed>
@@ -26,7 +26,7 @@ final class TaskResource extends JsonApiResource
             'creation_source' => $this->creation_source,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
-            'custom_fields' => $this->formatCustomFields($this->resource),
+            'custom_attributes' => $this->formatCustomAttributes($this->resource),
             'assignees_count' => $this->whenHas('assignees_count'),
             'companies_count' => $this->whenHas('companies_count'),
             'people_count' => $this->whenHas('people_count'),

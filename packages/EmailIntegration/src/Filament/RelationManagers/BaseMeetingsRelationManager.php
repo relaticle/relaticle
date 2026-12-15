@@ -147,6 +147,7 @@ abstract class BaseMeetingsRelationManager extends RelationManager
                 ->label(__('filament/relation-managers/meetings.columns.attendees_count.label'))
                 ->view('email-integration::filament.tables.columns.meeting-participants-stack'),
             TextColumn::make('status')
+                ->label(__('filament/relation-managers/meetings.columns.status.label'))
                 ->badge(),
             TextColumn::make('response_status')
                 ->label(__('filament/relation-managers/meetings.columns.response_status.label'))

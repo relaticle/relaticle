@@ -37,7 +37,7 @@ mutates(ReviewStep::class, ValidateColumnJob::class);
 
 beforeEach(function (): void {
     // Override the global Event::fake() from Pest.php to allow WorkspaceCreated through,
-    // so CreateWorkspaceCustomFields listener runs and creates email/phone custom fields.
+    // so CreateWorkspaceCustomAttributes listener runs and creates email/phone custom attributes.
     Event::fake()->except([WorkspaceCreated::class, Authenticated::class, TenantSet::class]);
 
     $this->user = User::factory()->withWorkspace()->create();
@@ -56,7 +56,7 @@ beforeEach(function (): void {
         'headers' => ['Name', 'Emails'],
         'column_mappings' => collect([
             ColumnData::toField(source: 'Name', target: 'name'),
-            ColumnData::toField(source: 'Emails', target: 'custom_fields_emails'),
+            ColumnData::toField(source: 'Emails', target: 'custom_attributes_emails'),
         ])->map(fn (ColumnData $m): array => $m->toArray())->all(),
     ]);
 

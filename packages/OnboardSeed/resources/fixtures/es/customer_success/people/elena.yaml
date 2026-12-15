@@ -1,6 +1,6 @@
 name: Elena Fischer
 company: zapier
-custom_fields:
+custom_attributes:
   emails:
     - elena@zapier.example
   phone_number: "+14155550122"

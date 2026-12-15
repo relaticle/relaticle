@@ -29,11 +29,11 @@ final readonly class ContentSecurityPolicy
         return implode('; ', self::ALWAYS_ENFORCED);
     }
 
-    public static function full(bool $apiDocs = false, bool $horizon = false): string
+    public static function full(bool $apiDocs = false, bool $horizon = false, bool $scribeView = false): string
     {
         $directives = [];
 
-        foreach (self::sources($apiDocs, $horizon) as $directive => $sources) {
+        foreach (self::sources($apiDocs, $horizon, $scribeView) as $directive => $sources) {
             $directives[] = $directive.' '.implode(' ', array_unique($sources));
         }
 
@@ -43,7 +43,7 @@ final readonly class ContentSecurityPolicy
     /**
      * @return array<string, array<int, string>>
      */
-    private static function sources(bool $apiDocs, bool $horizon): array
+    private static function sources(bool $apiDocs, bool $horizon, bool $scribeView): array
     {
         $storage = self::storageOrigins();
         $assets = self::assetOrigins();
@@ -68,9 +68,13 @@ final readonly class ContentSecurityPolicy
             }
         }
 
-        if ($apiDocs) {
+        // Scribe's own page loads the reference from a CDN; a page that bundles it needs only the Try it origins.
+        if ($scribeView) {
             $sources['script-src'][] = self::SCALAR_CDN;
             $sources['font-src'][] = self::SCALAR_FONTS;
+        }
+
+        if ($apiDocs) {
             array_push($sources['connect-src'], ...self::foreignOrigins([
                 config('scribe.try_it_out.base_url'),
                 config('scribe.base_url'),

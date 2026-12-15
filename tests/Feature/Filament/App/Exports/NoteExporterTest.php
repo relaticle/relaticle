@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament\App\Exports;
 
-use App\Enums\CustomFields\NoteField;
+use App\Enums\CustomAttributes\NoteField;
 use App\Enums\WorkspaceRole;
 use App\Events\WorkspaceCreated;
 use App\Filament\Exports\NoteExporter;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Export;
 use App\Models\Note;
 use App\Models\User;
@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
-use Relaticle\CustomFields\Data\CustomFieldSettingsData;
-use Relaticle\CustomFields\Services\TenantContextService;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(NoteExporter::class);
 
@@ -69,7 +69,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom fields', function () {
+test('export columns include system-seeded custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = NoteExporter::getColumns();
@@ -80,10 +80,10 @@ test('export columns include system-seeded custom fields', function () {
     }
 });
 
-test('export columns include user-created custom fields', function () {
+test('export columns include user-created custom attributes', function () {
     TenantContextService::setTenantId($this->workspace->id);
 
-    CustomField::forceCreate([
+    CustomAttribute::forceCreate([
         'name' => 'Follow-up Date',
         'code' => 'follow_up_date',
         'type' => 'date',
@@ -92,7 +92,7 @@ test('export columns include user-created custom fields', function () {
         'sort_order' => 99,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData,
+        'settings' => new CustomAttributeSettingsData,
     ]);
 
     $columns = NoteExporter::getColumns();
@@ -148,4 +148,11 @@ test('export datetimes name and use the requesting user timezone', function () {
     // 23:30 UTC on the 18th is 08:30 the next morning in Tokyo, so the date rolls over.
     expect($row[0])->toBe('2026-08-19 08:30:00')
         ->and($row[1])->toBeNull();
+});
+
+test('labels its built-in columns in the reader\'s locale', function () {
+    app()->setLocale('fr');
+
+    expect(collect(NoteExporter::getColumns())->map->getLabel()->all())
+        ->toContain(__('filament/exports.columns.workspace'), __('filament/exports.columns.creator'), __('filament/exports.columns.title'), __('filament/exports.columns.creation_source'));
 });

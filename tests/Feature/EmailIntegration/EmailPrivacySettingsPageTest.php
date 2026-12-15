@@ -74,6 +74,18 @@ it('creates protected WorkspaceEmailBlocklist rows from the add contacts modal',
     )->toBe(['hr@acme.com', 'legal@acme.com']);
 });
 
+it('refuses a domain it cannot read instead of dropping it', function (): void {
+    livewire(EmailPrivacySettingsPage::class)
+        ->callAction('addVisibilityContact', data: [
+            'visibility_emails' => [],
+            'visibility_domains' => ['acme.com', 'not a domain'],
+        ])
+        ->assertHasActionErrors(['visibility_domains.1'])
+        ->assertNotNotified(__('filament/pages/email-privacy-settings.visibility.notifications.added'));
+
+    expect(WorkspaceEmailBlocklist::query()->where('workspace_id', $this->workspace->id)->exists())->toBeFalse();
+});
+
 it('defaults new visibility entries to protected and allows changing enforcement from the table', function (): void {
     livewire(EmailPrivacySettingsPage::class)
         ->call('setTab', 'visibility')

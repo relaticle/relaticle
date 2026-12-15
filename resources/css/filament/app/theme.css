@@ -30,8 +30,13 @@
 @source '../../../../packages/EmailIntegration/resources';
 @source '../../../../packages/EmailIntegration/src';
 
-/* Custom Fields */
-@source '../../../../vendor/relaticle/custom-fields/resources';
+/* Enrichment */
+@source '../../../../packages/Enrichment/resources';
+@source '../../../../packages/Enrichment/src';
+
+/* Custom Attributes */
+@source '../../../../packages/CustomAttributes/resources';
+@source '../../../../packages/CustomAttributes/src';
 
 /* Activity Log */
 @source '../../../../vendor/relaticle/activity-log/resources/views/**/*';
@@ -275,6 +280,9 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 /* Against the scrimmed page the drawer's white/10 hairline vanishes in dark mode. */
 .fi-sidebar.fi-sidebar-open {
     @apply max-sm:dark:border-white/20 max-sm:dark:ring-white/20;
+
+    /* Filament's translate-x-0 moves nothing but traps fixed children, so a sidebar modal opened inside it. */
+    translate: none;
 }
 
 /* Drag handle straddling a resizable edge (components/resize-handle). */
@@ -431,8 +439,18 @@ html.fi-chat-docked .fi-app-main-wrapper {
         @apply text-xs leading-5;
     }
 
-    .fi-sidebar-group-collapse-btn {
+    .fi-sidebar-group-collapse-btn,
+    .fi-sidebar-favorites-new-folder-btn {
         @apply -my-2;
+    }
+}
+
+/* While a favorite is dragged, its slot collapses to a dashed line where it will land. */
+.fi-sidebar-favorites .sortable-ghost {
+    @apply my-0.5 h-0 min-h-0 overflow-hidden border-t-2 border-dashed border-primary-500 p-0 dark:border-primary-400;
+
+    & > * {
+        @apply hidden;
     }
 }
 
@@ -1337,6 +1355,12 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-record-rail {
     @apply record-split:sticky record-split:top-0 record-split:max-h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:px-5 record-split:py-5;
+
+    /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
+       Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
+    &:has(.fi-record-rail-actions .fi-dropdown-panel[style*='display: block']) {
+        @apply z-infinity overflow-visible;
+    }
 }
 
 .fi-record-pane {
@@ -2392,7 +2416,11 @@ html.fi-record-stacked .fi-record-layout {
     --ff-card-ring: var(--surface-block-border);
     --ff-gap: 0.75rem;
     --ff-inset: 0.75rem;
-    --ff-card-gap: 0.5rem;
+    --ff-card-gap: 0.625rem;
+    --ff-card-row-gap: 0.5rem;
+    --ff-card-detail-gap: 0.25rem;
+    --ff-card-chip-height: 1.25rem;
+    --ff-card-chip-radius: 0.375rem;
     --ff-card-label: 6.5rem;
     --ff-card-padding: 0.75rem;
     --ff-overlay-radius: var(--radius-menu);
@@ -2415,6 +2443,70 @@ html.fi-record-stacked .fi-record-layout {
 
 .ff-board .ff-card {
     margin-bottom: 0;
+}
+
+.ff-board .ff-card-body {
+    gap: var(--ff-card-row-gap);
+
+    .ff-card-title {
+        font-weight: 570;
+        letter-spacing: -0.012em;
+        text-wrap: pretty;
+    }
+
+    > .fi-sc > .fi-grid-col:first-child:has(.fi-board-description) {
+        margin-block-start: calc(var(--ff-card-detail-gap) - var(--ff-card-row-gap));
+    }
+
+    .fi-board-description {
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+        @apply text-gray-600 dark:text-gray-400;
+    }
+
+    .fi-board-amount {
+        font-weight: 600;
+    }
+
+    .fi-board-metadata {
+        gap: 0.375rem 0.625rem;
+
+        > * {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        > :last-child:not(:first-child):has(.fi-in-image) {
+            margin-inline-start: auto;
+        }
+    }
+
+    :is(.fi-board-metadata, .fi-board-card-row) :is(.fi-in-text-item, .fi-badge) {
+        display: inline-flex;
+        min-height: var(--ff-card-chip-height);
+        gap: var(--ff-card-detail-gap);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+        align-items: center;
+
+        .fi-icon {
+            @apply m-0 size-3.5 shrink-0 text-current;
+        }
+    }
+
+    .fi-in-text-has-badges {
+        flex-wrap: wrap;
+    }
+
+    .fi-badge {
+        border-radius: var(--ff-card-chip-radius);
+        padding: 0.125rem 0.375rem;
+        line-height: 1rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        box-shadow: none;
+    }
 }
 
 .ff-board .ff-column-header {

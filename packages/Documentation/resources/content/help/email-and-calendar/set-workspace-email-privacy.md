@@ -1,61 +1,56 @@
 ---
 title: Set workspace email privacy
-description: Owners and admins hide email from protected or blocked addresses and decide which records sync creates.
+description: Owners and admins block addresses and domains for everyone, or protect conversations among them from other teammates, across every mailbox at once.
 order: 6
-updated: "2026-11-08"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
 ---
 
-Owners and admins set the email rules for the whole workspace: the addresses
-whose email stays hidden, and the records that syncing creates. Open
-**Workspace Settings**, then **Email and Calendar**. The two tabs below appear
-only for those two roles. How much of each mailbox the workspace sees is set
-on the mailbox itself, as
-[Choose who sees your email](/help/email-and-calendar/choose-who-sees-your-email)
-explains.
+Owners and admins list addresses and domains under **Workspace Settings**, **Email and Calendar**, **Email visibility**. **Blocked** hides their email and meetings from everyone, and **Protected** hides only conversations among protected addresses, from teammates who weren't part of them.
 
-## Hide email that involves certain addresses
+:::who
+{{ fact:roles.can.email.manage }}
+:::
 
-The **Email visibility** tab hides emails and calendar events that involve
-the addresses and domains you list, everywhere in Relaticle.
+::::steps
+1. Open **Workspace Settings**, then **Email and Calendar**, then **Email visibility**.
+2. Click **Add contacts**.
+3. Enter **Email addresses**, or domains under **Domains**, pressing Enter after each.
+4. Turn on **Include subdomains** to also cover addresses such as `user@mail.example.com` when you add `example.com`.
+5. Click **Submit**. The new entries are **Protected**. To make one **Blocked**, click its level in the row and pick **Blocked**.
+::::
 
-1. Click **Add contacts**.
-2. Enter **Email addresses** or **Domains**, pressing Enter after each.
-3. Tick **Include subdomains** to cover addresses such as
-   `user@mail.example.com` when you add `example.com`.
-4. Click **Submit**.
+![The Email visibility tab with the Accounts, Email visibility and Record creation tabs on the left, listing the two System default entries as Protected](/help-assets/email-and-calendar/set-workspace-email-privacy-1.png)
 
-Each entry has an enforcement level, which **Change enforcement level**
-switches.
+## Protected or Blocked
 
-- **Protected**: hidden only when every address on the email or event is
-  protected or blocked. Internal conversations stay private, and a
-  conversation with a customer still shows.
-- **Blocked**: always hidden when that address is on the email or event.
+- **Protected**: hidden from teammates only when every participant of the email, or every attendee of the meeting, is protected. The mailbox owner still sees it, and so does anyone listed as an attendee of the meeting. A conversation that also includes someone unprotected still shows.
+- **Blocked**: hidden from everyone, the mailbox owner included, when that address is on the email or event.
 
-Workspace members' own addresses are protected by default, and so are
-their work domains. Those entries read **System default**
-and always apply.
+A person or company whose address is protected or blocked shows "Nothing to show here" on its **Emails** and **Meetings** tabs, even for conversations that include other people.
 
-![The Email visibility tab listing protected addresses and domains with their enforcement level and who added them](/help-assets/email-and-calendar/set-workspace-email-privacy-1.png)
+Your members' own addresses and their work domains are protected from the start. Those rows read **System default** and always apply. **Delete**, the trash icon in a row, removes an entry you added.
 
 ## Decide which records syncing creates
 
-The **Record creation** tab sets what happens when a synced email or event
-involves someone who is not in your CRM yet.
+On **Record creation**, the choice under **Automatic record creation** sets what happens when a synced email or event involves someone who isn't in your CRM yet:
 
-| Contact creation mode | What gets created |
+| Mode | What gets created |
 |---|---|
-| **All contacts** | A record for everyone who appears in members' emails and calendar events. |
-| **Selective contact creation** | A record only for someone a member has emailed, or who appears in a member's calendar events. |
-| **None** | Nothing. Emails and events still link to records you create yourself. |
+| **All contacts** | A person for everyone who appears in members' emails and calendar events |
+| **Selective contact creation** | A person only for someone a member has emailed, or who appears in a member's calendar events |
+| **None** | Nothing. Emails and events still link to records you create yourself |
 
-**Selective contact creation** is the recommended mode and the one a new
-workspace starts on. It keeps newsletters and cold inbound mail from
-filling your CRM.
+**Selective contact creation** is marked **Recommended** and is where a new workspace starts. It keeps newsletters and cold inbound mail out of your CRM.
 
-**Automatically create company records** adds a company from a new person's
-email domain. Free mail domains such as gmail.com never create a company,
-and automated senders such as no-reply addresses never create a record.
+**Automatically create company records** adds a company from a new person's email domain. It is unavailable when the mode is **None**. Click **Save** to apply your choice.
 
-A change here affects only email and events synced afterwards.
+## Limits and what it can't do
+
+| Limit | Detail |
+|---|---|
+| Domains you type | A value that isn't a domain is refused with a message such as `"acme" is not a domain. Enter one like acme.com.` |
+| Addresses you type | Each must be a valid email address, or "The email addresses field must be a valid email address." stops the save |
+| Records never created | Your members' own email domains, free mail domains such as gmail.com for companies, and automated senders such as no-reply addresses |
+| A mode change | Affects only email and events synced afterwards. Records already created stay |
+| One mailbox only | A member hides senders from just their mailbox with its **Mailbox-only blocklist**, see [Choose who sees your email](/help/email-and-calendar/choose-who-sees-your-email) |

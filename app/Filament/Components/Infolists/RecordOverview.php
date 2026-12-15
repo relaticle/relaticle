@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Components\Infolists;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\NoteField;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\NoteField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
+use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -59,14 +59,14 @@ final readonly class RecordOverview
      */
     public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabKeys, array $counts): array
     {
-        $openTasks = self::openTasks($record);
+        ['count' => $openTaskCount, 'items' => $openTasks] = self::openTasks($record);
 
         return [
             Group::make([
                 RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks)),
                 self::activity($record, $tabKeys['activity']),
                 View::make('filament.app.record-overview-related')->viewData([
-                    'sections' => self::relatedSections($record, $tabKeys, $counts, $openTasks),
+                    'sections' => self::relatedSections($record, $tabKeys, $counts, $openTasks, $openTaskCount),
                 ]),
             ])
                 ->model($record)
@@ -98,7 +98,7 @@ final readonly class RecordOverview
 
     private static function withRecordState(?Entry $entry, Company|People|Opportunity $record): ?Entry
     {
-        if (! $entry instanceof Entry || str_starts_with($entry->getName(), 'custom_fields.')) {
+        if (! $entry instanceof Entry || str_starts_with($entry->getName(), 'custom_attributes.')) {
             return $entry;
         }
 
@@ -132,24 +132,24 @@ final readonly class RecordOverview
 
     private static function stageEntry(Opportunity $record): ?Entry
     {
-        $field = CustomField::query()
+        $field = CustomAttribute::query()
             ->forEntity(Opportunity::class)
             ->where('code', OpportunityField::STAGE->value)
             ->with('options')
             ->first();
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return null;
         }
 
-        $current = (string) $record->getCustomFieldValue($field);
+        $current = (string) $record->getCustomAttributeValue($field);
         $colorsEnabled = $field->settings->enable_option_colors ?? false;
 
         return ViewEntry::make(self::STAGE_PROGRESS)
             ->label($field->name)
             ->beforeLabel(Icon::make('lucide-chart-no-axes-column'))
             ->view('filament.app.record-overview-stage', [
-                'stages' => $field->options->map(fn (CustomFieldOption $option): array => [
+                'stages' => $field->options->map(fn (CustomAttributeOption $option): array => [
                     'name' => (string) $option->getAttribute('name'),
                     'color' => $colorsEnabled ? ($option->settings->color ?? null) : null,
                     'current' => (string) $option->getKey() === $current,
@@ -189,11 +189,11 @@ final readonly class RecordOverview
      * @param  Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>  $openTasks
      * @return array<int, array<string, mixed>>
      */
-    private static function relatedSections(Company|People|Opportunity $record, array $tabKeys, array $counts, Collection $openTasks): array
+    private static function relatedSections(Company|People|Opportunity $record, array $tabKeys, array $counts, Collection $openTasks, int $openTaskCount): array
     {
         $sections = [
             self::section(__('filament/record-page.overview.notes'), $counts['notes'], $tabKeys['notes'], self::noteItems($record), Gate::allows('create', Note::class) ? 'createNote' : null, __('filament/record-page.actions.new_note')),
-            self::section(__('filament/record-page.overview.tasks'), $counts['tasks'], $tabKeys['tasks'], self::taskItems($openTasks), Gate::allows('create', Task::class) ? 'createTask' : null, __('filament/record-page.actions.new_task')),
+            self::section(__('filament/record-page.overview.tasks'), (string) $openTaskCount, $tabKeys['tasks'], self::taskItems($openTasks), Gate::allows('create', Task::class) ? 'createTask' : null, __('filament/record-page.actions.new_task'), $counts['tasks']),
         ];
 
         if ($tabKeys['emails'] !== null) {
@@ -207,12 +207,12 @@ final readonly class RecordOverview
      * @param  array<int, array<string, mixed>>  $items
      * @return array<string, mixed>
      */
-    private static function section(string $label, ?string $count, ?string $tabKey, array $items = [], ?string $createAction = null, string $createLabel = ''): array
+    private static function section(string $label, ?string $count, ?string $tabKey, array $items = [], ?string $createAction = null, string $createLabel = '', ?string $tabCount = null): array
     {
         return [
             'label' => $label,
             'count' => $count ?? '0',
-            'viewAll' => $tabKey === null || (int) $count === 0 ? null : self::selectTab($tabKey),
+            'viewAll' => $tabKey === null || (int) ($tabCount ?? $count) === 0 ? null : self::selectTab($tabKey),
             'create' => $createAction === null ? null : self::mountQuickAction($createAction),
             'createLabel' => $createLabel,
             'items' => $items,
@@ -224,16 +224,16 @@ final readonly class RecordOverview
      */
     private static function noteItems(Company|People|Opportunity $record): array
     {
-        $bodyField = CustomField::query()->forEntity(Note::class)->where('code', NoteField::BODY->value)->first();
+        $bodyField = CustomAttribute::query()->forEntity(Note::class)->where('code', NoteField::BODY->value)->first();
 
         return $record->notes()
-            ->with(['customFieldValues.customField', 'creator'])
+            ->with(['customAttributeValues.customAttribute', 'creator'])
             ->latest('notes.created_at')
             ->limit(self::LISTED_ITEMS)
             ->get()
             ->map(fn (Note $note): array => [
                 'title' => (string) $note->title,
-                'snippet' => $bodyField instanceof CustomField ? Str::limit(PlainText::fromHtml((string) $note->getCustomFieldValue($bodyField)), 120) : null,
+                'snippet' => $bodyField instanceof CustomAttribute ? Str::limit(PlainText::fromHtml((string) $note->getCustomAttributeValue($bodyField)), 120) : null,
                 'icon' => CrmEntity::Note->icon(),
                 'author' => $note->creator,
                 'assignee' => null,
@@ -300,11 +300,11 @@ final readonly class RecordOverview
     }
 
     /**
-     * @return Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>
+     * @return array{count: int, items: Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>}
      */
-    private static function openTasks(Company|People|Opportunity $record): Collection
+    private static function openTasks(Company|People|Opportunity $record): array
     {
-        $fields = CustomField::query()
+        $fields = CustomAttribute::query()
             ->forEntity(Task::class)
             ->whereIn('code', [TaskField::DUE_DATE->value, TaskField::STATUS->value])
             ->with('options')
@@ -313,16 +313,18 @@ final readonly class RecordOverview
 
         $dueField = $fields->get(TaskField::DUE_DATE->value);
         $statusField = $fields->get(TaskField::STATUS->value);
-        $doneOptionId = $statusField instanceof CustomField ? TaskField::doneOption($statusField->options)?->getKey() : null;
+        $terminalOptionIds = $statusField instanceof CustomAttribute ? $statusField->terminalOptionIds() : [];
 
-        return $record->tasks()
-            ->with(['customFieldValues.customField', 'assignees'])
-            ->when($statusField instanceof CustomField && $doneOptionId !== null, fn (Builder $tasks): Builder => $tasks->whereDoesntHave(
-                'customFieldValues',
-                fn (Builder $value): Builder => $value->whereBelongsTo($statusField)->where('string_value', $doneOptionId),
-            ))
-            ->when($dueField instanceof CustomField, fn (Builder $tasks): Builder => $tasks->orderBy(
-                CustomFieldValue::query()
+        $openTasks = $record->tasks()
+            ->when($statusField instanceof CustomAttribute && $terminalOptionIds !== [], fn (Builder $tasks): Builder => $tasks->whereDoesntHave(
+                'customAttributeValues',
+                fn (Builder $value): Builder => $value->whereBelongsTo($statusField)->whereIn('string_value', $terminalOptionIds),
+            ));
+
+        $items = (clone $openTasks)
+            ->with(['customAttributeValues.customAttribute', 'assignees'])
+            ->when($dueField instanceof CustomAttribute, fn (Builder $tasks): Builder => $tasks->orderBy(
+                CustomAttributeValue::query()
                     ->select('datetime_value')
                     ->whereBelongsTo($dueField)
                     ->whereColumn('entity_id', 'tasks.id')
@@ -337,15 +339,17 @@ final readonly class RecordOverview
                 'due' => self::dueDate($task, $dueField),
                 'assignee' => $task->assignees->first(),
             ]);
+
+        return ['count' => $openTasks->count(), 'items' => $items];
     }
 
-    private static function dueDate(Task $task, ?CustomField $dueField): ?CarbonInterface
+    private static function dueDate(Task $task, ?CustomAttribute $dueField): ?CarbonInterface
     {
-        if (! $dueField instanceof CustomField) {
+        if (! $dueField instanceof CustomAttribute) {
             return null;
         }
 
-        $due = $task->getCustomFieldValue($dueField);
+        $due = $task->getCustomAttributeValue($dueField);
 
         return $due instanceof CarbonInterface ? $due : null;
     }

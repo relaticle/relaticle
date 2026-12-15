@@ -1,65 +1,57 @@
 ---
 title: Définir la confidentialité des e-mails
-description: Les propriétaires et administrateurs masquent les e-mails d'adresses protégées ou bloquées et décident quels enregistrements la synchronisation crée.
+description: Propriétaires et administrateurs bloquent des adresses et domaines pour tous, ou protègent leurs échanges des autres membres, dans toutes les boîtes mail.
 order: 6
-updated: "2026-11-08"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
+source: 9de8f895c25a
 ---
 
-Les propriétaires et les administrateurs définissent les règles e-mail de tout
-l'espace de travail : les adresses dont les e-mails restent masqués, et les
-enregistrements que la synchronisation crée. Ouvrez **Paramètres de l'espace de
-travail**, puis **E-mail et agenda**. Les deux onglets ci-dessous n'apparaissent que
-pour ces deux rôles. La part de chaque boîte mail que l'espace de travail voit se
-règle sur la boîte mail elle-même, comme l'explique
-[Choisir qui voit vos e-mails](/fr/help/email-and-calendar/choose-who-sees-your-email).
+Les propriétaires et administrateurs listent des adresses et des domaines dans **Paramètres de l'espace de travail**, **E-mail et agenda**, **Visibilité des e-mails**. **Bloqué** masque leurs e-mails et réunions pour tout le monde, et **Protégé** masque seulement les conversations entre adresses protégées aux membres qui n'y ont pas participé.
 
-## Masquer les e-mails liés à certaines adresses
+:::who
+{{ fact:roles.can.email.manage }}
+:::
 
-L'onglet **Visibilité des e-mails** masque, partout dans Relaticle, les e-mails et
-les événements d'agenda qui impliquent les adresses et les domaines que vous listez.
+::::steps
+1. Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, puis **Visibilité des e-mails**.
+2. Cliquez sur **Ajouter des adresses**.
+3. Saisissez des **Adresses e-mail**, ou des domaines sous **Domaines**, en appuyant sur Entrée après chacun.
+4. Activez **Inclure les sous-domaines** pour couvrir aussi des adresses comme `user@mail.example.com` quand vous ajoutez `example.com`.
+5. Cliquez sur **Soumettre**. Les nouvelles entrées ont le niveau **Protégé**. Pour en passer une en **Bloqué**, cliquez sur son niveau dans la ligne et choisissez **Bloqué**.
+::::
 
-1. Cliquez sur **Ajouter des adresses**.
-2. Saisissez des **Adresses e-mail** ou des **Domaines**, en appuyant sur Entrée
-   après chacun.
-3. Cochez **Inclure les sous-domaines** pour couvrir des adresses comme
-   `user@mail.example.com` quand vous ajoutez `example.com`.
-4. Cliquez sur **Valider**.
+![L'onglet Visibilité des e-mails, avec les onglets Boîtes mail, Visibilité des e-mails et Création d'enregistrements à gauche et les deux entrées système marquées comme protégées](/help-assets/email-and-calendar/set-workspace-email-privacy-1.png)
 
-Chaque entrée a un niveau d'application, que **Modifier le niveau d'application**
-change.
+## Protégé ou Bloqué
 
-- **Protégé** : masqué seulement quand toutes les adresses de l'e-mail ou de
-  l'événement sont protégées ou bloquées. Les conversations internes restent
-  privées, et une conversation avec un client reste visible.
-- **Bloqué** : toujours masqué quand cette adresse figure dans l'e-mail ou
-  l'événement.
+- **Protégé** : masqué aux membres seulement quand tous les participants de l'e-mail, ou tous les participants de la réunion, sont protégés. Le propriétaire de la boîte mail le voit toujours, comme toute personne inscrite comme participant de la réunion. Une conversation qui inclut aussi quelqu'un de non protégé reste visible.
+- **Bloqué** : masqué pour tout le monde, propriétaire de la boîte mail compris, quand cette adresse figure sur l'e-mail ou la réunion.
 
-Les adresses des membres de l'espace de travail sont protégées par défaut, ainsi que
-leurs domaines professionnels. Ces entrées affichent **Valeur système** et
-s'appliquent toujours.
+Une personne ou une entreprise dont l'adresse est protégée ou bloquée affiche « Rien à afficher ici » dans ses onglets **E-mails** et **Réunions**, même pour les conversations qui incluent d'autres personnes.
 
-![L'onglet Visibilité des e-mails, avec les adresses et domaines protégés, leur niveau d'application et la personne qui les a ajoutés](/help-assets/email-and-calendar/set-workspace-email-privacy-1.png)
+Les adresses de vos membres et leurs domaines professionnels sont protégés dès le départ. Ces lignes indiquent **Valeur système** et s'appliquent toujours. **Supprimer**, l'icône de corbeille d'une ligne, retire une entrée que vous avez ajoutée.
 
-## Décider quels enregistrements la synchronisation crée
+## Choisir les enregistrements que crée la synchronisation
 
-L'onglet **Création d'enregistrements** définit ce qui se passe quand un e-mail ou
-un événement synchronisé implique quelqu'un qui n'est pas encore dans votre CRM.
+Dans **Création d'enregistrements**, le choix sous **Création automatique d'enregistrements** définit ce qui se passe quand un e-mail ou une réunion synchronisés concernent quelqu'un qui n'est pas encore dans votre CRM :
 
-| Mode de création de personnes | Ce qui est créé |
+| Mode | Ce qui est créé |
 |---|---|
-| **Toutes les personnes** | Un enregistrement pour chaque personne présente dans les e-mails et les événements d'agenda des membres. |
-| **Création sélective de personnes** | Un enregistrement uniquement pour une personne à qui un membre a écrit, ou qui figure dans les événements d'agenda d'un membre. |
-| **Aucune** | Rien. Les e-mails et les événements restent liés aux enregistrements que vous créez vous-même. |
+| **Toutes les personnes** | Une personne pour chaque personne qui apparaît dans les e-mails et réunions des membres |
+| **Création sélective de personnes** | Une personne seulement pour quelqu'un à qui un membre a écrit, ou qui apparaît dans les réunions d'un membre |
+| **Aucune** | Rien. Les e-mails et réunions restent liés aux enregistrements que vous créez vous-même |
 
-**Création sélective de personnes** est le mode recommandé, et celui sur lequel
-démarre un nouvel espace de travail. Il évite que les newsletters et les e-mails
-entrants non sollicités n'envahissent votre CRM.
+**Création sélective de personnes** est marquée **Recommandé** et c'est le réglage d'un nouvel espace de travail. Elle garde les newsletters et les e-mails entrants non sollicités hors de votre CRM.
 
-**Créer automatiquement les enregistrements d'entreprise** ajoute une entreprise à
-partir du domaine e-mail d'une nouvelle personne. Les domaines de messagerie
-gratuite comme gmail.com ne créent jamais d'entreprise, et les expéditeurs
-automatiques comme les adresses no-reply ne créent jamais d'enregistrement.
+**Créer automatiquement les enregistrements d'entreprise** ajoute une entreprise à partir du domaine e-mail d'une nouvelle personne. Ce réglage est indisponible quand le mode est **Aucune**. Cliquez sur **Enregistrer** pour appliquer votre choix.
 
-Une modification ici n'affecte que les e-mails et les événements synchronisés
-ensuite.
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Domaines saisis | Une valeur qui n'est pas un domaine est refusée avec un message comme `« acme » n'est pas un domaine. Saisissez-en un comme acme.com.` |
+| Adresses saisies | Chacune doit être une adresse e-mail valide, sinon « Le champ adresses e-mail doit être une adresse e-mail valide. » empêche l'enregistrement |
+| Enregistrements jamais créés | Les domaines e-mail de vos membres, les domaines de messagerie gratuite comme gmail.com pour les entreprises, et les expéditeurs automatiques comme les adresses no-reply |
+| Un changement de mode | Ne s'applique qu'aux e-mails et réunions synchronisés ensuite. Les enregistrements déjà créés restent |
+| Une seule boîte mail | Un membre masque des expéditeurs dans sa seule boîte mail avec sa **Liste de blocage de cette boîte mail**, voir [Choisir qui voit vos e-mails](/fr/help/email-and-calendar/choose-who-sees-your-email) |

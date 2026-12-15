@@ -186,7 +186,7 @@ it('builds batch receipts as whole phrases in the user language', function (): v
 it('words a custom attribute batch receipt in every language', function (string $locale, string $operation, string $one): void {
     Locales::apply($locale);
 
-    $batch = ProposalEntity::receipts()['custom_field']['batch'][$operation];
+    $batch = ProposalEntity::receipts()['custom_attribute']['batch'][$operation];
 
     expect($batch['one'])->toBe($one)
         ->and($batch['other'])->toContain(':count')->not->toBe($batch['one']);

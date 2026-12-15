@@ -6,56 +6,70 @@ namespace Relaticle\EmailIntegration\Actions;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRespondedNotification;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
+use Relaticle\EmailIntegration\Services\EmailVisibilityService;
+use Relaticle\EmailIntegration\Services\PrivacyService;
 
 final readonly class ApproveEmailAccessRequestAction
 {
     public function __construct(
         private DecideEmailAccessRequest $decide,
         private EmailSharingService $sharingService,
+        private EmailVisibilityService $visibility,
+        private PrivacyService $privacy,
     ) {}
 
-    public function execute(EmailAccessRequest $accessRequest, User $actor): bool
+    public function execute(EmailAccessRequest $accessRequest, User $actor): AccessApprovalOutcome
     {
         abort_unless($accessRequest->owner_id === $actor->getKey(), 403);
 
         if (! $accessRequest->isOpen()) {
-            return false;
+            return AccessApprovalOutcome::NoLongerPending;
         }
 
-        $email = $accessRequest->email;
         $owner = $accessRequest->owner;
         $requester = $accessRequest->requester;
 
-        if ($email === null || $owner === null || $requester === null) {
-            return false;
+        if ($owner === null || $requester === null) {
+            return AccessApprovalOutcome::NoLongerPending;
         }
 
-        // Don't grant a share to a requester who is no longer in the email's workspace.
-        abort_unless($requester->belongsToWorkspaceId($email->workspace_id), 403);
+        $outcome = DB::transaction(function () use ($accessRequest, $actor, $owner, $requester): AccessApprovalOutcome {
+            $email = $accessRequest->email()->lockForUpdate()->first();
 
-        $tier = EmailPrivacyTier::from($accessRequest->tier_requested);
-
-        $approved = DB::transaction(function () use ($accessRequest, $actor, $email, $owner, $requester, $tier): bool {
-            if (! $this->decide->execute($accessRequest, EmailAccessRequestStatus::APPROVED, $actor)) {
-                return false;
+            if ($email === null) {
+                return AccessApprovalOutcome::NoLongerPending;
             }
 
-            $this->sharingService->shareEmail($email, $owner, $requester, $tier);
+            abort_unless($requester->belongsToWorkspaceId($email->workspace_id), 403);
 
-            return true;
+            if ($this->visibility->isHiddenFromTeammate($email)) {
+                return AccessApprovalOutcome::SharingBlocked;
+            }
+
+            if (! $this->decide->execute($accessRequest, EmailAccessRequestStatus::APPROVED, $actor)) {
+                return AccessApprovalOutcome::NoLongerPending;
+            }
+
+            $current = $this->privacy->effectiveTier($email, $requester);
+            $requested = EmailPrivacyTier::from($accessRequest->tier_requested);
+
+            $granted = $current instanceof EmailPrivacyTier && $current->openness() > $requested->openness() ? $current : $requested;
+
+            $this->sharingService->shareEmail($email, $owner, $requester, $granted);
+
+            return AccessApprovalOutcome::Approved;
         });
 
-        if (! $approved) {
-            return false;
+        if ($outcome === AccessApprovalOutcome::Approved) {
+            $requester->notify(new EmailAccessRespondedNotification($accessRequest));
         }
 
-        $requester->notify(new EmailAccessRespondedNotification($accessRequest));
-
-        return true;
+        return $outcome;
     }
 }

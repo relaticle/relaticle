@@ -84,6 +84,11 @@ return [
             'benefit_timeline' => 'E-mails et réunions sur le bon enregistrement',
             'benefit_send' => 'Envoyez depuis Relaticle avec votre propre adresse',
             'skip' => "J'ajouterai moi-même les personnes et entreprises",
+            'skip_confirm' => [
+                'heading' => 'Continuer sans votre boîte mail ?',
+                'description' => 'En connectant votre boîte mail, Relaticle fait ce travail pour vous.',
+                'submit' => 'Oui, je suis sûr',
+            ],
         ],
         'sharing' => [
             'heading' => 'Choisissez ce que votre équipe voit',

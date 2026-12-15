@@ -53,6 +53,9 @@ return [
         'email_read' => 'Lire les e-mails',
         'email_draft' => 'Rédiger des brouillons d\'e-mail',
         'email_send' => 'Envoyer des e-mails',
+        'enrichment' => 'Rechercher des profils LinkedIn',
+        'enrichment_description' => 'Partager des données avec des services de recherche pour trouver et enregistrer des URL LinkedIn dans la limite de votre quota mensuel.',
+        'enrichment_requires' => 'Cochez aussi « :read » et « :update ».',
     ],
 
     'modals' => [

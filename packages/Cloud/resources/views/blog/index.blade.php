@@ -6,23 +6,24 @@
         isset($tag) => '#'.$tag->name,
         default => null,
     };
+    $currentPage = $posts->currentPage();
+    $pageLabel = $currentPage > 1 ? __('Page :page', ['page' => $currentPage]) : null;
     $title = match (true) {
         isset($category) => __(':name: CRM Blog', ['name' => $archiveName]),
         isset($tag) => __(':name: CRM Blog Posts', ['name' => $tag->name]),
         default => __('CRM Guides, Comparisons and Engineering'),
-    }.' - '.config('app.name');
+    }.($pageLabel !== null ? ' - '.$pageLabel : '').' - '.config('app.name');
     $description = match (true) {
         isset($category) => __('Read Relaticle articles in :name on self-hosting, MCP and the code behind an open-source CRM.', ['name' => $archiveName]),
         isset($tag) => __('Read Relaticle posts tagged :name about using an open-source CRM, from setup to working with records.', ['name' => $tag->name]),
         default => __('Read Relaticle guides, comparisons and engineering posts on self-hosting, MCP, custom attributes and moving CRM records.'),
-    };
+    }.($pageLabel !== null ? ' '.$pageLabel.'.' : '');
 
     // Listings paginate, so page 2+ must self-canonicalise or a post reachable only
     // from there has no canonical page pointing at it. Only `page` is carried over,
     // so search and tracking params stay out. Search results are noindex,follow: they
     // are an infinite, low-value URL space that should not be indexed.
     $searchQuery = request()->query('q');
-    $currentPage = $posts->currentPage();
     $canonical = $currentPage > 1
         ? url()->current().'?page='.$currentPage
         : url()->current();

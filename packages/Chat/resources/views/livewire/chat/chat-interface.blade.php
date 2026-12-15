@@ -3,6 +3,9 @@
     x-on:keydown="onChatRootKeydown($event)"
     x-on:chat:focus-editor.window="if ($event.detail?.context === @js($context ?? 'conversation')) localEditor()?.focus()"
     x-on:chat:editor-arrow-up.window="if ($event.detail?.context === @js($context ?? 'conversation')) maybeEditLastUserMessage()"
+    @if (($context ?? 'conversation') === 'conversation')
+        x-on:keydown.window="onChatPageKeydown($event)"
+    @endif
     x-on:chat:context-updated.window="
         pageContext = ($event.detail.type && $event.detail.id) ? { type: $event.detail.type, id: $event.detail.id } : null;
         pageContextLabel = $event.detail.label ?? null;
@@ -106,6 +109,8 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'proposeAgain' => __('Propose again'),
             'proposeAgainPrompt' => __('Propose again: :summary'),
             'leftOut' => __('(:fields left out)'),
+            'groupCount' => __(':count on :group'),
+            'sharedLink' => __('View attributes on :group'),
         ]),
     }),
     ...window.ChatModules.sendModule({
@@ -163,7 +168,8 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'cancel_email' => __('Preparing to cancel an email…'),
             'reschedule_email' => __('Preparing to reschedule an email…'),
             'retry_email' => __('Preparing to send an email again…'),
-            'list_custom_fields' => __('Reading custom attributes…'),
+            'list_custom_attributes' => __('Reading custom attributes…'),
+            'get_related_records' => __('Following the links between records…'),
             'search_docs' => __('Searching the documentation…'),
             'guide_to_page' => __('Finding the right page…'),
             'read_attachment_rows' => __('Reading the attached file…'),
@@ -188,10 +194,37 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'delete_note' => __('Preparing note deletion…'),
             'invite_workspace_member' => __('Preparing a workspace invitation…'),
             'remove_sample_data' => __('Preparing sample data removal…'),
-            'create_custom_field' => __('Drafting a custom attribute…'),
-            'update_custom_field' => __('Preparing custom attribute changes…'),
-            'set_custom_field_options' => __('Preparing attribute option changes…'),
-            'delete_custom_field' => __('Preparing custom attribute deletion…'),
+            'create_custom_attribute' => __('Drafting a custom attribute…'),
+            'update_custom_attribute' => __('Preparing custom attribute changes…'),
+            'set_custom_attribute_options' => __('Preparing attribute option changes…'),
+            'delete_custom_attribute' => __('Preparing custom attribute deletion…'),
+        ]),
+        toolTraceLabels: @js([
+            'list_companies' => __('Searched companies'),
+            'get_company' => __('Read a company'),
+            'list_people' => __('Searched people'),
+            'get_person' => __('Read a person'),
+            'list_opportunities' => __('Searched opportunities'),
+            'get_opportunity' => __('Read an opportunity'),
+            'list_tasks' => __('Searched tasks'),
+            'get_task' => __('Read a task'),
+            'list_notes' => __('Searched notes'),
+            'get_note' => __('Read a note'),
+            'search_crm' => __('Searched your CRM'),
+            'get_crm_summary' => __('Read the CRM summary'),
+            'aggregate_crm' => __('Crunched the numbers'),
+            'list_activity' => __('Read recent activity'),
+            'list_workspace_members' => __('Looked up workspace members'),
+            'list_emails' => __('Searched email'),
+            'get_email' => __('Read an email'),
+            'list_email_accounts' => __('Checked your mailboxes'),
+            'list_custom_attributes' => __('Read custom attributes'),
+            'search_docs' => __('Searched the documentation'),
+            'guide_to_page' => __('Found the right page'),
+            'read_attachment_rows' => __('Read the attached file'),
+            'get_credit_balance' => __('Checked your AI credits'),
+            'web_search' => __('Searched the web'),
+            'web_fetch' => __('Read a web page'),
         ]),
     }),
 

@@ -84,6 +84,11 @@ return [
             'benefit_timeline' => 'Correos electrónicos y reuniones en el registro correcto',
             'benefit_send' => 'Envíe desde Relaticle con su propia dirección',
             'skip' => 'Agregaré las personas y empresas yo mismo',
+            'skip_confirm' => [
+                'heading' => '¿Continuar sin su buzón?',
+                'description' => 'Si conecta su buzón, Relaticle hace este trabajo por usted.',
+                'submit' => 'Sí, estoy seguro',
+            ],
         ],
         'sharing' => [
             'heading' => 'Decida qué puede ver su equipo',

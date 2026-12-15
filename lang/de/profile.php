@@ -63,8 +63,8 @@ return [
         ],
         'delete_account' => [
             'title' => 'Konto löschen',
-            'description' => 'Löschen Sie Ihr Konto nach einer Frist von 30 Tagen endgültig.',
-            'notice' => 'Ihr Profil und Ihr Anmeldekonto werden nach 30 Tagen endgültig gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden samt ihren CRM-Daten ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben ohne Ihr Profil erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
+            'description' => 'Löschen Sie Ihr Konto nach einer Frist von :days Tagen endgültig.',
+            'notice' => 'Ihr Profil und Ihr Anmeldekonto werden nach :days Tagen endgültig gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden samt ihren CRM-Daten ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben ohne Ihr Profil erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
             'confirm_email_label' => 'Geben Sie zur Bestätigung die E-Mail-Adresse Ihres Kontos ein',
             'confirm_email_mismatch' => 'Das stimmt nicht mit der E-Mail-Adresse Ihres Kontos überein.',
         ],
@@ -171,7 +171,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Ihr Profil und Ihr Anmeldekonto werden nach 30 Tagen gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
+            'notice' => 'Ihr Profil und Ihr Anmeldekonto werden nach :days Tagen gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Andere Browsersitzungen abmelden',

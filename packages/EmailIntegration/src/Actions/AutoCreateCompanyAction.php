@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Actions;
 
 use App\Enums\CreationSource;
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Models\Company;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
@@ -51,7 +51,7 @@ final readonly class AutoCreateCompanyAction
 
     /**
      * Create a new Company record seeded with a name derived from the domain
-     * and the domain stored in the domains custom field.
+     * and the domain stored in the domains custom attribute.
      *
      * Only reached after firstMatching() confirmed (under the lock) that no
      * company owns this domain, so we always create a fresh record. The name is
@@ -64,7 +64,7 @@ final readonly class AutoCreateCompanyAction
         return resolve(CurrentWorkspace::class)->within($workspaceId, fn (): Company => Company::query()->create([
             'name' => $this->domainToCompanyName($domain),
             'workspace_id' => $workspaceId,
-            'custom_fields' => [
+            'custom_attributes' => [
                 CompanyField::DOMAINS->value => [$domain],
                 CompanyField::ICP->value => false,
             ],

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Tools;
 
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -155,7 +155,7 @@ final class AggregateCrmTool implements Tool
 
         // Tenant filtered explicitly rather than through the ambient scope: this tool
         // runs inside the queued chat job, where no Filament tenant is bound.
-        $field = CustomField::query()
+        $field = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
             ->where('entity_type', 'task')
@@ -171,19 +171,19 @@ final class AggregateCrmTool implements Tool
             ], JSON_UNESCAPED_SLASHES);
         }
 
-        // Which column holds the value is the custom-fields package's decision, not
+        // Which column holds the value is the custom-attributes package's decision, not
         // ours. Asking the field keeps this join correct if that ever moves.
         $valueColumn = $field->getValueColumn();
 
         $rows = Task::query()
             ->whereBelongsTo($workspace)
-            ->leftJoin('custom_field_values as cfv', function (JoinClause $join) use ($tenantId, $field): void {
+            ->leftJoin('custom_attribute_values as cfv', function (JoinClause $join) use ($tenantId, $field): void {
                 $join->on('cfv.entity_id', '=', 'tasks.id')
                     ->where('cfv.entity_type', 'task')
                     ->where('cfv.tenant_id', $tenantId)
-                    ->where('cfv.custom_field_id', $field->getKey());
+                    ->where('cfv.custom_attribute_id', $field->getKey());
             })
-            ->leftJoin('custom_field_options as cfo', 'cfo.id', '=', "cfv.{$valueColumn}")
+            ->leftJoin('custom_attribute_options as cfo', 'cfo.id', '=', "cfv.{$valueColumn}")
             ->groupBy('cfo.id', 'cfo.name')
             ->selectRaw('coalesce(cfo.name, ?) as label, count(distinct tasks.id) as count', [self::UNSET_OPTION_LABEL])
             ->orderByDesc('count')

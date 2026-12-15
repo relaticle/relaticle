@@ -71,7 +71,7 @@ test('the delete confirmation adds the billing notice for a subscribed workspace
 
     $description = deleteWorkspaceModalDescription(Livewire::test(DeleteWorkspace::class, ['workspace' => $workspace]));
 
-    expect($description)->toContain(__('workspaces.modals.delete_workspace.notice'))
+    expect($description)->toContain(__('workspaces.modals.delete_workspace.notice', ['days' => 30]))
         ->and($description)->toContain((string) resolve(Billing::class)->deletionNotice($workspace));
 });
 
@@ -82,5 +82,17 @@ test('the delete confirmation carries no billing notice while billing is off', f
 
     $description = deleteWorkspaceModalDescription(Livewire::test(DeleteWorkspace::class, ['workspace' => $workspace]));
 
-    expect($description)->toBe(__('workspaces.modals.delete_workspace.notice'));
+    expect($description)->toBe(__('workspaces.modals.delete_workspace.notice', ['days' => 30]));
+});
+
+test('the delete notices state the configured grace period', function () {
+    config(['relaticle.deletion.grace_period_days' => 14]);
+
+    $this->actingAs($user = User::factory()->withWorkspace()->create());
+
+    $component = Livewire::test(DeleteWorkspace::class, ['workspace' => $user->currentWorkspace])
+        ->assertSee('after a 14-day grace period')
+        ->assertDontSee('30-day');
+
+    expect(deleteWorkspaceModalDescription($component))->toContain('You will have 14 days to cancel');
 });

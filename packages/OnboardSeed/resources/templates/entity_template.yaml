@@ -34,10 +34,10 @@ related_tasks:          # Use the plural form for the property name
 noteable_type: company  # Singular form (NOT 'companies')
 noteable_key: company_key  # The key of the referenced entity
 
-# Custom fields
+# Custom attributes
 # ------------
-# All custom field values go under this section
-custom_fields:
+# All custom attribute values go under this section
+custom_attributes:
   # Simple value
   text_field: "Text value"
   

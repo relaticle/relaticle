@@ -63,8 +63,8 @@ return [
         ],
         'delete_account' => [
             'title' => 'Eliminar cuenta',
-            'description' => 'Elimine su cuenta de forma permanente después de un período de gracia de 30 días.',
-            'notice' => 'Su perfil y su cuenta de inicio de sesión se eliminarán de forma permanente después de 30 días. Los espacios de trabajo a los que solo pertenece usted, incluidos sus datos de CRM, también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán sin su perfil. Inicie sesión antes de la fecha de eliminación para cancelarla.',
+            'description' => 'Elimine su cuenta de forma permanente después de un período de gracia de :days días.',
+            'notice' => 'Su perfil y su cuenta de inicio de sesión se eliminarán de forma permanente después de :days días. Los espacios de trabajo a los que solo pertenece usted, incluidos sus datos de CRM, también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán sin su perfil. Inicie sesión antes de la fecha de eliminación para cancelarla.',
             'confirm_email_label' => 'Escriba el correo electrónico de su cuenta para confirmar',
             'confirm_email_mismatch' => 'No coincide con el correo electrónico de su cuenta.',
         ],
@@ -171,7 +171,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Su perfil y su cuenta de inicio de sesión se eliminarán después de 30 días. Los espacios de trabajo a los que solo pertenece usted también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán. Inicie sesión antes de la fecha de eliminación para cancelarla.',
+            'notice' => 'Su perfil y su cuenta de inicio de sesión se eliminarán después de :days días. Los espacios de trabajo a los que solo pertenece usted también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán. Inicie sesión antes de la fecha de eliminación para cancelarla.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Cerrar las demás sesiones del navegador',

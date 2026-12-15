@@ -67,16 +67,20 @@ it('keeps the open panel docked and on the current record across navigation, and
 
     $pageContextLabel = 'Alpine.$data(document.querySelector("[data-chat-side-panel] [data-chat-context=side-panel]")).pageContextLabel';
 
+    $greeting = '[data-chat-side-panel] [data-chat-empty-greeting]';
+
     $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
         ->click("button[aria-label=\"Ask {$assistantName}\"]")
-        ->assertVisible('[data-chat-side-panel]');
+        ->assertVisible('[data-chat-side-panel]')
+        ->assertSeeIn($greeting, "Ask about a deal, a person, or what's overdue.");
 
     $page->script("window.Livewire.navigate('/app/{$workspace->slug}/companies/{$company->getKey()}')");
 
     $page->waitForText('Record info')
         ->assertVisible('[data-chat-side-panel]')
         ->assertScript('document.documentElement.classList.contains("fi-chat-docked")', true)
-        ->assertScript($pageContextLabel, 'Northwind Traders');
+        ->assertScript($pageContextLabel, 'Northwind Traders')
+        ->assertSeeIn($greeting, 'Ask about this record, or anything else in your CRM.');
 
     $page->script("window.Livewire.navigate('/app/{$workspace->slug}')");
 

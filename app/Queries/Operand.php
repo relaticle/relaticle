@@ -49,8 +49,8 @@ final readonly class Operand
 
         $list = self::stringList($operand, true) ?? throw FilterErrors::operand($field, $operator, $expected);
 
-        if (count($list) > CustomFieldFilterSchema::MAX_LIST_VALUES) {
-            throw FilterErrors::at($operator, __('validation.filter.too_many_values', ['name' => $name, 'max' => CustomFieldFilterSchema::MAX_LIST_VALUES]));
+        if (count($list) > CustomAttributeFilterSchema::MAX_LIST_VALUES) {
+            throw FilterErrors::at($operator, __('validation.filter.too_many_values', ['name' => $name, 'max' => CustomAttributeFilterSchema::MAX_LIST_VALUES]));
         }
 
         return $list;

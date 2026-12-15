@@ -17,6 +17,7 @@ use Relaticle\Chat\Support\ChatAttachment;
 use Relaticle\ImportWizard\Exceptions\ImportFileException;
 use Relaticle\ImportWizard\Support\ImportFileLoader;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 final readonly class StoreChatAttachment
 {
@@ -65,7 +66,7 @@ final readonly class StoreChatAttachment
         }
 
         try {
-            $media = DB::transaction(function () use ($user, $workspace, $file, $conversation, $originalName, $rows) {
+            $media = DB::transaction(function () use ($user, $workspace, $file, $conversation, $originalName, $rows): Media {
                 $conversation ??= $this->conversations->execute($user, $workspace, $originalName);
 
                 return $conversation->addMedia($file)

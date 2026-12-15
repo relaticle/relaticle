@@ -1,71 +1,59 @@
 ---
-title: Enregistrements d'entreprises
-description: Ce que contient une entreprise, du responsable et des domaines au logo récupéré automatiquement et aux onglets personnes, tâches et notes.
+title: Travailler avec les entreprises
+description: Un enregistrement d'entreprise contient une entreprise, son responsable et ses domaines. Sa page réunit les personnes, tâches, notes et modifications liées.
 order: 1
-updated: "2026-11-12"
+updated: "2026-12-04"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
+source: 86d71f62a8e6
 ---
 
-Un enregistrement d'entreprise réunit une entreprise au même endroit : qui gère
-la relation, ses domaines web, et toutes les personnes, tâches et notes qui y
-sont rattachées. Seul le nom est obligatoire. Tout le reste peut venir plus tard.
+Un enregistrement d'entreprise contient une entreprise à qui vous vendez ou avec qui vous travaillez : son responsable, jusqu'à {{ fact:records.max_domains }} domaines par défaut, son LinkedIn, et toutes les personnes, tâches et notes liées. Pour modifier ses détails, ouvrez-la depuis **Entreprises** dans la barre latérale et cliquez sur **Modifier**.
+
+:::who
+{{ fact:roles.can.records.update }}
+:::
+
+::::steps
+1. Cliquez sur **Entreprises** dans la barre latérale. **Toutes les entreprises** liste chaque entreprise, la plus récente en premier.
+2. Cliquez sur le nom d'une entreprise pour ouvrir sa page, ou sur **Ouvrir l'aperçu** à côté du nom pour la lire dans un panneau latéral sans quitter la liste.
+3. Pour la modifier, cliquez sur **Modifier**, changez **Nom**, **Responsable**, **ICP**, **Domaines**, **LinkedIn** ou vos propres attributs, puis cliquez sur **Sauvegarder les modifications**.
+4. Pour ajouter une personne qui y travaille, ouvrez l'onglet **Personnes** et cliquez sur **Créer**. La personne est liée à cette entreprise.
+::::
+
+![Une page d'entreprise avec les Détails à gauche et les onglets Overview, Activity, People, Tasks, Notes, Emails et Meetings à droite](/help-assets/records/company-records-1.png)
 
 ## Les champs
 
-- **Nom** : obligatoire, et la seule colonne intégrée.
-- **Responsable** : le collègue en charge ; choisissez n'importe quel membre de
-  l'espace de travail.
-- **ICP** : un interrupteur pour « correspond à notre profil de client idéal »,
-  pratique comme filtre de liste.
-- **Domaines** : un ou plusieurs domaines web. Les domaines sont uniques d'une
-  entreprise à l'autre, ce qui permet à l'import CSV de faire correspondre les
-  lignes aux entreprises existantes.
-- **LinkedIn** : l'URL du profil de l'entreprise.
-- Plus tous les attributs personnalisés que votre espace de travail a ajoutés
-  pour les entreprises.
+| Champ | Ce qu'il contient |
+|---|---|
+| **Nom** | Le nom de l'entreprise. Le seul champ obligatoire |
+| **Responsable** | Le membre chargé de l'entreprise. **Créer** vous désigne vous-même |
+| **ICP** | Un interrupteur pour « correspond à notre profil de client idéal », pratique comme filtre de liste |
+| **Domaines** | Les domaines web de l'entreprise. L'import reconnaît les entreprises existantes grâce à eux |
+| **LinkedIn** | La page LinkedIn de l'entreprise |
 
-**Le logo se met en place tout seul.** Quand une entreprise a un domaine et pas
-encore de logo, Relaticle récupère l'icône du site en arrière-plan et la
-conserve.
-
-![La page d'une entreprise avec ses détails à gauche et l'onglet Aperçu ouvert, affichant les points clés, l'activité récente et les notes](/help-assets/records/company-records-1.png)
+Chaque attribut personnalisé que votre espace de travail ajoute pour les entreprises apparaît aussi ici.
 
 ## La page de l'enregistrement
 
-Ouvrez une entreprise pour voir ses détails à gauche (logo, nom, responsable,
-créateur, tous les champs visibles) ainsi que ces onglets :
+À gauche figurent **Détails**, **Informations** (qui a créé l'entreprise et quand) et, avec la synchronisation e-mail et agenda active, **Intelligence relationnelle**. Au-dessus se trouvent **Modifier** et le bouton **Actions** (trois points) avec **Copier l'URL de la page**, **Copier l'identifiant** et **Supprimer l'enregistrement**. Sous le nom, deux boutons-icônes ajoutent une note ou une tâche liée, et **Rédiger un e-mail** les accompagne quand l'e-mail est actif.
 
-| Onglet | Ce que vous pouvez faire |
-|-----|-----------------|
-| Aperçu | La page s'ouvre ici. Voyez en un coup d'œil les champs clés, la prochaine tâche à échéance, et l'activité récente, les notes et les tâches ouvertes |
-| Activité | Un historique en lecture seule de qui a changé quoi |
-| Personnes | Ajoutez une nouvelle personne directement dans cette entreprise |
-| Tâches | Créez une tâche déjà liée ici, ou rattachez une tâche existante avec **Attacher** |
-| Notes | Pareil : créez-en une nouvelle ou attachez-en une existante |
+| Onglet | Ce qu'il affiche |
+|---|---|
+| **Aperçu** | La page s'ouvre ici : les points clés, la prochaine tâche à échéance et les dernières activités, notes, tâches et e-mails, chacun avec **Tout voir** |
+| **Activité** | Les modifications de l'entreprise, les plus récentes en premier, sur les {{ fact:activity.retention_days }} derniers jours. Voir [Voir qui a modifié un enregistrement](/fr/help/records/see-who-changed-a-record) |
+| **Personnes** | Les personnes de cette entreprise, avec **Créer** et **Rechercher** |
+| **Tâches**, **Notes** | Les tâches et notes liées ici, avec **Créer**, **Attacher** pour une qui existe déjà, et **Rechercher** |
+| **E-mails**, **Réunions** | Les e-mails et réunions liés à l'entreprise, quand la synchronisation e-mail et agenda est active |
 
-Chaque section de l'onglet **Aperçu** liste jusqu'à trois éléments. **Tout voir** ouvre
-l'onglet correspondant, et **+** crée une note ou une tâche liée ici.
+## Limites et ce qui n'est pas possible
 
-Quand la synchronisation des e-mails et de l'agenda est activée, des onglets
-**E-mails** et **Réunions** apparaissent aussi ici.
-
-L'en-tête propose **Modifier**, et un menu avec **Copier l'URL de la page**,
-**Copier l'identifiant** (utile pour
-[les imports par ID](/fr/help/import/update-existing-records)) et **Supprimer
-l'enregistrement**.
-
-## La liste
-
-**Entreprises** dans la barre latérale liste toutes les entreprises, avec des
-colonnes triables pour le responsable, le créateur et les dates, plus une colonne
-pour chaque attribut personnalisé marqué visible dans les listes. Filtrez par
-**Source de création** (l'application, un import, l'API ou Rela, selon ce qui a
-créé l'enregistrement) ou affichez les **Enregistrements supprimés** pour
-[en restaurer un](/fr/help/records/restore-deleted-records). Les boutons de
-l'en-tête couvrent **Créer** et **Importer / Exporter**.
-
-Vous pouvez aussi consulter une entreprise sans quitter la liste. Survolez sa
-ligne et cliquez sur le bouton d'aperçu à côté du nom. L'entreprise s'ouvre
-dans un panneau latéral avec les mêmes onglets. Les flèches passent à
-l'entreprise précédente ou suivante, et le bouton d'agrandissement ouvre la page
-complète.
+| Limite | Détail |
+|---|---|
+| Nom | Obligatoire |
+| Domaines | Jusqu'à {{ fact:records.max_domains }} par entreprise, sauf si **Nombre maximal de valeurs** est modifié sur l'attribut. Chaque domaine appartient à une seule entreprise. Un domaine qu'une autre entreprise a déjà est refusé avec « est déjà attribuée à un autre enregistrement » |
+| Supprimer **Domaines** | **Domaines** est un attribut marqué **Système**. Vous pouvez le modifier dans **Attributs personnalisés**, mais pas le supprimer. **ICP** et **LinkedIn** peuvent être désactivés |
+| Responsable | Un membre par entreprise |
+| Opportunités | La page de l'entreprise n'a pas d'onglet pour les opportunités. Filtrez **Opportunités** par **Entreprise** pour les lister |
+| Logo | Récupéré depuis le domaine de l'entreprise sur les installations qui ont configuré une source de logos. Il n'y a pas d'envoi de fichier |
+| Supprimer une entreprise | Ses personnes, opportunités, tâches et notes restent. Voir [Restaurer un enregistrement supprimé](/fr/help/records/restore-deleted-records) |

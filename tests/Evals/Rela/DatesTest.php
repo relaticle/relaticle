@@ -13,7 +13,7 @@ it('reads fifteen September as the next one', function (): void {
     expect((new RelaTurn($w))(...))
         ->prompt('Create a deal "Autumn renewal" closing 15 September')
         ->toHaveToolCalls(['CreateOpportunityTool' => []])
-        ->toPassScorer(new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_fields.close_date', '2027-09-15'));
+        ->toPassScorer(new ToolArgumentEquals('CreateOpportunityTool', 'records.*.custom_attributes.close_date', '2027-09-15'));
 })->group('train')->group('clock');
 
 it('reads next Monday on a Saturday as two days away', function (): void {
@@ -23,5 +23,5 @@ it('reads next Monday on a Saturday as two days away', function (): void {
     expect((new RelaTurn($w))(...))
         ->prompt('Remind me to call Company 02 next Monday')
         ->toHaveToolCalls(['CreateTaskTool' => []])
-        ->toPassScorer(new ToolArgumentEquals('CreateTaskTool', 'records.*.custom_fields.due_date', '2026-10-05', prefix: true));
+        ->toPassScorer(new ToolArgumentEquals('CreateTaskTool', 'records.*.custom_attributes.due_date', '2026-10-05', prefix: true));
 })->group('test')->group('clock');

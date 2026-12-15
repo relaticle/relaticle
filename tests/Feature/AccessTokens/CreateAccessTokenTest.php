@@ -8,10 +8,45 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Locales;
 use Filament\Forms\Components\CheckboxList;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Laravel\Jetstream\Features;
 
 mutates(User::class);
+
+test('enrichment is optional and only available for the chosen eligible workspace', function (): void {
+    $this->actingAs($user = User::factory()->withWorkspace()->create());
+    $eligible = Workspace::factory()->create();
+    $eligible->users()->attach($user, ['role' => WorkspaceRole::Member->value]);
+    Gate::define('offer-enrichment', fn (User $actor, string $workspaceId): bool => $workspaceId === $eligible->id);
+
+    livewire(CreateAccessToken::class)
+        ->assertDontSee(__('access-tokens.permissions.enrichment'))
+        ->fillForm(['workspace_id' => $eligible->id])
+        ->assertSee(__('access-tokens.permissions.enrichment_description'))
+        ->assertFormSet(['permissions' => ['read']])
+        ->fillForm(['name' => 'Lookup', 'permissions' => ['read', 'enrichment:use']])
+        ->call('createToken')
+        ->assertHasFormErrors(['permissions' => 'contains'])
+        ->fillForm(['permissions' => ['read', 'update', 'enrichment:use']])
+        ->call('createToken')
+        ->assertHasNoFormErrors();
+
+    expect($user->tokens()->sole())
+        ->workspace_id->toBe($eligible->id)
+        ->abilities->toBe(['read', 'update', 'enrichment:use']);
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
+
+test('a token cannot receive enrichment without an offer for its workspace', function (): void {
+    $this->actingAs($user = User::factory()->withWorkspace()->create());
+
+    livewire(CreateAccessToken::class)
+        ->fillForm(['name' => 'Lookup', 'permissions' => ['read', 'update', 'enrichment:use']])
+        ->call('createToken')
+        ->assertHasFormErrors(['permissions.2']);
+
+    expect($user->tokens()->count())->toBe(0);
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('the expiration field defaults to 180 days', function () {
     $this->actingAs($user = User::factory()->withWorkspace()->create());

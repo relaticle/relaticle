@@ -14,6 +14,7 @@ use Relaticle\EmailIntegration\Actions\PrepareAgentEmailDraft;
 use Relaticle\EmailIntegration\Actions\SaveAssistantEmailDraft;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Support\AgentEmailBody;
 
@@ -58,7 +59,7 @@ abstract class BaseEmailDraftTool extends BaseWriteCreateTool
             'to' => $schema->array()->items($schema->string())->description('Recipient email addresses.'),
             'cc' => $schema->array()->items($schema->string())->description('CC email addresses.'),
             'bcc' => $schema->array()->items($schema->string())->description('BCC email addresses.'),
-            'subject' => $schema->string()->description('Subject line, up to 255 characters. A draft needs one.')->required(),
+            'subject' => $schema->string()->description('Subject line, up to '.Email::SUBJECT_MAX_LENGTH.' characters. A draft needs one.')->required(),
             'body' => $schema->string()->description('The message as plain text or markdown. Raw HTML is escaped.'),
             'include_signature' => $schema->boolean()->description('Add the mailbox default signature.')->default(true),
             'in_reply_to_email_id' => $schema->string()->description('ID of the email this draft replies to, so it threads.'),

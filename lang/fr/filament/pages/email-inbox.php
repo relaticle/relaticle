@@ -62,13 +62,12 @@ return [
         'access_granted_via' => 'Accès accordé via',
         'timestamp_yesterday' => 'Hier, :time',
         'request_access' => 'Demander l\'accès à :name',
-        'requested' => 'Demandé',
+        'requested_level' => 'Demandé : :level',
         'opening' => 'Ouverture…',
     ],
     'pending_access' => [
         'heading' => '{1}1 demande d\'accès en attente|[2,*]:count demandes d\'accès en attente',
         'unknown_user' => 'Membre inconnu',
-        'approve' => 'Approuver',
         'deny' => 'Refuser',
     ],
     'compose' => [

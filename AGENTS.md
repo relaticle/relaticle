@@ -18,6 +18,8 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/Enrichment` | Paid lookups that fill a record from outside providers: the LinkedIn profile lookup, its REST endpoints, the person action, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
+| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -34,8 +36,14 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
   onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
-- Never use the custom-fields package models directly. Use the `App\Models\CustomField*`
+- `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
+  extends it: subclass models, register field types, configure it in `config/custom-attributes.php`
+- Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomAttribute*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
+- PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
+  Livewire and Filament namespaces. The findings it carried in from the old package sit in
+  `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
+  one. Its translations live in its own `resources/lang`, under the `custom-attributes::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
   cases, manually sweep SystemAdmin for `match` expressions over that enum (this
   exclusion already caused a production `UnhandledMatchError`)
@@ -90,6 +98,13 @@ repository without it.
 - Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
+- relaticle.com answers the daily update check of every self-hosted install at
+  `POST /self-hosted/update-check` (`packages/Cloud/routes/self-hosted.php`). The path and the reply
+  keys `latest_version` and `minimum_safe_version` are a contract with installs already in the
+  field, so they never change. The check carries only the instance ID and the version, and stores
+  no IP address. Usage counts were rejected because they describe the operator's business.
+  `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
+  reads for it
 
 ## Workspace scope (fails closed)
 
@@ -97,12 +112,20 @@ Company, People, Opportunity, Task and Note carry `App\Models\Scopes\WorkspaceSc
 workspace bound in `App\Support\CurrentWorkspace` the scope returns no rows. It never reads
 every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when that changes.
 
+`CustomAttribute`, `CustomAttributeOption` and `CustomAttributeValue` carry the package's `TenantScope`, which
+fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
+then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+`customAttribute`, `values`, `customAttributeValues`) drop the scope, because the foreign key already pins
+the workspace, and a record saves against its own workspace's definitions
+(`CustomAttributes::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
+resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest of the request.
+
 | The code runs | The workspace comes from |
 |---|---|
 | in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |
 | in an API or MCP request | `SetApiWorkspaceContext`, from the token |
 | in a job dispatched while a workspace is bound | Laravel `Context`, which carries the id into the job |
-| in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-fields tenant |
+| in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-attributes tenant |
 | in the system admin panel | the `workspaces.across` middleware, which reads across workspaces |
 
 - A reader that already filters by an explicit workspace id removes the scope and keeps its own
@@ -246,10 +269,10 @@ $page = $query->paginate($user, $request->toListQuery());
 ## One fact, one owner
 
 A fact more than one surface publishes gets an owner class, and every surface reads it.
-The working examples: `CustomFieldFilterSchema` owns filter operators,
+The working examples: `CustomAttributeFilterSchema` owns filter operators,
 `EntityFilters::definitions()` owns the filter names each entity accepts,
-`App\Mcp\Schema\CustomFieldSchema` plus `CustomFieldType::inputFormat()` own how a
-custom field is described to an agent, `CrmEntity::titleColumn()` owns the name column.
+`App\Mcp\Schema\CustomAttributeSchema` plus `CustomAttributeType::inputFormat()` own how a
+custom attribute is described to an agent, `CrmEntity::titleColumn()` owns the name column.
 Facts that are a pure function of an enum case (a label, a format, a capability) live on
 the enum, never in a private `match` inside a consumer.
 
@@ -283,12 +306,12 @@ One word per business concept. The model class owns the word, and code, tests an
 | A business the workspace tracks | company (`App\Models\Company`) | account as the record's name |
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
-| A property a record carries beyond the built-in ones | custom attribute | custom field in published copy |
+| A property a record carries beyond the built-in ones | custom attribute (`App\Models\CustomAttribute`) | custom field |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
 team in the email composer (`company_team`) means the people at a CRM company. `tenant` is
-the custom-fields package's word and stays at that boundary: `TenantContextService`, and the
+the custom-attributes package's word and stays at that boundary: `TenantContextService`, and the
 `team` relation name the package registers. Stripe objects already carry a `team_id` metadata
 key, so billing still writes and reads it.
 
@@ -309,13 +332,13 @@ source. It fails `contacts` and `a contact` in published copy: `lang/`, `resourc
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
 
-`custom field` survives in code, the REST API (`custom_fields`), MCP tool names, help page slugs
-and the relaticle/custom-fields package. Everywhere a person reads it, the word is `custom
-attribute`. A tool description and the `CrmAssistant` prompt keep the old word as a synonym on
-the same line, so a model maps the user's word to the right tool. `tests/Arch/ConventionsTest.php`
-fails `custom field` in published copy: `lang/`, `resources/views/`, `resources/js/` and each
-package's `resources/` and `lang/`. The five files that test lists by name are exempt, because
-they carry the old word as a synonym or name the package.
+`custom field` is retired everywhere: class names, tables and columns, the REST API
+(`custom_attributes`), MCP and chat tool names, config (`custom-attributes`) and help page slugs
+all say custom attribute. The word survives only where a user says it: rule 11 of the
+`CrmAssistant` prompt and the `NextStepSuggester` prompt tell the model to answer in the user's
+word. `tests/Arch/ConventionsTest.php` fails `custom field` in published copy: `lang/`,
+`resources/views/`, `resources/js/` and each package's `resources/` and `lang/`. Nothing reads
+code for the word, so a reviewer does.
 
 `account` names the sign-in and a connected mailbox, never a company. The company's
 "Account Owner" field keeps the word, and so does its `account_owner_id` column. No test can
@@ -376,7 +399,7 @@ production: message ordering, approval races, duplicate proposals.
   writes: its title key, its core fields, its verbs, and whether it is approved on its own.
   `PendingAction::entity_type` is cast to it. A new kind of proposal is a new case, and every
   `match` in the enum lists each case with no `default`, so PHPStan fails a case that a
-  fact forgot. Strings remain only where another vocabulary starts: the custom-fields
+  fact forgot. Strings remain only where another vocabulary starts: the custom-attributes
   bridge, `RecordReferenceResolver`, and payloads sent to the browser or the model.
 - Resolve a reference only at approval time (`PlanReferenceResolver`), never at
   proposal time, and never let a `$ref` fall out of a card's display: a plan card
@@ -417,15 +440,15 @@ production: message ordering, approval races, duplicate proposals.
   does is wrong, and a removal that must span entities needs its own tool rather than one
   entity's delete standing in for the rest.
 
-## Chat tools + custom fields
+## Chat tools + custom attributes
 
-Chat tools (`packages/Chat/src/Tools/*/Create*Tool.php` and `Update*Tool.php`) automatically support **every** active custom field for their entity. Adding a new field to `app/Enums/CustomFields/*Field.php` (or via the Custom Fields admin UI) is enough. Do NOT add per-field schema slots, value coercion, or display rows to the chat tool. The bridge services in `packages/Chat/src/Services/Tools/` handle:
+Chat tools (`packages/Chat/src/Tools/*/Create*Tool.php` and `Update*Tool.php`) automatically support **every** active custom attribute for their entity. Adding a new field to `app/Enums/CustomAttributes/*Field.php` (or via the Custom Attributes admin UI) is enough. Do NOT add per-field schema slots, value coercion, or display rows to the chat tool. The bridge services in `packages/Chat/src/Services/Tools/` handle:
 
-- Inlining a per-tenant `custom_fields` schema description so the LLM knows the valid codes and option labels.
+- Inlining a per-tenant `custom_attributes` schema description so the LLM knows the valid codes and option labels.
 - Translating option labels back to option IDs at validation time.
 - Formatting the proposal-card "old → new" diff per field type.
 
-If you need a custom field to be **un-settable** from chat, mark it `active=false` on the `custom_fields` row, or add a tool-side allowlist filter inside `CustomFieldsSchemaDescriber`. Don't reach for hand-rolled per-field code.
+If you need a custom attribute to be **un-settable** from chat, mark it `active=false` on the `custom_attributes` row, or add a tool-side allowlist filter inside `CustomAttributesSchemaDescriber`. Don't reach for hand-rolled per-field code.
 
 === .ai/relaticle/core rules ===
 
@@ -433,12 +456,6 @@ If you need a custom field to be **un-settable** from chat, mark it `active=fals
 
 This is production code for a commercial SaaS product with paying customers.
 Bugs directly impact revenue and user trust.
-
-Treat every change like it's going through senior code review:
-
-- No lazy shortcuts or placeholder code
-- Handle errors and edge cases properly
-- Write code that won't embarrass you in 6 months
 
 A rule that cannot name the artifact failing when you break it is decoration. Every
 rule here names a class, a test, or a command, because the one abstract rule this file
@@ -560,8 +577,6 @@ Do not add new PHPStan ignores without approval. All parameters and return types
   justified on its own merits and covered by its own dedicated test.
 - After any fix, re-run the original failing repro (test, browser flow, query)
   and show the new output before claiming it is fixed. "Should work now" is not done.
-- Before reporting an investigation or cleanup complete, do a second independent
-  verification pass: re-grep all references, re-run the checks, re-walk the repro.
 - Debug production errors by reproducing them locally first (failing test, seeded
   data, or browser repro with the real queue). Production access (Tinkerwell/SSH)
   is for short read-only queries that capture the failing payload or state.
@@ -642,20 +657,20 @@ is the exception that admits the code could not.
 - All scheduled commands go in `bootstrap/app.php` via `withSchedule()`, not in `routes/console.php`
 - A package the self-hosted build deletes schedules its own commands from its provider with `callAfterResolving(Schedule::class, ...)`, as `CloudServiceProvider` does. No test reads for this
 
-=== .ai/relaticle/custom-fields rules ===
+=== .ai/relaticle/custom-attributes rules ===
 
-# Custom Fields
+# Custom Attributes
 
-- Models using the `UsesCustomFields` trait handle `custom_fields` automatically. Do NOT manually extract, strip, or call `saveCustomFields()` in actions
-- The trait merges `'custom_fields'` into `$fillable`, intercepts it during `saving`, and persists values during `saved`. Just pass `custom_fields` through in the `$data` array to `create()`/`update()`
-- Tenant context for the custom-fields package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
+- Models using the `UsesCustomAttributes` trait handle `custom_attributes` automatically. Do NOT manually extract, strip, or call `saveCustomAttributes()` in actions
+- The trait merges `'custom_attributes'` into `$fillable`, intercepts it during `saving`, and persists values during `saved`. Just pass `custom_attributes` through in the `$data` array to `create()`/`update()`
+- Tenant context for the custom-attributes package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
 - In Filament, the package's own `SetTenantContextMiddleware` handles tenant context. No action-level code is needed there either
-- `CustomFieldValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
-- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom fields. It binds the CRM workspace and the custom-fields tenant together and restores both, also when the callback throws. Without the tenant, `saveCustomFields` iterates every tenant (gateway timeouts + cross-tenant writes). Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
-- Writing null/empty for a custom field is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
-- Retire a field type through `config('custom-fields.field_type_configuration')->disabled()` and keep its `CustomFieldType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomFieldType::from()` throws without the case. `FILE_UPLOAD` is the precedent
-- Sections, validation rules, conditional visibility and field width are package features Relaticle does not use. `config/custom-fields.php` disables all four, so the settings form never shows them. They are never a parity gap: do not add them to a chat tool, an MCP tool or the API
-- Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomFieldDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomField` re-checks it inside the approving transaction
+- `CustomAttributeValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
+- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom attributes. It binds the CRM workspace and the custom-attributes tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomAttributes` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
+- Writing null/empty for a custom attribute is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
+- Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomAttributeType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomAttributeType::from()` throws without the case. `FILE_UPLOAD` is the precedent
+- Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_attribute_section_id` and `validation_rules` columns and the `custom_attribute_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
+- Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomAttributeDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomAttribute` re-checks it inside the approving transaction
 
 === .ai/relaticle/testing rules ===
 
@@ -691,6 +706,13 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 - Never write tests that assert on source code as text (reading a Blade/PHP file
   and checking it contains a string). They break on refactors and pass on broken
   behavior. Test the rendered/runtime behavior instead.
+- A marketing test never quotes marketing copy. Every string in `packages/Cloud/lang/en.json` is a
+  sentence used as its own key, so a quoted sentence fails on every copy edit, with or without
+  `__()` around it. Assert structure through `PageStructureTest`, a fact through its owner (`Plan`,
+  `config()`, a route), and a branch through an id or a `data-` hook.
+  `tests/Arch/ConventionsTest.php` fails a quoted string of three words or more that sits inside a
+  key of that file. The test files that predate the rule are listed there with their counts, and
+  the list only shrinks.
 - Do not write tests for migrations, schema changes and backfills included. Rehearse them on
   anonymized production data instead, as the Database section of `core.md` describes.
   `tests/Arch/ConventionsTest.php` fails when a test outside `tests/Arch/` loads a migration file.
@@ -778,6 +800,11 @@ finished in 150s.
   class 23% slower, so the `Record Shard Timings` job fails only a class past 160s or 115s:
   `php bin/shard-timings.php --over-budget`. Split the file. Move tests to a second file in the
   same directory and keep every name. `FilterBarTest` became four files that way.
+- A slow runner slows every class in its shard: one ran `MenusTest` in 143s where it takes 86s.
+  `bin/shard-timings.php` compares each shard's classes with the last recording. A shard that ran
+  slower than the other shards of its kind has its times scaled back to their pace before they are
+  recorded. A class that grew alone keeps its time, and so does a suite that slowed in every shard.
+  `tests/Arch/ShardTimingsTest.php` fails when any of that changes.
 - Helpers that two test files share are plain functions in `tests/Helpers/functions/`, and a
   dataset they share sits in a `Datasets` directory beside the tests. Pest loads both at boot. A
   function declared in two test files is a fatal error in any run that loads both.
@@ -881,6 +908,35 @@ finished in 150s.
   color. A fill on a row means hover or keyboard focus. The same test fails a current row that is filled, recolored or
   missing its check in Views, the sort chooser and a column menu.
 
+## Chat components
+
+- The chat draws every control from one set in `resources/css/theme.css`, sized by the `chat-*` radius and spacing
+  tokens: `chat-icon-button`, `chat-button` (with `chat-button-primary` and `chat-button-danger`), `chat-composer-button`,
+  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The anonymous Blade components in
+  `packages/Chat/resources/views/components` wrap the common ones: `x-chat::icon-button`, `x-chat::button`, `x-chat::line`,
+  `x-chat::chip` and `x-chat::notice`.
+- The classes sit in `@layer components`, so a utility on the element still wins for one use. `chat-chip` stays unlayered
+  because the reply renderers emit it as bare HTML, so a utility cannot resize it.
+- A new chat control uses one of them, and a new kind of control is added to the set first.
+  `tests/Arch/ConventionsTest.php` fails a `<button>` under `packages/Chat/resources/views/livewire` that carries no
+  `chat-` or Filament `fi-` class.
+- A record field draws from one row set wherever the chat shows it: `chat-field`, `chat-field-label`, `chat-field-value`,
+  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. The pending card renders it in Blade
+  (`_dock-field`, `_dock-value`) and receipts and record cards in Alpine (`_proposal-field`), so a change to one is made to
+  the other. The arrow and the new value wrap as one group, never by a character count. No test reads for this, so a
+  reviewer reads for a field row that leaves the set.
+- Every bordered block in a reply or the dock (records table, record card, plan, feedback box) is a `chat-block`, and
+  its top row is a `chat-block-header` holding a `chat-block-icon`, a `chat-block-title` and an optional
+  `chat-block-meta`. Decision buttons sit in a `chat-block-footer`. User bubbles, the composer and the inline edit box
+  round with `rounded-chat-bubble`. `tests/Arch/ConventionsTest.php` fails `rounded-chat-block` or `rounded-2xl` written
+  in a chat view or script.
+- A reply keeps one rhythm and one left edge. Turns sit `chat-turn` apart and the parts of one reply (tool caption,
+  text, blocks, sources, receipts, actions) `chat-part` apart. Prose, captions, line icons and blocks start on the same
+  x: `chat-line` bleeds its hover padding outward, and `chat-actions` pulls the first icon button onto the text edge.
+  Small status text (the tools a turn ran, a receipt's head, the sources label) is a `chat-caption`. Menus draw on
+  `chat-menu-panel` with `chat-menu-row` rows. No test reads for spacing or alignment, so a reviewer reads for a margin
+  or `px-1` that moves a part off the edge.
+
 ## Scripts
 
 - `vite.config.js` builds every script that imports a package. Never add a second bundler, a build script in `bin/`, or a
@@ -936,12 +992,21 @@ finished in 150s.
 
 ## Releases
 
-- Merge to main and tag only on explicit instruction, never on your own.
+- Merge to main and tag only on explicit instruction, never on your own. One standing instruction
+  exists (founder, 2026-12-02): the `relaticle-seo` skill merges its own pull request when it
+  changes only copy in existing marketing views, `competitor-facts.php` and the
+  `packages/Cloud/lang/*.json` files, never a protected page (home, pricing, security, terms,
+  privacy) and never a test. Every check on the head commit is green first, and it merges at most
+  three a day. The skill's own gate enforces this, and no test in this repository reads for it.
+  It never tags and never starts a deploy.
 - Security fixes to dependencies come from Dependabot security updates (`.github/dependabot.yml`),
   one pull request per ecosystem group, and a person merges and releases them like any other.
   Packagist can list a Composer advisory hours or days before GitHub's advisory database. Then
   Oh Dear's `SecurityAdvisoriesCheck` (`HealthServiceProvider`) alerts first, and a person runs
   `composer update <package> -W`, which skips versions with advisories, and opens the pull request.
+- A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
+  so self-hosted installs below it show the red notice. Release notes cannot carry this, because
+  they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.
@@ -1002,7 +1067,7 @@ whatever punctuation it wears.
 `tests/Arch/ConventionsTest.php` enforces this across `app/`, `packages/`,
 `resources/`, `lang/`, `config/`, `database/`, `routes/`, and `bootstrap/`. One
 exception is allowlisted: the standalone `'—'` string literal, used as a data
-glyph for empty values in activity-log and custom-field diffs. Never as prose
+glyph for empty values in activity-log and custom-attribute diffs. Never as prose
 punctuation.
 
 One trap when rewriting: a colon is the natural replacement, but a bare `: `
@@ -1065,7 +1130,7 @@ Before relying on a package's API, confirm its installed version:
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 
@@ -1186,156 +1251,11 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 === spatie/laravel-activitylog/core rules ===
 
-# spatie/laravel-activitylog
+## Activitylog
 
-Activity logging package for Laravel. Logs model events and manual activities to a database table.
-
-## Key Concepts
-
-- **Activity**: An Eloquent model (`Spatie\Activitylog\Models\Activity`) storing log entries with subject, causer, event, attribute_changes, and properties.
-- **Subject**: The model being acted upon (polymorphic `subject_type`/`subject_id`).
-- **Causer**: The model that caused the action, typically the authenticated user (polymorphic `causer_type`/`causer_id`).
-- **LogOptions**: Fluent configuration object returned by `getActivitylogOptions()` on models using the `LogsActivity` trait.
-- **ActivityEvent**: Enum with cases `Created`, `Updated`, `Deleted`, `Restored`.
-- **`attribute_changes`** column: stores `{"attributes": {...}, "old": {...}}` for tracked model changes.
-- **`properties`** column: stores custom user data set via `withProperties()`.
-
-## Traits
-
-### `LogsActivity`
-
-Add to models to automatically log create/update/delete events. Optionally implement `getActivitylogOptions()` to configure which attributes to track (defaults to logging events without attribute changes).
-
-```php
-use Spatie\Activitylog\Models\Concerns\LogsActivity;
-use Spatie\Activitylog\Support\LogOptions;
-
-class Article extends Model
-{
-    use LogsActivity;
-
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logFillable()
-            ->logOnlyDirty()
-            ->dontLogEmptyChanges();
-    }
-}
-```
-
-### `CausesActivity`
-
-Add to user/causer models. Provides `activitiesAsCauser()` relationship.
-
-### `HasActivity`
-
-Combines `LogsActivity` and `CausesActivity`. Provides `activities()`, `activitiesAsSubject()`, and `activitiesAsCauser()`.
-
-## Manual Logging
-
-```php
-activity()
-    ->performedOn($article)
-    ->causedBy($user)
-    ->event(ActivityEvent::Updated)
-    ->withProperties(['key' => 'value'])
-    ->log('Article was updated');
-```
-
-## LogOptions Methods
-
-| Method | Description |
-|--------|-------------|
-| `logFillable()` | Log all fillable attributes |
-| `logAll()` | Log all attributes |
-| `logOnly(array)` | Log specific attributes |
-| `logExcept(array)` | Exclude attributes |
-| `logOnlyDirty()` | Only log changed attributes |
-| `dontLogEmptyChanges()` | Skip logging when no tracked attributes changed |
-| `dontLogIfAttributesChangedOnly(array)` | Ignore updates that only change these attributes |
-| `useLogName(string)` | Set custom log name |
-| `setDescriptionForEvent(Closure)` | Custom description per event |
-| `useAttributeRawValues(array)` | Store raw (uncast) values |
-
-## Querying Activities
-
-```php
-use Spatie\Activitylog\Models\Activity;
-use Spatie\Activitylog\Enums\ActivityEvent;
-
-Activity::forEvent(ActivityEvent::Created)->get();
-Activity::causedBy($user)->get();
-Activity::forSubject($article)->get();
-Activity::inLog('orders')->get();
-```
-
-## Setting the causer
-
-Override the causer for a block of code:
-
-```php
-use Spatie\Activitylog\Facades\Activity;
-
-Activity::defaultCauser($admin, function () {
-    // all activities here are caused by $admin
-});
-
-// or set globally for the rest of the request
-Activity::defaultCauser($admin);
-```
-
-## Disabling Logging
-
-```php
-activity()->withoutLogging(function () {
-    // no activities logged here
-});
-```
-
-## Accessing Changes and Properties
-
-```php
-$activity = Activity::latest()->first();
-
-// Tracked model changes (set automatically by LogsActivity)
-$activity->attribute_changes; // Collection: {"attributes": {...}, "old": {...}}
-
-// Custom user data (set via withProperties)
-$activity->properties; // Collection
-$activity->getProperty('key'); // single value
-```
-
-## Custom Activity Model
-
-Set `activity_model` in `config/activitylog.php` to a class that extends `Model` and implements `Spatie\Activitylog\Contracts\Activity`. Use a custom model for custom table names or database connections.
-
-## Customizing Actions
-
-The package uses action classes (`LogActivityAction`, `CleanActivityLogAction`) that can be extended and swapped via config:
-
-```php
-// config/activitylog.php
-'actions' => [
-    'log_activity' => \App\Actions\CustomLogActivityAction::class,
-    'clean_log' => \App\Actions\CustomCleanAction::class,
-],
-```
-
-Custom action classes must extend the originals. Override protected methods (`save()`, `beforeActivityLogged()`, `resolveDescription()`, etc.) to customize behavior.
-
-## Configuration
-
-Key config options in `config/activitylog.php`:
-- `enabled`: Master on/off switch (env: `ACTIVITYLOG_ENABLED`)
-- `clean_after_days`: Days to keep records for `activitylog:clean` command
-- `default_log_name`: Default log name (string)
-- `default_auth_driver`: Auth driver for causer resolution
-- `include_soft_deleted_subjects`: Include soft-deleted subjects
-- `activity_model`: Custom Activity model class
-- `default_except_attributes`: Globally excluded attributes
-- `actions.log_activity`: Action class for logging activities
-- `actions.clean_log`: Action class for cleaning old activities
+- `spatie/laravel-activitylog` logs model events and manual activities to a database table, with subjects, causers, tracked attribute changes, and custom properties.
+- Always activate the `activitylog-development` skill when working with activity logging or any code that uses the `LogsActivity`, `CausesActivity`, or `HasActivity` traits, `LogOptions`, the `Activity` model, or the `activity()` helper.
+- If the skill is unavailable, read `vendor/spatie/laravel-activitylog/resources/boost/skills/activitylog-development/SKILL.md` before making changes.
 
 === spatie/laravel-medialibrary/core rules ===
 

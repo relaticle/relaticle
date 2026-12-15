@@ -81,10 +81,10 @@ abstract class TestCase extends BaseTestCase
         // real cost ~110s and rewrote public/build on every suite run, so any new
         // stray process should fail loudly rather than quietly slow the suite.
         // Only covers the Process facade. Vendor code using Symfony's Process
-        // directly (e.g. Shiki) is not intercepted.
+        // directly is not intercepted.
         Process::preventStrayProcesses();
 
-        // WorkspaceFactory creates personal workspaces, which fire CreateWorkspaceCustomFields
+        // WorkspaceFactory creates personal workspaces, which fire CreateWorkspaceCustomAttributes
         // and seed a full demo workspace, ~91 extra rows per workspace, the majority
         // of every insert this suite performs. Tests that exercise onboarding or
         // read demo data re-enable it explicitly.

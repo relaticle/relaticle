@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Queries\Tokens;
 
+use App\Enums\EmailGrant;
 use App\Models\PersonalAccessToken;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -32,6 +33,12 @@ final readonly class LiveAgentCredentialsQuery
         }
 
         return true;
+    }
+
+    public function personalAccessTokenCanSend(?int $personalAccessTokenId): bool
+    {
+        return $personalAccessTokenId === null
+            || PersonalAccessToken::query()->find($personalAccessTokenId)?->can(EmailGrant::Send->value) === true;
     }
 
     // A connector whose access token expired is still live while its refresh token can mint a new one.

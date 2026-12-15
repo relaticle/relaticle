@@ -73,7 +73,8 @@ final readonly class VisibleEmailScope implements Scope
     }
 
     /**
-     * Match PrivacyService::effectiveTier(): per-viewer share overrides the email default.
+     * Match PrivacyService::effectiveTier(): the workspace rules hide first, so no share
+     * reopens them. A per-viewer share then overrides the email default.
      * PRIVATE on either path hides the row entirely (including participant metadata).
      *
      * @param  Builder<covariant TModel>  $builder
@@ -87,18 +88,17 @@ final readonly class VisibleEmailScope implements Scope
             EmailPrivacyTier::FULL->value,
         ];
 
-        return $builder->where(function (Builder $access) use ($viewerId, $workspaceId, $visibleTiers): void {
+        $builder->where('is_internal', false);
+
+        $this->excludeTeammateHiddenEmails($builder, $workspaceId);
+
+        return $builder->where(function (Builder $access) use ($viewerId, $visibleTiers): void {
             $access
                 ->whereHas('shares', fn (Builder $shareQuery): Builder => $shareQuery
                     ->where('shared_with', $viewerId)
                     ->whereIn('tier', $visibleTiers))
-                ->orWhere(function (Builder $byDefault) use ($viewerId, $workspaceId, $visibleTiers): void {
+                ->orWhere(function (Builder $byDefault) use ($viewerId, $visibleTiers): void {
                     $byDefault
-                        ->where(function (Builder $publicGate) use ($workspaceId): void {
-                            $publicGate->where('is_internal', false);
-
-                            $this->excludeTeammateHiddenEmails($publicGate, $workspaceId);
-                        })
                         ->whereIn('privacy_tier', $visibleTiers)
                         ->whereDoesntHave('shares', fn (Builder $shareQuery): Builder => $shareQuery
                             ->where('shared_with', $viewerId));

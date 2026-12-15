@@ -14,18 +14,15 @@ it('public pages have no javascript errors', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-// Shiki highlights code by shelling out to node against node_modules/shiki, so
-// this lives in the browser suite, the only CI job with the JS toolchain
-// installed. The Feature-level documentation tests run with highlighting off.
 it('highlights fenced code blocks on documentation pages', function (): void {
     $this->visit('/developers/contributing')
-        ->assertPresent('pre.shiki');
+        ->assertPresent('pre.phiki');
 });
 
 it('loads every hero screenshot from the built assets', function (): void {
     $page = $this->visit('/');
 
-    foreach (['pipeline', 'companies', 'custom-fields'] as $tab) {
+    foreach (['pipeline', 'companies', 'custom-attributes'] as $tab) {
         $page->click("#tab-{$tab}")
             ->assertScript("(() => { const img = document.querySelector('#panel-{$tab} img'); return img.complete && img.naturalWidth > 0; })()");
     }

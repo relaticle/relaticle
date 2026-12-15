@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Features\EmailIntegration;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -68,14 +68,14 @@ function massRecipientPayload(People $person, string $email): array
 
 function setPersonEmail(People $person, string $emailAddress): void
 {
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $person->workspace_id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, [$emailAddress], $person->workspace);
+    $person->saveCustomAttributeValue($emailsField, [$emailAddress], $person->workspace);
 }
 
 it('hides mass send when email integration is disabled', function (): void {
@@ -287,7 +287,7 @@ it('warns when some selected people have no email but still opens the composer',
         ->assertDispatched('composer:open');
 });
 
-it('queues a person whose email is only in the custom field with no prior correspondence', function (): void {
+it('queues a person whose email is only in the custom attribute with no prior correspondence', function (): void {
     $person = People::create([
         'workspace_id' => $this->workspace->id,
         'name' => 'Never Emailed',
@@ -422,6 +422,33 @@ it('removes a mass recipient from the sidebar', function (): void {
 
     $batch = EmailBatch::where('workspace_id', $this->workspace->id)->firstOrFail();
     expect($batch->total_recipients)->toBe(1);
+});
+
+it('tells the user when a mass send would pass the outbox cap and keeps the composer open', function (): void {
+    config(['email-integration.outbox.max_queued_per_user' => 1]);
+
+    $personA = People::create(['workspace_id' => $this->workspace->id, 'name' => 'Alice', 'creator_id' => $this->user->id]);
+    $personB = People::create(['workspace_id' => $this->workspace->id, 'name' => 'Bob', 'creator_id' => $this->user->id]);
+    setPersonEmail($personA, 'alice@example.com');
+    setPersonEmail($personB, 'bob@example.com');
+
+    Livewire::test(EmailComposer::class)
+        ->dispatch('composer:open', payload: [
+            'massSend' => true,
+            'recipients' => [
+                ...massRecipientPayload($personA, 'alice@example.com'),
+                ...massRecipientPayload($personB, 'bob@example.com'),
+            ],
+        ])
+        ->set('subject', 'Over the cap')
+        ->set('bodyHtml', '<p>Hi</p>')
+        ->call('send')
+        ->assertNotified(__('filament/emails/composer.notifications.outbox_full.title'))
+        ->assertSet('isOpen', true)
+        ->assertNotDispatched('outbox:changed');
+
+    expect(EmailBatch::query()->where('workspace_id', $this->workspace->id)->exists())->toBeFalse()
+        ->and(Email::query()->where('subject', 'Over the cap')->exists())->toBeFalse();
 });
 
 it('adds all company team members from the mass send sidebar search', function (): void {

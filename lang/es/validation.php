@@ -27,18 +27,21 @@ return [
     'confirmed' => 'La confirmación de :attribute no coincide.',
     'contains' => 'Al campo :attribute le falta un valor obligatorio.',
     'current_password' => 'La contraseña es incorrecta.',
-    'custom_field' => [
+    'custom_attribute' => [
         'unknown_option' => ':field: la opción ":value" no es ninguna de estas: :labels.',
         'ambiguous_option' => ':field: la opción ":value" es ambigua, indique el ID de la opción.',
-        'unknown_filter_field' => '":field" no es un atributo personalizado (custom field) filtrable en :entity. Disponibles: :available.',
-        'filter_not_object' => 'Los filtros de atributos personalizados (custom field) deben ser un objeto indexado por el código del campo.',
-        'filter_code_not_string' => 'Los códigos de filtro de atributos personalizados (custom field) deben ser cadenas de texto.',
+        'unknown_filter_field' => '":field" no es un atributo personalizado filtrable en :entity. Disponibles: :available.',
+        'filter_not_object' => 'Los filtros de atributos personalizados deben ser un objeto indexado por el código del campo.',
+        'filter_code_not_string' => 'Los códigos de filtro de atributos personalizados deben ser cadenas de texto.',
         'operand_too_long' => ':field: indique valores de :max caracteres como máximo.',
         'single_option' => ':field: indique una sola etiqueta o ID de opción.',
         'option_list' => ':field: indique un arreglo de etiquetas o IDs de opciones.',
         'foreign_records' => ':field: los registros :ids no pertenecen a este espacio de trabajo.',
+        'wrong_record_type' => ':field: :ids deben ser registros de tipo :type.',
         'unsupported_lookup' => ':field: el tipo de búsqueda ":type" no se puede escribir por API, MCP ni chat.',
         'record_ids' => ':field: indique un arreglo de IDs de registros.',
+        'too_many_records' => ':field: vincule como máximo :max registros en un valor.',
+        'more_records' => ':ids y :count más',
         'upload' => 'Este archivo no está disponible para :field. Suba un archivo nuevo o conserve el archivo ya adjunto a este campo.',
         'expected' => [
             'string_list' => 'un arreglo de cadenas de texto',
@@ -216,6 +219,11 @@ return [
     'uppercase' => 'El campo :attribute debe estar en mayúscula.',
     'url' => 'El campo :attribute debe ser una URL válida.',
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
+    'custom' => [
+        'custom_fields' => [
+            'prohibited' => 'custom_fields se ha renombrado. Envía los valores de los atributos personalizados como custom_attributes.',
+        ],
+    ],
     'attributes' => [
         'email' => 'correo electrónico',
         'name' => 'nombre',

@@ -3,7 +3,6 @@
     $stats = array_values(array_filter([
         $githubStars > 0 ? [__(':count+', ['count' => $formattedGithubStars]), __('GitHub stars'), 'https://github.com/relaticle/relaticle'] : null,
         $formattedDockerPulls !== null ? [$formattedDockerPulls, __('Docker pulls'), 'https://hub.docker.com/r/manukminasyan/relaticle'] : null,
-        $formattedDiscordMembers !== null ? [$formattedDiscordMembers, __('Discord members'), route('discord')] : null,
     ]));
 
     $links = [

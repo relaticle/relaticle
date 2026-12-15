@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -34,6 +35,20 @@ final class WorkspaceInvitation extends Model
     use HasFactory;
 
     use HasUlids;
+
+    // Stops one authorized call queuing an unbounded number of mail sends.
+    public const int MAX_INVITES_PER_SUBMISSION = 10;
+
+    // Bounds cumulative volume per actor, which a per-call limit cannot: it counts
+    // calls, not the emails each call queues.
+    public const int MAX_INVITES_PER_WINDOW = 20;
+
+    public const int INVITE_WINDOW_SECONDS = 60;
+
+    public static function expiryDays(): int
+    {
+        return config()->integer('jetstream.invitation_expiry_days');
+    }
 
     /**
      * @return BelongsTo<Workspace, $this>
@@ -68,15 +83,42 @@ final class WorkspaceInvitation extends Model
     {
         $rawToken = Str::random(40);
 
-        $this->token = hash('sha256', $rawToken);
-        $this->expires_at = now()->addDays((int) config('jetstream.invitation_expiry_days', 2));
+        $this->token = self::hashToken($rawToken);
+        $this->expires_at = now()->addDays(self::expiryDays());
 
         return $rawToken;
     }
 
     public static function findByRawToken(string $rawToken): ?self
     {
-        return self::query()->where('token', hash('sha256', $rawToken))->first();
+        return self::query()->where('token', self::hashToken($rawToken))->first();
+    }
+
+    // Accepting deletes the row, so this lets the used link still reach the workspace it joined.
+    public function rememberAcceptance(): void
+    {
+        if ($this->token === null) {
+            return;
+        }
+
+        Cache::put(self::acceptanceKey($this->token), $this->workspace_id, $this->expires_at);
+    }
+
+    public static function acceptedWorkspaceId(string $rawToken): ?string
+    {
+        $workspaceId = Cache::get(self::acceptanceKey(self::hashToken($rawToken)));
+
+        return is_string($workspaceId) ? $workspaceId : null;
+    }
+
+    private static function hashToken(string $rawToken): string
+    {
+        return hash('sha256', $rawToken);
+    }
+
+    private static function acceptanceKey(string $tokenHash): string
+    {
+        return "workspace-invitation-accepted:{$tokenHash}";
     }
 
     /**

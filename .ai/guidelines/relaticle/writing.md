@@ -26,7 +26,7 @@ whatever punctuation it wears.
 `tests/Arch/ConventionsTest.php` enforces this across `app/`, `packages/`,
 `resources/`, `lang/`, `config/`, `database/`, `routes/`, and `bootstrap/`. One
 exception is allowlisted: the standalone `'—'` string literal, used as a data
-glyph for empty values in activity-log and custom-field diffs. Never as prose
+glyph for empty values in activity-log and custom-attribute diffs. Never as prose
 punctuation.
 
 One trap when rewriting: a colon is the natural replacement, but a bare `: `

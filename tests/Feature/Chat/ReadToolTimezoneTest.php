@@ -63,13 +63,13 @@ it('emits chat show datetimes with the user offset too, so both tools agree', fu
 });
 
 /**
- * Custom-field datetimes are where the live failure actually happened. A due date is
+ * Custom-attribute datetimes are where the live failure actually happened. A due date is
  * what the model buckets as overdue/today/upcoming.
  */
-it('converts custom-field datetimes in chat tool output', function (): void {
+it('converts custom-attribute datetimes in chat tool output', function (): void {
     $workspace = $this->user->currentWorkspace;
 
-    $dueFieldId = DB::table('custom_fields')
+    $dueFieldId = DB::table('custom_attributes')
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'due_date')
@@ -77,22 +77,22 @@ it('converts custom-field datetimes in chat tool output', function (): void {
 
     $task = Task::factory()->for($workspace)->create(['title' => 'due at the boundary']);
 
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'tenant_id' => $workspace->getKey(),
         'entity_type' => 'task',
         'entity_id' => $task->getKey(),
-        'custom_field_id' => $dueFieldId,
+        'custom_attribute_id' => $dueFieldId,
         'datetime_value' => '2026-08-18 23:30:00',
     ]);
 
     $payload = (new ListTasksTool)->handle(new Request([]));
 
-    /** @var array{data: list<array{id: string, attributes: array{custom_fields: array{due_date: string}}}>} $decoded */
+    /** @var array{data: list<array{id: string, attributes: array{custom_attributes: array{due_date: string}}}>} $decoded */
     $decoded = json_decode($payload, true);
     $row = collect($decoded['data'])->firstWhere('id', $task->getKey());
 
-    expect($row['attributes']['custom_fields']['due_date'])->toBe('2026-08-19T08:30:00+09:00');
+    expect($row['attributes']['custom_attributes']['due_date'])->toBe('2026-08-19T08:30:00+09:00');
 });
 
 /**

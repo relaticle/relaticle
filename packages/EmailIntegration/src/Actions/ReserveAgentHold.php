@@ -15,7 +15,7 @@ use Relaticle\EmailIntegration\Models\Email;
 
 final readonly class ReserveAgentHold
 {
-    private const int WINDOW_HOURS = 24;
+    public const int WINDOW_HOURS = 24;
 
     public function execute(User $user, CarbonImmutable $sendsAt, ?Email $moving = null): void
     {

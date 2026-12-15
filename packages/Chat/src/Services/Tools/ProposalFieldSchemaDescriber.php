@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Services\Tools;
 
-use App\Enums\CustomFieldType;
-use App\Models\CustomField;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
-use Relaticle\CustomFields\Enums\FieldDataType;
-use Relaticle\CustomFields\Facades\CustomFieldsType;
-use Relaticle\CustomFields\Models\CustomFieldOption;
-use Relaticle\CustomFields\Services\ValidationService;
+use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\CustomAttributes\Models\CustomAttributeOption;
+use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * Produces the structured, editable field schema for a single create-proposal
@@ -30,7 +30,7 @@ final readonly class ProposalFieldSchemaDescriber
     {
         return array_merge(
             $this->coreFields($user, $entity, $record),
-            $this->customFields($user, $entity, $record),
+            $this->customAttributes($user, $entity, $record),
         );
     }
 
@@ -76,22 +76,23 @@ final readonly class ProposalFieldSchemaDescriber
      * @param  array<string, mixed>  $record
      * @return list<array{code: string, label: string, kind: string, value: mixed, options?: list<array{id: string, label: string}>, required: bool}>
      */
-    private function customFields(User $user, ProposalEntity $entity, array $record): array
+    private function customAttributes(User $user, ProposalEntity $entity, array $record): array
     {
-        $customFields = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
+        $customAttributes = is_array($record['custom_attributes'] ?? null) ? $record['custom_attributes'] : [];
 
-        $fields = CustomField::query()
+        $fields = CustomAttribute::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('tenant_id', $user->currentWorkspace->getKey())
             ->where('entity_type', $entity->value)
             ->active()
             ->orderBy('code')
-            ->with(['options:id,custom_field_id,name'])
+            ->with(['options:id,custom_attribute_id,name'])
             ->get();
 
         $rows = [];
 
         foreach ($fields as $field) {
-            $dataType = CustomFieldsType::getFieldType($field->type)?->dataType;
+            $dataType = CustomAttributesType::getFieldType($field->type)?->dataType;
 
             if ($this->isDeferred($field, $dataType)) {
                 continue;
@@ -107,13 +108,13 @@ final readonly class ProposalFieldSchemaDescriber
                 'code' => $field->code,
                 'label' => $field->name,
                 'kind' => $kind,
-                'value' => $customFields[$field->code] ?? null,
-                'required' => $this->isRequired($field),
+                'value' => $customAttributes[$field->code] ?? null,
+                'required' => false,
             ];
 
             if (in_array($kind, ['select', 'multiselect'], true)) {
                 $row['options'] = array_values(array_map(
-                    fn (CustomFieldOption $option): array => [
+                    fn (CustomAttributeOption $option): array => [
                         'id' => (string) $option->id,
                         'label' => (string) $option->name,
                     ],
@@ -127,17 +128,18 @@ final readonly class ProposalFieldSchemaDescriber
         return $rows;
     }
 
-    private function isDeferred(CustomField $field, ?FieldDataType $dataType): bool
+    private function isDeferred(CustomAttribute $field, ?FieldDataType $dataType): bool
     {
-        return $field->type === CustomFieldType::FILE_UPLOAD->value
+        return $field->type === CustomAttributeType::FILE_UPLOAD->value
             || $dataType === FieldDataType::FILE
-            || $field->type === CustomFieldType::RECORD->value
-            || $field->lookup_type !== null;
+            // Every field type that points at records, whether or not a definition was
+            // ever created for this one: the picker behind it needs the record page.
+            || CustomAttributesType::getFieldType($field->type)?->requiresRelationship === true;
     }
 
-    private function kindFor(CustomField $field, ?FieldDataType $dataType): ?string
+    private function kindFor(CustomAttribute $field, ?FieldDataType $dataType): ?string
     {
-        if (CustomFieldType::tryFrom($field->type)?->isLinkList()) {
+        if (CustomAttributeType::tryFrom($field->type)?->isLinkList()) {
             return 'link';
         }
 
@@ -151,18 +153,5 @@ final readonly class ProposalFieldSchemaDescriber
             FieldDataType::STRING => 'text',
             default => null,
         };
-    }
-
-    /**
-     * Delegated to the custom-fields package rather than re-derived here.
-     * `validation_rules` casts to a key-value collection (`['required' => true]`),
-     * so the old `['name' => 'required']` scan matched nothing and marked every
-     * field optional. The dock then built its schema without ->required(), and a
-     * cleared value was refused at the action layer after the card called it
-     * optional. Commit 5e43ca287 fixed the same predicate on the MCP path.
-     */
-    private function isRequired(CustomField $field): bool
-    {
-        return resolve(ValidationService::class)->isRequired($field);
     }
 }

@@ -1,43 +1,53 @@
 ---
 title: Solicite acceso a un correo de otro miembro
-description: Pida a otro miembro que comparta el asunto o el contenido completo de un correo restringido, y apruebe o deniegue las solicitudes que le envíen.
+description: Pida a otro miembro que comparta el asunto o el correo completo con sus adjuntos. Consulte el estado de su solicitud y la respuesta en las notificaciones.
 order: 7
-updated: "2026-10-07"
+updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
+source: 26039715daef
 ---
 
-Cuando el correo de otro miembro muestra menos de lo que usted necesita,
-pídale más. El miembro aprueba o deniega la solicitud, y el correo se abre solo
-para usted.
+Puede pedir a otro miembro que comparta el asunto o el mensaje completo. Si acepta, solo usted obtiene ese acceso y únicamente para ese correo.
 
-## Solicite acceso
-
+::::steps
 1. Abra la pestaña **Correos electrónicos** del registro.
-2. En el correo restringido, haga clic en **Solicitar acceso a** y el nombre del
-   miembro.
-3. Elija el **Nivel de acceso solicitado**: **Asunto y participantes** o
-   **Acceso completo**.
-4. Haga clic en **Enviar**.
+2. En el correo restringido, haga clic en **Solicitar acceso a [nombre]**.
+3. Elija **Solo el asunto** para ver el asunto sin el cuerpo ni los adjuntos. Elija **Correo completo y archivos adjuntos** para leer el mensaje y abrir los adjuntos. Si ya ve el asunto, solo aparece **Correo completo y archivos adjuntos**.
+4. Compruebe quién recibirá la solicitud y haga clic en **Enviar solicitud**.
+::::
 
-La fila muestra **Solicitado** hasta que el miembro responda. Relaticle le
-avisa cuando lo haga.
+La fila muestra el nivel solicitado y **A la espera de [nombre]**. Haga clic en **Cancelar solicitud** en esa misma fila para retirarla.
 
-Al abrir un correo restringido se muestra lo que se retiene. **El cuerpo y el
-asunto del correo están restringidos** significa que solo ve a los participantes
-y la fecha. **El cuerpo del correo está restringido** significa que también ve
-el asunto.
+Abra **Bandeja de entrada** > **Solicitudes** > **Solicitudes enviadas** para consultar el historial. Use el filtro **Dirección** para alternar entre **Enviadas** y **Recibidas**.
 
-Un correo **Privado** nunca se muestra a otros miembros, así que no hay nada que
-solicitar.
+## Consulte la respuesta
+
+| Resultado | Qué hacer en **Notificaciones** |
+|---|---|
+| Asunto compartido | Lea el asunto en la notificación. **Ver solicitud** abre la solicitud correspondiente, no el mensaje ni los adjuntos |
+| Correo y archivos adjuntos compartidos | Haga clic en **Ver correo** para abrir el mensaje |
+| Denegada | Haga clic en **Ver solicitud** para consultar la solicitud que envió |
+| Vencida | Tras {{ fact:email.access_request_days }} días sin respuesta, haga clic en **Volver a solicitar** si aparece la opción |
+
+Si el acceso cambia tras la aprobación, la notificación solo muestra los datos que aún puede ver. Desde una solicitud, haga clic en **Todas las solicitudes enviadas** para volver al historial.
 
 ## Responda una solicitud
 
-Relaticle le avisa cuando otro miembro solicita acceso a uno de sus correos.
-Abra el correo, y la solicitud pendiente aparece sobre él con **Aprobar** y
-**Denegar**.
+Abra **Bandeja de entrada** > **Solicitudes**. Haga clic en el resumen de la solicitud para ver los detalles y los botones. Compruebe el nombre del miembro y el nivel que solicita.
 
-Al aprobar, se comparte ese correo con ese miembro, con el nivel que pidió. El
-nivel de uso compartido de su buzón y el resto de su correo no cambian.
+- **Solo el asunto**: Haga clic en **Compartir el asunto** para compartirlo de inmediato.
+- **Correo completo y archivos adjuntos**: Haga clic en **Revisar correo** para leer el mensaje sin compartirlo. Para conceder acceso, haga clic en **Compartir el correo y los archivos adjuntos** encima del mensaje.
+- Para rechazar cualquiera de las dos solicitudes, haga clic en **Denegar**.
 
-Para retirar el acceso más tarde, abra el correo, haga clic en **Uso
-compartido** y quite al miembro en **Compartir con miembros específicos**.
+El correo de notificación tiene el mismo botón **Revisar correo**. Si solo le piden el asunto, encima del mensaje aparece **Compartir el asunto**.
+
+Para retirar el acceso, abra **Uso compartido** en el correo. Quite al miembro en **Compartir con miembros específicos** y haga clic en **Guardar**.
+
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Solicitudes pendientes | Solo puede tener una solicitud pendiente por correo |
+| Correo **Privado** | Solo puede solicitar más acceso si el propietario ya compartió el correo directamente con usted |
+| Avisos | El correo de solicitud y la respuesta siguen **Acceso a correos** en su configuración de notificaciones |
+| Quien solicitó se va | Las solicitudes que aún tenía abiertas se cancelan |

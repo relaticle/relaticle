@@ -13,16 +13,16 @@ use Relaticle\Chat\Support\WorkspaceMembersContext;
  *
  * Produces core rows (name/title + optional Account Owner for company),
  * carries forward read-only core rows the builder doesn't own from
- * existingFields, then appends custom-field rows via CustomFieldsDisplayFormatter.
+ * existingFields, then appends custom-attribute rows via CustomAttributesDisplayFormatter.
  */
 final readonly class ProposalDisplayBuilder
 {
     public function __construct(
-        private CustomFieldsDisplayFormatter $formatter,
+        private CustomAttributesDisplayFormatter $formatter,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $record  clean action_data (core keys + optional custom_fields map)
+     * @param  array<string, mixed>  $record  clean action_data (core keys + optional custom_attributes map)
      * @param  list<array<string, mixed>>  $existingFields  current display fields, to carry forward read-only core rows
      * @return array{title: string, summary: string, fields: list<array<string, mixed>>}
      */
@@ -34,12 +34,12 @@ final readonly class ProposalDisplayBuilder
         $ownedLabels = [...array_map(fn (array $row): string => $row['label'], $coreRows), ...$entity->titleLabels()];
         $ownedCodes = array_map(fn (array $row): string => $row['code'], $coreRows);
 
-        $customFields = is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [];
-        /** @var array<string, mixed> $customFields */
-        $customRows = $this->formatter->format($user, $entity->value, $customFields, null);
+        $customAttributes = is_array($record['custom_attributes'] ?? null) ? $record['custom_attributes'] : [];
+        /** @var array<string, mixed> $customAttributes */
+        $customRows = $this->formatter->format($user, $entity->value, $customAttributes, null);
         $customLabels = array_map(fn (array $row): string => (string) $row['label'], $customRows);
 
-        // The builder owns core rows AND re-derives every custom-field row fresh, so a
+        // The builder owns core rows AND re-derives every custom-attribute row fresh, so a
         // carried row whose label matches either would duplicate it. Stored display rows
         // built by Create*Tool::buildRecordDisplay carry no `type` key, so label matching
         // (not the `type` heuristic) is what prevents the double-render.
@@ -81,8 +81,8 @@ final readonly class ProposalDisplayBuilder
      * Keep rows from existingFields that:
      * - have a 'label' key
      * - whose label is not already produced by the builder, i.e. not a core row and not
-     *   a re-derived custom-field row (not in $reservedLabels)
-     * - do NOT have a 'type' key (defensive: a custom-field row always carries type)
+     *   a re-derived custom-attribute row (not in $reservedLabels)
+     * - do NOT have a 'type' key (defensive: a custom-attribute row always carries type)
      *
      * @param  list<array<string, mixed>>  $existingFields
      * @param  list<string>  $reservedLabels

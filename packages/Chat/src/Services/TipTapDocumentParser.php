@@ -103,15 +103,14 @@ final class TipTapDocumentParser
             return;
         }
 
-        $content = $node['content'] ?? null;
-        if (! is_array($content)) {
-            return;
-        }
-
-        foreach ($content as $child) {
+        foreach ((array) ($node['content'] ?? []) as $child) {
             if (is_array($child)) {
                 $this->walkDocument($child, $textParts, $mentions, $nodeCount, $depth + 1);
             }
+        }
+
+        if ($type === 'paragraph') {
+            $textParts[] = "\n";
         }
     }
 

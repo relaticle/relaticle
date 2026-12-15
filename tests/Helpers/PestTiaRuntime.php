@@ -29,6 +29,7 @@ final class PestTiaRuntime
         'resources/js/**' => 'tests/Arch',
         'packages/*/resources/**' => 'tests/Arch',
         'packages/*/lang/**' => 'tests/Arch',
+        'packages/Cloud/tests/Feature/Marketing/**' => 'tests/Arch',
         'app/**/*.php' => 'tests/Arch/TranslationsTest.php',
         'bootstrap/**/*.php' => 'tests/Arch/TranslationsTest.php',
         'packages/*/src/**/*.php' => 'tests/Arch/TranslationsTest.php',

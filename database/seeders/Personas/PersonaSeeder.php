@@ -50,6 +50,10 @@ final readonly class PersonaSeeder
 
         $this->allowance($workspace);
 
+        if ($persona->fixture !== null) {
+            $note = resolve($persona->fixture)->seed($workspace->refresh());
+        }
+
         return [
             'persona' => $persona,
             'workspace' => $workspace,
@@ -168,7 +172,7 @@ final readonly class PersonaSeeder
     private function members(Workspace $workspace, Persona $persona): void
     {
         foreach ($persona->members as $member) {
-            $user = $this->account($member['email'], Str::headline(Str::before($member['email'], '@')));
+            $user = $this->account($member['email'], $member['name'] ?? Str::headline(Str::before($member['email'], '@')));
 
             $workspace->users()->syncWithoutDetaching([$user->getKey() => ['role' => $member['role']]]);
         }

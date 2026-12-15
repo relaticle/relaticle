@@ -505,6 +505,8 @@ it('settles a proposal that lapses or is replaced while open, with the outcome t
     $page->assertSee('Create company "Acme" · expired')
         ->assertVisible('[data-propose-again]');
 
+    expect($page->script('Math.round(document.querySelector("[data-propose-again]").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(32);
+
     $page->script(seedReceiptMessages(<<<'JS'
         [message('m1', [step('pa-2', 'pending', 'task', 'create', 'Create task "Call Jane"')])]
     JS));

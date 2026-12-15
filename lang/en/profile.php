@@ -63,8 +63,8 @@ return [
         ],
         'delete_account' => [
             'title' => 'Delete Account',
-            'description' => 'Permanently delete your account after a 30-day grace period.',
-            'notice' => 'Your profile and sign-in account will be permanently deleted after 30 days. Workspaces that only you belong to, including their CRM data, will also be deleted. Records in shared workspaces will remain without your profile. Sign in before the deletion date to cancel.',
+            'description' => 'Permanently delete your account after a :days-day grace period.',
+            'notice' => 'Your profile and sign-in account will be permanently deleted after :days days. Workspaces that only you belong to, including their CRM data, will also be deleted. Records in shared workspaces will remain without your profile. Sign in before the deletion date to cancel.',
             'confirm_email_label' => 'Type your account email to confirm',
             'confirm_email_mismatch' => 'That does not match your account email.',
         ],
@@ -171,7 +171,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Your profile and sign-in account will be deleted after 30 days. Workspaces that only you belong to will also be deleted. Shared workspace records will remain. Sign in before the deletion date to cancel.',
+            'notice' => 'Your profile and sign-in account will be deleted after :days days. Workspaces that only you belong to will also be deleted. Shared workspace records will remain. Sign in before the deletion date to cancel.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Log Out Other Browser Sessions',

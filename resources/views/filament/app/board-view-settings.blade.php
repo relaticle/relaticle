@@ -17,6 +17,7 @@
         data-board-view-settings
         role="group"
         aria-label="{{ __('filament/pages/boards.view_settings.panel') }}"
+        x-on:card-attributes-restoring.window="window.matchMedia('(width < 40rem)').matches ? close() : $refs.addAttribute.focus()"
         x-on:dropdown-escape="rowMenuShown() ? ($event.preventDefault(), closeRowMenu(), escapeRowMenu()) : panel !== 'main' && ($event.preventDefault(), closePanel())"
         x-data="boardViewSettings"
     >
@@ -103,7 +104,31 @@
                 </div>
             </div>
 
-            <p class="fi-board-section-heading" id="board-card-attributes-heading">{{ __('filament/pages/boards.view_settings.visible_attributes') }}</p>
+            <div class="fi-board-section-heading flex items-center justify-between">
+                <p id="board-card-attributes-heading">{{ __('filament/pages/boards.view_settings.visible_attributes') }}</p>
+                @if ($canResetCards)
+                    <x-filament::dropdown placement="bottom-end" shift teleport>
+                        <x-slot name="trigger">
+                            <x-filament::icon-button
+                                icon="lucide-ellipsis"
+                                color="gray"
+                                size="sm"
+                                :label="__('filament/pages/boards.view_settings.card_actions')"
+                                data-card-attribute-menu
+                            />
+                        </x-slot>
+                        <x-filament::dropdown.list>
+                            <x-filament::dropdown.list.item
+                                icon="lucide-rotate-ccw"
+                                data-board-reset-cards
+                                x-on:click.stop="close(); $dispatch('card-attributes-restoring'); $wire.restoreCardAttributes()"
+                            >
+                                {{ __('filament/pages/boards.view_settings.reset_cards') }}
+                            </x-filament::dropdown.list.item>
+                        </x-filament::dropdown.list>
+                    </x-filament::dropdown>
+                @endif
+            </div>
 
             <div class="fi-view-settings-scroll fi-board-attributes-scroll">
                 <div class="fi-ta-views-list" x-ref="attributeList" role="group" aria-labelledby="board-card-attributes-heading" x-sort="reorder('attribute')" x-sort:config="{ draggable: '.fi-ta-views-draggable', filter: '.fi-ta-views-row-actions', preventOnFilter: false, delay: 200, delayOnTouchOnly: true, animation: $dragAnimation() }">
@@ -146,6 +171,7 @@
                     role="button"
                     tabindex="0"
                     data-board-add-attribute
+                    x-ref="addAttribute"
                     data-panel-trigger="add"
                     x-bind:aria-expanded="(panel === 'add').toString()"
                     x-on:click="openPanel('add')"

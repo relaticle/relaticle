@@ -1,66 +1,57 @@
 ---
 title: E-Mail-Datenschutz im Arbeitsbereich festlegen
-description: Inhaber und Administratoren blenden E-Mails geschützter oder gesperrter Adressen aus und legen fest, welche Einträge die Synchronisierung erstellt.
+description: Inhaber und Administratoren sperren Adressen und Domains für alle oder schützen Unterhaltungen unter ihnen vor anderen Mitgliedern, in jedem Postfach.
 order: 6
-updated: "2026-11-08"
+updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/workspace/manage-members-and-roles, help/email-and-calendar/connect-your-google-account]
+source: 9de8f895c25a
 ---
 
-Inhaber und Administratoren legen die E-Mail-Regeln für den ganzen Arbeitsbereich
-fest: die Adressen, deren E-Mails ausgeblendet bleiben, und die Einträge, die die
-Synchronisierung erstellt. Öffnen Sie **Einstellungen des Arbeitsbereichs** und dann
-**E-Mail und Kalender**. Die beiden folgenden Tabs erscheinen nur für diese beiden
-Rollen. Wie viel von jedem Postfach der Arbeitsbereich sieht, legen Sie am Postfach
-selbst fest, wie
-[Festlegen, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email)
-erklärt.
+Inhaber und Administratoren listen Adressen und Domains unter **Einstellungen des Arbeitsbereichs**, **E-Mail und Kalender**, **E-Mail-Sichtbarkeit** auf. **Gesperrt** blendet ihre E-Mails und Meetings für alle aus, und **Geschützt** blendet nur Unterhaltungen unter geschützten Adressen aus, für Mitglieder, die nicht daran beteiligt waren.
 
-## E-Mails zu bestimmten Adressen ausblenden
+:::who
+{{ fact:roles.can.email.manage }}
+:::
 
-Der Tab **E-Mail-Sichtbarkeit** blendet E-Mails und Kalendertermine, an denen die von
-Ihnen aufgelisteten Adressen und Domains beteiligt sind, überall in Relaticle aus.
+::::steps
+1. Öffnen Sie **Einstellungen des Arbeitsbereichs**, dann **E-Mail und Kalender**, dann **E-Mail-Sichtbarkeit**.
+2. Klicken Sie auf **Adressen hinzufügen**.
+3. Geben Sie **E-Mail-Adressen** ein oder Domains unter **Domains**, jeweils mit der Eingabetaste.
+4. Schalten Sie **Subdomains einschließen** ein, um beim Hinzufügen von `example.com` auch Adressen wie `user@mail.example.com` abzudecken.
+5. Klicken Sie auf **Absenden**. Die neuen Einträge sind **Geschützt**. Um einen auf **Gesperrt** zu setzen, klicken Sie in der Zeile auf seine Stufe und wählen **Gesperrt**.
+::::
 
-1. Klicken Sie auf **Adressen hinzufügen**.
-2. Geben Sie **E-Mail-Adressen** oder **Domains** ein und drücken Sie nach jeder
-   Eingabe die Eingabetaste.
-3. Aktivieren Sie **Subdomains einschließen**, um Adressen wie
-   `user@mail.example.com` abzudecken, wenn Sie `example.com` hinzufügen.
-4. Klicken Sie auf **Absenden**.
+![Der Tab E-Mail-Sichtbarkeit mit den Tabs Postfächer, E-Mail-Sichtbarkeit und Erstellung von Einträgen links und den zwei Systemstandard-Einträgen als geschützt](/help-assets/email-and-calendar/set-workspace-email-privacy-1.png)
 
-Jeder Eintrag hat eine Durchsetzungsstufe, die **Durchsetzungsstufe ändern**
-umschaltet.
+## Geschützt oder Gesperrt
 
-- **Geschützt**: nur dann ausgeblendet, wenn jede Adresse der E-Mail oder des Termins
-  geschützt oder gesperrt ist. Interne Unterhaltungen bleiben privat, und eine
-  Unterhaltung mit einem Kunden wird weiterhin angezeigt.
-- **Gesperrt**: immer ausgeblendet, sobald diese Adresse an der E-Mail oder dem
-  Termin beteiligt ist.
+- **Geschützt**: für Mitglieder nur ausgeblendet, wenn jeder Teilnehmer der E-Mail oder jeder Teilnehmer des Meetings geschützt ist. Der Inhaber des Postfachs sieht sie weiterhin, ebenso jede Person, die als Teilnehmer des Meetings eingetragen ist. Eine Unterhaltung, an der auch jemand Ungeschütztes beteiligt ist, bleibt sichtbar.
+- **Gesperrt**: für alle ausgeblendet, auch für den Inhaber des Postfachs, wenn diese Adresse auf der E-Mail oder dem Meeting steht.
 
-Die eigenen Adressen der Mitglieder des Arbeitsbereichs sind standardmäßig
-geschützt, ebenso ihre Arbeits-Domains. Diese Einträge heißen **Systemstandard** und
-gelten immer.
+Eine Person oder ein Unternehmen mit geschützter oder gesperrter Adresse zeigt in den Tabs **E-Mails** und **Meetings** „Hier gibt es nichts anzuzeigen“, auch für Unterhaltungen mit weiteren Beteiligten.
 
-![Der Tab E-Mail-Sichtbarkeit mit geschützten Adressen und Domains, ihrer Durchsetzungsstufe und der Angabe, wer sie hinzugefügt hat](/help-assets/email-and-calendar/set-workspace-email-privacy-1.png)
+Die eigenen Adressen Ihrer Mitglieder und ihre geschäftlichen Domains sind von Anfang an geschützt. Diese Zeilen lauten **Systemstandard** und gelten immer. **Löschen**, das Papierkorbsymbol in einer Zeile, entfernt einen Eintrag, den Sie hinzugefügt haben.
 
 ## Festlegen, welche Einträge die Synchronisierung erstellt
 
-Der Tab **Erstellung von Einträgen** legt fest, was passiert, wenn eine synchronisierte
-E-Mail oder ein Termin jemanden betrifft, der noch nicht in Ihrem CRM ist.
+Unter **Erstellung von Einträgen** legt die Auswahl unter **Automatische Erstellung von Einträgen** fest, was passiert, wenn eine synchronisierte E-Mail oder ein Meeting jemanden betrifft, der noch nicht in Ihrem CRM ist:
 
-| Modus für die Erstellung von Personen | Was erstellt wird |
+| Modus | Was erstellt wird |
 |---|---|
-| **Alle Personen** | Ein Eintrag für jede Person, die in den E-Mails und Kalenderterminen der Mitglieder vorkommt. |
-| **Gezielte Erstellung von Personen** | Ein Eintrag nur für Personen, denen ein Mitglied eine E-Mail geschrieben hat oder die in den Kalenderterminen eines Mitglieds vorkommen. |
-| **Keine** | Nichts. E-Mails und Termine werden weiterhin mit Einträgen verknüpft, die Sie selbst erstellen. |
+| **Alle Personen** | Eine Person für jeden, der in E-Mails und Meetings von Mitgliedern vorkommt |
+| **Gezielte Erstellung von Personen** | Eine Person nur für jemanden, dem ein Mitglied geschrieben hat oder der in Meetings eines Mitglieds vorkommt |
+| **Keine** | Nichts. E-Mails und Meetings werden weiterhin mit Einträgen verknüpft, die Sie selbst anlegen |
 
-**Gezielte Erstellung von Personen** ist der empfohlene Modus und der, mit dem ein
-neuer Arbeitsbereich beginnt. Er verhindert, dass Newsletter und unaufgeforderte
-Anfragen Ihr CRM füllen.
+**Gezielte Erstellung von Personen** ist als **Empfohlen** markiert und die Einstellung eines neuen Arbeitsbereichs. Sie hält Newsletter und unaufgeforderte Mails aus Ihrem CRM heraus.
 
-**Unternehmenseinträge automatisch erstellen** legt aus der E-Mail-Domain einer neuen
-Person ein Unternehmen an. Freie E-Mail-Domains wie gmail.com erstellen nie ein
-Unternehmen, und automatische Absender wie no-reply-Adressen erstellen nie einen
-Eintrag.
+**Unternehmenseinträge automatisch erstellen** legt ein Unternehmen aus der E-Mail-Domain einer neuen Person an. Bei **Keine** ist es nicht verfügbar. Klicken Sie auf **Speichern**, um Ihre Wahl zu übernehmen.
 
-Eine Änderung hier betrifft nur E-Mails und Termine, die danach synchronisiert
-werden.
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Eingegebene Domains | Ein Wert, der keine Domain ist, wird mit einer Meldung wie `„acme“ ist keine Domain. Geben Sie eine wie acme.com ein.` abgelehnt |
+| Eingegebene Adressen | Jede muss eine gültige E-Mail-Adresse sein, sonst verhindert eine Fehlermeldung das Speichern |
+| Nie erstellte Einträge | Die eigenen E-Mail-Domains Ihrer Mitglieder, Freemail-Domains wie gmail.com bei Unternehmen und automatische Absender wie no-reply-Adressen |
+| Ein Moduswechsel | Wirkt nur auf E-Mails und Meetings, die danach synchronisiert werden. Bereits erstellte Einträge bleiben |
+| Nur ein Postfach | Ein Mitglied blendet Absender nur für sein Postfach mit dessen **Sperrliste nur für dieses Postfach** aus, siehe [Festlegen, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email) |

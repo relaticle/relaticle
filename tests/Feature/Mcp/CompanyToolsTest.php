@@ -321,14 +321,29 @@ describe('pagination', function (): void {
     });
 });
 
-describe('custom fields serialization', function (): void {
-    it('returns empty custom_fields as object not array', function (): void {
+describe('custom attributes serialization', function (): void {
+    it('returns empty custom_attributes as object not array', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
         RelaticleServer::actingAs($this->user)
             ->tool(GetCompanyTool::class, ['id' => $company->id])
             ->assertOk()
-            ->assertSee('"custom_fields":{}');
+            ->assertSee('"custom_attributes":{}');
+    });
+
+    it('keeps the eager loaded link rows out of list items', function (): void {
+        Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+        RelaticleServer::actingAs($this->user)
+            ->tool(ListCompaniesTool::class)
+            ->assertOk()
+            ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+                ->has('items.0', fn (AssertableJson $item): AssertableJson => $item
+                    ->missing('outgoingLinks')
+                    ->missing('incomingLinks')
+                    ->missing('customAttributeValues')
+                    ->etc())
+                ->etc());
     });
 });
 

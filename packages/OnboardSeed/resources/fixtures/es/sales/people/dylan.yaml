@@ -1,6 +1,6 @@
 name: Dylan Field
 company: figma
-custom_fields:
+custom_attributes:
   emails:
     - dylan@figma.example
   phone_number: "+14155550101"

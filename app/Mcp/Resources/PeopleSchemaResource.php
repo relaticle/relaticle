@@ -6,10 +6,10 @@ namespace App\Mcp\Resources;
 
 use App\Enums\CrmEntity;
 use App\Mcp\Resources\Contracts\ProvidesEntitySchema;
-use App\Mcp\Schema\CustomFieldSchema;
+use App\Mcp\Schema\CustomAttributeSchema;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
-use App\Support\CustomFields\CustomFieldSchemaCache;
+use App\Support\CustomAttributes\CustomAttributeSchemaCache;
 use Laravel\Mcp\Enums\CacheScope;
 use Laravel\Mcp\Enums\Role;
 use Laravel\Mcp\Request;
@@ -22,15 +22,15 @@ use Laravel\Mcp\Server\Attributes\MimeType;
 use Laravel\Mcp\Server\Attributes\Uri;
 use Laravel\Mcp\Server\Resource;
 
-#[Description('Schema for people (contacts) including available custom attributes (custom fields). Read this before creating or updating people.')]
+#[Description('Schema for people (contacts) including available custom attributes. Read this before creating or updating people.')]
 #[Uri('relaticle://schema/people')]
 #[MimeType('application/json')]
-#[Cacheable(ttlMs: CustomFieldSchemaCache::TTL * 1000, scope: CacheScope::Private)]
+#[Cacheable(ttlMs: CustomAttributeSchemaCache::TTL * 1000, scope: CacheScope::Private)]
 #[Audience(Role::Assistant)]
 #[Priority(0.8)]
 final class PeopleSchemaResource extends Resource implements ProvidesEntitySchema
 {
-    public function __construct(private readonly CustomFieldSchema $schema) {}
+    public function __construct(private readonly CustomAttributeSchema $schema) {}
 
     private function entity(): CrmEntity
     {
@@ -68,14 +68,14 @@ final class PeopleSchemaResource extends Resource implements ProvidesEntitySchem
                 'name' => ['type' => 'string', 'required' => true],
                 'company_id' => ['type' => 'string', 'required' => false, 'description' => 'Links to a company'],
             ],
-            'custom_fields' => $this->schema->fields($user, $this->entity()),
+            'custom_attributes' => $this->schema->fields($user, $this->entity()),
             'filterable_fields' => $this->schema->filterableFields($user, $this->entity()),
             'relationships' => ['creator', 'company', 'tasks', 'notes'],
             'aggregate_includes' => [
                 'tasksCount' => 'Count of related tasks',
                 'notesCount' => 'Count of related notes',
             ],
-            'usage' => CustomFieldSchema::usage($this->entity()),
+            'usage' => CustomAttributeSchema::usage($this->entity()),
         ];
     }
 }

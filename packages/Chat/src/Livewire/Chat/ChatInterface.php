@@ -23,6 +23,7 @@ use Relaticle\Chat\Support\PendingActionEnvelope;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\StoredSteps;
 use Relaticle\Chat\Support\TitleSanitizer;
+use Relaticle\Chat\Support\ToolTrace;
 use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Chat\Support\WebSources;
 
@@ -314,7 +315,7 @@ final class ChatInterface extends BaseLivewireComponent
      * query below is scoped to the authed participant and workspace, so an id from
      * the client cannot reach another user's conversation.
      *
-     * @return array{id: string, content: string, pending_actions: list<array<string, mixed>>, display_blocks: list<array<string, mixed>>, next_steps: list<array{id: ?string, kind: string, label: string, prompt: ?string, url: ?string, icon: ?string}>, sources: list<array{url: string, title: string|null, domain: string}>}|null
+     * @return array{id: string, content: string, pending_actions: list<array<string, mixed>>, display_blocks: list<array<string, mixed>>, tools: list<array{name: string, count: ?int}>, next_steps: list<array{id: ?string, kind: string, label: string, prompt: ?string, url: ?string, icon: ?string}>, sources: list<array{url: string, title: string|null, domain: string}>}|null
      */
     #[Renderless]
     public function latestAssistantMessage(?string $conversationId = null): ?array
@@ -341,12 +342,14 @@ final class ChatInterface extends BaseLivewireComponent
 
         $meta = $row->meta === null ? null : json_decode((string) $row->meta, true);
         $meta = is_array($meta) ? $meta : [];
+        $toolResults = StoredSteps::toolResults($row->steps);
 
         return [
             'id' => (string) $row->id,
             'content' => (string) $row->content,
             'pending_actions' => $this->pendingActionCards($conversationId),
-            'display_blocks' => DisplayBlocks::collect(StoredSteps::toolResults($row->steps)),
+            'display_blocks' => DisplayBlocks::collect($toolResults),
+            'tools' => ToolTrace::of($toolResults),
             'next_steps' => NextSteps::fromMeta($meta),
             'sources' => WebSources::fromMeta($meta),
         ];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\CompanyResource\Pages;
 
 use App\Filament\Actions\ImportExportActionGroup;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Exports\CompanyExporter;
 use App\Filament\Resources\CompanyResource;
@@ -21,7 +21,7 @@ use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 
 final class ListCompanies extends ListRecords
 {
-    use HasCustomFieldColumns;
+    use HasCustomAttributeColumns;
     use HasViewSwitcher;
 
     /** @var class-string<CompanyResource> */

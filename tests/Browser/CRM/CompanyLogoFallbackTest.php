@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Components\RecordChip;
 use App\Models\Company;
 use App\Models\User;
@@ -16,7 +16,7 @@ it('shows the company icon when the brand logo fails to load', function (): void
     $workspace = $user->ownedWorkspaces()->first();
     Company::factory()->recycle([$user, $workspace])->create([
         'name' => 'Acme Corp',
-        'custom_fields' => [CompanyField::DOMAINS->value => ['acme-logo-fallback.invalid']],
+        'custom_attributes' => [CompanyField::DOMAINS->value => ['acme-logo-fallback.invalid']],
     ]);
 
     $page = visitAs($user, "/app/{$workspace->slug}/companies")->assertSee('Acme Corp');

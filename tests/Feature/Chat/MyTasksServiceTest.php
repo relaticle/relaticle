@@ -18,13 +18,13 @@ beforeEach(function (): void {
 });
 
 /**
- * Resolve the auto-seeded `due_date` custom field id for the given workspace.
+ * Resolve the auto-seeded `due_date` custom attribute id for the given workspace.
  *
- * The `WorkspaceCreated` listener seeds task custom fields, so this helper just looks them up.
+ * The `WorkspaceCreated` listener seeds task custom attributes, so this helper just looks them up.
  */
 function resolveDueDateField(string $workspaceId): string
 {
-    $row = DB::table('custom_fields')
+    $row = DB::table('custom_attributes')
         ->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')
         ->where('code', 'due_date')
@@ -36,13 +36,13 @@ function resolveDueDateField(string $workspaceId): string
 }
 
 /**
- * Resolve the auto-seeded `status` custom field and its Done/To-do option ids.
+ * Resolve the auto-seeded `status` custom attribute and its Done/To-do option ids.
  *
  * @return array{0: string, 1: string, 2: string}
  */
 function resolveStatusField(string $workspaceId): array
 {
-    $field = DB::table('custom_fields')
+    $field = DB::table('custom_attributes')
         ->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')
         ->where('code', 'status')
@@ -52,13 +52,13 @@ function resolveStatusField(string $workspaceId): array
 
     $fieldId = trim((string) $field->id);
 
-    $done = DB::table('custom_field_options')
-        ->where('custom_field_id', $fieldId)
+    $done = DB::table('custom_attribute_options')
+        ->where('custom_attribute_id', $fieldId)
         ->where('name', 'Done')
         ->first();
 
-    $todo = DB::table('custom_field_options')
-        ->where('custom_field_id', $fieldId)
+    $todo = DB::table('custom_attribute_options')
+        ->where('custom_attribute_id', $fieldId)
         ->where('name', 'To do')
         ->first();
 
@@ -69,11 +69,11 @@ function resolveStatusField(string $workspaceId): array
 
 function attachDueDate(Task $task, string $fieldId, DateTimeInterface $dueAt): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $fieldId,
+        'custom_attribute_id' => $fieldId,
         'tenant_id' => $task->workspace_id,
         'datetime_value' => $dueAt->format('Y-m-d H:i:s'),
     ]);
@@ -81,11 +81,11 @@ function attachDueDate(Task $task, string $fieldId, DateTimeInterface $dueAt): v
 
 function attachStatus(Task $task, string $statusFieldId, string $optionId): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => $statusFieldId,
+        'custom_attribute_id' => $statusFieldId,
         'tenant_id' => $task->workspace_id,
         'string_value' => $optionId,
     ]);

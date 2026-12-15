@@ -37,7 +37,7 @@ final class GetTaskTool extends BaseReadShowTool
     /** @return array<int, string> */
     protected function eagerLoad(): array
     {
-        return ['assignees', 'customFieldValues.customField.options'];
+        return [...parent::eagerLoad(), 'assignees'];
     }
 
     /** @return array<string, class-string<JsonResource>> */

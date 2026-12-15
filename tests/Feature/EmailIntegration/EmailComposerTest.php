@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -324,14 +324,14 @@ it('resolves merge tags from the primary To recipient when compose was not opene
         'creator_id' => $this->user->getKey(),
     ]);
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $person->workspace_id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, ['crm@example.com'], $person->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['crm@example.com'], $person->workspace);
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -601,14 +601,14 @@ it('sends to a typed address that is not on a record or in suggestions', functio
 
 it('sends to a CRM address outside the autocomplete cap', function (): void {
     $seedEmail = function (People $person, string $email): void {
-        $emailsField = CustomField::query()
+        $emailsField = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $person->workspace_id)
             ->where('entity_type', 'people')
             ->where('code', PeopleField::EMAILS->value)
             ->firstOrFail();
 
-        $person->saveCustomFieldValue($emailsField, [$email], $person->workspace);
+        $person->saveCustomAttributeValue($emailsField, [$email], $person->workspace);
     };
 
     foreach (range(1, 300) as $i) {
@@ -1199,23 +1199,23 @@ it('adds every company team member primary email to recipients', function (): vo
         )
         ->create();
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->user->current_workspace_id)
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->sole();
 
-    CustomFieldValue::query()->create([
-        'custom_field_id' => $emailField->id,
+    CustomAttributeValue::query()->create([
+        'custom_attribute_id' => $emailField->id,
         'entity_type' => 'people',
         'entity_id' => $people[0]->id,
         'tenant_id' => $this->user->current_workspace_id,
         'json_value' => ['natalie@example.com', 'natalie.personal@example.com'],
     ]);
 
-    CustomFieldValue::query()->create([
-        'custom_field_id' => $emailField->id,
+    CustomAttributeValue::query()->create([
+        'custom_attribute_id' => $emailField->id,
         'entity_type' => 'people',
         'entity_id' => $people[1]->id,
         'tenant_id' => $this->user->current_workspace_id,
@@ -1248,15 +1248,15 @@ it('includes company team recipient options outside the first person option page
         ->for($targetCompany)
         ->create(['name' => 'Zoe Late']);
 
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->user->current_workspace_id)
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->sole();
 
-    CustomFieldValue::query()->create([
-        'custom_field_id' => $emailField->id,
+    CustomAttributeValue::query()->create([
+        'custom_attribute_id' => $emailField->id,
         'entity_type' => 'people',
         'entity_id' => $person->id,
         'tenant_id' => $this->user->current_workspace_id,
@@ -1286,14 +1286,14 @@ it('presents composer recipient options as record chips', function (): void {
             'creator_id' => $this->user->getKey(),
         ]);
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->user->current_workspace_id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, ['ada@northwind.test'], $person->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['ada@northwind.test'], $person->workspace);
 
     $options = collect(
         Livewire::test(EmailComposer::class)

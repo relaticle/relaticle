@@ -93,6 +93,11 @@ trait HasWorkspaces
             && $this->getKey() === $workspace->getAttribute($this->getForeignKey());
     }
 
+    public function canLeaveWorkspace(?Model $workspace): bool
+    {
+        return $this->belongsToWorkspace($workspace) && ! $this->ownsWorkspace($workspace);
+    }
+
     public function belongsToWorkspace(?Model $workspace): bool
     {
         if (! $workspace instanceof Workspace) {

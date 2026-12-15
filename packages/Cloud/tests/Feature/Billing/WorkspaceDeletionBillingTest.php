@@ -11,6 +11,7 @@ use App\Models\Workspace;
 use App\Notifications\WorkspaceDeletionCancelledNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as Toast;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Relaticle\Cloud\Billing\Actions\CancelWorkspaceSubscription;
@@ -18,6 +19,7 @@ use Relaticle\Cloud\Billing\Actions\KeepWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Data\Renewal;
 use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\StripeBilling;
+use Stripe\Exception\ApiErrorException;
 use Tests\Helpers\StripeRecorder;
 
 mutates(CancelWorkspaceSubscription::class, StripeBilling::class, KeepWorkspaceSubscription::class);
@@ -61,6 +63,54 @@ it('logs instead of throwing when stripe is unreachable for a live subscription'
 
     expect($workspace->fresh()->subscription()->stripe_status)->toBe('active');
 });
+
+function workspaceDueForDeletionWithLiveSubscription(): Workspace
+{
+    withHostedBilling();
+    config()->set('cashier.secret', 'sk_test_fake');
+
+    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $workspace->forceFill(['stripe_id' => 'cus_live', 'scheduled_deletion_at' => now()->subDay()])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_live',
+        'stripe_status' => 'trialing',
+        'stripe_price' => 'price_pro_monthly_test',
+        'quantity' => 1,
+    ]);
+
+    return $workspace;
+}
+
+it('keeps a workspace and its subscription when Stripe refuses the cancel during deletion', function (): void {
+    $workspace = workspaceDueForDeletionWithLiveSubscription();
+    StripeRecorder::install()
+        ->respondTo('DELETE /v1/subscriptions/sub_live', ['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500)
+        ->respondTo('GET /v1/subscriptions/sub_live', ['id' => 'sub_live', 'object' => 'subscription', 'status' => 'trialing']);
+
+    expect(fn (): int => Artisan::call('app:purge-scheduled-deletions'))->toThrow(ApiErrorException::class);
+
+    StripeRecorder::uninstall();
+
+    expect($workspace->fresh())->not->toBeNull()
+        ->and($workspace->subscriptions()->where('stripe_id', 'sub_live')->value('stripe_status'))->toBe('trialing');
+});
+
+it('deletes the workspace when Stripe refuses the cancel because an earlier attempt already ended it', function (array $subscriptionLookup, int $status): void {
+    $workspace = workspaceDueForDeletionWithLiveSubscription();
+    StripeRecorder::install()
+        ->respondTo('DELETE /v1/subscriptions/sub_live', ['error' => ['type' => 'invalid_request_error', 'message' => 'This subscription is already canceled']], 400)
+        ->respondTo('GET /v1/subscriptions/sub_live', $subscriptionLookup, $status);
+
+    $this->artisan('app:purge-scheduled-deletions')->assertSuccessful();
+
+    StripeRecorder::uninstall();
+
+    expect(Workspace::query()->whereKey($workspace->getKey())->exists())->toBeFalse();
+})->with([
+    'canceled in Stripe' => [['id' => 'sub_live', 'object' => 'subscription', 'status' => 'canceled'], 200],
+    'gone from Stripe' => [['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'message' => 'No such subscription']], 404],
+]);
 
 it('cancels managed subscriptions and voids their open invoices when the workspace is deleted', function (): void {
     withHostedBilling();

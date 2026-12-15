@@ -1,6 +1,6 @@
 name: Sarah Chen
 company: stripe
-custom_fields:
+custom_attributes:
   emails:
     - sarah.chen@gmail.com
   phone_number: "+14155550121"

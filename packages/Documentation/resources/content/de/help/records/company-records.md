@@ -1,71 +1,59 @@
 ---
-title: Unternehmenseinträge
-description: Was zu einem Unternehmen gehört, vom Verantwortlichen und den Domains bis zum automatisch geholten Logo und den Tabs für Personen, Aufgaben und Notizen.
+title: Mit Unternehmenseinträgen arbeiten
+description: Ein Unternehmenseintrag enthält Unternehmen, Verantwortlichen und Domains. Seine Seite bündelt verknüpfte Personen, Aufgaben, Notizen und Änderungen.
 order: 1
-updated: "2026-11-12"
+updated: "2026-12-04"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
+source: 86d71f62a8e6
 ---
 
-Ein Unternehmenseintrag bündelt ein Unternehmen an einem Ort: wer die Beziehung
-betreut, seine Web-Domains und jede Person, Aufgabe und Notiz, die daran hängt.
-Nur der Name ist erforderlich. Alles andere kann später folgen.
+Ein Unternehmenseintrag erfasst ein Unternehmen, an das Sie verkaufen oder mit dem Sie arbeiten: seinen Verantwortlichen, standardmäßig bis zu {{ fact:records.max_domains }} Domains, sein LinkedIn sowie jede verknüpfte Person, Aufgabe und Notiz. Um seine Details zu ändern, öffnen Sie es über **Unternehmen** in der Seitenleiste und klicken Sie auf **Bearbeiten**.
+
+:::who
+{{ fact:roles.can.records.update }}
+:::
+
+::::steps
+1. Klicken Sie in der Seitenleiste auf **Unternehmen**. **Alle Unternehmen** listet jedes Unternehmen auf, das neueste zuerst.
+2. Klicken Sie auf den Namen eines Unternehmens, um seine Seite zu öffnen, oder auf **Vorschau öffnen** neben dem Namen, um es in einem Seitenbereich zu lesen, ohne die Liste zu verlassen.
+3. Um es zu ändern, klicken Sie auf **Bearbeiten**, ändern Sie **Name**, **Verantwortlicher**, **ICP**, **Domains**, **LinkedIn** oder Ihre eigenen Attribute und klicken Sie auf **Speichern**.
+4. Um eine Person hinzuzufügen, die dort arbeitet, öffnen Sie den Tab **Personen** und klicken Sie auf **Erstellen**. Die Person wird mit diesem Unternehmen verknüpft.
+::::
+
+![Eine Unternehmensseite mit Details links und den Tabs Overview, Activity, People, Tasks, Notes, Emails und Meetings rechts](/help-assets/records/company-records-1.png)
 
 ## Die Felder
 
-- **Name**: erforderlich und die einzige eingebaute Spalte.
-- **Verantwortlicher**: das zuständige Mitglied. Wählen Sie ein beliebiges Mitglied des
-  Arbeitsbereichs.
-- **ICP**: ein Schalter für „entspricht unserem idealen Kundenprofil“, praktisch
-  als Listenfilter.
-- **Domains**: eine oder mehrere Web-Domains. Domains sind über alle Unternehmen
-  hinweg eindeutig, weshalb der CSV-Import Zeilen bestehenden Unternehmen
-  zuordnen kann.
-- **LinkedIn**: die URL des Unternehmensprofils.
-- Dazu jedes benutzerdefinierte Attribut, das Ihr Arbeitsbereich für
-  Unternehmen hinzugefügt hat.
+| Feld | Was es enthält |
+|---|---|
+| **Name** | Der Name des Unternehmens. Das einzige Pflichtfeld |
+| **Verantwortlicher** | Das Mitglied, das für das Unternehmen zuständig ist. **Erstellen** setzt Sie selbst ein |
+| **ICP** | Ein Schalter für „passt zu unserem idealen Kundenprofil“, praktisch als Listenfilter |
+| **Domains** | Die Web-Domains des Unternehmens. Der Import erkennt bestehende Unternehmen daran |
+| **LinkedIn** | Die LinkedIn-Seite des Unternehmens |
 
-**Das Logo erledigt sich von selbst.** Hat ein Unternehmen eine Domain und noch
-kein Logo, holt Relaticle das Icon der Website im Hintergrund und behält es.
-
-![Die Seite eines Unternehmenseintrags mit den Details links und dem geöffneten Tab Übersicht, der Highlight-Karten, die letzte Aktivität und Notizen zeigt](/help-assets/records/company-records-1.png)
+Jedes benutzerdefinierte Attribut, das Ihr Arbeitsbereich für Unternehmen anlegt, erscheint hier ebenfalls.
 
 ## Die Eintragsseite
 
-Öffnen Sie ein Unternehmen, um links seine Details zu sehen (Logo, Name,
-Verantwortlicher, Ersteller, jedes sichtbare Feld) sowie diese Tabs:
+Links stehen **Details**, **Eintragsinfo** (wer das Unternehmen wann angelegt hat) und bei aktiver E-Mail- und Kalendersynchronisierung **Kommunikationsanalyse**. Darüber liegen **Bearbeiten** und die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen**. Unter dem Namen fügen zwei Symbolschaltflächen eine verknüpfte Notiz oder Aufgabe hinzu. Bei aktiver E-Mail steht **E-Mail verfassen** daneben.
 
-| Tab | Was Sie tun können |
-|-----|-----------------|
-| Übersicht | Die Seite öffnet sich hier. Schlüsselfelder, die nächste fällige Aufgabe sowie letzte Aktivität, Notizen und offene Aufgaben auf einen Blick |
-| Aktivität | Ein schreibgeschützter Verlauf, wer was geändert hat |
-| Personen | Eine neue Person direkt in diesem Unternehmen anlegen |
-| Aufgaben | Eine hier vorverknüpfte Aufgabe erstellen oder eine bestehende über **Verknüpfen** hinzufügen |
-| Notizen | Genauso: neu erstellen oder bestehende verknüpfen |
+| Tab | Was er zeigt |
+|---|---|
+| **Übersicht** | Hier öffnet sich die Seite: Highlights, die nächste fällige Aufgabe und die neuesten Aktivitäten, Notizen, Aufgaben und E-Mails, jeweils mit **Alle anzeigen** |
+| **Aktivität** | Änderungen am Unternehmen, die neuesten zuerst, für die letzten {{ fact:activity.retention_days }} Tage. Siehe [Sehen, wer einen Eintrag geändert hat](/de/help/records/see-who-changed-a-record) |
+| **Personen** | Die Personen bei diesem Unternehmen, mit **Erstellen** und **Suche** |
+| **Aufgaben**, **Notizen** | Hier verknüpfte Aufgaben und Notizen, mit **Erstellen**, **Verknüpfen** für eine bestehende und **Suche** |
+| **E-Mails**, **Meetings** | Mit dem Unternehmen verknüpfte E-Mails und Meetings, bei aktiver E-Mail- und Kalendersynchronisierung |
 
-Jeder Abschnitt in der **Übersicht** listet bis zu drei Elemente. **Alle
-anzeigen** öffnet den passenden Tab, und **+** erstellt eine hier verknüpfte
-Notiz oder Aufgabe.
+## Grenzen und was nicht geht
 
-Ist die Synchronisierung von E-Mail und Kalender eingeschaltet, erscheinen hier
-auch die Tabs **E-Mails** und **Meetings**.
-
-Die Kopfzeile bietet **Bearbeiten** und ein Menü mit **Seiten-URL kopieren**,
-**Eintrags-ID kopieren** (nützlich für
-[ID-basierte Importe](/de/help/import/update-existing-records)) und **Eintrag
-löschen**.
-
-## Die Liste
-
-**Unternehmen** in der Seitenleiste listet jedes Unternehmen mit sortierbaren
-Spalten für Verantwortlichen, Ersteller und Datumsangaben, dazu eine Spalte für
-jedes benutzerdefinierte Attribut, das in Listen sichtbar ist. Filtern Sie nach
-**Erstellungsquelle** (die App, ein Import, die API oder Rela, je nachdem, was
-den Eintrag erstellt hat) oder zeigen Sie **Gelöschte Einträge** an, um
-[einen wiederherzustellen](/de/help/records/restore-deleted-records). Die
-Schaltflächen in der Kopfzeile bieten **Erstellen** und **Import / Export**.
-
-Sie können ein Unternehmen auch ansehen, ohne die Liste zu verlassen. Fahren Sie
-mit der Maus über seine Zeile und klicken Sie auf die Vorschau-Schaltfläche
-neben dem Namen. Das Unternehmen öffnet sich in einem Seitenbereich mit denselben
-Tabs. Die Pfeile springen zum vorherigen oder nächsten Unternehmen, und die
-Schaltfläche zum Erweitern öffnet die vollständige Seite.
+| Grenze | Details |
+|---|---|
+| Name | Pflichtfeld |
+| Domains | Bis zu {{ fact:records.max_domains }} pro Unternehmen, außer **Maximale Anzahl an Werten** am Attribut wird geändert. Jede Domain gehört zu einem Unternehmen. Eine Domain, die schon ein anderes Unternehmen hat, wird mit „ist bereits einem anderen Eintrag zugewiesen“ abgelehnt |
+| **Domains** löschen | **Domains** ist ein Attribut mit der Markierung **System**. Sie können es unter **Benutzerdefinierte Attribute** bearbeiten, aber nicht löschen. **ICP** und **LinkedIn** lassen sich deaktivieren |
+| Verantwortlicher | Ein Mitglied pro Unternehmen |
+| Verkaufschancen | Die Unternehmensseite hat keinen Tab für Verkaufschancen. Filtern Sie **Verkaufschancen** nach **Unternehmen**, um sie aufzulisten |
+| Logo | Wird von der Domain des Unternehmens geladen, wenn die Installation eine Logoquelle eingerichtet hat. Ein Hochladen gibt es nicht |
+| Ein Unternehmen löschen | Seine Personen, Verkaufschancen, Aufgaben und Notizen bleiben bestehen. Siehe [Einen gelöschten Eintrag wiederherstellen](/de/help/records/restore-deleted-records) |

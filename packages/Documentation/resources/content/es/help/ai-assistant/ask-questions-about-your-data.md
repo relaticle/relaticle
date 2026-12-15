@@ -1,62 +1,48 @@
 ---
-title: Preguntar al asistente sobre sus datos
-description: Converse con su CRM en lenguaje natural. Busque registros, resuma su pipeline y obtenga respuestas rápidas.
+title: Preguntar a Rela sobre los datos de su CRM
+description: Pregunte a Rela con sus propias palabras sobre empresas, personas, oportunidades, tareas y notas. Cada respuesta enlaza los registros que nombra.
 order: 1
-updated: "2026-10-05"
+updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
+source: 0dbe6e38a16e
 ---
 
-El asistente lee las empresas, personas, oportunidades, tareas y notas de su
-espacio de trabajo, así que puede hacer preguntas en lugar de recorrer listas:
-"¿qué oportunidades se cierran este mes?", "resuma todo lo que sabemos de
-Acme", "¿cuál es el valor total del pipeline por etapa?".
+Rela, el asistente de IA integrado, responde preguntas en lenguaje sencillo sobre sus empresas, personas, oportunidades, tareas y notas, y enlaza cada registro que nombra. Escriba en **Pregunte lo que quiera...** en la página de inicio o haga clic en **Preguntar a Rela** en la barra superior, con hasta 5.000 caracteres y un archivo de hasta {{ fact:chat.max_attachment_size }} por mensaje.
 
-Hay tres formas de empezar:
+::::steps
+1. Abra **Inicio** y escriba en **Pregunte lo que quiera...**, o haga clic en **Preguntar a Rela** en la barra superior para abrir el chat sobre la página en la que está.
+2. Escriba **@** para mencionar un registro. Las empresas, personas, oportunidades, tareas y notas aparecen mientras escribe, y Rela lee el que usted elija.
+3. Para compartir un archivo, haga clic en **Adjunte un archivo CSV, TXT o MD**.
+4. Envíe el mensaje. Rela responde en el chat y enlaza cada registro que menciona.
+::::
 
-- La página **Inicio** es un chat. Escriba en **Pregunte lo que quiera...** y envíe.
-- Haga clic en **Preguntar a Rela** en la barra superior para abrir el panel de
-  chat sobre la página en la que esté.
-- Elija cualquier conversación anterior en **Chats** en la barra lateral, o
-  presione `n` para una nueva.
+![El cuadro de mensaje en Inicio con una pregunta sobre las oportunidades que cierran este mes, lista para enviar, sobre el botón de adjuntar, el selector de modelo en Auto y el botón de enviar](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
 
-![Una conversación de chat que responde "which deals are closing this month" con una lista de oportunidades y una tabla del valor del pipeline por etapa](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+## Lo que Rela puede responder
 
-## Apunte a registros concretos
+- **Encontrar registros.** Busca como usted y enlaza cada registro que menciona.
+- **Resúmenes.** Un resumen de una empresa y todo lo vinculado a ella, o una vista general del espacio de trabajo.
+- **Cifras del pipeline.** Cantidades y totales por etapa o por empresa, tomados directamente de sus oportunidades.
+- **Miembros.** Quién está en el espacio de trabajo, para que pueda asignar trabajo.
+- **Archivos.** Las filas de un CSV se convierten en registros propuestos, {{ fact:chat.attachment_rows }} por respuesta. Para el resto de un archivo de personas o empresas, Rela enlaza el asistente de importación.
 
-Escriba **@** en el cuadro de mensaje para mencionar un registro. Las personas,
-empresas, oportunidades, tareas y notas aparecen mientras escribe. Un registro
-mencionado se pasa directamente al asistente, así que "¿cuál es el estado de
-@Q1 Enterprise Deal?" no necesita más explicación.
+Cuando abre el chat desde la página de un registro, una etiqueta sobre el cuadro de mensaje nombra ese registro y Rela lo toma como contexto. Descarte la etiqueta para dejar el registro fuera.
 
-Cuando abre el panel de chat desde la página de un registro, el asistente ya
-sabe qué registro está viendo. Una pequeña etiqueta de contexto sobre el cuadro
-de mensaje lo muestra, y puede descartarla si no quiere ese contexto.
+## Administrar sus conversaciones
 
-## Qué puede responder
+Cada chat se guarda y recibe un título a partir de su primer intercambio. En el grupo **Chats** de la barra lateral, el menú de una fila ofrece **Renombrar chat** y **Eliminar chat**, y **Todos los chats** abre una lista con búsqueda. Haga clic en **Nuevo chat** o pulse `n` para empezar otro.
 
-- **Encontrar cosas**: busca registros igual que usted y enlaza cada registro
-  que menciona.
-- **Resúmenes**: un compendio de una empresa y todo lo asociado a ella, o una
-  visión general de todo el espacio de trabajo.
-- **Cálculos del pipeline**: conteos y totales agrupados por etapa o empresa,
-  directamente de los datos de sus oportunidades.
-- **Su equipo**: quién está en el espacio de trabajo, para asignar trabajo.
+Debajo de cada respuesta puede copiarla, regenerarla o calificarla con un pulgar arriba o abajo. Pase el cursor sobre un mensaje que envió y haga clic en **Editar mensaje** para cambiarlo: la conversación continúa desde ese punto.
 
-Puede adjuntar a un mensaje un archivo CSV, TXT o MD de hasta 10 MB. Rela
-propone los registros que contiene, hasta 25 a la vez. Para un CSV más grande de
-personas o empresas, enlaza el asistente de importación con sus columnas ya
-asignadas.
+## Límites y lo que no puede hacer
 
-Para todo lo que no puede hacer en el chat, como exportar registros a un
-archivo, lo dirige a la página correcta en lugar de adivinar.
-
-## Administre sus conversaciones
-
-Cada chat se guarda. En el grupo **Chats** de la barra lateral puede renombrar o
-eliminar una conversación desde su fila. **Todos los chats** abre una lista con
-búsqueda de todas las conversaciones. Los títulos se generan automáticamente a
-partir del primer intercambio.
-
-Cada respuesta tiene controles debajo: copiarla, regenerarla o calificarla con
-un pulgar hacia arriba o hacia abajo para que el equipo sepa cómo le va al
-asistente. También puede editar un mensaje que ya envió, y la conversación se vuelve a generar desde ese punto.
+| Límite | Detalle |
+|---|---|
+| Longitud del mensaje | 5.000 caracteres |
+| Archivos | Un archivo CSV, TXT o MD por mensaje, de hasta {{ fact:chat.max_attachment_size }} |
+| Texto de un archivo TXT o MD | Rela lee los primeros {{ fact:chat.text_file_limit }} de cada archivo. Un chat admite hasta {{ fact:chat.conversation_text_limit }} de texto adjunto; después, inicie un chat nuevo para adjuntar más |
+| Filas propuestas desde un CSV | {{ fact:chat.attachment_rows }} por respuesta, con un enlace al asistente de importación para el resto de un archivo de personas o empresas |
+| Tiempo de respuesta | Una respuesta se detiene a los {{ fact:chat.reply_timeout }} segundos y lo indica. Pida una respuesta más corta o por partes. Los cambios que Rela ya propuso siguen en su tarjeta |
+| Velocidad de envío | El espacio de trabajo comparte un límite por minuto. Si lo supera, el chat muestra **Envío demasiado rápido** con una cuenta regresiva y envía su mensaje por sí solo |
+| Cambios | Cada creación, actualización o eliminación espera su aprobación, como explica [Aprobar los cambios que propone Rela](/es/help/ai-assistant/approve-what-the-assistant-changes) |
+| Exportaciones | Rela no puede exportar registros a un archivo. Enlaza la página que sí puede |

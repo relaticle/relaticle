@@ -15,8 +15,7 @@
 
     $canViewSubject = $authUser->can('viewSubject', $email);
     $canViewBody    = $authUser->can('viewBody', $email);
-    $canRequestAccess = $authUser->cannot('viewBody', $email) && $authUser->can('requestAccess', $email);
-    $hasPendingAccessRequest = (bool) ($email->viewer_has_pending_access_request ?? false);
+    $canRequestAccess = ! $canViewBody && $authUser->can('requestAccess', $email);
     $ownerName = $email->user?->name ?: $email->user?->email ?: __('filament/pages/email-inbox.pending_access.unknown_user');
 
     $sentAt = $email->sentAtForViewer();
@@ -162,7 +161,7 @@
             <x-email-integration::request-access-list-pill
                 :email="$email"
                 :owner-name="$ownerName"
-                :requested="$hasPendingAccessRequest"
+                :pending-request="$email->accessRequests->first()"
             />
         @endif
     </span>

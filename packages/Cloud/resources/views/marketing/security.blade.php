@@ -95,6 +95,8 @@
         ['Laravel Forge', __('Manages the server and runs deploys'), __('Administrative access to the server')],
         ['Mailcoach', __('Sends account, notification and product update email'), __('Recipient name, address, message content and usage tags')],
         ['Postmark', __('Delivers that email for Mailcoach'), __('Recipient address and message content')],
+        ['Descovo via Treg', __('Finds LinkedIn profiles for Relaticle HQ only'), __('One email address')],
+        ['HarvestAPI via Treg', __('Checks possible matches if email finds none'), __('Name, company LinkedIn URL and possible profile URLs')],
         ['Stripe', __('Takes payment for Cloud plans'), __('Billing details. Card numbers go to Stripe directly.')],
         ['Sentry', __('Reports application errors'), $errorReportsCarryIdentity
             ? __('Error reports, which can include your account identity and data from the request that failed.')

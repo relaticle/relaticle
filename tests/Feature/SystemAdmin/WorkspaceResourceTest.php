@@ -204,13 +204,13 @@ it('shows only the viewed workspace activity, which the tenant scope would other
         ->assertSeeHtml("activity/{$mine->getKey()}");
 });
 
-it('reads a custom-field edit as the update it is, and names the field that moved', function (): void {
+it('reads a custom-attribute edit as the update it is, and names the field that moved', function (): void {
     $workspace = User::factory()->withPersonalWorkspace()->create()->ownedWorkspaces()->firstOrFail();
 
     logWorkspaceActivity($workspace, null, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [['label' => 'Deal Stage', 'old' => 'New', 'new' => 'Won']]],
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [['label' => 'Deal Stage', 'old' => 'New', 'new' => 'Won']]],
     ]);
     logWorkspaceActivity($workspace, null, [
         'event' => 'updated',
@@ -223,7 +223,7 @@ it('reads a custom-field edit as the update it is, and names the field that move
         'pageClass' => ViewWorkspace::class,
     ])
         ->assertSuccessful()
-        ->assertDontSee('custom_field_changes')
+        ->assertDontSee('custom_attribute_changes')
         ->assertSee('Deal Stage: New → Won')
         ->assertSee('Name: Acme → Acme Global');
 });
@@ -232,9 +232,9 @@ it('cuts a long change short in the activity table', function (): void {
     $workspace = User::factory()->withPersonalWorkspace()->create()->ownedWorkspaces()->firstOrFail();
 
     logWorkspaceActivity($workspace, null, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [['label' => 'Body', 'old' => 'Draft', 'new' => str_repeat('lorem ', 500).'closing words']]],
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [['label' => 'Body', 'old' => 'Draft', 'new' => str_repeat('lorem ', 500).'closing words']]],
     ]);
 
     livewire(ActivityRelationManager::class, [

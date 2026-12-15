@@ -63,8 +63,8 @@ return [
         ],
         'delete_account' => [
             'title' => 'Supprimer le compte',
-            'description' => 'Supprimez définitivement votre compte après un délai de grâce de 30 jours.',
-            'notice' => 'Votre profil et votre compte de connexion seront définitivement supprimés après 30 jours. Les espaces de travail dont vous êtes le seul membre, y compris leurs données CRM, seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront sans votre profil. Connectez-vous avant la date de suppression pour l\'annuler.',
+            'description' => 'Supprimez définitivement votre compte après un délai de grâce de :days jours.',
+            'notice' => 'Votre profil et votre compte de connexion seront définitivement supprimés après :days jours. Les espaces de travail dont vous êtes le seul membre, y compris leurs données CRM, seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront sans votre profil. Connectez-vous avant la date de suppression pour l\'annuler.',
             'confirm_email_label' => 'Saisissez l\'e-mail de votre compte pour confirmer',
             'confirm_email_mismatch' => 'Cela ne correspond pas à l\'e-mail de votre compte.',
         ],
@@ -171,7 +171,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Votre profil et votre compte de connexion seront supprimés après 30 jours. Les espaces de travail dont vous êtes le seul membre seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront. Connectez-vous avant la date de suppression pour l\'annuler.',
+            'notice' => 'Votre profil et votre compte de connexion seront supprimés après :days jours. Les espaces de travail dont vous êtes le seul membre seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront. Connectez-vous avant la date de suppression pour l\'annuler.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Déconnecter les autres sessions du navigateur',

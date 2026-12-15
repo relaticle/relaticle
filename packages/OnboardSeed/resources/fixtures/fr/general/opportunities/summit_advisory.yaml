@@ -1,6 +1,6 @@
 name: Contrat de conseil
 company: summit_group
-custom_fields:
+custom_attributes:
   amount: 12000
   close_date: '{{ +8w }}'
   stage: Needs Analysis

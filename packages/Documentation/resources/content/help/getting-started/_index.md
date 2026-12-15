@@ -1,21 +1,19 @@
 ---
 title: Getting started
-description: "Get setup steps for your Relaticle workspace and its five record types: companies, people, opportunities, tasks and notes."
+description: Set up a workspace in five steps. Create a company, add its people, track an opportunity, import what you have and invite your team.
 order: 1
 ---
 
-New to Relaticle? Start here to add your first records and get your team into
-the workspace.
+Set up a workspace in five steps: create a company, add its people, track an opportunity, import the records you have, and invite your team. Each new record needs only a name, or a title for a task or note, and the rest can wait.
 
-Relaticle organises your customer data into five connected record types:
+Relaticle keeps five record types, and they link to each other:
 
-| Record type | Purpose | Example |
-|--------|---------|---------|
-| **Companies** | Organisations you work with | Acme Corporation |
-| **People** | The individuals you work with | John Doe, CEO at Acme |
-| **Opportunities** | Deals in your sales pipeline | Q1 Enterprise Contract |
-| **Tasks** | Actions to complete | Follow up on proposal |
-| **Notes** | Information to remember | Meeting notes from a call |
+| Record type | What it holds | Example |
+|---|---|---|
+| **Companies** | Businesses you sell to or work with | Airbnb |
+| **People** | The people you talk to, usually at a company | Brian Chesky, CEO at Airbnb |
+| **Opportunities** | Sales in progress, each in a stage of your pipeline | Airbnb Host Analytics Platform |
+| **Tasks** | Things to do, with an assignee and a due date | Send the renewal quote |
+| **Notes** | What you want to remember | Notes from the kickoff call |
 
-People belong to companies, opportunities link to companies and people, and
-tasks and notes can attach to any record.
+A person belongs to one company. An opportunity links to a company and a point of contact, and tasks and notes attach to any company, person or opportunity.

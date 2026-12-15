@@ -45,7 +45,7 @@ final class DeleteWorkspace extends BaseLivewireComponent
                             ->hiddenLabel()
                             ->state(fn (): string => $this->workspace->isScheduledForDeletion()
                                 ? __('workspaces.sections.delete_workspace.scheduled_notice', ['date' => $this->workspace->scheduled_deletion_at->isoFormat('LL')])
-                                : __('workspaces.sections.delete_workspace.notice')),
+                                : __('workspaces.sections.delete_workspace.notice', ['days' => config('relaticle.deletion.grace_period_days')])),
                         Actions::make([
                             Action::make('scheduleWorkspaceDeletionAction')
                                 ->label(__('workspaces.actions.delete_workspace'))
@@ -53,7 +53,7 @@ final class DeleteWorkspace extends BaseLivewireComponent
                                 ->requiresConfirmation()
                                 ->modalHeading(__('workspaces.sections.delete_workspace.title'))
                                 ->modalDescription(fn (): string => collect([
-                                    __('workspaces.modals.delete_workspace.notice'),
+                                    __('workspaces.modals.delete_workspace.notice', ['days' => config('relaticle.deletion.grace_period_days')]),
                                     resolve(Billing::class)->deletionNotice($this->workspace),
                                 ])->filter()->implode(' '))
                                 ->modalSubmitActionLabel(__('workspaces.actions.delete_workspace'))

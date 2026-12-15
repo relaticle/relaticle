@@ -58,7 +58,7 @@ function ownerWithAccessRequests(string ...$requesterNames): array
             'connected_account_id' => $account->getKey(),
             'subject' => "Confidential Thread {$offset}",
         ]);
-        $requests[] = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
+        $requests[] = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
             'requester_id' => $requester->id,
             'owner_id' => $owner->id,
             'email_id' => $email->getKey(),
@@ -69,9 +69,9 @@ function ownerWithAccessRequests(string ...$requesterNames): array
     return [$owner, $workspace, $requests];
 }
 
-function openInbox(User $owner, Workspace $workspace): AwaitableWebpage
+function openInbox(User $owner, Workspace $workspace, ?string $path = null): AwaitableWebpage
 {
-    return visitAs($owner, "/app/{$workspace->slug}")
+    return visitAs($owner, $path ?? "/app/{$workspace->slug}")
         ->assertScript('!! (window.Alpine && window.Livewire)', true)
         ->wait(1)
         ->click(INBOX_TRIGGER)
@@ -175,16 +175,25 @@ it('moves focus to the next request after approving, then to the active tab afte
     $this->withVite();
 
     [$owner, $workspace, $requests] = ownerWithAccessRequests('Dana Whitfield', 'Priya Natarajan');
+    $requests[1]->email->update(['subject' => str_repeat('A', 120).' renewal']);
+    $first = INBOX_PANEL.' li[data-inbox-key]:has-text("Priya Natarajan")';
 
     $page = openInbox($owner, $workspace)
         ->click(INBOX_PANEL.' [role=tab]:nth-child(2)')
         ->wait(0.3)
-        ->assertScript('document.querySelectorAll("'.INBOX_PANEL.' [data-inbox-approve]").length', 2);
+        ->assertScript('document.querySelectorAll("'.INBOX_PANEL.' [aria-expanded=false]").length', 2)
+        ->assertMissing($first.' [data-inbox-approve]')
+        ->keys($first.' [aria-expanded=false]', 'Enter')
+        ->assertVisible($first.' [aria-expanded=true]')
+        ->assertScript('document.querySelector("#inbox-tabpanel-requests").scrollWidth <= document.querySelector("#inbox-tabpanel-requests").clientWidth', true)
+        ->assertScript('document.querySelector("[aria-expanded=true] [data-request-subject]").scrollWidth <= document.querySelector("[aria-expanded=true] [data-request-subject]").clientWidth', true)
+        ->assertScript('document.querySelector("[aria-expanded=true] [data-request-subject]").scrollHeight <= document.querySelector("[aria-expanded=true] [data-request-subject]").clientHeight', true);
 
-    $page->click(INBOX_PANEL.' li[data-inbox-key]:has-text("Priya Natarajan") [data-inbox-approve]')
+    $page->click($first.' [data-inbox-approve]')
         ->wait(1)
-        ->assertScript('document.activeElement?.hasAttribute("data-inbox-approve")', true)
+        ->assertScript('document.activeElement?.getAttribute("aria-expanded")', 'false')
         ->assertScript('document.activeElement?.closest("li")?.textContent.includes("Dana Whitfield")', true)
+        ->keys(INBOX_PANEL.' [aria-expanded=false]:focus', 'Space')
         ->click(INBOX_PANEL.' li[data-inbox-key]:has-text("Dana Whitfield") [data-inbox-approve]')
         ->wait(1)
         ->assertScript('document.activeElement?.getAttribute("role") === "tab" && document.activeElement?.getAttribute("aria-selected") === "true"', true)
@@ -207,7 +216,24 @@ it('marks a notification read and opens its record when its row is clicked', fun
     expect($user->notifications()->whereNull('read_at')->count())->toBe(0);
 });
 
-it('approves an email access request from the Requests tab and shows the outcome', function (): void {
+it('keeps keyboard focus in the email when opening a review link', function (): void {
+    $this->withVite();
+    [$owner, $workspace, $requests] = ownerWithAccessRequests('Dana Whitfield');
+    $requests[0]->email->update(['subject' => str_repeat('Pricing and renewal terms for next year ', 5)]);
+
+    visitAs($owner, "/app/{$workspace->slug}?reviewEmail={$requests[0]->id}", 320, 480)
+        ->assertVisible('.fi-email-reader-panel button[aria-label="Share subject with Dana Whitfield"]')
+        ->assertScript('document.querySelector(".fi-email-reader-panel [data-email-scroll-region]").clientHeight > 0', true)
+        ->assertScript('document.activeElement.closest(".fi-email-reader-panel") !== null', true)
+        ->keys('.fi-email-reader-panel :focus', 'Escape')
+        ->assertMissing('.fi-email-reader-panel')
+        ->assertScript('document.activeElement !== document.body', true)
+        ->assertNoJavaScriptErrors();
+
+    expect($requests[0]->refresh()->isOpen())->toBeTrue();
+});
+
+it('reviews full access from Requests and opens the approved email over the requester’s current page', function (): void {
     $this->withVite();
     Feature::for(null)->activate(EmailIntegration::class);
 
@@ -235,14 +261,38 @@ it('approves an email access request from the Requests tab and shows the outcome
     openInbox($owner, $workspace)
         ->click(INBOX_PANEL.' [role=tab]:nth-child(2)')
         ->wait(0.3)
-        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Dana Whitfield requested email access')
-        ->click(INBOX_PANEL.' [data-inbox-approve]')
-        ->wait(1)
-        ->assertMissing(INBOX_PANEL.' [data-inbox-approve]')
-        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Approved')
+        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Dana Whitfield requested the email and attachments')
+        ->assertMissing(INBOX_PANEL.' [data-inbox-review]')
+        ->click(INBOX_PANEL.' [aria-expanded=false]')
+        ->click(INBOX_PANEL.' [data-inbox-review]')
+        ->assertSeeIn('.fi-email-reader-panel', 'Confidential Thread')
+        ->keys('.fi-email-reader-panel :focus', 'Escape')
+        ->assertMissing('.fi-email-reader-panel')
+        ->assertScript('document.activeElement.matches("'.INBOX_TRIGGER.'")', true)
+        ->click(INBOX_TRIGGER)
+        ->click(INBOX_PANEL.' [aria-expanded=false]')
+        ->click(INBOX_PANEL.' [data-inbox-review]')
+        ->assertSeeIn('.fi-email-reader-panel', 'Confidential Thread')
+        ->click('.fi-email-reader-panel button[aria-label="Share email and attachments with Dana Whitfield"]')
+        ->assertMissing('.fi-email-reader-panel')
+        ->assertScript('document.activeElement.matches("'.INBOX_TRIGGER.'")', true)
         ->assertNoJavaScriptErrors();
 
     expect($request->refresh()->status)->toBe(EmailAccessRequestStatus::APPROVED);
+
+    $path = "/app/{$workspace->slug}/people";
+    openInbox($requester, $workspace, $path)
+        ->assertSeeIn(INBOX_PANEL, 'Confidential Thread')
+        ->click(INBOX_PANEL.' [data-inbox-main]:has-text("View email")')
+        ->assertSeeIn('.fi-email-reader-panel', 'Confidential Thread')
+        ->assertPathIs($path)
+        ->click('.fi-email-reader-panel button[x-on\\:click="closeReader()"]')
+        ->assertMissing('.fi-email-reader-panel')
+        ->assertScript('document.activeElement.matches("'.INBOX_TRIGGER.'")', true)
+        ->assertPathIs($path)
+        ->assertNoJavaScriptErrors();
+
+    expect($requester->notifications()->sole()->read_at)->not->toBeNull();
 });
 
 it('closes the panel on Escape and returns focus to the trigger', function (): void {
