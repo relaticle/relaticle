@@ -168,7 +168,7 @@ it('keeps the workspace on Free while the subscription is incomplete', function 
         ->and(Subscription::query()->where('stripe_id', 'sub_test_1')->exists())->toBeTrue();
 });
 
-it('upgrades the workspace to Pro and grants the allowance when the subscription activates', function (): void {
+it('activates Pro but grants the full allowance only once Stripe takes payment without signup analytics', function (): void {
     withHostedBilling();
 
     $workspace = stripeBillingWorkspace();
@@ -179,15 +179,116 @@ it('upgrades the workspace to Pro and grants the allowance when the subscription
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
     expect($workspace->refresh()->plan)->toBe(Plan::Pro)
-        ->and($balance->credits_remaining)->toBe(Plan::Pro->credits())
-        ->and($balance->credits_used)->toBe(0);
+        ->and($balance->credits_remaining)->toBe(Plan::trialCredits());
+
+    $paid = paidDefaultSubscriptionEvent($workspace);
+    Queue::fake([CallQueuedListener::class]);
+    sendStripeWebhook($paid)->assertOk();
+    expect($balance->refresh()->credits_remaining)->toBe(Plan::Pro->credits());
+
+    resolve(CreditService::class)->reserveCredit($workspace);
+    sendStripeWebhook($paid)->assertOk();
+    expect($balance->refresh()->credits_remaining)->toBe(Plan::Pro->credits() - 1);
 });
 
-it('grants the plan allowance when a workspace subscribes during its trial', function (): void {
+/** @return array<string, mixed> */
+function paidDefaultSubscriptionEvent(Workspace $workspace): array
+{
+    return acquisitionPaidEvent($workspace, [
+        'parent' => ['type' => 'subscription_details', 'subscription_details' => ['subscription' => 'sub_test_1']],
+        'status_transitions' => ['paid_at' => now()->getTimestamp()],
+    ]);
+}
+
+it('reconciles legacy balances without refilling paid accounts or losing purchased credits', function (bool $paid, int $expected): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 2030, 'credits_used' => 70, 'purchased_credits' => 100]);
+    $invoice = paidDefaultSubscriptionEvent($workspace)['data']['object'];
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [
+        array_replace($invoice, ['amount_paid' => $paid ? 1900 : 0]),
+    ]]);
+
+    $this->artisan('billing:reconcile-subscription-payments')->assertSuccessful();
+    expect($balance->refresh()->credits_remaining)->toBe(2030);
+    $this->assertDatabaseCount('paid_subscriptions', 0);
+
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    expect($balance->refresh()->credits_remaining)->toBe($expected)
+        ->and($balance->purchased_credits)->toBe(100)
+        ->and($balance->credits_used)->toBe(70)
+        ->and(resolve(Entitlements::class)->hasPremiumAi($workspace->refresh()))->toBe($paid);
+})->with([[true, 2030], [false, 330]]);
+
+it('caps only the automatic grant when reconciling adjusted credits', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1930, 'credits_used' => 70]);
+    $credits = resolve(CreditService::class);
+    $admin = SystemAdministrator::factory()->create();
+    $credits->adjust($workspace, 100, 'Support', $admin->getKey());
+    $credits->adjust($workspace, -20, 'Correction', $admin->getKey());
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => []]);
+
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    expect($balance->refresh()->credits_remaining)->toBe(310);
+});
+
+it('preserves an administrator deduction when verifying a legacy paid balance', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1930, 'credits_used' => 70]);
+    resolve(CreditService::class)->adjust($workspace, -20, 'Correction', SystemAdministrator::factory()->create()->getKey());
+    $paid = paidDefaultSubscriptionEvent($workspace);
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [$paid['data']['object']]]);
+
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    expect($balance->refresh()->credits_remaining)->toBe(1910);
+});
+
+it('allocates only one unpaid budget across direct checkouts', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    $second = Workspace::factory()->create(['user_id' => $workspace->user_id, 'stripe_id' => 'cus_second']);
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $event = stripeSubscriptionEvent($second, 'created', ['id' => 'sub_second']);
+    $event['data']['object']['items']['data'][0]['id'] = 'si_second';
+    sendStripeWebhook($event)->assertOk();
+
+    expect(resolve(CreditService::class)->getBalance($workspace))->toBe(300)
+        ->and(resolve(CreditService::class)->getBalance($second))->toBe(0);
+
+    resolve(CreditService::class)->reserveCredit($workspace->refresh());
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'deleted', ['status' => 'canceled', 'ended_at' => now()->timestamp]))->assertOk();
+    expect(resolve(CreditService::class)->getBalance($workspace))->toBe(299);
+});
+
+it('recovers a missed invoice once without replaying a paid refill', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $paid = paidDefaultSubscriptionEvent($workspace);
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [$paid['data']['object']]]);
+
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    resolve(CreditService::class)->reserveCredit($workspace->refresh());
+    sendStripeWebhook($paid)->assertOk();
+    expect(resolve(CreditService::class)->getBalance($workspace))->toBe(1999);
+});
+
+it('keeps spent credits when a workspace subscribes during its trial', function (): void {
     withHostedBilling();
 
     $workspace = stripeBillingWorkspace();
     resolve(StartProTrial::class)->execute($workspace->owner, $workspace);
+    resolve(CreditService::class)->reserveCredit($workspace->refresh());
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', [
         'status' => 'trialing',
@@ -197,7 +298,7 @@ it('grants the plan allowance when a workspace subscribes during its trial', fun
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
     expect($workspace->refresh()->plan)->toBe(Plan::Pro)
-        ->and($balance->credits_remaining)->toBe(Plan::Pro->credits());
+        ->and($balance->credits_remaining)->toBe(Plan::trialCredits() - 1);
 });
 
 it('keeps the usage of a workspace that subscribed during its trial when the webhook is replayed', function (): void {
@@ -211,7 +312,7 @@ it('keeps the usage of a workspace that subscribed during its trial when the web
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', $trialing))->assertSuccessful();
 
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update([
-        'credits_remaining' => Plan::Pro->credits() - 5,
+        'credits_remaining' => Plan::trialCredits() - 5,
         'credits_used' => 5,
     ]);
 
@@ -219,7 +320,7 @@ it('keeps the usage of a workspace that subscribed during its trial when the web
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
-    expect($balance->credits_remaining)->toBe(Plan::Pro->credits() - 5)
+    expect($balance->credits_remaining)->toBe(Plan::trialCredits() - 5)
         ->and($balance->credits_used)->toBe(5);
 });
 
@@ -229,6 +330,7 @@ it('does not re-reset usage when the same webhook is replayed', function (): voi
     $workspace = stripeBillingWorkspace();
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertSuccessful();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
 
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update([
         'credits_remaining' => Plan::Pro->credits() - 5,
@@ -252,6 +354,30 @@ it('keeps Pro pricing when the subscription switches between pro prices', functi
 
     expect($workspace->refresh()->plan)->toBe(Plan::Pro)
         ->and(Subscription::query()->where('stripe_id', 'sub_test_1')->value('stripe_price'))->toBe('price_pro_yearly_test');
+});
+
+it('carries spent credits across plan switches within one billing period', function (): void {
+    withHostedBilling();
+    config()->set('services.stripe.prices.scale_monthly', 'price_scale_monthly_test');
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
+    $credits = resolve(CreditService::class);
+    $credits->addPurchasedCredits($workspace->refresh(), 100, 'cs_pack_switch');
+    AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update(['credits_remaining' => 1600, 'credits_used' => 500]);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['price' => 'price_scale_monthly_test']))->assertOk();
+    expect($credits->getBalance($workspace))->toBe(4600);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated'))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    expect($balance->credits_remaining)->toBe(1600)
+        ->and($balance->purchased_credits)->toBe(100)
+        ->and($balance->credits_used)->toBe(500);
+
+    $this->travel(32)->days();
+    $this->artisan('chat:reset-credits')->assertSuccessful();
+    expect($credits->getBalance($workspace))->toBe(2100);
 });
 
 it('downgrades the workspace to Free when the subscription is deleted', function (): void {
@@ -561,6 +687,8 @@ it('keeps the extension balance frozen when the owner subscribes during the exte
     $this->travelTo($extensionEndsAt->addHour());
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
+    expect($balance()->credits_remaining)->toBe(180);
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
     expect($balance()->credits_remaining)->toBe(Plan::Pro->credits());
 });
 
@@ -570,6 +698,7 @@ it('releases the extension balance at once when a subscription bought during the
     $this->travel(6)->days();
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertSuccessful();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
@@ -596,12 +725,13 @@ it('keeps the extension balance frozen until the first charge when Stripe extend
     expect($balance()->credits_remaining)->toBe(180);
 
     $this->travelTo($firstChargeAt->addHour());
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
     expect($balance()->credits_remaining)->toBe(Plan::Pro->credits());
 });
 
-it('grants the plan allowance to a trial subscription bought long after an extension ended', function (): void {
+it('requires payment on a trial subscription bought long after an extension ended', function (): void {
     withHostedBilling();
     $workspace = extendedTrialWorkspaceWithSpentCredits();
     $this->travel(60)->days();
@@ -609,6 +739,8 @@ it('grants the plan allowance to a trial subscription bought long after an exten
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['status' => 'trialing', 'trial_end' => now()->addDays(10)->getTimestamp()]))->assertSuccessful();
 
+    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::trialCredits());
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
     expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Pro->credits());
 });
 
@@ -628,6 +760,7 @@ it('keeps the extension balance frozen when the owner picks Scale during the ext
         ->and($balance()->credits_remaining)->toBe(180);
 
     $this->travelTo($extensionEndsAt->addHour());
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
     expect($balance()->credits_remaining)->toBe(Plan::Scale->credits());
@@ -2167,6 +2300,7 @@ it('keeps the earliest paid invoice atomically across duplicate and out of order
 });
 
 it('records a paid subscription before its local subscription created webhook arrives', function (): void {
+    withHostedBilling();
     $workspace = stripeBillingWorkspace();
     $acquisition = acquiredBillingWorkspace($workspace);
     $body = stripeSubscriptionEvent($workspace, 'created', ['id' => 'sub_pro_1'])['data']['object'];
@@ -2177,6 +2311,26 @@ it('records a paid subscription before its local subscription created webhook ar
     expect($acquisition->refresh()->first_paid_invoice_id)->toBe('in_acquisition')
         ->and($recorder->countFor('GET /v1/subscriptions/sub_pro_1'))->toBe(1);
     $this->assertDatabaseMissing('subscriptions', ['stripe_id' => 'sub_pro_1']);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['id' => 'sub_pro_1']))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    expect($balance->credits_remaining)->toBe(Plan::Pro->credits());
+});
+
+it('does not transfer a paid allowance to an unpaid replacement subscription', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
+    resolve(CreditService::class)->reserveCredit($workspace->refresh());
+
+    $this->travel(1)->minute();
+    $replacement = stripeSubscriptionEvent($workspace, 'created', ['id' => 'sub_replacement']);
+    $replacement['data']['object']['items']['data'][0]['id'] = 'si_replacement';
+    sendStripeWebhook($replacement)->assertOk();
+
+    expect(resolve(Entitlements::class)->hasPremiumAi($workspace->refresh()))->toBeFalse()
+        ->and(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole()->credits_remaining)->toBe(Plan::trialCredits() - 1);
 });
 
 it('refuses an out of order invoice when Stripe associates the subscription with another customer', function (): void {
@@ -2215,6 +2369,7 @@ it('counts no paid conversion for a nonqualifying invoice', function (array $ove
 
     expect($acquisition->refresh()->first_paid_at)->toBeNull()
         ->and($acquisition->first_paid_invoice_id)->toBeNull();
+    $this->assertDatabaseCount('paid_subscriptions', 0);
 })->with([
     'zero dollar trial invoice' => [['amount_paid' => 0]],
     'negative payment' => [['amount_paid' => -1900]],
@@ -2557,6 +2712,7 @@ function lapseRenewalToPastDue(): Workspace
 
     $workspace = stripeBillingWorkspace();
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertSuccessful();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
 
     test()->travelTo(new DateTimeImmutable('2026-07-01 12:30:00', new DateTimeZone('UTC')));
     sendStripeWebhook(stripeSubscriptionEvent($workspace->refresh(), 'updated', ['status' => 'past_due']))->assertSuccessful();

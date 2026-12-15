@@ -20,6 +20,11 @@ final readonly class SelfHostedEntitlements implements Entitlements
         return 0;
     }
 
+    public function hasPremiumAi(Workspace $workspace): bool
+    {
+        return true;
+    }
+
     public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
     {
         return true;

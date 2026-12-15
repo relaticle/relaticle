@@ -87,7 +87,7 @@
             role="status"
             class="mt-1 shrink-0 border-t border-gray-100 px-2 pt-2 pb-1 text-xs text-gray-500 dark:border-white/5 dark:text-gray-400"
         >
-            <span x-show="trialLocked">{{ __('Add your own records to unlock premium models during your trial.') }}</span>
+            <span x-show="trialLocked">{{ __('Premium models unlock after your first subscription payment.') }}</span>
             <span x-show="! trialLocked">{{ __('Available on the Pro plan.') }}</span>
             <template x-if="upgradeUrl && ! trialLocked">
                 <a

@@ -39,10 +39,22 @@ afterEach(function (): void {
     StripeRecorder::uninstall();
 });
 
-it('redirects the owner to the Stripe checkout url when buying a credit pack', function (): void {
+it('hides and refuses credit packs before payment', function (): void {
+    withHostedBilling();
+    StripeRecorder::install();
+    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(14), 'pro_trial_used_at' => now()])->save();
+
+    livewire(Billing::class)
+        ->assertDontSee(__('cloud::billing.packs.buy_more'))
+        ->call('buyCredits', 'small')
+        ->assertNoRedirect();
+});
+
+it('redirects an administrator-granted Pro owner to checkout when buying a credit pack', function (): void {
     withHostedBilling();
 
     StripeRecorder::install();
+    $this->workspace->forceFill(['plan' => Plan::Pro, 'hosted_free_grandfathered_at' => null])->save();
 
     livewire(Billing::class)
         ->call('buyCredits', 'small')

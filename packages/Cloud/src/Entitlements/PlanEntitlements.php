@@ -7,15 +7,16 @@ namespace Relaticle\Cloud\Entitlements;
 use App\Contracts\Entitlements;
 use App\Enums\BillingStatus;
 use App\Enums\Plan;
+use App\Enums\StripeSubscriptionStatus;
 use App\Models\Workspace;
-use Relaticle\Chat\Services\ModelAccess;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Relaticle\Chat\Support\ModelDescriptor;
 
 final readonly class PlanEntitlements implements Entitlements
 {
     public const int HQ_ENRICHMENT_ALLOWANCE = 500;
-
-    public function __construct(private ModelAccess $modelAccess) {}
 
     public function metersCredits(Workspace $workspace): bool
     {
@@ -24,35 +25,63 @@ final readonly class PlanEntitlements implements Entitlements
 
     public function creditAllowance(Workspace $workspace): int
     {
-        $workspace->loadMissing('subscriptions');
+        if ($this->hasPremiumAi($workspace)) {
+            return $workspace->plan->credits();
+        }
 
-        if (! $workspace->plan->isManaged() && $workspace->subscription()?->pastDue() === true) {
+        if ($workspace->hosted_free_grandfathered_at !== null) {
             return Plan::Free->credits();
         }
 
-        $status = $workspace->billingStatus();
-
-        if ($status === BillingStatus::TrialEnded || $workspace->onExtendedTrial()) {
-            return Plan::Free->credits();
-        }
-
-        if ($status === BillingStatus::Trialing && $this->onAutomaticTrial($workspace)) {
-            return Plan::trialCredits();
-        }
-
-        return $workspace->plan->credits();
+        return DB::table('trial_credit_grants')->where('user_id', $workspace->user_id)
+            ->where('workspace_id', '!=', $workspace->getKey())->exists() ? 0 : Plan::trialCredits();
     }
 
-    // An administrator's restart or extension ends later than the automatic span and keeps the plan allowance.
-    private function onAutomaticTrial(Workspace $workspace): bool
+    public function canStartTrial(Workspace $workspace): bool
     {
-        return $workspace->pro_trial_used_at !== null
-            && $workspace->trial_ends_at?->lessThanOrEqualTo($workspace->pro_trial_used_at->addDays(Workspace::PRO_TRIAL_DAYS)) === true;
+        if ($workspace->plan !== Plan::Free || $workspace->pro_trial_used_at !== null || $workspace->subscriptions()->exists()) {
+            return false;
+        }
+
+        $others = Workspace::query()->where('user_id', $workspace->user_id)->whereKeyNot($workspace->getKey());
+        if (! DB::table('trial_credit_grants')->where('user_id', $workspace->user_id)->exists()
+            && ! (clone $others)->whereNotNull('pro_trial_used_at')->exists()) {
+            return true;
+        }
+
+        $paid = fn (Builder $subscription): Builder => $subscription
+            ->where('stripe_status', StripeSubscriptionStatus::Active->value)
+            ->whereIn('stripe_id', DB::table('paid_subscriptions')->select('stripe_id'));
+
+        return $others->where(fn (Builder $paying): Builder => $paying
+            ->where('plan', Plan::Enterprise)
+            ->orWhereHas('latestDefaultSubscription', $paid)
+            ->orWhereHas('managedSubscriptions', $paid))->exists();
+    }
+
+    public function hasPremiumAi(Workspace $workspace): bool
+    {
+        $workspace->loadMissing('subscriptions');
+
+        if ($workspace->plan->isManaged()) {
+            return true;
+        }
+
+        $grant = $workspace->getAttribute('admin_trial_ends_at');
+        if ($grant !== null && Date::parse($grant)->isFuture() && $workspace->plan === Plan::Pro) {
+            return true;
+        }
+
+        return match ($workspace->billingStatus()) {
+            BillingStatus::Granted, BillingStatus::Grandfathered => $workspace->plan !== Plan::Free,
+            BillingStatus::Subscribed => DB::table('paid_subscriptions')->where('stripe_id', $workspace->subscription()?->stripe_id)->exists(),
+            default => false,
+        };
     }
 
     public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
     {
-        return $model->allowedForPlan($this->modelAccess->planFor($workspace));
+        return $model->allowedForPlan($workspace instanceof Workspace && $this->hasPremiumAi($workspace) ? $workspace->plan : Plan::Free);
     }
 
     public function chatRateLimit(Workspace $workspace): int

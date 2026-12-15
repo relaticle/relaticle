@@ -14,11 +14,10 @@ use Filament\Facades\Filament;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
-use Relaticle\Chat\Services\ModelAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 
-mutates(ModelRegistry::class, ModelAccess::class, SelfHostedEntitlements::class, PlanEntitlements::class);
+mutates(ModelRegistry::class, SelfHostedEntitlements::class, PlanEntitlements::class);
 
 /**
  * @return array{
@@ -146,7 +145,7 @@ it('keeps premium models locked without the trial flag on the free plan', functi
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 
-it('unlocks premium models for a trial workspace once it holds its own record', function (): void {
+it('keeps premium models locked for a trial workspace with its own record', function (): void {
     withHostedBilling();
 
     $workspace = $this->user->currentWorkspace;
@@ -158,8 +157,8 @@ it('unlocks premium models for a trial workspace once it holds its own record', 
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeFalse()
-        ->and($state['allowedModels'])->toContain('claude-opus-5-5');
+    expect($state['trialLocked'])->toBeTrue()
+        ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 
 it('offers every configured model in the picker on a self-hosted install', function (): void {

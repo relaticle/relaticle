@@ -18,7 +18,7 @@ upgradeUrl: @js(
         : null
 ),
 allowedModels: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->allowedIdsFor($modelStateWorkspace)),
-trialLocked: @js(app(\Relaticle\Chat\Services\ModelAccess::class)->isTrialLocked($modelStateWorkspace)),
+trialLocked: @js($modelStateWorkspace && $modelStateWorkspace->plan !== \App\Enums\Plan::Free && ! resolve(\App\Contracts\Entitlements::class)->hasPremiumAi($modelStateWorkspace)),
 modelOptions: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->pickerOptions()),
 ...window.ChatModules.modelPickerModule({
     persistSelection: @js($persistSelection ?? false),

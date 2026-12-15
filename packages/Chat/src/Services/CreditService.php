@@ -6,12 +6,15 @@ namespace Relaticle\Chat\Services;
 
 use App\Actions\Chat\SeedWorkspaceCreditBalance;
 use App\Contracts\Entitlements;
+use App\Enums\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
 use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Enums\RefundCause;
 use Relaticle\Chat\Enums\WebAccess;
@@ -570,13 +573,15 @@ final readonly class CreditService
                 ->first();
 
             $bounds = $this->periods->boundsFor($workspace);
+            $carry = $sysadminId === null && $this->carriesUnpaidUsage($workspace, $previous, $allowance);
             $purchased = $previous instanceof AiCreditBalance ? $previous->purchased_credits : 0;
+            $inPeriod = $carry || $sysadminId !== null ? null : $this->inPeriodBalance($workspace, $previous, $bounds, $allowance);
 
             AiCreditBalance::query()->updateOrCreate(
                 ['workspace_id' => $workspace->getKey()],
                 [
-                    'credits_remaining' => $allowance + $purchased,
-                    'credits_used' => 0,
+                    'credits_remaining' => $carry ? $previous->cappedTrialBalance($allowance) : $inPeriod ?? $allowance + $purchased,
+                    'credits_used' => $carry || $inPeriod !== null ? $previous->credits_used : 0,
                     'purchased_credits' => $purchased,
                     'period_starts_at' => $bounds['start'],
                     'period_ends_at' => $bounds['end'],
@@ -595,6 +600,7 @@ final readonly class CreditService
                 'credits_charged' => 0,
                 'metadata' => [
                     'action' => 'reset_period',
+                    'carried_trial_usage' => $carry,
                     'plan' => $plan->value,
                     'allowance_granted' => $allowance,
                     'previous_credits_remaining' => $previous?->credits_remaining,
@@ -604,6 +610,47 @@ final readonly class CreditService
                 'created_at' => now(),
             ]);
         });
+    }
+
+    /** @phpstan-assert-if-true AiCreditBalance $previous */
+    private function carriesUnpaidUsage(Workspace $workspace, ?AiCreditBalance $previous, int $allowance): bool
+    {
+        return $previous instanceof AiCreditBalance && $allowance <= Plan::trialCredits()
+            && $workspace->hosted_free_grandfathered_at === null
+            && ($workspace->pro_trial_used_at !== null || $workspace->subscription() instanceof Subscription)
+            && $this->lastAllowance($workspace, 0) <= Plan::trialCredits();
+    }
+
+    /**
+     * A plan switch inside a paid period moves only the allowance difference, so switching back refills nothing.
+     *
+     * @param  array{start: CarbonImmutable, end: CarbonImmutable}  $bounds
+     */
+    private function inPeriodBalance(Workspace $workspace, ?AiCreditBalance $previous, array $bounds, int $allowance): ?int
+    {
+        if (! $previous instanceof AiCreditBalance || ! $previous->period_starts_at->equalTo($bounds['start'])
+            || ! $previous->period_ends_at->equalTo($bounds['end'])) {
+            return null;
+        }
+
+        $granted = $this->lastAllowance($workspace, 0);
+        if ($granted <= Plan::trialCredits()) {
+            return null;
+        }
+
+        return $previous->purchased_credits + max(0, $previous->credits_remaining - $previous->purchased_credits + $allowance - $granted);
+    }
+
+    private function lastAllowance(Workspace $workspace, int $fallback): int
+    {
+        $grant = AiCreditTransaction::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', AiCreditType::Adjustment)
+            ->whereIn('metadata->action', ['reset_period', 'seed_initial_balance'])
+            ->latest()->orderByDesc('id')
+            ->first();
+
+        return (int) ($grant?->metadata['allowance_granted'] ?? $fallback);
     }
 
     public function adjust(Workspace $workspace, int $delta, string $reason, string $sysadminId): void

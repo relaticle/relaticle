@@ -13,6 +13,8 @@ interface Entitlements
 
     public function creditAllowance(Workspace $workspace): int;
 
+    public function hasPremiumAi(Workspace $workspace): bool;
+
     public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool;
 
     public function chatRateLimit(Workspace $workspace): int;

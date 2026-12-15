@@ -10,7 +10,6 @@ use App\Enums\StripeSubscriptionStatus;
 use App\Enums\SubscriptionType;
 use App\Models\User;
 use App\Models\Workspace;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -41,41 +40,53 @@ final readonly class SyncWorkspacePlanFromSubscription
             return;
         }
 
+        DB::transaction(function () use ($workspace, $subscription, $subscriptionPlan): void {
+            $locked = Workspace::query()->whereKey($workspace->getKey())->lockForUpdate()->firstOrFail();
+            $this->sync($locked, $subscription, $subscriptionPlan);
+        });
+    }
+
+    private function sync(Workspace $workspace, Subscription $subscription, Plan $subscriptionPlan): void
+    {
         $target = $this->targetPlan($workspace, $subscription, $subscriptionPlan);
 
         if (! $target instanceof Plan) {
             return;
         }
 
+        if ($subscription->valid() && $this->credits->allowanceFor($workspace) <= Plan::trialCredits()) {
+            resolve(ClaimTrialCredits::class)->execute($workspace);
+        }
+
         if ($workspace->plan === $target) {
-            if ($this->holdsExtensionCredits($workspace)) {
-                $this->settleExtensionCredits($workspace, $subscription);
-            } elseif ($this->holdsTrialCredits($workspace, $subscription) || $this->holdsPastDueRefill($workspace, $subscription)) {
+            if ($this->holdsReducedAllowance($workspace)) {
                 $this->credits->resetPeriod($workspace);
+            } else {
+                $this->keepTrialBalance($workspace, $subscription);
             }
 
             return;
         }
 
-        DB::transaction(function () use ($workspace, $target, $subscription): void {
-            $workspace->plan = $target;
-            $workspace->save();
+        $workspace->plan = $target;
+        $workspace->save();
 
-            $this->grantPlanCredits($workspace, $subscription);
+        if (! $this->keepTrialBalance($workspace, $subscription)) {
+            $this->credits->resetPeriod($workspace);
+        }
 
-            if ($target !== Plan::default()) {
-                $this->cancelInactivityDeletion->execute($workspace);
-            }
+        if ($target !== Plan::default()) {
+            $this->cancelInactivityDeletion->execute($workspace);
+        }
 
-            Log::info('Workspace plan synced from Stripe subscription', [
-                'workspace_id' => $workspace->getKey(),
-                'plan' => $target->value,
-                'subscription_id' => $subscription->stripe_id,
-            ]);
-        });
+        Log::info('Workspace plan synced from Stripe subscription', [
+            'workspace_id' => $workspace->getKey(),
+            'plan' => $target->value,
+            'subscription_id' => $subscription->stripe_id,
+        ]);
 
         if ($target === Plan::default() && $workspace->owner instanceof User && ! $workspace->isScheduledForDeletion()) {
-            Mail::to($workspace->owner)->queue($this->endedMail($workspace, $subscriptionPlan));
+            Mail::to($workspace->owner)->queue($this->endedMail($workspace, $subscriptionPlan)->afterCommit());
         }
     }
 
@@ -161,70 +172,44 @@ final readonly class SyncWorkspacePlanFromSubscription
         return null;
     }
 
-    private function grantPlanCredits(Workspace $workspace, Subscription $subscription): void
+    private function keepTrialBalance(Workspace $workspace, Subscription $subscription): bool
     {
-        if (! $this->holdsExtensionCredits($workspace)) {
-            $this->credits->resetPeriod($workspace);
-
-            return;
+        $allowance = $this->credits->allowanceFor($workspace);
+        if (! $subscription->valid() || $allowance > Plan::trialCredits()) {
+            return false;
         }
 
-        $this->settleExtensionCredits($workspace, $subscription);
-    }
+        $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->lockForUpdate()->first();
 
-    private function settleExtensionCredits(Workspace $workspace, Subscription $subscription): void
-    {
-        if (! $workspace->onExtendedTrial()) {
-            $this->credits->resetPeriod($workspace);
-
-            return;
+        if (! $balance instanceof AiCreditBalance) {
+            return false;
         }
 
-        // Stays frozen until Stripe first charges, which Cashier can set past the extension end.
-        AiCreditBalance::query()
-            ->where('workspace_id', $workspace->getKey())
-            ->update(['period_ends_at' => $subscription->trial_ends_at]);
+        $balance->credits_remaining = $balance->cappedTrialBalance($allowance);
+
+        if ($subscription->onTrial() && $balance->period_ends_at < $subscription->trial_ends_at) {
+            $balance->period_ends_at = $subscription->trial_ends_at;
+        }
+
+        $balance->save();
+
+        return true;
     }
 
-    // A failed renewal refills at the Free allowance; once paid, that grant falls short of the plan.
-    // Trial grants share the subscription's second and tie in created_at, so only later grants count.
-    private function holdsPastDueRefill(Workspace $workspace, Subscription $subscription): bool
+    private function holdsReducedAllowance(Workspace $workspace): bool
     {
-        if ($subscription->onTrial()) {
+        if ($this->credits->allowanceFor($workspace) <= Plan::trialCredits()) {
             return false;
         }
 
         $lastGrant = AiCreditTransaction::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('metadata->action', 'reset_period')
-            ->where('created_at', '>', $subscription->created_at)
             ->latest('created_at')
+            ->latest('id')
             ->first();
 
         return $lastGrant instanceof AiCreditTransaction
             && (int) ($lastGrant->metadata['allowance_granted'] ?? 0) < $this->credits->allowanceFor($workspace);
-    }
-
-    // Cashier clears the workspace trial once a subscription exists, so the balance period is what still marks it.
-    private function holdsTrialCredits(Workspace $workspace, Subscription $subscription): bool
-    {
-        return $subscription->onTrial()
-            && $workspace->trial_extended_at === null
-            && AiCreditBalance::query()
-                ->where('workspace_id', $workspace->getKey())
-                ->where('period_ends_at', $subscription->trial_ends_at)
-                ->exists();
-    }
-
-    private function holdsExtensionCredits(Workspace $workspace): bool
-    {
-        $extensionEndsAt = $workspace->extensionEndsAt();
-
-        return $extensionEndsAt instanceof CarbonImmutable
-            && $extensionEndsAt->isFuture()
-            && AiCreditBalance::query()
-                ->where('workspace_id', $workspace->getKey())
-                ->where('period_ends_at', $extensionEndsAt)
-                ->exists();
     }
 }

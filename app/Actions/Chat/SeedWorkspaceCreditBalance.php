@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Chat;
 
+use App\Contracts\Entitlements;
 use App\Enums\Plan;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,8 @@ final readonly class SeedWorkspaceCreditBalance
             }
 
             $plan = $workspace->plan ?? Plan::default();
-            $allowance = $plan->credits();
+            $entitlements = resolve(Entitlements::class);
+            $allowance = $entitlements->metersCredits($workspace) ? $entitlements->creditAllowance($workspace) : $plan->credits();
 
             $bounds = $this->periods->boundsFor($workspace);
 

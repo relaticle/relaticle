@@ -17,13 +17,12 @@ use Relaticle\Chat\Http\Controllers\ChatController;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Services\AiModelResolver;
-use Relaticle\Chat\Services\ModelAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Tests\Helpers\ChatCatalog;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatController::class, ModelAccess::class, SelfHostedEntitlements::class, PlanEntitlements::class);
+mutates(ChatController::class, SelfHostedEntitlements::class, PlanEntitlements::class);
 
 it('rejects an Opus request from a grandfathered Free user with a 403', function (): void {
     withHostedBilling();
@@ -347,7 +346,7 @@ it('refuses a premium model during a trial while the workspace holds only sample
 
     $response->assertStatus(403)->assertJson([
         'error' => 'model_not_allowed',
-        'message' => 'Add your own records to unlock premium models during your trial.',
+        'message' => 'Premium models unlock after your first subscription payment.',
         'upgrade_available' => false,
         'upgrade_url' => null,
     ]);
@@ -376,7 +375,7 @@ it('keeps the plan refusal for an Enterprise-only model during a locked trial', 
     Queue::assertNotPushed(ProcessChatMessage::class);
 });
 
-it('unlocks premium models once the trial workspace creates its own record through chat', function (): void {
+it('keeps premium models locked after the trial workspace creates its own record through chat', function (): void {
     Queue::fake();
     $user = User::factory()->withPersonalWorkspace()->create();
     startTrial($user->currentWorkspace);
@@ -388,9 +387,9 @@ it('unlocks premium models once the trial workspace creates its own record throu
     $this->actingAs($user)->postJson('/chat/'.seedGateConversation($user), [
         'document' => ChatDocument::fromText('hi'),
         'model' => 'claude-opus-5-5',
-    ])->assertOk();
+    ])->assertForbidden();
 
-    Queue::assertPushed(ProcessChatMessage::class);
+    Queue::assertNotPushed(ProcessChatMessage::class);
 });
 
 it('runs Auto on a free model for a locked trial even when Auto would pick a premium one', function (): void {

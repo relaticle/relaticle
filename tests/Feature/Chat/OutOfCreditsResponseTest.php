@@ -189,7 +189,7 @@ it('mentions the plan name in the message', function (): void {
     expect($response->json('message'))->toContain((string) Plan::Free->credits());
 });
 
-it('offers a top-up url to exhausted paid plans when billing is active', function (): void {
+it('offers a top-up url only after payment on the current subscription', function (bool $paid): void {
     withHostedBilling();
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
 
@@ -198,11 +198,10 @@ it('offers a top-up url to exhausted paid plans when billing is active', functio
     $workspace->plan = Plan::Pro;
     $workspace->save();
 
-    // A valid Cashier subscription is how a real paying customer reaches this
-    // plan/state (SyncWorkspacePlanFromSubscription only sets Plan::Pro when the
-    // subscription is valid()); it also satisfies Entitlements::allowsAccess()
-    // via subscription()?->valid(), so the request isn't paused before reaching
-    // ChatController.
+    if ($paid) {
+        DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_test_top_up', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
+    }
+
     $workspace->subscriptions()->create([
         'type' => 'default',
         'stripe_id' => 'sub_test_top_up',
@@ -237,10 +236,10 @@ it('offers a top-up url to exhausted paid plans when billing is active', functio
     ]);
 
     $response->assertStatus(402);
-    expect($response->json('top_up_available'))->toBeTrue();
-    expect($response->json('top_up_url'))->toBe(url("/app/{$workspace->slug}/billing"));
+    expect($response->json('top_up_available'))->toBe($paid);
+    expect($response->json('top_up_url'))->toBe($paid ? url("/app/{$workspace->slug}/billing") : null);
     expect($response->json('upgrade_available'))->toBeFalse();
-});
+})->with([true, false]);
 
 it('offers no billing link when a metered turn runs out of credits while billing is off', function (Plan $plan): void {
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
@@ -254,6 +253,11 @@ it('offers no billing link when a metered turn runs out of credits while billing
         public function creditAllowance(Workspace $workspace): int
         {
             return 0;
+        }
+
+        public function hasPremiumAi(Workspace $workspace): bool
+        {
+            return true;
         }
 
         public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
@@ -375,6 +379,7 @@ it('withholds the top-up url when no credit pack has a configured price', functi
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_test_no_packs', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),

@@ -25,6 +25,7 @@ use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Commands\ProcessTrialsCommand;
 use Relaticle\Cloud\Billing\Mail\ProEndedMail;
 use Relaticle\Cloud\Billing\Mail\ProTrialEndingSoonMail;
+use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Spatie\Activitylog\Models\Activity;
 
 mutates(StartProTrial::class);
@@ -77,7 +78,8 @@ it('starts no trial on a later workspace while the owner pays for none', functio
         ->and($later->pro_trial_used_at)->toBeNull();
 });
 
-it('starts a trial on a later workspace once the owner pays for another', function (string $status, bool $starts): void {
+it('starts a trial on a later workspace once the owner pays for another', function (string $status, bool $paid, bool $starts): void {
+    withHostedBilling();
     [$user, $workspace] = trialOwnerAndWorkspace();
     app(StartProTrial::class)->execute($user, $workspace);
     $workspace->subscriptions()->create([
@@ -89,16 +91,57 @@ it('starts a trial on a later workspace once the owner pays for another', functi
         'trial_ends_at' => $status === 'trialing' ? now()->addDays(10) : null,
     ]);
 
+    if ($paid) {
+        DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_first_workspace', 'invoice_id' => 'in_first', 'paid_at' => now()]);
+    }
+
     $later = laterWorkspaceOf($user);
 
     expect(app(StartProTrial::class)->execute($user, $later))->toBe($starts)
         ->and($later->refresh()->onGenericTrial())->toBe($starts);
+
+    if ($starts) {
+        expect(resolve(CreditService::class)->getBalance($later))->toBe(0);
+    }
 })->with([
-    'charged subscription' => ['active', true],
-    'card on file, not yet charged' => ['trialing', false],
-    'payment failed' => ['past_due', false],
-    'canceled' => ['canceled', false],
+    'charged subscription' => ['active', true, true],
+    'no positive invoice' => ['active', false, false],
+    'card on file, not yet charged' => ['trialing', false, false],
+    'payment failed' => ['past_due', true, false],
+    'canceled' => ['canceled', true, false],
 ]);
+
+it('reconciles a second legacy running trial without removing administrator credits', function (): void {
+    withHostedBilling();
+    [$user, $workspace] = trialOwnerAndWorkspace();
+    $later = laterWorkspaceOf($user);
+    app(StartProTrial::class)->execute($user, $workspace);
+    $later->forceFill(['plan' => Plan::Pro, 'pro_trial_used_at' => now(), 'trial_ends_at' => now()->addDay()])->save();
+    $credits = resolve(CreditService::class);
+    $credits->adjust($later, 50, 'Support', SystemAdministrator::factory()->create()->getKey());
+
+    $this->artisan('billing:reconcile-subscription-payments')->assertSuccessful();
+    expect($credits->getBalance($later))->toBe(350);
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    expect($credits->getBalance($later))->toBe(50);
+});
+
+it('keeps spent trial credits and administrator adjustments through expiry, hourly resets and self extension', function (): void {
+    $this->travelTo('2026-12-29 10:00:00');
+    withHostedBilling();
+    [$user, $workspace] = trialOwnerAndWorkspace();
+    app(StartProTrial::class)->execute($user, $workspace);
+    $credits = resolve(CreditService::class);
+    $credits->reserveCredit($workspace);
+    $credits->adjust($workspace, 50, 'Support', SystemAdministrator::factory()->create()->getKey());
+    $this->travel(15)->days();
+    $this->artisan('chat:reset-credits')->assertSuccessful();
+    $this->artisan('billing:process-trials')->assertSuccessful();
+    $this->travel(35)->days();
+    $this->artisan('chat:reset-credits')->assertSuccessful();
+    expect(app(ExtendEndedTrial::class)->execute($user, $workspace->refresh()))->toBeTrue()
+        ->and($credits->getBalance($workspace))->toBe(349);
+});
 
 it('starts a trial on a later workspace of an Enterprise owner', function (): void {
     [$user, $workspace] = trialOwnerAndWorkspace();
@@ -554,6 +597,7 @@ it('grants no second pro allowance when the hourly reset runs before the downgra
 
 it('keeps the pro allowance for an expired trial that converted to a subscription', function (): void {
     withHostedBilling();
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_live', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     [, $workspace] = trialOwnerAndWorkspace();
     $workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->subHour()])->save();
@@ -801,7 +845,7 @@ it('never raises the credit balance during an extension, even across a month bou
     $this->travelTo(Date::parse('2026-07-06 09:00:00'));
     $this->artisan('billing:process-trials')->assertSuccessful();
 
-    expect($balance())->toBe(Plan::Free->credits());
+    expect($balance())->toBe(180);
 });
 
 it('skips a credit reset when an extension pins the period after the expired balances were read', function (): void {
@@ -845,7 +889,7 @@ it('records who extended the trial', function (): void {
         ->and($activity->properties['attributes']['trial_ends_at'])->toBe($workspace->trial_ends_at?->toDateTimeString());
 });
 
-it('subscribing during an extension restores the plan allowance', function (): void {
+it('restores the plan allowance after payment during an extension', function (): void {
     withHostedBilling();
     [$owner, $workspace] = trialOwnerAndWorkspace();
     pauseTrialOf($workspace);
@@ -861,5 +905,7 @@ it('subscribing during an extension restores the plan allowance', function (): v
         'quantity' => 1,
     ]);
 
+    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::trialCredits());
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_during_extension', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
     expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Pro->credits());
 });

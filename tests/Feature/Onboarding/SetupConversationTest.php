@@ -857,6 +857,11 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
             return $this->inner->creditAllowance($workspace);
         }
 
+        public function hasPremiumAi(Workspace $workspace): bool
+        {
+            return $this->inner->hasPremiumAi($workspace);
+        }
+
         public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
         {
             $this->seen->append($workspace?->getKey());

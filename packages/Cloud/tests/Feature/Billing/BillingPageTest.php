@@ -15,6 +15,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Cashier\Subscription;
@@ -817,11 +818,14 @@ it('renders read-only info for members', function (): void {
         ->assertDontSee(__('cloud::billing.packs.buy', ['credits' => number_format(1000)]));
 });
 
-it('shows buy-credit buttons to an owner with hosted access', function (): void {
+it('shows buy-credit buttons to an owner with a paid subscription', function (): void {
     withHostedBilling();
 
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
-    billingPageOwner();
+    [, $workspace] = billingPageOwner();
+    proPageSubscription($workspace);
+    rememberRenewal('sub_summary');
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_summary', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     livewire(Billing::class)->assertSee(__('cloud::billing.packs.buy', ['credits' => number_format(1000)]));
 });
@@ -1643,6 +1647,7 @@ it('leads the credits with what is available and states the monthly allowance in
     [, $workspace] = billingPageOwner();
     proPageSubscription($workspace);
     rememberRenewal('sub_summary');
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_summary', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 2360,
         'credits_used' => 640,
@@ -1661,7 +1666,8 @@ it('offers every credit pack from one buy menu', function (): void {
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_small_test', 'credits' => 1000]);
     config()->set('services.stripe.credit_packs.large', ['price' => 'price_large_test', 'credits' => 5000]);
 
-    billingPageOwner();
+    [, $workspace] = billingPageOwner();
+    $workspace->forceFill(['plan' => Plan::Pro])->save();
 
     $html = livewire(Billing::class)
         ->assertSeeInOrder([__('cloud::billing.packs.buy_more'), __('cloud::billing.packs.buy', ['credits' => '1,000']), __('cloud::billing.packs.buy', ['credits' => '5,000'])])
