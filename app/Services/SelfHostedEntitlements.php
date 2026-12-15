@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Entitlements;
+use App\Enums\Plan;
 use App\Models\Workspace;
-use Relaticle\Chat\Support\ModelDescriptor;
 
 final readonly class SelfHostedEntitlements implements Entitlements
 {
@@ -25,9 +25,9 @@ final readonly class SelfHostedEntitlements implements Entitlements
         return true;
     }
 
-    public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
+    public function modelPlan(?Workspace $workspace): ?Plan
     {
-        return true;
+        return null;
     }
 
     public function chatRateLimit(Workspace $workspace): int

@@ -16,7 +16,7 @@ use Relaticle\Chat\Services\CreditPeriodResolver;
 
 final readonly class SeedWorkspaceCreditBalance
 {
-    public function __construct(private CreditPeriodResolver $periods) {}
+    public function __construct(private CreditPeriodResolver $periods, private Entitlements $entitlements) {}
 
     public function execute(Workspace $workspace): AiCreditBalance
     {
@@ -31,8 +31,7 @@ final readonly class SeedWorkspaceCreditBalance
             }
 
             $plan = $workspace->plan ?? Plan::default();
-            $entitlements = resolve(Entitlements::class);
-            $allowance = $entitlements->metersCredits($workspace) ? $entitlements->creditAllowance($workspace) : $plan->credits();
+            $allowance = $this->entitlements->metersCredits($workspace) ? $this->entitlements->creditAllowance($workspace) : $plan->credits();
 
             $bounds = $this->periods->boundsFor($workspace);
 

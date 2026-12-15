@@ -6,6 +6,7 @@
 @php
     $modelStateWorkspace = auth()->user()?->currentWorkspace;
     $modelStateIsMetered = $modelStateWorkspace === null || resolve(\App\Contracts\Entitlements::class)->metersCredits($modelStateWorkspace);
+    $modelStatePlan = resolve(\App\Contracts\Entitlements::class)->modelPlan($modelStateWorkspace);
 @endphp
 currentPlan: @js($modelStateWorkspace?->plan?->value ?? \App\Enums\Plan::default()->value),
 currentPlanLabel: @js($modelStateIsMetered ? ($modelStateWorkspace?->plan?->getLabel() ?? \App\Enums\Plan::default()->getLabel()) : null),
@@ -17,8 +18,8 @@ upgradeUrl: @js(
         ? resolve(\App\Contracts\Billing::class)->url(auth()->user()->currentWorkspace)
         : null
 ),
-allowedModels: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->allowedIdsFor($modelStateWorkspace)),
-trialLocked: @js($modelStateWorkspace && $modelStateWorkspace->plan !== \App\Enums\Plan::Free && ! resolve(\App\Contracts\Entitlements::class)->hasPremiumAi($modelStateWorkspace)),
+allowedModels: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->allowedIdsFor($modelStatePlan)),
+paymentLocked: @js($modelStateWorkspace !== null && $modelStatePlan !== null && $modelStatePlan !== $modelStateWorkspace->plan),
 modelOptions: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->pickerOptions()),
 ...window.ChatModules.modelPickerModule({
     persistSelection: @js($persistSelection ?? false),

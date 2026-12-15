@@ -4,7 +4,7 @@ description: Scegli il modello dietro Rela dalla casella del messaggio o lascial
 order: 3
 updated: "2026-12-04"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/research-a-company-with-rela]
-source: ce35c98c4dac
+source: 7fb0e51856a0
 ---
 
 Fai clic su **Seleziona il modello IA** nella casella del messaggio e scegli un modello, oppure lascia **Auto**, che usa il primo modello disponibile e passa al successivo se un fornitore non risponde. Su Relaticle Cloud il moltiplicatore di crediti di ogni modello scala il costo di un messaggio, e i modelli **Pro** richiedono il piano Pro o superiore.
@@ -23,7 +23,7 @@ Fai clic su **Seleziona il modello IA** nella casella del messaggio e scegli un 
 
 Il moltiplicatore scala il costo di un messaggio in crediti, come spiega [Controlla i crediti IA e i limiti](/it/help/ai-assistant/ai-credits-and-limits). Auto costa quanto il modello che ha scelto.
 
-Un modello non incluso nel tuo piano mostra un badge **Pro**, e facendo clic compare **Disponibile nel piano Pro.** con un link **Esegui l'upgrade**. Durante la prova il badge indica **Bloccato** finché lo spazio di lavoro non contiene un record proprio.
+Un modello non incluso nel tuo piano mostra un badge **Pro**, e facendo clic compare **Disponibile nel piano Pro.** con un link **Esegui l'upgrade**. Durante la prova, e su un piano non ancora addebitato, il badge indica **Bloccato**. Facendo clic compare **I modelli premium si sbloccano dopo il primo pagamento dell’abbonamento.** con un link **Vedi fatturazione**.
 
 ## Limiti e cosa non è possibile
 

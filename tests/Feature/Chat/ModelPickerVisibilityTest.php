@@ -22,7 +22,7 @@ mutates(ModelRegistry::class, SelfHostedEntitlements::class, PlanEntitlements::c
 /**
  * @return array{
  *     allowedModels: list<string>,
- *     trialLocked: bool
+ *     paymentLocked: bool
  * }
  */
 function pickerState(string $html): array
@@ -30,14 +30,14 @@ function pickerState(string $html): array
     $html = html_entity_decode($html);
 
     preg_match("/allowedModels: JSON\.parse\('(.+?)'\)/", $html, $models);
-    preg_match('/trialLocked: (true|false)/', $html, $locked);
+    preg_match('/paymentLocked: (true|false)/', $html, $locked);
 
     expect($models)->not->toBeEmpty()
         ->and($locked)->not->toBeEmpty();
 
     return [
         'allowedModels' => json_decode(preg_replace('/\\\\+u0022/', '"', $models[1]), true),
-        'trialLocked' => $locked[1] === 'true',
+        'paymentLocked' => $locked[1] === 'true',
     ];
 }
 
@@ -119,7 +119,7 @@ it('locks premium models in the chat picker for a trial workspace without its ow
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeTrue()
+    expect($state['paymentLocked'])->toBeTrue()
         ->and($state['allowedModels'])->toContain('claude-sonnet-5')
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
@@ -131,7 +131,7 @@ it('locks premium models in the dashboard picker for a trial workspace without i
 
     $state = pickerState(livewire(Dashboard::class)->html());
 
-    expect($state['trialLocked'])->toBeTrue()
+    expect($state['paymentLocked'])->toBeTrue()
         ->and($state['allowedModels'])->toContain('claude-sonnet-5')
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
@@ -141,7 +141,7 @@ it('keeps premium models locked without the trial flag on the free plan', functi
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeFalse()
+    expect($state['paymentLocked'])->toBeFalse()
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 
@@ -157,7 +157,7 @@ it('keeps premium models locked for a trial workspace with its own record', func
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeTrue()
+    expect($state['paymentLocked'])->toBeTrue()
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 

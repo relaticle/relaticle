@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
+use App\Enums\Plan;
 use App\Models\Workspace;
-use Relaticle\Chat\Support\ModelDescriptor;
 
 interface Entitlements
 {
@@ -15,7 +15,8 @@ interface Entitlements
 
     public function hasPremiumAi(Workspace $workspace): bool;
 
-    public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool;
+    // Null means no model is gated.
+    public function modelPlan(?Workspace $workspace): ?Plan;
 
     public function chatRateLimit(Workspace $workspace): int;
 

@@ -6,11 +6,24 @@ namespace Relaticle\Cloud\Billing;
 
 use App\Enums\SubscriptionType;
 use App\Models\Workspace;
+use Generator;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Subscription;
 
 final readonly class SubscriptionPayment
 {
+    public function isPaid(?string $subscriptionId): bool
+    {
+        return $subscriptionId !== null && $this->paidIds()->where('stripe_id', $subscriptionId)->exists();
+    }
+
+    public function paidIds(): Builder
+    {
+        return DB::table('paid_subscriptions')->select('stripe_id');
+    }
+
     public function subscriptionBelongsTo(Workspace $workspace, string $subscriptionId): bool
     {
         $subscription = Subscription::query()->where('stripe_id', $subscriptionId)->first();
@@ -58,8 +71,8 @@ final readonly class SubscriptionPayment
         return ($invoice['amount_paid_off_stripe'] ?? null) === 0;
     }
 
-    /** @return iterable<array<string, mixed>> */
-    public function history(string $customer, string $subscriptionId): iterable
+    /** @return Generator<int, array<string, mixed>> */
+    public function history(string $customer, string $subscriptionId): Generator
     {
         $invoices = Cashier::stripe()->invoices->all([
             'customer' => $customer,

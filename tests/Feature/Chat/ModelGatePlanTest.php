@@ -424,6 +424,35 @@ it('falls back to Auto when a locked trial user saved a premium model as their d
     );
 });
 
+it('keeps premium models for a past-due customer only after a verified payment', function (bool $paid, int $status): void {
+    withHostedBilling();
+    Queue::fake();
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $workspace->forceFill(['plan' => Plan::Pro, 'stripe_id' => 'cus_past_due'])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_past_due',
+        'stripe_status' => 'past_due',
+        'stripe_price' => 'price_pro_monthly_test',
+        'quantity' => 1,
+    ]);
+    if ($paid) {
+        DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_past_due', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
+    }
+    AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
+        'credits_remaining' => 100,
+        'credits_used' => 0,
+        'period_starts_at' => now()->startOfMonth(),
+        'period_ends_at' => now()->endOfMonth(),
+    ]);
+
+    $this->actingAs($user)->postJson('/chat/'.seedGateConversation($user), [
+        'document' => ChatDocument::fromText('hi'),
+        'model' => 'claude-opus-5-5',
+    ])->assertStatus($status);
+})->with(['paid before' => [true, 200], 'never paid' => [false, 403]]);
+
 it('keeps Auto on the premium model for a paid Pro workspace', function (): void {
     withHostedBilling();
 

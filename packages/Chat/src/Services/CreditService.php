@@ -577,39 +577,70 @@ final readonly class CreditService
             $purchased = $previous instanceof AiCreditBalance ? $previous->purchased_credits : 0;
             $inPeriod = $carry || $sysadminId !== null ? null : $this->inPeriodBalance($workspace, $previous, $bounds, $allowance);
 
+            [$remaining, $used] = match (true) {
+                $carry => [$previous->cappedTrialBalance($allowance), $previous->credits_used],
+                $inPeriod !== null => [$inPeriod['remaining'], $inPeriod['used']],
+                default => [$allowance + $purchased, 0],
+            };
+
             AiCreditBalance::query()->updateOrCreate(
                 ['workspace_id' => $workspace->getKey()],
                 [
-                    'credits_remaining' => $carry ? $previous->cappedTrialBalance($allowance) : $inPeriod ?? $allowance + $purchased,
-                    'credits_used' => $carry || $inPeriod !== null ? $previous->credits_used : 0,
+                    'credits_remaining' => $remaining,
+                    'credits_used' => $used,
                     'purchased_credits' => $purchased,
                     'period_starts_at' => $bounds['start'],
                     'period_ends_at' => $bounds['end'],
                 ],
             );
 
-            AiCreditTransaction::query()->create([
-                'workspace_id' => $workspace->getKey(),
-                'user_id' => null,
-                'conversation_id' => null,
-                'idempotency_key' => 'sysadmin-reset-'.Str::ulid(),
-                'type' => AiCreditType::Adjustment,
-                'model' => 'sysadmin',
-                'input_tokens' => 0,
-                'output_tokens' => 0,
-                'credits_charged' => 0,
-                'metadata' => [
-                    'action' => 'reset_period',
-                    'carried_trial_usage' => $carry,
-                    'plan' => $plan->value,
-                    'allowance_granted' => $allowance,
-                    'previous_credits_remaining' => $previous?->credits_remaining,
-                    'previous_credits_used' => $previous?->credits_used,
-                    'sysadmin_id' => $sysadminId,
-                ],
-                'created_at' => now(),
+            $this->recordReset($workspace, [
+                'carried_trial_usage' => $carry,
+                'plan' => $plan->value,
+                'allowance_granted' => $allowance,
+                ...($inPeriod === null ? [] : ['effective_allowance' => $inPeriod['effective']]),
+                'previous_credits_remaining' => $previous?->credits_remaining,
+                'previous_credits_used' => $previous?->credits_used,
+                'sysadmin_id' => $sysadminId,
             ]);
         });
+    }
+
+    public function capUnpaidBalance(Workspace $workspace, AiCreditBalance $balance, int $allowance): void
+    {
+        $cap = $balance->cappedTrialBalance($allowance);
+        if ($balance->credits_remaining <= $cap) {
+            return;
+        }
+
+        $this->recordReset($workspace, [
+            'carried_trial_usage' => true,
+            'plan' => $workspace->plan->value,
+            'allowance_granted' => $allowance,
+            'previous_credits_remaining' => $balance->credits_remaining,
+            'previous_credits_used' => $balance->credits_used,
+            'sysadmin_id' => null,
+        ]);
+
+        $balance->update(['credits_remaining' => $cap]);
+    }
+
+    /** @param array<string, mixed> $metadata */
+    private function recordReset(Workspace $workspace, array $metadata): void
+    {
+        AiCreditTransaction::query()->create([
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => null,
+            'conversation_id' => null,
+            'idempotency_key' => 'sysadmin-reset-'.Str::ulid(),
+            'type' => AiCreditType::Adjustment,
+            'model' => 'sysadmin',
+            'input_tokens' => 0,
+            'output_tokens' => 0,
+            'credits_charged' => 0,
+            'metadata' => ['action' => 'reset_period', ...$metadata],
+            'created_at' => now(),
+        ]);
     }
 
     /** @phpstan-assert-if-true AiCreditBalance $previous */
@@ -618,39 +649,45 @@ final readonly class CreditService
         return $previous instanceof AiCreditBalance && $allowance <= Plan::trialCredits()
             && $workspace->hosted_free_grandfathered_at === null
             && ($workspace->pro_trial_used_at !== null || $workspace->subscription() instanceof Subscription)
-            && $this->lastAllowance($workspace, 0) <= Plan::trialCredits();
+            && $this->lastAllowance($workspace) <= Plan::trialCredits();
     }
 
     /**
-     * A plan switch inside a paid period moves only the allowance difference, so switching back refills nothing.
-     *
      * @param  array{start: CarbonImmutable, end: CarbonImmutable}  $bounds
+     * @return array{remaining: int, used: int, effective: int}|null
      */
-    private function inPeriodBalance(Workspace $workspace, ?AiCreditBalance $previous, array $bounds, int $allowance): ?int
+    private function inPeriodBalance(Workspace $workspace, ?AiCreditBalance $previous, array $bounds, int $allowance): ?array
     {
         if (! $previous instanceof AiCreditBalance || ! $previous->period_starts_at->equalTo($bounds['start'])
             || ! $previous->period_ends_at->equalTo($bounds['end'])) {
             return null;
         }
 
-        $granted = $this->lastAllowance($workspace, 0);
+        $granted = $this->lastAllowance($workspace);
         if ($granted <= Plan::trialCredits()) {
             return null;
         }
 
-        return $previous->purchased_credits + max(0, $previous->credits_remaining - $previous->purchased_credits + $allowance - $granted);
+        // A switch moves only the allowance difference. The effective allowance keeps a deficit, so switching back mints nothing.
+        $planRemaining = $previous->credits_remaining - $previous->purchased_credits + $allowance - $granted;
+
+        return [
+            'remaining' => $previous->purchased_credits + max(0, $planRemaining),
+            'used' => $previous->credits_used,
+            'effective' => $allowance + max(0, -$planRemaining),
+        ];
     }
 
-    private function lastAllowance(Workspace $workspace, int $fallback): int
+    private function lastAllowance(Workspace $workspace): int
     {
         $grant = AiCreditTransaction::query()
             ->where('workspace_id', $workspace->getKey())
             ->where('type', AiCreditType::Adjustment)
             ->whereIn('metadata->action', ['reset_period', 'seed_initial_balance'])
-            ->latest()->orderByDesc('id')
+            ->latest()->latest('id')
             ->first();
 
-        return (int) ($grant?->metadata['allowance_granted'] ?? $fallback);
+        return (int) ($grant?->metadata['effective_allowance'] ?? $grant?->metadata['allowance_granted'] ?? 0);
     }
 
     public function adjust(Workspace $workspace, int $delta, string $reason, string $sysadminId): void

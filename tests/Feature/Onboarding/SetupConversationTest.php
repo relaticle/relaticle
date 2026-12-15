@@ -9,6 +9,7 @@ use App\Actions\Onboarding\StartSetupGreeting;
 use App\Contracts\Entitlements;
 use App\Enums\CreationSource;
 use App\Enums\OnboardingUseCase;
+use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Features\SetupConversation;
@@ -38,7 +39,6 @@ use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Support\ConversationTitleGate;
-use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -862,11 +862,11 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
             return $this->inner->hasPremiumAi($workspace);
         }
 
-        public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
+        public function modelPlan(?Workspace $workspace): ?Plan
         {
             $this->seen->append($workspace?->getKey());
 
-            return $this->inner->allowsModel($workspace, $model);
+            return $this->inner->modelPlan($workspace);
         }
 
         public function chatRateLimit(Workspace $workspace): int

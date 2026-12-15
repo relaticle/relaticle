@@ -181,11 +181,13 @@ final readonly class ChatController
 
         $descriptor = $this->registry->find($model);
 
-        if (! $descriptor instanceof ModelDescriptor || $this->entitlements->allowsModel($workspace, $descriptor)) {
+        $modelPlan = $this->entitlements->modelPlan($workspace);
+
+        if (! $descriptor instanceof ModelDescriptor || $descriptor->allowedForPlan($modelPlan)) {
             return null;
         }
 
-        if (! $this->entitlements->hasPremiumAi($workspace) && $descriptor->allowedForPlan($workspace->plan)) {
+        if ($modelPlan !== $workspace->plan && $descriptor->allowedForPlan($workspace->plan)) {
             return response()->json([
                 'error' => 'model_not_allowed',
                 'message' => __('Premium models unlock after your first subscription payment.'),

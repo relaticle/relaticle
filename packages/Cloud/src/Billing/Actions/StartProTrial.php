@@ -15,7 +15,7 @@ use Relaticle\Cloud\Entitlements\PlanEntitlements;
 
 final readonly class StartProTrial
 {
-    public function __construct(private CreditService $credits, private PlanEntitlements $entitlements) {}
+    public function __construct(private CreditService $credits, private PlanEntitlements $entitlements, private ClaimTrialCredits $claimTrialCredits) {}
 
     /** @throws AuthorizationException */
     public function execute(User $user, Workspace $workspace): bool
@@ -37,7 +37,7 @@ final readonly class StartProTrial
                 return false;
             }
 
-            resolve(ClaimTrialCredits::class)->execute($lockedWorkspace);
+            $this->claimTrialCredits->execute($lockedWorkspace);
 
             $lockedWorkspace->forceFill([
                 'plan' => Plan::Pro,

@@ -380,6 +380,26 @@ it('carries spent credits across plan switches within one billing period', funct
     expect($credits->getBalance($workspace))->toBe(2100);
 });
 
+it('mints no credits when a spent plan switches down and back up within one period', function (): void {
+    withHostedBilling();
+    config()->set('services.stripe.prices.scale_monthly', 'price_scale_monthly_test');
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['price' => 'price_scale_monthly_test']))->assertOk();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
+    $credits = resolve(CreditService::class);
+    AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update(['credits_remaining' => 0, 'credits_used' => Plan::Scale->credits()]);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated'))->assertOk();
+    expect($credits->getBalance($workspace->refresh()))->toBe(0);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['price' => 'price_scale_monthly_test']))->assertOk();
+    expect($credits->getBalance($workspace->refresh()))->toBe(0);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated'))->assertOk();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['price' => 'price_scale_monthly_test']))->assertOk();
+    expect($credits->getBalance($workspace->refresh()))->toBe(0);
+});
+
 it('downgrades the workspace to Free when the subscription is deleted', function (): void {
     withHostedBilling();
 
@@ -2759,3 +2779,46 @@ it('keeps the Free refill while the renewal is still past due', function (): voi
 
     expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits());
 });
+
+it('keeps a paying customer\'s credits and models through a failed renewal charge', function (): void {
+    withHostedBilling();
+    test()->travelTo(new DateTimeImmutable('2026-06-01 12:00:00', new DateTimeZone('UTC')));
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertSuccessful();
+    sendStripeWebhook(paidDefaultSubscriptionEvent($workspace))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1500, 'credits_used' => 500]);
+
+    test()->travelTo(new DateTimeImmutable('2026-06-15 12:00:00', new DateTimeZone('UTC')));
+    sendStripeWebhook(stripeSubscriptionEvent($workspace->refresh(), 'updated', ['status' => 'past_due']))->assertSuccessful();
+
+    expect([$balance->refresh()->credits_remaining, $balance->credits_used])->toBe([1500, 500])
+        ->and(resolve(Entitlements::class)->hasPremiumAi($workspace->refresh()))->toBeTrue();
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['status' => 'active']))->assertSuccessful();
+    expect([$balance->refresh()->credits_remaining, $balance->credits_used])->toBe([1500, 500]);
+});
+
+it('refills a balance capped before its payment was verified', function (string $verifiedBy): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $paid = paidDefaultSubscriptionEvent($workspace);
+    sendStripeWebhook($paid)->assertOk();
+    DB::table('paid_subscriptions')->delete();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1500, 'credits_used' => 500]);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace->refresh(), 'updated', ['cancel_at_period_end' => true]))->assertOk();
+    expect($balance->refresh()->credits_remaining)->toBe(0);
+
+    if ($verifiedBy === 'reconcile') {
+        StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [$paid['data']['object']]]);
+        $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    } else {
+        sendStripeWebhook($paid)->assertOk();
+    }
+
+    expect([$balance->refresh()->credits_remaining, $balance->credits_used])->toBe([Plan::Pro->credits(), 0])
+        ->and(resolve(Entitlements::class)->hasPremiumAi($workspace->refresh()))->toBeTrue();
+})->with(['reconcile', 'webhook']);

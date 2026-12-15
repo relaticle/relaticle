@@ -18,7 +18,6 @@ use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Services\CreditService;
-use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 
@@ -239,6 +238,8 @@ it('offers a top-up url only after payment on the current subscription', functio
     expect($response->json('top_up_available'))->toBe($paid);
     expect($response->json('top_up_url'))->toBe($paid ? url("/app/{$workspace->slug}/billing") : null);
     expect($response->json('upgrade_available'))->toBeFalse();
+    expect($response->json('awaiting_payment'))->toBe(! $paid);
+    expect($response->json('upgrade_url'))->toBe($paid ? null : url("/app/{$workspace->slug}/billing"));
 })->with([true, false]);
 
 it('offers no billing link when a metered turn runs out of credits while billing is off', function (Plan $plan): void {
@@ -260,9 +261,9 @@ it('offers no billing link when a metered turn runs out of credits while billing
             return true;
         }
 
-        public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
+        public function modelPlan(?Workspace $workspace): ?Plan
         {
-            return true;
+            return null;
         }
 
         public function chatRateLimit(Workspace $workspace): int
@@ -426,6 +427,7 @@ it('names the Free allowance, not the Pro one, when a past-due workspace runs ou
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_test_past_due_exhausted', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),

@@ -12,11 +12,13 @@ use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Relaticle\Chat\Support\ModelDescriptor;
+use Relaticle\Cloud\Billing\SubscriptionPayment;
 
 final readonly class PlanEntitlements implements Entitlements
 {
     public const int HQ_ENRICHMENT_ALLOWANCE = 500;
+
+    public function __construct(private SubscriptionPayment $payments) {}
 
     public function metersCredits(Workspace $workspace): bool
     {
@@ -26,7 +28,9 @@ final readonly class PlanEntitlements implements Entitlements
     public function creditAllowance(Workspace $workspace): int
     {
         if ($this->hasPremiumAi($workspace)) {
-            return $workspace->plan->credits();
+            return ! $workspace->plan->isManaged() && $workspace->subscription()?->pastDue() === true
+                ? Plan::Free->credits()
+                : $workspace->plan->credits();
         }
 
         if ($workspace->hosted_free_grandfathered_at !== null) {
@@ -51,7 +55,7 @@ final readonly class PlanEntitlements implements Entitlements
 
         $paid = fn (Builder $subscription): Builder => $subscription
             ->where('stripe_status', StripeSubscriptionStatus::Active->value)
-            ->whereIn('stripe_id', DB::table('paid_subscriptions')->select('stripe_id'));
+            ->whereIn('stripe_id', $this->payments->paidIds());
 
         return $others->where(fn (Builder $paying): Builder => $paying
             ->where('plan', Plan::Enterprise)
@@ -74,14 +78,14 @@ final readonly class PlanEntitlements implements Entitlements
 
         return match ($workspace->billingStatus()) {
             BillingStatus::Granted, BillingStatus::Grandfathered => $workspace->plan !== Plan::Free,
-            BillingStatus::Subscribed => DB::table('paid_subscriptions')->where('stripe_id', $workspace->subscription()?->stripe_id)->exists(),
+            BillingStatus::Subscribed, BillingStatus::PastDue => $this->payments->isPaid($workspace->subscription()?->stripe_id),
             default => false,
         };
     }
 
-    public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
+    public function modelPlan(?Workspace $workspace): Plan
     {
-        return $model->allowedForPlan($workspace instanceof Workspace && $this->hasPremiumAi($workspace) ? $workspace->plan : Plan::Free);
+        return $workspace instanceof Workspace && $this->hasPremiumAi($workspace) ? $workspace->plan : Plan::Free;
     }
 
     public function chatRateLimit(Workspace $workspace): int

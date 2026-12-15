@@ -424,7 +424,7 @@ it('meters an extended trial against the Free allowance', function (): void {
 
     livewire(Billing::class)->call('extendTrial');
 
-    expect($workspace->refresh()->onExtendedTrial())->toBeTrue();
+    expect($workspace->refresh()->trial_extended_at)->not->toBeNull();
 
     livewire(Billing::class)
         ->assertSee(' of '.number_format(Plan::Free->credits()).' monthly credits used')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Billing\Actions;
 
 use App\Actions\Jetstream\CancelInactivityDeletion;
+use App\Contracts\Entitlements;
 use App\Enums\Plan;
 use App\Enums\StripeSubscriptionStatus;
 use App\Enums\SubscriptionType;
@@ -24,6 +25,8 @@ final readonly class SyncWorkspacePlanFromSubscription
     public function __construct(
         private CreditService $credits,
         private CancelInactivityDeletion $cancelInactivityDeletion,
+        private Entitlements $entitlements,
+        private ClaimTrialCredits $claimTrialCredits,
     ) {}
 
     public function execute(Workspace $workspace, Subscription $subscription): void
@@ -54,8 +57,8 @@ final readonly class SyncWorkspacePlanFromSubscription
             return;
         }
 
-        if ($subscription->valid() && $this->credits->allowanceFor($workspace) <= Plan::trialCredits()) {
-            resolve(ClaimTrialCredits::class)->execute($workspace);
+        if ($subscription->valid() && ! $this->entitlements->hasPremiumAi($workspace)) {
+            $this->claimTrialCredits->execute($workspace);
         }
 
         if ($workspace->plan === $target) {
@@ -174,8 +177,7 @@ final readonly class SyncWorkspacePlanFromSubscription
 
     private function keepTrialBalance(Workspace $workspace, Subscription $subscription): bool
     {
-        $allowance = $this->credits->allowanceFor($workspace);
-        if (! $subscription->valid() || $allowance > Plan::trialCredits()) {
+        if (! $subscription->valid() || $this->entitlements->hasPremiumAi($workspace)) {
             return false;
         }
 
@@ -185,13 +187,11 @@ final readonly class SyncWorkspacePlanFromSubscription
             return false;
         }
 
-        $balance->credits_remaining = $balance->cappedTrialBalance($allowance);
-
         if ($subscription->onTrial() && $balance->period_ends_at < $subscription->trial_ends_at) {
-            $balance->period_ends_at = $subscription->trial_ends_at;
+            $balance->update(['period_ends_at' => $subscription->trial_ends_at]);
         }
 
-        $balance->save();
+        $this->credits->capUnpaidBalance($workspace, $balance, $this->credits->allowanceFor($workspace));
 
         return true;
     }

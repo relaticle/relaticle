@@ -8,7 +8,6 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 use Relaticle\Cloud\Analytics\Models\Acquisition;
 use Relaticle\Cloud\Billing\SubscriptionPayment;
 
@@ -37,8 +36,9 @@ final readonly class RecordSubscriptionOutcome
             return;
         }
 
-        $confirmed = $paid && DB::table('paid_subscriptions')->where('stripe_id', $subscriptionId)->where('invoice_id', $invoiceId)->exists();
-        if (! $confirmed && (! $this->payments->subscriptionBelongsTo($workspace, $subscriptionId) || ($paid && ! $this->payments->paidThroughStripe($invoice)))) {
+        $confirmed = $paid && $this->payments->paidIds()->where('stripe_id', $subscriptionId)->where('invoice_id', $invoiceId)->exists();
+        $verified = $confirmed || ($this->payments->subscriptionBelongsTo($workspace, $subscriptionId) && (! $paid || $this->payments->paidThroughStripe($invoice)));
+        if (! $verified) {
             return;
         }
 
