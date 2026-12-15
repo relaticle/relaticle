@@ -8,35 +8,15 @@ use App\Enums\Plan;
 use App\Features\EmailIntegration;
 use App\Models\Workspace;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 use Relaticle\Documentation\Facts\DocFacts;
-use Relaticle\Enrichment\LinkedInPilot;
 
 final readonly class CloudFacts
 {
     public static function register(DocFacts $facts): void
     {
-        $facts->define('api.extra_resources', fn (): string => Route::has('enrichments.store')
-            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. |'
-            : '');
-
-        if (LinkedInPilot::configured()) {
-            $facts->define('mcp.extra_tools', fn (): string => <<<'MD'
-                ### Private enrichment pilot
-
-                These additional tools require an editor connection with `enrichment:use`. Only grant this permission to clients you trust to ask before spending and saving.
-
-                1. Call `request-enrichment-tool` with `kind: people.linkedin` and the person’s `record_id`. Show the notice, inputs, recipients and monthly limit.
-                2. Ask whether the user has these details outside synced email and calendars and wants to spend one lookup. If confirmed, pass the returned `id` to `run-enrichment-tool`.
-                3. Recover a lost response with `get-enrichment-tool` and the same `id`. Use the same token throughout. Requests expire after ten minutes.
-                4. Show each profile and its evidence. Only after a selection, pass `id` and `suggestion_id` to `apply-enrichment-tool` to save the URL.
-                5. If the user declines either step, call `dismiss-enrichment-tool` with `id`. The person stays unchanged.
-                MD);
-        }
-
         $facts->define('api.limits', self::apiLimits(...));
         $facts->define('plans.table', self::plans(...));
         $facts->define('credits.table', self::credits(...));
