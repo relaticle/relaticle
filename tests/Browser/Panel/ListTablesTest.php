@@ -49,7 +49,7 @@ function seedListRows(User $user): void
     ]);
 }
 
-it('stacks each list row into a card so no column sits off a phone screen', function (string $path, string $filledColumn, bool $searchable): void {
+it('stacks each list row into a card so no column sits off a phone screen', function (string $path, string $filledColumn, bool $searchable, bool $labelIcons): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -61,15 +61,16 @@ it('stacks each list row into a card so no column sits off a phone screen', func
         ->assertScript(ROWS_STACKED, true)
         ->assertScript(CELL_LABELS_SHOWN, true)
         ->assertScript("(() => { const cell = document.querySelector('.fi-ta-row [class~=\"fi-ta-cell-{$filledColumn}\"]'); return getComputedStyle(cell).display === 'grid' && cell.querySelector('.fi-ta-cell-label').offsetParent !== null; })()", true)
+        ->assertScript($labelIcons ? "document.querySelector('.fi-ta-row [class~=\"fi-ta-cell-{$filledColumn}\"] .fi-ta-cell-label svg').getBoundingClientRect().width > 0" : 'true', true)
         ->assertScript(TABLE_SCROLLS_SIDEWAYS, false)
         ->assertScript($searchable ? SEARCH_FILLS_TOOLBAR : 'document.querySelector(".fi-ta-search-field") === null', true)
         ->assertNoJavaScriptErrors();
 })->with([
-    'tasks' => ['tasks', 'relations', false],
-    'companies' => ['companies', 'updated-at', false],
-    'people' => ['people', 'company.name', false],
-    'opportunities' => ['opportunities?view=all', 'custom-attributes.amount', false],
-    'import-history' => ['import-history', 'status', true],
+    'tasks' => ['tasks', 'relations', false, true],
+    'companies' => ['companies', 'updated-at', false, true],
+    'people' => ['people', 'company.name', false, true],
+    'opportunities' => ['opportunities?view=all', 'custom-attributes.amount', false, true],
+    'import-history' => ['import-history', 'status', true, false],
 ]);
 
 it('shows the bulk bar only while a record is selected, and the rows stay put', function (): void {

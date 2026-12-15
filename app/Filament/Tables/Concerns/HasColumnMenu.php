@@ -14,6 +14,7 @@ use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Tables\Columns\Column;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 
 trait HasColumnMenu
@@ -85,16 +86,38 @@ trait HasColumnMenu
     }
 
     // Filament hands the label closure a record only inside a cell. Stacked rows print the
-    // label in every cell, so a cell gets plain text and only the header carries the icon.
+    // label in every cell, so a cell references the icon sprite and only the header inlines it.
     protected function labelTableColumnWithIcon(Column $column, string $original, string|BackedEnum|null $icon): Column
     {
         $name = $column->getName();
         $this->originalTableColumnLabels[$name] = $original;
         $this->columnHeaderIcons[$name] = $icon;
 
-        return $column->label(fn (?Model $record): string|Htmlable => $record instanceof Model
-            ? $this->tableColumnLabel($name, $original)
+        return $column->label(fn (?Model $record): Htmlable => $record instanceof Model
+            ? ColumnHeaderLabel::cell($this->tableColumnLabel($name, $original), $icon === null ? null : $this->tableColumnIconId($name))
             : $this->tableHeaderLabel($column));
+    }
+
+    // The sprite sits in the table header slot: every cell points at it, and on a phone the column
+    // header cells are hidden, which blanks a `<use>` into them.
+    protected function getTableIconSprite(): Htmlable
+    {
+        $symbols = '';
+
+        foreach ($this->getTable()->getVisibleColumns() as $column) {
+            $icon = $this->columnHeaderIcons[$column->getName()] ?? null;
+
+            if ($icon !== null) {
+                $symbols .= ColumnHeaderLabel::symbol($this->tableColumnIconId($column->getName()), $icon)?->toHtml();
+            }
+        }
+
+        return new HtmlString($symbols === '' ? '' : '<svg class="absolute size-0 overflow-hidden" aria-hidden="true">'.$symbols.'</svg>');
+    }
+
+    private function tableColumnIconId(string $columnName): string
+    {
+        return $this->getId().'-column-icon-'.str_replace('.', '-', $columnName);
     }
 
     protected function tableHeaderLabel(Column $column): Htmlable

@@ -74,6 +74,7 @@ trait HasCustomAttributeColumns
                 ->columnManager(false)
                 ->groupingSettingsHidden()
                 ->recordActionsColumnLabel(fn (): ?Htmlable => $this->addColumnHeader())
+                ->header(fn (): Htmlable => $this->getTableIconSprite())
                 ->emptyStateIcon($this->tableEntity()->icon())
                 ->pushColumns($columns)
                 ->filters([ConditionsFilter::make($this->healedFilterRules(...)), TrashedFilter::make()->indicateUsing(fn (): array => [])]),
