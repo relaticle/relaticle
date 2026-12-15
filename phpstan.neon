@@ -103,6 +103,7 @@ parameters:
         - packages/Documentation/config
         - packages/Cloud/config
         - packages/EmailIntegration/config
+        - packages/Enrichment/config
 
 services:
     -
@@ -122,6 +123,8 @@ services:
                 - App\Filament
                 - Relaticle\Chat\Tools
                 - Relaticle\Chat\Livewire
+                - Relaticle\Enrichment\Filament
+                - Relaticle\Enrichment\Http
                 - Relaticle\Cloud\Admin\Filament
                 - Relaticle\Cloud\Billing\Http
                 - Relaticle\Cloud\Billing\Filament

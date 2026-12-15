@@ -15,6 +15,7 @@ use Relaticle\Cloud\CloudServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributesServiceProvider;
 use Relaticle\Documentation\DocumentationServiceProvider;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\ImportWizard\ImportWizardNewServiceProvider;
 use Relaticle\SystemAdmin\SystemAdminPanelProvider;
 
@@ -31,6 +32,7 @@ return [
     ChatServiceProvider::class,
     DocumentationServiceProvider::class,
     EmailIntegrationServiceProvider::class,
+    EnrichmentServiceProvider::class,
     ImportWizardNewServiceProvider::class,
     SystemAdminPanelProvider::class,
     ...(class_exists(CloudServiceProvider::class) && config()->boolean('relaticle.cloud', false) ? [CloudServiceProvider::class] : []),

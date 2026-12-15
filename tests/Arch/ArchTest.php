@@ -278,6 +278,7 @@ $packageServiceLayers = [
     'Relaticle\Documentation\Support',
     'Relaticle\EmailIntegration\Actions',
     'Relaticle\EmailIntegration\Services',
+    'Relaticle\Enrichment\Actions',
     'Relaticle\ImportWizard\Support',
     'Relaticle\OnboardSeed\Support',
     'Relaticle\SystemAdmin\Actions',
@@ -353,12 +354,18 @@ arch('the custom attributes package stays below the CRM')
     ->not
     ->toUse('App');
 
+arch('enrichment stays below the assistant')
+    ->expect('Relaticle\Enrichment')
+    ->not
+    ->toUse('Relaticle\Chat');
+
 foreach ([
     'App',
     'Relaticle\Chat',
     'Relaticle\CustomAttributes',
     'Relaticle\Documentation',
     'Relaticle\EmailIntegration',
+    'Relaticle\Enrichment',
     'Relaticle\ImportWizard',
     'Relaticle\OnboardSeed',
     'Relaticle\SystemAdmin',
@@ -375,6 +382,7 @@ foreach ([
     'Relaticle\Cloud',
     'Relaticle\Documentation',
     'Relaticle\EmailIntegration',
+    'Relaticle\Enrichment',
     'Relaticle\ImportWizard',
     'Relaticle\OnboardSeed',
     'Relaticle\SystemAdmin',

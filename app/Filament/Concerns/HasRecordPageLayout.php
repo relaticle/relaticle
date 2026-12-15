@@ -21,6 +21,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -108,7 +109,7 @@ trait HasRecordPageLayout
         if ($this->isEmbedded) {
             $title = View::make('filament.app.record-preview-title')
                 ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]);
-            $actions = [...app()->tagged(static::class.':quick-actions')];
+            $actions = $this->extraQuickActions();
 
             return $schema->components([
                 $actions === [] ? $title : Flex::make([
@@ -247,10 +248,16 @@ trait HasRecordPageLayout
                 ->authorize(fn (): bool => Gate::allows('create', Task::class))
                 ->relationship(fn (): MorphToMany => $this->crmRecord()->tasks())
                 ->schema(fn (Schema $schema): Schema => TaskForm::get($schema, [$this->crmRecord()->getTable()])),
-            ...($this->isEmbedded ? [] : app()->tagged(static::class.':quick-actions')),
+            ...($this->isEmbedded ? [] : $this->extraQuickActions()),
         ])
             ->key('quickActions')
             ->extraAttributes(['class' => 'fi-record-rail-quick-actions']);
+    }
+
+    /** @return array<int, Action> */
+    protected function extraQuickActions(): array
+    {
+        return [];
     }
 
     private function quickCreateAction(CreateAction $action, string $label): CreateAction

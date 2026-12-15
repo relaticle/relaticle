@@ -878,6 +878,11 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
         {
             return $this->inner->mailboxLimit($workspace);
         }
+
+        public function enrichmentAllowance(Workspace $workspace): int
+        {
+            return $this->inner->enrichmentAllowance($workspace);
+        }
     });
     $user = User::factory()->create();
     $workspace = setupWorkspaceWithGreeting($user);
