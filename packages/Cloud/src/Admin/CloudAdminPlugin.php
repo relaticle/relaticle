@@ -19,7 +19,6 @@ use Relaticle\Cloud\Admin\Filament\Widgets\Overview\AcquisitionTable;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\CohortTable;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\MoneyStats;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\ProblemsStats;
-use Relaticle\Cloud\Admin\Filament\Widgets\Overview\SalesLeads;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\ValueStats;
 use Relaticle\Ink\InkPlugin;
 use Relaticle\SystemAdmin\Support\Extensions;
@@ -47,7 +46,6 @@ final class CloudAdminPlugin implements Plugin
                 ValueStats::class,
                 CohortTable::class,
                 AcquisitionTable::class,
-                SalesLeads::class,
                 ProblemsStats::class,
             ])
             // Staff write posts before the Blog flag publishes them, so authoring ignores the flag.

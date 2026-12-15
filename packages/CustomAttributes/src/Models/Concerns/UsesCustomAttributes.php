@@ -447,6 +447,11 @@ trait UsesCustomAttributes
                 continue;
             }
 
+            // A read-only input is disabled in forms, so its key is absent there rather than cleared.
+            if ($customAttribute->settings->read_only && ! array_key_exists($customAttribute->code, $customAttributes)) {
+                continue;
+            }
+
             $key = $this->customAttributeValueKey($customAttribute, $tenant);
             $customAttributeValue = $existing->get($customAttribute->getKey(), collect())
                 ->first(fn (CustomAttributeValue $row): bool => collect($key)->every(fn (mixed $expected, string $column): bool => $row->getAttribute($column) === $expected))

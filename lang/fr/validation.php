@@ -35,6 +35,7 @@ return [
         'filter_code_not_string' => 'Les codes de filtre d\'attributs personnalisés doivent être des chaînes.',
         'operand_too_long' => ':field : indiquez des valeurs de :max caractères au maximum.',
         'single_option' => ':field : indiquez un seul libellé ou ID d\'option.',
+        'read_only' => ':field est défini automatiquement et ne peut pas être modifié.',
         'option_list' => ':field : indiquez un tableau de libellés ou d\'ID d\'options.',
         'foreign_records' => ':field : les enregistrements :ids n\'appartiennent pas à cet espace de travail.',
         'wrong_record_type' => ':field : :ids doivent être des enregistrements de type :type.',

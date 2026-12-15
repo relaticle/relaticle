@@ -609,7 +609,7 @@ final class ExecuteImportJob implements ShouldQueue
         foreach ($customAttributeData as $code => $value) {
             $cf = $customAttributeDefs->get($code);
 
-            if ($cf === null) {
+            if ($cf === null || $cf->settings->read_only) {
                 continue;
             }
 

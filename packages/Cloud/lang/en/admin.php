@@ -114,14 +114,6 @@ return [
         'not_withdrawn' => 'Invoice not withdrawn',
         'withdrawn' => 'Invoice withdrawn',
     ],
-    'sales_leads' => [
-        'workspace' => 'Workspace',
-        'stage' => 'Stage',
-        'why' => 'Why',
-        'last_active' => 'Last active',
-        'open_as_user' => 'Open as user',
-        'email_owner' => 'Email owner',
-    ],
     'problems' => [
         'thumbs_down_description' => 'Answers people rated down since Monday',
     ],

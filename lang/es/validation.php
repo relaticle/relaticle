@@ -35,6 +35,7 @@ return [
         'filter_code_not_string' => 'Los códigos de filtro de atributos personalizados deben ser cadenas de texto.',
         'operand_too_long' => ':field: indique valores de :max caracteres como máximo.',
         'single_option' => ':field: indique una sola etiqueta o ID de opción.',
+        'read_only' => ':field se establece automáticamente y no se puede cambiar.',
         'option_list' => ':field: indique un arreglo de etiquetas o IDs de opciones.',
         'foreign_records' => ':field: los registros :ids no pertenecen a este espacio de trabajo.',
         'wrong_record_type' => ':field: :ids deben ser registros de tipo :type.',

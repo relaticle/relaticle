@@ -25,6 +25,8 @@ final readonly class GoodUsersQuery
 
     public const int CAME_BACK_AFTER_DAYS = 7;
 
+    private const array EDIT_EVENTS = ['updated', 'deleted', 'custom_attribute_changes'];
+
     /**
      * @return Builder<User>
      */
@@ -33,17 +35,14 @@ final readonly class GoodUsersQuery
         return self::qualifying()
             ->when($signedUpSince, fn (Builder $query, CarbonImmutable $since): Builder => $query->where('users.created_at', '>=', $since))
             ->select('users.*')
-            ->addSelect(['usage.own_records', 'usage.chat_messages', 'usage.chat_days', 'usage.active_days_30', 'usage.last_active', 'usage.sources', 'usage.used_api', 'usage.came_back'])
+            ->addSelect(['usage.own_records', 'usage.chat_messages', 'usage.sources', 'usage.entities'])
             ->selectRaw('payers.user_id is not null as pays')
-            ->selectSub(DB::table('ai_credit_balances')->selectRaw('sum(credits_used)')->whereIn('workspace_id', DB::table('workspaces')->whereColumn('workspaces.user_id', 'users.id')->select('workspaces.id')), 'credits_used')
-            ->selectSub(DB::query()->fromSub(McpConnectors::query()->addSelect('oauth_access_tokens.user_id'), 'mcp')->selectRaw("string_agg(distinct mcp.client, ', ' order by mcp.client)")->whereColumn('mcp.user_id', 'users.id'), 'mcp_clients')
+            ->selectSub(DB::query()->fromSub(self::useDays(), 'used')->selectRaw("string_agg(distinct used.day::text, ',')")->whereRaw('used.user_id = users.id::text'), 'use_days')
+            ->selectSub(DB::table('personal_access_tokens')->selectRaw('max(last_used_at)')->where('tokenable_type', (new User)->getMorphClass())->whereColumn('tokenable_id', 'users.id'), 'api_token_used_at')
+            ->selectSub(DB::table('oauth_access_tokens')->selectRaw('count(*) > 0')->whereColumn('oauth_access_tokens.user_id', 'users.id'), 'has_mcp_token')
+            ->selectSub(self::teammates(), 'teammates')
             ->with('currentWorkspace.subscriptions')
             ->orderBy('users.created_at');
-    }
-
-    public static function ids(): QueryBuilder
-    {
-        return self::qualifying()->toBase()->selectRaw('users.id::text');
     }
 
     /**
@@ -77,12 +76,38 @@ final readonly class GoodUsersQuery
             ->select('activity.user_id')
             ->selectRaw("count(*) filter (where activity.kind = 'record') as own_records")
             ->selectRaw("count(*) filter (where activity.kind = 'message') as chat_messages")
-            ->selectRaw("count(distinct activity.day) filter (where activity.kind = 'message') as chat_days")
-            ->selectRaw('count(distinct activity.day) filter (where activity.day >= ?) as active_days_30', [now()->subDays(29)->toDateString()])
-            ->selectRaw('max(activity.day) as last_active')
             ->selectRaw("string_agg(distinct activity.source, ',') filter (where activity.kind = 'record') as sources")
+            ->selectRaw("string_agg(distinct activity.entity, ',') filter (where activity.kind = 'record') as entities")
             ->selectRaw("bool_or(activity.kind = 'record' and activity.source in (?, ?)) as used_api", [CreationSource::API->value, CreationSource::MCP->value])
             ->selectRaw('bool_or(activity.day >= signups.created_at::date + '.self::CAME_BACK_AFTER_DAYS.') as came_back');
+    }
+
+    private static function useDays(): QueryBuilder
+    {
+        $external = Workspace::query()->withGlobalScope(ExternalWorkspace::class, new ExternalWorkspace)->select('workspaces.id');
+
+        return ActivityDays::from()
+            ->whereIn('activity.workspace_id', $external)
+            ->select('activity.user_id', 'activity.day')
+            ->unionAll(DB::table('activity_log')
+                ->where('causer_type', (new User)->getMorphClass())
+                ->whereIn('event', self::EDIT_EVENTS)
+                ->whereIn('workspace_id', $external)
+                ->selectRaw('causer_id::text as user_id, created_at::date as day'))
+            ->unionAll(DB::table('oauth_access_tokens')
+                ->whereIn('workspace_id', $external)
+                ->selectRaw('user_id::text as user_id, created_at::date as day'));
+    }
+
+    private static function teammates(): QueryBuilder
+    {
+        $workspaces = DB::table('workspaces')->whereColumn('workspaces.user_id', 'users.id')->select('workspaces.id')
+            ->union(DB::table('workspace_user')->whereColumn('workspace_user.user_id', 'users.id')->select('workspace_user.workspace_id'));
+
+        $people = DB::table('workspaces as owned')->whereIn('owned.id', $workspaces)->select('owned.user_id')
+            ->union(DB::table('workspace_user as members')->whereIn('members.workspace_id', $workspaces)->select('members.user_id'));
+
+        return DB::query()->fromSub($people, 'people')->selectRaw('count(*)')->whereColumn('people.user_id', '!=', 'users.id');
     }
 
     private static function internalMembers(): QueryBuilder

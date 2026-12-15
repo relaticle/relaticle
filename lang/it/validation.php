@@ -35,6 +35,7 @@ return [
         'filter_code_not_string' => 'I codici dei filtri sugli attributi personalizzati devono essere stringhe.',
         'operand_too_long' => ':field: passa valori di al massimo :max caratteri.',
         'single_option' => ':field: passa una sola etichetta o un solo ID di opzione.',
+        'read_only' => ':field è impostato automaticamente e non può essere modificato.',
         'option_list' => ':field: passa un array di etichette o ID di opzioni.',
         'foreign_records' => ':field: i record :ids non appartengono a questo spazio di lavoro.',
         'wrong_record_type' => ':field: :ids devono essere record di tipo :type.',
