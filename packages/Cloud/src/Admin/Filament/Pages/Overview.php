@@ -14,7 +14,6 @@ use Relaticle\Cloud\Admin\Filament\Widgets\Overview\CohortTable;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\MoneyStats;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\PlanStats;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\ProblemsStats;
-use Relaticle\Cloud\Admin\Filament\Widgets\Overview\SalesLeads;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\SelfHostedStats;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\ValueStats;
 use Relaticle\Cloud\Admin\Metrics\OverviewCache;
@@ -50,7 +49,6 @@ final class Overview extends BaseDashboard
             ValueStats::class,
             CohortTable::class,
             AcquisitionTable::class,
-            SalesLeads::class,
             ProblemsStats::class,
             SelfHostedStats::class,
         ];

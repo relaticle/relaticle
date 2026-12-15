@@ -14,14 +14,15 @@ use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CustomAttributeInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Admin\Enums\UserPlan;
-use Relaticle\Cloud\Admin\Enums\UserSignal;
+use Relaticle\Cloud\Admin\Metrics\GoodUserFacts;
 use Relaticle\Cloud\Admin\Metrics\GoodUsersQuery;
 use Relaticle\Cloud\Console\Commands\SyncGoodUsersCommand;
 use Tests\Helpers\OverviewData;
 
-mutates(SyncGoodUsersCommand::class, GoodUsersQuery::class, UserSignal::class, UserPlan::class);
+mutates(SyncGoodUsersCommand::class, GoodUsersQuery::class, GoodUserFacts::class, UserPlan::class);
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-15 12:00:00'));
@@ -35,9 +36,11 @@ function createHqFields(Workspace $hq): void
     $fields = [
         ['people', 'signed_up', 'date', []],
         ['people', 'last_active', 'date', []],
-        ['people', 'plan', 'select', ['Trial', 'Trial ended', 'Free', 'Paid']],
-        ['people', 'signals', 'multi-select', ['10+ records', 'API or MCP', 'Came back', 'Pays']],
-        ['people', 'usage', 'text', []],
+        ['people', 'days_used', 'number', []],
+        ['people', 'plan', 'select', ['Trial', 'Trial ended', 'Free', 'Paid', 'Past due']],
+        ['people', 'uses_via', 'multi-select', ['App', 'Rela', 'Import', 'API', 'MCP']],
+        ['people', 'built', 'multi-select', ['Companies', 'People', 'Opportunities', 'Tasks', 'Notes']],
+        ['people', 'teammates', 'number', []],
         ['people', 'outreach', 'select', ['Not contacted', 'Contacted', 'Replied', 'Not interested']],
         ['company', 'relationship', 'select', ['Customer', 'Prospect', 'User']],
     ];
@@ -49,6 +52,7 @@ function createHqFields(Workspace $hq): void
             'code' => $code,
             'name' => $code,
             'type' => $type,
+            'settings' => ['read_only' => in_array($code, GoodUserFacts::CODES, true)],
         ]);
 
         foreach ($options as $order => $option) {
@@ -70,7 +74,11 @@ function goodUser(string $email, CarbonImmutable $signedUpAt, int $records = 0, 
 
 function payingUser(string $email): User
 {
-    $user = goodUser($email, CarbonImmutable::parse('2026-09-01'));
+    return payingUserWorkspace(goodUser($email, CarbonImmutable::parse('2026-09-01')));
+}
+
+function payingUserWorkspace(User $user): User
+{
     OverviewData::workspaceOf($user)->subscriptions()->create([
         'type' => 'default', 'stripe_id' => 'sub_'.Str::random(8), 'stripe_status' => 'active', 'stripe_price' => 'price_x', 'quantity' => 1,
     ]);
@@ -127,9 +135,10 @@ function hqFieldValues(People|Company $record): array
     })->all();
 }
 
-it('copies each good user into HQ with their signals, plan and usage', function (): void {
+it('copies each good user into HQ with their plan and lifetime use', function (): void {
     createHqFields($this->hq);
-    goodUser('builder@acme.com', CarbonImmutable::parse('2026-10-10'), 10, CarbonImmutable::parse('2026-10-12 09:00'));
+    $builder = goodUser('builder@acme.com', CarbonImmutable::parse('2026-10-10'), 10, CarbonImmutable::parse('2026-10-12 09:00'));
+    OverviewData::workspaceOf($builder)->users()->attach(User::factory()->create(), ['role' => 'member']);
     goodUser('dev@gmail.com', now(), 1, source: CreationSource::API);
     $returner = goodUser('returner@globex.io', CarbonImmutable::parse('2026-09-01'));
     OverviewData::typedMessage(OverviewData::workspaceOf($returner), $returner, now()->subDay());
@@ -144,16 +153,18 @@ it('copies each good user into HQ with their signals, plan and usage', function 
             'name' => 'Builder',
             'signed_up' => '2026-10-10',
             'last_active' => '2026-10-12',
+            'days_used' => 1,
             'plan' => 'Free',
-            'signals' => ['10+ records'],
-            'usage' => '10 records, 1 active day',
+            'uses_via' => ['App'],
+            'built' => ['Companies'],
+            'teammates' => 1,
             'outreach' => 'Not contacted',
             'company' => 'Acme',
             'relationship' => 'User',
         ])
-        ->and($people['dev@gmail.com'])->toMatchArray(['signals' => ['API or MCP'], 'usage' => '1 record, 1 active day, uses API', 'company' => null])
-        ->and($people['returner@globex.io'])->toMatchArray(['signals' => ['Came back'], 'last_active' => '2026-10-14'])
-        ->and($people['owner@payco.io'])->toMatchArray(['signals' => ['Pays'], 'plan' => 'Paid', 'company' => 'Payco', 'relationship' => 'Customer']);
+        ->and($people['dev@gmail.com'])->toMatchArray(['uses_via' => ['API'], 'days_used' => 1, 'teammates' => 0, 'company' => null])
+        ->and($people['returner@globex.io'])->toMatchArray(['uses_via' => ['Rela'], 'built' => [], 'last_active' => '2026-10-14'])
+        ->and($people['owner@payco.io'])->toMatchArray(['plan' => 'Paid', 'company' => 'Payco', 'relationship' => 'Customer']);
 });
 
 it('leaves out users with no strong signal, synced or sample data only, internal accounts and their teammates, farms, disposable addresses and early signups', function (): void {
@@ -195,7 +206,7 @@ it('matches an existing HQ person by email and keeps what was written there', fu
     $people = hqPeople($this->hq);
 
     expect($people)->toHaveCount(2)
-        ->and($people['Rita@Globex.io'])->toMatchArray(['name' => 'Rita at Globex', 'outreach' => 'Replied', 'signals' => ['10+ records'], 'company' => null])
+        ->and($people['Rita@Globex.io'])->toMatchArray(['name' => 'Rita at Globex', 'outreach' => 'Replied', 'days_used' => 1, 'company' => null])
         ->and($people['sam@globex.io'])->toMatchArray(['company' => 'Globex Corporation', 'relationship' => 'Prospect', 'outreach' => 'Not contacted'])
         ->and(resolve(CurrentWorkspace::class)->within($this->hq, fn (): int => Company::query()->count()))->toBe(1)
         ->and($globex->name)->toBe('Globex Corporation');
@@ -203,40 +214,77 @@ it('matches an existing HQ person by email and keeps what was written there', fu
 
 it('replaces an HQ name that is an email address with the account name', function (): void {
     createHqFields($this->hq);
-    hqRecord($this->hq, $this->hqOwner, 'people', 'polly@5forests.com', ['emails' => ['polly@5forests.com'], 'outreach' => 'Contacted']);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'paula@birchwood.io', ['emails' => ['paula@birchwood.io'], 'outreach' => 'Contacted']);
     hqRecord($this->hq, $this->hqOwner, 'people', 'zee@gmail.com', ['emails' => ['zee@gmail.com']]);
-    goodUser('polly@5forests.com', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => ' Polly Hammond '])->save();
+    goodUser('paula@birchwood.io', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => ' Paula Grant '])->save();
     goodUser('zee@gmail.com', CarbonImmutable::parse('2026-10-13'), 10, now())->forceFill(['name' => 'zee@gmail.com'])->save();
 
     $this->artisan('cloud:sync-good-users')
-        ->expectsOutputToContain('updates name to Polly Hammond')
+        ->expectsOutputToContain('updates name to Paula Grant')
         ->assertSuccessful();
 
-    expect(hqPeople($this->hq)->pluck('name')->sort()->values()->all())->toBe(['polly@5forests.com', 'zee@gmail.com']);
+    expect(hqPeople($this->hq)->pluck('name')->sort()->values()->all())->toBe(['paula@birchwood.io', 'zee@gmail.com']);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
     $people = hqPeople($this->hq);
 
-    expect($people['polly@5forests.com'])->toMatchArray(['name' => 'Polly Hammond', 'outreach' => 'Contacted'])
+    expect($people['paula@birchwood.io'])->toMatchArray(['name' => 'Paula Grant', 'outreach' => 'Contacted'])
         ->and($people['zee@gmail.com']['name'])->toBe('zee@gmail.com');
 });
 
-it('writes the most recently active account when two accounts share one HQ person', function (): void {
+it('combines the accounts that share one HQ person', function (): void {
     createHqFields($this->hq);
-    hqRecord($this->hq, $this->hqOwner, 'people', 'Mo Kaddoura', ['emails' => ['mo@gmail.com', 'mo@iih.ai']]);
-    goodUser('mo@gmail.com', CarbonImmutable::parse('2026-10-01'), 10, CarbonImmutable::parse('2026-10-14 09:00'));
-    goodUser('mo@iih.ai', CarbonImmutable::parse('2026-10-05'), 10);
+    hqRecord($this->hq, $this->hqOwner, 'people', 'Sam Rivera', ['emails' => ['sam.rivera@gmail.com', 'sam@northwind.io']]);
+    goodUser('sam.rivera@gmail.com', CarbonImmutable::parse('2026-10-01'), 10, CarbonImmutable::parse('2026-10-14 09:00'));
+    $work = goodUser('sam@northwind.io', CarbonImmutable::parse('2026-10-05'), 10, source: CreationSource::API);
+    OverviewData::ownRecord(OverviewData::workspaceOf($work), $work, CarbonImmutable::parse('2026-10-14 17:00'), CreationSource::API);
+    payingUserWorkspace($work);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])
-        ->expectsOutputToContain('skipped: same person as mo@gmail.com')
+        ->expectsOutputToContain('sam.rivera@gmail.com, sam@northwind.io')
         ->assertSuccessful();
 
-    expect(hqPeople($this->hq)['mo@gmail.com'])->toMatchArray(['last_active' => '2026-10-14', 'signals' => ['10+ records', 'Came back']]);
+    expect(hqPeople($this->hq))->toHaveCount(1)
+        ->and(hqPeople($this->hq)['sam.rivera@gmail.com'])->toMatchArray([
+            'signed_up' => '2026-10-01',
+            'last_active' => '2026-10-14',
+            'days_used' => 2,
+            'plan' => 'Paid',
+            'uses_via' => ['App', 'API'],
+        ]);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])
         ->doesntExpectOutputToContain('updates')
         ->assertSuccessful();
+});
+
+it('counts every day of use since signup and dates the last use from sign-ins and API tokens', function (): void {
+    createHqFields($this->hq);
+    $customer = goodUser('ops@vendor.io', CarbonImmutable::parse('2026-07-01'), 10, CarbonImmutable::parse('2026-07-10'));
+    $workspace = OverviewData::workspaceOf($customer);
+    OverviewData::ownRecord($workspace, $customer, CarbonImmutable::parse('2026-08-20'));
+    $record = OverviewData::ownRecord($workspace, $customer, CarbonImmutable::parse('2026-09-20'));
+    DB::table('activity_log')->insert(['log_name' => 'default', 'description' => 'updated', 'event' => 'updated', 'subject_type' => $record->getMorphClass(), 'subject_id' => $record->getKey(), 'causer_type' => $customer->getMorphClass(), 'causer_id' => $customer->getKey(), 'workspace_id' => $workspace->getKey(), 'created_at' => '2026-09-05 10:00', 'updated_at' => '2026-09-05 10:00']);
+    $customer->forceFill(['last_login_at' => CarbonImmutable::parse('2026-10-01 08:00')])->save();
+    $customer->createToken('agent')->accessToken->forceFill(['last_used_at' => now()])->save();
+    OverviewData::mcpConnector($workspace, $customer, 'Claude');
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    expect(hqPeople($this->hq)['ops@vendor.io'])->toMatchArray(['days_used' => 5, 'last_active' => '2026-10-15', 'uses_via' => ['App', 'API', 'MCP']]);
+});
+
+it('shows a failing payment as past due, not paid', function (): void {
+    createHqFields($this->hq);
+    $customer = goodUser('owner@late.io', CarbonImmutable::parse('2026-09-01'), 10);
+    OverviewData::workspaceOf($customer)->subscriptions()->create([
+        'type' => 'default', 'stripe_id' => 'sub_late', 'stripe_status' => 'past_due', 'stripe_price' => 'price_x', 'quantity' => 1,
+    ]);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    expect(hqPeople($this->hq)['owner@late.io']['plan'])->toBe('Past due');
 });
 
 it('writes nothing on a second run when nothing changed', function (): void {
@@ -266,12 +314,11 @@ it('updates only the synced fields when a user starts paying', function (): void
     ]);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])
-        ->expectsOutputToContain('updates plan, signals')
+        ->expectsOutputToContain('updates plan')
         ->assertSuccessful();
 
     expect(hqPeople($this->hq)['builder@acme.com'])->toMatchArray([
         'plan' => 'Paid',
-        'signals' => ['10+ records', 'Pays'],
         'outreach' => 'Not contacted',
         'relationship' => 'User',
     ]);
