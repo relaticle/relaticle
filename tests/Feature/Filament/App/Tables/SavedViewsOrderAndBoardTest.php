@@ -545,7 +545,7 @@ it('merges a closure change under the lock and refuses an unknown key from it', 
     expect($lockedBeforeClosure)->toBeTrue()
         ->and($state->hiddenColumns)->toBe(['a', 'x'])
         ->and($view->refresh()->boardState()->hiddenColumns)->toBe(['a', 'x'])
-        ->and(fn () => $save(fn (BoardStateData $stored): array => ['bogus' => 1]))->toThrow(HttpException::class, '', 422);
+        ->and(fn (): BoardStateData => $save(fn (BoardStateData $stored): array => ['bogus' => 1]))->toThrow(HttpException::class, '', 422);
 });
 
 it('saves every Part 2 setting with a new board view and reopens it', function (): void {

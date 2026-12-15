@@ -23,7 +23,7 @@ use Tests\Helpers\RecordFieldFixture;
 
 mutates(PeopleResource::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
@@ -64,7 +64,11 @@ it('links every email and phone number, in international format, and a link with
         ->whereIn('custom_attribute_id', DB::table('custom_attributes')->where('code', 'emails')->select('id'))
         ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
 
-    livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+    $component = $page === ViewPeople::class
+        ? livewire($page, ['record' => $record->getKey()])
+        : livewire($page)->loadTable();
+
+    $component
         ->assertDontSeeHtml('href="mailto:"')
         ->assertSeeHtml('href="https://airbnb.com/brian"')
         ->assertSeeHtml('href="mailto:brian@airbnb.com"')
@@ -125,12 +129,12 @@ it('renders record attribute titles without a query per row', function (): void 
             ]);
         }
 
-        livewire(ListPeople::class);
+        livewire(ListPeople::class)->loadTable();
 
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        livewire(ListPeople::class)->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
+        livewire(ListPeople::class)->loadTable()->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
 
         DB::disableQueryLog();
 
@@ -156,12 +160,12 @@ it('renders linked company logos without a query per row', function (): void {
             ]);
         }
 
-        livewire(ListPeople::class);
+        livewire(ListPeople::class)->loadTable();
 
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        livewire(ListPeople::class)->assertSee([
+        livewire(ListPeople::class)->loadTable()->assertSee([
             'https://cdn.brandfetch.io/domain/referrer-1.com/',
             "https://cdn.brandfetch.io/domain/referrer-{$rows}.com/",
         ]);

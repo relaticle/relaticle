@@ -245,7 +245,6 @@ describe('Sent history', function (): void {
         $sentUrl = EmailAccessRequestsPage::sentUrl($this->workspace);
 
         $this->get($url)->assertOk()
-            ->assertSeeText(EmailAccessRequestStatus::EXPIRED->getLabel())
             ->assertSee($sentUrl)
             ->assertSeeText(__('filament/pages/email-access-requests.actions.all_sent'));
 
@@ -253,6 +252,7 @@ describe('Sent history', function (): void {
 
         Livewire::withQueryParams(['request' => $expired->id])
             ->test(AccessRequestsTable::class)
+            ->loadTable()
             ->assertCanSeeTableRecords([$expired])
             ->assertCanNotSeeTableRecords([$pending])
             ->assertDontSeeHtml($historyControls)
@@ -260,6 +260,7 @@ describe('Sent history', function (): void {
 
         parse_str(parse_url($sentUrl, PHP_URL_QUERY), $filters);
         Livewire::withQueryParams($filters)->test(AccessRequestsTable::class)
+            ->loadTable()
             ->assertSeeHtml($historyControls)
             ->assertCanSeeTableRecords([$expired, $pending])
             ->assertTableActionVisible('cancelAccessRequest', $pending);

@@ -188,7 +188,7 @@ dataset('stored filter shapes', [
 function filterBarStateWith(mixed $component, array $filters): TableStateData
 {
     $page = $component->instance();
-    $state = (new ReflectionMethod($page, 'currentTableState'))->invoke($page)->withoutWidths();
+    $state = new ReflectionMethod($page, 'currentTableState')->invoke($page)->withoutWidths();
     $state->filters = $filters;
 
     return $state;
