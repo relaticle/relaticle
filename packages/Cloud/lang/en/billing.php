@@ -18,6 +18,7 @@ return [
         'monthly_used' => ':used of :allowance monthly credits used',
         'trial_used' => ':used of :allowance trial credits used',
         'awaiting_payment' => 'Trial credits don\'t refill. Premium models and your monthly credits start with your first subscription payment.',
+        'budget_elsewhere' => 'Your account\'s trial credits went to another workspace. Premium models and monthly credits start with your first subscription payment.',
         'total_used' => ':credits credits used this period',
         'empty' => 'Your credit balance will appear when your allowance starts.',
     ],

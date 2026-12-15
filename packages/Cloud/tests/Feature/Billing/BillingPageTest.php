@@ -18,11 +18,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Cashier\Subscription;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
+use Relaticle\Chat\Services\CreditService;
 use Relaticle\Cloud\Billing\Actions\ExtendEndedTrial;
 use Relaticle\Cloud\Billing\Actions\GrantPurchasedCredits;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
@@ -656,6 +658,20 @@ it('meters a running trial against the trial allowance', function (): void {
         ->assertSee(__('cloud::billing.usage.awaiting_payment'))
         ->assertDontSee(' of '.number_format(Plan::Pro->credits()))
         ->assertDontSee(__('cloud::billing.usage.resets', ['date' => '']));
+});
+
+it('says the trial credits went to another workspace instead of metering an empty budget', function (): void {
+    withHostedBilling();
+
+    [$user, $workspace] = billingPageOwner();
+    DB::table('trial_credit_grants')->insert(['user_id' => $user->getKey(), 'workspace_id' => (string) Str::ulid()]);
+    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(10)])->save();
+    resolve(CreditService::class)->resetPeriod($workspace);
+
+    livewire(Billing::class)
+        ->assertSee(__('cloud::billing.usage.budget_elsewhere'))
+        ->assertDontSee('trial credits used')
+        ->assertDontSee(__('cloud::billing.usage.awaiting_payment'));
 });
 
 it('shows manage state for an active subscription', function (): void {

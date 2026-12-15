@@ -95,17 +95,21 @@
                             <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.available_label') }}</span>
                         </p>
 
-                        <div role="progressbar" aria-label="{{ __($awaitingPayment ? 'cloud::billing.usage.trial_used' : 'cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}" aria-valuenow="{{ $usedPercent }}" aria-valuemin="0" aria-valuemax="100" class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-200/80 dark:bg-white/[0.08]">
-                            <div class="h-full rounded-full {{ $meterColor }} transition-all duration-500" style="width: {{ $usedPercent }}%"></div>
-                        </div>
-                        <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">{{ __($awaitingPayment ? 'cloud::billing.usage.trial_used' : 'cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}</p>
-                        @if($used > $allowance)
-                            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::billing.usage.total_used', ['credits' => Number::format($used)]) }}</p>
-                        @endif
-                        @if($awaitingPayment)
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.awaiting_payment') }}</p>
-                        @elseif($balance->period_ends_at)
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.resets', ['date' => $balance->period_ends_at->isoFormat('ll')]) }}</p>
+                        @if($awaitingPayment && $allowance === 0)
+                            <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::billing.usage.budget_elsewhere') }}</p>
+                        @else
+                            <div role="progressbar" aria-label="{{ __($awaitingPayment ? 'cloud::billing.usage.trial_used' : 'cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}" aria-valuenow="{{ $usedPercent }}" aria-valuemin="0" aria-valuemax="100" class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-200/80 dark:bg-white/[0.08]">
+                                <div class="h-full rounded-full {{ $meterColor }} transition-all duration-500" style="width: {{ $usedPercent }}%"></div>
+                            </div>
+                            <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">{{ __($awaitingPayment ? 'cloud::billing.usage.trial_used' : 'cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}</p>
+                            @if($used > $allowance)
+                                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::billing.usage.total_used', ['credits' => Number::format($used)]) }}</p>
+                            @endif
+                            @if($awaitingPayment)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.awaiting_payment') }}</p>
+                            @elseif($balance->period_ends_at)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.resets', ['date' => $balance->period_ends_at->isoFormat('ll')]) }}</p>
+                            @endif
                         @endif
                         @if($purchased > 0)
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.packs.balance_split', ['purchased' => Number::format($purchased)]) }}</p>

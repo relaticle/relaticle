@@ -18,6 +18,7 @@ return [
         'monthly_used' => ':used von :allowance monatlichen Credits verbraucht',
         'trial_used' => ':used von :allowance Test-Credits verbraucht',
         'awaiting_payment' => 'Test-Credits werden nicht aufgefüllt. Premium-Modelle und Ihre monatlichen Credits beginnen mit Ihrer ersten Abozahlung.',
+        'budget_elsewhere' => 'Die Testphasen-Credits Ihres Kontos gingen an einen anderen Arbeitsbereich. Premium-Modelle und monatliche Credits starten mit Ihrer ersten Abozahlung.',
         'total_used' => ':credits Credits in diesem Zeitraum verbraucht',
         'empty' => 'Ihr Credit-Stand erscheint, sobald Ihr Kontingent beginnt.',
     ],

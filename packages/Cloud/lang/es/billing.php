@@ -18,6 +18,7 @@ return [
         'monthly_used' => ':used de :allowance créditos mensuales usados',
         'trial_used' => ':used de :allowance créditos de prueba usados',
         'awaiting_payment' => 'Los créditos de prueba no se recargan. Los modelos premium y sus créditos mensuales empiezan con su primer pago de la suscripción.',
+        'budget_elsewhere' => 'Los créditos de prueba de su cuenta se usaron en otro espacio de trabajo. Los modelos premium y los créditos mensuales empiezan con el primer pago de su suscripción.',
         'total_used' => ':credits créditos usados en este período',
         'empty' => 'Su saldo de créditos aparecerá cuando comience su asignación.',
     ],
