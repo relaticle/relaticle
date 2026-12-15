@@ -6,11 +6,14 @@ namespace App\Filament\Tables\Concerns;
 
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
+use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Components\Attributes\Unexposed;
+use Filament\Tables\Columns\Column;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\HtmlString;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Locked;
 
 trait HasColumnMenu
@@ -27,6 +30,12 @@ trait HasColumnMenu
 
     /** @var array<string, string> */
     private array $originalTableColumnLabels = [];
+
+    /** @var array<string, string|BackedEnum|null> */
+    private array $columnHeaderIcons = [];
+
+    /** @var array<string, Htmlable> */
+    private array $columnHeaderLabels = [];
 
     /** @var list<string>|null */
     private ?array $declaredTableColumnNames = null;
@@ -73,6 +82,27 @@ trait HasColumnMenu
     protected function tableColumnLabel(string $columnName, string $original): string
     {
         return $this->tableColumnLabels[$columnName] ?? $original;
+    }
+
+    // Filament hands the label closure a record only inside a cell. Stacked rows print the
+    // label in every cell, so a cell gets plain text and only the header carries the icon.
+    protected function labelTableColumnWithIcon(Column $column, string $original, string|BackedEnum|null $icon): Column
+    {
+        $name = $column->getName();
+        $this->originalTableColumnLabels[$name] = $original;
+        $this->columnHeaderIcons[$name] = $icon;
+
+        return $column->label(fn (?Model $record): string|Htmlable => $record instanceof Model
+            ? $this->tableColumnLabel($name, $original)
+            : $this->tableHeaderLabel($column));
+    }
+
+    protected function tableHeaderLabel(Column $column): Htmlable
+    {
+        $name = $column->getName();
+        $label = $this->tableColumnLabel($name, $this->originalTableColumnLabels[$name] ?? ColumnHeaderLabel::text($column->getLabel()));
+
+        return $this->columnHeaderLabels["{$name}\0{$label}"] ??= ColumnHeaderLabel::make($label, $this->columnHeaderIcons[$name] ?? null);
     }
 
     public function moveTableColumn(string $columnName, ?string $beforeColumnName): void
@@ -135,9 +165,7 @@ trait HasColumnMenu
                 continue;
             }
 
-            $label = $column->getLabel();
-            $label = $label instanceof Htmlable ? $label : new HtmlString(e((string) $label));
-
+            $label = $this->tableHeaderLabel($column);
             $text = ColumnHeaderLabel::text($label);
 
             $columns[] = [
