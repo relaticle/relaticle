@@ -21,6 +21,7 @@ final class CustomAttributeSettingsData extends Data
         public bool $allow_multiple = false,
         public int $max_values = 1,
         public bool $unique_per_entity_type = false,
+        public bool $read_only = false,
         public array $additional = [],
     ) {}
 }

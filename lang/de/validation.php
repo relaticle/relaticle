@@ -35,6 +35,7 @@ return [
         'filter_code_not_string' => 'Filtercodes für benutzerdefinierte Attribute müssen Zeichenfolgen sein.',
         'operand_too_long' => ':field: Übergeben Sie Werte mit höchstens :max Zeichen.',
         'single_option' => ':field: Übergeben Sie eine einzelne Optionsbezeichnung oder ID.',
+        'read_only' => ':field wird automatisch gesetzt und kann nicht geändert werden.',
         'option_list' => ':field: Übergeben Sie ein Array von Optionsbezeichnungen oder IDs.',
         'foreign_records' => ':field: Die Einträge :ids gehören nicht zu diesem Arbeitsbereich.',
         'wrong_record_type' => ':field: :ids müssen Einträge vom Typ :type sein.',

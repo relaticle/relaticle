@@ -35,6 +35,7 @@ abstract readonly class AbstractFormComponent implements FormComponentInterface
         return $field
             ->name($customAttribute->getFieldName())
             ->label($customAttribute->name)
+            ->disabled($customAttribute->settings->read_only)
             ->afterStateHydrated(
                 fn (mixed $component, mixed $state, mixed $record): mixed => $component->state(
                     $this->transformHydratedValue(

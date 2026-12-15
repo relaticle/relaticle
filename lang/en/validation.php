@@ -35,6 +35,7 @@ return [
         'filter_code_not_string' => 'Custom attribute filter codes must be strings.',
         'operand_too_long' => ':field: pass values of at most :max characters.',
         'single_option' => ':field: pass a single option label or ID.',
+        'read_only' => ':field is set automatically and can\'t be changed.',
         'option_list' => ':field: pass an array of option labels or IDs.',
         'foreign_records' => ':field: records :ids do not belong to this workspace.',
         'wrong_record_type' => ':field: :ids must be :type records.',

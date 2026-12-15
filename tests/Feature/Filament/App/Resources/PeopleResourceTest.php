@@ -318,6 +318,25 @@ it('can edit a person', function (): void {
     expect($record->refresh()->name)->toBe('Updated Person');
 });
 
+it('keeps a read-only custom attribute when the person is edited', function (): void {
+    $record = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $jobTitle = CustomAttribute::query()->where('entity_type', 'people')->where('code', 'job_title')->firstOrFail();
+    $record->saveCustomAttributeValue($jobTitle, 'Founder');
+    $jobTitle->forceFill(['settings' => [...$jobTitle->settings->toArray(), 'read_only' => true]])->save();
+
+    livewire(ViewPeople::class, ['record' => $record->getKey()])
+        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
+            'name' => 'Updated Person',
+            'custom_attributes' => ['job_title' => 'CEO'],
+        ])
+        ->assertHasNoActionErrors();
+
+    $record->refresh()->load('customAttributeValues.customAttribute');
+
+    expect($record->name)->toBe('Updated Person')
+        ->and($record->getCustomAttributeValue($jobTitle->refresh()))->toBe('Founder');
+});
+
 it('offers delete for a person in the bulk bar, not on its row', function (): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create();
 

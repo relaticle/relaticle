@@ -126,6 +126,24 @@ it('sets custom attribute values on created records', function (): void {
     }
 });
 
+it('leaves a read-only custom attribute out of the import', function (): void {
+    $jobTitle = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->id)->where('entity_type', 'people')->where('code', 'job_title')->firstOrFail();
+    $jobTitle->forceFill(['settings' => [...$jobTitle->settings->toArray(), 'read_only' => true]])->save();
+
+    ImportExecutionFixture::readyStore($this, ['Name', 'Title'], [
+        ImportExecutionFixture::row(2, ['Name' => 'John', 'Title' => 'CEO'], ['match_action' => RowMatchAction::Create->value]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Title', target: 'custom_attributes_job_title'),
+    ]);
+
+    ImportExecutionFixture::run($this);
+
+    $person = People::query()->where('workspace_id', $this->workspace->id)->where('name', 'John')->firstOrFail();
+
+    expect(CustomAttributeValue::query()->where('custom_attribute_id', $jobTitle->id)->where('entity_id', $person->id)->exists())->toBeFalse();
+});
+
 it('resolves multiple custom attribute values via batch JSON query', function (): void {
     $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
