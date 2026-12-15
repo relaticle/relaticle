@@ -16,6 +16,8 @@ return [
         'resets' => 'Si azzera il :date',
         'available_label' => 'crediti disponibili',
         'monthly_used' => ':used di :allowance crediti mensili usati',
+        'trial_used' => ':used di :allowance crediti di prova usati',
+        'awaiting_payment' => 'I crediti di prova non si ricaricano. I modelli premium e i crediti mensili partono dal primo pagamento dell\'abbonamento.',
         'total_used' => ':credits crediti usati in questo periodo',
         'empty' => 'Il saldo dei crediti comparirà quando inizierà la tua dotazione.',
     ],

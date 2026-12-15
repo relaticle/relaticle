@@ -427,8 +427,9 @@ it('meters an extended trial against the Free allowance', function (): void {
     expect($workspace->refresh()->trial_extended_at)->not->toBeNull();
 
     livewire(Billing::class)
-        ->assertSee(' of '.number_format(Plan::Free->credits()).' monthly credits used')
-        ->assertDontSee(' of '.number_format(Plan::Pro->credits()).' monthly credits used');
+        ->assertSee(__('cloud::billing.usage.trial_used', ['used' => 0, 'allowance' => number_format(Plan::Free->credits())]))
+        ->assertSee(__('cloud::billing.usage.awaiting_payment'))
+        ->assertDontSee(' of '.number_format(Plan::Pro->credits()));
 });
 
 it('hides the extension once it was used', function (): void {
@@ -651,8 +652,10 @@ it('meters a running trial against the trial allowance', function (): void {
     resolve(StartProTrial::class)->execute($user, $workspace);
 
     livewire(Billing::class)
-        ->assertSee(' of '.number_format(Plan::trialCredits()).' monthly credits used')
-        ->assertDontSee(' of '.number_format(Plan::Pro->credits()).' monthly credits used');
+        ->assertSee(' of '.number_format(Plan::trialCredits()).' trial credits used')
+        ->assertSee(__('cloud::billing.usage.awaiting_payment'))
+        ->assertDontSee(' of '.number_format(Plan::Pro->credits()))
+        ->assertDontSee(__('cloud::billing.usage.resets', ['date' => '']));
 });
 
 it('shows manage state for an active subscription', function (): void {
@@ -741,6 +744,7 @@ it('meters a past-due workspace against the allowance it will be refilled with',
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_due_allowance', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update([
         'credits_remaining' => 0,

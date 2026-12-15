@@ -269,6 +269,7 @@ final class Billing extends Page
             'trialAvailable' => $this->trialAvailable(),
             'onStripeTrial' => $subscription?->onTrial() ?? false,
             'isGrandfathered' => $isGrandfathered,
+            'awaitingPayment' => $workspace->plan !== Plan::Free && ! resolve(Entitlements::class)->hasPremiumAi($workspace),
             'balance' => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first(),
             'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $workspace->plan->isManaged(),
             'creditsFulfilling' => $this->creditsFulfilling($workspace),

@@ -16,6 +16,8 @@ return [
         'resets' => 'Se restablece el :date',
         'available_label' => 'créditos disponibles',
         'monthly_used' => ':used de :allowance créditos mensuales usados',
+        'trial_used' => ':used de :allowance créditos de prueba usados',
+        'awaiting_payment' => 'Los créditos de prueba no se recargan. Los modelos premium y sus créditos mensuales empiezan con su primer pago de la suscripción.',
         'total_used' => ':credits créditos usados en este período',
         'empty' => 'Su saldo de créditos aparecerá cuando comience su asignación.',
     ],
