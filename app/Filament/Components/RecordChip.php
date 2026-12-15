@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * A record rendered as one avatar-and-name pill.
  *
  * The leading mark is the record's own image, or the shared entity icon when it
- * has none: a company with no logo, and every person.
+ * has none: a company with no logo, or a person with no photo.
  */
 final readonly class RecordChip implements Htmlable
 {

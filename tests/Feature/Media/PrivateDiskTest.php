@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\MediaCollection;
+use App\Enums\WorkspaceRole;
 use App\Http\Controllers\Media\ShowMediaController;
+use App\Http\Controllers\Media\ShowPersonAvatarController;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\UploadFileTool;
 use App\Models\Company;
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-mutates(MediaUrlGenerator::class, ShowMediaController::class, Workspace::class, People::class);
+mutates(MediaUrlGenerator::class, ShowMediaController::class, Workspace::class, People::class, ShowPersonAvatarController::class);
 
 beforeEach(function (): void {
     Storage::fake('local');
@@ -199,4 +201,73 @@ it('keeps the avatar through a soft delete and removes it on a permanent delete'
     expect(Storage::disk('local')->exists($original))->toBeFalse()
         ->and(Storage::disk('local')->exists($copy))->toBeFalse()
         ->and(Media::query()->whereKey($media->getKey())->exists())->toBeFalse();
+});
+
+it('serves a person avatar to a workspace member with a private day-long cache', function (): void {
+    $person = personWithAvatar($this->workspace);
+
+    $response = $this->actingAs($this->user)->get($person->getFilamentAvatarUrl());
+
+    $response->assertOk()
+        ->assertHeader('Cache-Control', 'immutable, max-age=86400, private')
+        ->assertHeader('Content-Type', 'image/jpeg')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+
+    expect(array_slice(getimagesizefromstring($response->streamedContent()), 0, 2))->toBe([256, 256]);
+});
+
+it('redirects a signed-out visitor away from a person avatar', function (): void {
+    $person = personWithAvatar($this->workspace);
+
+    $this->get($person->getFilamentAvatarUrl())->assertRedirect();
+});
+
+it('hides a person avatar from a user outside the workspace', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $stranger = User::factory()->withPersonalWorkspace()->create();
+
+    $this->actingAs($stranger)->get($person->getFilamentAvatarUrl())->assertNotFound();
+});
+
+it('serves a person avatar while the member has another workspace open', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $other = User::factory()->withPersonalWorkspace()->create()->personalWorkspace();
+    $other->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
+    $this->user->switchWorkspace($other);
+
+    $this->actingAs($this->user->fresh())->get($person->getFilamentAvatarUrl())->assertOk();
+});
+
+it('serves the avatar of a trashed person', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $url = $person->getFilamentAvatarUrl();
+    $person->delete();
+
+    $this->actingAs($this->user)->get($url)->assertOk();
+});
+
+it('refuses a replaced avatar and an avatar whose file is gone', function (): void {
+    $replaced = personWithAvatar($this->workspace);
+    $oldUrl = $replaced->getFilamentAvatarUrl();
+    $replaced->addMedia(UploadedFile::fake()->image('new.jpg', 300, 300))->toMediaCollection(MediaCollection::Avatar->value);
+
+    $missing = personWithAvatar($this->workspace);
+    $media = $missing->getFirstMedia(MediaCollection::Avatar->value);
+    Storage::disk('local')->delete($media->getPathRelativeToRoot(People::AVATAR_CONVERSION));
+
+    $this->actingAs($this->user)->get($oldUrl)->assertNotFound();
+    $this->actingAs($this->user)->get($replaced->refresh()->getFilamentAvatarUrl())->assertOk();
+    $this->actingAs($this->user)->get($missing->getFilamentAvatarUrl())->assertNotFound();
+});
+
+it('counts person avatar requests apart from mailbox connection', function (): void {
+    $person = personWithAvatar($this->workspace);
+    $url = $person->getFilamentAvatarUrl();
+
+    foreach (range(1, 10) as $ignored) {
+        $this->actingAs($this->user)->get($url)->assertOk();
+    }
+
+    expect($this->actingAs($this->user)->get(route('email-accounts.callback', ['provider' => 'gmail']))->getStatusCode())->not->toBe(429);
 });

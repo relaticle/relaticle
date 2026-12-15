@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\MediaCollection;
 use App\Filament\Components\Forms\RecordSelect;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\RecordChip;
@@ -22,6 +23,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 mutates(
     RecordChip::class,
@@ -153,7 +155,7 @@ it('loads company logos in one query on the people list', function (): void {
     DB::enableQueryLog();
     livewire(ListPeople::class)->assertOk();
 
-    expect(mediaQueryCount())->toBeLessThanOrEqual(1);
+    expect(mediaQueryCount())->toBeLessThanOrEqual(2);
 });
 
 it('falls back to the shared entity icon for a company with no logo', function (): void {
@@ -198,12 +200,30 @@ it('gives two logoless companies the same icon, so colour only ever means a real
     expect(RecordChip::forRecord($acme)->iconPath)->toBe(RecordChip::forRecord($zeta)->iconPath);
 });
 
-it('draws every person with the shared person icon, keeping initials for workspace members', function (): void {
+it('draws a person with no photo with the shared person icon, keeping initials for workspace members', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Adam Clark']);
 
     expect(RecordChip::forRecord($person)->imageUrl)->toBeNull()
         ->and(RecordChip::forRecord($person)->iconPath)->toBe(CrmEntity::People->iconPath())
         ->and(RecordChip::forRecord($this->user)->imageUrl)->toBe($this->user->getFilamentAvatarUrl());
+});
+
+it('draws a person with a photo as the photo', function (): void {
+    Storage::fake('local');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->withAvatar()->create(['name' => 'Adam Clark']);
+    $url = route('people.avatar', ['people' => $person->getKey(), 'media' => $person->getFirstMedia(MediaCollection::Avatar->value)->uuid]);
+
+    expect(RecordChip::forRecord($person)->imageUrl)->toBe($url);
+
+    livewire(ListPeople::class)->assertSeeHtml($url);
+});
+
+it('keeps the icon for a person whose photo never converted', function (): void {
+    Storage::fake('local');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->withAvatar()->create();
+    $person->getFirstMedia(MediaCollection::Avatar->value)->forceFill(['generated_conversions' => []])->save();
+
+    expect(RecordChip::forRecord($person->refresh())->imageUrl)->toBeNull();
 });
 
 it('carries the avatar in a global search result title', function (): void {

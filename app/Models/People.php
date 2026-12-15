@@ -18,9 +18,11 @@ use App\Observers\PeopleObserver;
 use App\Support\Media\UploadAllowlist;
 use Carbon\CarbonImmutable;
 use Database\Factories\PeopleFactory;
+use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -56,7 +58,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
     'name',
     'creation_source',
 ])]
-final class People extends Model implements HasCustomAttributes, HasMedia, HasTimeline
+final class People extends Model implements HasAvatar, HasCustomAttributes, HasMedia, HasTimeline
 {
     use BelongsToWorkspaceCreator;
     use HasActivityTimeline;
@@ -110,6 +112,25 @@ final class People extends Model implements HasCustomAttributes, HasMedia, HasTi
     public function tasks(): MorphToMany
     {
         return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class);
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        $media = $this->getFirstMedia(MediaCollection::Avatar->value);
+
+        if (! $media instanceof Media || ! $media->hasGeneratedConversion(self::AVATAR_CONVERSION)) {
+            return null;
+        }
+
+        return route('people.avatar', ['people' => $this->getKey(), 'media' => $media->uuid]);
+    }
+
+    /**
+     * @return Attribute<?string, never>
+     */
+    protected function avatar(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->getFilamentAvatarUrl());
     }
 
     public function registerMediaCollections(): void
