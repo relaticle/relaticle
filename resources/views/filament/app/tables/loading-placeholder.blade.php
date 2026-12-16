@@ -4,9 +4,14 @@
 
     $barWidths = [70, 45, 60, 35, 55];
     $resizable = collect($columns)->contains(fn (Column $column): bool => array_key_exists('data-resizable-width', $column->getExtraHeaderAttributes()));
-    $headers = collect($columns)->map(fn (Column $column): ComponentAttributeBag => $column->getExtraHeaderAttributeBag()
-        ->only(['style', 'data-column-pinned'])
-        ->style(["width: {$column->getWidth()}" => filled($column->getWidth())]));
+    $headers = collect($columns)->map(function (Column $column): ComponentAttributeBag {
+        $width = $column->getWidth();
+
+        return $column->getExtraHeaderAttributeBag()
+            ->only(['style', 'data-column-pinned'])
+            ->style(["width: {$width}" => filled($width)]);
+    });
+    $cells = $headers->map(fn (ComponentAttributeBag $header): ComponentAttributeBag => $header->only(['style'])->class(['fi-ta-cell']));
 @endphp
 
 <div class="fi-ta-content-loading fi-ta-skeleton">
@@ -39,7 +44,7 @@
                     @endif
 
                     @foreach ($columns as $name => $column)
-                        <td {{ $headers[$name]->only(['style'])->class(['fi-ta-cell']) }}>
+                        <td {{ $cells[$name] }}>
                             <span class="flex h-6 items-center">
                                 <span class="fi-ta-skeleton-bar" style="width: {{ $barWidths[($row + $loop->index) % count($barWidths)] }}%"></span>
                             </span>
