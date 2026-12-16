@@ -76,6 +76,11 @@ final class FieldManager
      */
     private array $cachedInstances = [];
 
+    /**
+     * @var array<string, FieldTypeData>
+     */
+    private array $cachedData = [];
+
     private FieldTypeCollection $cachedCollection;
 
     /**
@@ -134,7 +139,9 @@ final class FieldManager
             return null;
         }
 
-        return $this->toCollection()->firstWhere('key', $fieldType);
+        $this->toCollection();
+
+        return $this->cachedData[$fieldType] ?? null;
     }
 
     /**
@@ -168,6 +175,7 @@ final class FieldManager
             $data = $config->data();
 
             $fieldTypes[$data->key] = $data;
+            $this->cachedData[$data->key] = $data;
 
             // Cache the instance
             $this->cachedInstances[$data->key] = $fieldType;
