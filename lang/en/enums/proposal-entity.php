@@ -25,6 +25,7 @@ return [
         'email_retries' => 'email',
         'workspace_invitations' => 'teammate',
         'custom_attribute' => 'custom attribute',
+        'saved_view' => 'saved view',
         'sample_data' => 'sample data',
         'web_access' => 'web search',
     ],
@@ -43,6 +44,7 @@ return [
         'email_retries' => 'email|emails',
         'workspace_invitations' => 'teammate|teammates',
         'custom_attribute' => 'custom attribute|custom attributes',
+        'saved_view' => 'saved view|saved views',
         'sample_data' => 'sample data|sample data',
         'web_access' => 'web search|web searches',
     ],
@@ -61,6 +63,7 @@ return [
         'email_retries' => 'Retry Email',
         'workspace_invitations' => 'Invite Teammate',
         'custom_attribute' => 'Create Custom Attribute',
+        'saved_view' => 'Create Saved View',
         'sample_data' => 'Create Sample Data',
         'web_access' => 'Search Web Search',
     ],
@@ -79,6 +82,7 @@ return [
         'email_retries' => 'Retry email ":title"',
         'workspace_invitations' => 'Invite ":title"',
         'custom_attribute' => 'Create custom attribute ":title"',
+        'saved_view' => 'Create saved view ":title"',
         'sample_data' => 'Create sample data ":title"',
         'web_access' => 'Search the web for ":title"',
     ],
@@ -97,6 +101,7 @@ return [
         'email_retries' => 'Retry email',
         'workspace_invitations' => 'Invite teammate',
         'custom_attribute' => 'Create custom attribute',
+        'saved_view' => 'Create saved view',
         'sample_data' => 'Create sample data',
         'web_access' => 'Search the web',
     ],
@@ -109,6 +114,7 @@ return [
             'note' => 'Create Note|Create Notes',
             'workspace_invitations' => 'Invite Teammate|Invite Teammates',
             'email_drafts' => 'Save Email Draft|Save Email Drafts',
+            'saved_view' => 'Create Saved View|Create Saved Views',
         ],
         'update' => [
             'company' => 'Update Company|Update Companies',
@@ -116,6 +122,7 @@ return [
             'opportunity' => 'Update Opportunity|Update Opportunities',
             'task' => 'Update Task|Update Tasks',
             'note' => 'Update Note|Update Notes',
+            'saved_view' => 'Update Saved View|Update Saved Views',
         ],
         'delete' => [
             'company' => 'Delete :count Company|Delete :count Companies',
@@ -134,6 +141,7 @@ return [
             'note' => 'Create :count note|Create :count notes',
             'workspace_invitations' => 'Invite :count teammate|Invite :count teammates',
             'email_drafts' => 'Save :count email draft|Save :count email drafts',
+            'saved_view' => 'Create :count saved view|Create :count saved views',
         ],
         'update' => [
             'company' => 'Update :count company|Update :count companies',
@@ -141,6 +149,7 @@ return [
             'opportunity' => 'Update :count opportunity|Update :count opportunities',
             'task' => 'Update :count task|Update :count tasks',
             'note' => 'Update :count note|Update :count notes',
+            'saved_view' => 'Update :count saved view|Update :count saved views',
         ],
         'delete' => [
             'company' => 'Delete :count company|Delete :count companies',
@@ -172,6 +181,7 @@ return [
             'task' => 'Created :count task|Created :count tasks',
             'note' => 'Created :count note|Created :count notes',
             'custom_attribute' => 'Created :count custom attribute|Created :count custom attributes',
+            'saved_view' => 'Created :count saved view|Created :count saved views',
             'email_drafts' => 'Created :count email draft|Created :count email drafts',
         ],
         'update' => [
@@ -181,6 +191,7 @@ return [
             'task' => 'Updated :count task|Updated :count tasks',
             'note' => 'Updated :count note|Updated :count notes',
             'custom_attribute' => 'Updated :count custom attribute|Updated :count custom attributes',
+            'saved_view' => 'Updated :count saved view|Updated :count saved views',
         ],
         'delete' => [
             'company' => 'Deleted :count company|Deleted :count companies',
