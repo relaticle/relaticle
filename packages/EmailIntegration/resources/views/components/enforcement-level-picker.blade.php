@@ -69,6 +69,7 @@
                 x-bind:style="`position: fixed; top: ${top}px; left: ${left}px; width: ${width}px; z-index: 50;`"
                 role="listbox"
                 data-sheet
+                x-bind:data-open="open"
                 class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900"
             >
                 @foreach (EmailVisibilityEnforcement::cases() as $option)
