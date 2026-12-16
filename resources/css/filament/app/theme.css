@@ -1359,7 +1359,7 @@ html.fi-record-stacked .fi-record-layout {
 
     /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
        Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
-    &:has(.fi-record-rail-actions :is(.fi-dropdown-trigger [aria-expanded='true'], [aria-haspopup][aria-expanded='true'])) {
+    &:has(.fi-record-rail-actions .fi-dropdown-trigger [aria-expanded='true']) {
         @apply z-infinity overflow-visible;
     }
 }
@@ -2930,9 +2930,8 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     /* The page holds still under an open sheet, as it does under a dialog, so a drag on the sheet never moves it.
-       An open menu is read from its trigger's aria-expanded, never from the panel's inline style: a :has() on
-       the style attribute made every x-show toggle on the page restyle the whole document. */
-    html.fi:has(body.fi-panel-app .fi-app-layout):has(:is(.fi-dropdown-trigger [aria-expanded='true'], [aria-haspopup][aria-expanded='true']), [data-sheet][data-open]) {
+       Read an open menu from its trigger: a :has() on the panel's inline style restyled the page on every x-show. */
+    html.fi:has(body.fi-panel-app .fi-app-layout):has(.fi-dropdown-trigger [aria-expanded='true'], [data-sheet][data-open]) {
         overflow: hidden;
     }
 }
@@ -2997,24 +2996,24 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 /* The table and board still scroll their own boxes, so those stop while a sheet is open. Hidden keeps the offset. */
-:is(.fi-ta-content-ctn, .ff-columns, .ff-cards):has(:is(.fi-dropdown-trigger [aria-expanded='true'], [aria-haspopup][aria-expanded='true'])) {
+:is(.fi-ta-content-ctn, .ff-columns, .ff-cards):has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:overflow-hidden!;
 }
 
 /* A sheet or dialog from the page must outrank the topbar and tab bar. The record pane isolates its content at
    level 0, so both bars stop sticking and leave the stacking order, keeping their space so nothing shifts. */
-.fi-app-main-wrapper:has(> .fi-layout :is(:is(.fi-dropdown-trigger [aria-expanded='true'], [aria-haspopup][aria-expanded='true']), .fi-modal.fi-modal-open)) > :is(.fi-topbar-ctn, .fi-bottom-nav) {
+.fi-app-main-wrapper:has(> .fi-layout :is(.fi-dropdown-trigger [aria-expanded='true'], .fi-modal.fi-modal-open)) > :is(.fi-topbar-ctn, .fi-bottom-nav) {
     @apply max-sm:static max-sm:z-auto;
 }
 
 /* A stacked row's actions cell must outrank the table header. */
-.fi-ta-cell:has(:is(.fi-dropdown-trigger [aria-expanded='true'], [aria-haspopup][aria-expanded='true'])) {
+.fi-ta-cell:has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:z-40;
 }
 
 /* Each table toolbar (z-21) is a stacking context, which traps its sheet at 21 beside the next table's toolbar,
    and a record pane isolates its tables. The table holding an open sheet outranks its later siblings. */
-:is(.fi-ta-ctn, .fi-ta-header-ctn):not(.fi-modal *):has(:is(.fi-dropdown-trigger [aria-expanded='true'], [aria-haspopup][aria-expanded='true'])) {
+:is(.fi-ta-ctn, .fi-ta-header-ctn):not(.fi-modal *):has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:z-40;
 }
 
