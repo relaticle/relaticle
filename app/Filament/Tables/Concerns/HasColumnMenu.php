@@ -7,7 +7,6 @@ namespace App\Filament\Tables\Concerns;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use BackedEnum;
-use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Components\Attributes\Unexposed;

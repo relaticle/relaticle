@@ -35,7 +35,7 @@ final readonly class ColumnHeaderLabel
 
     public static function symbol(string $spriteId, string|BackedEnum $icon): ?HtmlString
     {
-        $svg = generate_icon_html($icon, size: IconSize::Small)?->toHtml();
+        $svg = generate_icon_html($icon)?->toHtml();
 
         if ($svg === null || ! str_starts_with($svg, '<svg')) {
             return null;
