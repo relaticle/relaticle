@@ -38,7 +38,8 @@ it('shows the first email in the row and builds the rest of the menu only when i
 
     $page->assertScript(filterBarWaitFor(EMAIL_MENU_ITEMS.'.length === 3'), true)
         ->assertScript(EMAIL_MENU_ITEMS.".map((link) => link.textContent.trim() + ' ' + link.getAttribute('href')).join('|')", 'nora@acme.com mailto:nora@acme.com|nora@acme.io mailto:nora@acme.io|nora@acme.dev mailto:nora@acme.dev')
-        ->assertScript("document.querySelector('[role=menu][aria-label=\"All email addresses\"]').getBoundingClientRect().height > 0", true);
+        ->assertScript("document.querySelector('[role=menu][aria-label=\"All email addresses\"]').getBoundingClientRect().height > 0", true)
+        ->assertScript("document.querySelectorAll('[role=menu][aria-label=\"All email addresses\"] [role=menuitem] button')[1].getAttribute('aria-label')", 'Copy nora@acme.io to clipboard');
 
     $copied = $page->script(<<<'JS'
         (async () => {

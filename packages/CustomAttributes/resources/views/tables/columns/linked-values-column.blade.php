@@ -20,7 +20,7 @@
         },
 
         copyLabel(label) {
-            return @js(__('custom-attributes::custom-attributes.values.copy', ['value' => ':value'])).replace(':value', label);
+            return @js(__('custom-attributes::custom-attributes.values.copy')).replace(':value', label);
         },
 
         closePanel() {
