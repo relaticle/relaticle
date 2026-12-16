@@ -1008,7 +1008,7 @@ a.fi-linked-records-chip {
 .fi-ta-skeleton {
     @apply w-full;
 
-    & thead th {
+    & .fi-ta-resizable-table thead th {
         @apply bg-(--surface-table-head-bg);
     }
 
