@@ -15,12 +15,10 @@ it('dashboard does not embed legacy ?message= URL anymore', function (): void {
     $response->assertDontSee("searchParams.set('message'", false);
 
     // The dashboard's submit() POSTs to the resolved chat.conversations.create
-    // URL. We assert the path appears in the rendered output (with escaped slashes,
-    // matching how Filament's wire:effects script attribute double-encodes the value)
-    // so that renaming or removing the route causes the assertion to fail.
+    // URL. We assert the path as @js() renders it, with escaped slashes, so that
+    // renaming or removing the route causes the assertion to fail.
     $createPath = parse_url(route('chat.conversations.create'), PHP_URL_PATH);
-    $escapedPath = str_replace('/', '\\\\\\/', $createPath);
-    $response->assertSee($escapedPath, false);
+    $response->assertSee(str_replace('/', '\\/', $createPath), false);
     // The legacy submit() built a URL with `new URL(chatUrl, ...)`. The new
     // submit() POSTs to chat.conversations.create instead. Catch regression:
     $response->assertDontSee('new URL(chatUrl', false);
