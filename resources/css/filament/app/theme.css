@@ -2039,9 +2039,8 @@ html.fi-record-stacked .fi-record-layout {
     @apply flex flex-col gap-0 p-0;
 }
 
-/* `x-show` hides a group with an inline style, which Filament's `divide-y` and `:first-child` still count. The
-   rule and the gap sit on top of each child that follows a visible one. The style attribute is read with a sibling
-   selector and never inside :has(): a :has() on it restyled the whole document on every x-show toggle on the page. */
+/* `x-show` hides a group with an inline style, which `divide-y` still counts, so the rule tops each group after a visible
+   one. Read that style only through sibling selectors: inside :has() it restyled the page on every x-show toggle. */
 .fi-dropdown-panel > * {
     @apply border-b-0;
 }
@@ -2050,8 +2049,12 @@ html.fi-record-stacked .fi-record-layout {
     @apply border-t border-gray-100 dark:border-white/5;
 }
 
-.fi-dropdown-panel > .fi-dropdown-list:not([style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
-    @apply mt-1 pt-1;
+.fi-dropdown-panel > :not([style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
+    @apply pt-1;
+}
+
+.fi-dropdown-panel > .fi-dropdown-list:not([style*='display: none']) ~ :not([style*='display: none']) {
+    @apply mt-1;
 }
 
 .fi-dropdown-list-item {
