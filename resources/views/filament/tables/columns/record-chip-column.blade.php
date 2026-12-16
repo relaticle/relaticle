@@ -32,7 +32,9 @@
             size="xs"
             :label="__('filament/record-page.actions.open_preview')"
             :tooltip="__('filament/record-page.actions.open_preview')"
-            x-on:click.prevent.stop="{{ PreviewRecordAction::open(['position' => null], ['table' => true, 'recordKey' => $recordKey]) }}"
+            x-data="{ opening: false }"
+            x-bind:aria-busy="opening"
+            x-on:click.prevent.stop="opening = true; Promise.resolve({{ PreviewRecordAction::open(['position' => null], ['table' => true, 'recordKey' => $recordKey]) }}).finally(() => opening = false)"
             class="fi-record-preview-trigger"
         />
     @endif

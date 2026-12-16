@@ -1117,6 +1117,14 @@ a.fi-linked-records-chip {
     @apply dark:bg-white/5;
 }
 
+.fi-icon-btn:is(.fi-record-preview-trigger, .fi-board-card-preview-trigger)[aria-busy='true'] {
+    @apply pointer-events-none opacity-100 after:size-3.5 after:animate-spin after:rounded-full after:border-[1.75px] after:border-current after:border-e-transparent;
+
+    & .fi-icon {
+        @apply hidden;
+    }
+}
+
 /* Over the card's text, so it stays opaque. The offsets match Flowforge's card menu beside it. */
 .fi-icon-btn.fi-board-card-preview-trigger {
     @apply absolute end-[calc(0.5rem+1.25rem+0.25rem)] top-[calc(0.5rem-0.125rem)] z-10 dark:bg-(--surface-block-bg);
