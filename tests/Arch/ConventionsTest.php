@@ -1677,6 +1677,49 @@ it('keeps every Tailwind source on disk, and every core one inside the Docker fr
         );
 });
 
+it('never reads the style attribute inside a :has() in a stylesheet', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    foreach ([$root.'/resources/css', ...glob($root.'/packages/*/resources/css', GLOB_ONLYDIR) ?: []] as $directory) {
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() !== 'css') {
+                continue;
+            }
+
+            $css = (string) preg_replace_callback('#/\*.*?\*/#s', static fn (array $comment): string => str_repeat("\n", substr_count($comment[0], "\n")), (string) file_get_contents($file->getPathname()));
+            $offset = 0;
+
+            while (($start = strpos($css, ':has(', $offset)) !== false) {
+                $depth = 0;
+                $end = $start + 4;
+
+                do {
+                    $depth += match ($css[$end]) {
+                        '(' => 1,
+                        ')' => -1,
+                        default => 0,
+                    };
+                    $end++;
+                } while ($depth > 0 && $end < strlen($css));
+
+                if (str_contains(substr($css, $start, $end - $start), '[style')) {
+                    $offenders[] = str_replace($root.'/', '', $file->getPathname()).':'.(substr_count(substr($css, 0, $start), "\n") + 1);
+                }
+
+                $offset = $end;
+            }
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'Every x-show, transition and Livewire morph writes an inline style, and Chromium re-matches a :has() that reads the style attribute against the whole page each time: '.
+        'on a list page that froze a sidebar toggle for over a second. Read an open menu from its trigger\'s aria-expanded and an open sheet from [data-open]: '.implode(', ', $offenders),
+    );
+});
+
 it('names every custom attributes feature flag in the config, on or off', function (): void {
     $config = (string) file_get_contents(dirname(__DIR__, 2).'/config/custom-attributes.php');
 
