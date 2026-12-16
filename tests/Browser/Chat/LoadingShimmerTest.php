@@ -12,7 +12,7 @@ it('renders a single shimmer indicator with default label when streaming starts 
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $page = visitAs($user, "/app/{$workspace->slug}/chats")
+    $page = ChatBrowser::logIn($user, $workspace->slug)
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $page->script(<<<'JS'
@@ -47,7 +47,7 @@ it('updates the shimmer label when a tool call is in progress', function (): voi
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $page = visitAs($user, "/app/{$workspace->slug}/chats")
+    $page = ChatBrowser::logIn($user, $workspace->slug)
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $page->script(<<<'JS'
@@ -84,7 +84,7 @@ it('renders the shimmer for a resumed turn whose last row is the proposal reply'
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $page = visitAs($user, "/app/{$workspace->slug}/chats")
+    $page = ChatBrowser::logIn($user, $workspace->slug)
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -120,7 +120,7 @@ it('removes the shimmer once content arrives in the latest assistant message', f
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $page = visitAs($user, "/app/{$workspace->slug}/chats")
+    $page = ChatBrowser::logIn($user, $workspace->slug)
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $page->script(<<<'JS'
@@ -164,7 +164,6 @@ it('renders a human label for every tool the assistant can call', function (): v
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -211,7 +210,6 @@ it('reads an unmapped tool name back as words instead of an identifier', functio
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();

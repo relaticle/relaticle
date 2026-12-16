@@ -24,6 +24,12 @@ final class ChatSidePanel extends BaseLivewireComponent
 
     public bool $isOpen = false;
 
+    /**
+     * The chat interface mounts on the first open and stays mounted after a
+     * close, so a transcript and a reply mid-stream survive it.
+     */
+    public bool $chatMounted = false;
+
     public ?string $conversationId = null;
 
     public ?string $recordType = null;
@@ -135,6 +141,7 @@ final class ChatSidePanel extends BaseLivewireComponent
          * header's full-page link hides itself when these are null.
          */
         $tenant = Filament::getTenant();
+        $this->chatMounted = $this->chatMounted || $this->isOpen;
 
         return view('chat::livewire.app.chat.chat-side-panel', [
             /** Home is where a chat starts; the full-page chat only shows saved transcripts. */

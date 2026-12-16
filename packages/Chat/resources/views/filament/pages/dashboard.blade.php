@@ -24,7 +24,6 @@
             <div
                 x-data="chatEditor({
                     placeholder: @js(__('Ask anything...')),
-                    autofocus: true,
                     onSubmit: () => $root.dispatchEvent(new CustomEvent('dashboard:editor-submit', { bubbles: true })),
                     mentionTexts: {
                         listLabel: @js(__('Mention suggestions')),

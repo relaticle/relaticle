@@ -369,7 +369,6 @@ it('paints a cited record as the same chip on the streamed and the reloaded pipe
     $serverHtmlJson = json_encode($serverHtml, JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -420,7 +419,6 @@ it('renders line breaks, strikethrough, bare links and checklists the same on th
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -479,7 +477,6 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
     $markdownJson = json_encode("Run `php artisan migrate` first.\n\n| Stage | Count |\n| - | - |\n| Lead | 4 |\n\n```\nphp artisan migrate --force\n```", JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -542,7 +539,6 @@ it('copies both message shapes as the same plain text with absolute record urls'
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -679,7 +675,6 @@ it('copies every markdown structure back as text, identically from both pipeline
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -771,7 +766,6 @@ it('emits chip markup identical to the server for every citable type, and chips 
     $casesJson = json_encode($cases, JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $actual = json_decode((string) $page->script(<<<JS

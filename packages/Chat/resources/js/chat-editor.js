@@ -26,7 +26,7 @@ function hasContent(doc) {
     return true;
 }
 
-export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, autofocus, mentionTexts } = {}) {
+export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mentionTexts } = {}) {
     return {
         editorEl: null,
         // Reactive mirror of the editor's plain text. Alpine bindings depending
@@ -125,9 +125,7 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, autofoc
             editorByEl.set(this.editorEl, editor);
             this.text = editor.getText();
 
-            if (autofocus) {
-                this.$nextTick(() => editorByEl.get(this.editorEl)?.commands.focus('end'));
-            }
+            this.$nextTick(() => editorByEl.get(this.editorEl)?.commands.focus('end'));
         },
 
         destroy() {
