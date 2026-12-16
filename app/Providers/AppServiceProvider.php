@@ -853,6 +853,7 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
+            Js::make('table-load-guard', resource_path('js/filament/table-load-guard.js')),
         ]);
 
         View::composer(
