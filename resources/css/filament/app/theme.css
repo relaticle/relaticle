@@ -1168,7 +1168,8 @@ a.fi-linked-records-chip {
     & > .fi-ta-actions {
         @apply max-sm:order-last;
 
-        &:not(:empty) {
+        /* The gap sits on the first visible action, so a wrapper whose actions x-show hid takes no room. */
+        & > :not([style*='display: none']):not(:not([style*='display: none']) ~ *) {
             @apply max-sm:ms-3;
         }
     }
