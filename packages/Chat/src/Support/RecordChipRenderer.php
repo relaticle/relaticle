@@ -15,7 +15,7 @@ use League\CommonMark\Renderer\NodeRendererInterface;
 /**
  * Renders a `[Label](/r/{type}/{id})` citation as a record chip.
  *
- * The icon set is App\Enums\CrmEntity, read through its `iconPath()`. The markup
+ * The icon set is App\Enums\CrmEntity, read through its `iconPath()`, plus a saved view. The markup
  * built below is the canonical chip. `applyRecordChips()` in
  * packages/Chat/resources/js/chat.js reproduces it character for character, so
  * a reply reads the same the moment it finishes streaming (client pipeline) as
@@ -49,13 +49,23 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
      */
     public static function icons(): array
     {
-        $icons = ['custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON)];
+        return ['custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON), ...self::chipIcons()];
+    }
+
+    /**
+     * The types a `/r/` link chips for, each with its glyph.
+     *
+     * @return array<string, string>
+     */
+    public static function chipIcons(): array
+    {
+        $icons = [];
 
         foreach (CrmEntity::cases() as $case) {
             $icons[$case->value] = $case->iconPath();
         }
 
-        return $icons;
+        return [...$icons, 'saved_view' => IconPath::for('lucide-bookmark')];
     }
 
     /**
@@ -73,7 +83,7 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
         }
 
         $type = $matches[1];
-        $icon = CrmEntity::tryFrom($type)?->iconPath();
+        $icon = self::chipIcons()[$type] ?? null;
 
         if ($icon === null) {
             return null;

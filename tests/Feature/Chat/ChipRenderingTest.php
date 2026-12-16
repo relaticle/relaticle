@@ -67,6 +67,16 @@ it('renders a chip for every citable record type', function (string $type): void
         ->toContain('<svg');
 })->with(RecordReferenceResolver::CHIP_TYPES);
 
+it('renders a saved view link as a chip with its own icon', function (): void {
+    $html = (new MarkdownRenderer)->render('[Early deals](/r/saved_view/01m9y1vp4e7x1edmvsdfn7xdhe)');
+    $icon = IconPath::for('lucide-bookmark');
+
+    expect($html)->toContain('data-record-type="saved_view" href="/r/saved_view/01m9y1vp4e7x1edmvsdfn7xdhe"')
+        ->toContain("d=\"{$icon}\"")
+        ->toContain('<span class="chat-chip-label">Early deals</span>')
+        ->and(array_count_values(RecordChipRenderer::chipIcons())[$icon])->toBe(1);
+});
+
 it('leaves a reference to an unknown record type as a plain link', function (): void {
     $html = (new MarkdownRenderer)->render('[Revenue](/r/custom_attribute/01ABC)');
 
