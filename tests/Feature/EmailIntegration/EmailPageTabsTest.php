@@ -174,6 +174,13 @@ it('refreshes the outbox badge when a failed email is retried', function (): voi
     expect($page->instance()->tabCounts()['outbox'])->toBe(1);
 });
 
+it('draws the drafts skeleton without the add column slot of a list page', function (): void {
+    Livewire::test(DraftsTable::class)
+        ->assertSeeHtml('fi-ta-skeleton')
+        ->assertDontSeeHtml('fi-ta-resizable-table')
+        ->assertDontSeeHtml('fi-ta-skeleton-trailing-cell');
+});
+
 it('offers a direct gmail connect on drafts when no mailbox is connected', function (): void {
     $this->account->forceDelete();
 

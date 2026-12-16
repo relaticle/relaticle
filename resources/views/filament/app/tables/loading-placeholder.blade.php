@@ -1,9 +1,12 @@
 @php
     use Filament\Tables\Columns\Column;
+    use Illuminate\View\ComponentAttributeBag;
 
-    $widths = [70, 45, 60, 35, 55];
-    $size = fn (Column $column): ?string => filled($width = $column->getWidth()) ? "width: {$width}; min-width: {$width}; max-width: {$width}" : null;
-    $resizable = collect($columns)->contains(fn (Column $column): bool => filled($column->getWidth()));
+    $barWidths = [70, 45, 60, 35, 55];
+    $resizable = collect($columns)->contains(fn (Column $column): bool => array_key_exists('data-resizable-width', $column->getExtraHeaderAttributes()));
+    $headers = collect($columns)->map(fn (Column $column): ComponentAttributeBag => $column->getExtraHeaderAttributeBag()
+        ->only(['style', 'data-column-pinned'])
+        ->style(["width: {$column->getWidth()}" => filled($column->getWidth())]));
 @endphp
 
 <div class="fi-ta-content-loading fi-ta-skeleton">
@@ -14,13 +17,8 @@
                     <th scope="col" class="fi-ta-cell fi-ta-selection-cell"><span class="fi-ta-skeleton-box"></span></th>
                 @endif
 
-                @foreach ($columns as $column)
-                    <th
-                        scope="col"
-                        class="fi-ta-header-cell"
-                        style="{{ $size($column) }}"
-                        data-column-pinned="{{ $column->getExtraHeaderAttributes()['data-column-pinned'] ?? '0' }}"
-                    >
+                @foreach ($columns as $name => $column)
+                    <th scope="col" {{ $headers[$name]->class(['fi-ta-header-cell']) }}>
                         <span class="fi-ta-resizable-label">
                             <span class="inline-flex">{{ $column->getLabel() }}</span>
                         </span>
@@ -40,10 +38,10 @@
                         <td class="fi-ta-cell fi-ta-selection-cell"><span class="fi-ta-skeleton-box"></span></td>
                     @endif
 
-                    @foreach ($columns as $column)
-                        <td class="fi-ta-cell" style="{{ $size($column) }}">
+                    @foreach ($columns as $name => $column)
+                        <td {{ $headers[$name]->only(['style'])->class(['fi-ta-cell']) }}>
                             <span class="flex h-6 items-center">
-                                <span class="fi-ta-skeleton-bar" style="width: {{ $widths[($row + $loop->index) % count($widths)] }}%"></span>
+                                <span class="fi-ta-skeleton-bar" style="width: {{ $barWidths[($row + $loop->index) % count($barWidths)] }}%"></span>
                             </span>
                         </td>
                     @endforeach
