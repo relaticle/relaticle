@@ -1687,7 +1687,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const record = action.record?.url ? action.record : null;
         const target = receipt.target ? this.fieldValue(fields, receipt.target) : '';
         const label = target || record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) || action.display?.summary || '';
-        const showChip = !!record && !!label && !!window.ChatModules.recordChipIcon(action.entity_type);
+        const showChip = !!record && !!label && !!window.ChatModules.recordChipIcon(this.recordType(action));
         const kept = (Array.isArray(fields) ? fields : []).filter((f) => !this.isExcluded(action.excluded, f));
         const meta = [
             receipt.target
@@ -1702,7 +1702,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             struck: false,
             expandable: true,
             verb: receipt.verbs?.[action.operation] ?? '',
-            chip: showChip ? { label, url: record.url, type: action.entity_type } : null,
+            chip: showChip ? { label, url: record.url, type: this.recordType(action) } : null,
             label: showChip ? '' : label,
             meta: meta ? `· ${meta}` : '',
         };
@@ -1756,6 +1756,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return this.proposalTexts.receipts[action?.entity_type]?.verbs?.[action?.operation] ?? '';
     },
 
+    // The type a proposal's glyph and chip draw: a saved view's display names its layout.
+    recordType(action, item = null) {
+        return item?.record_type ?? action?.display?.record_type ?? action?.entity_type;
+    },
+
     // Keep resolved proposal identity aligned with the record pills used in
     // assistant replies and read-result blocks. Approved records carry their
     // resolved label. Rejected and expired proposals fall back to the quoted
@@ -1806,7 +1811,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
     // A created item's header already shows its name. An update keeps the row, which holds a rename.
     itemDetailFields(item, action) {
-        if (action.operation === 'update' || !window.ChatModules.recordChipIcon(action.entity_type) || !this.proposalItemLabel(item, action)) {
+        if (action.operation === 'update' || !window.ChatModules.recordChipIcon(this.recordType(action, item)) || !this.proposalItemLabel(item, action)) {
             return item.fields || [];
         }
 

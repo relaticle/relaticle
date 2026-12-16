@@ -17,6 +17,7 @@ use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\Tools\SavedViewRules;
 use Relaticle\Chat\Support\PendingActionEnvelope;
 use Relaticle\Chat\Support\ProposalPayload;
+use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
 use Relaticle\Chat\Tools\Concerns\WithConversationContext;
 
@@ -92,6 +93,7 @@ final class UpdateSavedViewTool implements Tool
                 ? [
                     'title' => ProposalEntity::SavedView->batchTitle(PendingActionOperation::Update, count($items)),
                     'summary' => ProposalEntity::SavedView->batchSummary(PendingActionOperation::Update, count($items)),
+                    'record_type' => count(array_unique(array_column($items, 'record_type'))) === 1 ? $items[0]['record_type'] : ProposalEntity::SavedView->value,
                     'items' => $items,
                 ]
                 : $items[0],
@@ -151,6 +153,7 @@ final class UpdateSavedViewTool implements Tool
                 'title' => __('Update Saved View'),
                 'name' => $data['name'] ?? $view->name,
                 'summary' => __('Update saved view ":name"', ['name' => $view->name]),
+                'record_type' => RecordChipRenderer::savedViewType($view->type),
                 'fields' => [ProposalEntity::from($view->entity->value)->recordTypeRow(), ...$rows],
             ],
         ];

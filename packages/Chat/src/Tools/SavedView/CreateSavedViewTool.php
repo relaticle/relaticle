@@ -20,6 +20,7 @@ use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\Tools\SavedViewRules;
 use Relaticle\Chat\Support\PendingActionEnvelope;
+use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
 use Relaticle\Chat\Tools\Concerns\ReportsSkippedRecords;
 use Relaticle\Chat\Tools\Concerns\WithConversationContext;
@@ -129,6 +130,7 @@ final class CreateSavedViewTool implements Tool
                 ? [
                     'title' => ProposalEntity::SavedView->batchTitle(PendingActionOperation::Create, count($items)),
                     'summary' => ProposalEntity::SavedView->batchSummary(PendingActionOperation::Create, count($items)),
+                    'record_type' => count(array_unique(array_column($items, 'record_type'))) === 1 ? $items[0]['record_type'] : ProposalEntity::SavedView->value,
                     'items' => $items,
                 ]
                 : $items[0],
@@ -230,6 +232,7 @@ final class CreateSavedViewTool implements Tool
             'title' => ProposalEntity::SavedView->createTitle(),
             'name' => $data['name'],
             'summary' => ProposalEntity::SavedView->createSummary($data['name']),
+            'record_type' => RecordChipRenderer::savedViewType($type),
             'fields' => [
                 ProposalEntity::from($entity->value)->recordTypeRow(),
                 ['label' => __('Name'), 'value' => $data['name']],

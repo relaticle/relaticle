@@ -11,8 +11,8 @@ use App\Queries\Views\VisibleSavedViewsQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
-use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Services\Tools\SavedViewRules;
+use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 
 final readonly class ListSavedViewsTool implements Tool
@@ -73,7 +73,7 @@ final readonly class ListSavedViewsTool implements Tool
             'type' => $view->type->value,
             'filters' => $rules,
             'filters_read_as' => $this->rules->describe($view->entity, $user, $rules),
-            'url' => $this->references->referenceUrl(ProposalEntity::SavedView->value, (string) $view->getKey()),
+            'url' => $this->references->referenceUrl(RecordChipRenderer::savedViewType($view->type), (string) $view->getKey()),
         ];
     }
 }

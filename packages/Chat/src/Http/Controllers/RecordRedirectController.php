@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Http\Controllers;
 
+use App\Enums\SavedViewType;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -18,6 +19,7 @@ use Illuminate\Http\Response;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 
 /**
@@ -56,8 +58,8 @@ use Relaticle\Chat\Support\RecordReferenceResolver;
  * so every id resolves to the same destination (the Members page) against the
  * caller's own current workspace, with no record fetch at all.
  *
- * `saved_view` resolves only to a view the caller owns in their current workspace, so another
- * member's view 404s like a missing one.
+ * `table_view` and `board_view` resolve only to a view of that layout the caller owns in their
+ * current workspace, so another member's view 404s like a missing one.
  */
 final readonly class RecordRedirectController
 {
@@ -65,11 +67,9 @@ final readonly class RecordRedirectController
 
     private const string WORKSPACE_INVITATION_TYPE = 'workspace_invitations';
 
-    private const string SAVED_VIEW_TYPE = 'saved_view';
-
     public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): RedirectResponse|Response
     {
-        if (in_array($type, [self::CUSTOM_ATTRIBUTE_TYPE, self::WORKSPACE_INVITATION_TYPE, self::SAVED_VIEW_TYPE], true)) {
+        if (in_array($type, [self::CUSTOM_ATTRIBUTE_TYPE, self::WORKSPACE_INVITATION_TYPE], true) || RecordChipRenderer::savedViewLayout($type) instanceof SavedViewType) {
             $url = $resolver->urlFor($type, $id);
 
             abort_if($url === null, 404);

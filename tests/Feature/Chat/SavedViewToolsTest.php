@@ -12,8 +12,10 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
+use Livewire\Livewire;
 use Relaticle\Chat\Actions\CreateSavedViewFromRules;
 use Relaticle\Chat\Actions\UpdateSavedViewFromRules;
+use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\Tools\SavedViewRules;
@@ -87,14 +89,27 @@ it('creates a personal board view on approval, storing option labels as ids and 
     resolve(PendingActionService::class)->approve(PendingAction::query()->findOrFail($result['pending_action_id']), $this->user);
 
     $view = SavedView::query()->sole();
+    $resolved = resolve(PendingActionService::class)->resolvedForConversation($this->conversationId, null);
 
-    expect($view->user_id)->toBe($this->user->getKey())
+    expect($resolved[0]['records'][0]['url'])->toBe("/r/board_view/{$view->getKey()}")
+        ->and($view->user_id)->toBe($this->user->getKey())
         ->and($view->type)->toBe(SavedViewType::Board)
         ->and($view->entity)->toBe(CrmEntity::Opportunity)
         ->and($view->state->filters['conditions']['rules'])->toEqual([
             ['field' => 'custom_attributes.stage', 'condition' => 'is_any_of', 'value' => [stageOptionId($this->user, 'Prospecting'), stageOptionId($this->user, 'Qualification')]],
             ['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me']],
         ]);
+});
+
+it('links the view an approved card created, from the card itself', function (): void {
+    $result = runSavedViewTool(CreateSavedViewTool::class, $this->conversationId, ['records' => [['entity_type' => 'opportunity', 'name' => 'Early deals', 'type' => 'board']]]);
+
+    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $result['pending_action_id'], context: 'conversation')
+        ->call('createCurrent')
+        ->assertDispatched('proposal:resolved', fn (string $event, array $params): bool => str_contains((string) ($params['record']['url'] ?? ''), 'view='.SavedView::query()->sole()->getKey()));
+
+    expect($result['display']['record_type'])->toBe('board_view');
 });
 
 it('proposes several views as one card and creates each on approval', function (): void {
@@ -151,7 +166,7 @@ it('lists only the user\'s own views with their rules read as the filter bar sho
 
     expect(array_column($result['saved_views'], 'name'))->toBe(['Early'])
         ->and($result['saved_views'][0]['filters_read_as'])->toBe(['Stage is any of Prospecting'])
-        ->and($result['saved_views'][0]['url'])->toBe("/r/saved_view/{$mine->getKey()}")
+        ->and($result['saved_views'][0]['url'])->toBe("/r/table_view/{$mine->getKey()}")
         ->and(array_column($result['fields'], 'field'))->toContain('custom_attributes.stage');
 });
 
@@ -191,6 +206,7 @@ it('cannot reach a teammate\'s view to update or open it', function (): void {
 
     expect($result['error'])->toContain('No saved view of yours');
 
-    $this->get("/r/saved_view/{$theirs->getKey()}")->assertNotFound();
-    $this->get("/r/saved_view/{$mine->getKey()}")->assertRedirectContains("view={$mine->getKey()}");
+    $this->get("/r/table_view/{$theirs->getKey()}")->assertNotFound();
+    $this->get("/r/board_view/{$mine->getKey()}")->assertNotFound();
+    $this->get("/r/table_view/{$mine->getKey()}")->assertRedirectContains("view={$mine->getKey()}");
 });
