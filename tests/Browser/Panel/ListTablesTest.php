@@ -61,7 +61,7 @@ it('stacks each list row into a card so no column sits off a phone screen', func
         ->assertScript(ROWS_STACKED, true)
         ->assertScript(CELL_LABELS_SHOWN, true)
         ->assertScript("(() => { const cell = document.querySelector('.fi-ta-row [class~=\"fi-ta-cell-{$filledColumn}\"]'); return getComputedStyle(cell).display === 'grid' && cell.querySelector('.fi-ta-cell-label').offsetParent !== null; })()", true)
-        ->assertScript($labelIcons ? "document.querySelector('.fi-ta-row [class~=\"fi-ta-cell-{$filledColumn}\"] .fi-ta-cell-label svg').getBoundingClientRect().width > 0" : 'true', true)
+        ->assertScript($labelIcons ? "document.querySelector('.fi-ta-row [class~=\"fi-ta-cell-{$filledColumn}\"] .fi-ta-cell-label svg use').getBoundingClientRect().width > 0" : 'true', true)
         ->assertScript(TABLE_SCROLLS_SIDEWAYS, false)
         ->assertScript($searchable ? SEARCH_FILLS_TOOLBAR : 'document.querySelector(".fi-ta-search-field") === null', true)
         ->assertNoJavaScriptErrors();
