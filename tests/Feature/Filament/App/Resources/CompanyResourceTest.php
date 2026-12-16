@@ -43,9 +43,11 @@ it('draws the company list first and loads its rows in a second request', functi
 
     livewire(ListCompanies::class)
         ->assertSeeHtml('fi-ta-table-loading-ctn')
+        ->assertSeeHtml('fi-ta-skeleton-bar')
         ->assertDontSee('Northwind Traders')
         ->loadTable()
         ->assertDontSeeHtml('fi-ta-table-loading-ctn')
+        ->assertDontSeeHtml('fi-ta-skeleton-bar')
         ->assertSee('Northwind Traders');
 });
 

@@ -21,6 +21,7 @@ use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Livewire;
 
 mutates(NoteResource::class, NotesCards::class, LinkedRecordsSelect::class);
 
@@ -36,6 +37,19 @@ it('can render the index page', function (): void {
     livewire(ManageNotes::class)
         ->loadTable()
         ->assertOk();
+});
+
+it('draws card skeletons before the cards view loads its notes', function (): void {
+    Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff recap']);
+
+    Livewire::withQueryParams(['view' => 'cards'])->test(NotesCards::class)
+        ->assertSeeHtml('fi-ta-skeleton')
+        ->assertSeeHtml('fi-note-card-footer')
+        ->assertDontSeeHtml('fi-ta-header-cell')
+        ->assertDontSee('Kickoff recap')
+        ->loadTable()
+        ->assertDontSeeHtml('fi-ta-skeleton')
+        ->assertSee('Kickoff recap');
 });
 
 it('describes an empty list in one line', function (): void {
