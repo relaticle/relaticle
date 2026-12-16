@@ -116,8 +116,6 @@ final class AppPanelProvider extends PanelProvider
 
     private const int SKELETON_ROWS = 12;
 
-    private const int SKELETON_CARDS = 6;
-
     private const array LIST_PAGES = [ListCompanies::class, ListPeople::class, ListOpportunities::class, ManageTasks::class, ManageNotes::class];
 
     /**
@@ -216,10 +214,6 @@ final class AppPanelProvider extends PanelProvider
 
     private function loadingPlaceholder(Table $table): View
     {
-        if ($table->getContentGrid() !== null) {
-            return view('filament.app.tables.loading-cards', ['cards' => self::SKELETON_CARDS]);
-        }
-
         return view('filament.app.tables.loading-placeholder', [
             'columns' => $table->getVisibleColumns(),
             'rows' => self::SKELETON_ROWS,

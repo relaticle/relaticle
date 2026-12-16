@@ -8,7 +8,7 @@
             <span class="flex h-5 items-center"><span class="fi-ta-skeleton-bar w-36"></span></span>
         </div>
 
-        @for ($card = 0; $card < $cards; $card++)
+        @for ($card = 0; $card < 6; $card++)
             <div class="fi-ta-record">
                 <div class="fi-ta-record-content-ctn">
                     <article class="fi-note-card">
