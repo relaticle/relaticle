@@ -9,11 +9,19 @@ use RuntimeException;
 
 // Chat's CommonMark renderer and chat.js draw an icon as one raw `d`, so every
 // shape in the SVG is rewritten as path data and joined.
-final readonly class IconPath
+final class IconPath
 {
     private const string NUMBER = '[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?';
 
+    /** @var array<string, string> */
+    private static array $paths = [];
+
     public static function for(string $icon): string
+    {
+        return self::$paths[$icon] ??= self::parse($icon);
+    }
+
+    private static function parse(string $icon): string
     {
         $svg = resolve(Factory::class)->svg($icon)->contents();
 
