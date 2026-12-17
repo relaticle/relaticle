@@ -5,27 +5,49 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment\Enums;
 
 use Illuminate\Validation\Rule;
+use Relaticle\Enrichment\Actions\RequestEnrichments;
+use Relaticle\Enrichment\Queries\EnrichmentsQuery;
 
 enum EnrichmentOperation
 {
     case Request;
     case Run;
     case Get;
+    case List;
     case Apply;
     case Dismiss;
 
     /** @return array<string, list<string|object>> */
     public function rules(): array
     {
-        $id = ['required', 'string', 'uuid'];
+        $list = ['required', 'array', 'list', 'min:1', 'max:'.RequestEnrichments::MAX_ITEMS];
+        $id = ['required', 'string', 'ulid'];
 
         return match ($this) {
             self::Request => [
                 'kind' => ['required', 'string', Rule::enum(EnrichmentKind::class)],
-                'record_id' => ['required', 'string', 'ulid'],
+                'record_ids' => $list,
+                'record_ids.*' => [...$id, 'distinct'],
             ],
-            self::Apply => ['id' => $id, 'suggestion_id' => $id],
-            self::Run, self::Get, self::Dismiss => ['id' => $id],
+            self::Run => [
+                'ids' => $list,
+                'ids.*' => [...$id, 'distinct'],
+                'again' => ['sometimes', 'boolean'],
+            ],
+            self::Dismiss => ['ids' => $list, 'ids.*' => [...$id, 'distinct']],
+            self::Apply => [
+                'items' => $list,
+                'items.*' => ['required', 'array:id,candidate_id'],
+                'items.*.id' => [...$id, 'distinct'],
+                'items.*.candidate_id' => ['sometimes', 'string', 'uuid'],
+            ],
+            self::Get => ['id' => $id],
+            self::List => [
+                'status' => ['sometimes', 'string', Rule::enum(EnrichmentStatus::class)],
+                'kind' => ['sometimes', 'string', Rule::enum(EnrichmentKind::class)],
+                'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.EnrichmentsQuery::MAX_PER_PAGE],
+                'page' => ['sometimes', 'integer', 'min:1'],
+            ],
         };
     }
 }

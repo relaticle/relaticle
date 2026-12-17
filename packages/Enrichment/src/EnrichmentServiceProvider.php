@@ -23,7 +23,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
         // A private factory keeps profile queries out of global HTTP events and tracing middleware.
         $this->app->scoped('enrichment.http', static fn (): HttpFactory => (new HttpFactory)
             ->preventStrayRequests()
-            ->allowStrayRequests(app()->isProduction() && LinkedInPilot::configured() ? TregEndpoint::allowList() : []));
+            ->allowStrayRequests(app()->isProduction() && EnrichmentGate::configured() ? TregEndpoint::allowList() : []));
         $this->app->when(TregClient::class)->needs(HttpFactory::class)->give('enrichment.http');
         ProtectLinkedInEdits::register();
     }
@@ -42,6 +42,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
 
     private function active(): bool
     {
-        return $this->app->runningUnitTests() || LinkedInPilot::configured();
+        return $this->app->runningUnitTests() || EnrichmentGate::configured();
     }
 }

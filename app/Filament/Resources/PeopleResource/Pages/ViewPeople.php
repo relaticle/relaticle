@@ -15,8 +15,8 @@ use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
-use Relaticle\Enrichment\Filament\EnrichPersonAction;
-use Relaticle\Enrichment\LinkedInPilot;
+use Relaticle\Enrichment\EnrichmentGate;
+use Relaticle\Enrichment\Filament\EnrichAction;
 
 final class ViewPeople extends ViewRecord
 {
@@ -51,6 +51,6 @@ final class ViewPeople extends ViewRecord
     /** @return array<int, Action> */
     protected function extraQuickActions(): array
     {
-        return LinkedInPilot::configured() ? [EnrichPersonAction::make()] : [];
+        return EnrichmentGate::configured() ? [EnrichAction::make()] : [];
     }
 }

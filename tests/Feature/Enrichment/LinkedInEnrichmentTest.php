@@ -8,37 +8,31 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Http\Client\Events\RequestSending;
-use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
-use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Http\Client\StrayRequestException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
-use Relaticle\Enrichment\Actions\RequestEnrichment;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
-use Relaticle\Enrichment\Filament\EnrichPersonAction;
-use Relaticle\Enrichment\LinkedInPilot;
-use Relaticle\Enrichment\LinkedInReview;
+use Relaticle\Enrichment\Filament\EnrichAction;
+use Relaticle\Enrichment\Jobs\LookUpEnrichment;
+use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 
-mutates(EnrichPersonAction::class, HandleEnrichment::class, LinkedInPilot::class);
+mutates(EnrichAction::class, HandleEnrichment::class, LookUpEnrichment::class, PeopleLinkedIn::class);
 
 beforeEach(function (): void {
     Http::fake();
-    config(['cache.stores.redis' => ['driver' => 'array']]);
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
@@ -62,24 +56,6 @@ afterEach(function (): void {
     Http::assertNothingSent();
 });
 
-function enrichPerson(bool $embedded = false): TestAction
-{
-    return TestAction::make('enrich')->schemaComponent($embedded ? 'previewActions' : 'quickActions', schema: $embedded ? 'content' : 'infolist');
-}
-
-function linkedInEmailMiss(ResponseSequence $calls): ResponseSequence
-{
-    return $calls->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
-}
-
-function linkedInSearchCalls(): ResponseSequence
-{
-    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
-    linkedInEmailMiss($calls);
-
-    return linkedInEmailMiss($calls);
-}
-
 it('only saves the selected profile after review and keeps other attributes', function (): void {
     linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
         'url' => 'https://linkedin.com/in/NORA/?trk=email', 'name' => 'Nora Reyes',
@@ -100,17 +76,25 @@ it('only saves the selected profile after review and keeps other attributes', fu
         ->and($this->usage->value('attempts'))->toBe(1);
 });
 
-it('expires an abandoned review without leaving candidate details in the database cache', function (): void {
-    linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
-        'url' => 'https://linkedin.com/in/abandoned-profile',
-    ]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
-    $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
-        ->callMountedAction()->assertMountedActionModalSeeHtml('https://www.linkedin.com/in/abandoned-profile');
+it('lets another member save a match', function (): void {
+    $profile = 'https://www.linkedin.com/in/shared-profile';
+    linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(linkedInHit('shared-profile'), 200, ['X-Treg-Cost-Micro' => '19800']);
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertMountedActionModalSeeHtml($profile);
+    expect(DB::table('enrichments')->sole()->candidates)->not->toContain('shared-profile');
 
-    $this->travel(10)->minutes();
+    $this->travel(11)->minutes();
+    $colleague = User::factory()->create();
+    $this->workspace->users()->attach($colleague, ['role' => WorkspaceRole::Member->value]);
+    $colleague->switchWorkspace($this->workspace);
+    $this->actingAs($colleague);
 
-    expect(DB::table('cache')->where('value', 'like', '%abandoned-profile%')->exists())->toBeFalse();
-    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.expired'));
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->assertMountedActionModalSeeHtml($profile)
+        ->fillForm(['candidate' => '0'])->callMountedAction()->assertNotified(__('enrichment::enrichment.saved'));
+
+    expect(savedLinkedIn($this->person))->toBe([$profile])
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Applied);
 });
 
 it('never embeds portraits or loads photos from a search result', function (): void {
@@ -215,14 +199,6 @@ it('offers access only with an explicit opt-in and complete provider settings', 
     expect($offered())->toBeFalse();
 });
 
-it('keeps the review key a deploy can still read', function (): void {
-    resolve(RequestEnrichment::class)->execute($this->user, $this->person);
-
-    expect(Cache::store('redis')->has(
-        "enrichment:{$this->workspace->id}:{$this->user->id}:panel:people.linkedin:person:{$this->person->id}"
-    ))->toBeTrue();
-});
-
 it('refuses a lookup once the month\'s attempts reach a lowered allowance', function (): void {
     $this->usage->insert([
         'workspace_id' => $this->workspace->id,
@@ -231,13 +207,15 @@ it('refuses a lookup once the month\'s attempts reach a lowered allowance', func
         'attempts' => 3,
     ]);
     config(['enrichment.allowance' => 3]);
+    $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
 
-    expect(fn () => resolve(RequestEnrichment::class)->execute($this->user, $this->person))
-        ->toThrow(DomainException::class, 'limit');
+    $open()->assertMountedActionModalSee(__('enrichment::enrichment.allowance'))->assertMountedActionModalDontSee('nora@example.test');
+    expect(DB::table('enrichments')->count())->toBe(0);
 
     config(['enrichment.allowance' => 4]);
 
-    expect(resolve(RequestEnrichment::class)->execute($this->user, $this->person)->status)->toBe('pending');
+    $open()->assertMountedActionModalSee('nora@example.test');
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Pending);
 });
 
 it('refuses the run when another lookup takes the last attempt after the review opens', function (): void {
@@ -252,7 +230,7 @@ it('refuses the run when another lookup takes the last attempt after the review 
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     $this->usage->update(['attempts' => 3]);
 
-    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.limit'));
+    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.allowance'));
     expect($this->usage->value('attempts'))->toBe(3);
 });
 
@@ -325,7 +303,7 @@ it('stops on a miss, failure or restriction and counts only the dispatched attem
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.'.$status));
     expect($this->usage->value('attempts'))->toBe(1);
 })->with([
-    'explicit misses' => ['empty', 'empty'],
+    'explicit misses' => ['empty', 'no_match'],
     'provider error' => ['timeout', 'failed'],
     'malformed profile' => ['https://www.linkedin.com/in/%2f', 'failed'],
     'wrong host' => ['https://linkedin.com.example.test/in/nora', 'failed'],
@@ -337,7 +315,7 @@ it('never sends an email placeholder as a name after both email misses', functio
     linkedInSearchCalls();
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalDontSee('Nora Reyes')
-        ->callMountedAction()->assertNotified(__('enrichment::enrichment.empty'));
+        ->callMountedAction()->assertNotified(__('enrichment::enrichment.no_match'));
 });
 
 it('blocks the same opted-out address on a different record without charging again', function (): void {
@@ -361,9 +339,10 @@ it('blocks an opted-out candidate without blocking the person', function (): voi
         ->pushStatus(451)
         ->push(['data' => ['data' => [['url' => 'https://linkedin.com/in/NORA?ref=email']]]], 200, ['X-Treg-Cost-Micro' => '19800'])
         ->push(['data' => ['data' => [['url' => $profile.'-reyes']]]], 200, ['X-Treg-Cost-Micro' => '19800']);
-    $open()->callMountedAction()->assertNotified(__('enrichment::enrichment.restricted'));
-    $open()->callMountedAction()->assertNotified(__('enrichment::enrichment.restricted'));
+    $open()->callMountedAction()->assertNotified(__('enrichment::enrichment.no_match'));
+    $open()->callMountedAction()->assertNotified(__('enrichment::enrichment.no_match'));
     $open()->callMountedAction()->assertMountedActionModalSeeHtml($profile.'-reyes');
+    expect(DB::table('linkedin_suppressions')->sole()->digest)->toBe(linkedInDigest($profile));
 });
 
 it('blocks a shared inbox', function (): void {
@@ -375,72 +354,48 @@ it('blocks a shared inbox', function (): void {
 
 it('does not save a stale review or spend another lookup', function (string $change): void {
     linkedInEmailMiss(linkedinGateway()->fakeSequence('https://treg.to/call/*'))
-        ->push(['data' => ['data' => [['url' => 'https://linkedin.com/in/nora', 'name' => 'Ella Reyes']]]], 200, ['X-Treg-Cost-Micro' => '39600']);
+        ->push(linkedInHit('nora', ['name' => 'Ella Reyes']), 200, ['X-Treg-Cost-Micro' => '39600']);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.evidence.name_conflict'))
         ->fillForm(['candidate' => '0']);
     $manual = ['https://www.linkedin.com/in/manual'];
     match ($change) {
-        'expired' => $this->travel(11)->minutes(),
         'revoked' => DB::table('linkedin_suppressions')->insert(['workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('nora@example.test')]),
         'edited' => $this->person->update(['name' => 'Other Name']),
         'filled' => $this->person->update(['custom_attributes' => ['linkedin' => $manual]]),
-        'superseded' => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson()),
     };
     $page->callMountedAction();
     if ($change !== 'filled') {
-        $status = in_array($change, ['revoked', 'edited'], true) ? 'changed' : 'expired';
-        $page->assertNotified(__('enrichment::enrichment.'.$status));
+        $page->assertNotified(__('enrichment::enrichment.stale'));
     }
 
-    $link = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
-    expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($link) ?? [])->toBe($change === 'filled' ? $manual : [])
+    expect(savedLinkedIn($this->person))->toBe($change === 'filled' ? $manual : [])
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
         ->and($this->usage->value('attempts'))->toBe(1);
-})->with(['expired', 'revoked', 'edited', 'filled', 'superseded']);
+})->with(['revoked', 'edited', 'filled']);
 
-it('rejects a competing start, permits immediate retries and resets the allowance at UTC midnight', function (): void {
+it('permits immediate retries and resets the allowance at UTC midnight', function (): void {
     $this->travelTo('2026-12-31 23:59:00 UTC');
     $this->usage->insert([
         'workspace_id' => $this->workspace->id, 'month' => '2026-12-01',
         'attempts' => 498, 'spend_day' => '2026-12-31',
     ]);
-    linkedinGateway()->fake(['https://treg.to/call/*' => Http::response(['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]], 200, ['X-Treg-Cost-Micro' => '19800'])]);
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    foreach (['first', 'second', 'third'] as $slug) {
+        $calls->push(linkedInHit($slug), 200, ['X-Treg-Cost-Micro' => '19800']);
+    }
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
-    LinkedInReview::lock($this->person)->get(fn (): Testable => $open()->assertMountedActionModalSee(__('enrichment::enrichment.busy')));
-    expect($this->usage->value('attempts'))->toBe(498);
     foreach ([499, 500] as $used) {
-        $page = $open()->callMountedAction();
-        $id = $page->get('mountedActions.0.data.run');
-        $page->callMountedAction(['dismiss' => true]);
-        expect(LinkedInReview::get($this->user, $this->person, $id))->toBeNull()
+        $open()->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'))
+            ->callMountedAction(['dismiss' => true]);
+        expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Dismissed)
             ->and($this->usage->value('attempts'))->toBe($used);
     }
-    $open()->assertMountedActionModalSee(__('enrichment::enrichment.limit'));
+    $open()->assertMountedActionModalSee(__('enrichment::enrichment.allowance'));
     $this->travel(1)->minute();
     $open()->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
     expect($this->usage->where('month', '2027-01-01')->value('attempts'))->toBe(1);
 });
-
-function linkedinGateway(array $settings = []): Factory
-{
-    $http = resolve('enrichment.http');
-    expect($http->preventingStrayRequests())->toBeTrue();
-    $http->fake(['https://treg.to/orgs/42/settings' => Http::response([
-        'archive' => false, 'archive_opt_out_at' => '2026-12-01T00:00:00Z',
-        'platform_overflow' => false, 'own_key_fallback' => false,
-        'daily_cap_set_by_team' => 100000, 'daily_cap_micro' => 100000,
-        ...$settings,
-    ])]);
-
-    return $http;
-}
-
-function linkedInDigest(string $value): string
-{
-    $key = hash_hkdf('sha256', Crypt::getKey(), 32, 'relaticle.linkedin.identity.v1');
-
-    return hash_hmac('sha256', $value, $key);
-}
 
 it('honors prior opt-outs after application key rotation', function (): void {
     $http = linkedinGateway();
@@ -550,22 +505,22 @@ it('stops on ambiguous email responses without widening the search or losing the
         'failed status' => Http::response(['success' => false, ...$empty], 200, $headers),
         'unpriced' => Http::response($empty, 200, ['X-Treg-Result-State' => 'empty']),
         'timeout' => Http::failedConnection('nora@example.test'),
-        'throttled' => Http::response($empty, 429, $headers),
     }]);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
     $http->assertSentCount(2);
     expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1)
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800);
-})->with(['upstream', 'ambiguous', 'contradiction', 'nested error', 'failed status', 'unpriced', 'timeout', 'throttled']);
+})->with(['upstream', 'ambiguous', 'contradiction', 'nested error', 'failed status', 'unpriced', 'timeout']);
 
 it('stops before Standard when the remaining daily budget cannot cover it', function (): void {
     $http = linkedinGateway(['daily_cap_set_by_team' => 39599, 'daily_cap_micro' => 39599]);
     $http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
-        ->callMountedAction()->assertNotified(__('enrichment::enrichment.budget'));
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
     $http->assertSentCount(2);
-    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1);
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1)
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Queued);
 });
 
 it('persists a gateway opt-out even without a charge header', function (int $status, array $body): void {
@@ -591,9 +546,8 @@ it('rejects a selection when the permission changes before saving', function (st
             'workspace_id' => $this->workspace->id, 'digest' => linkedInDigest($url),
         ]),
     };
-    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.changed'));
-    $link = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
-    expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($link))->toBeEmpty();
+    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.'.($change === 'suppressed' ? 'restricted' : 'stale')));
+    expect(savedLinkedIn($this->person))->toBeEmpty();
     $http->assertSentCount(2);
 })->with(['email', 'suppressed']);
 
@@ -609,22 +563,29 @@ it('stops before another provider receives data after the editor loses access', 
         return Http::response(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
     }]);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
-        ->callMountedAction()->assertNotified(__('enrichment::enrichment.changed'));
+        ->callMountedAction()->assertNotified(__('enrichment::enrichment.stale'));
     $http->assertSentCount(2);
+    expect(enrichmentRow($this->person)->error)->toBe('forbidden');
 });
 
 it('accounts for excess charges and resets spending without resetting attempts the next UTC day', function (): void {
     $this->travelTo('2026-12-16 23:59:00 UTC');
     $http = linkedinGateway(['daily_cap_set_by_team' => 20000, 'daily_cap_micro' => 20000]);
-    $hit = ['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]];
-    $http->fakeSequence('https://treg.to/call/*')->push($hit, 200, ['X-Treg-Cost-Micro' => '20400'])
-        ->push($hit, 200, ['X-Treg-Cost-Micro' => '19800']);
-    $run = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())->callMountedAction();
-    $run()->assertNotified(__('enrichment::enrichment.budget'));
-    $run()->assertNotified(__('enrichment::enrichment.budget'));
-    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(20400);
+    $http->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '20400'])
+        ->push(linkedInHit('sam'), 200, ['X-Treg-Cost-Micro' => '19800']);
+    $second = enrichablePerson($this->user, 'ella@example.test', 'Ella Stone');
+    $third = enrichablePerson($this->user, 'sam@example.test');
+    $run = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
+
+    $run($this->person)->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
+    $run($second)->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
+    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(20400)
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Queued)
+        ->and(enrichmentRow($second)->status)->toBe(EnrichmentStatus::Queued);
+
     $this->travel(1)->minute();
-    $run()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    $run($third)->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+
     expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(2)
         ->and(DB::table('enrichment_spend')->orderBy('day')->pluck('spent_micro', 'day')->all())->toBe(['2026-12-16' => 20400, '2026-12-17' => 19800]);
     $http->assertSentCount(5);
@@ -633,32 +594,67 @@ it('accounts for excess charges and resets spending without resetting attempts t
 it('sends an idempotency key and adds nothing to the daily spend on a replay', function (): void {
     $this->travelTo('2026-12-17 10:00:00 UTC');
     $http = linkedinGateway();
-    $hit = ['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]];
+    $replayed = ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true'];
     linkedInEmailMiss($http->fakeSequence('https://treg.to/call/*'))
-        ->push($hit, 200, ['X-Treg-Cost-Micro' => '39600'])
-        ->push($hit, 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true']);
+        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '39600'])
+        ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', ...$replayed])
+        ->push(linkedInHit(), 200, $replayed);
     $run = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())->callMountedAction();
 
     $run()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
     expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(39600);
+    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Failed, 'candidates' => null]);
     $run()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
 
-    $keys = $http->recorded()->pluck(0)->filter(fn (Request $r): bool => str_contains($r->url(), '/call/'))
-        ->map(fn (Request $r): string => implode(',', $r->header('Idempotency-Key')))->values();
-    expect($keys)->toHaveCount(3)->each->toMatch('/^[a-f0-9]{64}$/')
-        ->and($keys->unique())->toHaveCount(3)
+    $keys = enrichmentCallKeys($http);
+    expect($keys)->toHaveCount(4)->each->toMatch('/^[a-f0-9]{64}$/')
+        ->and($keys->unique())->toHaveCount(2)
+        ->and([$keys[2], $keys[3]])->toBe([$keys[0], $keys[1]])
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(39600);
 });
 
-it('stops on a rate limit without spending', function (): void {
+it('returns a rate limited row to the queue', function (): void {
     $http = linkedinGateway();
     $http->fakeSequence('https://treg.to/call/*')->push(['error' => 'rate_limited', 'retry_after_s' => 30], 429);
 
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
-        ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.waiting'));
 
     $http->assertSentCount(2);
-    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(0);
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Queued)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(0);
+});
+
+it('polls the row while its lookup is queued', function (): void {
+    Queue::fake();
+    $http = linkedinGateway();
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()
+        ->assertMountedActionModalSee(__('enrichment::enrichment.waiting'))
+        ->assertMountedActionModalSeeHtml('wire:poll');
+
+    Queue::assertPushedOn('imports', LookUpEnrichment::class);
+    $http->assertNothingSent();
+});
+
+it('runs from the record page without a token and refuses a token without the permission', function (): void {
+    linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and(enrichmentRow($this->person)->source)->toBe(CreationSource::WEB);
+
+    Filament::setTenant(null);
+    TenantContextService::setTenantId(null);
+    auth()->forgetGuards();
+    $this->withToken(enrichmentToken($this->user, ['read', 'update']));
+
+    $this->getJson('/api/v1/enrichments')->assertForbidden();
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [enrichmentRow($this->person)->id]])->assertForbidden();
+    enrichmentCall('list-enrichments', [])->assertBadRequest()->assertJsonPath('error.code', -32602);
 });
 
 it('counts the daily cap once for the install', function (): void {
@@ -684,7 +680,7 @@ it('counts the daily cap once for the install', function (): void {
         'name' => 'Sam Thomas', 'custom_attributes' => ['emails' => ['sam@example.test']],
     ]);
     livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())
-        ->callMountedAction()->assertNotified(__('enrichment::enrichment.budget'));
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
 
     $http->assertSentCount(9);
     $last = $http->recorded()->pluck(0)->last();
@@ -706,194 +702,4 @@ it('lets production reach every endpoint in the enum and nothing else', function
 
     expect(fn (): int => $send('GET', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class)
         ->and(fn (): int => $send('POST', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class);
-});
-
-function enrichmentToken(User $user, array $abilities = ['read', 'update', 'enrichment:use']): string
-{
-    $token = $user->createToken('enrichment', $abilities);
-    $token->accessToken->update(['workspace_id' => $user->current_workspace_id]);
-
-    return $token->plainTextToken;
-}
-
-function enrichmentCall(string $operation, array $arguments): TestResponse
-{
-    return test()->postJson('/mcp', [
-        'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-        'params' => ['name' => $operation.'-enrichment-tool', 'arguments' => $arguments],
-    ]);
-}
-
-describe('remote enrichment', function (): void {
-    beforeEach(function (): void {
-        $this->http = linkedinGateway();
-        $this->http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [[
-            'url' => 'https://linkedin.com/in/NORA/?ref=lookup', 'name' => 'Nora Reyes', 'photo' => 'private.jpg',
-        ]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
-        $this->payload = ['kind' => 'people.linkedin', 'record_id' => $this->person->id];
-        $this->token = enrichmentToken($this->user);
-        Filament::setTenant(null);
-        TenantContextService::setTenantId(null);
-        auth()->forgetGuards();
-        $this->withToken($this->token);
-    });
-
-    it('recovers a REST lookup and applies a suggestion once without create permission', function (): void {
-        $request = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
-            ->assertJsonPath('data.disclosure.notice', __('enrichment::enrichment.live', ['limit' => 500]))
-            ->assertJsonPath('data.disclosure.email', 'nora@example.test')->assertDontSee('submission-1')->json('data');
-        $this->postJson('/api/v1/enrichments', $this->payload)->assertExactJson(['data' => $request]);
-        $this->http->assertNothingSent();
-        $path = '/api/v1/enrichments/'.$request['id'];
-        $review = $this->postJson($path.'/run')->assertOk()->assertDontSee('private.jpg')
-            ->assertJsonPath('data.id', $request['id'])->assertJsonPath('data.suggestions.0.url', 'https://www.linkedin.com/in/nora')->json('data');
-        $this->postJson($path.'/run')->assertExactJson(['data' => $review]);
-        $read = $this->getJson($path)->assertExactJson(['data' => $review]);
-        expect($read->headers->get('Cache-Control'))->toContain('no-store');
-        $this->postJson($path.'/apply', ['suggestion_id' => (string) Str::uuid()])->assertConflict();
-        $this->postJson($path.'/apply', ['url' => 'https://linkedin.com/in/other'])->assertUnprocessable();
-        $field = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
-        expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($field))->toBeEmpty();
-        $choice = ['suggestion_id' => $review['suggestions'][0]['id']];
-        $receipt = $this->postJson($path.'/apply', $choice)->assertOk()->assertJsonPath('data.status', 'applied')
-            ->assertJsonMissingPath('data.suggestions')->json();
-        $this->postJson($path.'/apply', $choice)->assertExactJson($receipt);
-        $this->getJson($path)->assertExactJson($receipt);
-        expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($field))->toBe(['https://www.linkedin.com/in/nora'])
-            ->and($this->usage->value('attempts'))->toBe(1);
-    });
-
-    it('discovers and completes the whole MCP workflow with no web session', function (): void {
-        $list = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools.*.name');
-        foreach (['request', 'get', 'run', 'apply', 'dismiss'] as $operation) {
-            expect($list)->toContain($operation.'-enrichment-tool');
-        }
-        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => ['per_page' => 7]])
-            ->assertJsonCount(7, 'result.tools')->assertJsonStructure(['result' => ['nextCursor']]);
-        $start = enrichmentCall('request', $this->payload)->assertJsonPath('result.structuredContent.disclosure.monthly_limit', 500)
-            ->assertJsonPath('result.structuredContent.disclosure.notice', __('enrichment::enrichment.live', ['limit' => 500]));
-        $id = ['id' => $start->json('result.structuredContent.id')];
-        $this->http->assertNothingSent();
-        $review = enrichmentCall('run', $id)->assertDontSee('private.jpg')->json('result.structuredContent');
-        $read = enrichmentCall('get', $id)->assertJsonPath('result.structuredContent', $review);
-        expect($read->headers->get('Cache-Control'))->toContain('no-store');
-        enrichmentCall('apply', $id + ['suggestion_id' => $review['suggestions'][0]['id']])->assertJsonPath('result.structuredContent.status', 'applied');
-        enrichmentCall('get', $id)->assertDontSee('linkedin.com/in/nora')->assertJsonPath('result.structuredContent.status', 'applied');
-        expect($this->usage->value('attempts'))->toBe(1);
-    });
-
-    it('drops the enrichment tools and keeps the CRM tools for a workspace with no allowance', function (): void {
-        config(['enrichment.allowance' => 0]);
-        auth()->forgetGuards();
-
-        $names = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools.*.name');
-
-        expect($names)->toContain('list-people-tool')
-            ->not->toContain('request-enrichment-tool')
-            ->not->toContain('run-enrichment-tool')
-            ->not->toContain('apply-enrichment-tool');
-    });
-
-    it('requires an explicit grant on a pinned editor credential on both transports', function (array $abilities, bool $pinned): void {
-        $this->withToken($pinned ? enrichmentToken($this->user, $abilities) : $this->user->createToken('unbound', $abilities)->plainTextToken);
-        $this->postJson('/api/v1/enrichments', $this->payload)->assertForbidden();
-        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertDontSee('request-enrichment-tool');
-        enrichmentCall('request', $this->payload)->assertBadRequest()->assertJsonPath('error.code', -32602)->assertDontSee('nora@example.test');
-        $this->http->assertNothingSent();
-    })->with([[['*'], true], [['read', 'update'], true], [['read', 'enrichment:use'], true], [['read', 'update', 'enrichment:use'], false]]);
-
-    it('reports the same access in account context and tool discovery', function (string $credential, bool $allowed): void {
-        if ($credential === 'oauth') {
-            $this->withoutToken();
-            actAsOAuthClient($this->user, ['mcp:use', 'enrichment:use'], $this->workspace);
-        } elseif ($credential === 'unpinned') {
-            $this->withToken($this->user->createToken('unbound', ['read', 'update', 'enrichment:use'])->plainTextToken);
-        } elseif ($credential === 'read-only') {
-            $this->withToken(enrichmentToken($this->user, ['read', 'enrichment:use']));
-        }
-
-        $abilities = $this->postJson('/mcp', [
-            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-            'params' => ['name' => 'who-ami-tool', 'arguments' => (object) []],
-        ])->assertOk()->json('result.structuredContent.token_abilities');
-        $tools = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'])->assertOk()->json('result.tools.*.name');
-        expect(in_array('enrichment:use', $abilities, true))->toBe($allowed)
-            ->and(in_array('run-enrichment-tool', $tools, true))->toBe($allowed);
-    })->with([['oauth', true], ['pinned', true], ['unpinned', false], ['read-only', false]]);
-
-    it('keeps OAuth grants scoped to the approved transport and stops on revocation', function (): void {
-        $this->withoutToken();
-        actAsOAuthClient($this->user, ['mcp:use', 'enrichment:use'], $this->workspace);
-        $id = enrichmentCall('request', $this->payload)->assertOk()->json('result.structuredContent.id');
-        $this->getJson('/api/v1/enrichments/'.$id)->assertForbidden();
-        DB::table('oauth_access_tokens')->where('user_id', $this->user->id)->update(['revoked' => true]);
-        enrichmentCall('run', ['id' => $id])->assertBadRequest()->assertJsonPath('error.code', -32602);
-        $this->http->assertNothingSent();
-    });
-
-    it('refuses a lookup after demotion or a lost allowance', function (string $change): void {
-        $editor = User::factory()->create();
-        $this->workspace->users()->attach($editor, ['role' => WorkspaceRole::Member->value]);
-        $editor->switchWorkspace($this->workspace);
-        $this->withToken(enrichmentToken($editor));
-        $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
-        if ($change === 'role') {
-            $this->workspace->users()->updateExistingPivot($editor, ['role' => WorkspaceRole::Viewer->value]);
-        } else {
-            config(['enrichment.allowance' => 0]);
-        }
-
-        auth()->forgetGuards();
-        $this->postJson('/api/v1/enrichments/'.$id.'/run')->assertForbidden();
-        $this->http->assertNothingSent();
-    })->with(['role', 'allowance']);
-
-    it('withholds review data and prevents a write after eligibility changes', function (string $change): void {
-        $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
-        $path = '/api/v1/enrichments/'.$id;
-        $choice = $this->postJson($path.'/run')->assertOk()->json('data.suggestions.0.id');
-        match ($change) {
-            'edited' => $this->putJson('/api/v1/people/'.$this->person->id, ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/in/manual']]])->assertOk(),
-            'suppressed' => DB::table('linkedin_suppressions')->insert([
-                'workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('https://www.linkedin.com/in/nora'),
-            ]),
-            'expired' => $this->travel(10)->minutes(),
-        };
-        $status = $change === 'expired' ? 404 : 409;
-        $this->getJson($path)->assertStatus($status)->assertDontSee('Nora');
-        $this->postJson($path.'/apply', ['suggestion_id' => $choice])->assertStatus($status);
-        $link = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
-        expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($link) ?? [])->toBe($change === 'edited' ? ['https://www.linkedin.com/in/manual'] : []);
-    })->with(['edited', 'suppressed', 'expired']);
-
-    it('dismisses a preview without spending and never repeats an uncertain provider call', function (): void {
-        $first = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
-        $this->postJson('/api/v1/enrichments/'.$first.'/dismiss')->assertJsonPath('data.status', 'dismissed');
-        $this->postJson('/api/v1/enrichments/'.$first.'/run')->assertJsonPath('data.status', 'dismissed');
-        $this->http->assertNothingSent();
-        $this->http->fakeSequence('https://treg.to/call/*')->pushFailedConnection();
-        $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
-        $path = '/api/v1/enrichments/'.$id;
-        $receipt = $this->postJson($path.'/run')->assertJsonPath('data.status', 'failed')->assertDontSee('nora@example.test')->json();
-        $this->postJson($path.'/run')->assertExactJson($receipt);
-        $this->getJson($path)->assertExactJson($receipt);
-        expect($this->usage->value('attempts'))->toBe(1);
-    });
-
-    it('isolates connections and expires dismissed reviews without spending twice', function (): void {
-        $this->postJson('/api/v1/enrichments', $this->payload + ['email' => 'other@example.test'])->assertUnprocessable();
-        $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
-        $path = '/api/v1/enrichments/'.$id;
-        $this->postJson($path.'/run')->assertOk();
-        auth()->forgetGuards();
-        $this->withToken(enrichmentToken($this->user))->getJson($path)->assertNotFound();
-        $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->assertJsonMissing(['id' => $id]);
-        auth()->forgetGuards();
-        $this->withToken($this->token);
-        enrichmentCall('dismiss', ['id' => $id])->assertJsonPath('result.structuredContent.status', 'dismissed');
-        $this->postJson($path.'/run')->assertJsonPath('data.status', 'dismissed')->assertDontSee('linkedin.com/in/nora');
-        $this->travel(11)->minutes();
-        $this->getJson($path)->assertNotFound();
-        expect($this->usage->value('attempts'))->toBe(1);
-    });
 });

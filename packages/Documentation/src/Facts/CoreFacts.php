@@ -42,7 +42,7 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
-use Relaticle\Enrichment\LinkedInPilot;
+use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 final readonly class CoreFacts
@@ -188,13 +188,13 @@ final readonly class CoreFacts
     private static function enrichmentResource(): string
     {
         return Route::has('enrichments.store')
-            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. |'
+            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. Each call takes a list of up to 50. |'
             : '';
     }
 
     private static function enrichmentTools(): string
     {
-        if (! LinkedInPilot::configured()) {
+        if (! EnrichmentGate::configured()) {
             return '';
         }
 
@@ -203,11 +203,11 @@ final readonly class CoreFacts
 
             These additional tools require an editor connection with `enrichment:use`. Only grant this permission to clients you trust to ask before spending and saving.
 
-            1. Call `request-enrichment-tool` with `kind: people.linkedin` and the person’s `record_id`. Show the notice, inputs, recipients and monthly limit.
-            2. Ask whether the user has these details outside synced email and calendars and wants to spend one lookup. If confirmed, pass the returned `id` to `run-enrichment-tool`.
-            3. Recover a lost response with `get-enrichment-tool` and the same `id`. Use the same token throughout. Requests expire after ten minutes.
-            4. Show each profile and its evidence. Only after a selection, pass `id` and `suggestion_id` to `apply-enrichment-tool` to save the URL.
-            5. If the user declines either step, call `dismiss-enrichment-tool` with `id`. The person stays unchanged.
+            1. Call `request-enrichment-tool` with `kind: people.linkedin` and up to 50 people in `record_ids`. Each item carries an enrichment `id` or an `error` code. Show the notice, inputs, recipients, cost ceiling and monthly limit.
+            2. Ask whether the user has these details outside synced email and calendars and wants to spend one lookup per person. If confirmed, pass the `ids` to `run-enrichment-tool`. It queues the lookups and returns at once.
+            3. Read a result with `get-enrichment-tool` and one `id`, or call `list-enrichments-tool` with `status: review`. Neither repeats a lookup.
+            4. Show each candidate and its evidence. Only after a selection, pass `items` with `id` and `candidate_id` to `apply-enrichment-tool` to save the URL.
+            5. If the user declines either step, call `dismiss-enrichment-tool` with `ids`. The people stay unchanged.
             MD;
     }
 

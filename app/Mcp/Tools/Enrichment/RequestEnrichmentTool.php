@@ -10,11 +10,12 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Relaticle\Enrichment\Actions\RequestEnrichments;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 
 #[Title('Request Enrichment')]
-#[Description('Preview a LinkedIn lookup without sending data, spending money or changing the record. Show the full disclosure including the notice, inputs and recipients. Ask whether the user has an independent source for those details and wants to share them for one paid lookup.')]
+#[Description('Preview a LinkedIn lookup for up to 50 people without sending data, spending money or changing a record. Each item carries its own enrichment or error code. Show the full disclosure including the notice, inputs, recipients and cost ceiling. Ask whether the user has an independent source for those details and wants to share them for one paid lookup per person.')]
 final class RequestEnrichmentTool extends Tool
 {
     use HandlesEnrichment;
@@ -34,7 +35,8 @@ final class RequestEnrichmentTool extends Tool
     {
         return [
             'kind' => $schema->string()->enum(EnrichmentKind::class)->required(),
-            'record_id' => $schema->string()->description(__('enrichment::enrichment.record_id'))->required(),
+            'record_ids' => $schema->array()->items($schema->string())->min(1)->max(RequestEnrichments::MAX_ITEMS)
+                ->description(__('enrichment::enrichment.record_ids'))->required(),
         ];
     }
 }

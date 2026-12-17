@@ -16,11 +16,13 @@ Route::group([
     'prefix' => $domain ? 'v1/enrichments' : 'api/v1/enrichments',
     'as' => 'enrichments.',
     'middleware' => ['api', ForceJsonResponse::class, 'auth:sanctum,api', SetApiWorkspaceContext::class, 'throttle:api',
-        EnsureTokenHasAbility::class.':read,update', SetCurrentSource::class.':api', EnsureHostedWorkspaceAccess::class],
+        EnsureTokenHasAbility::class.':read,update', SetCurrentSource::class.':api', EnsureHostedWorkspaceAccess::class,
+        'can:use-enrichment'],
 ], static function (): void {
+    Route::get('/', [EnrichmentController::class, 'index'])->name('index');
     Route::post('/', [EnrichmentController::class, 'store'])->name('store');
+    Route::post('run', [EnrichmentController::class, 'run'])->name('run');
+    Route::post('apply', [EnrichmentController::class, 'apply'])->name('apply');
+    Route::post('dismiss', [EnrichmentController::class, 'dismiss'])->name('dismiss');
     Route::get('{id}', [EnrichmentController::class, 'show'])->name('show');
-    Route::post('{id}/run', [EnrichmentController::class, 'run'])->name('run');
-    Route::post('{id}/apply', [EnrichmentController::class, 'apply'])->name('apply');
-    Route::post('{id}/dismiss', [EnrichmentController::class, 'dismiss'])->name('dismiss');
 });

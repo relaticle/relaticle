@@ -33,6 +33,7 @@ use App\Mcp\Tools\Email\UpdateEmailDraftTool;
 use App\Mcp\Tools\Enrichment\ApplyEnrichmentTool;
 use App\Mcp\Tools\Enrichment\DismissEnrichmentTool;
 use App\Mcp\Tools\Enrichment\GetEnrichmentTool;
+use App\Mcp\Tools\Enrichment\ListEnrichmentsTool;
 use App\Mcp\Tools\Enrichment\RequestEnrichmentTool;
 use App\Mcp\Tools\Enrichment\RunEnrichmentTool;
 use App\Mcp\Tools\FetchTool;
@@ -161,6 +162,7 @@ final class RelaticleServer extends Server
         RequestEnrichmentTool::class,
         RunEnrichmentTool::class,
         GetEnrichmentTool::class,
+        ListEnrichmentsTool::class,
         ApplyEnrichmentTool::class,
         DismissEnrichmentTool::class,
     ];

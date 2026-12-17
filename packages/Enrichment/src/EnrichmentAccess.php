@@ -18,7 +18,7 @@ final readonly class EnrichmentAccess
 {
     public static function offered(User $user, string $workspaceId): bool
     {
-        return LinkedInPilot::configuredFor($workspaceId, $user)
+        return EnrichmentGate::allowance($workspaceId, $user) > 0
             && $user->hasWorkspaceCapability($workspaceId, WorkspaceCapability::RecordsView)
             && $user->hasWorkspaceCapability($workspaceId, WorkspaceCapability::RecordsUpdate);
     }
@@ -50,17 +50,5 @@ final readonly class EnrichmentAccess
             && (CurrentSource::get() === CreationSource::API
                 ? $token->can('read') && $token->can('update')
                 : $token->can(Registrar::OAUTH_SCOPE));
-    }
-
-    public static function connection(User $user): string
-    {
-        /** @var object|null $token */
-        $token = $user->currentAccessToken();
-
-        return match (true) {
-            $token instanceof PersonalAccessToken => 'pat:'.$token->getKey(),
-            $token instanceof AccessToken => 'oauth:'.$token->oauth_access_token_id,
-            default => 'panel',
-        };
     }
 }

@@ -6,13 +6,14 @@ namespace App\Mcp\Tools\Enrichment;
 
 use App\Mcp\Tools\Concerns\HandlesEnrichment;
 use App\Mcp\Tools\Concerns\HasReadOnlyToolAnnotations;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 
 #[Title('Get Enrichment')]
-#[Description('Recover the status and available suggestions for an existing enrichment without repeating the lookup. Ask the user to choose a suggestion before saving it.')]
+#[Description('Read the status of one enrichment, its disclosure while a lookup can run, and its candidates while a review waits. This never repeats a lookup. Ask the user to choose a candidate before saving it.')]
 final class GetEnrichmentTool extends Tool
 {
     use HandlesEnrichment;
@@ -21,5 +22,15 @@ final class GetEnrichmentTool extends Tool
     protected function operation(): EnrichmentOperation
     {
         return EnrichmentOperation::Get;
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return ['id' => $schema->string()->description(__('enrichment::enrichment.row_id'))->required()];
+    }
+
+    public function outputSchema(JsonSchema $schema): array
+    {
+        return $this->itemSchema($schema);
     }
 }

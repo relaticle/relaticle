@@ -19,7 +19,7 @@ final class ProtectLinkedInEdits
         EditAction::configureUsing(static function (EditAction $action): void {
             $workspace = Filament::getTenant()?->getKey();
 
-            if (! LinkedInPilot::configuredFor($workspace)) {
+            if (EnrichmentGate::allowance($workspace) === 0) {
                 return;
             }
 
@@ -41,7 +41,7 @@ final class ProtectLinkedInEdits
     private static function resolveConflict(EditAction $action, mixed $record, array $data): array
     {
         $draft = $data['custom_attributes']['linkedin'] ?? null;
-        if (! $record instanceof People || ! LinkedInPilot::configuredFor($record->workspace_id) || ! is_array($draft)) {
+        if (! $record instanceof People || EnrichmentGate::allowance($record->workspace_id) === 0 || ! is_array($draft)) {
             return $data;
         }
 

@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Exceptions\AnswerLost;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
 use Relaticle\Enrichment\Exceptions\RateLimited;
 use stdClass;
@@ -18,7 +19,14 @@ final class TregClient
 {
     private ?int $cap = null;
 
+    private int $lastCost = 0;
+
     public function __construct(private readonly Factory $http) {}
+
+    public function lastCost(): int
+    {
+        return $this->lastCost;
+    }
 
     public function assertReady(int $deadline): int
     {
@@ -46,6 +54,7 @@ final class TregClient
      */
     public function request(TregEndpoint $endpoint, array $params, int $deadline, string $key): ?array
     {
+        $this->lastCost = 0;
         $cap = $this->cap ?? $this->assertReady($deadline);
         $reserved = $endpoint->ceilingMicro($params);
         $request = $this->http($deadline)->withHeaders([
@@ -62,13 +71,13 @@ final class TregClient
 
         $cost = $response->header('X-Treg-Cost-Micro');
         $priced = ctype_digit($cost) && strlen($cost) <= 12;
-        if (in_array($response->status(), [409, 429], true)) {
-            $budget->settle($reserved, $priced ? (int) $cost : 0);
-            throw new RateLimited($this->retryAfter($response));
+        if (in_array($response->status(), [409, 410, 429], true)) {
+            $budget->settle($reserved, $this->lastCost = $priced ? (int) $cost : 0);
+            throw $response->status() === 410 ? new AnswerLost : new RateLimited($this->retryAfter($response));
         }
 
         throw_unless($priced, UnexpectedValueException::class);
-        $budget->settle($reserved, (int) $cost);
+        $budget->settle($reserved, $this->lastCost = (int) $cost);
         throw_if((int) $cost > $reserved, DomainException::class, 'budget');
 
         $state = $response->header('X-Treg-Result-State');

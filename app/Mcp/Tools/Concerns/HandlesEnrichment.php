@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Concerns;
 
+use App\Enums\CreationSource;
 use App\Models\User;
 use DomainException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Override;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Actions\RequestEnrichments;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 
@@ -43,35 +46,41 @@ trait HandlesEnrichment
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->string()->format('uuid')->description(__('enrichment::enrichment.request_id'))->required(),
+            'ids' => $schema->array()->items($schema->string())->min(1)->max(RequestEnrichments::MAX_ITEMS)
+                ->description(__('enrichment::enrichment.ids'))->required(),
         ];
     }
 
     public function outputSchema(JsonSchema $schema): array
     {
+        return ['items' => $schema->array()->items($schema->object($this->itemSchema($schema)))->required()];
+    }
+
+    /** @return array<string, Type> */
+    protected function itemSchema(JsonSchema $schema): array
+    {
         return [
-            'id' => $schema->string()->required(),
-            'kind' => $schema->string()->required(),
-            'record_id' => $schema->string()->required(),
-            'status' => $schema->string()->required(),
-            'expires_at' => $schema->string()->required(),
+            'id' => $schema->string(),
+            'kind' => $schema->string(),
+            'record_id' => $schema->string(),
+            'status' => $schema->string(),
+            'error' => $schema->string(),
             'disclosure' => $schema->object([
                 'notice' => $schema->string()->required(),
                 'email' => $schema->string()->required(),
                 'name' => $schema->string(),
                 'company' => $schema->string(),
                 'recipients' => $schema->array()->items($schema->string())->required(),
+                'ceiling_micro' => $schema->integer()->required(),
+                'credits' => $schema->integer()->required(),
                 'monthly_limit' => $schema->integer()->required(),
             ]),
-            'suggestions' => $schema->array()->items($schema->object([
+            'candidates' => $schema->array()->items($schema->object([
                 'id' => $schema->string()->required(),
-                'url' => $schema->string()->required(),
-                'name' => $schema->string(),
-                'title' => $schema->string(),
-                'company' => $schema->string(),
+                'values' => $schema->object()->required(),
+                'profile' => $schema->object()->required(),
                 'evidence' => $schema->array()->items($schema->string())->required(),
             ])),
-            'error' => $schema->string(),
         ];
     }
 
@@ -84,7 +93,7 @@ trait HandlesEnrichment
         }
 
         try {
-            return Response::structured($handler->execute($user, $this->operation(), $request->all()));
+            return Response::structured($handler->execute($user, $this->operation(), $request->all(), CreationSource::MCP));
         } catch (DomainException $exception) {
             return Response::error($exception->getMessage());
         }

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 
 #[Title('Dismiss Enrichment')]
-#[Description('Dismiss an enrichment when the user declines the lookup or rejects all suggestions. This leaves the person unchanged.')]
+#[Description('Dismiss enrichments when the user declines the lookup or rejects every candidate. The people stay unchanged, and a dismissed profile is never suggested again.')]
 final class DismissEnrichmentTool extends Tool
 {
     use HandlesEnrichment;
