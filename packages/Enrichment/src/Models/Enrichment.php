@@ -75,9 +75,9 @@ final class Enrichment extends Model
         return $this->belongsTo(User::class, 'requested_by');
     }
 
-    public function callKey(TregEndpoint $endpoint, int $n = 0): string
+    public function callKey(TregEndpoint $endpoint, string $subject = ''): string
     {
-        return hash('sha256', implode('|', [$this->id, $this->inputs_fingerprint, $this->attempt, $endpoint->value, $n]));
+        return hash('sha256', implode('|', [$this->id, $this->inputs_fingerprint, $this->attempt, $endpoint->value, $subject]));
     }
 
     /** @return array<string, string> */

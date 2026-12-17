@@ -22,7 +22,7 @@ return [
     'dismiss' => 'Descartar',
     'saved' => 'URL de LinkedIn guardada.',
     'choose' => 'Elige un perfil antes de guardar.',
-    'restricted' => 'Búsqueda no disponible. Esta persona necesita un correo individual y no debe tener restricciones activas.',
+    'restricted' => 'Búsqueda no disponible. Esta persona necesita un correo individual, una URL de LinkedIn o un nombre completo y una empresa, y no debe tener restricciones activas.',
     'budget' => 'El presupuesto restante de HQ para hoy no cubre esta búsqueda.',
     'allowance' => 'HQ ha agotado las coincidencias de este mes. El cupo se restablece el primer día del mes a las 00:00 UTC.',
     'failed' => 'La búsqueda ha fallado. Vuelve a intentarlo.',
@@ -31,6 +31,7 @@ return [
     'edit_conflict' => 'Alguien ha cambiado la URL de LinkedIn. Revisa el valor actual antes de guardar los cambios.',
     'evidence' => [
         'email' => 'Encontrado por correo electrónico.',
+        'link' => 'El perfil de la URL de LinkedIn guardada.',
         'name_match' => 'El nombre coincide.',
         'name_missing' => 'Falta el nombre completo para comparar.',
         'name_conflict' => 'El nombre no coincide.',

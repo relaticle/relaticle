@@ -70,7 +70,7 @@ final class LookUpEnrichment implements ShouldQueue
 
         $kind = $row->kind->handler();
         $inputs = $kind->inputs($actor, $record);
-        if (! $inputs instanceof LookupInputs || $inputs->fingerprint() !== $row->inputs_fingerprint) {
+        if (! $inputs instanceof LookupInputs || ! $inputs->matches($row->inputs_fingerprint)) {
             $this->settle(['status' => EnrichmentStatus::Failed, 'error' => $inputs instanceof LookupInputs ? 'stale' : 'not_eligible']);
 
             return;

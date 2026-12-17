@@ -22,7 +22,7 @@ return [
     'dismiss' => 'Dismiss',
     'saved' => 'LinkedIn URL saved.',
     'choose' => 'Select a profile before saving.',
-    'restricted' => 'Lookup unavailable. This person needs an individual email address and no active restrictions.',
+    'restricted' => 'Lookup unavailable. This person needs an individual email address, a LinkedIn URL, or a full name and a company, and no active restrictions.',
     'budget' => 'HQ has too little budget left for this lookup today.',
     'allowance' => 'HQ has used all its matches for this month. The allowance resets on the first day of the month at 00:00 UTC.',
     'failed' => 'The lookup failed. Try again.',
@@ -31,6 +31,7 @@ return [
     'edit_conflict' => 'Someone changed the LinkedIn URL. Review the latest value before saving your changes.',
     'evidence' => [
         'email' => 'Found by email.',
+        'link' => 'The profile behind the saved LinkedIn URL.',
         'name_match' => 'Name matches.',
         'name_missing' => 'No full name to compare.',
         'name_conflict' => 'The name does not match.',

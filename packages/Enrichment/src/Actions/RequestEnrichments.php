@@ -67,7 +67,7 @@ final readonly class RequestEnrichments
 
         $inputs = $handler->inputs($user, $record);
         $reviewing = $row?->status === EnrichmentStatus::Review;
-        if ($reviewing && (! $inputs instanceof LookupInputs || $inputs->fingerprint() === $row->inputs_fingerprint)) {
+        if ($reviewing && (! $inputs instanceof LookupInputs || $inputs->matches($row->inputs_fingerprint))) {
             return ['row' => $row, 'error' => null];
         }
 
@@ -77,7 +77,7 @@ final readonly class RequestEnrichments
             return ['row' => $row, 'error' => $closed ? null : 'not_eligible'];
         }
 
-        if ($row instanceof Enrichment && $row->inputs_fingerprint !== $inputs->fingerprint()) {
+        if ($row instanceof Enrichment && ! $inputs->matches($row->inputs_fingerprint)) {
             $this->reopen($row, $inputs->fingerprint());
             if ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted) {
                 return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];

@@ -14,6 +14,7 @@ use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\Data\Candidate;
+use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -63,8 +64,14 @@ final readonly class ApplyEnrichments
         $candidate = $this->candidate($row, $candidateId);
         $url = $candidate->values['linkedin'];
         $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
-        throw_if($row->kind->handler()->inputs($user, $person)?->fingerprint() !== $row->inputs_fingerprint, DomainException::class, 'stale');
+        $inputs = $row->kind->handler()->inputs($user, $person);
+        throw_unless($inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint), DomainException::class, 'stale');
         throw_if($this->suppressions->suppressed($url), DomainException::class, 'restricted');
+        if ($inputs->linkedin !== null) {
+            $row->update(['status' => EnrichmentStatus::Applied, 'candidates' => null, 'error' => null]);
+
+            return $row;
+        }
 
         $attributes = ['linkedin' => [$url]];
         $data = ['custom_attributes' => $attributes];

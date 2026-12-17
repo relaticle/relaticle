@@ -5,10 +5,14 @@ declare(strict_types=1);
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Mcp\Tools\Enrichment\ListEnrichmentsTool;
+use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -56,7 +60,7 @@ beforeEach(function (): void {
     $this->usage = DB::table('linkedin_usage')->where('workspace_id', $this->workspace->id);
     $this->http = linkedinGateway();
     $this->calls = $this->http->fakeSequence('https://treg.to/call/*');
-    $this->hit = ['X-Treg-Cost-Micro' => '19800'];
+    $this->replay = ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true'];
     $this->payload = ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id]];
     $this->token = enrichmentToken($this->user);
     Filament::setTenant(null);
@@ -70,15 +74,18 @@ afterEach(function (): void {
 });
 
 it('runs a REST lookup and applies a candidate once without create permission', function (): void {
-    $this->calls->push(linkedInHit('NORA/?ref=lookup', ['name' => 'Nora Reyes', 'photo' => 'private.jpg']), 200, $this->hit);
+    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/private.jpg'], [
+        'linkedin_url' => 'https://linkedin.com/in/NORA/?ref=lookup',
+    ]);
     $item = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.status', 'pending')
         ->assertJsonPath('data.0.record_id', $this->person->id)
         ->assertJsonPath('data.0.disclosure.notice', __('enrichment::enrichment.live', ['limit' => 500]))
-        ->assertJsonPath('data.0.disclosure.email', 'nora@example.test')
-        ->assertJsonPath('data.0.disclosure.recipients', ['Descovo via Treg', 'HarvestAPI via Treg'])
-        ->assertJsonPath('data.0.disclosure.ceiling_micro', 82600)
+        ->assertJsonPath('data.0.disclosure.emails', ['nora@example.test'])
+        ->assertJsonPath('data.0.disclosure.name', 'Nora Reyes')
+        ->assertJsonPath('data.0.disclosure.recipients', ['GetLeads via Treg', 'Descovo via Treg', 'Serper via Treg', 'HarvestAPI via Treg'])
+        ->assertJsonPath('data.0.disclosure.ceiling_micro', 53455)
         ->assertJsonPath('data.0.disclosure.monthly_limit', 500)
         ->json('data.0');
     $this->http->assertNothingSent();
@@ -111,11 +118,13 @@ it('runs a REST lookup and applies a candidate once without create permission', 
         ->and(enrichmentRow($this->person)->source)->toBe(CreationSource::API)
         ->and(enrichmentRow($this->person)->written[0]['target'])->toBe('linkedin')
         ->and($this->usage->value('attempts'))->toBe(1);
-    $this->http->assertSentCount(2);
+    $this->http->assertSentCount(3);
 });
 
 it('discovers and completes the whole MCP workflow with no web session', function (): void {
-    $this->calls->push(linkedInHit('NORA/?ref=lookup', ['name' => 'Nora Reyes', 'photo' => 'private.jpg']), 200, $this->hit);
+    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/private.jpg'], [
+        'linkedin_url' => 'https://linkedin.com/in/NORA/?ref=lookup',
+    ]);
     $list = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools.*.name');
     expect($list)->toContain(
         'request-enrichment-tool', 'run-enrichment-tool', 'get-enrichment-tool',
@@ -221,8 +230,7 @@ it('dispatches one job per row and none on a second run', function (): void {
 
 it('sends the same key when a row runs again after a lost save', function (): void {
     $this->travelTo('2026-12-17 10:00:00 UTC');
-    $this->calls->push(linkedInHit(), 200, $this->hit)
-        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true']);
+    linkedInMatch($this->calls)->push(linkedInLead(), 200, $this->replay)->push(linkedInProfile(), 200, $this->replay);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
 
@@ -234,14 +242,14 @@ it('sends the same key when a row runs again after a lost save', function (): vo
         ->assertJsonPath('data.0.candidates.0.values.linkedin', 'https://www.linkedin.com/in/nora');
 
     $keys = enrichmentCallKeys($this->http);
-    expect($keys)->toHaveCount(2)
-        ->and($keys[1])->toBe($keys[0])
-        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800)
+    expect($keys)->toHaveCount(4)
+        ->and([$keys[2], $keys[3]])->toBe([$keys[0], $keys[1]])
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(4855)
         ->and($this->usage->value('attempts'))->toBe(1);
 });
 
-it('asks for a new key after the provider lost a paid answer', function (): void {
-    $this->calls->push(['error' => 'idempotency_result_gone'], 410)->push(linkedInHit(), 200, $this->hit);
+it('asks for a new key after the provider lost a paid answer', function (int $status): void {
+    linkedInMatch($this->calls->push(['error' => 'idempotency_result_gone'], $status));
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
 
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'failed')->assertJsonPath('data.0.error', 'failed');
@@ -249,8 +257,8 @@ it('asks for a new key after the provider lost a paid answer', function (): void
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
 
     $keys = enrichmentCallKeys($this->http);
-    expect($keys)->toHaveCount(2)->and($keys[1])->not->toBe($keys[0]);
-});
+    expect($keys)->toHaveCount(3)->and($keys[1])->not->toBe($keys[0]);
+})->with([410, 422]);
 
 it('ends a queued row without a call when its person is gone or its member lost access', function (string $change, string $error): void {
     $editor = User::factory()->create();
@@ -336,7 +344,7 @@ it('refuses a request once the allowance is spent', function (): void {
 
 it('reopens a stale review before it refuses on a spent allowance', function (): void {
     config(['enrichment.allowance' => 1]);
-    $this->calls->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch($this->calls);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
     $this->putJson('/api/v1/people/'.$this->person->id, ['name' => 'Nora Stone'])->assertOk();
@@ -351,13 +359,12 @@ it('reopens a stale review before it refuses on a spent allowance', function ():
 
     expect(enrichmentRow($this->person)->candidates)->toBeNull()
         ->and($this->usage->value('attempts'))->toBe(1)
-        ->and(enrichmentCallKeys($this->http))->toHaveCount(1);
+        ->and(enrichmentCallKeys($this->http))->toHaveCount(2);
 });
 
 it('recovers a row whose job was lost', function (): void {
     $this->travelTo('2026-12-17 10:00:00 UTC');
-    $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit('sam'), 200, $this->hit)
-        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true']);
+    linkedInMatch(linkedInMatch($this->calls), 'sam')->push(linkedInLead(), 200, $this->replay)->push(linkedInProfile(), 200, $this->replay);
     $second = enrichablePerson($this->user, 'sam@example.test');
     [$lost, $waiting] = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $second->id]])
         ->assertOk()->json('data.*.id');
@@ -383,8 +390,8 @@ it('recovers a row whose job was lost', function (): void {
 
     $this->postJson('/api/v1/enrichments/run', ['ids' => [$lost]])->assertJsonPath('data.0.status', 'review');
     $keys = enrichmentCallKeys($this->http);
-    expect($keys)->toHaveCount(3)
-        ->and($keys[2])->toBe($keys[0])
+    expect($keys)->toHaveCount(6)
+        ->and([$keys[4], $keys[5]])->toBe([$keys[0], $keys[1]])
         ->and($this->usage->value('attempts'))->toBe(2);
 });
 
@@ -394,13 +401,13 @@ it('releases a match once when a stale failure lands on a row that runs again', 
     [$kept, $lost] = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $second->id]])
         ->assertOk()->json('data.*.id');
     $stale = new LookUpEnrichment($lost, $this->workspace->id);
-    $this->calls->push(linkedInHit(), 200, $this->hit)->pushResponse(function () use ($stale, $answer): PromiseInterface {
+    linkedInMatch($this->calls)->pushResponse(function () use ($stale, $answer): PromiseInterface {
         $stale->failed(new MaxAttemptsExceededException('worker died'));
 
         return $answer === 'match'
-            ? Http::response(linkedInHit('sam'), 200, $this->hit)
-            : Http::response(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty']);
-    });
+            ? Http::response(linkedInLead('sam'), 200, ['X-Treg-Cost-Micro' => '855'])
+            : Http::response(linkedInLead(null), 200, ['X-Treg-Result-State' => 'empty']);
+    })->push(linkedInProfile('sam'), 200, ['X-Treg-Cost-Micro' => '4000']);
     $this->postJson('/api/v1/enrichments/run', ['ids' => [$kept]])->assertJsonPath('data.0.status', 'review');
     $queue = Queue::getFacadeRoot();
     Queue::fake();
@@ -420,7 +427,7 @@ it('releases a match once when a stale failure lands on a row that runs again', 
 })->with(['match', 'miss']);
 
 it('reopens a review for a new lookup after its inputs change', function (): void {
-    $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch(linkedInMatch($this->calls));
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
     $this->putJson('/api/v1/people/'.$this->person->id, ['name' => 'Nora Stone'])->assertOk();
@@ -439,52 +446,77 @@ it('reopens a review for a new lookup after its inputs change', function (): voi
         ->assertJsonPath('data.0.candidates.0.values.linkedin', 'https://www.linkedin.com/in/nora');
 
     $keys = enrichmentCallKeys($this->http);
-    expect($keys)->toHaveCount(2)->and($keys[1])->not->toBe($keys[0]);
+    expect($keys)->toHaveCount(4)->and($keys->unique())->toHaveCount(4);
 });
 
-it('refuses to run an applied row again while its link is filled', function (): void {
-    $this->calls->push(linkedInHit(), 200, $this->hit);
+it('runs an applied row again only after a new preview and writes nothing over its link', function (): void {
+    $url = 'https://www.linkedin.com/in/nora';
+    linkedInMatch($this->calls)->push(linkedInProfile('nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $candidate = $this->postJson('/api/v1/enrichments/run', $ids)->json('data.0.candidates.0.id');
     $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $ids['ids'][0], 'candidate_id' => $candidate]]])
         ->assertJsonPath('data.0.status', 'applied');
+    $queue = Queue::getFacadeRoot();
     Queue::fake();
 
     $this->postJson('/api/v1/enrichments/run', $ids + ['again' => true])->assertOk()
-        ->assertJsonPath('data.0.status', 'applied')->assertJsonPath('data.0.error', 'not_eligible');
+        ->assertJsonPath('data.0.status', 'applied')->assertJsonPath('data.0.error', 'stale');
     enrichmentCall('run-enrichment', $ids + ['again' => true])
         ->assertJsonPath('result.structuredContent.items.0.status', 'applied')
-        ->assertJsonPath('result.structuredContent.items.0.error', 'not_eligible');
+        ->assertJsonPath('result.structuredContent.items.0.error', 'stale');
 
     Queue::assertNothingPushed();
+    Queue::swap($queue);
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Applied)
         ->and(enrichmentRow($this->person)->attempt)->toBe(0)
         ->and(enrichmentRow($this->person)->error)->toBeNull();
     $this->getJson('/api/v1/enrichments?status=applied')->assertJsonCount(1, 'data');
-    expect(enrichmentCallKeys($this->http))->toHaveCount(1);
+    expect(enrichmentCallKeys($this->http))->toHaveCount(2);
+
+    $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+        ->assertJsonPath('data.0.id', $ids['ids'][0])
+        ->assertJsonPath('data.0.status', 'applied')
+        ->assertJsonPath('data.0.disclosure.linkedin', $url)
+        ->assertJsonPath('data.0.disclosure.recipients', ['HarvestAPI via Treg'])
+        ->assertJsonPath('data.0.disclosure.ceiling_micro', 4000)
+        ->assertJsonMissingPath('data.0.disclosure.emails')
+        ->assertJsonMissingPath('data.0.disclosure.name');
+    $again = $this->postJson('/api/v1/enrichments/run', $ids + ['again' => true])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values.linkedin', $url)
+        ->assertJsonPath('data.0.candidates.0.evidence.0', __('enrichment::enrichment.evidence.link'))
+        ->json('data.0.candidates.0.id');
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $ids['ids'][0], 'candidate_id' => $again]]])
+        ->assertOk()->assertJsonPath('data.0.status', 'applied')->assertJsonMissingPath('data.0.error');
+
+    $row = enrichmentRow($this->person);
+    expect(enrichmentCallLog($this->http)[2])->toBe(['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => $url]])
+        ->and(enrichmentCallKeys($this->http))->toHaveCount(3)
+        ->and($row->attempt)->toBe(1)
+        ->and($row->written)->toHaveCount(1)
+        ->and($row->written[0]['candidate'])->toBe($candidate)
+        ->and(savedLinkedIn($this->person))->toBe([$url]);
 });
 
 it('runs a missed row again only after its inputs change', function (): void {
-    linkedInEmailMiss(linkedInEmailMiss($this->calls))
-        ->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty'])
-        ->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch(linkedInAddressMisses($this->calls)->push(linkedInResults(), 200, ['X-Treg-Cost-Micro' => '1000', 'X-Treg-Result-State' => 'empty']));
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
 
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'no_match')->assertJsonMissingPath('data.0.candidates');
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'no_match');
     $this->postJson('/api/v1/enrichments', $this->payload)->assertJsonPath('data.0.status', 'no_match');
-    expect(enrichmentCallKeys($this->http))->toHaveCount(3);
+    expect(enrichmentCallKeys($this->http))->toHaveCount(4);
 
     $this->putJson('/api/v1/people/'.$this->person->id, ['custom_attributes' => ['emails' => ['nora.reyes@example.test']]])->assertOk();
     $this->postJson('/api/v1/enrichments', $this->payload)->assertJsonPath('data.0.id', $ids['ids'][0])->assertJsonPath('data.0.status', 'pending');
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
 
     $keys = enrichmentCallKeys($this->http);
-    expect($keys)->toHaveCount(4)->and($keys->unique())->toHaveCount(4);
+    expect($keys)->toHaveCount(6)->and($keys->unique())->toHaveCount(6);
 });
 
 it('never suggests a dismissed profile again', function (): void {
-    $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch($this->calls)->push(linkedInLead(), 200, ['X-Treg-Cost-Micro' => '855']);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.candidates.0.values.linkedin', 'https://www.linkedin.com/in/nora');
     $this->postJson('/api/v1/enrichments/dismiss', $ids)->assertOk()->assertJsonPath('data.0.status', 'dismissed')
@@ -497,7 +529,7 @@ it('never suggests a dismissed profile again', function (): void {
     expect($row->candidates)->toBeNull()
         ->and($row->dismissed)->toBe([linkedInDigest('https://www.linkedin.com/in/nora')])
         ->and(savedLinkedIn($this->person))->toBeEmpty();
-    expect(enrichmentCallKeys($this->http)->unique())->toHaveCount(2);
+    expect(enrichmentCallKeys($this->http)->unique())->toHaveCount(3);
 });
 
 it('runs a dismissed row again only when a member asks', function (): void {
@@ -514,7 +546,7 @@ it('runs a dismissed row again only when a member asks', function (): void {
 });
 
 it('dismisses a preview without spending and retries a failed lookup with the same key', function (): void {
-    $this->calls->pushFailedConnection()->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch($this->calls->pushFailedConnection());
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     enrichmentCall('dismiss-enrichment', $ids)->assertJsonPath('result.structuredContent.items.0.status', 'dismissed');
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'dismissed');
@@ -526,11 +558,11 @@ it('dismisses a preview without spending and retries a failed lookup with the sa
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
 
     $keys = enrichmentCallKeys($this->http);
-    expect($keys)->toHaveCount(2)->and($keys[1])->toBe($keys[0]);
+    expect($keys)->toHaveCount(3)->and($keys[1])->toBe($keys[0]);
 });
 
 it('lets another member save a match', function (): void {
-    $this->calls->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch($this->calls);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $candidate = $this->postJson('/api/v1/enrichments/run', $ids)->json('data.0.candidates.0.id');
     $colleague = User::factory()->create();
@@ -547,7 +579,7 @@ it('lets another member save a match', function (): void {
 });
 
 it('lists rows by status', function (): void {
-    $this->calls->push(linkedInHit(), 200, $this->hit);
+    linkedInMatch($this->calls);
     $second = enrichablePerson($this->user, 'sam@example.test');
     $foreign = User::factory()->withWorkspace()->create();
     enrichablePerson($foreign, 'ella@example.test', 'Ella Stone');
@@ -654,7 +686,7 @@ it('refuses a lookup after demotion or a lost allowance', function (string $chan
 })->with(['role', 'allowance']);
 
 it('withholds review data and prevents a write after eligibility changes', function (string $change, string $error): void {
-    $this->calls->push(linkedInHit('nora', ['name' => 'Nora Reyes']), 200, $this->hit);
+    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
     $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.0.id');
     $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()->json('data.0.candidates.0.id');
     match ($change) {
@@ -672,3 +704,81 @@ it('withholds review data and prevents a write after eligibility changes', funct
 
     expect(savedLinkedIn($this->person))->toBe($change === 'edited' ? ['https://www.linkedin.com/in/manual'] : []);
 })->with([['edited', 'stale'], ['suppressed', 'restricted']]);
+
+it('never sends a role address', function (string $address): void {
+    $person = enrichablePerson($this->user, $address, 'Nora Reyes');
+
+    $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->assertOk()
+        ->assertJsonPath('data.0', ['record_id' => $person->id, 'error' => 'not_eligible']);
+
+    expect(DB::table('enrichments')->count())->toBe(0);
+    $this->http->assertNothingSent();
+})->with(['info@example.test', 'sales@example.test', 'support@example.test', 'careers@example.test', 'Press@example.test', 'jobs+eu@example.test']);
+
+it('previews the recipients and the cost ceiling', function (array $person, array $recipients, int $ceiling): void {
+    $record = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): People => People::factory()->recycle([$this->user, $this->workspace])->create([
+        'name' => $person['name'],
+        'company_id' => isset($person['company'])
+            ? Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $person['company']])->id
+            : null,
+        'custom_attributes' => array_filter(['emails' => $person['emails'], 'linkedin' => $person['linkedin'] ?? null]),
+    ]));
+
+    $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$record->id]])->assertOk()
+        ->assertJsonPath('data.0.status', 'pending')
+        ->assertJsonPath('data.0.disclosure.recipients', $recipients)
+        ->assertJsonPath('data.0.disclosure.ceiling_micro', $ceiling)
+        ->assertJsonMissingPath('data.0.disclosure.email');
+    $this->http->assertNothingSent();
+})->with([
+    'an address' => [['name' => 'Nora', 'emails' => ['n@example.test']], ['GetLeads via Treg', 'Descovo via Treg', 'HarvestAPI via Treg'], 44455],
+    'an address and a full name' => [['name' => 'Nora Stone', 'emails' => ['n@example.test']], ['GetLeads via Treg', 'Descovo via Treg', 'Serper via Treg', 'HarvestAPI via Treg'], 53455],
+    'a link' => [['name' => 'Nora Stone', 'emails' => ['n@example.test'], 'linkedin' => ['https://www.linkedin.com/in/nora-stone']], ['HarvestAPI via Treg'], 4000],
+    'a name and a company' => [['name' => 'Nora Stone', 'emails' => ['info@example.test'], 'company' => 'Birch Works'], ['Serper via Treg', 'HarvestAPI via Treg'], 13000],
+]);
+
+it('keeps a waiting review and a missed row through an application key rotation', function (): void {
+    $missed = enrichablePerson($this->user, 'sam@example.test');
+    linkedInAddressMisses(linkedInMatch($this->calls))->push(linkedInResults(), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $both = ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $missed->id]];
+    [$reviewed, $empty] = $this->postJson('/api/v1/enrichments', $both)->assertOk()->json('data.*.id');
+    $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$reviewed, $empty]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')->assertJsonPath('data.1.status', 'no_match')->json('data.0.candidates.0.id');
+
+    config([
+        'app.previous_keys' => ['base64:'.base64_encode(Crypt::getKey())],
+        'app.key' => 'base64:'.base64_encode(str_repeat('c', 32)),
+    ]);
+    $this->app->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance();
+
+    $this->getJson('/api/v1/enrichments/'.$reviewed)->assertOk()->assertJsonPath('data.status', 'review')
+        ->assertJsonMissingPath('data.error')->assertJsonPath('data.candidates.0.id', $candidate);
+    $this->postJson('/api/v1/enrichments', $both)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')->assertJsonPath('data.0.candidates.0.id', $candidate)
+        ->assertJsonPath('data.1.status', 'no_match')->assertJsonMissingPath('data.1.error');
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$reviewed, $empty]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')->assertJsonPath('data.1.status', 'no_match');
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $reviewed, 'candidate_id' => $candidate]]])
+        ->assertOk()->assertJsonPath('data.0.status', 'applied');
+
+    expect(savedLinkedIn($this->person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and(enrichmentCallKeys($this->http))->toHaveCount(6);
+});
+
+it('never returns or stores a found email address', function (): void {
+    linkedInMatch($this->calls, 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Founder at Birch Works',
+        'emails' => ['found.profile@example.test'], 'photo' => 'https://media.licdn.com/dms/image/nora.jpg',
+    ], ['full_name' => 'Nora Reyes', 'work_email' => 'found.lead@example.test', 'email_status' => 'VALID', 'org_domain' => 'birch.test']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $response = $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora'])
+        ->assertJsonPath('data.0.candidates.0.profile', ['name' => 'Nora Reyes']);
+
+    $row = enrichmentRow($this->person);
+    expect($row->candidates)->toHaveCount(1);
+    expect([$response->getContent(), json_encode($row->only(['candidates', 'profile', 'written']))])->each->not->toContain('work_email', 'email_status', 'emails', 'found.lead@example.test', 'found.profile@example.test', 'VALID', 'licdn');
+});

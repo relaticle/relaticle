@@ -13,29 +13,25 @@ enum TregEndpoint: string
     case GetLeadsCompany = 'getleadsio.companies.enrich';
     case Crawl4AiCompany = 'crawl4ai.companies.enrich';
     case HarvestCompany = 'harvestapi.linkedin.company.profile';
-    case PilotHarvestSearch = 'harvestapi.linkedin.profile.search';
-    case PilotHarvestProfile = 'harvestapi.linkedin.user.profile';
 
     public function method(): string
     {
         return match ($this) {
             self::GetLeadsPerson, self::DescovoIdentity, self::SerperSearch => 'POST',
-            self::HarvestProfile, self::GetLeadsCompany, self::Crawl4AiCompany, self::HarvestCompany,
-            self::PilotHarvestSearch, self::PilotHarvestProfile => 'GET',
+            self::HarvestProfile, self::GetLeadsCompany, self::Crawl4AiCompany, self::HarvestCompany => 'GET',
         };
     }
 
-    /** @param array<string, string> $params */
+    /** @param array<string, mixed> $params */
     public function ceilingMicro(array $params = []): int
     {
         return match ($this) {
             self::GetLeadsPerson => 855,
             self::DescovoIdentity => ($params['mode'] ?? null) === 'lite' ? 19800 : 39600,
             self::SerperSearch => 1000,
-            self::HarvestProfile, self::HarvestCompany, self::PilotHarvestSearch => 4000,
+            self::HarvestProfile, self::HarvestCompany => 4000,
             self::GetLeadsCompany => 900,
             self::Crawl4AiCompany => 740,
-            self::PilotHarvestProfile => 6400,
         };
     }
 
@@ -46,7 +42,7 @@ enum TregEndpoint: string
             self::DescovoIdentity => 'Descovo via Treg',
             self::SerperSearch => 'Serper via Treg',
             self::Crawl4AiCompany => 'Crawl4AI via Treg',
-            self::HarvestProfile, self::HarvestCompany, self::PilotHarvestSearch, self::PilotHarvestProfile => 'HarvestAPI via Treg',
+            self::HarvestProfile, self::HarvestCompany => 'HarvestAPI via Treg',
         };
     }
 

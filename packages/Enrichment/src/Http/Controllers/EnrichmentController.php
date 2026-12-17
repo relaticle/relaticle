@@ -48,7 +48,7 @@ final readonly class EnrichmentController
     #[Endpoint('Preview lookups', 'Returns one enrichment per record without sending data or spending. Show each disclosure and ask before running. A second request for the same record returns the same enrichment.')]
     #[BodyParam('kind', 'string', required: true, example: EnrichmentKind::PeopleLinkedIn->value)]
     #[BodyParam('record_ids', 'string[]', 'Person ULIDs, 1 to 50.', required: true, example: [self::EXAMPLE['record_id']])]
-    #[Response(['data' => [[...self::EXAMPLE, 'status' => 'pending', 'disclosure' => ['notice' => 'Use only details obtained outside synced email and calendars.', 'email' => 'nora@example.test', 'recipients' => ['Descovo via Treg'], 'ceiling_micro' => 59400, 'credits' => 1, 'monthly_limit' => 500]]]])]
+    #[Response(['data' => [[...self::EXAMPLE, 'status' => 'pending', 'disclosure' => ['notice' => 'Use only details obtained outside synced email and calendars.', 'emails' => ['nora@example.test'], 'recipients' => ['GetLeads via Treg', 'Descovo via Treg', 'HarvestAPI via Treg'], 'ceiling_micro' => 44455, 'credits' => 1, 'monthly_limit' => 500]]]])]
     public function store(Request $request): JsonResponse
     {
         return $this->respond($request, EnrichmentOperation::Request, $request->all());

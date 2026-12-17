@@ -17,6 +17,15 @@ use UnexpectedValueException;
 
 final class TregClient
 {
+    private const string PROFILE_URL = '~\Ahttps?://(?:[a-z0-9-]+\.)*linkedin\.com/in/([^/?#\s]+)~i';
+
+    private const array PROFILE = [
+        'url' => null, 'first_name' => null, 'last_name' => null, 'name' => null, 'title' => null, 'company' => null,
+        'company_url' => null, 'company_domain' => null, 'headline' => null, 'about' => null, 'city' => null, 'region' => null,
+        'country' => null, 'job_start_date' => null, 'seniority' => null, 'connections' => null, 'photo_url' => null,
+        'past_companies' => [],
+    ];
+
     private ?int $cap = null;
 
     private int $lastCost = 0;
@@ -49,7 +58,7 @@ final class TregClient
     }
 
     /**
-     * @param  array<string, string>  $params
+     * @param  array<string, mixed>  $params
      * @return array<array-key, mixed>|null
      */
     public function request(TregEndpoint $endpoint, array $params, int $deadline, string $key): ?array
@@ -71,9 +80,9 @@ final class TregClient
 
         $cost = $response->header('X-Treg-Cost-Micro');
         $priced = ctype_digit($cost) && strlen($cost) <= 12;
-        if (in_array($response->status(), [409, 410, 429], true)) {
+        if (in_array($response->status(), [409, 410, 422, 429], true)) {
             $budget->settle($reserved, $this->lastCost = $priced ? (int) $cost : 0);
-            throw $response->status() === 410 ? new AnswerLost : new RateLimited($this->retryAfter($response));
+            throw in_array($response->status(), [410, 422], true) ? new AnswerLost : new RateLimited($this->retryAfter($response));
         }
 
         throw_unless($priced, UnexpectedValueException::class);
@@ -85,24 +94,13 @@ final class TregClient
             && ($body->success ?? true) === true && ! isset($body->errors)
             && in_array($state, ['', 'empty'], true), UnexpectedValueException::class);
 
-        if ($endpoint === TregEndpoint::PilotHarvestProfile && ($body->status ?? null) === 404
-            && ($body->error ?? null) === 'Profile not found' && property_exists($body, 'element') && $body->element === null) {
-            return null;
-        }
-
-        throw_if(isset($body->error), UnexpectedValueException::class);
-        if (isset($params['email'])) {
-            return $this->email($body, $state === 'empty');
-        }
-
-        throw_unless(($body->status ?? null) === 200, UnexpectedValueException::class);
-        if (isset($params['search'])) {
-            return $this->search($body, $state === 'empty');
-        }
-
-        throw_unless($state === '' && ($body->element ?? null) instanceof stdClass, UnexpectedValueException::class);
-
-        return $this->profile($body->element);
+        return match ($endpoint) {
+            TregEndpoint::GetLeadsPerson => $this->lead($body),
+            TregEndpoint::DescovoIdentity => $this->identity($body, $state === 'empty'),
+            TregEndpoint::SerperSearch => $this->results($body),
+            TregEndpoint::HarvestProfile => $this->profile($body, $state === 'empty'),
+            default => throw new UnexpectedValueException,
+        };
     }
 
     private function http(int $deadline): PendingRequest
@@ -122,10 +120,32 @@ final class TregClient
     }
 
     /** @return array<string, mixed>|null */
-    private function email(stdClass $body, bool $empty): ?array
+    private function lead(stdClass $body): ?array
+    {
+        $rows = $body->results ?? null;
+        throw_unless(! isset($body->error) && ($body->ok ?? null) === true && is_array($rows) && count($rows) <= 1
+            && (($rows[0] ?? null) === null || $rows[0] instanceof stdClass), UnexpectedValueException::class);
+        $person = $rows[0]->data ?? null;
+        $url = $person->linkedin_url ?? null;
+        if (($rows[0]->success ?? null) !== true || ! $person instanceof stdClass || ! is_string($url) || ! preg_match(self::PROFILE_URL, $url, $match)) {
+            return null;
+        }
+
+        return [
+            ...self::PROFILE,
+            'url' => "https://www.linkedin.com/in/{$match[1]}", 'name' => $person->full_name ?? null,
+            'title' => $person->current_title ?? null, 'company' => $person->current_company_name ?? null,
+            'first_name' => $this->text($person->first_name ?? null), 'last_name' => $this->text($person->last_name ?? null),
+            'company_domain' => $this->text($person->org_domain ?? null), 'city' => $this->text($person->location_city ?? null),
+            'region' => $this->text($person->location_state ?? null), 'country' => $this->text($person->location_country ?? null),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function identity(stdClass $body, bool $empty): ?array
     {
         $rows = $body->data->data ?? null;
-        throw_unless(is_array($rows) && ! isset($body->data->error) && ! isset($body->data->errors)
+        throw_unless(is_array($rows) && ! isset($body->error) && ! isset($body->data->error) && ! isset($body->data->errors)
             && ($body->data->success ?? true) === true
             && ($body->status ?? 200) === 200 && ($body->data->status ?? 200) === 200
             && count($rows) === ($empty ? 0 : 1), UnexpectedValueException::class);
@@ -136,34 +156,47 @@ final class TregClient
         $person = $rows[0];
         $job = $person->current_job ?? null;
         $current = ($job->is_current ?? false) === true;
+        $started = $current && is_string($job->start_date ?? null) && preg_match('/\A\d{4}-\d{2}-\d{2}/', $job->start_date, $date);
 
         return [
+            ...self::PROFILE,
             'url' => $person->url ?? null, 'name' => $person->name ?? null,
             'title' => $current ? ($job->title ?? null) : null,
             'company' => $current ? ($job->company_name ?? null) : null,
+            'first_name' => $this->text($person->first_name ?? null), 'last_name' => $this->text($person->last_name ?? null),
+            'headline' => $this->text($person->headline ?? null),
+            'job_start_date' => $started ? $date[0] : null,
+            'seniority' => $current ? $this->text($job->seniority ?? null) : null,
+            'connections' => is_int($person->connection_count ?? null) ? $person->connection_count : null,
         ];
     }
 
     /** @return list<string>|null */
-    private function search(stdClass $body, bool $empty): ?array
+    private function results(stdClass $body): ?array
     {
-        throw_unless(is_array($body->elements ?? null) && (! $empty || $body->elements === []), UnexpectedValueException::class);
+        $organic = $body->organic ?? [];
+        throw_unless(! isset($body->error) && is_array($organic), UnexpectedValueException::class);
         $urls = [];
-        foreach ($body->elements as $row) {
-            if (($row->hidden ?? false) === true) {
-                continue;
+        foreach ($organic as $result) {
+            $link = $result->link ?? null;
+            if (is_string($link) && preg_match(self::PROFILE_URL, $link, $match)) {
+                $urls[] = "https://www.linkedin.com/in/{$match[1]}";
             }
-
-            throw_unless(is_string($row->linkedinUrl ?? null), UnexpectedValueException::class);
-            $urls[] = $row->linkedinUrl;
         }
 
         return $urls ?: null;
     }
 
-    /** @return array<string, mixed> */
-    private function profile(stdClass $person): array
+    /** @return array<string, mixed>|null */
+    private function profile(stdClass $body, bool $empty): ?array
     {
+        if (($body->status ?? null) === 404 && ($body->error ?? null) === 'Profile not found'
+            && property_exists($body, 'element') && $body->element === null) {
+            return null;
+        }
+
+        $person = $body->element ?? null;
+        throw_unless(! isset($body->error) && ($body->status ?? null) === 200 && ! $empty && $person instanceof stdClass, UnexpectedValueException::class);
         $positions = $person->currentPosition ?? [];
         $history = $person->experience ?? [];
         throw_unless(is_array($positions) && is_array($history) && ! isset($person->error)
@@ -176,11 +209,38 @@ final class TregClient
             }
         }
 
+        $slug = $this->text($person->publicIdentifier ?? null);
+        $place = $person->location->parsed ?? null;
+
         return [
-            'url' => $person->linkedinUrl ?? null,
-            'name' => trim(($person->firstName ?? '').' '.($person->lastName ?? '')),
+            ...self::PROFILE,
+            'url' => $person->linkedinUrl ?? ($slug === null ? null : "https://www.linkedin.com/in/{$slug}"),
+            'name' => $this->text(($person->firstName ?? '').' '.($person->lastName ?? '')),
             'title' => $current->position ?? null, 'company' => $current->companyName ?? null,
             'company_url' => $current->companyLinkedinUrl ?? null, 'past_companies' => $past,
+            'first_name' => $this->text($person->firstName ?? null), 'last_name' => $this->text($person->lastName ?? null),
+            'headline' => $this->text($person->headline ?? null), 'about' => $this->text($person->about ?? null),
+            'city' => $this->text($place->city ?? null), 'region' => $this->text($place->state ?? null),
+            'country' => $this->text($place->country ?? null),
+            'job_start_date' => $this->month($current->startDate ?? null),
+            'connections' => is_int($person->connectionsCount ?? null) ? $person->connectionsCount : null,
+            'photo_url' => $this->text($person->photo ?? null) ?? $this->text($person->profilePicture->url ?? null),
         ];
+    }
+
+    private function text(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    private function month(mixed $date): ?string
+    {
+        $year = $date->year ?? null;
+        $month = $date->month ?? null;
+        $number = is_string($month) && ! is_numeric($month) ? date_parse("1 {$month} 2000")['month'] : $month;
+
+        return is_int($year) && $year >= 1900 && $year <= 2100 && is_numeric($number) && (int) $number >= 1 && (int) $number <= 12
+            ? sprintf('%04d-%02d', $year, (int) $number)
+            : null;
     }
 }

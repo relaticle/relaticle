@@ -50,7 +50,7 @@ final class EnrichAction extends Action
             ->color('gray')
             ->size(Size::Small)
             ->icon('lucide-user-search')
-            ->visible(fn (People $record, PeopleLinkedIn $kind): bool => $kind->destination($this->actor(), $record) !== null)
+            ->visible(fn (People $record, PeopleLinkedIn $kind): bool => $kind->offers($this->actor(), $record))
             ->databaseTransaction(false)
             ->modalHeading(__('enrichment::enrichment.find'))
             ->modalWidth(Width::Medium)
@@ -191,7 +191,7 @@ final class EnrichAction extends Action
             $disclosure['notice'],
             __('enrichment::enrichment.sends', [
                 'recipients' => implode(', ', $disclosure['recipients']),
-                'inputs' => implode(' · ', array_filter([$disclosure['email'], $disclosure['name'] ?? null, $disclosure['company'] ?? null])),
+                'inputs' => implode(' · ', array_filter([...$disclosure['emails'] ?? [], $disclosure['linkedin'] ?? null, $disclosure['name'] ?? null, $disclosure['company'] ?? null])),
             ]),
         ]));
     }

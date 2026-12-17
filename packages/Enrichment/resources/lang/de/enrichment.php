@@ -22,7 +22,7 @@ return [
     'dismiss' => 'Verwerfen',
     'saved' => 'LinkedIn-URL gespeichert.',
     'choose' => 'Wähle vor dem Speichern ein Profil aus.',
-    'restricted' => 'Suche nicht verfügbar. Diese Person braucht eine eigene E-Mail-Adresse. Es dürfen keine aktiven Einschränkungen vorliegen.',
+    'restricted' => 'Suche nicht verfügbar. Diese Person braucht eine eigene E-Mail-Adresse, eine LinkedIn-URL oder einen vollständigen Namen und ein Unternehmen. Es dürfen keine aktiven Einschränkungen vorliegen.',
     'budget' => 'Das verbleibende Tagesbudget von HQ reicht für diese Suche nicht aus.',
     'allowance' => 'HQ hat alle Treffer für diesen Monat verbraucht. Das Kontingent wird am ersten Tag des Monats um 00:00 UTC zurückgesetzt.',
     'failed' => 'Die Suche ist fehlgeschlagen. Versuche es erneut.',
@@ -31,6 +31,7 @@ return [
     'edit_conflict' => 'Jemand hat die LinkedIn-URL geändert. Prüfe den aktuellen Wert, bevor du deine Änderungen speicherst.',
     'evidence' => [
         'email' => 'Über die E-Mail-Adresse gefunden.',
+        'link' => 'Das Profil hinter der gespeicherten LinkedIn-URL.',
         'name_match' => 'Der Name stimmt überein.',
         'name_missing' => 'Kein vollständiger Name zum Vergleich verfügbar.',
         'name_conflict' => 'Der Name stimmt nicht überein.',

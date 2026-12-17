@@ -117,7 +117,7 @@ final readonly class HandleEnrichment
         $row->loadMissing('record');
         $handler = $row->kind->handler();
         $inputs = $row->record instanceof Model ? $handler->inputs($user, $row->record) : null;
-        $current = $inputs instanceof LookupInputs && $inputs->fingerprint() === $row->inputs_fingerprint;
+        $current = $inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint);
         if ($row->status === EnrichmentStatus::Review) {
             return $current ? $this->withCandidates($item, $row) : ['error' => 'stale'] + $item;
         }
@@ -130,7 +130,7 @@ final readonly class HandleEnrichment
 
         return $item + ['disclosure' => array_filter([
             'notice' => __('enrichment::enrichment.live', ['limit' => $allowance]),
-            'email' => $inputs->email, 'name' => $inputs->name, 'company' => $inputs->company,
+            'emails' => $inputs->emails ?: null, 'linkedin' => $inputs->linkedin, 'name' => $inputs->name, 'company' => $inputs->company,
             ...$handler->preview($inputs),
             'monthly_limit' => $allowance,
         ], static fn (mixed $value): bool => $value !== null)];

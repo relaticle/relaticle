@@ -67,7 +67,8 @@ trait HandlesEnrichment
             'error' => $schema->string(),
             'disclosure' => $schema->object([
                 'notice' => $schema->string()->required(),
-                'email' => $schema->string()->required(),
+                'emails' => $schema->array()->items($schema->string()),
+                'linkedin' => $schema->string(),
                 'name' => $schema->string(),
                 'company' => $schema->string(),
                 'recipients' => $schema->array()->items($schema->string())->required(),

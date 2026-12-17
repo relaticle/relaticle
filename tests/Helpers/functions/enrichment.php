@@ -13,6 +13,7 @@ use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Relaticle\Enrichment\Models\Enrichment;
 
@@ -40,12 +41,42 @@ function linkedInEmailMiss(ResponseSequence $calls): ResponseSequence
     return $calls->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
 }
 
+function linkedInLead(?string $slug = 'nora', array $data = []): array
+{
+    return ['ok' => true, 'creditsRemaining' => null, 'results' => [[
+        'email' => 'asked@example.test', 'success' => $slug !== null,
+        ...($slug === null ? [] : ['data' => ['linkedin_url' => "https://www.linkedin.com/in/{$slug}", ...$data]]),
+    ]]];
+}
+
+function linkedInProfile(string $slug = 'nora', array $element = []): array
+{
+    return ['status' => 200, 'element' => ['linkedinUrl' => "https://www.linkedin.com/in/{$slug}", 'publicIdentifier' => $slug, ...$element]];
+}
+
+function linkedInResults(string ...$links): array
+{
+    return ['searchParameters' => ['q' => 'asked'], 'credits' => 1, 'organic' => array_map(
+        fn (string $link, int $position): array => ['title' => 'Result', 'link' => $link, 'snippet' => 'Snippet', 'position' => $position + 1],
+        $links,
+        array_keys($links),
+    )];
+}
+
+function linkedInAddressMisses(ResponseSequence $calls): ResponseSequence
+{
+    return linkedInEmailMiss(linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])));
+}
+
+function linkedInMatch(ResponseSequence $calls, string $slug = 'nora', array $element = [], array $lead = []): ResponseSequence
+{
+    return $calls->push(linkedInLead($slug, $lead), 200, ['X-Treg-Cost-Micro' => '855'])
+        ->push(linkedInProfile($slug, $element), 200, ['X-Treg-Cost-Micro' => '4000']);
+}
+
 function linkedInSearchCalls(): ResponseSequence
 {
-    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
-    linkedInEmailMiss($calls);
-
-    return linkedInEmailMiss($calls);
+    return linkedInAddressMisses(linkedinGateway()->fakeSequence('https://treg.to/call/*'));
 }
 
 function linkedInHit(string $slug = 'nora', array $profile = []): array
@@ -60,11 +91,26 @@ function linkedInDigest(string $value): string
     return hash_hmac('sha256', $value, $key);
 }
 
+/** @return Collection<int, Request> */
+function enrichmentCalls(Factory $http): Collection
+{
+    return $http->recorded()->pluck(0)->filter(fn (Request $request): bool => str_contains($request->url(), '/call/'))->values();
+}
+
 /** @return Collection<int, string> */
 function enrichmentCallKeys(Factory $http): Collection
 {
-    return $http->recorded()->pluck(0)->filter(fn (Request $request): bool => str_contains($request->url(), '/call/'))
-        ->map(fn (Request $request): string => implode(',', $request->header('Idempotency-Key')))->values();
+    return enrichmentCalls($http)->map(fn (Request $request): string => implode(',', $request->header('Idempotency-Key')));
+}
+
+/** @return list<array{string, array<string, mixed>}> */
+function enrichmentCallLog(Factory $http): array
+{
+    return enrichmentCalls($http)->map(function (Request $request): array {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return [Str::after(strtok($request->url(), '?'), '/call/'), $request->method() === 'GET' ? $query : $request->data()];
+    })->all();
 }
 
 function enrichmentRow(People $person): Enrichment

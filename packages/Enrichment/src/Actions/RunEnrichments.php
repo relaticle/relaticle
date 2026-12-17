@@ -50,12 +50,22 @@ final readonly class RunEnrichments
 
     private function refusal(User $user, ?Enrichment $row): ?string
     {
-        return match (true) {
+        $refusal = match (true) {
             ! $row instanceof Enrichment => 'not_found',
             $row->status === EnrichmentStatus::Restricted => 'restricted',
             ! $row->record instanceof Model => 'record_missing',
             $user->cannot('update', $row->record) => 'forbidden',
-            ! $row->kind->handler()->inputs($user, $row->record) instanceof LookupInputs => 'not_eligible',
+            default => null,
+        };
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        $inputs = $row->kind->handler()->inputs($user, $row->record);
+
+        return match (true) {
+            ! $inputs instanceof LookupInputs => 'not_eligible',
+            ! $inputs->matches($row->inputs_fingerprint) => 'stale',
             default => null,
         };
     }

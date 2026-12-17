@@ -22,7 +22,7 @@ return [
     'dismiss' => 'Ignorer',
     'saved' => 'URL LinkedIn enregistrée.',
     'choose' => 'Sélectionnez un profil avant d’enregistrer.',
-    'restricted' => 'Recherche indisponible. Cette personne doit avoir une adresse e-mail individuelle et ne faire l’objet d’aucune restriction active.',
+    'restricted' => 'Recherche indisponible. Cette personne doit avoir une adresse e-mail individuelle, une URL LinkedIn ou un nom complet et une entreprise, et ne faire l’objet d’aucune restriction active.',
     'budget' => 'Le budget restant de HQ pour aujourd’hui ne couvre pas cette recherche.',
     'allowance' => 'HQ a épuisé ses correspondances pour ce mois. Le quota se renouvelle le premier jour du mois à 00:00 UTC.',
     'failed' => 'La recherche a échoué. Réessayez.',
@@ -31,6 +31,7 @@ return [
     'edit_conflict' => 'Quelqu’un a modifié l’URL LinkedIn. Vérifiez la valeur actuelle avant d’enregistrer vos modifications.',
     'evidence' => [
         'email' => 'Profil trouvé grâce à l’adresse e-mail.',
+        'link' => 'Le profil correspondant à l’URL LinkedIn enregistrée.',
         'name_match' => 'Le nom correspond.',
         'name_missing' => 'Nom complet indisponible pour la comparaison.',
         'name_conflict' => 'Le nom ne correspond pas.',
