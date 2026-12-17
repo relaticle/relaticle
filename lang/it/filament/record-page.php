@@ -39,6 +39,7 @@ return [
         'tomorrow' => 'Domani',
         'last_interaction' => 'Ultima interazione',
         'no_interaction' => 'Ancora nessuna interazione',
+        'empty_activity' => 'Ancora nessuna attività',
         'empty_notes' => 'Ancora nessuna nota',
         'empty_tasks' => 'Nessuna attività aperta',
         'empty_emails' => 'Ancora nessuna email',

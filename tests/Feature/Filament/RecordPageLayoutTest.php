@@ -406,10 +406,11 @@ it('defers the overview activity and related records past the first paint', func
 it('says so on each overview section that has nothing in it', function (): void {
     Livewire::withoutLazyLoading();
 
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $company = activity()->withoutLogging(fn (): Company => Company::factory()->recycle([$this->user, $this->workspace])->create());
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->assertSeeInOrder([
+            __('filament/record-page.overview.empty_activity'),
             __('filament/record-page.overview.empty_notes'),
             __('filament/record-page.overview.empty_tasks'),
             __('filament/record-page.overview.empty_emails'),
@@ -418,6 +419,7 @@ it('says so on each overview section that has nothing in it', function (): void 
     $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create());
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertDontSee(__('filament/record-page.overview.empty_activity'))
         ->assertDontSee(__('filament/record-page.overview.empty_notes'))
         ->assertSee(__('filament/record-page.overview.empty_tasks'));
 });
