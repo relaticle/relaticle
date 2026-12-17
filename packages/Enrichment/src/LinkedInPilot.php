@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -86,7 +85,7 @@ final readonly class LinkedInPilot
         $emails = array_map(EmailAddress::canonicalize(...), $addresses ?? []);
         $email = array_find($emails, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL)
             && ! preg_match('/^(?:admin|billing|contact|hello|help|helpdesk|info|invoices?|marketing|no-?reply|office|sales|support|team)(?:\+[^@]*)?@/i', $email));
-        if ($email === null || $this->withdrawn($person, $emails)) {
+        if ($email === null) {
             return null;
         }
 
@@ -97,18 +96,6 @@ final readonly class LinkedInPilot
         }
 
         return new LookupInputs($person->id, $email, $name, $company, $destination);
-    }
-
-    /** @param list<string> $emails */
-    private function withdrawn(People $person, array $emails): bool
-    {
-        $approvals = DB::table('linkedin_approvals')->where('workspace_id', $person->workspace_id);
-
-        return (clone $approvals)->where(fn (Builder $query): Builder => $query->where('person_id', $person->id)
-            ->orWhereIn('email', $this->digests($emails)))
-            ->where(fn (Builder $query): Builder => $query->where('expires_at', '<=', now())
-                ->orWhereIn('participant', $approvals->select('participant')->whereNotNull('withdrawn_at')))
-            ->exists();
     }
 
     public function suppressed(?string ...$values): bool

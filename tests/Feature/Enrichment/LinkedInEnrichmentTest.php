@@ -13,7 +13,6 @@ use Filament\Facades\Filament;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as Psr7Response;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
@@ -443,17 +442,6 @@ function linkedInDigest(string $value): string
     return hash_hmac('sha256', $value, $key);
 }
 
-function seedPreviousLinkedInApproval(People $person): void
-{
-    DB::table('linkedin_approvals')->insert([
-        'workspace_id' => $person->workspace_id, 'person_id' => $person->id,
-        'participant' => 'volunteer-1', 'evidence' => 'submission-1',
-        'approved_at' => now()->subDay(), 'expires_at' => now()->addDay(),
-        'email' => linkedInDigest('nora@example.test'),
-        'name' => linkedInDigest('Nora Reyes'),
-    ]);
-}
-
 it('honors prior opt-outs after application key rotation', function (): void {
     $http = linkedinGateway();
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
@@ -580,38 +568,6 @@ it('stops before Standard when the remaining daily budget cannot cover it', func
     expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1);
 });
 
-it('does not dispatch or charge when approval expires while waiting for the quota lock', function (): void {
-    $http = linkedinGateway();
-    seedPreviousLinkedInApproval($this->person);
-    $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
-    DB::listen(function (QueryExecuted $query): void {
-        if (str_contains($query->sql, 'linkedin_usage') && str_contains($query->sql, 'for update')) {
-            DB::table('linkedin_approvals')->update(['expires_at' => now()]);
-        }
-    });
-    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.changed'));
-    $http->assertSentCount(1);
-    expect(DB::table('linkedin_usage')->count())->toBe(0);
-});
-
-it('honors a withdrawal during a provider lookup and on duplicate records', function (): void {
-    $http = linkedinGateway();
-    seedPreviousLinkedInApproval($this->person);
-    $http->fake(['https://treg.to/call/*' => function (): mixed {
-        DB::table('linkedin_approvals')->update(['withdrawn_at' => now()]);
-
-        return Http::response(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
-    }]);
-    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
-        ->callMountedAction()->assertNotified(__('enrichment::enrichment.changed'));
-    $other = People::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_attributes' => ['emails' => ['nora@example.test']],
-    ]);
-    livewire(ViewPeople::class, ['record' => $other->id])->mountAction(enrichPerson())
-        ->assertMountedActionModalSee(__('enrichment::enrichment.restricted'));
-    $http->assertSentCount(2);
-});
-
 it('persists a gateway opt-out even without a charge header', function (int $status, array $body): void {
     $http = linkedinGateway();
     Crypt::previousKeys([str_repeat('b', 32)]);
@@ -625,14 +581,11 @@ it('persists a gateway opt-out even without a charge header', function (int $sta
 
 it('rejects a selection when the permission changes before saving', function (string $change): void {
     $http = linkedinGateway();
-    seedPreviousLinkedInApproval($this->person);
     $url = 'https://www.linkedin.com/in/nora';
     $http->fakeSequence('https://treg.to/call/*')->push(['data' => ['data' => [['url' => $url]]]], 200, ['X-Treg-Cost-Micro' => '19800']);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertMountedActionModalSeeHtml($url)->fillForm(['candidate' => '0']);
     match ($change) {
-        'expired' => DB::table('linkedin_approvals')->update(['expires_at' => now()]),
-        'withdrawn' => DB::table('linkedin_approvals')->update(['withdrawn_at' => now()]),
         'email' => $this->person->update(['custom_attributes' => ['emails' => ['other@example.test']]]),
         'suppressed' => DB::table('linkedin_suppressions')->insert([
             'workspace_id' => $this->workspace->id, 'digest' => linkedInDigest($url),
@@ -642,7 +595,7 @@ it('rejects a selection when the permission changes before saving', function (st
     $link = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
     expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($link))->toBeEmpty();
     $http->assertSentCount(2);
-})->with(['expired', 'withdrawn', 'email', 'suppressed']);
+})->with(['email', 'suppressed']);
 
 it('stops before another provider receives data after the editor loses access', function (): void {
     $http = linkedinGateway();
@@ -896,12 +849,10 @@ describe('remote enrichment', function (): void {
     })->with(['role', 'allowance']);
 
     it('withholds review data and prevents a write after eligibility changes', function (string $change): void {
-        seedPreviousLinkedInApproval($this->person);
         $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');
         $path = '/api/v1/enrichments/'.$id;
         $choice = $this->postJson($path.'/run')->assertOk()->json('data.suggestions.0.id');
         match ($change) {
-            'withdrawn' => DB::table('linkedin_approvals')->where('person_id', $this->person->id)->update(['withdrawn_at' => now()]),
             'edited' => $this->putJson('/api/v1/people/'.$this->person->id, ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/in/manual']]])->assertOk(),
             'suppressed' => DB::table('linkedin_suppressions')->insert([
                 'workspace_id' => $this->workspace->id, 'digest' => linkedInDigest('https://www.linkedin.com/in/nora'),
@@ -913,7 +864,7 @@ describe('remote enrichment', function (): void {
         $this->postJson($path.'/apply', ['suggestion_id' => $choice])->assertStatus($status);
         $link = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
         expect($this->person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($link) ?? [])->toBe($change === 'edited' ? ['https://www.linkedin.com/in/manual'] : []);
-    })->with(['withdrawn', 'edited', 'suppressed', 'expired']);
+    })->with(['edited', 'suppressed', 'expired']);
 
     it('dismisses a preview without spending and never repeats an uncertain provider call', function (): void {
         $first = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.id');

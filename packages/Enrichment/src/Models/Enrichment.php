@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Enrichment\Models;
+
+use App\Enums\CreationSource;
+use App\Models\Concerns\HasWorkspace;
+use App\Models\Scopes\WorkspaceScope;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Database\Factories\EnrichmentFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Enums\TregEndpoint;
+
+/**
+ * @property string $id
+ * @property string $record_type
+ * @property string $record_id
+ * @property EnrichmentKind $kind
+ * @property string|null $custom_attribute_id
+ * @property EnrichmentStatus $status
+ * @property CreationSource $source
+ * @property string|null $requested_by
+ * @property string|null $inputs_fingerprint
+ * @property int $attempt
+ * @property list<array<string, mixed>>|null $candidates
+ * @property array<string, mixed>|null $profile
+ * @property list<array<string, mixed>>|null $written
+ * @property list<string>|null $dismissed
+ * @property string|null $error
+ * @property int $lookups
+ * @property int $cost_micro
+ * @property CarbonImmutable|null $looked_up_at
+ * @property-read Model|null $record
+ * @property-read User|null $requester
+ */
+#[ScopedBy(WorkspaceScope::class)]
+#[Fillable([
+    'workspace_id', 'record_type', 'record_id', 'kind', 'custom_attribute_id', 'status', 'source', 'requested_by',
+    'inputs_fingerprint', 'attempt', 'candidates', 'profile', 'written', 'dismissed', 'error', 'lookups', 'cost_micro',
+    'looked_up_at',
+])]
+final class Enrichment extends Model
+{
+    /** @use HasFactory<EnrichmentFactory> */
+    use HasFactory;
+
+    use HasUlids;
+    use HasWorkspace;
+
+    protected static function newFactory(): EnrichmentFactory
+    {
+        return EnrichmentFactory::new();
+    }
+
+    /** @return MorphTo<Model, $this> */
+    public function record(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    public function callKey(TregEndpoint $endpoint, int $n = 0): string
+    {
+        return hash('sha256', implode('|', [$this->id, $this->inputs_fingerprint, $this->attempt, $endpoint->value, $n]));
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'kind' => EnrichmentKind::class,
+            'status' => EnrichmentStatus::class,
+            'source' => CreationSource::class,
+            'attempt' => 'integer',
+            'candidates' => 'encrypted:array',
+            'profile' => 'encrypted:array',
+            'written' => 'encrypted:array',
+            'dismissed' => 'array',
+            'lookups' => 'integer',
+            'cost_micro' => 'integer',
+            'looked_up_at' => 'datetime',
+        ];
+    }
+}
