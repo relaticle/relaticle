@@ -223,7 +223,7 @@ it('states the API limits the API enforces', function (): void {
     CoreFacts::register($facts);
     $table = $facts->expand('{{ fact:api.limits }}');
 
-    expect($user->personalWorkspace()->plan)->toBe(Plan::Free)
+    expect($user->personalWorkspace()->plan)->toBe(Plan::Baseline)
         ->and($table)->toContain('| '.__('Reads per token')." | {$readLimit} |")
         ->and($table)->toContain('| '.__('Writes per token')." | {$writeLimit} |")
         ->and($table)->toContain('| '.__('Requests per workspace').' | '.Number::format($workspaceLimit).' |')

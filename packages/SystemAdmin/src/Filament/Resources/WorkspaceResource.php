@@ -10,6 +10,7 @@ use App\Enums\OnboardingUseCase;
 use App\Enums\Plan;
 use App\Models\Workspace;
 use App\Rules\ValidWorkspaceSlug;
+use Carbon\CarbonInterface;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -70,12 +71,10 @@ final class WorkspaceResource extends Resource
 
     protected static ?string $slug = 'workspaces';
 
-    /**
-     * `workspaces.plan` is capability, `BillingStatus` is provenance, and the two
-     * badges sit side by side. Without this the pair reads as a contradiction:
-     * a trialling workspace shows a green Pro next to an amber Trial.
-     */
-    private const string PLAN_TOOLTIP = 'What the workspace may use: its AI credit allowance and rate limit. A trial writes Pro here, so it cannot say whether anyone is paying. Billing answers that.';
+    private static function accessLabel(Workspace $record): string
+    {
+        return $record->billingStatus()->grantsAccess() ? 'Active' : 'Paused';
+    }
 
     /**
      * @return Builder<Workspace>
@@ -138,20 +137,35 @@ final class WorkspaceResource extends Resource
                         ->boolean(),
                     TextEntry::make('billing_status')
                         ->label('Billing')
-                        ->state(fn (Workspace $record): BillingStatus => $record->billingStatus())
+                        ->state(fn (Workspace $record): BillingStatus => $record->displayBillingStatus())
                         ->tooltip(fn (BillingStatus $state): string => $state->getDescription())
                         ->badge()
                         ->visible(BillingStatus::billingEnabled(...)),
                     TextEntry::make('plan')
                         ->label('Plan')
-                        ->tooltip(self::PLAN_TOOLTIP)
+                        ->state(fn (Workspace $record): string => $record->currentPlanLabel())
+                        ->color(fn (Workspace $record): string => $record->currentPlan()?->getColor() ?? 'gray')
                         ->badge()
                         ->visible(BillingStatus::billingEnabled(...)),
+                    TextEntry::make('access')
+                        ->label('Hosted access')
+                        ->state(self::accessLabel(...))
+                        ->color(fn (Workspace $record): string => $record->billingStatus()->grantsAccess() ? 'success' : 'danger')
+                        ->badge()
+                        ->visible(BillingStatus::billingEnabled(...)),
+                    ...resolve(Extensions::class)->workspaceEntries(),
+                    TextEntry::make('pro_trial_used_at')
+                        ->label('Trial started')
+                        ->dateTime()
+                        ->visible(fn (Workspace $record): bool => BillingStatus::billingEnabled() && $record->pro_trial_used_at !== null),
+                    TextEntry::make('paused_at')
+                        ->dateTime()
+                        ->visible(fn (Workspace $record): bool => BillingStatus::billingEnabled() && $record->paused_at !== null && ! $record->billingStatus()->grantsAccess()),
                     TextEntry::make('trial_ends_at')
                         ->label('Trial Ends')
+                        ->state(fn (Workspace $record): ?CarbonInterface => $record->subscription()?->onTrial() ? $record->subscription()->trial_ends_at : $record->trial_ends_at)
                         ->dateTime()
-                        ->placeholder('—')
-                        ->visible(BillingStatus::billingEnabled(...)),
+                        ->visible(fn (Workspace $record): bool => BillingStatus::billingEnabled() && $record->displayBillingStatus() === BillingStatus::Trialing),
                     TextEntry::make('onboarding_use_case')
                         ->label('Use Case')
                         ->badge()
@@ -229,15 +243,22 @@ final class WorkspaceResource extends Resource
                     ->boolean(),
                 TextColumn::make('billing_status')
                     ->label('Billing')
-                    ->state(fn (Workspace $record): BillingStatus => $record->billingStatus())
+                    ->state(fn (Workspace $record): BillingStatus => $record->displayBillingStatus())
                     ->tooltip(fn (BillingStatus $state): string => $state->getDescription())
                     ->badge()
                     ->visible(BillingStatus::billingEnabled(...)),
                 TextColumn::make('plan')
                     ->label('Plan')
-                    ->tooltip(self::PLAN_TOOLTIP)
+                    ->state(fn (Workspace $record): string => $record->currentPlanLabel())
+                    ->color(fn (Workspace $record): string => $record->currentPlan()?->getColor() ?? 'gray')
                     ->badge()
-                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visible(BillingStatus::billingEnabled(...)),
+                TextColumn::make('access')
+                    ->label('Hosted access')
+                    ->state(self::accessLabel(...))
+                    ->color(fn (Workspace $record): string => $record->billingStatus()->grantsAccess() ? 'success' : 'danger')
+                    ->badge()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->visible(BillingStatus::billingEnabled(...)),
                 TextColumn::make('onboarding_use_case')
@@ -291,7 +312,22 @@ final class WorkspaceResource extends Resource
                     ->query(self::filterByBillingStatus(...))
                     ->visible(BillingStatus::billingEnabled(...)),
                 SelectFilter::make('plan')
-                    ->options(Plan::class),
+                    ->options(fn (): array => collect(Plan::cases())->mapWithKeys(fn (Plan $plan): array => [
+                        $plan->value => $plan === Plan::Baseline ? __('enums/plan.legacy') : $plan->getLabel(),
+                    ])->put('none', __('enums/plan.none'))->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->withCurrentPlan(Plan::tryFrom($data['value']))
+                        : $query)
+                    ->visible(BillingStatus::billingEnabled(...)),
+                SelectFilter::make('access')
+                    ->label('Hosted access')
+                    ->options(['active' => 'Active', 'paused' => 'Paused'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'active' => $query->withHostedAccess(),
+                        'paused' => $query->whereNot(fn (Builder $active): Builder => $active->withHostedAccess()),
+                        default => $query,
+                    })
+                    ->visible(BillingStatus::billingEnabled(...)),
                 TernaryFilter::make('personal_workspace')
                     ->label('Personal Workspace'),
                 SelectFilter::make('onboarding_use_case')
@@ -390,7 +426,7 @@ final class WorkspaceResource extends Resource
 
         return $query->where(function (Builder $anyStatus) use ($statuses): void {
             foreach ($statuses as $status) {
-                $anyStatus->orWhere(fn (Builder $matching): Builder => $status->applyToQuery($matching));
+                $anyStatus->orWhere(fn (Builder $matching): Builder => $matching->withDisplayedBillingStatus($status));
             }
         });
     }

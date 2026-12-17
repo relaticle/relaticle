@@ -54,7 +54,7 @@ it('rejects an 11th request from a Free user within a minute with a 429', functi
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
     RateLimiter::clear('chat-send:'.$workspace->getKey());
 
     $conversationId = (string) Str::uuid7();

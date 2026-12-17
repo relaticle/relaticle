@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 return [
-    'free' => 'Gratuito',
+    'baseline' => 'Base',
+    'legacy' => 'Gratuito (storico)',
+    'none' => 'Nessuno',
     'pro' => 'Pro',
     'scale' => 'Scale',
     'enterprise' => 'Enterprise',

@@ -29,6 +29,7 @@ use Relaticle\Cloud\Billing\Actions\ExtendEndedTrial;
 use Relaticle\Cloud\Billing\Actions\GrantPurchasedCredits;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\CreditPackCatalog;
+use Relaticle\Cloud\Billing\Data\BillingSummary;
 use Relaticle\Cloud\Billing\Data\Renewal;
 use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
@@ -78,6 +79,8 @@ it('shows trial CTA to an owner who never trialed', function (): void {
     billingPageOwner();
 
     livewire(Billing::class)
+        ->assertSee(__('billing.plans.legacy_free'))
+        ->assertDontSee(Plan::Baseline->getLabel())
         ->assertSee(__('cloud::billing.trial.start_button'));
 });
 
@@ -340,7 +343,7 @@ function pausedTrialWorkspace(): array
     [$owner, $workspace] = billingPageOwner();
     $workspace->forceFill([
         'hosted_free_grandfathered_at' => null,
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'trial_ends_at' => null,
         'pro_trial_used_at' => now()->subDays(15),
         'paused_at' => now()->subDays(15),
@@ -429,7 +432,7 @@ it('meters an extended trial against the Free allowance', function (): void {
     expect($workspace->refresh()->trial_extended_at)->not->toBeNull();
 
     livewire(Billing::class)
-        ->assertSee(__('cloud::billing.usage.trial_used', ['used' => 0, 'allowance' => number_format(Plan::Free->credits())]))
+        ->assertSee(__('cloud::billing.usage.trial_used', ['used' => 0, 'allowance' => number_format(Plan::Baseline->credits())]))
         ->assertSee(__('cloud::billing.usage.awaiting_payment'))
         ->assertDontSee(' of '.number_format(Plan::Pro->credits()));
 });
@@ -509,7 +512,7 @@ it('refuses a member who calls the extension directly', function (): void {
 
     expect($workspace->trial_extended_at)->toBeNull()
         ->and($workspace->trial_ends_at)->toBeNull()
-        ->and($workspace->plan)->toBe(Plan::Free);
+        ->and($workspace->plan)->toBe(Plan::Baseline);
 });
 
 it('refuses a second extension called directly', function (): void {
@@ -616,7 +619,7 @@ it('refuses a second trial on a workspace even when called directly', function (
 
     livewire(Billing::class)->call('startTrial');
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspace->onGenericTrial())->toBeFalse();
 });
 
@@ -632,7 +635,7 @@ it('blocks the trial action for non-owners', function (): void {
 
     livewire(Billing::class)->call('startTrial');
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('shows trialing state with subscribe CTA', function (): void {
@@ -779,11 +782,11 @@ it('meters a past-due workspace against the allowance it will be refilled with',
 
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update([
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
     ]);
 
     livewire(Billing::class)
-        ->assertSee(' of '.number_format(Plan::Free->credits()).' monthly credits used')
+        ->assertSee(' of '.number_format(Plan::Baseline->credits()).' monthly credits used')
         ->assertDontSee(' of '.number_format(Plan::Pro->credits()).' monthly credits used')
         ->assertSee('100%');
 });
@@ -882,7 +885,7 @@ it('refuses buyCredits for a paused workspace', function (): void {
 
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
     [, $workspace] = billingPageOwner();
-    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'trial_ends_at' => now()->subDay(), 'plan' => Plan::Free])->save();
+    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'trial_ends_at' => now()->subDay(), 'plan' => Plan::Baseline])->save();
 
     livewire(Billing::class)
         ->call('buyCredits', 'small')
@@ -1044,7 +1047,7 @@ it('offers owners an Enterprise conversation without changing their plan', funct
         ->assertSee('From $20,000 / year')
         ->assertSeeHtml('href="https://marketing.test/contact?plan=enterprise"');
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('reads the Enterprise offer as two sentences', function (): void {
@@ -1456,7 +1459,7 @@ function planCardCheckoutOwner(): Workspace
     config()->set('services.stripe.prices.scale_monthly', 'price_scale_monthly_test');
 
     [, $workspace] = billingPageOwner();
-    $workspace->forceFill(['plan' => Plan::Free, 'stripe_id' => 'cus_plan_card'])->save();
+    $workspace->forceFill(['plan' => Plan::Baseline, 'stripe_id' => 'cus_plan_card'])->save();
 
     return $workspace;
 }
@@ -1493,9 +1496,10 @@ it('tells a trialing owner on the plan cards when the card is first charged', fu
     withHostedBilling();
 
     [, $workspace] = billingPageOwner();
-    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'plan' => Plan::Free, 'trial_ends_at' => now()->addDays(9)])->save();
+    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'plan' => Plan::Baseline, 'trial_ends_at' => now()->addDays(9)])->save();
 
     livewire(Billing::class)
+        ->assertViewHas('summary', fn (BillingSummary $summary): bool => $summary->plan === Plan::Pro->marketingLabel())
         ->assertSee(__('cloud::billing.upgrade.trial_notice', ['date' => now()->addDays(9)->isoFormat('ll')]));
 });
 

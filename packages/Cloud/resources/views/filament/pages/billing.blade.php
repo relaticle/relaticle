@@ -7,21 +7,14 @@
         $used = (int) ($balance?->credits_used ?? 0);
         $monthlyUsed = min($used, $allowance);
         $remaining = (int) ($balance?->credits_remaining ?? 0);
-        $isEnterprise = $workspace->plan === \App\Enums\Plan::Enterprise;
-        $isManaged = $workspace->plan->isManaged();
+        $isEnterprise = $currentPlan === \App\Enums\Plan::Enterprise;
+        $isManaged = $currentPlan?->isManaged() ?? false;
         $usedPercent = $allowance > 0 ? min(100, (int) round($used / $allowance * 100)) : 0;
 
-        $isSubscribed = $subscription?->valid() ?? false;
         $canManageSubscription = $subscription && ($subscription->valid() || $pastDue);
         $onTrial = ! $isManaged && $workspace->onGenericTrial();
-        $onLegacyFree = $isGrandfathered
-            && $workspace->plan === \App\Enums\Plan::Free
-            && ! $onTrial
-            && ! $isSubscribed;
-        $showsManagedCard = $isManaged || (! $subscription
-            && ! $onTrial
-            && ! $onLegacyFree
-            && $workspace->plan !== \App\Enums\Plan::Free);
+        $onLegacyFree = $workspace->hasLegacyPlan();
+        $showsManagedCard = $isManaged || (! $subscription && ! $onTrial && $currentPlan !== null);
         $showEnterpriseOffer = $canManageBilling && ! $isEnterprise && ! $pastDue && ! $onGrace && ! $activating;
         $showsPlanAction = $canManageBilling && $canManageSubscription && ! $pastDue && ! $showsManagedCard;
 
@@ -160,7 +153,7 @@
                 <div class="flex gap-3">
                     <x-lucide-circle-exclamation-point class="mt-0.5 h-5 w-5 shrink-0 text-danger-500 dark:text-danger-400" />
                     <div class="flex-1">
-                        <h3 class="text-sm font-semibold text-danger-800 dark:text-danger-300">{{ __('cloud::billing.managed.overdue_title', ['plan' => $workspace->plan->marketingLabel()]) }}</h3>
+                        <h3 class="text-sm font-semibold text-danger-800 dark:text-danger-300">{{ __('cloud::billing.managed.overdue_title', ['plan' => $planLabel]) }}</h3>
                         <p class="mt-0.5 text-sm text-danger-700/80 dark:text-danger-400/70">{{ __('cloud::billing.managed.overdue_body', ['button' => __('cloud::billing.manage.button')]) }}</p>
                         <div class="mt-3">
                             <x-filament::button color="danger" wire:click="managePortal">{{ __('cloud::billing.manage.button') }}</x-filament::button>

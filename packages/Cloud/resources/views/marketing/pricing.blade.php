@@ -17,7 +17,7 @@
 >
     @php
         $proCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->credits());
-        $freeRateLimit = \App\Enums\Plan::Free->rateLimit();
+        $freeRateLimit = \App\Enums\Plan::Baseline->rateLimit();
         $proRateLimit = \App\Enums\Plan::Pro->rateLimit();
         $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
         $toolCapableCloudModels = collect(resolve(\Relaticle\Chat\Services\ModelRegistry::class)->offered())

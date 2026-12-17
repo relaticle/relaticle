@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Admin;
 
+use App\Contracts\Entitlements;
+use App\Enums\BillingStatus;
+use App\Models\Workspace;
 use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Panel;
+use Illuminate\Support\Facades\Lang;
+use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Admin\Filament\Pages\Overview;
 use Relaticle\Cloud\Admin\Filament\RelationManagers\SubscriptionsRelationManager;
 use Relaticle\Cloud\Admin\Filament\Resources\AiCreditBalanceResource;
@@ -20,6 +26,7 @@ use Relaticle\Cloud\Admin\Filament\Widgets\Overview\CohortTable;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\MoneyStats;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\ProblemsStats;
 use Relaticle\Cloud\Admin\Filament\Widgets\Overview\ValueStats;
+use Relaticle\Cloud\Billing\SubscriptionPayment;
 use Relaticle\Ink\InkPlugin;
 use Relaticle\SystemAdmin\Support\Extensions;
 
@@ -55,6 +62,36 @@ final class CloudAdminPlugin implements Plugin
         Extensions::addWorkspaceHeaderActions(static fn (): array => self::trialAndPlanActions());
         Extensions::addWorkspaceBulkActions(static fn (): array => [EndTrial::bulkAction()]);
         Extensions::addWorkspaceRelationManagers([SubscriptionsRelationManager::class]);
+        Extensions::addWorkspaceEntries($this->billingEntries(...));
+    }
+
+    /** @return list<TextEntry> */
+    private function billingEntries(): array
+    {
+        if (! BillingStatus::billingEnabled()) {
+            return [];
+        }
+
+        $active = static fn (Workspace $record): bool => $record->billingStatus()->grantsAccess();
+
+        return [
+            TextEntry::make('subscription_payment_history')
+                ->label(__('Subscription payment history'))
+                ->state(static fn (Workspace $record, SubscriptionPayment $payments): string => $payments->isPaid(($record->managedSubscription() ?? $record->subscription())?->stripe_id) ? __('Payment recorded') : __('No recorded payment'))
+                ->visible(static fn (Workspace $record): bool => ($record->managedSubscription() ?? $record->subscription()) instanceof Subscription),
+            TextEntry::make('premium_ai')
+                ->label(__('Premium AI'))
+                ->state(static fn (Workspace $record, Entitlements $limits): string => $limits->hasPremiumAi($record) ? __('Yes') : __('No'))
+                ->visible($active),
+            TextEntry::make('credit_allowance')
+                ->label(__('AI credit allowance'))
+                ->state(static fn (Workspace $record, Entitlements $limits): string => number_format($limits->creditAllowance($record)))
+                ->visible($active),
+            TextEntry::make('mailbox_limit')
+                ->label(__('Mailbox limit'))
+                ->state(static fn (Workspace $record, Entitlements $limits): int|string => $limits->mailboxLimit($record) ?? Lang::string('Unlimited'))
+                ->visible($active),
+        ];
     }
 
     public function boot(Panel $panel): void

@@ -150,7 +150,7 @@ it('restarts a trial the pause step already downgraded and grants the pro allowa
     $this->travelTo(now()->addDays(15));
     $this->artisan('billing:process-trials')->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(resolve(Entitlements::class)->allowsAccess($workspace))->toBeFalse();
 
     $endsAt = now()->addDays(7)->startOfMinute();
@@ -376,7 +376,7 @@ it('records a restart with the plan it brought back', function (): void {
     $activity = Activity::query()->withoutGlobalScopes()->forSubject($workspace)->sole();
 
     expect($activity->event)->toBe('trial_restarted')
-        ->and($activity->properties['old']['plan'])->toBe(Plan::Free->value)
+        ->and($activity->properties['old']['plan'])->toBe(Plan::Baseline->value)
         ->and($activity->properties['old']['trial_ends_at'])->toBeNull()
         ->and($activity->properties['attributes']['plan'])->toBe(Plan::Pro->value);
 });

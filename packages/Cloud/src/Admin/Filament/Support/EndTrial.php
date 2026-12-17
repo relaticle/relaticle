@@ -23,7 +23,7 @@ final class EndTrial
             ->authorize('endTrial')
             ->requiresConfirmation()
             ->modalHeading(__('cloud::admin.trials.end_trial_heading'))
-            ->modalDescription('Unless the workspace keeps legacy free access, it pauses now and shows the plan choice. Tonight the plan moves to Free and the owner gets the standard trial-ended email.')
+            ->modalDescription(__('The trial ends now. The workspace pauses unless it has legacy access. Trial processing runs every five minutes and queues the owner email for eligible workspaces.'))
             ->modalSubmitActionLabel('End trial')
             ->action(function (Workspace $record): void {
                 resolve(EndWorkspaceTrial::class)->execute(self::administrator(), $record);
@@ -41,7 +41,7 @@ final class EndTrial
             ->visible(fn (): bool => self::administrator()->role->canManageCustomerAccess())
             ->authorizeIndividualRecords('endTrial')
             ->requiresConfirmation()
-            ->modalDescription('Each selected workspace that is still trialing pauses now, unless it keeps legacy free access. The others are skipped.')
+            ->modalDescription(__('Only active trials end now. Workspaces pause unless they have legacy access. Trial processing runs every five minutes and queues owner emails for eligible workspaces.'))
             ->deselectRecordsAfterCompletion()
             ->successNotificationTitle('Trials ended')
             ->failureNotificationTitle(fn (int $successCount, int $totalCount): string => $successCount === 0

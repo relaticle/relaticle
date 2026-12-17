@@ -11,14 +11,14 @@ use Laravel\Cashier\Subscription;
 
 enum Plan: string implements HasColor, HasLabel
 {
-    case Free = 'free';
+    case Baseline = 'free';
     case Pro = 'pro';
     case Scale = 'scale';
     case Enterprise = 'enterprise';
 
     public static function default(): self
     {
-        return self::Free;
+        return self::Baseline;
     }
 
     /**
@@ -104,7 +104,7 @@ enum Plan: string implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Free => __('enums/plan.free'),
+            self::Baseline => __('enums/plan.baseline'),
             self::Pro => __('enums/plan.pro'),
             self::Scale => __('enums/plan.scale'),
             self::Enterprise => __('enums/plan.enterprise'),
@@ -114,7 +114,7 @@ enum Plan: string implements HasColor, HasLabel
     public function getColor(): string
     {
         return match ($this) {
-            self::Free => 'gray',
+            self::Baseline => 'gray',
             self::Pro => 'success',
             self::Scale => 'info',
             self::Enterprise => 'primary',
@@ -124,7 +124,7 @@ enum Plan: string implements HasColor, HasLabel
     public function marketingLabel(): string
     {
         return match ($this) {
-            self::Free => __('billing.plans.free'),
+            self::Baseline => $this->getLabel(),
             self::Pro => __('billing.plans.cloud_pro'),
             self::Scale => __('billing.plans.cloud_scale'),
             self::Enterprise => __('billing.plans.enterprise'),
@@ -134,7 +134,7 @@ enum Plan: string implements HasColor, HasLabel
     public function credits(): int
     {
         return match ($this) {
-            self::Free => 300,
+            self::Baseline => 300,
             self::Pro => 2_000,
             self::Scale => 5_000,
             self::Enterprise => 10_000,
@@ -157,7 +157,7 @@ enum Plan: string implements HasColor, HasLabel
     public function rateLimit(): int
     {
         return match ($this) {
-            self::Free => 10,
+            self::Baseline => 10,
             self::Pro => 30,
             self::Scale => 60,
             self::Enterprise => 60,
@@ -172,7 +172,7 @@ enum Plan: string implements HasColor, HasLabel
     public function connectedMailboxes(): ?int
     {
         return match ($this) {
-            self::Free => 1,
+            self::Baseline => 1,
             self::Pro => 10,
             self::Scale => 50,
             self::Enterprise => null,
@@ -187,7 +187,7 @@ enum Plan: string implements HasColor, HasLabel
     public function throughputMultiplier(): int
     {
         return match ($this) {
-            self::Free, self::Pro => 1,
+            self::Baseline, self::Pro => 1,
             self::Scale => 3,
             self::Enterprise => 10,
         };
@@ -213,7 +213,7 @@ enum Plan: string implements HasColor, HasLabel
     public function isSelfServe(): bool
     {
         return match ($this) {
-            self::Free, self::Enterprise => false,
+            self::Baseline, self::Enterprise => false,
             self::Pro, self::Scale => true,
         };
     }
@@ -221,7 +221,7 @@ enum Plan: string implements HasColor, HasLabel
     public function rank(): int
     {
         return match ($this) {
-            self::Free => 0,
+            self::Baseline => 0,
             self::Pro => 1,
             self::Scale => 2,
             self::Enterprise => 3,
@@ -232,7 +232,7 @@ enum Plan: string implements HasColor, HasLabel
     public function isManaged(): bool
     {
         return match ($this) {
-            self::Free, self::Pro, self::Scale => false,
+            self::Baseline, self::Pro, self::Scale => false,
             self::Enterprise => true,
         };
     }
@@ -240,7 +240,7 @@ enum Plan: string implements HasColor, HasLabel
     public function stripeProduct(): ?string
     {
         return match ($this) {
-            self::Free, self::Pro, self::Scale => null,
+            self::Baseline, self::Pro, self::Scale => null,
             self::Enterprise => config('services.stripe.products.enterprise'),
         };
     }
@@ -248,7 +248,7 @@ enum Plan: string implements HasColor, HasLabel
     public function defaultYearlyPrice(): ?int
     {
         return match ($this) {
-            self::Free, self::Pro, self::Scale => null,
+            self::Baseline, self::Pro, self::Scale => null,
             self::Enterprise => config()->integer('relaticle.enterprise.starting_price_yearly'),
         };
     }
@@ -259,7 +259,7 @@ enum Plan: string implements HasColor, HasLabel
     public function monthlyPrice(): ?int
     {
         return match ($this) {
-            self::Free, self::Enterprise => null,
+            self::Baseline, self::Enterprise => null,
             self::Pro => config()->integer('relaticle.pro.price_monthly'),
             self::Scale => config()->integer('relaticle.scale.price_monthly'),
         };
@@ -271,7 +271,7 @@ enum Plan: string implements HasColor, HasLabel
     public function yearlyPrice(): ?int
     {
         return match ($this) {
-            self::Free, self::Enterprise => null,
+            self::Baseline, self::Enterprise => null,
             self::Pro => config()->integer('relaticle.pro.price_yearly'),
             self::Scale => config()->integer('relaticle.scale.price_yearly'),
         };

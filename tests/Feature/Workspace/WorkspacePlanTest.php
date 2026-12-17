@@ -17,7 +17,7 @@ it('has an explicit hosted Free grandfathering column', function (): void {
     expect(Schema::hasColumn('workspaces', 'hosted_free_grandfathered_at'))->toBeTrue();
 });
 
-it('defaults new workspaces to the Free plan value', function (): void {
+it('defaults new workspaces to the baseline tier value', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     // Cast wired in Task 3; for now assert the raw default.
@@ -32,7 +32,7 @@ it('casts plan to the Plan enum on the Workspace model', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     expect($user->currentWorkspace->plan)->toBeInstanceOf(Plan::class);
-    expect($user->currentWorkspace->plan)->toBe(Plan::Free);
+    expect($user->currentWorkspace->plan)->toBe(Plan::Baseline);
 });
 
 it('does not list plan in the fillable attribute', function (): void {

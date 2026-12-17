@@ -42,7 +42,7 @@ final class PlanStats extends StatsOverviewWidget
         $customers = (int) $cache->remember('plans.customers', fn (): int => $this->customers()->count());
 
         return [
-            $this->plan($cache, Plan::Pro, $customers, 'Customer workspaces on Cloud Pro, including the ones still on the 14-day trial.'),
+            $this->plan($cache, Plan::Pro, $customers, 'Customer workspaces with Cloud Pro access, including trials and manual grants.'),
             $this->plan($cache, Plan::Scale, $customers, 'Customer workspaces on Cloud Scale, the plan with more credits, more mailboxes and '.Plan::Scale->throughputMultiplier().'x API throughput.'),
             $this->plan($cache, Plan::Enterprise, $customers, 'Customer workspaces on an Enterprise grant, started by hand from the workspace list and invoiced outside self-serve checkout.'),
             $this->packs($cache),
@@ -52,13 +52,19 @@ final class PlanStats extends StatsOverviewWidget
 
     private function plan(OverviewCache $cache, Plan $plan, int $customers, string $help): Stat
     {
-        $count = (int) $cache->remember("plans.on.{$plan->value}", fn (): int => $this->customers()
-            ->where('plan', $plan->value)
-            ->count());
+        [$count, $trials] = $cache->remember("plans.current.{$plan->value}", function () use ($plan): array {
+            $workspaces = $this->customers()->withCurrentPlan($plan);
+
+            return [$workspaces->count(), $workspaces->withDisplayedBillingStatus(BillingStatus::Trialing)->count()];
+        });
         $share = $customers === 0 ? 0 : (int) round($count / $customers * 100);
+        $description = "{$share}% of {$customers} customer workspaces";
+        if ($trials > 0) {
+            $description .= ' · '.number_format($trials).' on trial';
+        }
 
         return Stat::make(HelpLabel::make($plan->marketingLabel(), $help), number_format($count))
-            ->description($count === 0 ? 'No customer workspaces yet' : "{$share}% of {$customers} customer workspaces")
+            ->description($count === 0 ? 'No customer workspaces yet' : $description)
             ->color($count === 0 ? 'gray' : $plan->getColor())
             ->url(WorkspaceResource::getUrl('index', ['filters' => [
                 'internal' => ['value' => '0'],

@@ -37,7 +37,7 @@ it('returns plan-aware copy when a Free user is out of credits', function (): vo
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
         'period_starts_at' => now()->startOfMonth(),
         'period_ends_at' => now()->endOfMonth(),
     ]);
@@ -70,7 +70,7 @@ it('returns plan-aware copy when a Free user is out of credits', function (): vo
     ]);
     expect($response->json('error'))->toBe('credits_exhausted');
     expect($response->json('plan'))->toBe('free');
-    expect($response->json('allowance'))->toBe(Plan::Free->credits());
+    expect($response->json('allowance'))->toBe(Plan::Baseline->credits());
     expect($response->json('upgrade_available'))->toBeTrue();
 });
 
@@ -161,7 +161,7 @@ it('mentions the plan name in the message', function (): void {
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
         'period_starts_at' => now()->startOfMonth(),
         'period_ends_at' => now()->endOfMonth(),
     ]);
@@ -184,8 +184,8 @@ it('mentions the plan name in the message', function (): void {
     ]);
 
     $response->assertStatus(402);
-    expect($response->json('message'))->toContain('Free');
-    expect($response->json('message'))->toContain((string) Plan::Free->credits());
+    expect($response->json('message'))->toContain(__('billing.plans.legacy_free'));
+    expect($response->json('message'))->toContain((string) Plan::Baseline->credits());
 });
 
 it('offers a top-up url only after payment on the current subscription', function (bool $paid): void {
@@ -321,9 +321,9 @@ it('offers no billing link when a metered turn runs out of credits while billing
     expect($response->json('upgrade_url'))->toBeNull()
         ->and($response->json('top_up_available'))->toBeFalse()
         ->and($response->json('top_up_url'))->toBeNull();
-})->with([Plan::Free, Plan::Pro]);
+})->with([Plan::Baseline, Plan::Pro]);
 
-it('gives free plans the upgrade shape and no top-up', function (): void {
+it('gives baseline workspaces the upgrade shape and no top-up', function (): void {
     withHostedBilling();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -333,7 +333,7 @@ it('gives free plans the upgrade shape and no top-up', function (): void {
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
         'period_starts_at' => now()->startOfMonth(),
         'period_ends_at' => now()->endOfMonth(),
     ]);
@@ -432,7 +432,7 @@ it('names the Free allowance, not the Pro one, when a past-due workspace runs ou
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
         'period_starts_at' => now()->startOfMonth(),
         'period_ends_at' => now()->endOfMonth(),
     ]);
@@ -455,9 +455,9 @@ it('names the Free allowance, not the Pro one, when a past-due workspace runs ou
     ]);
 
     $response->assertStatus(402);
-    expect($response->json('allowance'))->toBe(Plan::Free->credits())
+    expect($response->json('allowance'))->toBe(Plan::Baseline->credits())
         ->and($response->json('allowance'))->not->toBe(Plan::Pro->credits())
-        ->and($response->json('message'))->toContain((string) Plan::Free->credits());
+        ->and($response->json('message'))->toContain((string) Plan::Baseline->credits());
 });
 
 it('names the reset day the way the billing page does', function (): void {
@@ -470,7 +470,7 @@ it('names the reset day the way the billing page does', function (): void {
     $balance = AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
         'period_starts_at' => now()->startOfMonth(),
         'period_ends_at' => now()->endOfMonth(),
     ]);
@@ -505,7 +505,7 @@ it('lets a self-hosted workspace send with no credits left', function (): void {
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'workspace_id' => $workspace->getKey(),
         'credits_remaining' => 0,
-        'credits_used' => Plan::Free->credits(),
+        'credits_used' => Plan::Baseline->credits(),
         'period_starts_at' => now()->startOfMonth(),
         'period_ends_at' => now()->endOfMonth(),
     ]);

@@ -30,7 +30,7 @@ it('rejects an Opus request from a grandfathered Free user with a 403', function
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 100,
@@ -60,6 +60,7 @@ it('rejects an Opus request from a grandfathered Free user with a 403', function
         'error' => 'model_not_allowed',
         'plan' => 'free',
     ]);
+    expect($response->json('message'))->toContain(__('billing.plans.legacy_free'));
     expect($response->json('upgrade_available'))->toBeTrue();
     expect($response->json('upgrade_url'))->toBeString();
 });
@@ -69,7 +70,7 @@ it('lets a self-hosted workspace send with a Pro-only model', function (): void 
     Feature::define(Billing::class, false);
 
     $user = User::factory()->withPersonalWorkspace()->create();
-    expect($user->currentWorkspace->plan)->toBe(Plan::Free);
+    expect($user->currentWorkspace->plan)->toBe(Plan::Baseline);
 
     $this->actingAs($user)->postJson('/chat/'.seedGateConversation($user), [
         'document' => ChatDocument::fromText('hi'),
@@ -135,7 +136,7 @@ it('allows a Free user to send with no explicit model (defaults to Auto)', funct
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 100,
@@ -171,7 +172,7 @@ it('allows a Free user to explicitly pick Sonnet', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 100,

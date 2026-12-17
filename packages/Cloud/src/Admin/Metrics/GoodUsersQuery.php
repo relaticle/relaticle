@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Admin\Metrics;
 
 use App\Enums\CreationSource;
+use App\Enums\StripeSubscriptionStatus;
 use App\Enums\SubscriptionType;
 use App\Models\User;
 use App\Models\Workspace;
@@ -14,6 +15,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
 use Propaganistas\LaravelDisposableEmail\DisposableDomains;
+use Relaticle\Cloud\Billing\SubscriptionPayment;
 use Relaticle\SystemAdmin\Metrics\ActivityDays;
 use Relaticle\SystemAdmin\Metrics\Scopes\ExternalWorkspace;
 use Relaticle\SystemAdmin\Metrics\Scopes\InternalWorkspace;
@@ -136,8 +138,10 @@ final readonly class GoodUsersQuery
     {
         $paying = Subscription::query()
             ->active()
+            ->where('stripe_status', StripeSubscriptionStatus::Active->value)
+            ->whereIn('stripe_id', resolve(SubscriptionPayment::class)->paidIds())
             ->where(fn (Builder $paid): Builder => $paid->notOnTrial())
-            ->where('type', '!=', SubscriptionType::ManagedPending->value)
+            ->whereIn('type', [SubscriptionType::Default->value, SubscriptionType::Managed->value])
             ->select('workspace_id');
 
         return DB::table('workspaces')

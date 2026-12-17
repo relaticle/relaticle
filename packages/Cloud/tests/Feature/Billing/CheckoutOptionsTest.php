@@ -75,7 +75,7 @@ it('selects the Scale price for the Scale plan', function (): void {
 it('rejects a plan that is not sold through checkout', function (Plan $plan): void {
     expect(fn (): mixed => invokeCheckout('priceId', [$plan, 'yearly']))
         ->toThrow(InvalidArgumentException::class);
-})->with([Plan::Free, Plan::Enterprise]);
+})->with([Plan::Baseline, Plan::Enterprise]);
 
 it('points success and cancel urls at the workspace billing page', function (): void {
     $workspace = checkoutWorkspace();

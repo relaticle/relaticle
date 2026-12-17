@@ -26,7 +26,7 @@ beforeEach(function (): void {
     $workspace = $user->currentWorkspace;
     $workspace->forceFill([
         'hosted_free_grandfathered_at' => now(),
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'stripe_id' => 'cus_test_fake',
     ])->save();
 

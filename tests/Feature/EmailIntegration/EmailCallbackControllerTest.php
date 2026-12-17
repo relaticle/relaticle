@@ -215,7 +215,7 @@ it('connects a mailbox past every plan limit on a self-hosted install', function
     Bus::fake();
 
     $workspace = $this->user->currentWorkspace;
-    $workspace->forceFill(['plan' => Plan::Free])->save();
+    $workspace->forceFill(['plan' => Plan::Baseline])->save();
     ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->count(60)->create([
         'workspace_id' => $workspace->getKey(),
         'user_id' => $this->user->getKey(),

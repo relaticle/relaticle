@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Billable;
 use Laravel\Cashier\Subscription;
@@ -377,6 +378,41 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         return BillingStatus::fromWorkspace($this);
     }
 
+    public function displayBillingStatus(): BillingStatus
+    {
+        $status = $this->billingStatus();
+
+        if ($status !== BillingStatus::Subscribed) {
+            return $status;
+        }
+
+        $subscription = $this->subscription();
+
+        return $subscription?->onTrial() || $subscription?->stripe_status === StripeSubscriptionStatus::Trialing->value
+            ? BillingStatus::Trialing : $status;
+    }
+
+    public function currentPlan(): ?Plan
+    {
+        return $this->plan !== Plan::Baseline && $this->billingStatus()->grantsAccess() ? $this->plan : null;
+    }
+
+    public function hasLegacyPlan(): bool
+    {
+        return $this->plan === Plan::Baseline && $this->billingStatus() === BillingStatus::Grandfathered;
+    }
+
+    public function currentPlanLabel(): string
+    {
+        return $this->currentPlan()?->getLabel()
+            ?? ($this->hasLegacyPlan() ? __('enums/plan.legacy') : __('enums/plan.none'));
+    }
+
+    public function customerPlanLabel(): ?string
+    {
+        return $this->hasLegacyPlan() ? Lang::string('billing.plans.legacy_free') : $this->currentPlan()?->getLabel();
+    }
+
     public function ownerTimezone(): string
     {
         $owner = $this->owner;
@@ -474,6 +510,50 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         $this->loadMissing('subscriptions');
 
         return $this->subscriptions->each(fn (Model $subscription): Model => $subscription->setRelation('owner', $this));
+    }
+
+    /** @param Builder<Workspace> $query */
+    #[Scope]
+    protected function withDisplayedBillingStatus(Builder $query, BillingStatus $status): void
+    {
+        $status->applyToQuery($query);
+
+        if ($status === BillingStatus::Subscribed) {
+            $query->whereDoesntHave('latestDefaultSubscription', $this->stripeTrial(...));
+        }
+
+        if ($status === BillingStatus::Trialing) {
+            $query->orWhere(fn (Builder $trial): Builder => BillingStatus::Subscribed->applyToQuery($trial)
+                ->whereHas('latestDefaultSubscription', $this->stripeTrial(...)));
+        }
+    }
+
+    /** @param Builder<Subscription> $subscription */
+    private function stripeTrial(Builder $subscription): void
+    {
+        $subscription->where('stripe_status', StripeSubscriptionStatus::Trialing->value)
+            ->orWhere(fn (Builder $dated): Builder => $dated->onTrial());
+    }
+
+    /** @param Builder<Workspace> $query */
+    #[Scope]
+    protected function withCurrentPlan(Builder $query, ?Plan $plan): void
+    {
+        if ($plan === Plan::Baseline) {
+            BillingStatus::Grandfathered->applyToQuery($query)->where('plan', Plan::Baseline);
+
+            return;
+        }
+
+        if (! $plan instanceof Plan) {
+            $query->whereNot(fn (Builder $active): Builder => $active->withHostedAccess())
+                ->orWhere(fn (Builder $baseline): Builder => $baseline->where('plan', Plan::Baseline)
+                    ->whereNot(fn (Builder $legacy): Builder => $legacy->withCurrentPlan(Plan::Baseline)));
+
+            return;
+        }
+
+        $query->where('plan', $plan)->withHostedAccess();
     }
 
     /**
