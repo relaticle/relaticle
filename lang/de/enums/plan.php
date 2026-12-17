@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'baseline' => 'Basis',
-    'legacy' => 'Kostenlos (Bestand)',
+    'baseline' => 'Jeder Tarif',
     'none' => 'Keiner',
     'pro' => 'Pro',
     'scale' => 'Scale',

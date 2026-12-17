@@ -404,8 +404,7 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
 
     public function currentPlanLabel(): string
     {
-        return $this->currentPlan()?->getLabel()
-            ?? ($this->hasLegacyPlan() ? __('enums/plan.legacy') : __('enums/plan.none'));
+        return $this->customerPlanLabel() ?? __('enums/plan.none');
     }
 
     public function customerPlanLabel(): ?string

@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'baseline' => 'Baseline',
-    'legacy' => 'Legacy Free',
+    'baseline' => 'Every plan',
     'none' => 'None',
     'pro' => 'Pro',
     'scale' => 'Scale',

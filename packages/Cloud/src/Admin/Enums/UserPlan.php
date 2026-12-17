@@ -53,7 +53,7 @@ enum UserPlan: string
             self::TrialEnded => 'Trial ended',
             self::NoSubscription => 'No subscription',
             self::Granted => 'Granted',
-            self::LegacyFree => 'Legacy free',
+            self::LegacyFree => 'Legacy Cloud Free',
             self::SubscriptionEnded => 'Subscription ended',
             self::ActiveUnpaid => 'Active unpaid',
             self::Paid => 'Paid',

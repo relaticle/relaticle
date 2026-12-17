@@ -315,7 +315,7 @@ final class WorkspaceResource extends Resource
                     ->visible(BillingStatus::billingEnabled(...)),
                 SelectFilter::make('plan')
                     ->options(fn (): array => collect(Plan::cases())->mapWithKeys(fn (Plan $plan): array => [
-                        $plan->value => $plan === Plan::Baseline ? __('enums/plan.legacy') : $plan->getLabel(),
+                        $plan->value => $plan === Plan::Baseline ? __('billing.plans.legacy_free') : $plan->getLabel(),
                     ])->put('none', __('enums/plan.none'))->all())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? $query->withCurrentPlan(Plan::tryFrom($data['value']))

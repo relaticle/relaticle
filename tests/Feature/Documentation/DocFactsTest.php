@@ -557,7 +557,8 @@ it('lists the models the product offers with their credit multipliers and nothin
     $offered = $registry->offered();
     $table = app(DocFacts::class)->expand('{{ fact:chat.models }}');
 
-    expect($offered)->not->toBeEmpty();
+    expect($offered)->not->toBeEmpty()
+        ->and($table)->not->toContain(Plan::Baseline->name);
 
     foreach ($offered as $model) {
         $row = '| '.$model->displayLabel().' | '.Number::format($model->creditMultiplier, maxPrecision: 1).'x |';

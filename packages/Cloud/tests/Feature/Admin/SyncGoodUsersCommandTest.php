@@ -38,7 +38,7 @@ function createHqFields(Workspace $hq, ?string $omit = null): void
         ['people', 'signed_up', 'date', []],
         ['people', 'last_active', 'date', []],
         ['people', 'days_used', 'number', []],
-        ['people', 'plan', 'select', ['Trial', 'Trial ended', 'Free', 'Paid', 'Past due', 'No subscription', 'Legacy free', 'Granted', 'Subscription ended', 'Active unpaid']],
+        ['people', 'plan', 'select', ['Trial', 'Trial ended', 'Free', 'Paid', 'Past due', 'No subscription', 'Legacy Cloud Free', 'Granted', 'Subscription ended', 'Active unpaid']],
         ['people', 'uses_via', 'multi-select', ['App', 'Rela', 'Import', 'API', 'MCP']],
         ['people', 'built', 'multi-select', ['Companies', 'People', 'Opportunities', 'Tasks', 'Notes']],
         ['people', 'teammates', 'number', []],
@@ -321,7 +321,7 @@ it('reports access separately from payment for users who qualify by activity', f
 
     $people = hqPeople($this->hq);
     expect($people->map(fn (array $person): string => $person['plan'])->all())->toMatchArray([
-        'grant@gmail.com' => 'Granted', 'enterprise@gmail.com' => 'Granted', 'legacy@gmail.com' => 'Legacy free',
+        'grant@gmail.com' => 'Granted', 'enterprise@gmail.com' => 'Granted', 'legacy@gmail.com' => 'Legacy Cloud Free',
         'expired@gmail.com' => 'Trial ended', 'trial@gmail.com' => 'Trial', 'trialing@trialing.io' => 'Trial',
         'active@active.io' => 'Active unpaid', 'canceled@canceled.io' => 'Subscription ended',
     ])->and($people['active@active.io']['relationship'])->toBe('User');

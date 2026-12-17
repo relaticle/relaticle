@@ -8,7 +8,7 @@ return [
         'pro' => 'Pro',
         'cloud_pro' => 'Cloud Pro',
         'cloud_scale' => 'Cloud Scale',
-        'legacy_free' => 'Cloud gratuito (legacy)',
+        'legacy_free' => 'Cloud gratuito (storico)',
         'enterprise' => 'Enterprise',
     ],
     'access' => [
