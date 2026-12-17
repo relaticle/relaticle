@@ -7,6 +7,7 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Filament\Actions\CreateTaskAction;
+use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\CountsRelatedRecords;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
@@ -29,6 +30,8 @@ use App\Filament\Resources\PeopleResource\RelationManagers\NotesRelationManager 
 use App\Filament\Resources\PeopleResource\RelationManagers\TasksRelationManager as PeopleTasksRelationManager;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
+use App\Livewire\App\RecordOverview\ActivityPreview;
+use App\Livewire\App\RecordOverview\RelatedPreview;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -42,6 +45,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
+use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -50,7 +54,7 @@ use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
-mutates(HasRecordPageLayout::class, CountsRelatedRecords::class, CreateTaskAction::class, ComposeEmailAction::class);
+mutates(HasRecordPageLayout::class, RecordOverview::class, ActivityPreview::class, RelatedPreview::class, CountsRelatedRecords::class, CreateTaskAction::class, ComposeEmailAction::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -366,14 +370,37 @@ it('links a note created from the rail to the :dataset record and reloads the op
     expect($record->notes()->sole()->title)->toBe('Discovery call recap');
 })->with('record pages');
 
-it('raises the overview notes count as soon as a note is created from the rail', function (): void {
+it('tells the overview to reload once a note is created from the rail', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertSeeHtml('<span class="fi-record-overview-count">0</span>')
         ->callAction(quickAction('createNote'), data: ['title' => 'Discovery call recap'])
         ->dispatch('related-record-created')
+        ->assertDispatched(RecordOverview::REFRESH_EVENT);
+});
+
+it('raises the overview notes count when the overview reloads', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $tabs = ['notes' => ['key' => '3', 'manager' => NotesRelationManager::class]];
+
+    $overview = livewire(RelatedPreview::class, ['lazy' => false, 'record' => $company, 'tabs' => $tabs, 'pageClass' => ViewCompany::class])
+        ->assertSeeHtml('<span class="fi-record-overview-count">0</span>');
+
+    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create());
+
+    $overview->dispatch(RecordOverview::REFRESH_EVENT)
         ->assertSeeHtml('<span class="fi-record-overview-count">1</span>');
+});
+
+it('defers the overview activity and related records past the first paint', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']));
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertSee(__('filament/record-page.overview.highlights'))
+        ->assertSeeHtml('fi-record-lazy-placeholder')
+        ->assertDontSeeHtml('fi-record-overview-related')
+        ->assertDontSee('Kickoff notes');
 });
 
 it('links a task created from the rail to the :dataset record and notifies its assignee', function (string $model, string $page): void {
@@ -530,6 +557,8 @@ it('highlights an opportunity by stage, amount, close date, company, contact and
 });
 
 it('names the open task due soonest as the next due task and skips a done one', function (): void {
+    Livewire::withoutLazyLoading();
+
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
     $dueField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
     $statusField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->with('options')->firstOrFail();
@@ -561,6 +590,8 @@ it('names the open task due soonest as the next due task and skips a done one', 
 });
 
 it('counts only the open tasks the overview lists and still offers the done ones through view all', function (): void {
+    Livewire::withoutLazyLoading();
+
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $statusField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS->value)->with('options')->firstOrFail();
 
@@ -584,6 +615,8 @@ it('counts only the open tasks the overview lists and still offers the done ones
 });
 
 it('lists open tasks on the overview by due date with an undated one last', function (): void {
+    Livewire::withoutLazyLoading();
+
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $dueField = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DUE_DATE->value)->firstOrFail();
 
@@ -612,6 +645,8 @@ it('lists open tasks on the overview by due date with an undated one last', func
 });
 
 it('offers no overview create button to a member who can only view records', function (): void {
+    Livewire::withoutLazyLoading();
+
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
@@ -625,6 +660,8 @@ it('offers no overview create button to a member who can only view records', fun
 });
 
 it('marks a task due earlier today as overdue on the overview, as the tasks board does', function (): void {
+    Livewire::withoutLazyLoading();
+
     $this->travelTo(now()->setTime(15, 0));
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
@@ -639,6 +676,8 @@ it('marks a task due earlier today as overdue on the overview, as the tasks boar
 });
 
 it('lists the three latest activity entries on the overview', function (): void {
+    Livewire::withoutLazyLoading();
+
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
     foreach (['Call one', 'Call two', 'Call three', 'Call four'] as $index => $title) {
@@ -663,13 +702,15 @@ it('points the :dataset overview view all link at the activity log tab', functio
 })->with('record pages');
 
 it('opens a task linked to the opportunity from its overview and refuses one from another record', function (): void {
+    Livewire::withoutLazyLoading();
+
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
     $linked = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Book the demo']);
     $opportunity->tasks()->attach($linked);
     $elsewhere = Task::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->assertSeeHtml([e("\$wire.mountAction('editTask'"), (string) $linked->getKey()])
+        ->assertSeeHtml([e("\$wire.\$parent.mountAction('editTask'"), (string) $linked->getKey()])
         ->mountAction('editTask', ['task' => $linked->getKey()])
         ->assertActionMounted('editTask')
         ->assertSchemaStateSet(['title' => 'Book the demo'])
@@ -679,13 +720,15 @@ it('opens a task linked to the opportunity from its overview and refuses one fro
 });
 
 it('opens a note linked to the company from its overview and refuses one from another record', function (): void {
+    Livewire::withoutLazyLoading();
+
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $linked = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']);
     $company->notes()->attach($linked);
     $elsewhere = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertSeeHtml([e("\$wire.mountAction('editNote'"), (string) $linked->getKey()])
+        ->assertSeeHtml([e("\$wire.\$parent.mountAction('editNote'"), (string) $linked->getKey()])
         ->mountAction('editNote', ['note' => $linked->getKey()])
         ->assertActionMounted('editNote')
         ->assertSchemaStateSet(['title' => 'Kickoff notes'])

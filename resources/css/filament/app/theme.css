@@ -1396,6 +1396,10 @@ html.fi-record-stacked .fi-record-layout {
         & > span:nth-child(3) {
             @apply w-3/5;
         }
+
+        .fi-record-overview-card > & {
+            @apply p-4;
+        }
     }
 
     .fi-record-highlights .fi-grid {
