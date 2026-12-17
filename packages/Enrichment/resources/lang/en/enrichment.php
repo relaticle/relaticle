@@ -25,6 +25,7 @@ return [
     'dismiss' => 'Dismiss',
     'saved' => 'Profile details saved.',
     'unchanged' => 'Nothing new to save. This person already has these details.',
+    'invalid' => 'Some details break a rule set on their attribute, such as a unique value, and were not saved. Review them before saving again.',
     'company' => 'Company',
     'company_create' => 'Create the company :company',
     'company_link' => 'Link the matching company',

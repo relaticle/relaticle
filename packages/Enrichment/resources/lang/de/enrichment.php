@@ -25,6 +25,7 @@ return [
     'dismiss' => 'Verwerfen',
     'saved' => 'Profilangaben gespeichert.',
     'unchanged' => 'Nichts Neues zu speichern. Diese Person hat diese Angaben bereits.',
+    'invalid' => 'Einige Angaben verstoßen gegen eine Regel ihres Attributs, etwa einen eindeutigen Wert, und wurden nicht gespeichert. Prüfe sie, bevor du erneut speicherst.',
     'company' => 'Unternehmen',
     'company_create' => 'Das Unternehmen :company anlegen',
     'company_link' => 'Das passende Unternehmen verknüpfen',

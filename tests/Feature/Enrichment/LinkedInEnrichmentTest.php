@@ -1289,3 +1289,77 @@ it('stores eleven profile fields and nothing else', function (): void {
         ])
         ->and(json_encode([$row->profile, $row->candidates, $row->written]))->not->toContain('found.', '+351', 'licdn', 'emails', 'phone');
 });
+
+it('resets the company choice when the member switches profiles', function (): void {
+    $person = companyChoicePerson($this->user, $this->workspace);
+
+    enrichOnPage($person)->fillForm(['candidate' => '0'])->fillForm(['company' => 'link'])->fillForm(['candidate' => '1'])
+        ->assertSchemaStateSet(['company' => 'none'], 'mountedActionSchema0')
+        ->callMountedAction()->assertHasNoActionErrors();
+
+    expect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('name', 'Oak Works')->exists())->toBeFalse()
+        ->and($person->fresh()->company_id)->toBeNull()
+        ->and(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/second'])
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
+});
+
+it('refuses a company choice the chosen profile does not offer', function (): void {
+    $person = companyChoicePerson($this->user, $this->workspace);
+
+    enrichOnPage($person)->fillForm(['candidate' => '1', 'company' => 'link'])->callMountedAction()->assertHasActionErrors(['company']);
+
+    expect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('name', 'Oak Works')->exists())->toBeFalse()
+        ->and(savedLinkedIn($person))->toBeEmpty()
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review);
+});
+
+it('says nothing new was saved when this click wrote nothing', function (): void {
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Birch Works']],
+    ]);
+    $page = enrichOnPage($person);
+    expect(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review);
+
+    $page->fillForm(['candidate' => '0', 'company' => 'none'])->callMountedAction()
+        ->assertNotified(__('enrichment::enrichment.unchanged'));
+
+    expect(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied)
+        ->and($person->fresh()->company_id)->toBeNull();
+});
+
+it('saves the details that pass on the record page and keeps the rest waiting', function (): void {
+    $title = $this->person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    $title->update(['settings' => [...$title->settings->toArray(), 'unique_per_entity_type' => true]]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Ella', 'lastName' => 'Stone', 'currentPosition' => [['position' => 'Director']],
+    ]);
+    $page = enrichOnPage($person);
+
+    $page->fillForm(['candidate' => '0'])->callMountedAction()->assertNotified(__('enrichment::enrichment.invalid'));
+
+    expect(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and(enrichedTitle($person))->toBeNull()
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review)
+        ->and(enrichmentRow($person)->error)->toBe('invalid');
+});
+
+it('saves the link by itself when a title it would save breaks a rule', function (): void {
+    $title = $this->person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    $title->update(['settings' => [...$title->settings->toArray(), 'unique_per_entity_type' => true]]);
+    $person = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Director']],
+    ], ['org_domain' => 'birch.test']);
+
+    enrichOnPage($person);
+
+    expect(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and(enrichedTitle($person))->toBeNull()
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review);
+});

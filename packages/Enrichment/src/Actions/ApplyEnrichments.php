@@ -82,17 +82,18 @@ final readonly class ApplyEnrichments
         $writing = ($choice['action'] ?? null) === 'none' ? array_diff($decided, ['company']) : $decided;
 
         try {
-            $this->write->execute($user, $row, $person, $candidate, array_fill_keys($writing, 'review'));
+            $entries = $this->write->execute($user, $row, $person, $candidate, array_fill_keys($writing, 'review'), isset($item['fields']));
         } catch (UniqueConstraintViolationException) {
             throw new DomainException('stale');
         }
 
-        $left = array_values(array_diff($waiting, $decided));
+        $refused = array_values(array_diff($writing, array_column($entries, 'target')));
+        $left = array_values(array_unique([...array_diff($waiting, $decided), ...$refused]));
         $row->update([
             'status' => $left === [] ? EnrichmentStatus::Applied : EnrichmentStatus::Review,
             'candidates' => $left === [] ? null : [$candidate->withValues(array_intersect_key($candidate->values, array_flip(['linkedin', ...$left])))->toArray()],
             'profile' => EnrichmentField::stored($candidate->fields),
-            'error' => null,
+            'error' => $refused === [] ? null : 'invalid',
             ...($left === [] ? [] : ['inputs_fingerprint' => $handler->inputs($user, $person->fresh() ?? $person)?->fingerprint() ?? $row->inputs_fingerprint]),
         ]);
 

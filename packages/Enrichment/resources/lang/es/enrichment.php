@@ -25,6 +25,7 @@ return [
     'dismiss' => 'Descartar',
     'saved' => 'Datos del perfil guardados.',
     'unchanged' => 'No hay nada nuevo que guardar. Esta persona ya tiene estos datos.',
+    'invalid' => 'Algunos datos incumplen una regla de su atributo, como un valor único, y no se guardaron. Revísalos antes de volver a guardar.',
     'company' => 'Empresa',
     'company_create' => 'Crear la empresa :company',
     'company_link' => 'Vincular la empresa coincidente',

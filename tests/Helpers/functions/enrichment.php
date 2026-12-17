@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Models\Company;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -156,6 +158,22 @@ function enrichedTitle(People $person): ?string
 function writtenTargets(People $person): array
 {
     return array_column(enrichmentRow($person)->written ?? [], 'target');
+}
+
+function companyChoicePerson(User $user, Workspace $workspace): People
+{
+    $employer = 'https://www.linkedin.com/company/birch';
+    Company::factory()->recycle([$user, $workspace])->create(['name' => 'Birch Group', 'custom_attributes' => ['linkedin' => [$employer]]]);
+    $base = 'https://www.linkedin.com/in/';
+    linkedInSearchCalls()->push(linkedInResults($base.'first', $base.'second'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('first', [
+            'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Birch Group', 'companyLinkedinUrl' => $employer]],
+        ]), 200, ['X-Treg-Cost-Micro' => '4000'])
+        ->push(linkedInProfile('second', [
+            'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Oak Works']],
+        ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    return enrichablePerson($user, 'nora@example.test', 'Nora Reyes');
 }
 
 function enrichablePerson(User $user, string $email, string $name = 'Sam Thomas'): People

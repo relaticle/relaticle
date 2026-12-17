@@ -1152,7 +1152,7 @@ it('writes nothing when a chosen field fails validation', function (): void {
     $id = $this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id');
     $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()->assertJsonPath('data.0.status', 'review');
 
-    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id]]])->assertOk()
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id, 'fields' => ['linkedin', 'job_title']]]])->assertOk()
         ->assertJsonPath('data.0.status', 'review')->assertJsonPath('data.0.error', 'stale');
 
     expect(savedLinkedIn($this->person))->toBeEmpty()

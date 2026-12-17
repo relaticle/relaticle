@@ -25,6 +25,7 @@ return [
     'dismiss' => 'Ignorer',
     'saved' => 'Informations du profil enregistrées.',
     'unchanged' => 'Rien de nouveau à enregistrer. Cette personne possède déjà ces informations.',
+    'invalid' => 'Certaines informations enfreignent une règle de leur attribut, comme une valeur unique, et n’ont pas été enregistrées. Vérifiez-les avant d’enregistrer à nouveau.',
     'company' => 'Entreprise',
     'company_create' => 'Créer l’entreprise :company',
     'company_link' => 'Lier l’entreprise correspondante',

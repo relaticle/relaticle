@@ -27,7 +27,7 @@ final readonly class WriteEnrichedValues
      * @param  array<string, string>  $targets
      * @return list<array{target: string, before: mixed, after: string, rule: string, at: string, candidate: string}>
      */
-    public function execute(User $actor, Enrichment $row, Model $record, Candidate $candidate, array $targets): array
+    public function execute(User $actor, Enrichment $row, Model $record, Candidate $candidate, array $targets, bool $allOrNothing = false): array
     {
         abort_unless($record instanceof People && $actor->can('update', $record), 403);
         $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
@@ -39,7 +39,7 @@ final readonly class WriteEnrichedValues
             fn (string $value, string $target): bool => $target !== 'company' || $this->owned($person, $value),
             ARRAY_FILTER_USE_BOTH,
         ));
-        throw_if(count($values) !== count($chosen), DomainException::class, 'stale');
+        throw_if($allOrNothing && count($values) !== count($chosen), DomainException::class, 'stale');
         if ($values === []) {
             return [];
         }

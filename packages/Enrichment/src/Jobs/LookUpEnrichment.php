@@ -140,7 +140,7 @@ final class LookUpEnrichment implements ShouldQueue
         $written = [];
         try {
             $written = $targets === [] ? [] : resolve(WriteEnrichedValues::class)->execute($actor, $row, $fresh, $candidate, $targets);
-        } catch (UniqueConstraintViolationException|DomainException) {
+        } catch (UniqueConstraintViolationException) {
             // A refused write leaves every field waiting for a member.
         }
 

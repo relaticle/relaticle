@@ -14,6 +14,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View as ViewComponent;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
@@ -62,6 +63,7 @@ final class EnrichAction extends Action
                 ViewComponent::make('enrichment::waiting')->visible(fn (): bool => $this->status()?->inFlight() ?? false),
                 Radio::make('candidate')->label(__('enrichment::enrichment.profile'))
                     ->live()
+                    ->afterStateUpdated(fn (Set $set): mixed => $set('company', 'none'))
                     ->visible(fn (): bool => $this->reviewing())
                     ->options(fn (): array => array_map(
                         static fn (array $candidate): View => view('enrichment::profile', ['candidate' => $candidate]),
@@ -140,20 +142,24 @@ final class EnrichAction extends Action
             'id' => $item['id'], 'candidate_id' => $item['candidates'][(int) $candidate]['id'] ?? null,
             'company' => match (true) {
                 $waiting === null => null,
-                $company !== 'create' && $company !== 'link' => ['action' => 'none'],
-                $waiting === '' => ['action' => 'create'],
-                default => ['action' => 'link', 'id' => $waiting],
+                $company === 'create' && $waiting === '' => ['action' => 'create'],
+                $company === 'link' && $waiting !== '' => ['action' => 'link', 'id' => $waiting],
+                default => ['action' => 'none'],
             },
         ])]])['items'][0] ?? [];
-        if (($saved['status'] ?? null) !== EnrichmentStatus::Applied->value) {
+        $wrote = count($saved['written'] ?? []) > count($item['written'] ?? []);
+        if ($wrote) {
+            $person->refresh();
+            $page->forceRender();
+        }
+
+        if (isset($saved['error']) || ($saved['status'] ?? null) !== EnrichmentStatus::Applied->value) {
             Notification::make()->warning()->title($this->message($saved['error'] ?? 'stale'))->send();
 
             return;
         }
 
-        $person->refresh();
-        $page->forceRender();
-        Notification::make()->success()->title($this->message($this->outcome($saved)))->send();
+        Notification::make()->success()->title($this->message($wrote ? EnrichmentStatus::Applied->value : 'unchanged'))->send();
     }
 
     /** @param array<string, mixed> $item */
@@ -212,7 +218,7 @@ final class EnrichAction extends Action
     {
         return __('enrichment::enrichment.'.match ($code) {
             'restricted', 'not_eligible' => 'restricted',
-            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting', 'unchanged' => $code,
+            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting', 'unchanged', 'invalid' => $code,
             'rate_limited', EnrichmentStatus::Queued->value, EnrichmentStatus::Running->value => 'waiting',
             EnrichmentStatus::Applied->value => 'saved',
             default => 'stale',

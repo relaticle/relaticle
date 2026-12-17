@@ -25,6 +25,7 @@ return [
     'dismiss' => 'Scarta',
     'saved' => 'Dati del profilo salvati.',
     'unchanged' => 'Niente di nuovo da salvare. Questa persona ha già questi dati.',
+    'invalid' => 'Alcuni dati violano una regola del loro attributo, ad esempio un valore unico, e non sono stati salvati. Controllali prima di salvare di nuovo.',
     'company' => 'Azienda',
     'company_create' => 'Crea l’azienda :company',
     'company_link' => 'Collega l’azienda corrispondente',
