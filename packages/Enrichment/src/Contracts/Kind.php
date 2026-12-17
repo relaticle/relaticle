@@ -22,4 +22,7 @@ interface Kind
 
     /** @return array<string, string> */
     public function selfSaving(Model $record, Candidate $candidate): array;
+
+    /** @return list<string> */
+    public function open(Model $record, Candidate $candidate): array;
 }

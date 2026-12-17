@@ -11,6 +11,7 @@ use Normalizer;
 use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
+use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\CeilingReached;
 use Relaticle\Enrichment\LinkedInUrl;
@@ -37,7 +38,9 @@ final readonly class PeopleLinkedInSearch
             }
 
             // A renamed profile answers under its new address, and the saved link is never rewritten.
-            return [$this->rank(['url' => $inputs->linkedin] + $profile, 'link', $name, $employer)['candidate']];
+            $source = $answered === null || $answered === $inputs->linkedin ? 'link' : 'link_renamed';
+
+            return [$this->rank(['url' => $inputs->linkedin] + $profile, $source, $name, $employer)['candidate']];
         }
 
         foreach ($inputs->emails as $email) {
@@ -55,7 +58,7 @@ final readonly class PeopleLinkedInSearch
 
             $known = array_filter($profile ?? [], static fn (mixed $value): bool => $value !== null);
 
-            return [$this->rank($known + $found, 'email', $name, $employer)['candidate']];
+            return [$this->rank($known + $found, $profile === null ? 'finder' : 'email', $name, $employer)['candidate']];
         }
 
         return $this->byName($inputs, $employer, $call, $withheld);
@@ -175,16 +178,40 @@ final readonly class PeopleLinkedInSearch
             };
         }
 
+        $title = $this->text($profile['title'] ?? null);
+        $company = $this->text($profile['company'] ?? null);
+
         return ['score' => $score, 'candidate' => new Candidate(
             id: (string) Str::uuid(),
-            values: ['linkedin' => LinkedInUrl::profile($profile['url'] ?? null) ?? throw new UnexpectedValueException],
-            profile: array_filter([
+            values: array_filter([
+                'linkedin' => LinkedInUrl::profile($profile['url'] ?? null) ?? throw new UnexpectedValueException,
+                'job_title' => $title,
                 'name' => $profileName,
-                'title' => $this->text($profile['title'] ?? null),
-                'company' => $this->text($profile['company'] ?? null),
             ], is_string(...)),
+            profile: array_filter(['name' => $profileName, 'title' => $title, 'company' => $company], is_string(...)),
             evidence: $evidence,
+            fields: $this->fields($profile, $company),
         )];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $profile
+     * @return array<string, string|int>
+     */
+    private function fields(array $profile, ?string $company): array
+    {
+        $fields = ['first_name' => $this->text($profile['first_name'] ?? null), 'last_name' => $this->text($profile['last_name'] ?? null)];
+        foreach (['headline', 'about', 'city', 'region', 'country', 'job_start_date', 'seniority'] as $key) {
+            $fields[$key] = $this->text($profile[$key] ?? null);
+        }
+
+        return array_filter([
+            ...$fields,
+            EnrichmentField::Employer->value => $company,
+            EnrichmentField::EmployerUrl->value => LinkedInUrl::company($profile['company_url'] ?? null),
+            EnrichmentField::EmployerDomain->value => $this->text($profile['company_domain'] ?? null),
+            EnrichmentField::Connections->value => is_int($profile['connections'] ?? null) ? $profile['connections'] : null,
+        ], static fn (string|int|null $value): bool => $value !== null);
     }
 
     /** @return array<string, string|null> */

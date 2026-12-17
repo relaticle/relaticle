@@ -7,19 +7,24 @@ namespace Relaticle\Enrichment\Jobs;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\Workspaces\BindWorkspace;
+use Closure;
 use DomainException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Facades\DB;
+use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
+use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentUsage;
+use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Exceptions\AnswerLost;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
@@ -83,7 +88,7 @@ final class LookUpEnrichment implements ShouldQueue
                 'candidates' => array_map(static fn (Candidate $candidate): array => $candidate->toArray(), $outcome->candidates) ?: null,
                 'error' => null,
                 'looked_up_at' => now(),
-            ], $outcome->matched);
+            ], $outcome->matched, fn (Enrichment $locked): array => $this->saveOwnFields($locked, $actor, $record, $outcome));
         } catch (RateLimited) {
             $this->settle(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
         } catch (AnswerLost) {
@@ -100,10 +105,13 @@ final class LookUpEnrichment implements ShouldQueue
         $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
     }
 
-    /** @param array<string, mixed> $attributes */
-    private function settle(array $attributes, bool $matched = false): void
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  (Closure(Enrichment): array<string, mixed>)|null  $decide
+     */
+    private function settle(array $attributes, bool $matched = false, ?Closure $decide = null): void
     {
-        DB::transaction(function () use ($attributes, $matched): void {
+        DB::transaction(function () use ($attributes, $matched, $decide): void {
             // A row that is no longer running belongs to the sweep or to a later run, and this job leaves it alone.
             $row = $this->row()->where('status', EnrichmentStatus::Running)->lockForUpdate()->first();
             if (! $row instanceof Enrichment) {
@@ -111,11 +119,44 @@ final class LookUpEnrichment implements ShouldQueue
             }
 
             // A match keeps its count and drops the claim. A row that returns to the queue keeps both.
-            $row->update([...$attributes, ...($matched ? ['reserved_month' => null] : [])]);
+            $row->update([...$attributes, ...($decide instanceof Closure ? $decide($row) : []), ...($matched ? ['reserved_month' => null] : [])]);
             if (! $matched && $attributes['status'] !== EnrichmentStatus::Queued) {
                 EnrichmentUsage::release($row->id);
             }
         });
+    }
+
+    /** @return array<string, mixed> */
+    private function saveOwnFields(Enrichment $row, User $actor, Model $record, LookupOutcome $outcome): array
+    {
+        $fresh = $record->newQuery()->whereKey($record->getKey())->first();
+        if (count($outcome->candidates) !== 1 || ! $fresh instanceof Model) {
+            return [];
+        }
+
+        $kind = $row->kind->handler();
+        $candidate = $outcome->candidates[0];
+        $targets = $kind->selfSaving($fresh, $candidate);
+        if ($targets === []) {
+            return [];
+        }
+
+        try {
+            $written = resolve(WriteEnrichedValues::class)->execute($actor, $row, $fresh, $candidate, $targets);
+        } catch (UniqueConstraintViolationException) {
+            return [];
+        }
+
+        $after = $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail();
+        $waiting = array_diff($kind->open($after, $candidate), array_column($row->written ?? [], 'target'));
+        if ($waiting === []) {
+            return ['profile' => EnrichmentField::stored($candidate->fields), 'status' => EnrichmentStatus::Applied, 'candidates' => null];
+        }
+
+        // A field this lookup wrote changes the inputs, and the fields still waiting belong to the same review.
+        $inputs = $written === [] ? null : $kind->inputs($actor, $after);
+
+        return ['profile' => EnrichmentField::stored($candidate->fields), ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
     }
 
     /** @return array{status: EnrichmentStatus, error: string} */

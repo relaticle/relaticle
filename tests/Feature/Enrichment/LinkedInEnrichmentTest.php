@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\People\UpdatePeople;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
+use App\Features\EmailIntegration;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\People;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\Create;
@@ -21,9 +24,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Enrichment\Actions\ApplyEnrichments;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
@@ -35,6 +41,7 @@ use Relaticle\Enrichment\Kinds\PeopleLinkedInSearch;
 use Relaticle\Enrichment\TregClient;
 
 mutates(
+    ApplyEnrichments::class,
     EnrichAction::class,
     EnrichmentUsage::class,
     HandleEnrichment::class,
@@ -43,6 +50,7 @@ mutates(
     PeopleLinkedInSearch::class,
     RunQueuedEnrichmentsCommand::class,
     TregClient::class,
+    WriteEnrichedValues::class,
 );
 
 beforeEach(function (): void {
@@ -72,7 +80,7 @@ afterEach(function (): void {
 
 it('only saves the selected profile after review and keeps other attributes', function (): void {
     linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
-        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder']],
+        'currentPosition' => [['position' => 'Founder']],
     ], ['linkedin_url' => 'https://linkedin.com/in/NORA/?trk=email']);
     $page = livewire(ViewPeople::class, ['record' => $this->person->id])
         ->mountAction(enrichPerson())
@@ -305,8 +313,9 @@ it('stops on a miss, failure or restriction and charges no match', function (str
         match ($response) {
             'timeout' => $calls->pushFailedConnection(),
             'restricted' => $calls->pushStatus(451),
-            default => $calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
-                ->push(['data' => ['data' => [['url' => $response]]]], 200, ['X-Treg-Cost-Micro' => '19800']),
+            default => linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+                ->push(['data' => ['data' => [['url' => $response]]]], 200, ['X-Treg-Cost-Micro' => '2000']))
+                ->push(linkedInResults(), 200, ['X-Treg-Cost-Micro' => '1000', 'X-Treg-Result-State' => 'empty']),
         };
     }
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
@@ -315,11 +324,11 @@ it('stops on a miss, failure or restriction and charges no match', function (str
 })->with([
     'explicit misses' => ['empty', 'no_match'],
     'provider error' => ['timeout', 'failed'],
-    'malformed profile' => ['https://www.linkedin.com/in/%2f', 'failed'],
-    'wrong host' => ['https://linkedin.com.example.test/in/nora', 'failed'],
-    'lookalike host' => ['https://evil-linkedin.com/in/nora', 'failed'],
-    'host behind userinfo' => ['https://www.linkedin.com@example.test/in/nora', 'failed'],
-    'not a profile path' => ['https://www.linkedin.com/in/nora/details/experience', 'failed'],
+    'malformed profile' => ['https://www.linkedin.com/in/%2f', 'no_match'],
+    'wrong host' => ['https://linkedin.com.example.test/in/nora', 'no_match'],
+    'lookalike host' => ['https://evil-linkedin.com/in/nora', 'no_match'],
+    'host behind userinfo' => ['https://www.linkedin.com@example.test/in/nora', 'no_match'],
+    'not a profile path' => ['https://www.linkedin.com/in/nora/details/experience', 'no_match'],
     'opted out' => ['restricted', 'restricted'],
 ]);
 
@@ -739,7 +748,7 @@ it('counts the daily cap once for the install', function (): void {
     $http = linkedinGateway(['daily_cap_set_by_team' => 80000, 'daily_cap_micro' => 80000]);
     $calls = linkedInEmailMiss($http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']))
         ->push(linkedInHit('nora', ['name' => 'Nora Reyes']), 200, ['X-Treg-Cost-Micro' => '39600'])
-        ->push(linkedInProfile('nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
+        ->push(linkedInProfile('nora'), 200, ['X-Treg-Cost-Micro' => '4000']);
     linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']));
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
@@ -930,7 +939,7 @@ it('tries the second address when the first misses everywhere', function (): voi
 });
 
 it('makes one profile call for a person who already has a link', function (): void {
-    $this->person->update(['custom_attributes' => ['linkedin' => ['https://linkedin.com/in/Nora/']]]);
+    $this->person->update(['custom_attributes' => ['linkedin' => ['https://linkedin.com/in/Nora/'], 'job_title' => 'Director']]);
     $typed = savedLinkedIn($this->person);
     $http = linkedinGateway();
     $http->fakeSequence('https://treg.to/call/*')->push(linkedInProfile('nora', [
@@ -1040,4 +1049,232 @@ it('tells the member when a lookup stopped at its cost ceiling', function (): vo
         ->and(enrichmentRow($this->person)->error)->toBe('ceiling')
         ->and(enrichmentCalls($http))->toHaveCount(2)
         ->and($this->usage->value('attempts'))->toBe(0);
+});
+
+it('saves the link and name on a name match and waits on a conflict', function (): void {
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    linkedInMatch($calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
+    linkedInMatch($calls, 'ella', ['firstName' => 'Ella', 'lastName' => 'Stone']);
+    $address = enrichablePerson($this->user, 'nora.reyes@example.test', 'nora.reyes@example.test');
+    $other = enrichablePerson($this->user, 'sam@example.test');
+
+    enrichOnPage($address);
+    enrichOnPage($other);
+
+    expect(savedLinkedIn($address))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and($address->fresh()->name)->toBe('Nora Reyes')
+        ->and(writtenTargets($address))->toBe(['linkedin', 'name'])
+        ->and(array_column(enrichmentRow($address)->written, 'rule'))->toBe(['address', 'address'])
+        ->and(enrichmentRow($address)->status)->toBe(EnrichmentStatus::Applied)
+        ->and(savedLinkedIn($other))->toBeEmpty()
+        ->and($other->fresh()->name)->toBe('Sam Thomas')
+        ->and(enrichmentRow($other)->written)->toBeNull()
+        ->and(enrichmentRow($other)->status)->toBe(EnrichmentStatus::Review);
+});
+
+it('accepts a last name of four letters before the @ and not three', function (string $email, string $last, array $saved): void {
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'eleanor', ['firstName' => 'Eleanor', 'lastName' => $last]);
+    $person = enrichablePerson($this->user, $email, "Ella {$last}");
+
+    enrichOnPage($person);
+
+    expect(savedLinkedIn($person))->toBe($saved);
+})->with([
+    'four letters' => ['ewolf@example.test', 'Wolf', ['https://www.linkedin.com/in/eleanor']],
+    'three letters' => ['efox@example.test', 'Fox', []],
+]);
+
+it('saves the job title only when the employer agrees', function (string $email, array $company, array $position, array $lead, ?string $title): void {
+    $person = enrichablePerson($this->user, $email, 'Nora Reyes');
+    if ($company !== []) {
+        $person->company()->associate(Company::factory()->recycle([$this->user, $this->workspace])->create($company))->save();
+    }
+
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyName' => 'Birch Works', ...$position]],
+    ], $lead);
+
+    enrichOnPage($person);
+
+    expect(enrichedTitle($person))->toBe($title)
+        ->and(in_array('job_title', writtenTargets($person), true))->toBe($title !== null)
+        ->and(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora']);
+})->with([
+    'domain' => ['nora@birch.test', [], [], ['org_domain' => 'birch.test'], 'Founder'],
+    'linkedin url' => [
+        'nora@example.test', ['name' => 'Birch Group', 'custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']]],
+        ['companyLinkedinUrl' => 'https://linkedin.com/company/Birch/'], [], 'Founder',
+    ],
+    'equal name' => ['nora@example.test', ['name' => 'Birch Works, Inc.'], ['companyName' => 'birch works inc'], [], 'Founder'],
+    'free-mail domain' => ['nora@gmail.com', [], [], ['org_domain' => 'gmail.com'], null],
+    'nothing to compare' => ['nora@example.test', [], [], [], null],
+]);
+
+it('replaces a name only while it is an address', function (string $name, string $after, array $targets): void {
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
+    $person = enrichablePerson($this->user, 'nora.reyes@example.test', $name);
+
+    enrichOnPage($person);
+
+    expect($person->fresh()->name)->toBe($after)
+        ->and(writtenTargets($person))->toBe($targets);
+})->with([
+    'an address' => ['nora.reyes@example.test', 'Nora Reyes', ['linkedin', 'name']],
+    'a name' => ['Nora R', 'Nora R', ['linkedin']],
+]);
+
+it('links a company on an exact match and never on a name alone', function (array $company, array $position, array $lead, bool $linked): void {
+    Feature::deactivate(EmailIntegration::class);
+    $birch = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch Group', ...$company]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyName' => 'Birch Works', ...$position]],
+    ], $lead);
+
+    enrichOnPage($person);
+
+    expect($person->fresh()->company_id)->toBe($linked ? $birch->id : null)
+        ->and(in_array('company', writtenTargets($person), true))->toBe($linked)
+        ->and(enrichmentRow($person)->status)->toBe($linked ? EnrichmentStatus::Applied : EnrichmentStatus::Review);
+})->with([
+    'linkedin url' => [
+        ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']]],
+        ['companyLinkedinUrl' => 'https://www.linkedin.com/company/birch'], [], true,
+    ],
+    'domain' => [['custom_attributes' => ['domains' => ['birch.test']]], [], ['org_domain' => 'birch.test'], true],
+    'name alone' => [['name' => 'Birch Works'], [], [], false],
+]);
+
+it('creates a company only after review', function (): void {
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Birch Works']],
+    ]);
+    $companies = Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('name', 'Birch Works');
+
+    enrichOnPage($person);
+
+    $row = enrichmentRow($person);
+    expect($row->status)->toBe(EnrichmentStatus::Review)
+        ->and($companies->exists())->toBeFalse();
+
+    enrichmentOverApi($this->user);
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $row->id, 'company' => ['action' => 'create']]]])
+        ->assertOk()->assertJsonPath('data.0.status', 'applied');
+
+    expect($person->fresh()->company_id)->toBe($companies->sole()->id)
+        ->and(writtenTargets($person))->toBe(['linkedin', 'company'])
+        ->and(enrichmentRow($person)->written[1]['rule'])->toBe('review');
+});
+
+it('holds every field of a name search match for review', function (): void {
+    $person = enrichablePerson($this->user, 'nora.reyes@birch.test', 'Nora Reyes');
+    linkedInSearchCalls()->push(linkedInResults('https://www.linkedin.com/in/nora'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('nora', [
+            'firstName' => 'Nora', 'lastName' => 'Reyes',
+            'currentPosition' => [['position' => 'Founder', 'companyName' => 'Birch Works', 'companyLinkedinUrl' => 'https://www.linkedin.com/company/birch']],
+        ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person)->assertMountedActionModalSee('Founder');
+
+    $row = enrichmentRow($person);
+    expect($row->status)->toBe(EnrichmentStatus::Review)
+        ->and($row->written)->toBeNull()
+        ->and($row->profile)->toBeNull()
+        ->and(savedLinkedIn($person))->toBeEmpty()
+        ->and(enrichedTitle($person))->toBeNull();
+});
+
+it('keeps a value typed while the lookup ran', function (): void {
+    $person = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
+    linkedinGateway()->fakeSequence('https://treg.to/call/*')
+        ->push(linkedInLead('nora', ['org_domain' => 'birch.test'], 'nora@birch.test'), 200, ['X-Treg-Cost-Micro' => '855'])
+        ->pushResponse(function () use ($person): PromiseInterface {
+            resolve(UpdatePeople::class)->execute($this->user, $person->fresh(), ['custom_attributes' => ['job_title' => 'Advisor']]);
+
+            return Http::response(linkedInProfile('nora', [
+                'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder']],
+            ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+        });
+
+    enrichOnPage($person);
+
+    expect(enrichedTitle($person))->toBe('Advisor')
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
+});
+
+it('stays in review while a field waits and saves one field on request', function (): void {
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyName' => 'Birch Works']],
+    ]);
+
+    enrichOnPage($person);
+
+    $id = enrichmentRow($person)->id;
+    expect(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review);
+
+    enrichmentOverApi($this->user);
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id, 'fields' => ['job_title']]]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.written', ['linkedin', 'job_title']);
+    expect(enrichedTitle($person))->toBe('Founder')
+        ->and($person->fresh()->company_id)->toBeNull();
+
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id, 'company' => ['action' => 'none']]]])->assertOk()
+        ->assertJsonPath('data.0.status', 'applied');
+    expect($person->fresh()->company_id)->toBeNull()
+        ->and(writtenTargets($person))->toBe(['linkedin', 'job_title']);
+});
+
+it('never refills a field a member cleared', function (): void {
+    $employer = 'https://www.linkedin.com/company/birch';
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $person->company()->associate(Company::factory()->recycle([$this->user, $this->workspace])->create([
+        'name' => 'Birch Group', 'custom_attributes' => ['linkedin' => [$employer]],
+    ]))->save();
+    $profile = ['firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyLinkedinUrl' => $employer]]];
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', $profile)
+        ->push(linkedInProfile('nora', $profile), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person);
+    expect(enrichedTitle($person))->toBe('Founder')
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
+
+    resolve(UpdatePeople::class)->execute($this->user, $person->fresh(), ['custom_attributes' => ['job_title' => null]]);
+    enrichOnPage($person);
+
+    $row = enrichmentRow($person);
+    expect(enrichedTitle($person))->toBeNull()
+        ->and(writtenTargets($person))->toBe(['linkedin', 'job_title'])
+        ->and($row->status)->toBe(EnrichmentStatus::Applied)
+        ->and($row->attempt)->toBe(1);
+});
+
+it('stores eleven profile fields and nothing else', function (): void {
+    $person = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Founder at Birch Works', 'about' => 'Builds furniture.',
+        'location' => ['parsed' => ['city' => 'Lisbon', 'state' => 'Lisboa', 'country' => 'Portugal']],
+        'currentPosition' => [[
+            'position' => 'Founder', 'companyName' => 'Birch Works', 'companyLinkedinUrl' => 'https://www.linkedin.com/company/birch',
+            'startDate' => ['year' => 2021, 'month' => 'March'],
+        ]],
+        'connectionsCount' => 500, 'photo' => 'https://media.licdn.com/dms/image/nora.jpg',
+        'emails' => ['found.profile@example.test'], 'phoneNumbers' => ['+351 900 000 000'],
+    ], ['org_domain' => 'birch.test', 'work_email' => 'found.lead@example.test', 'phone' => '+351 911 111 111']);
+
+    enrichOnPage($person);
+
+    $row = enrichmentRow($person);
+    expect(array_keys($row->profile))->toBe([
+        'headline', 'about', 'city', 'region', 'country', 'employer', 'employer_url', 'employer_domain', 'job_start_date', 'seniority', 'connections',
+    ])
+        ->and($row->profile)->toMatchArray([
+            'city' => 'Lisbon', 'employer' => 'Birch Works', 'employer_url' => 'https://www.linkedin.com/company/birch',
+            'employer_domain' => 'birch.test', 'job_start_date' => '2021-03', 'connections' => 500,
+        ])
+        ->and(json_encode([$row->profile, $row->candidates, $row->written]))->not->toContain('found.', '+351', 'licdn', 'emails', 'phone');
 });

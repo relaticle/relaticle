@@ -75,7 +75,7 @@ afterEach(function (): void {
 });
 
 it('runs a REST lookup and applies a candidate once without create permission', function (): void {
-    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/private.jpg'], [
+    linkedInMatch($this->calls, 'nora', ['photo' => 'https://media.licdn.com/private.jpg'], [
         'linkedin_url' => 'https://linkedin.com/in/NORA/?ref=lookup',
     ]);
     $item = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
@@ -123,7 +123,7 @@ it('runs a REST lookup and applies a candidate once without create permission', 
 });
 
 it('discovers and completes the whole MCP workflow with no web session', function (): void {
-    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/private.jpg'], [
+    linkedInMatch($this->calls, 'nora', ['photo' => 'https://media.licdn.com/private.jpg'], [
         'linkedin_url' => 'https://linkedin.com/in/NORA/?ref=lookup',
     ]);
     $list = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools.*.name');
@@ -452,7 +452,7 @@ it('reopens a review for a new lookup after its inputs change', function (): voi
 
 it('runs an applied row again only after a new preview and writes nothing over its link', function (): void {
     $url = 'https://www.linkedin.com/in/nora';
-    linkedInMatch($this->calls)->push(linkedInProfile('nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
+    linkedInMatch($this->calls)->push(linkedInProfile('nora'), 200, ['X-Treg-Cost-Micro' => '4000']);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $candidate = $this->postJson('/api/v1/enrichments/run', $ids)->json('data.0.candidates.0.id');
     $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $ids['ids'][0], 'candidate_id' => $candidate]]])
@@ -687,7 +687,7 @@ it('refuses a lookup after demotion or a lost allowance', function (string $chan
 })->with(['role', 'allowance']);
 
 it('withholds review data and prevents a write after eligibility changes', function (string $change, string $error): void {
-    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
+    linkedInMatch($this->calls, 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes-Ortiz']);
     $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.0.id');
     $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()->json('data.0.candidates.0.id');
     match ($change) {
@@ -722,8 +722,9 @@ it('never sends a role address', function (string $address, ?string $error = 'no
     'abuse@example.test', 'postmaster@example.test', 'webmaster@example.test', 'orders@example.test', 'service@example.test',
     'enquiries@example.test', 'notifications@example.test', 'newsletter@example.test', 'donotreply@example.test', 'no_reply@example.test',
     'mailer-daemon@example.test', 'sales-eu@example.test', 'info.de@example.test', 'support1@example.test', 'billing_2@example.test',
-    'bounces@example.test',
+    'bounces@example.test', 'customer-support@example.test', 'do_not_reply@example.test',
     'a role word before a surname' => ['sales.lee@example.test', null],
+    'a role word with a longer suffix' => ['sales-emea@example.test', null],
 ]);
 
 it('previews the recipients and the cost ceiling', function (array $person, array $recipients, int $ceiling): void {
@@ -779,7 +780,7 @@ it('keeps a waiting review and a missed row through an application key rotation'
 
 it('never returns or stores a found email address', function (): void {
     linkedInMatch($this->calls, 'nora', [
-        'firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Founder at Birch Works',
+        'headline' => 'Founder at Birch Works',
         'emails' => ['found.profile@example.test'], 'photo' => 'https://media.licdn.com/dms/image/nora.jpg',
     ], ['full_name' => 'Nora Reyes', 'work_email' => 'found.lead@example.test', 'email_status' => 'VALID', 'org_domain' => 'birch.test']);
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
@@ -830,7 +831,7 @@ it('builds the match from the finder when the profile call answers for another p
     $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
         ->assertJsonPath('data.0.status', 'review')
         ->assertJsonCount(1, 'data.0.candidates')
-        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora'])
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora', 'job_title' => 'Founder'])
         ->assertJsonPath('data.0.candidates.0.profile', ['name' => 'Nora Reyes', 'title' => 'Founder']);
 });
 
@@ -1033,4 +1034,81 @@ it('builds the match from the finder when the profile call would pass the ceilin
 
     expect(enrichmentCallLog($this->http))->toHaveCount(3)
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(51600);
+});
+
+it('never saves a match built from the finder by itself', function (string $answer): void {
+    $finder = ['full_name' => 'Nora Reyes', 'first_name' => 'Nora', 'last_name' => 'Reyes'];
+    match ($answer) {
+        'another profile' => $this->calls->push(linkedInLead('nora', $finder), 200, ['X-Treg-Cost-Micro' => '855'])
+            ->push(linkedInProfile('someone-else', ['firstName' => 'Ella', 'lastName' => 'Stone']), 200, ['X-Treg-Cost-Micro' => '4000']),
+        'no profile' => $this->calls->push(linkedInLead('nora', $finder), 200, ['X-Treg-Cost-Micro' => '855'])
+            ->push(['status' => 404, 'element' => null, 'error' => 'Profile not found'], 200, ['X-Treg-Cost-Micro' => '4000']),
+        'ceiling' => $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+            ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '12000'])
+            ->push(linkedInHit('nora', ['name' => 'Nora Reyes', 'first_name' => 'Nora', 'last_name' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '39600']),
+    };
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.evidence.0', __('enrichment::enrichment.evidence.finder'));
+
+    expect(savedLinkedIn($this->person))->toBeEmpty()
+        ->and(enrichmentRow($this->person)->written)->toBeNull();
+})->with(['another profile', 'no profile', 'ceiling']);
+
+it('shows a renamed profile under the saved link and never saves it by itself', function (): void {
+    $saved = 'https://www.linkedin.com/in/old-nora';
+    $employer = 'https://www.linkedin.com/company/birch';
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $this->person->update([
+        'company_id' => Company::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['linkedin' => [$employer]]])->id,
+        'custom_attributes' => ['linkedin' => [$saved]],
+    ]));
+    $this->calls->push(linkedInProfile('nora-reyes', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyLinkedinUrl' => $employer]],
+    ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values.linkedin', $saved)
+        ->assertJsonPath('data.0.candidates.0.evidence.0', __('enrichment::enrichment.evidence.link_renamed'));
+
+    expect(enrichmentRow($this->person)->written)->toBeNull()
+        ->and(enrichedTitle($this->person))->toBeNull();
+});
+
+it('marks a linked person applied, writes nothing and answers a repeated apply', function (): void {
+    $url = 'https://www.linkedin.com/in/nora';
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $this->person->update(['custom_attributes' => ['linkedin' => [$url]]]));
+    $this->calls->push(linkedInProfile('nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Birch Works']],
+    ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+    $id = $this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id');
+    $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')->json('data.0.candidates.0.id');
+    $choice = ['items' => [['id' => $id, 'candidate_id' => $candidate]]];
+
+    $receipt = $this->postJson('/api/v1/enrichments/apply', $choice)->assertOk()
+        ->assertJsonPath('data.0.status', 'applied')->assertJsonMissingPath('data.0.error')->assertJsonMissingPath('data.0.written')
+        ->json('data.0');
+    $this->postJson('/api/v1/enrichments/apply', $choice)->assertExactJson(['data' => [$receipt]]);
+
+    expect(enrichmentRow($this->person)->written)->toBeNull()
+        ->and(savedLinkedIn($this->person))->toBe([$url])
+        ->and($this->person->fresh()->company_id)->toBeNull();
+});
+
+it('reads a provider hit with an unreadable link as a miss', function (): void {
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+        ->push(linkedInHit('nora', ['url' => 'https://example.test/nora']), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0'])
+        ->push(linkedInResults(), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()->assertJsonPath('data.0.status', 'no_match');
+
+    expect(array_column(enrichmentCallLog($this->http), 0))->toBe([
+        'getleadsio.people.enrich.from_email', 'descovo.people.identity.resolve', 'descovo.people.identity.resolve', 'serper.web.search',
+    ]);
 });

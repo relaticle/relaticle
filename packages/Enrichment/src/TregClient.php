@@ -160,13 +160,18 @@ final class TregClient
         }
 
         $person = $rows[0];
+        $url = LinkedInUrl::profile($person->url ?? null);
+        if ($url === null) {
+            return null;
+        }
+
         $job = $person->current_job ?? null;
         $current = ($job->is_current ?? false) === true;
         $started = $current && is_string($job->start_date ?? null) && preg_match('/\A\d{4}-\d{2}-\d{2}/', $job->start_date, $date);
 
         return [
             ...self::PROFILE,
-            'url' => LinkedInUrl::profile($person->url ?? null) ?? throw new UnexpectedValueException,
+            'url' => $url,
             'name' => $person->name ?? null,
             'title' => $current ? ($job->title ?? null) : null,
             'company' => $current ? ($job->company_name ?? null) : null,

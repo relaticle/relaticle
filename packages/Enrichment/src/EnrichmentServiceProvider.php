@@ -26,7 +26,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
             ->preventStrayRequests()
             ->allowStrayRequests(app()->isProduction() && EnrichmentGate::configured() ? TregEndpoint::allowList() : []));
         $this->app->when(TregClient::class)->needs(HttpFactory::class)->give('enrichment.http');
-        ProtectLinkedInEdits::register();
+        ProtectEnrichedEdits::register();
     }
 
     public function boot(): void

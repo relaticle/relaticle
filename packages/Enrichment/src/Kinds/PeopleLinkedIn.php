@@ -6,14 +6,19 @@ namespace Relaticle\Enrichment\Kinds;
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\CustomAttributes\PeopleField;
+use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\People;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
 use DomainException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Normalizer;
 use Relaticle\EmailIntegration\Support\AutomatedSenderMatcher;
 use Relaticle\EmailIntegration\Support\CompanyDomainMatcher;
 use Relaticle\Enrichment\Contracts\Kind;
@@ -21,6 +26,7 @@ use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
+use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
@@ -34,7 +40,9 @@ use UnexpectedValueException;
 
 final readonly class PeopleLinkedIn implements Kind
 {
-    private const string ROLE_ADDRESS = '/^(?:abuse|accounts?|admin|billing|careers|contact|do-?not-?reply|enquir(?:y|ies)|finance|hello|help|helpdesk|hr'
+    public const array TARGETS = ['linkedin', 'job_title', 'name', 'company'];
+
+    private const string ROLE_ADDRESS = '/^(?:[a-z]+[-_])?(?:abuse|accounts?|admin|billing|careers|contact|do[-_.]?not[-_.]?reply|enquir(?:y|ies)|finance|hello|help|helpdesk|hr'
         .'|info|invoices?|jobs|legal|mailer-daemon|marketing|newsletters?|no[-_.]?reply|notifications?|office|orders?|postmaster|press|privacy'
         .'|sales|security|services?|support|team|webmaster)(?:\d+|[-._](?:\d+|[a-z]{1,2}\d*))?(?:\+[^@]*)?@/i';
 
@@ -141,12 +149,45 @@ final readonly class PeopleLinkedIn implements Kind
         $this->recheck($row, $record);
         $kept = array_values(array_filter($candidates, fn (Candidate $candidate): bool => ! $this->withheld($row, $candidate->values['linkedin'])));
 
-        return new LookupOutcome($kept === [] ? EnrichmentStatus::NoMatch : EnrichmentStatus::Review, $kept);
+        return new LookupOutcome(
+            $kept === [] ? EnrichmentStatus::NoMatch : EnrichmentStatus::Review,
+            array_map(fn (Candidate $candidate): Candidate => $this->offer($record, $candidate), $kept),
+        );
     }
 
     public function selfSaving(Model $record, Candidate $candidate): array
     {
-        return [];
+        $name = $record instanceof People && in_array($candidate->evidence[0]['key'] ?? null, ['email', 'link'], true)
+            ? $this->nameEvidence($record, $candidate)
+            : null;
+        if ($name === null) {
+            return [];
+        }
+
+        $saving = array_fill_keys(array_intersect(['linkedin', 'name'], array_keys($candidate->values)), $name);
+        $employer = $this->employerAgrees($record, $candidate);
+
+        return $employer === null
+            ? $saving
+            : $saving + array_fill_keys(array_intersect(['job_title', 'company'], array_keys($candidate->values)), "{$name}+{$employer}");
+    }
+
+    public function open(Model $record, Candidate $candidate): array
+    {
+        if (! $record instanceof People) {
+            return [];
+        }
+
+        $record->loadMissing('customAttributeValues.customAttribute');
+        $empty = fn (PeopleField $field): bool => $this->attribute($record, $field) instanceof CustomAttribute
+            && array_filter($this->values($record, $field), filled(...)) === [];
+
+        return array_keys(array_filter([
+            'linkedin' => isset($candidate->values['linkedin']) && $empty(PeopleField::LINKEDIN),
+            'job_title' => isset($candidate->values['job_title']) && $empty(PeopleField::JOB_TITLE),
+            'name' => isset($candidate->values['name']) && str_contains($record->name, '@'),
+            'company' => isset($candidate->values['company']) && $record->company_id === null,
+        ]));
     }
 
     private function recheck(Enrichment $row, Model $record): void
@@ -187,12 +228,114 @@ final readonly class PeopleLinkedIn implements Kind
         $this->suppressions->suppress($inputs->personId, $inputs->name, ...$inputs->emails);
     }
 
-    /** @return list<string> */
-    private function values(People $person, PeopleField $field): array
+    private function offer(People $person, Candidate $candidate): Candidate
     {
-        $attribute = $person->customAttributes()->active()->where('code', $field->value)->where('type', $field->getFieldType())->first();
+        $company = $person->company_id === null ? $this->exactCompany($person, $candidate) : null;
+        $employer = $company?->getKey() ?? (isset($candidate->profile['company']) ? '' : null);
+        $full = $candidate->withValues($candidate->values + ($employer === null ? [] : ['company' => $employer]));
 
-        return array_values(array_filter(Arr::wrap($attribute ? $person->getCustomAttributeValue($attribute) : null), is_string(...)));
+        return $full->withValues(array_intersect_key($full->values, array_flip(['linkedin', ...$this->open($person, $full)])));
+    }
+
+    private function nameEvidence(People $person, Candidate $candidate): ?string
+    {
+        $first = $candidate->fields['first_name'] ?? null;
+        $last = $candidate->fields['last_name'] ?? null;
+        if (! is_string($last)) {
+            return null;
+        }
+
+        if (is_string($first) && ! str_contains($person->name, '@') && $this->plain($person->name) === $this->plain("{$first} {$last}")) {
+            return 'full_name';
+        }
+
+        $surname = str_replace(' ', '', $this->plain($last));
+        $addresses = array_map(fn (string $email): string => str_replace(' ', '', $this->plain(Str::before($email, '@'))), $this->values($person, PeopleField::EMAILS));
+
+        return mb_strlen($surname) >= 4 && array_any($addresses, static fn (string $local): bool => str_contains($local, $surname)) ? 'address' : null;
+    }
+
+    private function employerAgrees(People $person, Candidate $candidate): ?string
+    {
+        $person->loadMissing('company');
+        $company = $person->company ?? (filled($candidate->values['company'] ?? null)
+            ? Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $person->workspace_id)->find($candidate->values['company'])
+            : null);
+        $domain = $candidate->fields[EnrichmentField::EmployerDomain->value] ?? null;
+        $url = LinkedInUrl::company($candidate->fields[EnrichmentField::EmployerUrl->value] ?? null);
+        $name = $this->plain((string) ($candidate->fields[EnrichmentField::Employer->value] ?? ''));
+        $hosts = [
+            ...array_map(fn (string $email): string => $this->domains->host(Str::afterLast($email, '@')), $this->values($person, PeopleField::EMAILS)),
+            ...($company instanceof Company ? $this->companyHosts($company) : []),
+        ];
+
+        return match (true) {
+            is_string($domain) && $this->domains->skippedHosts($person->workspace_id)->doesntContain($this->domains->host($domain))
+                && in_array($this->domains->host($domain), $hosts, true) => 'employer_domain',
+            $url !== null && $company instanceof Company && in_array($url, $this->companyLinks($company), true) => 'employer_linkedin',
+            $name !== '' && $company instanceof Company && $name === $this->plain($company->name) => 'employer_name',
+            default => null,
+        };
+    }
+
+    private function exactCompany(People $person, Candidate $candidate): ?Company
+    {
+        $url = LinkedInUrl::company($candidate->fields[EnrichmentField::EmployerUrl->value] ?? null);
+        if ($url !== null) {
+            $slug = addcslashes(rawurldecode(Str::afterLast($url, '/')), '%_\\');
+            $linked = Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $person->workspace_id)
+                ->whereHas('customAttributeValues', fn (Builder $value): Builder => $value->whereRaw('json_value::text ilike ?', ["%{$slug}%"])
+                    ->whereHas('customAttribute', fn (Builder $field): Builder => $field->where('code', CompanyField::LINKEDIN->value)))
+                ->get()
+                ->first(fn (Company $company): bool => in_array($url, $this->companyLinks($company), true));
+            if ($linked instanceof Company) {
+                return $linked;
+            }
+        }
+
+        $domain = $candidate->fields[EnrichmentField::EmployerDomain->value] ?? null;
+
+        return is_string($domain) && $this->domains->skippedHosts($person->workspace_id)->doesntContain($this->domains->host($domain))
+            ? $this->domains->firstMatching($domain, $person->workspace_id)
+            : null;
+    }
+
+    /** @return list<string> */
+    private function companyLinks(Company $company): array
+    {
+        return array_values(array_filter(array_map(LinkedInUrl::company(...), $this->values($company, CompanyField::LINKEDIN)), is_string(...)));
+    }
+
+    /** @return list<string> */
+    private function companyHosts(Company $company): array
+    {
+        return array_map(
+            fn (string $domain): string => $this->domains->host(Str::before(Str::after($domain, '://'), '/')),
+            $this->values($company, CompanyField::DOMAINS),
+        );
+    }
+
+    private function plain(string $text): string
+    {
+        $folded = Normalizer::normalize(mb_convert_case($text, MB_CASE_FOLD, 'UTF-8'), Normalizer::NFKD) ?: '';
+
+        return Str::squish((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', (string) preg_replace('/\p{M}+/u', '', $folded)));
+    }
+
+    private function attribute(People|Company $record, PeopleField|CompanyField $field): ?CustomAttribute
+    {
+        $attribute = $record->customAttributes()->active()->where('code', $field->value)->where('type', $field->getFieldType())->first();
+
+        return $attribute instanceof CustomAttribute ? $attribute : null;
+    }
+
+    /** @return list<string> */
+    private function values(People|Company $record, PeopleField|CompanyField $field): array
+    {
+        $record->loadMissing('customAttributeValues.customAttribute');
+        $attribute = $this->attribute($record, $field);
+
+        return array_values(array_filter(Arr::wrap($attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null), is_string(...)));
     }
 
     private function fullName(People $person): ?string
@@ -226,14 +369,6 @@ final readonly class PeopleLinkedIn implements Kind
             return null;
         }
 
-        $person->company->loadMissing('customAttributeValues.customAttribute');
-        $field = $person->company->customAttributes()->active()->where('code', CompanyField::LINKEDIN->value)
-            ->where('type', CompanyField::LINKEDIN->getFieldType())->first();
-        $links = $field ? $person->company->getCustomAttributeValue($field) : [];
-
-        return array_find(
-            array_map(LinkedInUrl::company(...), Arr::wrap($links)),
-            static fn (?string $link): bool => $link !== null,
-        );
+        return $this->companyLinks($person->company)[0] ?? null;
     }
 }

@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment\Enums;
 
 use Illuminate\Validation\Rule;
 use Relaticle\Enrichment\Actions\RequestEnrichments;
+use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 use Relaticle\Enrichment\Queries\EnrichmentsQuery;
 
 enum EnrichmentOperation
@@ -37,9 +38,14 @@ enum EnrichmentOperation
             self::Dismiss => ['ids' => $list, 'ids.*' => [...$id, 'distinct']],
             self::Apply => [
                 'items' => $list,
-                'items.*' => ['required', 'array:id,candidate_id'],
+                'items.*' => ['required', 'array:id,candidate_id,fields,company'],
                 'items.*.id' => [...$id, 'distinct'],
                 'items.*.candidate_id' => ['sometimes', 'string', 'uuid'],
+                'items.*.fields' => ['sometimes', 'array', 'list', 'min:1'],
+                'items.*.fields.*' => ['required', 'string', 'distinct', Rule::in(PeopleLinkedIn::TARGETS)],
+                'items.*.company' => ['sometimes', 'array:action,id'],
+                'items.*.company.action' => ['required_with:items.*.company', 'string', Rule::in(['create', 'link', 'none'])],
+                'items.*.company.id' => ['required_if:items.*.company.action,link', 'prohibited_unless:items.*.company.action,link', 'string', 'ulid'],
             ],
             self::Get => ['id' => $id],
             self::List => [

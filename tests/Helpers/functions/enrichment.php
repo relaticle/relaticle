@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
@@ -16,11 +18,26 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportTesting\Testable;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Models\Enrichment;
 
 function enrichPerson(bool $embedded = false): TestAction
 {
     return TestAction::make('enrich')->schemaComponent($embedded ? 'previewActions' : 'quickActions', schema: $embedded ? 'content' : 'infolist');
+}
+
+function enrichOnPage(People $person): Testable
+{
+    return livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
+}
+
+function enrichmentOverApi(User $user): void
+{
+    Filament::setTenant(null);
+    TenantContextService::setTenantId(null);
+    auth()->forgetGuards();
+    test()->withToken(enrichmentToken($user));
 }
 
 function linkedinGateway(array $settings = []): Factory
@@ -126,6 +143,19 @@ function savedLinkedIn(People $person): array
     $link = $person->customAttributes()->where('code', 'linkedin')->firstOrFail();
 
     return $person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($link) ?? [];
+}
+
+function enrichedTitle(People $person): ?string
+{
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+
+    return $person->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($title);
+}
+
+/** @return list<string> */
+function writtenTargets(People $person): array
+{
+    return array_column(enrichmentRow($person)->written ?? [], 'target');
 }
 
 function enrichablePerson(User $user, string $email, string $name = 'Sam Thomas'): People

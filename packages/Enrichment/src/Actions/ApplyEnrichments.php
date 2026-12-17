@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Actions;
 
-use App\Actions\People\UpdatePeople;
-use App\Enums\CrmEntity;
-use App\Enums\CustomAttributes\PeopleField;
+use App\Actions\Company\CreateCompany;
+use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use App\Rules\ValidCustomAttributes;
 use App\Support\CurrentWorkspace;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -17,16 +15,21 @@ use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
+use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\Suppressions;
 
 final readonly class ApplyEnrichments
 {
-    public function __construct(private Suppressions $suppressions, private UpdatePeople $update) {}
+    public function __construct(
+        private Suppressions $suppressions,
+        private WriteEnrichedValues $write,
+        private CreateCompany $createCompany,
+    ) {}
 
     /**
-     * @param  list<array{id: string, candidate_id?: string|null}>  $items
+     * @param  list<array{id: string, candidate_id?: string|null, fields?: list<string>, company?: array{action: string, id?: string}}>  $items
      * @return list<array{id: string, row: Enrichment|null, error: string|null}>
      */
     public function execute(User $user, array $items): array
@@ -37,7 +40,7 @@ final readonly class ApplyEnrichments
 
         return array_map(function (array $item) use ($user): array {
             try {
-                $row = DB::transaction(fn (): Enrichment => $this->apply($user, $item['id'], $item['candidate_id'] ?? null));
+                $row = DB::transaction(fn (): Enrichment => $this->apply($user, $item));
             } catch (DomainException $error) {
                 return ['id' => $item['id'], 'row' => Enrichment::query()->find($item['id']), 'error' => $error->getMessage()];
             }
@@ -46,13 +49,12 @@ final readonly class ApplyEnrichments
         }, $items);
     }
 
-    private function apply(User $user, string $id, ?string $candidateId): Enrichment
+    /** @param array{id: string, candidate_id?: string|null, fields?: list<string>, company?: array{action: string, id?: string}} $item */
+    private function apply(User $user, array $item): Enrichment
     {
-        $row = Enrichment::query()->whereKey($id)->lockForUpdate()->first();
+        $row = Enrichment::query()->whereKey($item['id'])->lockForUpdate()->first();
         throw_unless($row instanceof Enrichment, DomainException::class, 'not_found');
         if ($row->status === EnrichmentStatus::Applied) {
-            throw_unless(in_array($candidateId, [null, $row->written[0]['candidate'] ?? null], true), DomainException::class, 'stale');
-
             return $row;
         }
 
@@ -62,42 +64,61 @@ final readonly class ApplyEnrichments
         throw_unless($person instanceof People, DomainException::class, 'record_missing');
         throw_if($user->cannot('update', $person), DomainException::class, 'forbidden');
 
-        $candidate = $this->candidate($row, $candidateId);
-        $url = $candidate->values['linkedin'];
+        $candidate = $this->candidate($row, $item['candidate_id'] ?? null);
         $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
-        $inputs = $row->kind->handler()->inputs($user, $person);
+        $handler = $row->kind->handler();
+        $inputs = $handler->inputs($user, $person);
         throw_unless($inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint), DomainException::class, 'stale');
-        throw_if($this->suppressions->suppressed($url), DomainException::class, 'restricted');
-        if ($this->linked($person)) {
-            $row->update(['status' => EnrichmentStatus::Applied, 'candidates' => null, 'error' => null]);
+        throw_if($this->suppressions->suppressed($candidate->values['linkedin']), DomainException::class, 'restricted');
 
-            return $row;
-        }
-
-        $attributes = ['linkedin' => [$url]];
-        $data = ['custom_attributes' => $attributes];
-        $rules = new ValidCustomAttributes($person->workspace_id, CrmEntity::People->value, $person->getKey());
-        throw_if(validator($data, $rules->toRules($attributes))->fails(), DomainException::class, 'stale');
+        $waiting = array_values(array_diff($handler->open($person, $candidate), array_column($row->written ?? [], 'target')));
+        $decided = array_values(array_intersect($waiting, [...($item['fields'] ?? $waiting), ...(isset($item['company']) ? ['company'] : [])]));
+        $candidate = $this->company($user, $candidate, $decided, $item['company'] ?? null);
 
         try {
-            $this->update->execute($user, $person, $data);
+            $this->write->execute($user, $row, $person, $candidate, array_fill_keys($decided, 'review'));
         } catch (UniqueConstraintViolationException) {
             throw new DomainException('stale');
         }
 
-        $row->update(['status' => EnrichmentStatus::Applied, 'candidates' => null, 'error' => null, 'written' => [[
-            'target' => 'linkedin', 'before' => null, 'after' => $url, 'rule' => 'review',
-            'at' => now()->toIso8601ZuluString(), 'candidate' => $candidate->id,
-        ]]]);
+        $left = array_values(array_diff($waiting, $decided));
+        $row->update([
+            'status' => $left === [] ? EnrichmentStatus::Applied : EnrichmentStatus::Review,
+            'candidates' => $left === [] ? null : [$candidate->withValues(array_intersect_key($candidate->values, array_flip(['linkedin', ...$left])))->toArray()],
+            'profile' => EnrichmentField::stored($candidate->fields),
+            'error' => null,
+            ...($left === [] ? [] : ['inputs_fingerprint' => $handler->inputs($user, $person->fresh() ?? $person)?->fingerprint() ?? $row->inputs_fingerprint]),
+        ]);
 
         return $row;
     }
 
-    private function linked(People $person): bool
+    /**
+     * @param  list<string>  $decided
+     * @param  array{action: string, id?: string}|null  $choice
+     */
+    private function company(User $user, Candidate $candidate, array $decided, ?array $choice): Candidate
     {
-        $field = $person->customAttributes()->active()->where('code', PeopleField::LINKEDIN->value)->first();
+        if ($choice === null || ! in_array('company', $decided, true)) {
+            return $candidate;
+        }
 
-        return $field !== null && filled($person->getCustomAttributeValue($field));
+        $id = match ($choice['action']) {
+            'create' => $this->createdCompany($user, $candidate),
+            'link' => Company::query()->whereKey($choice['id'] ?? '')->value('id') ?? throw new DomainException('not_found'),
+            default => '',
+        };
+
+        return $candidate->withValues([...$candidate->values, 'company' => $id]);
+    }
+
+    private function createdCompany(User $user, Candidate $candidate): string
+    {
+        throw_if($user->cannot('create', Company::class), DomainException::class, 'forbidden');
+        $name = $candidate->profile['company'] ?? null;
+        throw_unless(is_string($name) && $name !== '', DomainException::class, 'stale');
+
+        return $this->createCompany->execute($user, ['name' => $name])->getKey();
     }
 
     private function candidate(Enrichment $row, ?string $id): Candidate

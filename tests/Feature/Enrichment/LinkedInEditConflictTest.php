@@ -11,9 +11,11 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
-use Relaticle\Enrichment\ProtectLinkedInEdits;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\Enrichment\ProtectEnrichedEdits;
 
-mutates(ProtectLinkedInEdits::class);
+mutates(ProtectEnrichedEdits::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -122,4 +124,43 @@ it('lets a fresh manual edit add, correct and clear the LinkedIn URL', function 
         $person = $this->person->fresh('customAttributeValues.customAttribute');
         expect($person->getCustomAttributeValue($this->linkedin) ?? [])->toBe($links);
     }
+});
+
+it('keeps a field a lookup wrote while the open form changed another one', function (string $target, array $draft, array $write): void {
+    Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
+        'target' => $target, 'before' => null, 'after' => 'Founder', 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
+    ]]]);
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm($draft);
+
+    resolve(UpdatePeople::class)->execute($this->user, $this->person, $write);
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    $person = $this->person->fresh('customAttributeValues.customAttribute');
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    expect($target === 'name' ? $person->name : $person->getCustomAttributeValue($title))->toBe('Nora Reyes');
+})->with([
+    'job title' => ['job_title', ['name' => 'Ella Stone'], ['custom_attributes' => ['job_title' => 'Nora Reyes']]],
+    'name' => ['name', ['custom_attributes' => ['job_title' => 'Advisor']], ['name' => 'Nora Reyes']],
+]);
+
+it('holds the draft when the editor also changed a field the lookup wrote', function (): void {
+    Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
+        'target' => 'job_title', 'before' => null, 'after' => 'Founder', 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
+    ]]]);
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['custom_attributes' => ['job_title' => 'Advisor']]);
+
+    resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['job_title' => 'Founder']]);
+
+    $form->callMountedAction()
+        ->assertHasFormErrors(['custom_attributes.job_title' => __('enrichment::enrichment.edit_conflict')])
+        ->assertActionMounted($this->edit);
+
+    $person = $this->person->fresh('customAttributeValues.customAttribute');
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    expect($person->getCustomAttributeValue($title))->toBe('Founder');
 });
