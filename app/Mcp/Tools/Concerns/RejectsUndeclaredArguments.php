@@ -25,9 +25,8 @@ trait RejectsUndeclaredArguments
 
         $accepted = implode(', ', $declared);
 
-        throw ValidationException::withMessages(array_map(
-            fn (string $name): array => [__('validation.unknown_argument', ['name' => $name, 'accepted' => $accepted])],
-            array_combine($undeclared, $undeclared),
-        ));
+        throw ValidationException::withMessages(collect($undeclared)
+            ->mapWithKeys(fn (string $name): array => [$name => __('validation.unknown_argument', ['name' => $name, 'accepted' => $accepted])])
+            ->all());
     }
 }
