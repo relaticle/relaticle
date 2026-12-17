@@ -156,8 +156,6 @@ arch('avoid mutation')
         'App\Support\Media\MediaLookup',
         // Job-scoped custom attribute cache per workspace, same shape as MediaLookup.
         'App\Support\CustomAttributes\WorkspaceCustomAttributes',
-        // Process-wide memo of each icon's path data. Icons are static files, so it never resets.
-        'App\Support\IconPath',
         // Request/job-scoped creation-source cache, same shape as
         // RequestActivityBatch above: mutable by design, reset per request/job
         // via the scoped container binding in AppServiceProvider.
