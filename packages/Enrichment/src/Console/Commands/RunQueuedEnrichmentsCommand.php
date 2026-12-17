@@ -50,7 +50,7 @@ final class RunQueuedEnrichmentsCommand extends Command
             // The attempt stays, so the next run sends the same key and a paid answer is replayed for free.
             $ended = $this->lost()->whereKey($row->id)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']) === 1;
             if ($ended) {
-                EnrichmentUsage::for($row->workspace_id)->release();
+                EnrichmentUsage::release($row->id);
             }
 
             return $ended;

@@ -39,13 +39,11 @@ final readonly class RunEnrichments
             dispatch(new LookUpEnrichment($id, $workspaceId))->afterCommit();
         }
 
-        $rows = Enrichment::query()->whereKey($ids)->with('record')->get()->keyBy('id');
         foreach ($unreserved as $id) {
-            $status = $rows->get($id)?->status;
-            if ($again ? $status?->runnableAgain() : $status?->runnable()) {
-                $errors[$id] = 'allowance';
-            }
+            $errors[$id] = 'allowance';
         }
+
+        $rows = Enrichment::query()->whereKey($ids)->with('record')->get()->keyBy('id');
 
         return array_map(static fn (string $id): array => ['id' => $id, 'row' => $rows->get($id), 'error' => $errors[$id]], $ids);
     }
@@ -72,52 +70,26 @@ final readonly class RunEnrichments
             return ['queued' => [], 'unreserved' => []];
         }
 
-        $usage = EnrichmentUsage::for($workspaceId);
+        $fresh = array_values(array_filter(EnrichmentStatus::cases(), static fn (EnrichmentStatus $status): bool => $status->runnable()));
+        $taken = $again
+            ? array_values(array_filter(EnrichmentStatus::cases(), static fn (EnrichmentStatus $status): bool => $status->runnableAgain()))
+            : $fresh;
 
-        // The match and the move commit together, so a crash leaves neither a paid-for row idle nor a queued row unpaid.
-        return DB::transaction(function () use ($user, $workspaceId, $ids, $again, $usage): array {
-            $queued = [];
-            $unreserved = [];
-            foreach ($ids as $id) {
-                if (! $usage->reserve()) {
-                    $unreserved[] = $id;
+        // The lock keeps each row runnable until the commit, so two members get one job per row and a reserved match is always queued.
+        return DB::transaction(function () use ($user, $workspaceId, $ids, $fresh, $taken): array {
+            $open = Enrichment::query()->whereKey($ids)->whereIn('status', $taken)->lockForUpdate()->pluck('id')->all();
+            $usage = EnrichmentUsage::for($workspaceId);
+            $queued = array_values(array_filter(array_intersect($ids, $open), static fn (string $id): bool => $usage->reserve()));
+            $unreserved = array_values(array_diff($open, $queued));
 
-                    continue;
-                }
-
-                if ($this->move($user, $workspaceId, $id, $again)) {
-                    $queued[] = $id;
-
-                    continue;
-                }
-
-                $usage->release();
-            }
-
-            if ($unreserved !== []) {
-                Enrichment::query()->whereKey($unreserved)->where('status', EnrichmentStatus::Pending)->update(['error' => 'allowance']);
-            }
+            // A row a member asked to run again takes a new attempt, so its calls carry new keys.
+            Enrichment::query()->whereKey($queued)->whereNotIn('status', $fresh)->increment('attempt');
+            Enrichment::query()->whereKey($queued)->update([
+                'status' => EnrichmentStatus::Queued, 'requested_by' => $user->getKey(), 'error' => null, 'reserved_month' => $usage->month,
+            ]);
+            Enrichment::query()->whereKey($unreserved)->whereIn('status', $fresh)->update(['error' => 'allowance']);
 
             return ['queued' => $queued, 'unreserved' => $unreserved];
         });
-    }
-
-    private function move(User $user, string $workspaceId, string $id, bool $again): bool
-    {
-        $fresh = array_column(array_filter(EnrichmentStatus::cases(), static fn (EnrichmentStatus $status): bool => $status->runnable()), 'value');
-        $asked = array_column(array_filter(
-            EnrichmentStatus::cases(),
-            static fn (EnrichmentStatus $status): bool => $again && $status->runnableAgain() && ! $status->runnable(),
-        ), 'value');
-        $marks = static fn (array $values): string => implode(', ', array_fill(0, count($values), '?'));
-
-        // Two members pressing Run at once get one job per row: only one statement finds the row still runnable.
-        // A row a member asked to run again takes a new attempt, so its calls carry new keys.
-        return DB::update(
-            "update enrichments set attempt = attempt + (case when status in ({$marks($fresh)}) then 0 else 1 end), ".
-            'status = ?, requested_by = ?, error = null, updated_at = ? '.
-            "where workspace_id = ? and id = ? and status in ({$marks([...$fresh, ...$asked])})",
-            [...$fresh, EnrichmentStatus::Queued->value, $user->getKey(), now(), $workspaceId, $id, ...$fresh, ...$asked],
-        ) === 1;
     }
 }

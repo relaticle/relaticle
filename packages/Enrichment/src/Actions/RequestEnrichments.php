@@ -78,13 +78,10 @@ final readonly class RequestEnrichments
         }
 
         if ($row instanceof Enrichment && $row->inputs_fingerprint !== $inputs->fingerprint()) {
-            $reopens = in_array($row->status, [
-                EnrichmentStatus::Review, EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired,
-            ], true);
-            $row->update([
-                'inputs_fingerprint' => $inputs->fingerprint(),
-                ...($reopens ? ['status' => EnrichmentStatus::Pending, 'error' => null, 'candidates' => null] : []),
-            ]);
+            $this->reopen($row, $inputs->fingerprint());
+            if ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted) {
+                return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];
+            }
         }
 
         if ($spent) {
@@ -106,5 +103,20 @@ final readonly class RequestEnrichments
         }
 
         return ['row' => $row, 'error' => null];
+    }
+
+    private function reopen(Enrichment $row, string $fingerprint): void
+    {
+        // Each write names the statuses it may change, so a row another member just queued keeps its job and its match.
+        $reopened = Enrichment::query()->whereKey($row->getKey())
+            ->whereIn('status', [EnrichmentStatus::Review, EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired])
+            ->update(['inputs_fingerprint' => $fingerprint, 'status' => EnrichmentStatus::Pending, 'error' => null, 'candidates' => null]);
+        if ($reopened === 0) {
+            Enrichment::query()->whereKey($row->getKey())
+                ->whereIn('status', [EnrichmentStatus::Pending, EnrichmentStatus::Applied, EnrichmentStatus::Dismissed])
+                ->update(['inputs_fingerprint' => $fingerprint]);
+        }
+
+        $row->refresh();
     }
 }

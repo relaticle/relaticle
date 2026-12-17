@@ -57,13 +57,13 @@ final class LookUpEnrichment implements ShouldQueue
         $actor = $row->requested_by === null ? null : User::query()->find($row->requested_by);
         $record = $row->kind->model()::query()->find($row->record_id);
         if (! $record instanceof Model) {
-            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'record_missing']);
+            $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'record_missing']);
 
             return;
         }
 
         if (! $actor instanceof User || ! EnrichmentAccess::offered($actor, $row->workspace_id) || $actor->cannot('update', $record)) {
-            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'forbidden']);
+            $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'forbidden']);
 
             return;
         }
@@ -71,48 +71,49 @@ final class LookUpEnrichment implements ShouldQueue
         $kind = $row->kind->handler();
         $inputs = $kind->inputs($actor, $record);
         if (! $inputs instanceof LookupInputs || $inputs->fingerprint() !== $row->inputs_fingerprint) {
-            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => $inputs instanceof LookupInputs ? 'stale' : 'not_eligible']);
+            $this->settle(['status' => EnrichmentStatus::Failed, 'error' => $inputs instanceof LookupInputs ? 'stale' : 'not_eligible']);
 
             return;
         }
 
         try {
             $outcome = $kind->lookup($row, $record, $inputs, hrtime(true) + self::HTTP_DEADLINE_SECONDS * 1_000_000_000);
-            $this->settle($row, [
+            $this->settle([
                 'status' => $outcome->status,
                 'candidates' => array_map(static fn (Candidate $candidate): array => $candidate->toArray(), $outcome->candidates) ?: null,
                 'error' => null,
                 'looked_up_at' => now(),
             ], $outcome->matched);
         } catch (RateLimited) {
-            $this->settle($row, ['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
+            $this->settle(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
         } catch (AnswerLost) {
-            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'failed', 'attempt' => $row->attempt + 1]);
+            $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed', 'attempt' => $row->attempt + 1]);
         } catch (ConnectionException|UnexpectedValueException) {
-            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
+            $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
         } catch (DomainException $error) {
-            $this->settle($row, $this->refused($error));
+            $this->settle($this->refused($error));
         }
     }
 
     public function failed(Throwable $error): void
     {
-        DB::transaction(function (): void {
-            $ended = $this->row()->where('status', EnrichmentStatus::Running)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
-            if ($ended === 1) {
-                EnrichmentUsage::for($this->workspaceId)->release();
-            }
-        });
+        $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
     }
 
     /** @param array<string, mixed> $attributes */
-    private function settle(Enrichment $row, array $attributes, bool $matched = false): void
+    private function settle(array $attributes, bool $matched = false): void
     {
-        // A match keeps its reservation, and so does a row that returns to the queue to run again.
-        DB::transaction(function () use ($row, $attributes, $matched): void {
-            $row->update($attributes);
+        DB::transaction(function () use ($attributes, $matched): void {
+            // A row that is no longer running belongs to the sweep or to a later run, and this job leaves it alone.
+            $row = $this->row()->where('status', EnrichmentStatus::Running)->lockForUpdate()->first();
+            if (! $row instanceof Enrichment) {
+                return;
+            }
+
+            // A match keeps its count and drops the claim. A row that returns to the queue keeps both.
+            $row->update([...$attributes, ...($matched ? ['reserved_month' => null] : [])]);
             if (! $matched && $attributes['status'] !== EnrichmentStatus::Queued) {
-                EnrichmentUsage::for($this->workspaceId)->release();
+                EnrichmentUsage::release($row->id);
             }
         });
     }

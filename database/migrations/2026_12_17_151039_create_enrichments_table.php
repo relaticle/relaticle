@@ -30,6 +30,7 @@ return new class extends Migration
             $table->smallInteger('lookups')->default(0);
             $table->bigInteger('cost_micro')->default(0);
             $table->timestamp('looked_up_at')->nullable();
+            $table->date('reserved_month')->nullable();
             $table->timestamps();
 
             $table->unique(['record_type', 'record_id', 'kind', 'custom_attribute_id'])->nullsNotDistinct();

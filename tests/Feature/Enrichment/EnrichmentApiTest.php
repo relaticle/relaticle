@@ -7,6 +7,7 @@ use App\Enums\WorkspaceRole;
 use App\Mcp\Tools\Enrichment\ListEnrichmentsTool;
 use App\Models\User;
 use Filament\Facades\Filament;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -225,7 +226,7 @@ it('sends the same key when a row runs again after a lost save', function (): vo
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
 
-    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Running, 'candidates' => null]);
+    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Running, 'candidates' => null, 'reserved_month' => '2026-12-01']);
     new LookUpEnrichment($ids['ids'][0], $this->workspace->id)->failed(new MaxAttemptsExceededException('worker died'));
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Failed);
 
@@ -361,7 +362,8 @@ it('recovers a row whose job was lost', function (): void {
     [$lost, $waiting] = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $second->id]])
         ->assertOk()->json('data.*.id');
     $this->postJson('/api/v1/enrichments/run', ['ids' => [$lost]])->assertJsonPath('data.0.status', 'review');
-    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Running, 'candidates' => null]);
+    $this->travel(20)->minutes();
+    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Running, 'candidates' => null, 'reserved_month' => '2026-12-01']);
     $queue = Queue::getFacadeRoot();
     Queue::fake();
     $this->postJson('/api/v1/enrichments/run', ['ids' => [$waiting]])->assertJsonPath('data.0.status', 'queued');
@@ -385,6 +387,37 @@ it('recovers a row whose job was lost', function (): void {
         ->and($keys[2])->toBe($keys[0])
         ->and($this->usage->value('attempts'))->toBe(2);
 });
+
+it('releases a match once when a stale failure lands on a row that runs again', function (string $answer): void {
+    $this->travelTo('2026-12-17 10:00:00 UTC');
+    $second = enrichablePerson($this->user, 'sam@example.test');
+    [$kept, $lost] = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $second->id]])
+        ->assertOk()->json('data.*.id');
+    $stale = new LookUpEnrichment($lost, $this->workspace->id);
+    $this->calls->push(linkedInHit(), 200, $this->hit)->pushResponse(function () use ($stale, $answer): PromiseInterface {
+        $stale->failed(new MaxAttemptsExceededException('worker died'));
+
+        return $answer === 'match'
+            ? Http::response(linkedInHit('sam'), 200, $this->hit)
+            : Http::response(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty']);
+    });
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$kept]])->assertJsonPath('data.0.status', 'review');
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$lost]])->assertJsonPath('data.0.status', 'queued');
+    Queue::swap($queue);
+    enrichmentRow($second)->update(['status' => EnrichmentStatus::Running]);
+
+    $this->travel(11)->minutes();
+    $this->artisan('enrichment:run')->assertSuccessful();
+    $stale->failed(new MaxAttemptsExceededException('worker died'));
+    expect(enrichmentRow($second)->status)->toBe(EnrichmentStatus::Failed)
+        ->and($this->usage->value('attempts'))->toBe(1);
+
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$lost]])->assertOk()->assertJsonPath('data.0.status', 'failed');
+
+    expect($this->usage->value('attempts'))->toBe(1);
+})->with(['match', 'miss']);
 
 it('reopens a review for a new lookup after its inputs change', function (): void {
     $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit(), 200, $this->hit);

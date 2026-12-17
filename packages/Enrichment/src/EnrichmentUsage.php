@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final readonly class EnrichmentUsage
 {
-    private string $month;
+    public string $month;
 
     private function __construct(private string $workspaceId, private int $allowance)
     {
@@ -23,7 +22,9 @@ final readonly class EnrichmentUsage
 
     public function remaining(): int
     {
-        return max(0, $this->allowance - (int) $this->month()->value('attempts'));
+        $used = DB::table('linkedin_usage')->where(['workspace_id' => $this->workspaceId, 'month' => $this->month])->value('attempts');
+
+        return max(0, $this->allowance - (int) $used);
     }
 
     public function reserve(): bool
@@ -41,13 +42,18 @@ final readonly class EnrichmentUsage
         ) === 1;
     }
 
-    public function release(): void
+    public static function release(string $enrichmentId): bool
     {
-        $this->month()->where('attempts', '>', 0)->decrement('attempts');
-    }
-
-    private function month(): Builder
-    {
-        return DB::table('linkedin_usage')->where(['workspace_id' => $this->workspaceId, 'month' => $this->month]);
+        // The row gives its month up in the same statement, so a second caller finds nothing left to return.
+        // RETURNING reads the row after the update, so the month it held comes from the joined copy.
+        return DB::affectingStatement(
+            'with freed as (update enrichments set reserved_month = null from enrichments held '.
+            'where enrichments.id = ? and held.id = enrichments.id and enrichments.reserved_month is not null '.
+            'returning held.workspace_id, held.reserved_month) '.
+            'update linkedin_usage set attempts = linkedin_usage.attempts - 1 from freed '.
+            'where linkedin_usage.workspace_id = freed.workspace_id and linkedin_usage.month = freed.reserved_month '.
+            'and linkedin_usage.attempts > 0',
+            [$enrichmentId],
+        ) === 1;
     }
 }

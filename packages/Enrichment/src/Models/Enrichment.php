@@ -40,6 +40,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
  * @property int $lookups
  * @property int $cost_micro
  * @property CarbonImmutable|null $looked_up_at
+ * @property CarbonImmutable|null $reserved_month
  * @property-read Model|null $record
  * @property-read User|null $requester
  */
@@ -47,7 +48,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 #[Fillable([
     'workspace_id', 'record_type', 'record_id', 'kind', 'custom_attribute_id', 'status', 'source', 'requested_by',
     'inputs_fingerprint', 'attempt', 'candidates', 'profile', 'written', 'dismissed', 'error', 'lookups', 'cost_micro',
-    'looked_up_at',
+    'looked_up_at', 'reserved_month',
 ])]
 final class Enrichment extends Model
 {
@@ -94,6 +95,7 @@ final class Enrichment extends Model
             'lookups' => 'integer',
             'cost_micro' => 'integer',
             'looked_up_at' => 'datetime',
+            'reserved_month' => 'date',
         ];
     }
 }

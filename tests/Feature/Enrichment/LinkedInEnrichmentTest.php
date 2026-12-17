@@ -574,7 +574,8 @@ it('stops before another provider receives data after the editor loses access', 
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.stale'));
     $http->assertSentCount(2);
-    expect(enrichmentRow($this->person)->error)->toBe('forbidden');
+    expect(enrichmentRow($this->person)->error)->toBe('forbidden')
+        ->and($this->usage->value('attempts'))->toBe(0);
 });
 
 it('accounts for excess charges and resets spending without resetting matches the next UTC day', function (): void {
@@ -761,17 +762,17 @@ it('lets production reach every endpoint in the enum and nothing else', function
 
 it('charges the allowance for a match and nothing for a miss', function (): void {
     $missed = enrichablePerson($this->user, 'sam@example.test');
-    linkedInSearchCalls()
-        ->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty'])
-        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    linkedInEmailMiss(linkedInEmailMiss($calls))
+        ->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty']);
     $run = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
-
-    $run($missed)->assertNotified(__('enrichment::enrichment.no_match'));
-    expect(enrichmentRow($missed)->status)->toBe(EnrichmentStatus::NoMatch)
-        ->and($this->usage->value('attempts'))->toBe(0);
 
     $run($this->person)->assertMountedActionModalSee(__('enrichment::enrichment.save'));
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and($this->usage->value('attempts'))->toBe(1);
+
+    $run($missed)->assertNotified(__('enrichment::enrichment.no_match'));
+    expect(enrichmentRow($missed)->status)->toBe(EnrichmentStatus::NoMatch)
         ->and($this->usage->value('attempts'))->toBe(1);
 });
 
@@ -805,10 +806,14 @@ it('expires a row nobody ran within 7 days and runs it again on request', functi
     $open()->assertMountedActionModalSee('nora@example.test');
 
     $this->travel(6)->days();
+    $this->person->update(['name' => 'Nora Stone']);
+    $open()->assertMountedActionModalSee('Nora Stone');
+
+    $this->travel(2)->days();
     $this->artisan('enrichment:run')->assertSuccessful();
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Pending);
 
-    $this->travel(2)->days();
+    $this->travel(6)->days();
     $this->artisan('enrichment:run')->assertSuccessful();
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Expired);
     $http->assertNothingSent();
@@ -817,4 +822,48 @@ it('expires a row nobody ran within 7 days and runs it again on request', functi
         ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
         ->and($this->usage->value('attempts'))->toBe(1);
+});
+
+it('returns a missed match to the month that reserved it', function (): void {
+    $this->travelTo('2026-12-31 12:00:00 UTC');
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*')->push(linkedInHit('sam'), 200, ['X-Treg-Cost-Micro' => '19800']);
+    linkedInEmailMiss(linkedInEmailMiss($calls))
+        ->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty']);
+    DB::table('enrichment_spend')->insert(['day' => '2026-12-31', 'spent_micro' => 100000]);
+    $january = enrichablePerson($this->user, 'sam@example.test');
+    $run = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
+    $matches = fn (): array => DB::table('linkedin_usage')->orderBy('month')->pluck('attempts', 'month')->all();
+
+    $run($this->person)->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
+    expect($matches())->toBe(['2026-12-01' => 1]);
+
+    $this->travelTo('2027-01-01 00:30:00 UTC');
+    $run($january)->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    $this->artisan('enrichment:run')->assertSuccessful();
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and(enrichmentRow($january)->status)->toBe(EnrichmentStatus::Review)
+        ->and($matches())->toBe(['2026-12-01' => 0, '2027-01-01' => 1]);
+});
+
+it('says the allowance is spent when a failed row cannot reserve a match', function (): void {
+    config(['enrichment.allowance' => 1]);
+    $other = enrichablePerson($this->user, 'sam@example.test');
+    linkedinGateway()->fakeSequence('https://treg.to/call/*')->pushFailedConnection()
+        ->push(linkedInHit('sam'), 200, ['X-Treg-Cost-Micro' => '19800']);
+    $open = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson());
+    $open($this->person)->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
+    $page = $open($this->person)->assertMountedActionModalSee('nora@example.test');
+    $open($other)->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+
+    $page->callMountedAction()->assertNotified(__('enrichment::enrichment.allowance'));
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Failed)
+        ->and($this->usage->value('attempts'))->toBe(1);
+
+    Filament::setTenant(null);
+    TenantContextService::setTenantId(null);
+    auth()->forgetGuards();
+    $this->withToken(enrichmentToken($this->user));
+    $this->getJson('/api/v1/enrichments/'.enrichmentRow($this->person)->id)->assertOk()
+        ->assertJsonPath('data.status', 'failed')->assertJsonPath('data.error', 'allowance');
 });
