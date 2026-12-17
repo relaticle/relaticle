@@ -75,12 +75,7 @@
                     @endforeach
                 </ul>
             @elseif ($section['empty'])
-                <div class="fi-record-overview-empty">
-                    <span class="fi-record-overview-empty-icon">
-                        <x-filament::icon :icon="$section['emptyIcon']" />
-                    </span>
-                    {{ $section['empty'] }}
-                </div>
+                <x-app.record-overview-empty :icon="$section['emptyIcon']">{{ $section['empty'] }}</x-app.record-overview-empty>
             @endif
         </section>
     @endforeach
