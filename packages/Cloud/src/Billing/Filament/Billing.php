@@ -20,6 +20,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Livewire\Attributes\Url;
 use Override;
@@ -253,12 +254,14 @@ final class Billing extends Page
         $hasHostedAccess = resolve(Entitlements::class)->allowsAccess($workspace);
         $isGrandfathered = $workspace->hosted_free_grandfathered_at !== null;
         $managedSubscription = $workspace->managedSubscription();
+        // Not $workspace->plan->credits(): a past-due workspace refills at the Free
+        // allowance, so the plan's figure would name credits it never gets.
+        $allowance = resolve(CreditService::class)->allowanceFor($workspace);
 
         return [
             'workspace' => $workspace,
-            // Not $workspace->plan->credits(): a past-due workspace refills at the Free
-            // allowance, so the plan's figure would name credits it never gets.
-            'allowance' => resolve(CreditService::class)->allowanceFor($workspace),
+            'allowance' => $allowance,
+            'trialCreditsWorkspace' => $allowance === 0 ? $this->trialCreditsWorkspaceName($workspace) : null,
             'canManageBilling' => $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage),
             'subscription' => $subscription,
             'managedSubscription' => $managedSubscription,
@@ -276,6 +279,13 @@ final class Billing extends Page
             'availablePacks' => resolve(BillingContract::class)->sellsCredits($workspace) ? resolve(CreditPackCatalog::class)->purchasable() : [],
             ...($hasHostedAccess ? [] : $this->pausedViewData($workspace)),
         ];
+    }
+
+    private function trialCreditsWorkspaceName(Workspace $workspace): ?string
+    {
+        $grantWorkspaceId = DB::table('trial_credit_grants')->where('user_id', $workspace->user_id)->value('workspace_id');
+
+        return $grantWorkspaceId === null ? null : Workspace::query()->whereKey($grantWorkspaceId)->value('name');
     }
 
     private function summary(Workspace $workspace): BillingSummary
