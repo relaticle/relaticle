@@ -23,13 +23,22 @@ use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
+use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\EnrichAction;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 
-mutates(EnrichAction::class, HandleEnrichment::class, LookUpEnrichment::class, PeopleLinkedIn::class);
+mutates(
+    EnrichAction::class,
+    EnrichmentUsage::class,
+    HandleEnrichment::class,
+    LookUpEnrichment::class,
+    PeopleLinkedIn::class,
+    RunQueuedEnrichmentsCommand::class,
+);
 
 beforeEach(function (): void {
     Http::fake();
@@ -288,7 +297,7 @@ it('ranks both searches by employer and name, keeps tied results in order and sa
         ->and($this->usage->value('attempts'))->toBe(1);
 });
 
-it('stops on a miss, failure or restriction and counts only the dispatched attempt', function (string $response, string $status): void {
+it('stops on a miss, failure or restriction and charges no match', function (string $response, string $status): void {
     if ($response === 'empty') {
         linkedInSearchCalls()->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty']);
     } else {
@@ -301,7 +310,7 @@ it('stops on a miss, failure or restriction and counts only the dispatched attem
     }
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.'.$status));
-    expect($this->usage->value('attempts'))->toBe(1);
+    expect($this->usage->value('attempts'))->toBe(0);
 })->with([
     'explicit misses' => ['empty', 'no_match'],
     'provider error' => ['timeout', 'failed'],
@@ -328,7 +337,7 @@ it('blocks the same opted-out address on a different record without charging aga
     ]);
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee(__('enrichment::enrichment.restricted'));
-    expect($this->usage->value('attempts'))->toBe(1);
+    expect($this->usage->value('attempts'))->toBe(0);
 });
 
 it('blocks an opted-out candidate without blocking the person', function (): void {
@@ -486,14 +495,14 @@ it('sends no inputs and spends no quota if gateway controls are not confirmed', 
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
     $http->assertSentCount(1);
     $http->assertSent(fn (Request $r): bool => $r->url() === 'https://treg.to/orgs/42/settings');
-    expect(DB::table('linkedin_usage')->count())->toBe(0);
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(0);
 })->with([
     [['archive' => true]], [['archive_opt_out_at' => null]], [['platform_overflow' => true]], [['own_key_fallback' => null]],
     [['archive_opt_out_at' => 'not a date']], [['archive_opt_out_at' => '2099-02-01T00:00:00Z']],
     [['daily_cap_set_by_team' => null]], [['daily_cap_micro' => 0]], [['daily_cap_micro' => 100001]],
 ]);
 
-it('stops on ambiguous email responses without widening the search or losing the reservation', function (string $failure): void {
+it('stops on ambiguous email responses without widening the search and charges no match', function (string $failure): void {
     $http = linkedinGateway();
     $empty = ['data' => ['data' => []]];
     $headers = ['X-Treg-Cost-Micro' => '19800', 'X-Treg-Result-State' => 'empty'];
@@ -509,7 +518,7 @@ it('stops on ambiguous email responses without widening the search or losing the
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
     $http->assertSentCount(2);
-    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1)
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(0)
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800);
 })->with(['upstream', 'ambiguous', 'contradiction', 'nested error', 'failed status', 'unpriced', 'timeout']);
 
@@ -568,7 +577,7 @@ it('stops before another provider receives data after the editor loses access', 
     expect(enrichmentRow($this->person)->error)->toBe('forbidden');
 });
 
-it('accounts for excess charges and resets spending without resetting attempts the next UTC day', function (): void {
+it('accounts for excess charges and resets spending without resetting matches the next UTC day', function (): void {
     $this->travelTo('2026-12-16 23:59:00 UTC');
     $http = linkedinGateway(['daily_cap_set_by_team' => 20000, 'daily_cap_micro' => 20000]);
     $http->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '20400'])
@@ -586,7 +595,7 @@ it('accounts for excess charges and resets spending without resetting attempts t
     $this->travel(1)->minute();
     $run($third)->assertMountedActionModalSee(__('enrichment::enrichment.save'));
 
-    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(2)
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(3)
         ->and(DB::table('enrichment_spend')->orderBy('day')->pluck('spent_micro', 'day')->all())->toBe(['2026-12-16' => 20400, '2026-12-17' => 19800]);
     $http->assertSentCount(5);
 });
@@ -748,4 +757,64 @@ it('lets production reach every endpoint in the enum and nothing else', function
 
     expect(fn (): int => $send('GET', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class)
         ->and(fn (): int => $send('POST', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class);
+});
+
+it('charges the allowance for a match and nothing for a miss', function (): void {
+    $missed = enrichablePerson($this->user, 'sam@example.test');
+    linkedInSearchCalls()
+        ->push(['status' => 200, 'elements' => []], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty'])
+        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    $run = fn (People $person): Testable => livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
+
+    $run($missed)->assertNotified(__('enrichment::enrichment.no_match'));
+    expect(enrichmentRow($missed)->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and($this->usage->value('attempts'))->toBe(0);
+
+    $run($this->person)->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and($this->usage->value('attempts'))->toBe(1);
+});
+
+it('queues a row the daily cap cannot pay and runs it the next day', function (): void {
+    $this->travelTo('2026-12-16 12:00:00 UTC');
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    DB::table('enrichment_spend')->insert(['day' => '2026-12-16', 'spent_micro' => 100000]);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
+    $this->artisan('enrichment:run')->assertSuccessful();
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Queued)
+        ->and($this->usage->value('attempts'))->toBe(1)
+        ->and(enrichmentCallKeys($http))->toBeEmpty();
+
+    $this->travelTo('2026-12-17 00:30:00 UTC');
+    $this->artisan('enrichment:run')->assertSuccessful();
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and($this->usage->value('attempts'))->toBe(1)
+        ->and(DB::table('enrichment_spend')->where('day', '2026-12-17')->value('spent_micro'))->toBe(19800)
+        ->and(enrichmentCallKeys($http))->toHaveCount(1);
+});
+
+it('expires a row nobody ran within 7 days and runs it again on request', function (): void {
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
+    $open()->assertMountedActionModalSee('nora@example.test');
+
+    $this->travel(6)->days();
+    $this->artisan('enrichment:run')->assertSuccessful();
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Pending);
+
+    $this->travel(2)->days();
+    $this->artisan('enrichment:run')->assertSuccessful();
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Expired);
+    $http->assertNothingSent();
+
+    $open()->assertMountedActionModalSee('nora@example.test')
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and($this->usage->value('attempts'))->toBe(1);
 });

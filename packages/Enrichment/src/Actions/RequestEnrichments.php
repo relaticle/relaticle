@@ -11,10 +11,9 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Contracts\Kind;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
-use Relaticle\Enrichment\EnrichmentGate;
+use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
-use Relaticle\Enrichment\LinkedInUsage;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class RequestEnrichments
@@ -41,7 +40,7 @@ final readonly class RequestEnrichments
             ->get()
             ->keyBy('record_id');
         $handler = $kind->handler();
-        $spent = new LinkedInUsage($workspaceId, EnrichmentGate::allowance($workspaceId))->exhausted();
+        $spent = EnrichmentUsage::for($workspaceId)->remaining() === 0;
         $results = [];
         foreach ($recordIds as $id) {
             $record = $records->get($id);
@@ -78,6 +77,16 @@ final readonly class RequestEnrichments
             return ['row' => $row, 'error' => $closed ? null : 'not_eligible'];
         }
 
+        if ($row instanceof Enrichment && $row->inputs_fingerprint !== $inputs->fingerprint()) {
+            $reopens = in_array($row->status, [
+                EnrichmentStatus::Review, EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired,
+            ], true);
+            $row->update([
+                'inputs_fingerprint' => $inputs->fingerprint(),
+                ...($reopens ? ['status' => EnrichmentStatus::Pending, 'error' => null, 'candidates' => null] : []),
+            ]);
+        }
+
         if ($spent) {
             return ['row' => $row, 'error' => 'allowance'];
         }
@@ -92,15 +101,7 @@ final readonly class RequestEnrichments
             ]), 'error' => null];
         }
 
-        if ($row->inputs_fingerprint !== $inputs->fingerprint()) {
-            $reopens = in_array($row->status, [
-                EnrichmentStatus::Review, EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired,
-            ], true);
-            $row->update([
-                'inputs_fingerprint' => $inputs->fingerprint(),
-                ...($reopens ? ['status' => EnrichmentStatus::Pending, 'error' => null, 'candidates' => null] : []),
-            ]);
-        } elseif (in_array($row->error, ['allowance', 'forbidden'], true)) {
+        if (in_array($row->error, ['allowance', 'forbidden'], true)) {
             $row->update(['error' => null]);
         }
 

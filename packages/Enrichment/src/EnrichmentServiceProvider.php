@@ -7,6 +7,7 @@ namespace Relaticle\Enrichment;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 
 final class EnrichmentServiceProvider extends ServiceProvider
@@ -37,6 +38,10 @@ final class EnrichmentServiceProvider extends ServiceProvider
 
         if ($this->active()) {
             $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RunQueuedEnrichmentsCommand::class]);
         }
     }
 

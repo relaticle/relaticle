@@ -12,12 +12,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\ApplyEnrichments;
 use Relaticle\Enrichment\Actions\DismissEnrichments;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\Actions\RequestEnrichments;
 use Relaticle\Enrichment\Actions\RunEnrichments;
+use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
+use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Http\Controllers\EnrichmentController;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
@@ -28,11 +31,13 @@ mutates(
     DismissEnrichments::class,
     EnrichmentController::class,
     EnrichmentsQuery::class,
+    EnrichmentUsage::class,
     HandleEnrichment::class,
     ListEnrichmentsTool::class,
     LookUpEnrichment::class,
     RequestEnrichments::class,
     RunEnrichments::class,
+    RunQueuedEnrichmentsCommand::class,
 );
 
 beforeEach(function (): void {
@@ -230,7 +235,8 @@ it('sends the same key when a row runs again after a lost save', function (): vo
     $keys = enrichmentCallKeys($this->http);
     expect($keys)->toHaveCount(2)
         ->and($keys[1])->toBe($keys[0])
-        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800);
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800)
+        ->and($this->usage->value('attempts'))->toBe(1);
 });
 
 it('asks for a new key after the provider lost a paid answer', function (): void {
@@ -266,6 +272,119 @@ it('ends a queued row without a call when its person is gone or its member lost 
         ->and($this->usage->value('attempts'))->toBeNull();
     $this->http->assertNothingSent();
 })->with([['person', 'record_missing'], ['access', 'forbidden'], ['requester', 'forbidden']]);
+
+it('releases the match and sends nothing when the member loses access after the reservation', function (): void {
+    $editor = User::factory()->create();
+    $this->workspace->users()->attach($editor, ['role' => WorkspaceRole::Member->value]);
+    $editor->switchWorkspace($this->workspace);
+    auth()->forgetGuards();
+    $this->withToken(enrichmentToken($editor));
+    $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()->json('data.0.id');
+    Queue::before(function () use ($editor): void {
+        $this->workspace->users()->updateExistingPivot($editor, ['role' => WorkspaceRole::Viewer->value]);
+    });
+
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk();
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Failed)
+        ->and(enrichmentRow($this->person)->error)->toBe('forbidden')
+        ->and($this->usage->value('attempts'))->toBe(0);
+    $this->http->assertNothingSent();
+});
+
+it('never runs more rows than the allowance has left', function (): void {
+    $second = enrichablePerson($this->user, 'sam@example.test');
+    $third = enrichablePerson($this->user, 'ella@example.test', 'Ella Stone');
+    $ids = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $second->id, $third->id]])
+        ->assertOk()->json('data.*.id');
+    $this->usage->insert([
+        'workspace_id' => $this->workspace->id, 'month' => today('UTC')->startOfMonth()->toDateString(),
+        'spend_day' => today('UTC')->toDateString(), 'attempts' => 498,
+    ]);
+    Queue::fake();
+    $run = fn (): TestResponse => $this->postJson('/api/v1/enrichments/run', ['ids' => $ids])->assertOk()
+        ->assertJsonPath('data.0.status', 'queued')->assertJsonMissingPath('data.0.error')
+        ->assertJsonPath('data.1.status', 'queued')->assertJsonMissingPath('data.1.error')
+        ->assertJsonPath('data.2.status', 'pending')->assertJsonPath('data.2.error', 'allowance');
+
+    $run();
+    $run();
+
+    Queue::assertPushed(LookUpEnrichment::class, 2);
+    expect($this->usage->value('attempts'))->toBe(500)
+        ->and(enrichmentRow($third)->error)->toBe('allowance');
+    $this->http->assertNothingSent();
+});
+
+it('refuses a request once the allowance is spent', function (): void {
+    config(['enrichment.allowance' => 1]);
+    $second = enrichablePerson($this->user, 'sam@example.test');
+    $refused = ['kind' => 'people.linkedin', 'record_ids' => [$second->id]];
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+    Queue::fake();
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'queued');
+
+    $this->postJson('/api/v1/enrichments', $refused)->assertOk()
+        ->assertJsonPath('data.0', ['record_id' => $second->id, 'error' => 'allowance']);
+    enrichmentCall('request-enrichment', $refused)->assertJsonPath('result.structuredContent.items.0.error', 'allowance');
+
+    expect(DB::table('enrichments')->count())->toBe(1)
+        ->and($this->usage->value('attempts'))->toBe(1);
+    $this->http->assertNothingSent();
+});
+
+it('reopens a stale review before it refuses on a spent allowance', function (): void {
+    config(['enrichment.allowance' => 1]);
+    $this->calls->push(linkedInHit(), 200, $this->hit);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
+    $this->putJson('/api/v1/people/'.$this->person->id, ['name' => 'Nora Stone'])->assertOk();
+
+    $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+        ->assertJsonPath('data.0.id', $ids['ids'][0])
+        ->assertJsonPath('data.0.status', 'pending')
+        ->assertJsonPath('data.0.error', 'allowance')
+        ->assertJsonMissingPath('data.0.candidates');
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'pending')->assertJsonPath('data.0.error', 'allowance');
+
+    expect(enrichmentRow($this->person)->candidates)->toBeNull()
+        ->and($this->usage->value('attempts'))->toBe(1)
+        ->and(enrichmentCallKeys($this->http))->toHaveCount(1);
+});
+
+it('recovers a row whose job was lost', function (): void {
+    $this->travelTo('2026-12-17 10:00:00 UTC');
+    $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit('sam'), 200, $this->hit)
+        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true']);
+    $second = enrichablePerson($this->user, 'sam@example.test');
+    [$lost, $waiting] = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$this->person->id, $second->id]])
+        ->assertOk()->json('data.*.id');
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$lost]])->assertJsonPath('data.0.status', 'review');
+    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Running, 'candidates' => null]);
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$waiting]])->assertJsonPath('data.0.status', 'queued');
+    Queue::swap($queue);
+    expect($this->usage->value('attempts'))->toBe(2);
+
+    $this->artisan('enrichment:run')->assertSuccessful();
+    expect(enrichmentRow($second)->status)->toBe(EnrichmentStatus::Review)
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Running);
+
+    $this->travel(11)->minutes();
+    $this->artisan('enrichment:run')->assertSuccessful();
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Failed)
+        ->and(enrichmentRow($this->person)->error)->toBe('failed')
+        ->and(enrichmentRow($this->person)->attempt)->toBe(0)
+        ->and($this->usage->value('attempts'))->toBe(1);
+
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$lost]])->assertJsonPath('data.0.status', 'review');
+    $keys = enrichmentCallKeys($this->http);
+    expect($keys)->toHaveCount(3)
+        ->and($keys[2])->toBe($keys[0])
+        ->and($this->usage->value('attempts'))->toBe(2);
+});
 
 it('reopens a review for a new lookup after its inputs change', function (): void {
     $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit(), 200, $this->hit);

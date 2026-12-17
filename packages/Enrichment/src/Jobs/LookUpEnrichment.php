@@ -15,10 +15,11 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
+use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
-use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
+use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Exceptions\AnswerLost;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
@@ -56,13 +57,13 @@ final class LookUpEnrichment implements ShouldQueue
         $actor = $row->requested_by === null ? null : User::query()->find($row->requested_by);
         $record = $row->kind->model()::query()->find($row->record_id);
         if (! $record instanceof Model) {
-            $row->update(['status' => EnrichmentStatus::Failed, 'error' => 'record_missing']);
+            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'record_missing']);
 
             return;
         }
 
         if (! $actor instanceof User || ! EnrichmentAccess::offered($actor, $row->workspace_id) || $actor->cannot('update', $record)) {
-            $row->update(['status' => EnrichmentStatus::Failed, 'error' => 'forbidden']);
+            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'forbidden']);
 
             return;
         }
@@ -70,37 +71,50 @@ final class LookUpEnrichment implements ShouldQueue
         $kind = $row->kind->handler();
         $inputs = $kind->inputs($actor, $record);
         if (! $inputs instanceof LookupInputs || $inputs->fingerprint() !== $row->inputs_fingerprint) {
-            $row->update(['status' => EnrichmentStatus::Failed, 'error' => $inputs instanceof LookupInputs ? 'stale' : 'not_eligible']);
+            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => $inputs instanceof LookupInputs ? 'stale' : 'not_eligible']);
 
             return;
         }
 
         try {
-            $this->finish($row, $kind->lookup($row, $record, $inputs, hrtime(true) + self::HTTP_DEADLINE_SECONDS * 1_000_000_000));
+            $outcome = $kind->lookup($row, $record, $inputs, hrtime(true) + self::HTTP_DEADLINE_SECONDS * 1_000_000_000);
+            $this->settle($row, [
+                'status' => $outcome->status,
+                'candidates' => array_map(static fn (Candidate $candidate): array => $candidate->toArray(), $outcome->candidates) ?: null,
+                'error' => null,
+                'looked_up_at' => now(),
+            ], $outcome->matched);
         } catch (RateLimited) {
-            $row->update(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
+            $this->settle($row, ['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
         } catch (AnswerLost) {
-            $row->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed', 'attempt' => $row->attempt + 1]);
+            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'failed', 'attempt' => $row->attempt + 1]);
         } catch (ConnectionException|UnexpectedValueException) {
-            $row->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
+            $this->settle($row, ['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
         } catch (DomainException $error) {
-            $row->update($this->refused($error));
+            $this->settle($row, $this->refused($error));
         }
     }
 
     public function failed(Throwable $error): void
     {
-        $this->row()->where('status', EnrichmentStatus::Running)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
+        DB::transaction(function (): void {
+            $ended = $this->row()->where('status', EnrichmentStatus::Running)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
+            if ($ended === 1) {
+                EnrichmentUsage::for($this->workspaceId)->release();
+            }
+        });
     }
 
-    private function finish(Enrichment $row, LookupOutcome $outcome): void
+    /** @param array<string, mixed> $attributes */
+    private function settle(Enrichment $row, array $attributes, bool $matched = false): void
     {
-        $row->update([
-            'status' => $outcome->status,
-            'candidates' => array_map(static fn (Candidate $candidate): array => $candidate->toArray(), $outcome->candidates) ?: null,
-            'error' => null,
-            'looked_up_at' => now(),
-        ]);
+        // A match keeps its reservation, and so does a row that returns to the queue to run again.
+        DB::transaction(function () use ($row, $attributes, $matched): void {
+            $row->update($attributes);
+            if (! $matched && $attributes['status'] !== EnrichmentStatus::Queued) {
+                EnrichmentUsage::for($this->workspaceId)->release();
+            }
+        });
     }
 
     /** @return array{status: EnrichmentStatus, error: string} */
@@ -109,7 +123,6 @@ final class LookUpEnrichment implements ShouldQueue
         return match (true) {
             $error instanceof BudgetSpent, $error->getMessage() === 'budget' => ['status' => EnrichmentStatus::Queued, 'error' => 'budget'],
             $error->getMessage() === 'restricted' => ['status' => EnrichmentStatus::Restricted, 'error' => 'restricted'],
-            $error->getMessage() === 'limit' => ['status' => EnrichmentStatus::Pending, 'error' => 'allowance'],
             default => ['status' => EnrichmentStatus::Failed, 'error' => $error->getMessage()],
         };
     }

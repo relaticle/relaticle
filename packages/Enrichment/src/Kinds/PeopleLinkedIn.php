@@ -20,11 +20,9 @@ use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
-use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
-use Relaticle\Enrichment\LinkedInUsage;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\Suppressions;
 use Relaticle\Enrichment\TregClient;
@@ -107,21 +105,14 @@ final readonly class PeopleLinkedIn implements Kind
     public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): LookupOutcome
     {
         $this->client->assertReady($deadline);
-        $usage = new LinkedInUsage($row->workspace_id, EnrichmentGate::allowance($row->workspace_id));
-        $call = function (TregEndpoint $endpoint, array $params, int $n) use ($row, $record, $inputs, $deadline, $usage): ?array {
-            $first = ($params['mode'] ?? null) === 'lite';
-            $usage->reserve($first, function () use ($row, $record, $deadline): void {
-                $this->recheck($row, $record);
-                throw_if(hrtime(true) >= $deadline - 10_000_000, DomainException::class, 'failed');
-            });
+        $call = function (TregEndpoint $endpoint, array $params, int $n) use ($row, $record, $inputs, $deadline): ?array {
+            $this->recheck($row, $record);
+            throw_if(hrtime(true) >= $deadline - 10_000_000, DomainException::class, 'failed');
 
             try {
                 $answer = $this->client->request($endpoint, $params, $deadline, $row->callKey($endpoint, $n));
             } catch (BudgetSpent $error) {
-                if ($first) {
-                    $usage->release();
-                }
-
+                // The call was never sent, so the row counts no lookup for it.
                 throw $error;
             } catch (Throwable $error) {
                 $this->account($row);
