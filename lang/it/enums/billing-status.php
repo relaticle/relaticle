@@ -13,8 +13,8 @@ return [
     'granted' => 'Concesso',
     'no_subscription' => 'Nessun abbonamento',
     'descriptions' => [
-        'past_due' => 'Un pagamento è in ritardo. L’accesso continua finché Stripe non annulla l’abbonamento.',
-        'subscribed' => 'L’abbonamento consente l’accesso. Consulta la cronologia dei pagamenti per gli addebiti.',
+        'past_due' => 'L’ultimo pagamento non è andato a buon fine. L’accesso continua finché Stripe non annulla l’abbonamento.',
+        'subscribed' => 'Un abbonamento Stripe consente l’accesso. La cronologia dei pagamenti dell’abbonamento mostra se è stato pagato.',
         'enterprise' => 'Inserito a mano nel piano Enterprise. Non esiste un prezzo acquistabile in autonomia.',
         'trialing' => 'Lo spazio di lavoro è in prova.',
         'grandfathered' => 'Esisteva prima dell\'introduzione della fatturazione, quindi l\'accesso cloud resta gratuito per sempre.',

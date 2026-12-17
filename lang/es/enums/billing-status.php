@@ -13,8 +13,8 @@ return [
     'granted' => 'Otorgado',
     'no_subscription' => 'Sin suscripción',
     'descriptions' => [
-        'past_due' => 'Hay un pago vencido. El acceso continúa hasta que Stripe cancele la suscripción.',
-        'subscribed' => 'La suscripción permite el acceso. Consulta los cargos en el historial de pagos.',
+        'past_due' => 'El último pago falló. El acceso continúa hasta que Stripe cancele la suscripción.',
+        'subscribed' => 'Una suscripción de Stripe permite el acceso. El historial de pagos de la suscripción muestra si se ha pagado.',
         'enterprise' => 'Asignado manualmente al plan Enterprise. No existe un precio de autoservicio para este plan.',
         'trialing' => 'El espacio de trabajo está en periodo de prueba.',
         'grandfathered' => 'Existía antes de que se lanzara la facturación, por lo que el acceso alojado seguirá siendo gratuito para siempre.',

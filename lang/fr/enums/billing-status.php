@@ -13,8 +13,8 @@ return [
     'granted' => 'Accordé',
     'no_subscription' => 'Sans abonnement',
     'descriptions' => [
-        'past_due' => 'Un paiement est en retard. L’accès reste ouvert jusqu’à la résiliation par Stripe.',
-        'subscribed' => 'L’abonnement donne accès au service. Consultez les débits dans l’historique des paiements.',
+        'past_due' => 'Le dernier paiement a échoué. L’accès reste ouvert jusqu’à la résiliation par Stripe.',
+        'subscribed' => 'Un abonnement Stripe donne accès au service. L’historique des paiements de l’abonnement indique s’il a été payé.',
         'enterprise' => 'Placé manuellement sur l\'offre Enterprise. Aucun tarif en libre-service n\'existe pour elle.',
         'trialing' => 'L’espace de travail est en période d’essai.',
         'grandfathered' => 'Existait avant le lancement de la facturation, donc l\'accès hébergé reste gratuit pour toujours.',

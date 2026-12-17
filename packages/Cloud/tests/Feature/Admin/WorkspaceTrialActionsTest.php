@@ -57,7 +57,7 @@ it('ends several trials at once and skips workspaces that are not trialing', fun
     livewire(ListWorkspaces::class)
         ->selectTableRecords([$trialA, $trialB, $free])
         ->callAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertNotified('Ended trials for 2 of 3 workspaces');
+        ->assertNotified(__('cloud::admin.trials.some_ended', ['ended' => 2, 'total' => 3]));
 
     expect($trialA->refresh()->billingStatus())->toBe(BillingStatus::TrialEnded)
         ->and($trialB->refresh()->billingStatus())->toBe(BillingStatus::TrialEnded)
@@ -74,13 +74,13 @@ it('directs administrators to Stripe when bulk ending trials skips a Stripe tria
         ->assertActionHidden(TestAction::make('endTrial')->table($stripe))
         ->selectTableRecords($includeLocal ? [$stripe, $local] : [$stripe])
         ->mountAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertMountedActionModalSee('Only active local trials end here. End Stripe trials in Stripe.')
+        ->assertMountedActionModalSee(__('cloud::admin.trials.end_trials_guidance'))
         ->callMountedAction()
         ->assertNotified(Notification::make()
             ->warning()
             ->persistent()
-            ->title($includeLocal ? 'Ended trials for 1 of 2 workspaces' : 'No active local trials selected')
-            ->body('Only active local trials end here. End Stripe trials in Stripe.'));
+            ->title($includeLocal ? __('cloud::admin.trials.some_ended', ['ended' => 1, 'total' => 2]) : __('cloud::admin.trials.none_ended'))
+            ->body(__('cloud::admin.trials.end_trials_guidance')));
 
     expect($stripe->refresh()->trial_ends_at)->toEqual($endsAt)
         ->and($local->refresh()->billingStatus())->toBe($includeLocal ? BillingStatus::TrialEnded : BillingStatus::Trialing);
@@ -128,7 +128,7 @@ it('warns instead of reporting success when no selected workspace is trialing', 
     livewire(ListWorkspaces::class)
         ->selectTableRecords([$free])
         ->callAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertNotified('No active local trials selected');
+        ->assertNotified(__('cloud::admin.trials.none_ended'));
 });
 
 it('offers end trial on the workspace page', function (): void {

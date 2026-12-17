@@ -27,7 +27,7 @@ beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('sysadmin'));
 });
 
-it('changes the tier, resets the period and logs an audit transaction', function (): void {
+it('changes the plan, resets the period and logs an audit transaction', function (): void {
     withHostedBilling();
 
     $workspace = Workspace::factory()->create();
@@ -40,7 +40,7 @@ it('changes the tier, resets the period and logs an audit transaction', function
     ]);
 
     livewire(ListAiCreditBalances::class)
-        ->callAction(TestAction::make('changeTier')->table($balance), [
+        ->callAction(TestAction::make('changePlan')->table($balance), [
             'plan' => 'pro',
         ])
         ->assertHasNoActionErrors();
@@ -67,7 +67,7 @@ it('changes the tier, resets the period and logs an audit transaction', function
         ->and($transaction->metadata['sysadmin_id'])->toBe((string) $this->admin->getKey());
 });
 
-it('changes the tier and resets multiple balances via the bulk action', function (): void {
+it('changes the plan and resets multiple balances via the bulk action', function (): void {
     withHostedBilling();
 
     $workspace1 = Workspace::factory()->create();
@@ -80,7 +80,7 @@ it('changes the tier and resets multiple balances via the bulk action', function
     livewire(ListAiCreditBalances::class)
         ->selectTableRecords([$b1->getKey(), $b2->getKey()])
         ->callAction(
-            TestAction::make('changeTier')->table()->bulk(),
+            TestAction::make('changePlan')->table()->bulk(),
             data: ['plan' => 'enterprise'],
         )
         ->assertHasNoActionErrors();
@@ -89,7 +89,7 @@ it('changes the tier and resets multiple balances via the bulk action', function
         ->and($b2->refresh()->credits_remaining)->toBe(Plan::Enterprise->credits());
 });
 
-it('offers tier changes separately from resets and can remove a paid tier', function (): void {
+it('offers plan changes separately from resets and can remove a paid plan', function (): void {
     withHostedBilling();
 
     $workspace = Workspace::factory()->create(['plan' => Plan::Scale]);
@@ -105,9 +105,9 @@ it('offers tier changes separately from resets and can remove a paid tier', func
     expect($workspace->refresh()->plan)->toBe(Plan::Scale);
 
     livewire(ListAiCreditBalances::class)
-        ->mountAction(TestAction::make('changeTier')->table($balance))
+        ->mountAction(TestAction::make('changePlan')->table($balance))
         ->assertMountedActionModalDontSee('Free')
-        ->assertMountedActionModalSee('Remove paid tier')
+        ->assertMountedActionModalSee(__('cloud::admin.credit_balances.no_paid_plan'))
         ->assertMountedActionModalSee('Pro')
         ->assertMountedActionModalSee('Scale')
         ->assertMountedActionModalSee('Enterprise')
@@ -133,7 +133,7 @@ it('points a workspace with a valid Pro subscription to Start managed plan', fun
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]);
 
     livewire(ListAiCreditBalances::class)
-        ->mountAction(TestAction::make('changeTier')->table($balance))
+        ->mountAction(TestAction::make('changePlan')->table($balance))
         ->assertMountedActionModalSee('Start managed plan')
         ->assertMountedActionModalDontSee('Cancel the subscription in Stripe first');
 });
@@ -153,7 +153,7 @@ it('warns that webhook sync restores a paid managed plan', function (): void {
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]);
 
     livewire(ListAiCreditBalances::class)
-        ->mountAction(TestAction::make('changeTier')->table($balance))
+        ->mountAction(TestAction::make('changePlan')->table($balance))
         ->assertMountedActionModalSee('Cancel the subscription in Stripe first')
         ->assertMountedActionModalDontSee('Start managed plan');
 });
@@ -165,7 +165,7 @@ it('cancels an inactivity countdown when the reset grants a paid plan, and keeps
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->firstOr(fn (): AiCreditBalance => AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]));
 
     livewire(ListAiCreditBalances::class)
-        ->callAction(TestAction::make('changeTier')->table($balance), ['plan' => $plan])
+        ->callAction(TestAction::make('changePlan')->table($balance), ['plan' => $plan])
         ->assertHasNoActionErrors();
 
     $workspace->refresh();
@@ -199,7 +199,7 @@ it('lets a plain administrator reset credits on the current plan but not choose 
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey(), 'credits_remaining' => 3, 'credits_used' => 47]);
 
     livewire(ListAiCreditBalances::class)
-        ->assertActionHidden(TestAction::make('changeTier')->table($balance))
+        ->assertActionHidden(TestAction::make('changePlan')->table($balance))
         ->mountAction(TestAction::make('resetPeriod')->table($balance))
         ->assertMountedActionModalDontSee('Enterprise')
         ->callMountedAction()
@@ -216,7 +216,7 @@ it('lets a plain administrator reset credits on the current plan but not choose 
         ->and($balance->credits_remaining)->toBe(Plan::trialCredits());
 });
 
-it('bulk resets credits without changing tiers or exceeding trial limits', function (SystemAdministratorRole $role): void {
+it('bulk resets credits without changing plans or exceeding trial limits', function (SystemAdministratorRole $role): void {
     withHostedBilling();
 
     $administrator = SystemAdministrator::factory()->create(['role' => $role]);
@@ -230,7 +230,7 @@ it('bulk resets credits without changing tiers or exceeding trial limits', funct
 
     $page = livewire(ListAiCreditBalances::class);
     if ($role === SystemAdministratorRole::Administrator) {
-        $page->assertActionHidden(TestAction::make('changeTier')->table()->bulk());
+        $page->assertActionHidden(TestAction::make('changePlan')->table()->bulk());
     }
 
     $page->selectTableRecords([$trialBalance->getKey(), $proBalance->getKey()])

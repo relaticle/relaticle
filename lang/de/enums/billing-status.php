@@ -13,8 +13,8 @@ return [
     'granted' => 'Gewährt',
     'no_subscription' => 'Kein Abonnement',
     'descriptions' => [
-        'past_due' => 'Eine Zahlung ist überfällig. Der Zugriff bleibt offen, bis Stripe das Abonnement kündigt.',
-        'subscribed' => 'Das Abonnement gewährt Zugriff. Der Zahlungsverlauf zeigt die Abbuchungen.',
+        'past_due' => 'Die letzte Zahlung ist fehlgeschlagen. Der Zugriff bleibt offen, bis Stripe das Abonnement kündigt.',
+        'subscribed' => 'Ein Stripe-Abonnement gewährt Zugriff. Der Zahlungsverlauf des Abonnements zeigt, ob es bezahlt wurde.',
         'enterprise' => 'Von Hand auf den Enterprise-Tarif gesetzt. Dafür gibt es keinen Preis zur Selbstbuchung.',
         'trialing' => 'Der Arbeitsbereich befindet sich in der Testphase.',
         'grandfathered' => 'Bestand schon vor Einführung der Abrechnung, daher bleibt der gehostete Zugriff dauerhaft kostenlos.',

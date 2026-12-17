@@ -56,7 +56,7 @@ it('shows payment history for ended subscriptions in workspace details', functio
 
     $this->get(WorkspaceResource::getUrl('view', ['record' => $workspace]))
         ->assertOk()
-        ->assertSeeTextInOrder(['Subscription payment history', 'Payment recorded']);
+        ->assertSeeTextInOrder([__('cloud::admin.workspace_billing.payment_history'), __('cloud::admin.workspace_billing.payment_recorded')]);
 })->with([
     'paid cancellation followed by abandoned checkout' => SubscriptionType::Default,
     'expired managed subscription' => SubscriptionType::Managed,

@@ -23,8 +23,8 @@ final class EndTrial
             ->authorize('endTrial')
             ->requiresConfirmation()
             ->modalHeading(__('cloud::admin.trials.end_trial_heading'))
-            ->modalDescription(__('The trial ends now. The workspace pauses unless it has legacy access. Trial processing runs every five minutes and queues the owner email for eligible workspaces.'))
-            ->modalSubmitActionLabel('End trial')
+            ->modalDescription(__('cloud::admin.trials.end_trial_description'))
+            ->modalSubmitActionLabel(__('cloud::admin.trials.end_trial'))
             ->action(function (Workspace $record): void {
                 resolve(EndWorkspaceTrial::class)->execute(self::administrator(), $record);
 
@@ -34,7 +34,7 @@ final class EndTrial
 
     public static function bulkAction(): BulkAction
     {
-        $guidance = __('Only active local trials end here. End Stripe trials in Stripe.');
+        $guidance = __('cloud::admin.trials.end_trials_guidance');
 
         return BulkAction::make('endTrials')
             ->label(__('cloud::admin.trials.end_trials'))
@@ -43,12 +43,12 @@ final class EndTrial
             ->visible(fn (): bool => self::administrator()->role->canManageCustomerAccess())
             ->authorizeIndividualRecords('endTrial')
             ->requiresConfirmation()
-            ->modalDescription($guidance.' '.__('Workspaces pause unless they have legacy access. Trial processing runs every five minutes and queues owner emails for eligible workspaces.'))
+            ->modalDescription($guidance.' '.__('cloud::admin.trials.end_trials_description'))
             ->deselectRecordsAfterCompletion()
-            ->successNotificationTitle('Trials ended')
+            ->successNotificationTitle(__('cloud::admin.trials.trials_ended'))
             ->failureNotificationTitle(fn (int $successCount, int $totalCount): string => $successCount === 0
-                ? __('No active local trials selected')
-                : __('Ended trials for :ended of :total workspaces', ['ended' => $successCount, 'total' => $totalCount]))
+                ? __('cloud::admin.trials.none_ended')
+                : __('cloud::admin.trials.some_ended', ['ended' => $successCount, 'total' => $totalCount]))
             ->failureNotificationBody($guidance)
             ->failureNotification(fn (Notification $notification): Notification => $notification->warning())
             ->action(function (Collection $records): void {

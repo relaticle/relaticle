@@ -43,8 +43,8 @@ final class PlanStats extends StatsOverviewWidget
 
         return [
             $this->plan($cache, Plan::Pro, $customers, 'Customer workspaces with Cloud Pro access, including trials and manual grants.'),
-            $this->plan($cache, Plan::Scale, $customers, 'Customer workspaces on Cloud Scale, the plan with more credits, more mailboxes and '.Plan::Scale->throughputMultiplier().'x API throughput.'),
-            $this->plan($cache, Plan::Enterprise, $customers, 'Customer workspaces on an Enterprise grant, started by hand from the workspace list and invoiced outside self-serve checkout.'),
+            $this->plan($cache, Plan::Scale, $customers, 'Customer workspaces with Cloud Scale access, the plan with more credits, more mailboxes and '.Plan::Scale->throughputMultiplier().'x API throughput.'),
+            $this->plan($cache, Plan::Enterprise, $customers, 'Customer workspaces with Enterprise access, started by hand from the workspace list and invoiced outside self-serve checkout.'),
             $this->packs($cache),
             ...(EmailIntegrationServiceProvider::enabled() ? [$this->mailboxCap($cache)] : []),
         ];

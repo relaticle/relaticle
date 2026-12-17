@@ -80,22 +80,22 @@ final class CloudAdminPlugin implements Plugin
 
         return [
             TextEntry::make('subscription_payment_history')
-                ->label(__('Subscription payment history'))
+                ->label(__('cloud::admin.workspace_billing.payment_history'))
                 ->state(static fn (Workspace $record, SubscriptionPayment $payments): string => $payments->paidIds()->whereIn('stripe_id', $subscriptionIds($record))->exists()
-                    ? __('Payment recorded')
-                    : __('No recorded payment'))
+                    ? __('cloud::admin.workspace_billing.payment_recorded')
+                    : __('cloud::admin.workspace_billing.no_payment'))
                 ->visible(static fn (Workspace $record): bool => $subscriptionIds($record) !== []),
             TextEntry::make('premium_ai')
-                ->label(__('Premium AI'))
-                ->state(static fn (Workspace $record, Entitlements $limits): string => $limits->hasPremiumAi($record) ? __('Yes') : __('No'))
+                ->label(__('cloud::admin.workspace_billing.premium_ai'))
+                ->state(static fn (Workspace $record, Entitlements $limits): string => $limits->hasPremiumAi($record) ? __('cloud::admin.workspace_billing.yes') : __('cloud::admin.workspace_billing.no'))
                 ->visible($active),
             TextEntry::make('credit_allowance')
-                ->label(__('AI credit allowance'))
+                ->label(__('cloud::admin.workspace_billing.credit_allowance'))
                 ->state(static fn (Workspace $record, Entitlements $limits): string => number_format($limits->creditAllowance($record)))
                 ->visible($active),
             TextEntry::make('mailbox_limit')
-                ->label(__('Mailbox limit'))
-                ->state(static fn (Workspace $record, Entitlements $limits): int|string => $limits->mailboxLimit($record) ?? Lang::string('Unlimited'))
+                ->label(__('cloud::admin.workspace_billing.mailbox_limit'))
+                ->state(static fn (Workspace $record, Entitlements $limits): int|string => $limits->mailboxLimit($record) ?? Lang::string('cloud::admin.workspace_billing.unlimited'))
                 ->visible($active),
         ];
     }

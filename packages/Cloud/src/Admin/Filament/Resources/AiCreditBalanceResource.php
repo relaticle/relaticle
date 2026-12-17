@@ -135,12 +135,12 @@ final class AiCreditBalanceResource extends Resource
                 EditAction::make(),
                 self::adjustAction(),
                 self::resetPeriodAction(),
-                self::resetPeriodAction(changeTier: true),
+                self::resetPeriodAction(changePlan: true),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     self::resetPeriodBulkAction(),
-                    self::resetPeriodBulkAction(changeTier: true),
+                    self::resetPeriodBulkAction(changePlan: true),
                 ]),
             ]);
     }
@@ -280,54 +280,54 @@ final class AiCreditBalanceResource extends Resource
             });
     }
 
-    private static function resetPeriodAction(bool $changeTier = false): Action
+    private static function resetPeriodAction(bool $changePlan = false): Action
     {
-        return Action::make($changeTier ? 'changeTier' : 'resetPeriod')
-            ->label($changeTier ? __('Change tier and reset credits') : __('Reset credits'))
-            ->icon($changeTier ? 'lucide-layers' : 'lucide-refresh-cw')
+        return Action::make($changePlan ? 'changePlan' : 'resetPeriod')
+            ->label($changePlan ? __('cloud::admin.credit_balances.change_plan') : __('cloud::admin.credit_balances.reset_credits'))
+            ->icon($changePlan ? 'lucide-layers' : 'lucide-refresh-cw')
             ->color('danger')
             ->authorize('update')
-            ->visible(fn (): bool => ! $changeTier || self::canChangeTier())
+            ->visible(fn (): bool => ! $changePlan || self::canChangePlan())
             ->requiresConfirmation()
-            ->modalDescription(fn (AiCreditBalance $record): string => ! $changeTier
-                ? __('Reset usage to zero and restore the current credit allowance. The tier and purchased credits stay unchanged.')
-                : __('Change the workspace tier and reset usage. Credit limits still apply. This does not change Stripe billing.')
+            ->modalDescription(fn (AiCreditBalance $record): string => ! $changePlan
+                ? __('cloud::admin.credit_balances.reset_description')
+                : __('cloud::admin.credit_balances.change_plan_description')
                 .(($record->workspace->subscription()?->valid() ?? false)
-                    ? ' '.__('Stripe sync can restore the subscribed tier. To bill Enterprise, use Start managed plan on the workspace page instead.')
+                    ? ' '.__('cloud::admin.credit_balances.stripe_subscription_warning')
                     : '')
                 .(($record->workspace->subscription(SubscriptionType::Managed->value)?->valid() ?? false)
-                    ? ' '.__('Stripe sync restores the paid Enterprise tier. Cancel the subscription in Stripe first.')
+                    ? ' '.__('cloud::admin.credit_balances.managed_subscription_warning')
                     : ''))
-            ->schema($changeTier ? [self::planSelect()] : [])
-            ->action(function (array $data, AiCreditBalance $record, ResetCreditPeriod $reset) use ($changeTier): void {
-                $reset->execute(self::administrator(), $changeTier ? Plan::from($data['plan']) : null, [$record->workspace]);
+            ->schema($changePlan ? [self::planSelect()] : [])
+            ->action(function (array $data, AiCreditBalance $record, ResetCreditPeriod $reset) use ($changePlan): void {
+                $reset->execute(self::administrator(), $changePlan ? Plan::from($data['plan']) : null, [$record->workspace]);
 
                 Notification::make()
-                    ->title(__('Credits reset'))
+                    ->title(__('cloud::admin.credit_balances.credits_reset'))
                     ->success()
                     ->send();
             });
     }
 
-    private static function resetPeriodBulkAction(bool $changeTier = false): BulkAction
+    private static function resetPeriodBulkAction(bool $changePlan = false): BulkAction
     {
-        return BulkAction::make($changeTier ? 'changeTier' : 'resetPeriod')
-            ->label($changeTier ? __('Change tier and reset credits') : __('Reset credits'))
-            ->icon($changeTier ? 'lucide-layers' : 'lucide-refresh-cw')
+        return BulkAction::make($changePlan ? 'changePlan' : 'resetPeriod')
+            ->label($changePlan ? __('cloud::admin.credit_balances.change_plan') : __('cloud::admin.credit_balances.reset_credits'))
+            ->icon($changePlan ? 'lucide-layers' : 'lucide-refresh-cw')
             ->color('danger')
             ->authorize('update')
-            ->visible(fn (): bool => ! $changeTier || self::canChangeTier())
+            ->visible(fn (): bool => ! $changePlan || self::canChangePlan())
             ->requiresConfirmation()
-            ->modalDescription($changeTier
-                ? __('Change the tier and reset usage for every selected workspace. Individual credit limits still apply. Stripe sync can restore subscribed tiers.')
-                : __('Reset usage and restore each selected workspace’s current credit allowance. Tiers and purchased credits stay unchanged.'))
-            ->schema($changeTier ? [self::planSelect()] : [])
-            ->action(function (array $data, EloquentCollection $records, ResetCreditPeriod $reset) use ($changeTier): void {
-                $reset->execute(self::administrator(), $changeTier ? Plan::from($data['plan']) : null, $records->pluck('workspace'));
+            ->modalDescription($changePlan
+                ? __('cloud::admin.credit_balances.change_plan_selected_description')
+                : __('cloud::admin.credit_balances.reset_selected_description'))
+            ->schema($changePlan ? [self::planSelect()] : [])
+            ->action(function (array $data, EloquentCollection $records, ResetCreditPeriod $reset) use ($changePlan): void {
+                $reset->execute(self::administrator(), $changePlan ? Plan::from($data['plan']) : null, $records->pluck('workspace'));
 
                 Notification::make()
-                    ->title(__('Credits reset'))
-                    ->body(__('Workspaces updated: :count', ['count' => $records->count()]))
+                    ->title(__('cloud::admin.credit_balances.credits_reset'))
+                    ->body(__('cloud::admin.credit_balances.workspaces_updated', ['count' => $records->count()]))
                     ->success()
                     ->send();
             })
@@ -337,12 +337,12 @@ final class AiCreditBalanceResource extends Resource
     private static function planSelect(): Select
     {
         return Select::make('plan')
-            ->label(__('New tier'))
+            ->label(__('cloud::admin.credit_balances.new_plan'))
             ->options(self::planOptions())
             ->required();
     }
 
-    private static function canChangeTier(): bool
+    private static function canChangePlan(): bool
     {
         return Gate::forUser(self::administrator())->allows('manageManagedPlan', Workspace::class);
     }
@@ -362,7 +362,7 @@ final class AiCreditBalanceResource extends Resource
     private static function planOptions(): array
     {
         return collect(Plan::cases())
-            ->mapWithKeys(fn (Plan $plan): array => [$plan->value => $plan === Plan::Baseline ? __('Remove paid tier') : $plan->getLabel()])
+            ->mapWithKeys(fn (Plan $plan): array => [$plan->value => $plan === Plan::Baseline ? __('cloud::admin.credit_balances.no_paid_plan') : $plan->getLabel()])
             ->all();
     }
 }

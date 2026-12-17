@@ -537,12 +537,12 @@ it('distinguishes recorded payments from an active subscription in workspace det
     $subscription = Subscription::factory()->create(['workspace_id' => $workspace->getKey(), 'stripe_status' => 'active']);
 
     livewire(ViewWorkspace::class, ['record' => $workspace->getKey()])
-        ->assertSeeTextInOrder(['Subscribed', 'Subscription payment history', 'No recorded payment', 'Premium AI', 'No']);
+        ->assertSeeTextInOrder(['Subscribed', __('cloud::admin.workspace_billing.payment_history'), __('cloud::admin.workspace_billing.no_payment'), __('cloud::admin.workspace_billing.premium_ai'), __('cloud::admin.workspace_billing.no')]);
 
     DB::table('paid_subscriptions')->insert(['stripe_id' => $subscription->stripe_id, 'invoice_id' => 'in_test', 'paid_at' => now()]);
 
     livewire(ViewWorkspace::class, ['record' => $workspace->getKey()])
-        ->assertSeeTextInOrder(['Subscription payment history', 'Payment recorded', 'Premium AI', 'Yes']);
+        ->assertSeeTextInOrder([__('cloud::admin.workspace_billing.payment_history'), __('cloud::admin.workspace_billing.payment_recorded'), __('cloud::admin.workspace_billing.premium_ai'), __('cloud::admin.workspace_billing.yes')]);
 });
 
 it('shows billing, plan and trial while billing is on', function (): void {

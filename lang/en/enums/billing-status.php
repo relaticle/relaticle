@@ -13,8 +13,8 @@ return [
     'granted' => 'Granted',
     'no_subscription' => 'No subscription',
     'descriptions' => [
-        'past_due' => 'A payment is overdue. Access stays open until Stripe cancels the subscription.',
-        'subscribed' => 'The subscription grants access. Check payment history for charges.',
+        'past_due' => 'The latest payment failed. Access stays open until Stripe cancels the subscription.',
+        'subscribed' => 'A Stripe subscription grants access. Subscription payment history shows whether it has been paid.',
         'enterprise' => 'Put on the Enterprise plan by hand. No self-serve price exists for it.',
         'trialing' => 'The workspace is in a trial period.',
         'grandfathered' => 'Existed before billing shipped, so hosted access stays free for good.',
