@@ -306,6 +306,13 @@ Name evidence: the person's full name equals the profile's first and last name. 
 
 Keep the name-evidence check in one method. The spec's looser rule replaces it if more than half of HQ's first matches wait.
 
+**Carried over from the Task 4 review:**
+- A candidate built from the finder's data, because the profile call found nothing or answered for another profile, gets its own evidence key in five locales. `selfSaving()` returns nothing for it.
+- On the link path, a profile that answers under another slug is shown under the saved link. It gets an evidence key and never saves itself.
+- `apply` on a person whose link attribute already holds a value marks the row `applied` and writes nothing, and the record page still says the link was saved. The written list drives that message. A repeated apply answers `applied`, not `stale`.
+- A Descovo hit whose URL cannot be read fails the row (`TregClient.php:163`). Make it a miss, as GetLeads does, so the next address and the name search run.
+- Role addresses still sent: a prefixed role word (`customer-support@`), a suffix of three letters or more (`sales-emea@`) and `do_not_reply@`. Refuse the first and the last. The suffix form stays, because `sales.lee@` is a person.
+
 - [ ] **Step 1: Check** that `CompanyDomainMatcher::firstMatching()` works with the email feature flag off. If it does not, move the class to `app/Support` in its own commit.
 - [ ] **Step 2: Write the failing tests:**
   - `it('saves the link and name on a name match and waits on a conflict')`.
@@ -408,6 +415,10 @@ Rules: host `media.licdn.com` only, through `SsrfGuard::guard()`, no redirects, 
 - Produces: `EmployeeRange::fromProvider(string|int|null $value): ?self` with eight cases: 1-10, 11-50, 51-200, 201-500, 501-1,000, 1,001-5,000, 5,001-10,000, 10,001+.
 
 A company is eligible with a domain or a LinkedIn link, never a name alone. Free-mail domains and `enrichment.shared_hosts` are refused. The starter list is `github.io`, `wixsite.com`, `wordpress.com`, `blogspot.com`, `notion.site`, `webflow.io`, `carrd.co`, `substack.com` and `sites.google.com` (my call). The chain is `GetLeadsCompany`, `Crawl4AiCompany` on a miss, then one `HarvestCompany` call. A finder's answer counts only when it echoes the domain asked. Targets: `linkedin` when empty, `name` while it equals the domain label, `logo` when the favicon job found none. Nothing waits for review.
+
+**Carried over from the Task 4 review:**
+- `TregClient` has no parser for the three company endpoints. A call to one is paid and settled, then throws. Add the parsers before the first call.
+- A 422 bumps `attempt` whatever its body says. Read the gateway's error code first, so a rejected body cannot pay the earlier steps again on each run.
 
 - [ ] **Step 1: Ask the founder** for one live `HarvestCompany` call ($0.004) to see whether it returns the founded year. If it does not, the founded year comes from Crawl4AI.
 - [ ] **Step 2: Write the failing tests:**
@@ -557,6 +568,9 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 **Interfaces:**
 - Produces: `EnrichmentSettings` with `enrichNewPeople = false`, `enrichNewCompanies = false`, `refreshMonths = null` (3, 6 or 12). `SetEnrichmentSettings::execute(User $user, Workspace $workspace, array $settings): void`, which needs `WorkspaceManage`.
 
+**Carried over from the Task 4 review:**
+- `Kind::inputs(automatic: true)` is implemented and has no test, because no entry point reached it before this task. `it('never runs the name-only search automatically')` pins it.
+
 - [ ] **Step 1: Write the failing tests:**
   - `it('enriches nobody until the switch is on')`.
   - `it('queues a new person as the workspace owner')`: the row's source is `system`.
@@ -596,6 +610,7 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 
 **Carried over from the Task 2 review:**
 - The REST docs example in `EnrichmentController` hard-codes a recipient label, and its group text still says "Private pilot." Read the label from `TregEndpoint::recipient()` and drop the pilot wording.
+- The code sends to GetLeads and Serper from Task 4 on. The branch must not deploy before this task lands.
 
 - [ ] **Step 1: Draft** the three policy sections and the security rows for GetLeads, Serper and Crawl4AI. Show the founder the draft and wait for his yes.
 - [ ] **Step 2: Add** the three provider names to `SecurityPageTest`. Run it. Expected: FAIL.
@@ -636,6 +651,7 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 
 - [ ] **Step 1: Update the guidelines.** Edit the Enrichment row and rules in `.ai/guidelines/relaticle/architecture.md`. Run `php artisan boost:update`, keep only that hunk, and copy `AGENTS.md` to `GEMINI.md`.
 - [ ] **Step 2: Run the gates** from Global Constraints. Fix what they report.
+- [ ] **Step 2b: Rehearse the migrations again.** The first rehearsal ran before `enrichments.reserved_month` was added.
 - [ ] **Step 3: Check the self-hosted build.** With `RELATICLE_CLOUD=false`, run Arch, Smoke and `ApiDocumentationGenerationTest`, once with a provider token and once without.
 - [ ] **Step 4: Check the zero-allowance workspace** in a browser: no action, page, preset or "From enrichment" choice.
 - [ ] **Step 5: Write the pull request body** to the PR rules: lead, what changed, why this way, behavior to know, tests, checked, not checked. It names the dropped table, the REST break and the two live calls.
