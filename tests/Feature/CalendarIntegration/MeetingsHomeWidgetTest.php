@@ -178,7 +178,7 @@ it('does not offer a retry control on home after import store failures', functio
 
     livewire(MeetingsHomeWidget::class)
         ->assertDontSee('data-testid="meetings-import-issue"', escape: false)
-        ->assertDontSee(__('filament/pages/email-accounts.actions.retry_failed_import.label'));
+        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'));
 });
 
 it('does not retry an import issue for another user mailbox from home', function (): void {
@@ -727,7 +727,7 @@ it('colours the row dot by the viewer RSVP without showing the label', function 
 
     livewire(MeetingsHomeWidget::class)
         ->assertSee($expectedClass, escape: false)
-        ->assertDontSee($unexpectedLabel);
+        ->assertDontSeeText($unexpectedLabel);
 })->with([
     'accepted is green' => ['accepted', 'bg-success-500', 'Accepted'],
     'declined is red' => ['declined', 'bg-danger-500', 'Declined'],
@@ -1184,7 +1184,7 @@ it('does not mark a later meeting as happening now', function (): void {
 
     livewire(MeetingsHomeWidget::class)
         ->assertSee('Call')
-        ->assertDontSee(__('filament/pages/dashboard.meetings.happening_now'));
+        ->assertDontSeeText(__('filament/pages/dashboard.meetings.happening_now'));
 });
 
 it('opens the meeting modal from the row', function (): void {

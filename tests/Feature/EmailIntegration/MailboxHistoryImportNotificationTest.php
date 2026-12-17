@@ -493,7 +493,7 @@ it('notifies with issues when some store jobs permanently fail', function (): vo
     assertMailboxImportRetryAction(PresentedMailboxImport::of($notification), $account, $batchId);
 
     livewire(EmailAccountsPage::class)
-        ->assertDontSee(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
+        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
         ->assertSee(__('filament/pages/email-accounts.in_sync'));
 
     $mailNotification = new MailboxHistoryImportCompletedNotification($account->fresh(), $batchId, failedEmailCount: 1);

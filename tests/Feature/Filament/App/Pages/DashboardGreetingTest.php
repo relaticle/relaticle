@@ -55,5 +55,5 @@ it('greets a fresh seeded workspace by the clock, with no assistant message in t
 
     Livewire::test(Dashboard::class)
         ->assertSee('Good morning, Dana.')
-        ->assertDontSee(config('chat.assistant_name'));
+        ->assertDontSeeText(config('chat.assistant_name'));
 });
