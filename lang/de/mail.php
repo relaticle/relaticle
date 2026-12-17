@@ -41,6 +41,7 @@ return [
         'heading' => 'Pro für :workspace endet am :date',
         'ends_at' => 'Ihre Pro-Testphase endet am :datetime (Zeitzone: :zone).',
         'pauses' => 'Danach wird :workspace pausiert, bis Sie einen Tarif wählen.',
+        'connected' => 'Claude, ChatGPT und alle anderen mit :workspace verbundenen KI-Assistenten und API-Integrationen verlieren zur selben Zeit den Zugriff.',
         'kept' => 'Meldet sich danach 60 Tage lang niemand an, löschen wir den Arbeitsbereich und seine Einträge.',
         'keeps' => 'Ihre erste Zahlung für Pro schaltet alle KI-Modelle und :credits Credits pro Monat frei. Ein Pauschalpreis deckt den gesamten Arbeitsbereich ab.',
         'grandfathered' => 'Wenn Sie nichts tun, kehrt :workspace zu seinem bestehenden Cloud-Free-Tarif zurück. Ihre Daten bleiben unberührt.',

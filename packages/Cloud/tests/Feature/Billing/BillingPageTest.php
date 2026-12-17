@@ -660,7 +660,23 @@ it('meters a running trial against the trial allowance', function (): void {
         ->assertDontSee(__('cloud::billing.usage.resets', ['date' => '']));
 });
 
-it('says the trial credits went to another workspace instead of metering an empty budget', function (): void {
+it('names the workspace holding the trial credits instead of metering an empty budget', function (): void {
+    withHostedBilling();
+
+    [$user, $workspace] = billingPageOwner();
+    $holder = Workspace::factory()->create(['user_id' => $user->getKey(), 'name' => "O'Neil & Co Sales", 'personal_workspace' => false]);
+    DB::table('trial_credit_grants')->insert(['user_id' => $user->getKey(), 'workspace_id' => $holder->getKey()]);
+    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(10)])->save();
+    resolve(CreditService::class)->resetPeriod($workspace);
+
+    livewire(Billing::class)
+        ->assertSee(__('cloud::billing.usage.budget_elsewhere', ['workspace' => "O'Neil & Co Sales"]))
+        ->assertDontSee(__('cloud::billing.usage.budget_elsewhere_deleted'))
+        ->assertDontSee('trial credits used')
+        ->assertDontSee(__('cloud::billing.usage.awaiting_payment'));
+});
+
+it('says the trial credits went to a deleted workspace when their workspace is gone', function (): void {
     withHostedBilling();
 
     [$user, $workspace] = billingPageOwner();
@@ -669,9 +685,8 @@ it('says the trial credits went to another workspace instead of metering an empt
     resolve(CreditService::class)->resetPeriod($workspace);
 
     livewire(Billing::class)
-        ->assertSee(__('cloud::billing.usage.budget_elsewhere'))
-        ->assertDontSee('trial credits used')
-        ->assertDontSee(__('cloud::billing.usage.awaiting_payment'));
+        ->assertSee(__('cloud::billing.usage.budget_elsewhere_deleted'))
+        ->assertDontSee('trial credits used');
 });
 
 it('shows manage state for an active subscription', function (): void {
