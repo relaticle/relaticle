@@ -41,6 +41,7 @@ return [
         'heading' => 'Pro pour :workspace se termine le :date',
         'ends_at' => 'Votre essai Pro se termine le :datetime (heure : :zone).',
         'pauses' => 'Ensuite, :workspace est mis en pause jusqu\'à ce que vous choisissiez une offre.',
+        'connected' => 'Claude, ChatGPT et tout autre assistant IA ou intégration API connecté à :workspace perdent l\'accès au même moment.',
         'kept' => 'Si personne ne se connecte pendant 60 jours après cette date, nous supprimons l\'espace de travail et ses enregistrements.',
         'keeps' => 'Votre premier paiement Pro débloque tous les modèles d\'IA et :credits crédits mensuels. Un tarif unique couvre tout l\'espace de travail.',
         'grandfathered' => 'Si vous ne faites rien, :workspace repasse à son offre Cloud Gratuit (historique). Vos données restent intactes.',

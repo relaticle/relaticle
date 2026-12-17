@@ -38,6 +38,7 @@ return [
         'heading' => 'Il piano Pro di :workspace termina il :date',
         'ends_at' => 'La tua prova Pro termina il :datetime (ora :zone).',
         'pauses' => 'Dopo quella data, :workspace resterà sospeso finché non scegli un piano.',
+        'connected' => 'Claude, ChatGPT e qualsiasi altro assistente IA o integrazione API collegati a :workspace perdono l\'accesso nello stesso momento.',
         'kept' => 'Se nessuno accede nei 60 giorni successivi, elimineremo lo spazio di lavoro e i suoi record.',
         'keeps' => 'Il primo pagamento di Pro sblocca tutti i modelli IA e :credits crediti mensili. Un unico prezzo fisso copre l\'intero spazio di lavoro.',
         'grandfathered' => 'Se non fai nulla, :workspace tornerà al suo piano Cloud Free storico. I tuoi dati restano intatti.',
