@@ -1423,7 +1423,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     .fi-record-overview-empty {
-        @apply flex items-center gap-2.5 px-4 py-3 text-sm text-gray-500 dark:text-gray-400;
+        @apply flex items-center gap-2.5 rounded-xl border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 dark:border-white/15 dark:text-gray-400;
     }
 
     .fi-record-overview-empty-icon {

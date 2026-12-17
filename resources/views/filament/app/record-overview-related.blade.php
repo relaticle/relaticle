@@ -75,7 +75,7 @@
                     @endforeach
                 </ul>
             @elseif ($section['empty'])
-                <div class="fi-record-overview-card fi-record-overview-empty">
+                <div class="fi-record-overview-empty">
                     <span class="fi-record-overview-empty-icon">
                         <x-filament::icon :icon="$section['emptyIcon']" />
                     </span>
