@@ -1,0 +1,623 @@
+# Enrichment Core Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use sdd-lean (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Grow enrichment from one LinkedIn link per person into the way a workspace fills its records. It covers people and company lookups, mapped attributes, AI autofill, a marker, removal and Rela tools, on one branch.
+
+**Architecture:** One `enrichments` row per record, kind and target attribute carries every lookup, review and write. Each `EnrichmentKind` case resolves a handler that owns eligibility, lookup and self-saving rules. Six operations (`request`, `run`, `get`, `list`, `apply`, `dismiss`) serve the panel, REST, MCP and Rela through `HandleEnrichment`. `TregClient` stays the only transport.
+
+**Tech Stack:** Laravel on PHP 8.5, Filament 5, Livewire 4, Pest, laravel/ai, laravel/mcp, spatie/laravel-data, spatie/laravel-medialibrary, PostgreSQL, Horizon on Redis.
+
+**Spec:** `docs/superpowers/specs/2026-12-17-enrichment-core-design.md`. Read it before any task. Section names below refer to it.
+
+## Global Constraints
+
+- `Relaticle\Enrichment` never uses `Relaticle\Chat` or `Relaticle\Cloud`. `Relaticle\CustomAttributes` never uses `App` and never names Enrichment. `tests/Arch/ArchTest.php` fails both.
+- Actions are `final readonly` with one `execute()`, verb first, no `Action` suffix. A reusable read is a query class in `packages/Enrichment/src/Queries`, and `phpstan.neon` lists that folder.
+- A method stays within 60 lines. Network calls go through `Http` and waits through `Sleep`.
+- Migrations have `up()` only and no test. Each one is rehearsed on anonymized production data (`core.md`, Database), and a second `migrate` is a no-op.
+- Every datetime is written from PHP `now()`. A date type is `CarbonImmutable`.
+- Every user-facing string is a lang key, added to `en`, `de`, `es`, `fr` and `it` in the same commit.
+- No em-dash anywhere. Record words are company, person, opportunity and custom attribute. The assistant is Rela.
+- No reference product is named in code, tests, commits or the pull request.
+- Never stored: a raw provider payload, a found email address, a found phone number.
+- Tests go through a real entry point: a page, REST, MCP, a command or a Rela tool. No unit tests, no migration tests, no comments in tests.
+- Every provider call in a test is faked with `Http::fake`. A live paid call needs the founder's yes. Two are planned: Task 9 step 1 and Task 12 step 1.
+- Local runs are scoped: `php artisan test --compact <file>`. Never the whole suite.
+- Before a push: `vendor/bin/pint --dirty --format agent`, `vendor/bin/rector --dry-run`, `vendor/bin/rector --config=rector-tests.php --dry-run`, `vendor/bin/phpstan analyse`, `composer test:lint`, `composer test:arch`. No push without the founder's yes.
+- Commits are conventional and lowercase, authored as `manuk.minasyan1@gmail.com`, with no `Amp-Thread-ID` trailer. Read each back with `git log -1 --format='%ae %ce%n%B'`.
+- A new case on `WriteSource`, `AiCreditType` or `ProposalEntity` is followed by a sweep of `packages/SystemAdmin` for `match` expressions over that enum.
+- `/docs/*` is gitignored. This file and the spec are added with `git add -f`.
+
+## Review Focus
+
+1. A worker dies after the provider was paid and before the row was saved. The next run must send the same `Idempotency-Key` and pay nothing. Test in Task 2.
+2. Two members press Run on the same rows at the same moment. One job per row is dispatched. Test in Task 2.
+3. A member types a value while the lookup runs. The typed value stays, and the row's written list omits that field. Test in Task 5.
+4. A record is deleted, or the member loses access, while its row is queued. The job ends the row as `failed` and sends nothing. Test in Task 2.
+5. A mapped or AI attribute is switched off or deleted while rows wait. Nothing is written later, and no error reaches a member. Tests in Task 10 and Task 12.
+
+## File map
+
+| Path | Holds |
+|---|---|
+| `packages/Enrichment/src/Models/Enrichment.php` | The row. Workspace scoped, encrypted candidates, profile and written list |
+| `packages/Enrichment/src/Contracts/Kind.php`, `src/Kinds/*` | One handler per kind: `PeopleLinkedIn`, `CompanyProfile`, `AttributesAutofill` |
+| `packages/Enrichment/src/Enums/*` | `EnrichmentKind`, `EnrichmentStatus`, `EnrichmentOperation`, `TregEndpoint`, `EnrichmentField`, `EmployeeRange` |
+| `packages/Enrichment/src/Actions/*` | `HandleEnrichment`, the four list actions, `WriteEnrichedValues`, `StoreEnrichedImage`, `RemoveEnrichedData`, and the mapping and settings actions |
+| `packages/Enrichment/src/Jobs/*` | `LookUpEnrichment` (one row), `FillMappedAttribute` (late mapping) |
+| `packages/Enrichment/src/Queries/*` | `EnrichmentsQuery`, `RecordFactsQuery` |
+| `packages/Enrichment/src/Console/Commands/*` | `enrichment:run`, `enrichment:prune`, `enrichment:refresh` |
+| `packages/Enrichment/src/Filament/*` | `EnrichAction`, `Pages/EnrichmentPage`, `AutofillFormSection` |
+| `packages/Enrichment/src/{EnrichmentGate,Suppressions,EnrichmentUsage,DailyBudget,TregClient}.php` | Gate, block digests, monthly matches, the install's daily budget, the transport |
+| `packages/Chat/src/Tools/Enrichment/*` | The four Rela tools |
+| `tests/Feature/Enrichment/*`, `tests/Feature/Chat/EnrichmentToolsTest.php` | One test file per stage, named in each task |
+
+The pilot's class names go in Task 2. `LinkedInPilot` splits into `EnrichmentGate` and `Suppressions`. `LinkedInUsage` becomes `EnrichmentUsage` and `DailyBudget`. `LinkedInDiscovery` moves into the `PeopleLinkedIn` kind. `LinkedInReview`, `LinkedInSuggestion`, `RequestEnrichment`, `RunLinkedInLookup`, `SaveLinkedInProfile` and `EnrichPersonAction` are deleted.
+
+---
+
+### Task 1: One transport that pays once (stage 1)
+
+**Files:**
+- Create: `packages/Enrichment/src/Enums/TregEndpoint.php`, `src/DailyBudget.php`, `src/Exceptions/RateLimited.php`, `src/Exceptions/BudgetSpent.php`
+- Create: a migration for `enrichment_spend` (`day` date primary key, `spent_micro` bigInteger default 0)
+- Modify: `packages/Enrichment/src/TregClient.php:37-88`, `src/EnrichmentServiceProvider.php:23-30`, `src/LinkedInUsage.php`, `src/Actions/RunLinkedInLookup.php:45`
+- Test: `tests/Feature/Enrichment/LinkedInEnrichmentTest.php`
+
+**Interfaces:**
+- Produces:
+
+```php
+enum TregEndpoint: string
+{
+    public function method(): string;                    // 'GET' or 'POST'
+    public function ceilingMicro(array $params = []): int;
+    public function recipient(): string;                 // 'GetLeads via Treg'
+    public function url(): string;                       // https://treg.to/call/{value}
+    /** @return list<string> the settings URL and one pattern per case */
+    public static function allowList(): array;
+}
+
+final readonly class DailyBudget
+{
+    public function reserve(int $micro, int $capMicro): bool;
+    public function settle(int $reserved, int $charged): void;
+}
+
+// TregClient
+public function request(TregEndpoint $endpoint, array $params, int $deadline, string $key): ?array;
+```
+
+| Case | Value | Method | Ceiling (micro USD) | Recipient |
+|---|---|---|---|---|
+| `GetLeadsPerson` | `getleadsio.people.enrich.from_email` | POST | 855 | GetLeads via Treg |
+| `DescovoIdentity` | `descovo.people.identity.resolve` | POST | 19,800 lite, 39,600 standard | Descovo via Treg |
+| `SerperSearch` | `serper.web.search` | POST | 1,000 | Serper via Treg |
+| `HarvestProfile` | `harvestapi.linkedin.user.profile.main` | GET | 4,000 | HarvestAPI via Treg |
+| `GetLeadsCompany` | `getleadsio.companies.enrich` | GET | 900 | GetLeads via Treg |
+| `Crawl4AiCompany` | `crawl4ai.companies.enrich` | GET | 740 | Crawl4AI via Treg |
+| `HarvestCompany` | `harvestapi.linkedin.company.profile` | GET | 4,000 | HarvestAPI via Treg |
+
+The ceilings are Treg's catalog prices on 2026-12-17. The pilot's two older HarvestAPI endpoints keep a case each until Task 4 removes them.
+
+Treg's own guide (`treg.to/skill.md`, read 2026-12-17) fixes the retry contract. The header is `Idempotency-Key`. A replay answers with `X-Treg-Idempotent-Replay: true` and `X-Treg-Cost-Micro: 0`. HTTP 409 means the first call still runs. HTTP 410 means it was charged and the answer was not kept. HTTP 422 means the key was reused with a different body. A key lasts 24 hours.
+
+- [ ] **Step 1: Write the failing tests** in `LinkedInEnrichmentTest.php`:
+  - `it('sends an idempotency key and adds nothing to the daily spend on a replay')`: every faked request carries `Idempotency-Key`. A replay answer leaves `enrichment_spend.spent_micro` unchanged.
+  - `it('stops on a rate limit without spending')`: a 429 with `retry_after_s: 30` leaves `spent_micro` at 0 and sends no second request.
+  - `it('counts the daily cap once for the install')`: cap 100,000. Workspace A spends 80,000. Workspace B's Standard call (39,600) is not sent.
+  - `it('lets production reach every endpoint in the enum and nothing else')`: with the app in production, each case's URL passes the `enrichment.http` factory and `https://treg.to/call/unknown.endpoint` throws.
+- [ ] **Step 2: Run** `php artisan test --compact tests/Feature/Enrichment/LinkedInEnrichmentTest.php`. Expected: the four new tests FAIL.
+- [ ] **Step 3: Implement.** `request()` reserves the ceiling through `DailyBudget` and throws `BudgetSpent` on a refusal. It throws `RateLimited(int $retryAfter)` on 429 and 409, and keeps the 451 `DomainException('restricted')`. It settles the charge from `X-Treg-Cost-Micro`. `LinkedInUsage` loses its daily half. The provider builds its production allow-list from `TregEndpoint::allowList()`.
+- [ ] **Step 4: Run** the same file. Expected: PASS, including the 35 existing tests.
+- [ ] **Step 5: Commit** `feat(enrichment): pay each provider call once and cap spend per install`.
+
+### Task 2: Rows, lists and one job per row (stage 1)
+
+**Files:**
+- Create: a migration that creates `enrichments` and drops `linkedin_approvals`
+- Create: `src/Models/Enrichment.php`, `database/factories/EnrichmentFactory.php`, `src/Enums/EnrichmentStatus.php`, `src/Contracts/Kind.php`, `src/Kinds/PeopleLinkedIn.php`, `src/Data/Candidate.php`, `src/Data/LookupOutcome.php`, `src/Actions/{RequestEnrichments,RunEnrichments,ApplyEnrichments,DismissEnrichments}.php`, `src/Jobs/LookUpEnrichment.php`, `src/Queries/EnrichmentsQuery.php`, `src/Filament/EnrichAction.php`, `src/EnrichmentGate.php`, `src/Suppressions.php`, all under `packages/Enrichment`
+- Create: `app/Mcp/Tools/Enrichment/ListEnrichmentsTool.php`
+- Delete: the pilot classes named under File map
+- Modify: `src/Actions/HandleEnrichment.php`, `src/Enums/{EnrichmentOperation,EnrichmentKind}.php`, `src/Http/Controllers/EnrichmentController.php`, `routes/api.php`, `src/EnrichmentAccess.php`, `src/ProtectLinkedInEdits.php`, the five lang files
+- Modify: `app/Mcp/Tools/Enrichment/*`, `app/Mcp/Tools/Concerns/HandlesEnrichment.php`, `app/Mcp/Servers/RelaticleServer.php:161`, `app/Filament/Resources/PeopleResource/Pages/ViewPeople.php:54`, `packages/Documentation/src/Facts/CoreFacts.php:188-204`, the MCP guide's "provides N tools" line (`ConventionsTest.php:1188` reads it), `phpstan.neon:126`
+- Test: `tests/Feature/Enrichment/LinkedInEnrichmentTest.php` (rewritten onto rows), `tests/Feature/Enrichment/LinkedInEditConflictTest.php`, new `tests/Feature/Enrichment/EnrichmentApiTest.php`
+
+**`enrichments` columns:** `id` ulid primary. `workspace_id` foreign, cascade. `record_type` string and `record_id` ulid. `kind` string. `custom_attribute_id` nullable foreign, cascade. `status` string. `source` string. `requested_by` nullable foreign to `users`, null on delete. `inputs_fingerprint` char(64) nullable. `attempt` smallInteger default 0. `candidates`, `profile`, `written` text nullable, cast `encrypted:array`. `dismissed` jsonb nullable (digests of dismissed profile URLs). `error` string nullable. `lookups` smallInteger default 0. `cost_micro` bigInteger default 0. `looked_up_at` timestamp nullable. Timestamps. Unique on `record_type`, `record_id`, `kind`, `custom_attribute_id` with nulls not distinct. Index on `workspace_id`, `kind`, `status`.
+
+**Interfaces:**
+- Consumes: `TregClient::request()`, `TregEndpoint`, `RateLimited`, `BudgetSpent` (Task 1).
+- Produces:
+
+```php
+enum EnrichmentStatus: string
+{
+    // pending, queued, running, review, applied, dismissed, no_match, failed, restricted, expired
+    public function runnable(): bool;   // pending, failed, expired
+}
+
+interface Kind
+{
+    /** Null means the record is skipped and nothing is sent. */
+    public function inputs(User $actor, Model $record, bool $automatic = false): ?LookupInputs;
+
+    /** @return array{recipients: list<string>, ceiling_micro: int, credits: int} */
+    public function preview(LookupInputs $inputs): array;
+
+    public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): LookupOutcome;
+
+    /** @return array<string, string> target => the rule that lets it save without a member */
+    public function selfSaving(Model $record, Candidate $candidate): array;
+}
+
+final readonly class Candidate   // id, values (target => value), profile (stored fields), evidence
+final readonly class LookupOutcome   // status, candidates, matched
+
+// EnrichmentKind
+public function handler(): Kind;
+public function model(): string;   // class-string<Model>
+
+// Enrichment
+public function callKey(TregEndpoint $endpoint, int $n = 0): string;   // sha256 of id, fingerprint, attempt, endpoint, n
+
+// Actions. Every list holds 1 to 50 items, and every result item carries its own `error` code.
+RequestEnrichments::execute(User $user, EnrichmentKind $kind, array $recordIds, CreationSource $source, ?string $attributeId = null): array;
+RunEnrichments::execute(User $user, array $ids, bool $again = false): array;
+ApplyEnrichments::execute(User $user, array $items): array;   // item: id, candidate_id?, fields?, company?
+DismissEnrichments::execute(User $user, array $ids): array;
+HandleEnrichment::execute(User $user, EnrichmentOperation $operation, array $input, CreationSource $source): array;
+
+EnrichmentsQuery::paginate(User $user, string $workspaceId, ?EnrichmentStatus $status = null, ?EnrichmentKind $kind = null, int $perPage = 25): LengthAwarePaginator;
+
+// Carried over from LinkedInPilot with the same bodies.
+EnrichmentGate::configured(): bool;
+EnrichmentGate::allowance(?string $workspaceId, ?User $member = null): int;
+Suppressions::suppress(?string ...$values): void;
+Suppressions::suppressed(?string ...$values): bool;
+```
+
+A plain run takes `pending`, `failed` and `expired` rows. With `again: true`, sent only for a member's explicit ask on one record, it also takes `dismissed`, `no_match` and `applied` rows. A `restricted` row never runs. `linkedin_usage` and `linkedin_suppressions` keep their table names.
+
+Per-item `error` codes: `not_found`, `not_eligible`, `forbidden`, `allowance`, `restricted`, `stale`, `record_missing`.
+
+REST after this task: `POST /v1/enrichments` (`kind`, `record_ids[]`), `POST /v1/enrichments/run` (`ids[]`), `POST /v1/enrichments/apply` (`items[]`), `POST /v1/enrichments/dismiss` (`ids[]`), `GET /v1/enrichments` (`status`, `kind`), `GET /v1/enrichments/{id}`. Row ids are ULIDs. MCP gains `list-enrichments-tool`.
+
+In this task the `PeopleLinkedIn` kind keeps the pilot's chain and saves nothing by itself. Task 4 and Task 5 change both.
+
+- [ ] **Step 1: Write the failing tests.** Rewrite the pilot tests onto rows, keeping each behavior. Add:
+  - `it('answers each record with its own result')`: three ids, one from another workspace. Item 2 has `error: not_found`, the others are `pending`, and nothing is sent.
+  - `it('returns the same row for a second request')`.
+  - `it('refuses more than 50 records')`: 422 on REST, an error on MCP.
+  - `it('dispatches one job per row and none on a second run')`: `Queue::fake()`, `LookUpEnrichment` pushed once per row on `imports`.
+  - `it('sends the same key when a row runs again after a lost save')`: both requests carry an equal `Idempotency-Key`.
+  - `it('asks for a new key after the provider lost a paid answer')`: a 410 marks the row `failed`, and the next run sends a different key.
+  - `it('ends a queued row without a call when its person is gone or its member lost access')`: dataset of two, `failed`, `Http::assertNothingSent()`.
+  - `it('returns a rate limited row to the queue')`: status `queued`.
+  - `it('lets another member save a match')`: member B applies the row member A ran.
+  - `it('runs a missed row again only after its inputs change')` and `it('never suggests a dismissed profile again')`.
+  - `it('runs a dismissed row again only when a member asks')`: a list run skips it, and `again: true` queues it.
+  - `it('runs from the record page without a token and refuses a token without the permission')`.
+  - `it('lists rows by status')` on REST and MCP.
+- [ ] **Step 2: Run** the three files. Expected: FAIL on missing classes.
+- [ ] **Step 3: Implement.** `RunEnrichments` moves runnable rows to `queued` with one conditional update and dispatches only the rows it moved. `LookUpEnrichment` carries `#[Tries(1)]`, `#[Timeout(180)]`, a 150 s HTTP deadline and `BindWorkspace` for the row's workspace. It acts as `requested_by` and rechecks `EnrichmentAccess::offered()` before each provider call. The row stores `CurrentSource::get()` at request time. The token check moves from `HandleEnrichment` into the REST middleware and `HandlesEnrichment`. `EnrichAction` calls `HandleEnrichment` and polls its row while it is `queued` or `running`.
+- [ ] **Step 4: Run** the three files, then `RELATICLE_CLOUD=false php artisan test --compact tests/Feature/Documentation/ApiDocumentationGenerationTest.php` and `composer test:arch`. Expected: PASS.
+- [ ] **Step 5: Rehearse this migration and Task 1's** on anonymized production data. Confirm `linkedin_approvals` held zero rows and a second `migrate` does nothing.
+- [ ] **Step 6: Commit** in three:
+  - `feat(enrichment): store every lookup in an enrichments row`
+  - `feat(enrichment): take lists on every operation`
+  - `refactor(enrichment): run the record action through the shared handler`
+
+### Task 3: The allowance counts matches, and queued rows resume (stage 1)
+
+**Files:**
+- Create: `packages/Enrichment/src/EnrichmentUsage.php`, `src/Console/Commands/RunQueuedEnrichmentsCommand.php`
+- Delete: `packages/Enrichment/src/LinkedInUsage.php`
+- Modify: `bootstrap/app.php:382` (hourly `enrichment:run`), `src/Actions/{RequestEnrichments,RunEnrichments}.php`, `src/Jobs/LookUpEnrichment.php`
+- Test: `tests/Feature/Enrichment/LinkedInEnrichmentTest.php`
+
+**Interfaces:**
+- Produces: `EnrichmentUsage::for(string $workspaceId): self`, `remaining(): int`, `reserve(): bool`, `release(): void`.
+
+`linkedin_usage.attempts` keeps its name and now counts matches. HQ's count for the current month carries over as it stands.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('charges the allowance for a match and nothing for a miss')`: remaining goes 500 to 499 on a match and stays 500 on a miss.
+  - `it('never runs more rows than the allowance has left')`: 2 left, 3 rows. Two are `queued`, one stays `pending` with `error: allowance`.
+  - `it('refuses a request once the allowance is spent')`.
+  - `it('queues a row the daily cap cannot pay and runs it the next day')`: `BudgetSpent` gives `queued`. After `travelTo` the next UTC day, `enrichment:run` dispatches it.
+  - `it('expires a row nobody ran within 7 days and runs it again on request')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** `RunEnrichments` reserves one match per row before dispatch. The job releases it on a miss, a failure or a restriction. `enrichment:run` expires `pending` rows older than 7 days, then dispatches `queued` rows.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(enrichment): count matches against the allowance and resume queued rows`.
+
+### Task 4: The people chain and who is eligible (stage 2)
+
+**Files:**
+- Modify: `packages/Enrichment/src/Kinds/PeopleLinkedIn.php`, `src/Data/LookupInputs.php`, `src/Enums/TregEndpoint.php` (the two pilot cases go), `src/TregClient.php` (one parser per endpoint)
+- Test: `tests/Feature/Enrichment/LinkedInEnrichmentTest.php`
+
+**Interfaces:**
+- Produces: `LookupInputs` with `emails` (list, individual addresses only), `linkedin`, `name`, `company`, `domain` and `fingerprint()`.
+
+The chain, in order:
+
+1. An existing LinkedIn link: one `HarvestProfile` call, no search.
+2. Each individual address in turn: `GetLeadsPerson`, then `DescovoIdentity` lite, then standard. The first hit ends the search.
+3. The name search, `SerperSearch` with `site:linkedin.com/in`, in two cases. A full name when every address missed. A full name plus a company when no individual address exists.
+4. One `HarvestProfile` call per match. A name search keeps its top three results and profiles each (my call), because the review card needs a title and an employer.
+
+A role address such as `info@` is never sent. A person with nothing else is skipped with `not_eligible`. With `automatic: true`, the no-address name search never runs.
+
+Preview ceiling per person: 855 + 39,600 + 4,000 micro USD. A name search adds 1,000 + 2 x 4,000.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('asks the three email providers in order and stops at the first hit')`: assert the recorded request order.
+  - `it('tries the second address when the first misses everywhere')`.
+  - `it('makes one profile call for a person who already has a link')`.
+  - `it('searches by name after every address missed')` and `it('searches by name and company without an address')`.
+  - `it('never sends a role address')`: dataset `info@`, `sales@`, `support@`. Nothing is sent, and the item reads `not_eligible`.
+  - `it('previews the recipients and the cost ceiling')`: 44,455 with an address, 53,455 with a name search.
+  - Keep the pilot tests for opt-outs, restrictions and ambiguous answers green.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement** `inputs()`, `preview()` and `lookup()` on the kind. Each call takes `$row->callKey($endpoint, $n)`, where `$n` is the address or candidate index.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(enrichment): find a person through the full provider chain`.
+
+### Task 5: Each field decides for itself (stage 2)
+
+**Files:**
+- Create: `packages/Enrichment/src/Actions/WriteEnrichedValues.php`, `src/Enums/EnrichmentField.php` (the eleven person fields)
+- Modify: `src/Kinds/PeopleLinkedIn.php` (`selfSaving()`), `src/Actions/ApplyEnrichments.php`, `src/Jobs/LookUpEnrichment.php`
+- Rename: `src/ProtectLinkedInEdits.php` to `src/ProtectEnrichedEdits.php`. It now guards every attribute the row wrote
+- Test: `tests/Feature/Enrichment/LinkedInEnrichmentTest.php`, `LinkedInEditConflictTest.php`
+
+**Interfaces:**
+- Produces:
+
+```php
+// Writes only empty targets, never one already in the row's written list, and appends {target, before, after, rule, at}.
+WriteEnrichedValues::execute(User $actor, Enrichment $row, Model $record, Candidate $candidate, array $targets): array;
+```
+
+Person targets: `linkedin`, `photo`, `job_title`, `name`, `company`. Stored profile fields: headline, about, city, region, country, employer, employer URL, employer domain, job start date, seniority, connections.
+
+| Target | Written when | Saves itself on |
+|---|---|---|
+| `linkedin` | the attribute is empty | name evidence |
+| `photo` | a photo came back (Task 6 stores it) | name evidence |
+| `name` | the current name contains `@` | name evidence |
+| `job_title` | the attribute is empty | name evidence and an agreeing employer |
+| `company` | the person has none and the match is exact | name evidence and an agreeing employer |
+
+Name evidence: the person's full name equals the profile's first and last name. Or the profile's last name, four letters or longer, appears before the `@`. The employer agrees when its domain is the address's domain or one of the company's domains, never a free-mail domain. Or its LinkedIn URL is the company's. Or the two names are equal ignoring case and punctuation. A name-search match always waits. An exact company match is the employer's LinkedIn URL on a company, then its domain through `CompanyDomainMatcher`. Creating a company always waits.
+
+Keep the name-evidence check in one method. The spec's looser rule replaces it if more than half of HQ's first matches wait.
+
+- [ ] **Step 1: Check** that `CompanyDomainMatcher::firstMatching()` works with the email feature flag off. If it does not, move the class to `app/Support` in its own commit.
+- [ ] **Step 2: Write the failing tests:**
+  - `it('saves the link and name on a name match and waits on a conflict')`.
+  - `it('accepts a last name of four letters before the @ and not three')`.
+  - `it('saves the job title only when the employer agrees')`: dataset of domain, LinkedIn URL, equal name, free-mail domain (waits), nothing to compare (waits).
+  - `it('replaces a name only while it is an address')`.
+  - `it('links a company on an exact match and never on a name alone')`.
+  - `it('creates a company only after review')`: `apply` with `company: {action: create}` goes through `CreateCompany`.
+  - `it('holds every field of a name search match for review')`.
+  - `it('keeps a value typed while the lookup ran')`: the title typed mid-run stays, and `written` has no `job_title`.
+  - `it('stays in review while a field waits and saves one field on request')`: `apply` with `fields: ['job_title']`.
+  - `it('never refills a field a member cleared')`.
+  - `it('stores eleven profile fields and nothing else')`: the decrypted keys equal the list. No email, phone or payload key exists.
+- [ ] **Step 3: Run** both files. Expected: FAIL.
+- [ ] **Step 4: Implement.** The job calls `selfSaving()`, writes those targets, and sets `review` or `applied`. Attribute writes run inside `CustomAttributes::writing()`. Task 10 changes their source.
+- [ ] **Step 5: Run** both files. Expected: PASS.
+- [ ] **Step 6: Commit** `feat(enrichment): save each person field on its own evidence`.
+
+### Task 6: The photo (stage 2)
+
+**Files:**
+- Create: `packages/Enrichment/src/Actions/StoreEnrichedImage.php`
+- Modify: `src/Actions/WriteEnrichedValues.php`, `ShowPersonAvatarController` (route `people.avatar`, `routes/web.php:162`)
+- Test: `tests/Feature/Enrichment/LinkedInEnrichmentTest.php`
+
+**Interfaces:**
+- Produces: `StoreEnrichedImage::execute(HasMedia $record, string $collection, string $url): bool`. Task 9 reuses it for a company logo.
+
+Rules: host `media.licdn.com` only, through `SsrfGuard::guard()`, no redirects, 1 MB cap, 10 s limit, and JPEG, PNG or WebP by sniffed content.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('refuses a photo it cannot trust')`: dataset of another host, a redirect, 1 MB plus one byte, a GIF, and HTML sent as `image/jpeg`. No media is stored.
+  - `it('saves the other fields when the photo fails')`.
+  - `it('serves the avatar as a private day-long cache')`: the header is `private, max-age=86400, immutable`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement** the action and the header.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(enrichment): store a private copy of the profile photo`.
+
+### Task 7: The Enrichment page and the record card (stage 2)
+
+**Files:**
+- Create: `packages/Enrichment/src/Filament/Pages/EnrichmentPage.php`, `resources/views/filament/pages/enrichment.blade.php`
+- Modify: `app/Providers/Filament/AppPanelProvider.php:557` (discover the package's pages), `src/Filament/EnrichAction.php`, the five lang files
+- Test: new `tests/Feature/Enrichment/EnrichmentPageTest.php`
+
+**Interfaces:**
+- Consumes: `HandleEnrichment`, `EnrichmentsQuery`, `EnrichmentUsage::remaining()`.
+- Produces: a page with People and Companies tabs. Task 9, Task 10 and Task 13 add sections to it.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('hides the page from a workspace without an allowance')`: no navigation item, and the URL answers 403.
+  - `it('shows how many people qualify and the cost ceiling before a run')`.
+  - `it('queues the eligible people on confirm')`: one job per person, role-address people skipped.
+  - `it('saves and dismisses a match from the review list')`.
+  - `it('shows the matches left this month')` and `it('shows an empty state with nothing to review')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** A run over more than 50 people is sent to `HandleEnrichment` in chunks of 50.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Walk it** with agent-browser, then in WebKit: light, dark and 390 px wide, with matches and with none. Inspect each screenshot.
+- [ ] **Step 6: Commit** `feat(enrichment): add the enrichment page with a review list`.
+
+### Task 8: Removal and retention (stage 3)
+
+**Files:**
+- Create: `packages/Enrichment/src/Actions/RemoveEnrichedData.php`, `src/Console/Commands/PruneEnrichmentsCommand.php`
+- Modify: `src/Filament/EnrichAction.php` (the remove action), `src/EnrichmentServiceProvider.php` (permanent delete listener), `bootstrap/app.php:382` (daily `enrichment:prune`)
+- Test: new `tests/Feature/Enrichment/EnrichmentRemovalTest.php`
+
+**Interfaces:**
+- Produces: `RemoveEnrichedData::execute(User $user, Model $record): void`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('undoes what enrichment wrote and keeps what a member retyped')`: the name returns to the address it replaced. A retyped title stays.
+  - `it('deletes the photo, the profile and any waiting match')`, and the row reads `restricted`.
+  - `it('blocks the person by id, every address and the profile link, never the name')`: a later request answers `restricted` and sends nothing. The same address on a second record is blocked too.
+  - `it('removes the photo and the row on a permanent delete and keeps the block')`.
+  - `it('clears a stored profile 12 months after its lookup')`: `travelTo`, then `enrichment:prune`. The written list stays.
+  - `it('expires a review left waiting for 30 days')`: the candidates are gone.
+  - `it('keeps the row while the record exists')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(enrichment): remove enriched data and clear it on a schedule`.
+
+### Task 9: Companies (stage 4)
+
+**Files:**
+- Create: `packages/Enrichment/src/Kinds/CompanyProfile.php`, `src/Enums/EmployeeRange.php`
+- Modify: `src/Enums/EnrichmentKind.php` (`CompaniesProfile = 'companies.profile'`), `src/Enums/EnrichmentField.php` (twelve company fields), `config/enrichment.php` (`shared_hosts`), `src/Filament/Pages/EnrichmentPage.php`, `app/Filament/Resources/CompanyResource/Pages/ViewCompany.php`, `src/Actions/RemoveEnrichedData.php`
+- Test: new `tests/Feature/Enrichment/CompanyEnrichmentTest.php`
+
+**Interfaces:**
+- Consumes: `Kind`, `WriteEnrichedValues`, `StoreEnrichedImage`.
+- Produces: `EmployeeRange::fromProvider(string|int|null $value): ?self` with eight cases: 1-10, 11-50, 51-200, 201-500, 501-1,000, 1,001-5,000, 5,001-10,000, 10,001+.
+
+A company is eligible with a domain or a LinkedIn link, never a name alone. Free-mail domains and `enrichment.shared_hosts` are refused. The starter list is `github.io`, `wixsite.com`, `wordpress.com`, `blogspot.com`, `notion.site`, `webflow.io`, `carrd.co`, `substack.com` and `sites.google.com` (my call). The chain is `GetLeadsCompany`, `Crawl4AiCompany` on a miss, then one `HarvestCompany` call. A finder's answer counts only when it echoes the domain asked. Targets: `linkedin` when empty, `name` while it equals the domain label, `logo` when the favicon job found none. Nothing waits for review.
+
+- [ ] **Step 1: Ask the founder** for one live `HarvestCompany` call ($0.004) to see whether it returns the founded year. If it does not, the founded year comes from Crawl4AI.
+- [ ] **Step 2: Write the failing tests:**
+  - `it('asks the second finder only after the first misses')` and `it('treats an answer for another domain as a miss')`.
+  - `it('refuses a free-mail or shared-host domain and a company with only a name')`.
+  - `it('writes the link when empty and the name only while it is the domain label')`.
+  - `it('keeps a name that differs only by letter case')`.
+  - `it('stores the logo only when the company has none')`.
+  - `it('normalizes employee counts')`: dataset `"1 to 10"` to 1-10, `"11-50 employees"` to 11-50, `3` to 1-10, `5000` to 1,001-5,000, `10001` to 10,001+, `null` to null.
+  - `it('stores twelve profile fields and nothing else')`.
+  - `it('removes enriched company data without a block')`.
+  - `it('takes companies over REST and MCP')`.
+- [ ] **Step 3: Run** the file. Expected: FAIL.
+- [ ] **Step 4: Implement.**
+- [ ] **Step 5: Run** the file and `EnrichmentPageTest.php`. Expected: PASS.
+- [ ] **Step 6: Walk** the company card and the Companies tab in Chromium and WebKit.
+- [ ] **Step 7: Commit** `feat(enrichment): fill a company from its domain`.
+
+### Task 10: Mapping (stage 5)
+
+**Files:**
+- Modify: `packages/CustomAttributes/src/CustomAttributes.php:226` (one hook), `packages/CustomAttributes/src/Filament/Management/Schemas/FieldForm.php:578`, `packages/CustomAttributes/src/Enums/WriteSource.php` (`Enrichment = 'enrichment'`), the package's five lang files under `relationships.sources`
+- Modify: `app/Support/CustomAttributeSettingsSchema.php` (`rules()`, `current()`, `apply()`, `label()`, `displayValue()`)
+- Create: `packages/Enrichment/src/Data/AutofillSetting.php`, `src/Filament/AutofillFormSection.php`, `src/Actions/FillMappedAttributes.php`, `src/Actions/AddEnrichedAttribute.php`, `src/Jobs/FillMappedAttribute.php`
+- Modify: `src/Enums/EnrichmentField.php`, `src/Actions/WriteEnrichedValues.php` (source becomes `WriteSource::Enrichment`), `src/Jobs/LookUpEnrichment.php`, `src/Filament/Pages/EnrichmentPage.php` ("Fields you can add"), `src/EnrichmentServiceProvider.php`
+- Test: new `tests/Feature/Enrichment/AttributeMappingTest.php`
+
+**Interfaces:**
+- Produces:
+
+```php
+// CustomAttributes. The package stores the setting and never reads it.
+public static function registerFieldFormSection(Closure $callback): void;   // fn (): list<Component>
+
+// settings.additional['autofill']: {mode: off|enrichment|ai, field?: string, prompt?: string, web?: bool}
+AutofillSetting::fromAdditional(array $additional): self;
+
+// EnrichmentField
+public function kind(): EnrichmentKind;
+/** @return list<CustomAttributeType> */
+public function attributeTypes(): array;
+
+FillMappedAttributes::execute(Enrichment $row, Model $record): void;   // no provider call
+AddEnrichedAttribute::execute(User $user, EnrichmentField $field): CustomAttribute;   // through CreateCustomAttribute
+```
+
+Accepted types: employee range is a select seeded with the eight ranges. Specialities are tags. Employee count, founded year, followers and connections are numbers. Job start date is a date. Employer URL is a link. About and description are a textarea or text. Every other field is text.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('offers From enrichment only with an allowance')`.
+  - `it('refuses a field the attribute type cannot hold')`: employee range on a text attribute fails validation.
+  - `it('sets the source over REST')`, then run `tests/Feature/CRM/SurfaceParityTest.php`.
+  - `it('fills a mapped attribute once and stamps it')`: the value's `source` is `enrichment`.
+  - `it('never overwrites a typed value and never refills a cleared one')`.
+  - `it('fills a mapping added later from the stored profile without a call')`: `Http::assertNothingSent()`.
+  - `it('adds a matching attribute in one click')`: right type, source set, eight options for employee range, and `FieldsManage` required.
+  - `it('writes nothing after a mapping is switched off or its attribute deleted')`: dataset of two, with a row still queued.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** A saved mapping dispatches `FillMappedAttribute` on `imports`. The lookup job calls `FillMappedAttributes` after it stores a profile.
+- [ ] **Step 4: Run** the file and `composer test:arch`. Expected: PASS, and CustomAttributes names nothing from Enrichment.
+- [ ] **Step 5: Walk** the attribute form in Chromium and WebKit, light and dark.
+- [ ] **Step 6: Commit** `feat(enrichment): map stored fields into custom attributes`.
+
+### Task 11: The marker (stage 6)
+
+**Files:**
+- Modify: `resources/css/theme.css` (one semantic token, `enriched`), `packages/CustomAttributes/src/Filament/Integration/Factories/FieldInfolistsFactory.php:28`, `FieldColumnFactory.php:30`, the package's five lang files
+- Modify: `ViewPeople.php` and `ViewCompany.php` (name, company, photo and logo, read from the row's written list)
+- Test: new `tests/Feature/Enrichment/EnrichedMarkerTest.php`
+
+**Interfaces:**
+- Consumes: a value's `source` and `updated_at`, `WriteSource::Enrichment`, `WriteSource::Ai`, the row's `written` list.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('marks an enriched value with its source and date')`: after `travelTo('2026-12-12 10:00:00')`, a `[data-enriched="enrichment"]` hook carries the 12 Dec date.
+  - `it('marks a value filled by AI')`: `[data-enriched="ai_inferred"]`, also for a value Rela wrote.
+  - `it('drops the mark when a member edits the value')`.
+  - `it('marks an enriched name on the record page')`.
+  - `it('shows the header icon for an attribute with a source')`.
+  - `it('adds no query to the people table')`: equal query counts with and without marked values.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement** with the Lucide `sparkles` icon.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Walk** a record page and a table in Chromium and WebKit, light and dark. If the cell tint reads as noise, use an icon in the cell instead.
+- [ ] **Step 6: Commit** `feat(enrichment): mark every enriched value`.
+
+### Task 12: AI autofill (stage 7)
+
+**Files:**
+- Modify: `app/Contracts/Entitlements.php:27`, `app/Services/SelfHostedEntitlements.php:48`, `packages/Cloud/src/Entitlements/PlanEntitlements.php:118`, `packages/Cloud/tests/Feature/CloudProviderTest.php:148`
+- Create: `app/Contracts/AiCredits.php`, `app/Services/FreeAiCredits.php`, `packages/Chat/src/Services/MeteredAiCredits.php`. Bind in `AppServiceProvider:230` and in `packages/Chat/src/ChatServiceProvider.php`
+- Modify: `packages/Chat/src/Enums/AiCreditType.php` (`Autofill = 'autofill'`), its label on the usage page, the SystemAdmin sweep
+- Create: `packages/Enrichment/src/Agents/AutofillAgent.php`, `src/Kinds/AttributesAutofill.php`, `src/Queries/RecordFactsQuery.php`
+- Modify: `src/Enums/EnrichmentKind.php` (`AttributesAutofill = 'attributes.autofill'`), `config/enrichment.php` (`autofill.provider`, default `anthropic`), `src/Filament/AutofillFormSection.php`, `src/Filament/EnrichAction.php` (record, selection and column runs)
+- Test: new `tests/Feature/Enrichment/AttributeAutofillTest.php`
+
+**Interfaces:**
+- Produces:
+
+```php
+// Entitlements. HQ only on relaticle.com, true on a self-hosted install.
+public function allowsAutofill(Workspace $workspace): bool;
+
+interface AiCredits
+{
+    public function affordable(Workspace $workspace): bool;
+    public function quote(string $model, bool $web): int;   // CreditService::calculateCredits()
+    public function charge(Workspace $workspace, User $user, string $model, int $inputTokens, int $outputTokens, int $webCalls, string $key): void;
+}
+
+/** @return array<string, string> label => value. Built-in fields and plain attribute values only. */
+RecordFactsQuery::for(Model $record): array;
+```
+
+The agent uses `#[UseCheapestModel]` and structured output shaped by the attribute's type, as `NextStepSuggester` does. Its answer is a value, a confidence and its sources. With the web toggle it gets search and fetch, at most 3 of each. It gets no other tool. A text answer is cut off at 2,000 characters (my call). The value is stamped `WriteSource::Ai` with the confidence. The kind's row targets the attribute, and its `preview()` returns credits and no recipients.
+
+Autofill works on text, textarea, number, currency, select, multi-select, tags, toggle, date and link attributes. The form offers three prompt templates as lang keys: summarize this record, describe this company, recent news.
+
+- [ ] **Step 1: Ask the founder** for one live call on the cheapest Anthropic model with structured output and web search in one request. If it fails, the agent makes two calls: research, then shape.
+- [ ] **Step 2: Write the failing tests,** with the agent faked:
+  - `it('answers a select attribute with one of its options or blank')`: an unknown option saves blank, and no option is created.
+  - `it('charges one credit for a plain fill and nothing for a blank one')`: one ledger row of type `autofill`.
+  - `it('charges the web price when it searched')`: the amount equals `quote($model, true)`.
+  - `it('refuses before the run on an empty balance')`: the agent is never prompted.
+  - `it('fills only an empty value')` and `it('replaces only its own value on Run again')`: a typed value and a value Rela wrote both stay.
+  - `it('never offers email or phone attributes')`.
+  - `it('keeps notes, emails, encrypted attributes and the stored profile out of the prompt')`.
+  - `it('runs without web tools when the workspace switched web search off')`.
+  - `it('stores blank for an answer the attribute cannot hold')`: a date attribute given prose, and a text answer of 2,001 characters.
+  - `it('states the credits before a column run')`: the confirmation shows the quote times the record count.
+  - `it('hides With AI and the run actions without the entitlement')`, and REST and MCP answer 422 for `attributes.autofill`.
+  - `it('removes the rows of a deleted attribute')`.
+  - `it('shows the confidence and the sources on the record')`.
+  - In `CloudProviderTest.php`: HQ is allowed, another workspace is not, and a self-hosted install is.
+- [ ] **Step 3: Run** both files. Expected: FAIL.
+- [ ] **Step 4: Implement.** `charge()` passes the row's id and attempt as the idempotency key.
+- [ ] **Step 5: Run** both files and `composer test:arch`. Expected: PASS, and Enrichment uses nothing from Chat.
+- [ ] **Step 6: Commit** in two: `feat(chat): charge ai credits through a core contract`, `feat(enrichment): fill an attribute with ai`.
+
+### Task 13: Automatic runs (stage 8)
+
+**Files:**
+- Create: a migration adding nullable jsonb `workspaces.enrichment_settings`, `app/Data/EnrichmentSettings.php` (shaped like `AiSettings`), `packages/Enrichment/src/Actions/SetEnrichmentSettings.php`
+- Modify: `app/Models/Workspace.php` (the `:default` cast), `src/EnrichmentServiceProvider.php` (created listeners for `People` and `Company`), `src/Filament/Pages/EnrichmentPage.php` ("Automatic")
+- Test: new `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
+
+**Interfaces:**
+- Produces: `EnrichmentSettings` with `enrichNewPeople = false`, `enrichNewCompanies = false`, `refreshMonths = null` (3, 6 or 12). `SetEnrichmentSettings::execute(User $user, Workspace $workspace, array $settings): void`, which needs `WorkspaceManage`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('enriches nobody until the switch is on')`.
+  - `it('queues a new person as the workspace owner')`: the row's source is `system`.
+  - `it('skips sample and imported records')`: dataset of `CreationSource::SAMPLE` and `IMPORT`.
+  - `it('never runs the name-only search automatically')`.
+  - `it('sweeps nothing when switched on and queues on the button')`: the button shows the count and the allowance it would use.
+  - `it('stops quietly on a spent allowance and shows a notice')`.
+  - `it('lets only an owner or admin change the settings')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** The listener dispatches after commit and passes `automatic: true` to `inputs()`.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Rehearse the migration** on anonymized production data.
+- [ ] **Step 6: Commit** `feat(enrichment): enrich new records automatically`.
+
+### Task 14: Refresh (stage 8)
+
+**Files:**
+- Create: `packages/Enrichment/src/Console/Commands/RefreshEnrichmentsCommand.php`
+- Modify: `bootstrap/app.php:382` (daily `enrichment:refresh`), `src/Jobs/LookUpEnrichment.php`
+- Test: `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('refreshes a matched record with one profile call and one match')`: `travelTo` 3 months and a day past `looked_up_at`.
+  - `it('replaces the stored profile and fills mapped attributes that are still empty')`.
+  - `it('suggests a changed job title and overwrites nothing')`: the row reads `review`, and the title is unchanged.
+  - `it('suggests nothing when nothing changed')` and `it('sends nothing while refresh is off')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** A changed job title or employer is compared with the row's written list and becomes a candidate.
+- [ ] **Step 4: Run** the file. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(enrichment): refresh enriched records on a schedule`.
+
+### Task 15: Published text (stage 9)
+
+**Files:**
+- Modify: `packages/Cloud/resources/markdown/policy.md` (sections 3, 5 and 10), `packages/Cloud/resources/views/marketing/security.blade.php`, the notice keys in `packages/Enrichment/resources/lang/{en,de,es,fr,it}/enrichment.php`, `packages/Documentation/src/Facts/CoreFacts.php:188-204`
+- Test: `packages/Cloud/tests/Feature/Marketing/SecurityPageTest.php`, `packages/Cloud/tests/Feature/Marketing/PublicPagesTest.php`
+
+- [ ] **Step 1: Draft** the three policy sections and the security rows for GetLeads, Serper and Crawl4AI. Show the founder the draft and wait for his yes.
+- [ ] **Step 2: Add** the three provider names to `SecurityPageTest`. Run it. Expected: FAIL.
+- [ ] **Step 3: Apply** the approved text. Remove the outside-source line and the ten minutes from the notice in five locales.
+- [ ] **Step 4: Run** `SecurityPageTest`, `PublicPagesTest` and `composer test:arch`. Expected: PASS.
+- [ ] **Step 5: Commit** `docs(enrichment): name the providers and the retention periods`.
+
+### Task 16: Rela (stage 10)
+
+**Files:**
+- Create: `packages/Chat/src/Tools/Enrichment/{EnrichRecordsTool,ListEnrichmentsTool,SaveEnrichmentMatchesTool,DismissEnrichmentMatchesTool}.php`
+- Modify: `packages/Chat/src/Enums/ProposalEntity.php`. It gains `EnrichmentLookup = 'enrichment_lookups'` and `EnrichmentMatch = 'enrichment_matches'` in every `match`
+- Modify: `packages/Chat/src/Services/PendingActionService.php:89` and its execute branches, `packages/Chat/src/Agents/CrmAssistant.php:1088`, `packages/Chat/resources/views/livewire/chat/chat-interface.blade.php:148`, the prompt's no-block list, Chat's lang files, the SystemAdmin sweep
+- Test: new `tests/Feature/Chat/EnrichmentToolsTest.php`, `tests/Browser/Chat/LoadingShimmerTest.php`
+
+**Interfaces:**
+- Consumes: `RequestEnrichments`, `RunEnrichments`, `ApplyEnrichments`, `DismissEnrichments`, `EnrichmentsQuery`, `EnrichmentGate`, with `CreationSource::CHAT`.
+- Produces: the lookup tool takes `kind` and `ids[]`. The save tool takes `records[]`. The dismiss tool takes `ids[]`. `RunEnrichments`, `ApplyEnrichments` and `DismissEnrichments` join `ALLOWED_ACTION_CLASSES`. Save is the update verb and dismiss the delete verb of `EnrichmentMatch`.
+
+`EnrichmentLookup` answers true to `needsOwnApproval()` and false to `approvesFromKeyboard()`. `tests/Feature/Chat/EmailToolsTest.php` is the model for the approval tests.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('previews a lookup for free')`: nothing is sent. One pending action names the people, the recipients, the cost ceiling and the matches left.
+  - `it('never starts a lookup from approve all or the shortcut')`: the step stays pending.
+  - `it('runs the lookup from its own button')`: one job per row.
+  - `it('checks the allowance and the member again at approval')`: dataset of two, and nothing is dispatched.
+  - `it('proposes a save with old and new values and writes it on approval')`.
+  - `it('proposes a dismissal that names each match, and approve all covers it')`.
+  - `it('offers the tools only with an allowance')` and `it('never offers ai autofill')`.
+  - `it('lists results and waiting matches')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** `PendingActionService` branches each of the three actions explicitly, as it does for `RemoveSampleData`. Each tool gets a `toolLabels` entry.
+- [ ] **Step 4: Run** the file, `php artisan test --compact tests/Browser/Chat/LoadingShimmerTest.php`, `tests/Feature/Chat/CrmAssistantInstructionsTest.php` and `composer test:arch`. Expected: PASS.
+- [ ] **Step 5: Walk the loop** in a real browser on Horizon, the Redis queue and Reverb. Ask, approve, ask again, save a match, dismiss a match, and decline.
+- [ ] **Step 6: Commit** `feat(chat): let rela look records up and review matches`.
+
+### Task 17: Finish
+
+- [ ] **Step 1: Update the guidelines.** Edit the Enrichment row and rules in `.ai/guidelines/relaticle/architecture.md`. Run `php artisan boost:update`, keep only that hunk, and copy `AGENTS.md` to `GEMINI.md`.
+- [ ] **Step 2: Run the gates** from Global Constraints. Fix what they report.
+- [ ] **Step 3: Check the self-hosted build.** With `RELATICLE_CLOUD=false`, run Arch, Smoke and `ApiDocumentationGenerationTest`, once with a provider token and once without.
+- [ ] **Step 4: Check the zero-allowance workspace** in a browser: no action, page, preset or "From enrichment" choice.
+- [ ] **Step 5: Write the pull request body** to the PR rules: lead, what changed, why this way, behavior to know, tests, checked, not checked. It names the dropped table, the REST break and the two live calls.
+- [ ] **Step 6: Show the founder** the body and the branch. Push and open the pull request only on his yes, then watch the `Tests` workflow by polling check-runs.
