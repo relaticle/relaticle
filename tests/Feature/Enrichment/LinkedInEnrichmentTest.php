@@ -731,19 +731,14 @@ it('runs from the record page without a token and refuses a token without the pe
 
 it('counts the daily cap once for the install', function (): void {
     $this->travelTo('2026-12-17 10:00:00 UTC');
-    $http = linkedinGateway();
-    $base = 'https://www.linkedin.com/in/';
-    $miss = fn (string $cost): array => [['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => $cost]];
-    $calls = $http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
-        ->push(...$miss('19800'))->push(...$miss('39600'))
-        ->push(linkedInResults($base.'a', $base.'b', $base.'c'), 200, ['X-Treg-Cost-Micro' => '1000']);
-    foreach (['a', 'b', 'c'] as $slug) {
-        $calls->push(linkedInProfile($slug, ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
-    }
-    $calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])->push(...$miss('0'));
+    $http = linkedinGateway(['daily_cap_set_by_team' => 80000, 'daily_cap_micro' => 80000]);
+    $calls = linkedInEmailMiss($http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']))
+        ->push(linkedInHit('nora', ['name' => 'Nora Reyes']), 200, ['X-Treg-Cost-Micro' => '39600'])
+        ->push(linkedInProfile('nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
+    linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']));
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
-    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(72400);
+    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(43600);
 
     $other = User::factory()->withWorkspace()->create();
     $this->actingAs($other);
@@ -755,10 +750,10 @@ it('counts the daily cap once for the install', function (): void {
     livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.budget'));
 
-    $http->assertSentCount(11);
+    $http->assertSentCount(8);
     $last = $http->recorded()->pluck(0)->last();
     expect($last->data())->toBe(['email' => 'sam@example.test', 'mode' => 'lite'])
-        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(72400);
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(43600);
 });
 
 it('lets production reach every endpoint in the enum and nothing else', function (): void {
@@ -1025,4 +1020,19 @@ it('keys a profile call by its link and not by its place in the results', functi
         ->and($keys['first']->unique())->toHaveCount(1)
         ->and($keys['second']->unique())->toHaveCount(1)
         ->and($keys['first'][0])->not->toBe($keys['second'][0]);
+});
+
+it('tells the member when a lookup stopped at its cost ceiling', function (): void {
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+        ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '19800']);
+    $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
+
+    $open()->callMountedAction()->assertNotified(__('enrichment::enrichment.ceiling'));
+    $open()->assertMountedActionModalSee(__('enrichment::enrichment.ceiling'))->assertMountedActionModalSee('nora@example.test');
+
+    expect(__('enrichment::enrichment.ceiling'))->not->toBe('enrichment::enrichment.ceiling')
+        ->and(enrichmentRow($this->person)->error)->toBe('ceiling')
+        ->and(enrichmentCalls($http))->toHaveCount(2)
+        ->and($this->usage->value('attempts'))->toBe(0);
 });

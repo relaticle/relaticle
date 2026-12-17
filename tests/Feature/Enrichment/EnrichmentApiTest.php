@@ -937,3 +937,83 @@ it('keeps a role address out of the disclosure and every request', function (): 
         ->and(enrichmentCallLog($this->http)[3][1]['q'])->toBe('site:linkedin.com/in "Nora Reyes" example')
         ->and($sent->implode(' ').$preview->getContent().$run->getContent())->not->toContain('info@', 'roleco');
 });
+
+it('stops before a call that would pass the stated ceiling', function (): void {
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+        ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '19800']);
+    $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+        ->assertJsonPath('data.0.disclosure.ceiling_micro', 53455)->json('data.0.id');
+
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()
+        ->assertJsonPath('data.0.status', 'failed')->assertJsonPath('data.0.error', 'ceiling')
+        ->assertJsonMissingPath('data.0.candidates');
+    enrichmentCall('get-enrichment', ['id' => $id])
+        ->assertJsonPath('result.structuredContent.status', 'failed')->assertJsonPath('result.structuredContent.error', 'ceiling');
+
+    expect(enrichmentCallLog($this->http))->toBe([
+        ['getleadsio.people.enrich.from_email', ['items' => [['email' => 'nora@example.test']]]],
+        ['descovo.people.identity.resolve', ['email' => 'nora@example.test', 'mode' => 'lite']],
+    ])
+        ->and($this->usage->value('attempts'))->toBe(0)
+        ->and(enrichmentRow($this->person)->reserved_month)->toBeNull()
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800);
+});
+
+it('starts from zero when a row runs again after it stopped at its ceiling', function (): void {
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+        ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '19800']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()->assertJsonPath('data.0.error', 'ceiling');
+    linkedInEmailMiss($this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']))
+        ->push(linkedInHit('nora', ['name' => 'Nora Reyes']), 200, ['X-Treg-Cost-Micro' => '39600'])
+        ->push(linkedInProfile('nora'), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')->assertJsonMissingPath('data.0.error')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora']);
+
+    $keys = enrichmentCallKeys($this->http);
+    expect($keys)->toHaveCount(6)
+        ->and($keys->slice(2, 2)->values()->all())->toBe($keys->take(2)->all())
+        ->and(enrichmentRow($this->person)->attempt)->toBe(0)
+        ->and(enrichmentRow($this->person)->cost_micro)->toBe(63400)
+        ->and($this->usage->value('attempts'))->toBe(1)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(63400);
+});
+
+it('keeps the profiles a name search fetched before its ceiling', function (): void {
+    $base = 'https://www.linkedin.com/in/';
+    $miss = fn (string $cost): array => [['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => $cost]];
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])->push(...$miss('2000'))->push(...$miss('39600'))
+        ->push(linkedInResults($base.'first', $base.'second', $base.'third'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('first'), 200, ['X-Treg-Cost-Micro' => '4000'])
+        ->push(linkedInProfile('second'), 200, ['X-Treg-Cost-Micro' => '4000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')->assertJsonMissingPath('data.0.error')
+        ->assertJsonPath('data.0.candidates.*.values.linkedin', [$base.'first', $base.'second']);
+
+    expect(array_slice(enrichmentCallLog($this->http), 4))->toBe([
+        ['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => $base.'first']],
+        ['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => $base.'second']],
+    ])
+        ->and($this->usage->value('attempts'))->toBe(1)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(50600);
+});
+
+it('builds the match from the finder when the profile call would pass the ceiling', function (): void {
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+        ->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '12000'])
+        ->push(linkedInHit('nora', ['name' => 'Nora Reyes']), 200, ['X-Treg-Cost-Micro' => '39600']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonCount(1, 'data.0.candidates')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora'])
+        ->assertJsonPath('data.0.candidates.0.profile', ['name' => 'Nora Reyes']);
+
+    expect(enrichmentCallLog($this->http))->toHaveCount(3)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(51600);
+});

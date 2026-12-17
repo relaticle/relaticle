@@ -24,6 +24,7 @@ use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
+use Relaticle\Enrichment\Exceptions\CeilingReached;
 use Relaticle\Enrichment\LinkedInUrl;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\Suppressions;
@@ -106,7 +107,10 @@ final readonly class PeopleLinkedIn implements Kind
     {
         throw_unless($record instanceof People, UnexpectedValueException::class);
         $this->client->assertReady($deadline);
-        $call = function (TregEndpoint $endpoint, array $params, string $subject) use ($row, $record, $inputs, $deadline): ?array {
+        $ceiling = $this->preview($inputs)['ceiling_micro'];
+        $spent = 0;
+        $call = function (TregEndpoint $endpoint, array $params, string $subject) use ($row, $record, $inputs, $deadline, $ceiling, &$spent): ?array {
+            throw_if($spent + $endpoint->ceilingMicro($params) > $ceiling, CeilingReached::class);
             $this->recheck($row, $record);
             throw_if(hrtime(true) >= $deadline - 10_000_000, DomainException::class, 'failed');
 
@@ -116,7 +120,7 @@ final readonly class PeopleLinkedIn implements Kind
                 // The call was never sent, so the row counts no lookup for it.
                 throw $error;
             } catch (Throwable $error) {
-                $this->account($row);
+                $spent += $this->account($row);
                 if ($error instanceof DomainException && $error->getMessage() === 'restricted') {
                     $this->restrict($inputs, $params);
                 }
@@ -124,7 +128,7 @@ final readonly class PeopleLinkedIn implements Kind
                 throw $error;
             }
 
-            $this->account($row);
+            $spent += $this->account($row);
 
             return $answer;
         };
@@ -154,12 +158,14 @@ final readonly class PeopleLinkedIn implements Kind
         throw_unless($this->inputs($actor, $fresh)?->matches($row->inputs_fingerprint), DomainException::class, 'stale');
     }
 
-    private function account(Enrichment $row): void
+    private function account(Enrichment $row): int
     {
         $row->increment('lookups');
         if ($this->client->lastCost() > 0) {
             $row->increment('cost_micro', $this->client->lastCost());
         }
+
+        return $this->client->lastCost();
     }
 
     private function withheld(Enrichment $row, string $url): bool

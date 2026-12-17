@@ -25,6 +25,7 @@ return [
     'restricted' => 'Suche nicht verfügbar. Diese Person braucht eine eigene E-Mail-Adresse, eine LinkedIn-URL oder einen vollständigen Namen und ein Unternehmen. Es dürfen keine aktiven Einschränkungen vorliegen.',
     'budget' => 'Das verbleibende Tagesbudget von HQ reicht für diese Suche nicht aus.',
     'allowance' => 'HQ hat alle Treffer für diesen Monat verbraucht. Das Kontingent wird am ersten Tag des Monats um 00:00 UTC zurückgesetzt.',
+    'ceiling' => 'Die Suche wurde beendet, weil sie ihre Kostengrenze erreicht hat. Versuche es erneut.',
     'failed' => 'Die Suche ist fehlgeschlagen. Versuche es erneut.',
     'stale' => 'Der Eintrag oder die Suchberechtigungen haben sich geändert. Prüfe den Eintrag und versuche es erneut.',
     'no_match' => 'Kein passendes LinkedIn-Profil gefunden.',

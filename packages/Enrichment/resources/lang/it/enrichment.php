@@ -25,6 +25,7 @@ return [
     'restricted' => 'Ricerca non disponibile. Questa persona deve avere un indirizzo email individuale, un URL di LinkedIn oppure un nome completo e un’azienda, e nessuna restrizione attiva.',
     'budget' => 'Il budget residuo di HQ per oggi non copre questa ricerca.',
     'allowance' => 'HQ ha esaurito le corrispondenze di questo mese. Il limite si azzera il primo giorno del mese alle 00:00 UTC.',
+    'ceiling' => 'La ricerca si è fermata perché ha raggiunto il suo limite di costo. Riprova.',
     'failed' => 'La ricerca non è riuscita. Riprova.',
     'stale' => 'La scheda o i permessi di ricerca sono cambiati. Controlla la scheda e riprova.',
     'no_match' => 'Nessun profilo LinkedIn corrispondente.',

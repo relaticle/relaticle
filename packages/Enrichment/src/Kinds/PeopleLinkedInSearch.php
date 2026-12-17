@@ -12,6 +12,7 @@ use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Exceptions\CeilingReached;
 use Relaticle\Enrichment\LinkedInUrl;
 use UnexpectedValueException;
 
@@ -46,7 +47,12 @@ final readonly class PeopleLinkedInSearch
             }
 
             $url = LinkedInUrl::profile($found['url'] ?? null) ?? throw new UnexpectedValueException;
-            $profile = $withheld($url) ? null : $this->profile($call, $url);
+            try {
+                $profile = $withheld($url) ? null : $this->profile($call, $url);
+            } catch (CeilingReached) {
+                $profile = null;
+            }
+
             $known = array_filter($profile ?? [], static fn (mixed $value): bool => $value !== null);
 
             return [$this->rank($known + $found, 'email', $name, $employer)['candidate']];
@@ -85,7 +91,13 @@ final readonly class PeopleLinkedInSearch
 
         $ranked = [];
         foreach (array_slice(array_values(array_unique($urls)), 0, self::PROFILES_PER_SEARCH) as $url) {
-            $profile = $this->profile($call, $url);
+            try {
+                $profile = $this->profile($call, $url);
+            } catch (CeilingReached $stop) {
+                throw_if($ranked === [], $stop);
+                break;
+            }
+
             if ($profile !== null) {
                 $ranked[] = $this->rank($profile, 'search', $inputs->name, $employer);
             }

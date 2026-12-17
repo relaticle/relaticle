@@ -200,7 +200,7 @@ final class EnrichAction extends Action
     {
         return __('enrichment::enrichment.'.match ($code) {
             'restricted', 'not_eligible' => 'restricted',
-            'allowance', 'budget', 'failed', 'no_match', 'waiting' => $code,
+            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting' => $code,
             'rate_limited', EnrichmentStatus::Queued->value, EnrichmentStatus::Running->value => 'waiting',
             EnrichmentStatus::Applied->value => 'saved',
             default => 'stale',

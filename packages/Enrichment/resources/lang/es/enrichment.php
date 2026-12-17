@@ -25,6 +25,7 @@ return [
     'restricted' => 'Búsqueda no disponible. Esta persona necesita un correo individual, una URL de LinkedIn o un nombre completo y una empresa, y no debe tener restricciones activas.',
     'budget' => 'El presupuesto restante de HQ para hoy no cubre esta búsqueda.',
     'allowance' => 'HQ ha agotado las coincidencias de este mes. El cupo se restablece el primer día del mes a las 00:00 UTC.',
+    'ceiling' => 'La búsqueda se ha detenido porque ha alcanzado su límite de coste. Vuelve a intentarlo.',
     'failed' => 'La búsqueda ha fallado. Vuelve a intentarlo.',
     'stale' => 'El registro o los permisos de búsqueda han cambiado. Revisa el registro y vuelve a intentarlo.',
     'no_match' => 'No se encontró ningún perfil de LinkedIn que coincida.',

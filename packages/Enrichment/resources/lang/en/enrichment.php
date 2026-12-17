@@ -25,6 +25,7 @@ return [
     'restricted' => 'Lookup unavailable. This person needs an individual email address, a LinkedIn URL, or a full name and a company, and no active restrictions.',
     'budget' => 'HQ has too little budget left for this lookup today.',
     'allowance' => 'HQ has used all its matches for this month. The allowance resets on the first day of the month at 00:00 UTC.',
+    'ceiling' => 'The lookup stopped because it reached its cost limit. Try again.',
     'failed' => 'The lookup failed. Try again.',
     'stale' => 'The record or lookup permissions changed. Review the record and try again.',
     'no_match' => 'No matching LinkedIn profile found.',
