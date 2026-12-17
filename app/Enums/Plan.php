@@ -11,7 +11,7 @@ use Laravel\Cashier\Subscription;
 
 enum Plan: string implements HasColor, HasLabel
 {
-    case Baseline = 'free';
+    case Baseline = 'baseline';
     case Pro = 'pro';
     case Scale = 'scale';
     case Enterprise = 'enterprise';

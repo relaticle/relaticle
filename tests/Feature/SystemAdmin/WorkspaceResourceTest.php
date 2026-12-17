@@ -495,7 +495,7 @@ it('shows and filters the same plan before and after trial cleanup', function ()
         ->filterTable('plan', 'none')
         ->assertCanSeeTableRecords([$expired, $paused])
         ->assertCanNotSeeTableRecords([$legacy, $trial])
-        ->filterTable('plan', 'free')
+        ->filterTable('plan', 'baseline')
         ->assertCanSeeTableRecords([$legacy])
         ->assertCanNotSeeTableRecords([$expired, $paused, $trial])
         ->filterTable('plan', 'pro')
@@ -514,10 +514,14 @@ it('shows and filters the same plan before and after trial cleanup', function ()
 it('shows a Stripe trial under Trial while preserving the subscription lifecycle', function (bool $hasDate): void {
     Feature::define(Billing::class, true);
     $workspace = BillingStatusFixture::workspace();
-    $workspace->forceFill(['plan' => Plan::Scale])->save();
-    Subscription::factory()->create(['workspace_id' => $workspace->getKey(), 'stripe_status' => 'trialing', 'trial_ends_at' => $hasDate ? now()->addDay() : null]);
+    $workspace->forceFill(['plan' => Plan::Scale, 'trial_ends_at' => now()->addDays(5)])->save();
+    $stripeEnd = $hasDate ? now()->addDay()->startOfSecond() : null;
+    Subscription::factory()->create(['workspace_id' => $workspace->getKey(), 'stripe_status' => 'trialing', 'trial_ends_at' => $stripeEnd]);
 
     expect($workspace->billingStatus())->toBe(BillingStatus::Subscribed);
+    livewire(ViewWorkspace::class, ['record' => $workspace->getRouteKey()])
+        ->assertSchemaComponentStateSet('trial_ends_at', $stripeEnd);
+
     livewire(ListWorkspaces::class)
         ->filterTable('billing_status', ['trialing'])
         ->assertCanSeeTableRecords([$workspace])

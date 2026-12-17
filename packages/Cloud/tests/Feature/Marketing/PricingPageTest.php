@@ -545,7 +545,7 @@ it('names every offered model in exactly one multiplier clause', function (): vo
     withHostedBilling();
 
     catalogOf([
-        ['model' => 'a-1', 'label' => 'Alpha One', 'min_plan' => 'free', 'credit_multiplier' => 1.0],
+        ['model' => 'a-1', 'label' => 'Alpha One', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0],
         ['model' => 'b-2', 'label' => 'Beta Two', 'min_plan' => 'pro', 'credit_multiplier' => 2.0],
         ['model' => 'c-7', 'label' => 'Gamma Seven', 'min_plan' => 'pro', 'credit_multiplier' => 7.5],
     ]);
@@ -564,7 +564,7 @@ it('leaves no hole when no model carries a given multiplier', function (): void 
     withHostedBilling();
 
     catalogOf([
-        ['model' => 'a-1', 'label' => 'Alpha One', 'min_plan' => 'free', 'credit_multiplier' => 1.0],
+        ['model' => 'a-1', 'label' => 'Alpha One', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0],
     ]);
 
     $html = (string) $this->get('/pricing')->assertOk()->getContent();
@@ -594,7 +594,7 @@ it('leaves no hole when the catalog offers nothing on a paid plan', function ():
     withHostedBilling();
 
     catalogOf([
-        ['model' => 'a-1', 'label' => 'Alpha One', 'min_plan' => 'free', 'credit_multiplier' => 1.0],
+        ['model' => 'a-1', 'label' => 'Alpha One', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0],
     ]);
 
     $html = (string) $this->get('/pricing')->assertOk()->getContent();

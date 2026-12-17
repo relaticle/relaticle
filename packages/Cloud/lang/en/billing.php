@@ -75,7 +75,7 @@ return [
         'heading' => [
             'trial_ended' => 'Your Pro trial has ended',
             'subscription_ended' => 'Your Cloud subscription has ended',
-            'free' => 'Choose a plan for :workspace',
+            'no_subscription' => 'Choose a plan for :workspace',
             'managed_ended' => 'Your :plan plan has ended',
         ],
         'owner_body' => 'Subscribe to reopen :workspace. Your records are safe, and nothing has been deleted.',

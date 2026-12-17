@@ -163,7 +163,9 @@ final class WorkspaceResource extends Resource
                         ->visible(fn (Workspace $record): bool => BillingStatus::billingEnabled() && $record->paused_at !== null && ! $record->billingStatus()->grantsAccess()),
                     TextEntry::make('trial_ends_at')
                         ->label('Trial Ends')
-                        ->state(fn (Workspace $record): ?CarbonInterface => $record->subscription()?->onTrial() ? $record->subscription()->trial_ends_at : $record->trial_ends_at)
+                        ->state(fn (Workspace $record): ?CarbonInterface => $record->billingStatus() === BillingStatus::Trialing
+                            ? $record->trial_ends_at
+                            : $record->subscription()?->trial_ends_at)
                         ->dateTime()
                         ->visible(fn (Workspace $record): bool => BillingStatus::billingEnabled() && $record->displayBillingStatus() === BillingStatus::Trialing),
                     TextEntry::make('onboarding_use_case')

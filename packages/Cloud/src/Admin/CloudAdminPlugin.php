@@ -6,13 +6,13 @@ namespace Relaticle\Cloud\Admin;
 
 use App\Contracts\Entitlements;
 use App\Enums\BillingStatus;
+use App\Enums\SubscriptionType;
 use App\Models\Workspace;
 use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Panel;
 use Illuminate\Support\Facades\Lang;
-use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Admin\Filament\Pages\Overview;
 use Relaticle\Cloud\Admin\Filament\RelationManagers\SubscriptionsRelationManager;
 use Relaticle\Cloud\Admin\Filament\Resources\AiCreditBalanceResource;
@@ -73,12 +73,18 @@ final class CloudAdminPlugin implements Plugin
         }
 
         $active = static fn (Workspace $record): bool => $record->billingStatus()->grantsAccess();
+        $subscriptionIds = static fn (Workspace $record): array => $record->subscriptions
+            ->whereIn('type', [SubscriptionType::Default->value, SubscriptionType::Managed->value])
+            ->pluck('stripe_id')
+            ->all();
 
         return [
             TextEntry::make('subscription_payment_history')
                 ->label(__('Subscription payment history'))
-                ->state(static fn (Workspace $record, SubscriptionPayment $payments): string => $payments->isPaid(($record->managedSubscription() ?? $record->subscription())?->stripe_id) ? __('Payment recorded') : __('No recorded payment'))
-                ->visible(static fn (Workspace $record): bool => ($record->managedSubscription() ?? $record->subscription()) instanceof Subscription),
+                ->state(static fn (Workspace $record, SubscriptionPayment $payments): string => $payments->paidIds()->whereIn('stripe_id', $subscriptionIds($record))->exists()
+                    ? __('Payment recorded')
+                    : __('No recorded payment'))
+                ->visible(static fn (Workspace $record): bool => $subscriptionIds($record) !== []),
             TextEntry::make('premium_ai')
                 ->label(__('Premium AI'))
                 ->state(static fn (Workspace $record, Entitlements $limits): string => $limits->hasPremiumAi($record) ? __('Yes') : __('No'))

@@ -10,7 +10,9 @@ use App\Models\ActivityLog\Activity;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
+use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
@@ -55,12 +57,34 @@ it('ends several trials at once and skips workspaces that are not trialing', fun
     livewire(ListWorkspaces::class)
         ->selectTableRecords([$trialA, $trialB, $free])
         ->callAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertNotified('Ended 2 of 3 trials');
+        ->assertNotified('Ended trials for 2 of 3 workspaces');
 
     expect($trialA->refresh()->billingStatus())->toBe(BillingStatus::TrialEnded)
         ->and($trialB->refresh()->billingStatus())->toBe(BillingStatus::TrialEnded)
         ->and($free->refresh()->trial_ends_at)->toBeNull();
 });
+
+it('directs administrators to Stripe when bulk ending trials skips a Stripe trial', function (bool $includeLocal): void {
+    $stripe = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
+    $endsAt = $stripe->trial_ends_at;
+    Subscription::factory()->create(['workspace_id' => $stripe->getKey(), 'stripe_status' => 'trialing']);
+    $local = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
+
+    livewire(ListWorkspaces::class)
+        ->assertActionHidden(TestAction::make('endTrial')->table($stripe))
+        ->selectTableRecords($includeLocal ? [$stripe, $local] : [$stripe])
+        ->mountAction(TestAction::make('endTrials')->table()->bulk())
+        ->assertMountedActionModalSee('Only active local trials end here. End Stripe trials in Stripe.')
+        ->callMountedAction()
+        ->assertNotified(Notification::make()
+            ->warning()
+            ->persistent()
+            ->title($includeLocal ? 'Ended trials for 1 of 2 workspaces' : 'No active local trials selected')
+            ->body('Only active local trials end here. End Stripe trials in Stripe.'));
+
+    expect($stripe->refresh()->trial_ends_at)->toEqual($endsAt)
+        ->and($local->refresh()->billingStatus())->toBe($includeLocal ? BillingStatus::TrialEnded : BillingStatus::Trialing);
+})->with([true, false]);
 
 it('reports success when every selected workspace is trialing', function (): void {
     $trialA = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
@@ -104,7 +128,7 @@ it('warns instead of reporting success when no selected workspace is trialing', 
     livewire(ListWorkspaces::class)
         ->selectTableRecords([$free])
         ->callAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertNotified('No trialing workspaces selected');
+        ->assertNotified('No active local trials selected');
 });
 
 it('offers end trial on the workspace page', function (): void {

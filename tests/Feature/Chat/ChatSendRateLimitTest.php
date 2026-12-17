@@ -83,7 +83,7 @@ it('rejects an 11th request from a Free user within a minute with a 429', functi
     $response->assertStatus(429);
     $response->assertJsonStructure(['error', 'message', 'retry_after_seconds', 'plan']);
     expect($response->json('error'))->toBe('rate_limited');
-    expect($response->json('plan'))->toBe('free');
+    expect($response->json('plan'))->toBe('baseline');
     expect($response->json('message'))->toContain('send again in');
     expect($response->json('retry_after_seconds'))->toBeGreaterThan(0);
 });

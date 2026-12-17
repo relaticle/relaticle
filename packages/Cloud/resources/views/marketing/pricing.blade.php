@@ -26,7 +26,7 @@
                 'min_plan' => $model->minPlan->value,
                 'credit_multiplier' => $model->creditMultiplier,
             ]);
-        $freeCloudModels = $toolCapableCloudModels->where('min_plan', 'free')->pluck('label')->join(', ', ' '.__('and').' ');
+        $freeCloudModels = $toolCapableCloudModels->where('min_plan', \App\Enums\Plan::Baseline->value)->pluck('label')->join(', ', ' '.__('and').' ');
         $paidCloudModels = $toolCapableCloudModels->where('min_plan', 'pro')->pluck('label')->join(', ', ' '.__('and').' ');
         $multiplierClauses = $toolCapableCloudModels
             ->groupBy(fn (array $model): string => rtrim(rtrim(number_format($model['credit_multiplier'], 2, '.', ''), '0'), '.'))

@@ -104,7 +104,7 @@ it('asks a paused workspace that never trialed to subscribe, without offering a 
     $workspace->forceFill(['hosted_free_grandfathered_at' => null])->save();
 
     livewire(Billing::class)
-        ->assertSee(__('cloud::billing.paused.heading.free', ['workspace' => $workspace->name]))
+        ->assertSee(__('cloud::billing.paused.heading.no_subscription', ['workspace' => $workspace->name]))
         ->assertDontSee('cloud::billing.paused.heading.', false)
         ->assertSee(__('cloud::billing.paused.owner_body_free', ['workspace' => $workspace->name]))
         ->assertDontSee(__('cloud::billing.paused.owner_body', ['workspace' => $workspace->name]))
@@ -1651,6 +1651,22 @@ it('says when a cancelling subscription ends and never calls it a trial', functi
         ->assertSee(__('cloud::billing.status.canceling'))
         ->assertSee(__('cloud::billing.summary.ends', ['date' => now()->addDays(12)->isoFormat('ll')]))
         ->assertDontSee(__('cloud::billing.trial.active_title'));
+});
+
+it('names the subscribed product when an admin removes the paid tier during cancellation grace', function (): void {
+    withHostedBilling();
+
+    [, $workspace] = billingPageOwner();
+    $endsAt = now()->addDays(12);
+    proPageSubscription($workspace, attributes: ['ends_at' => $endsAt]);
+    $workspace->forceFill(['plan' => Plan::Baseline, 'hosted_free_grandfathered_at' => null])->save();
+
+    livewire(Billing::class)->assertSee(__('cloud::billing.manage.cancel_scheduled_body', [
+        'plan' => Plan::Pro->marketingLabel(),
+        'date' => $endsAt->isoFormat('ll'),
+    ]));
+
+    expect($workspace->refresh()->currentPlan())->toBeNull();
 });
 
 it('states what a past-due subscription owes', function (): void {

@@ -20,8 +20,7 @@ it('has an explicit hosted Free grandfathering column', function (): void {
 it('defaults new workspaces to the baseline tier value', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
-    // Cast wired in Task 3; for now assert the raw default.
-    expect($user->currentWorkspace->getRawOriginal('plan'))->toBe('free');
+    expect($user->currentWorkspace->getRawOriginal('plan'))->toBe('baseline');
 });
 
 it('does not have a plan column on ai_credit_balances after migration', function (): void {

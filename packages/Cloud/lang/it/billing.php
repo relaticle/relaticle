@@ -75,7 +75,7 @@ return [
         'heading' => [
             'trial_ended' => 'La tua prova Pro è terminata',
             'subscription_ended' => 'Il tuo abbonamento Cloud è terminato',
-            'free' => 'Scegli un piano per :workspace',
+            'no_subscription' => 'Scegli un piano per :workspace',
             'managed_ended' => 'Il tuo piano :plan è terminato',
         ],
         'owner_body' => 'Abbonati per riaprire :workspace. I tuoi record sono al sicuro e non è stato eliminato nulla.',

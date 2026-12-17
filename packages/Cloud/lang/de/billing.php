@@ -75,7 +75,7 @@ return [
         'heading' => [
             'trial_ended' => 'Ihre Pro-Testphase ist beendet',
             'subscription_ended' => 'Ihr Cloud-Abonnement ist beendet',
-            'free' => 'Wählen Sie einen Tarif für :workspace',
+            'no_subscription' => 'Wählen Sie einen Tarif für :workspace',
             'managed_ended' => 'Ihr Tarif :plan ist beendet',
         ],
         'owner_body' => 'Schließen Sie ein Abonnement ab, um :workspace wieder zu öffnen. Ihre Einträge sind sicher, es wurde nichts gelöscht.',

@@ -69,7 +69,7 @@ it('returns plan-aware copy when a Free user is out of credits', function (): vo
         'upgrade_available',
     ]);
     expect($response->json('error'))->toBe('credits_exhausted');
-    expect($response->json('plan'))->toBe('free');
+    expect($response->json('plan'))->toBe('baseline');
     expect($response->json('allowance'))->toBe(Plan::Baseline->credits());
     expect($response->json('upgrade_available'))->toBeTrue();
 });

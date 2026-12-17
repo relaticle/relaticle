@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Billing\Queries;
 
 use App\Enums\BillingStatus;
+use App\Enums\Plan;
 use App\Models\Workspace;
 use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Billing\Data\BillingSummary;
@@ -37,8 +38,10 @@ final readonly class BillingSummaryQuery
             default => ['managed', 'gray', __('cloud::billing.pro_plan.tagline')],
         };
 
+        $displayPlan = $plan ?? ($subscription?->onGracePeriod() ? Plan::fromStripePrice($subscription->stripe_price) : null);
+
         return new BillingSummary(
-            plan: $plan?->marketingLabel() ?? match (true) {
+            plan: $displayPlan?->marketingLabel() ?? match (true) {
                 $legacyFree => __('billing.plans.legacy_free'),
                 $onTrial => __('billing.plans.cloud_pro'),
                 default => __('billing.title'),

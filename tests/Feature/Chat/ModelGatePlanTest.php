@@ -58,7 +58,7 @@ it('rejects an Opus request from a grandfathered Free user with a 403', function
     $response->assertStatus(403);
     $response->assertJson([
         'error' => 'model_not_allowed',
-        'plan' => 'free',
+        'plan' => 'baseline',
     ]);
     expect($response->json('message'))->toContain(__('billing.plans.legacy_free'));
     expect($response->json('upgrade_available'))->toBeTrue();

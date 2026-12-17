@@ -46,6 +46,9 @@ final class SyncGoodUsersCommand extends Command
     /** @var array<string, string> */
     private array $planLabels = [];
 
+    /** @var array{ids: array<string, list<string>>, labels: list<string>} */
+    private array $planOptions;
+
     public function __construct(
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly PersonEmailMatcher $people,
@@ -86,7 +89,7 @@ final class SyncGoodUsersCommand extends Command
         $this->hq = $hq;
         $owner = $hq->owner;
         $owner->setRelation('currentWorkspace', $hq);
-        $users = GoodUsersQuery::make(CarbonImmutable::parse((string) config('hq.signed_up_since')))->get();
+        $users = GoodUsersQuery::make($hq, CarbonImmutable::parse((string) config('hq.signed_up_since')))->get();
 
         Auth::setUser($owner);
 
@@ -153,6 +156,7 @@ final class SyncGoodUsersCommand extends Command
             }
 
             if ($present->has(GoodUserFacts::PLAN)) {
+                $this->planOptions = $map[GoodUserFacts::PLAN];
                 $this->planLabels = $present[GoodUserFacts::PLAN]->options->pluck('name', 'id')->all();
             }
         }
@@ -189,8 +193,9 @@ final class SyncGoodUsersCommand extends Command
         $emails = $accounts->pluck('email')->implode(', ');
         $plan = (string) $facts[GoodUserFacts::PLAN];
         $current = $person instanceof People ? $this->currentFields($person) : [];
-        $previous = $this->planLabels[$current[GoodUserFacts::PLAN] ?? ''] ?? null;
-        $change = $previous !== null && $previous !== $plan ? "{$previous} -> {$plan}" : $plan;
+        $previousId = $current[GoodUserFacts::PLAN] ?? null;
+        $previous = $this->planLabels[$previousId] ?? null;
+        $change = $previous !== null && $previousId !== $this->optionMap->idFor($this->planOptions, $plan) ? "{$previous} -> {$plan}" : $plan;
 
         if ($previewOnly) {
             return [$emails, $person instanceof People ? 'existing' : 'new', '', $change];

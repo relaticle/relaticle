@@ -14,7 +14,7 @@
             'provider' => $model->provider,
             'min_plan' => $model->minPlan->value,
         ]);
-    $freeCloudModels = $toolCapableCloudModels->where('min_plan', 'free')->pluck('label')->join(', ', ' '.__('and').' ');
+    $freeCloudModels = $toolCapableCloudModels->where('min_plan', \App\Enums\Plan::Baseline->value)->pluck('label')->join(', ', ' '.__('and').' ');
     $paidCloudModels = $toolCapableCloudModels->where('min_plan', 'pro')->pluck('label')->join(', ', ' '.__('and').' ');
 
     // Independent sentences rather than one with two holes in it: the catalog is editable at

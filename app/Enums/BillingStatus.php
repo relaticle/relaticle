@@ -45,7 +45,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
 
     case Granted = 'granted';
 
-    case NoSubscription = 'free';
+    case NoSubscription = 'no_subscription';
 
     public static function billingEnabled(): bool
     {

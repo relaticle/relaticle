@@ -351,6 +351,33 @@ it('keeps the customer relationship when a verified subscription lapses', functi
     expect(hqPeople($this->hq)['owner@payco.io'])->toMatchArray(['plan' => 'Subscription ended', 'relationship' => 'Customer']);
 });
 
+it('refreshes a payer without activity after payment fails without admitting unrelated users', function (): void {
+    createHqFields($this->hq);
+    $owner = payingUser('owner@payco.io');
+    goodUser('other@payco.io', now());
+    hqRecord($this->hq, $this->hqOwner, 'people', 'Other', ['emails' => ['other@payco.io']]);
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+    OverviewData::workspaceOf($owner)->subscriptions()->update(['stripe_status' => 'past_due']);
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('Paid -> Past due')->assertSuccessful();
+    expect(hqPeople($this->hq)['owner@payco.io']['plan'])->toBe('Paid');
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+    $people = hqPeople($this->hq);
+    expect($people['owner@payco.io'])->toMatchArray(['plan' => 'Past due', 'relationship' => 'Customer'])
+        ->and($people['other@payco.io'])->not->toHaveKey('plan');
+});
+
+it('does not preview a plan change for the same option with different casing', function (): void {
+    createHqFields($this->hq);
+    $field = CustomAttribute::withoutGlobalScopes()->where('tenant_id', $this->hq->getKey())->where('code', 'plan')->sole();
+    $field->options()->where('name', 'Paid')->update(['name' => 'paid']);
+    payingUser('owner@payco.io');
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('unchanged')->doesntExpectOutputToContain('paid -> Paid')->assertSuccessful();
+});
+
 it('writes nothing on a second run when nothing changed', function (): void {
     createHqFields($this->hq);
     goodUser('builder@acme.com', CarbonImmutable::parse('2026-10-10'), 10, now());
