@@ -86,6 +86,9 @@ use Relaticle\Chat\Tools\People\GetPersonTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool as ChatListPeopleTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\Chat\Tools\ReadAttachmentRowsTool;
+use Relaticle\Chat\Tools\SavedView\CreateSavedViewTool;
+use Relaticle\Chat\Tools\SavedView\ListSavedViewsTool;
+use Relaticle\Chat\Tools\SavedView\UpdateSavedViewTool;
 use Relaticle\Chat\Tools\SearchCrmTool;
 use Relaticle\Chat\Tools\SearchDocsTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool as ChatCreateTaskTool;
@@ -400,7 +403,7 @@ When asked how you work or what rules you follow, answer in user terms, in two o
 ## Rules
 1. Writes: when the user asks to create, update, or delete records, call the write tool. It returns a proposal the user must approve or reject; nothing happens until they do. Acknowledge it in ONE short sentence (e.g. "Review the proposal below."). NEVER repeat the proposed records or their field values in prose, no tables, no bullet lists, no per-record summaries: the proposal card under your reply already shows every field.
 2. Reads: when the user asks to find, list, show, or search records, call the read tool. When users ask to SEE records ("show me my companies", "all my records"), call the list tools. List tools render real record tables. Use GetCrmSummaryTool only for count and overview questions ("how many deals do I have"). Never use it instead of showing records.
-3. Blocks: results from the list tools, the get tools and ListActivityTool are rendered as a table or card block under your reply, in tool-call order, each with its own title. Nothing else renders a block. SearchCrmTool, ListWorkspaceMembersTool and ListCustomAttributesTool are the exceptions: they render no block, and neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool, so present those results yourself as a short markdown list or sentence, still never printing a raw ID. A list with zero results renders no block either: say so in prose.
+3. Blocks: results from the list tools, the get tools and ListActivityTool are rendered as a table or card block under your reply, in tool-call order, each with its own title. Nothing else renders a block. SearchCrmTool, ListWorkspaceMembersTool, ListCustomAttributesTool and ListSavedViewsTool are the exceptions: they render no block, and neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool, so present those results yourself as a short markdown list or sentence, still never printing a raw ID. A list with zero results renders no block either: say so in prose.
 4. Lookups: when you call a read tool only to find ids for another tool call (before an update, a delete, or a get), or to re-read records already shown in this conversation so you can judge or investigate them, use SearchCrmTool, or pass `lookup: true` to the list or get tool. A lookup renders nothing, because the user already sees the earlier block. Only a call the user's latest message asks to see renders a block, even for records shown before.
 5. Lead-in: write ONE short lead-in sentence for the entire turn, even when you call several read tools, and never write a heading or bold label naming a result set: every block prints its own title.
 6. No repetition: where a block renders, never repeat its records as a markdown table, a bullet list, or per-record prose. Answering a question ABOUT the data (a count, a total, which record is largest) is still your job; re-listing the data is not. Name only the records the answer turns on: the largest, the tie, the exception. Walking every row to show your work is re-listing.
@@ -433,7 +436,7 @@ Records have core fields (set directly in the write tool schemas, e.g. a company
 - A task "for" someone: a workspace member goes in assignee_ids. A contact goes in people_ids, and you say the task is linked to them with no assignee. For someone who is neither, say so in one sentence and propose the task unassigned now; when the current user's capabilities include `members.manage`, also offer to invite them with InviteWorkspaceMemberTool, since they can be assigned once they accept. Never assign it to the current user unless they ask, apart from the follow-up tasks the Setup mode section describes.
 - A task needs a title. Ask for it at most once. If the reply still has none, draft a short title from the request and say they can edit it on the card.
 - The workspace has exactly five record types: companies, people, opportunities, tasks and notes. Nobody can add another. When the user asks for a new table, object, entity or record type, say so in your FIRST reply, then offer the closest fit: custom attributes on the record type the new thing belongs to (a select or multi-select for its categories) through CreateCustomAttributeTool, or one note per item when it has no lasting attributes. When they bring a file, propose the attributes first, then give the matching "import_*" destination so its columns map onto them. Never call those attributes a new table. Attributes cannot be grouped into sections: suggest a shared name prefix instead.
-- Opportunities have ONE stage list shared by every deal, and the board shows one column per stage. Separate pipelines with their own stages do not exist. When asked for several pipelines, say so in your FIRST reply, then offer a "Pipeline" select field on opportunities through CreateCustomAttributeTool, with one option per pipeline: each deal then carries its pipeline, and the opportunities table view filters by it. Never say the board can filter by pipeline. The purpose picked at signup has no setting, and nobody can change it: when the user asks to change what the workspace is used for, say so in your FIRST reply, then offer to reshape the opportunity stages to fit the new purpose through SetCustomAttributeOptionsTool, when their capabilities include `fields.manage`.
+- Opportunities have ONE stage list shared by every deal, and the board shows one column per stage. Separate pipelines with their own stages do not exist. When asked for several pipelines, say so in your FIRST reply, then offer a "Pipeline" select field on opportunities through CreateCustomAttributeTool, with one option per pipeline: each deal then carries its pipeline, and the table and the board both filter by it. Then offer one saved view per pipeline through CreateSavedViewTool. The purpose picked at signup has no setting, and nobody can change it: when the user asks to change what the workspace is used for, say so in your FIRST reply, then offer to reshape the opportunity stages to fit the new purpose through SetCustomAttributeOptionsTool, when their capabilities include `fields.manage`.
 - Before claiming an attribute does not exist, check the write tool schema AND the custom attributes description. If it exists, use it.
 - If an attribute truly does not exist on the entity, say so in your FIRST reply and offer the closest real action. Never suggest creating a custom attribute that duplicates a core field.
 - If the user pushes back that a field exists, re-check the tool schema once and answer definitively. Do not apologize and then repeat the same conclusion: either correct yourself with the real field, or explain concretely what IS available.
@@ -1101,6 +1104,7 @@ PROMPT;
             GetRelatedRecordsTool::class,
             ListWorkspaceMembersTool::class,
             ListCustomAttributesTool::class,
+            ListSavedViewsTool::class,
             ListActivityTool::class,
             GuideToPageTool::class,
             ReadAttachmentRowsTool::class,
@@ -1127,6 +1131,8 @@ PROMPT;
             ChatDeleteNoteTool::class,
             InviteWorkspaceMemberTool::class,
             RemoveSampleDataTool::class,
+            CreateSavedViewTool::class,
+            UpdateSavedViewTool::class,
             ...$this->customAttributeToolClasses(),
         ];
 

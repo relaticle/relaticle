@@ -1611,6 +1611,7 @@ it('keeps a link whose address holds braces working in a sent body', function ()
 });
 
 it('tells the user an email is held, with a way to cancel it', function (): void {
+    $this->travelTo(now()->startOfSecond());
     $data = emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
 
     $notice = EmailSendHeldNotification::present($this->viewer->notifications()->sole());
@@ -1934,6 +1935,7 @@ it('names the workspace in the notice', function (): void {
 });
 
 it('says one minute for a hold of sixty seconds', function (): void {
+    $this->travelTo(now()->startOfSecond());
     config(['email-integration.outbox.agent_send_hold_seconds' => 60]);
 
     emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
@@ -1942,12 +1944,14 @@ it('says one minute for a hold of sixty seconds', function (): void {
 });
 
 it('says five minutes for the default hold', function (): void {
+    $this->travelTo(now()->startOfSecond());
     emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
 
     expect(EmailSendHeldNotification::present($this->viewer->notifications()->sole())->getBody())->toContain('in 5 minutes.');
 });
 
 it('rounds the minutes in the notice down', function (): void {
+    $this->travelTo(now()->startOfSecond());
     config(['email-integration.outbox.agent_send_hold_seconds' => 150]);
 
     emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));

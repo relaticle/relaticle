@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
+use App\Enums\SavedViewType;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
 use Relaticle\Chat\Support\ImageAltTextRenderer;
@@ -66,6 +67,17 @@ it('renders a chip for every citable record type', function (string $type): void
         ->toContain("data-record-type=\"{$type}\"")
         ->toContain('<svg');
 })->with(RecordReferenceResolver::CHIP_TYPES);
+
+it('renders a saved view link as a chip with the icon of its layout', function (SavedViewType $layout): void {
+    $type = RecordChipRenderer::savedViewType($layout);
+    $html = (new MarkdownRenderer)->render("[Early deals](/r/{$type}/01m9y1vp4e7x1edmvsdfn7xdhe)");
+    $icon = IconPath::for($layout->getIcon());
+
+    expect($html)->toContain("data-record-type=\"{$type}\" href=\"/r/{$type}/01m9y1vp4e7x1edmvsdfn7xdhe\"")
+        ->toContain("d=\"{$icon}\"")
+        ->toContain('<span class="chat-chip-label">Early deals</span>')
+        ->and(array_count_values(RecordChipRenderer::chipIcons())[$icon])->toBe(1);
+})->with(SavedViewType::cases());
 
 it('leaves a reference to an unknown record type as a plain link', function (): void {
     $html = (new MarkdownRenderer)->render('[Revenue](/r/custom_attribute/01ABC)');
