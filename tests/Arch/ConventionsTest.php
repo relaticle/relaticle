@@ -258,6 +258,8 @@ it('queues only commands that exist from migrations', function (): void {
     $commandFiles = [
         ...(glob(dirname(__DIR__, 2).'/app/Console/Commands/*.php') ?: []),
         ...(glob(dirname(__DIR__, 2).'/packages/*/src/Console/Commands/*.php') ?: []),
+        ...(glob(dirname(__DIR__, 2).'/packages/*/src/Commands/*.php') ?: []),
+        ...(glob(dirname(__DIR__, 2).'/packages/*/src/*/Commands/*.php') ?: []),
     ];
 
     foreach ($commandFiles as $file) {

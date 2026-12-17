@@ -42,7 +42,7 @@ return [
         'ends_at' => 'Ihre Pro-Testphase endet am :datetime (Zeitzone: :zone).',
         'pauses' => 'Danach wird :workspace pausiert, bis Sie einen Tarif wählen.',
         'kept' => 'Meldet sich danach 60 Tage lang niemand an, löschen wir den Arbeitsbereich und seine Einträge.',
-        'keeps' => 'Mit Pro behalten Sie alle KI-Modelle, :credits Credits pro Monat und höhere Limits. Ein Pauschalpreis deckt den gesamten Arbeitsbereich ab.',
+        'keeps' => 'Ihre erste Zahlung für Pro schaltet alle KI-Modelle und :credits Credits pro Monat frei. Ein Pauschalpreis deckt den gesamten Arbeitsbereich ab.',
         'grandfathered' => 'Wenn Sie nichts tun, kehrt :workspace zu seinem bestehenden Cloud-Free-Tarif zurück. Ihre Daten bleiben unberührt.',
         'cta' => 'Tarif wählen',
         'questions' => 'Fragen? Antworten Sie auf diese E-Mail.',

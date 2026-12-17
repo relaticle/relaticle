@@ -23,6 +23,7 @@ BUILD_DIR="storage/framework/deploy-build"
 ASSETS_STAGED_DIR="storage/framework/cache/vite-next"
 ASSETS_PUBLISHED_DIR="storage/framework/cache/vite-published"
 SCHEDULE_PAUSED_FILE="storage/framework/deploy.schedule-paused"
+PAYMENTS_READY_FILE="storage/framework/subscription-payments-ready"
 COMPILED_VIEWS_ROOT="storage/framework/views"
 LOCK_WAIT_SECONDS=60
 
@@ -163,14 +164,20 @@ release() {
     $COMPOSER_BIN run-script post-autoload-dump --no-interaction
     $PHP artisan migrate --force
 
+    # Only the first release needs Stripe history. The live config cache predates complimentary grants.
+    if [[ ! -f "$PAYMENTS_READY_FILE" ]]; then
+        APP_CONFIG_CACHE=storage/framework/deploy-config-uncached.php \
+            $PHP artisan billing:reconcile-subscription-payments --prepare --force --no-interaction
+    fi
+
     # config:cache stores the release and the views folder. Until PHP-FPM reloads, it keeps the old classes in
     # opcache, so it must keep the old compiled views too instead of recompiling templates the checkout changed.
     ( umask 077; SENTRY_RELEASE="$commit" VIEW_CHECK_CACHE_TIMESTAMPS=false $PHP artisan optimize )
     chmod 600 bootstrap/cache/config.php
 
-    # PHP-FPM serves the previous code from opcache until this reload. Nothing slow may run
-    # between the checkout and here, because until then old classes meet new views.
+    # PHP-FPM serves the previous code from opcache until this reload.
     reload_fpm
+    touch "$PAYMENTS_READY_FILE"
     retain_assets
     resume_schedule
 

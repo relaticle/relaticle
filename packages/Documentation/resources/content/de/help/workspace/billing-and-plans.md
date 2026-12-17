@@ -5,7 +5,7 @@ order: 3
 updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 76e1be81625a
+source: 1ae71198a727
 ---
 
 Relaticle Cloud berechnet jedem Arbeitsbereich einen Tarifpreis, egal wie viele Mitglieder er hat. Ihr erster Arbeitsbereich startet mit einer {{ fact:trial.days }}-tägigen Testphase von Cloud Pro, für die Sie keine Karte brauchen.
@@ -30,9 +30,9 @@ Jeder Tarif hat unbegrenzt viele Mitglieder und Einträge. Enterprise vereinbare
 
 ## Die Testphase
 
-Die Testphase läuft mit Cloud Pro, {{ fact:trial.credits }} KI-Credits und bis zu {{ fact:trial.mailboxes }} verbundenem Postfach. Premium-KI-Modelle werden freigeschaltet, sobald der Arbeitsbereich einen eigenen Eintrag enthält. Wenn Sie während der Testphase abonnieren, wird Ihre Karte erst belastet, wenn die Testphase endet.
+Die Testphase läuft mit Cloud Pro, {{ fact:trial.credits }} KI-Credits und bis zu {{ fact:trial.mailboxes }} verbundenem Postfach. Die Credits der Testphase werden nicht aufgefüllt. Premium-KI-Modelle, die monatlichen Credits des Tarifs und Credit-Pakete werden mit Ihrer ersten Abozahlung freigeschaltet. Wenn Sie während der Testphase abonnieren, wird Ihre Karte erst belastet, wenn die Testphase endet. Bis dahin gelten die Grenzen der Testphase.
 
-Jeder Inhaber bekommt eine Testphase. Ein Arbeitsbereich, den Sie danach erstellen, startet nur dann eine eigene Testphase, wenn Sie für einen anderen Arbeitsbereich bezahlen. Sonst zeigt er zuerst die Tarifauswahl, denn Relaticle Cloud hat keinen kostenlosen Tarif.
+Jeder Inhaber bekommt eine Testphase und ein Budget von {{ fact:trial.credits }} KI-Credits, das sich alle seine Arbeitsbereiche teilen. Das Budget gilt für eine Testphase und für jedes Abonnement, das noch nicht belastet wurde. Ein Arbeitsbereich, den Sie danach erstellen, startet nur dann eine eigene Testphase, wenn Sie für einen anderen Arbeitsbereich bezahlen. Sonst zeigt er zuerst die Tarifauswahl, denn Relaticle Cloud hat keinen kostenlosen Tarif.
 
 Endet eine Testphase ohne Abonnement, wird der Arbeitsbereich pausiert. Der Inhaber kann auf der Seite des pausierten Arbeitsbereichs einmal auf **Verlängerung der Testphase anfragen** klicken und bekommt {{ fact:trial.extension_days }} weitere Tage. KI-Credits werden während der Verlängerung nicht aufgefüllt.
 

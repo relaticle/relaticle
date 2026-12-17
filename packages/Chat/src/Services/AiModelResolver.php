@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Services;
 
 use App\Contracts\Entitlements;
+use App\Enums\Plan;
 use App\Models\User;
-use App\Models\Workspace;
 use Relaticle\Chat\Support\ModelDescriptor;
 use RuntimeException;
 
@@ -33,18 +33,18 @@ final readonly class AiModelResolver
      */
     public function resolve(User $user, ?string $override = null): array
     {
-        $workspace = $user->currentWorkspace;
+        $plan = $this->entitlements->modelPlan($user->currentWorkspace);
         $requested = $override ?? ($user->ai_preferences['default_model'] ?? 'auto');
 
         if (is_string($requested) && $requested !== 'auto') {
             $descriptor = $this->registry->find($requested);
 
-            if ($descriptor instanceof ModelDescriptor && $descriptor->isAvailable() && $this->entitlements->allowsModel($workspace, $descriptor)) {
+            if ($descriptor instanceof ModelDescriptor && $descriptor->isAvailable() && $descriptor->allowedForPlan($plan)) {
                 return $this->describe($descriptor, 'explicit');
             }
         }
 
-        return $this->describe($this->autoPick($workspace), 'auto');
+        return $this->describe($this->autoPick($plan), 'auto');
     }
 
     /**
@@ -56,7 +56,7 @@ final readonly class AiModelResolver
      */
     public function failoverNext(User $user, string $failedId): ?array
     {
-        $workspace = $user->currentWorkspace;
+        $plan = $this->entitlements->modelPlan($user->currentWorkspace);
         $passed = false;
 
         foreach ($this->registry->autoChain() as $descriptor) {
@@ -66,7 +66,7 @@ final readonly class AiModelResolver
                 continue;
             }
 
-            if ($passed && $descriptor->isAvailable() && $this->entitlements->allowsModel($workspace, $descriptor)) {
+            if ($passed && $descriptor->isAvailable() && $descriptor->allowedForPlan($plan)) {
                 return $this->describe($descriptor, 'auto');
             }
         }
@@ -76,22 +76,22 @@ final readonly class AiModelResolver
 
     public function autoOffersAnotherModel(User $user, string $failedId): bool
     {
-        $workspace = $user->currentWorkspace;
+        $plan = $this->entitlements->modelPlan($user->currentWorkspace);
 
         return array_any(
             $this->registry->autoChain(),
             fn (ModelDescriptor $descriptor): bool => $descriptor->id !== $failedId
                 && $descriptor->isAvailable()
-                && $this->entitlements->allowsModel($workspace, $descriptor),
+                && $descriptor->allowedForPlan($plan),
         );
     }
 
-    private function autoPick(?Workspace $workspace): ModelDescriptor
+    private function autoPick(?Plan $plan): ModelDescriptor
     {
         $chain = $this->registry->autoChain();
 
         foreach ($chain as $descriptor) {
-            if ($descriptor->isAvailable() && $this->entitlements->allowsModel($workspace, $descriptor)) {
+            if ($descriptor->isAvailable() && $descriptor->allowedForPlan($plan)) {
                 return $descriptor;
             }
         }

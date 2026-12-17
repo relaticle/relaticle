@@ -5,7 +5,7 @@ order: 3
 updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 76e1be81625a
+source: 1ae71198a727
 ---
 
 Relaticle Cloud facture chaque espace de travail au prix de son offre, quel que soit le nombre de ses membres. Votre premier espace de travail commence par un essai de Cloud Pro de {{ fact:trial.days }} jours, sans carte bancaire.
@@ -30,9 +30,9 @@ Chaque offre inclut des membres et des enregistrements en nombre illimité. Pour
 
 ## L'essai
 
-L'essai fonctionne avec Cloud Pro, {{ fact:trial.credits }} crédits d'IA et jusqu'à {{ fact:trial.mailboxes }} boîte mail connectée. Les modèles d'IA premium se débloquent dès que l'espace de travail contient un enregistrement qui lui est propre. Si vous vous abonnez pendant l'essai, votre carte n'est débitée qu'à la fin de l'essai.
+L'essai fonctionne avec Cloud Pro, {{ fact:trial.credits }} crédits d'IA et jusqu'à {{ fact:trial.mailboxes }} boîte mail connectée. Les crédits de l'essai ne sont pas rechargés. Les modèles d'IA premium, les crédits mensuels de l'offre et les packs de crédits se débloquent avec votre premier paiement d'abonnement. Si vous vous abonnez pendant l'essai, votre carte n'est débitée qu'à la fin de l'essai. Les limites de l'essai s'appliquent jusque-là.
 
-Chaque propriétaire a droit à un essai. Un espace de travail que vous créez ensuite n'a son propre essai que si vous payez pour un autre espace de travail. Sinon, il affiche d'abord le choix de l'offre, car Relaticle Cloud n'a pas d'offre gratuite.
+Chaque propriétaire a droit à un essai et à un budget de {{ fact:trial.credits }} crédits d'IA, partagé par tous ses espaces de travail. Ce budget couvre un essai et tout abonnement pas encore débité. Un espace de travail que vous créez ensuite n'a son propre essai que si vous payez pour un autre espace de travail. Sinon, il affiche d'abord le choix de l'offre, car Relaticle Cloud n'a pas d'offre gratuite.
 
 Quand un essai se termine sans abonnement, l'espace de travail est mis en pause. Le propriétaire peut cliquer une fois sur **Demander une prolongation de l'essai**, sur la page de l'espace en pause, pour obtenir {{ fact:trial.extension_days }} jours de plus. Les crédits d'IA ne sont pas rechargés pendant la prolongation.
 

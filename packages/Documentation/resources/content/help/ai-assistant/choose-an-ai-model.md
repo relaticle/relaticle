@@ -22,7 +22,7 @@ Click **Select AI model** in the message box and pick a model, or leave it on **
 
 The multiplier scales what a message costs in credits, as [Check your AI credits and limits](/help/ai-assistant/ai-credits-and-limits) explains. Auto costs whatever the model it picked costs.
 
-A model your plan doesn't include shows a **Pro** badge, and clicking it shows **Available on the Pro plan.** with an **Upgrade** link. During the trial the badge reads **Locked** until the workspace holds a record of its own.
+A model your plan doesn't include shows a **Pro** badge, and clicking it shows **Available on the Pro plan.** with an **Upgrade** link. During the trial, and on a plan not charged yet, the badge reads **Locked**. Clicking it shows **Premium models unlock after your first subscription payment.** with a **View billing** link.
 
 ## Limits and what it can't do
 

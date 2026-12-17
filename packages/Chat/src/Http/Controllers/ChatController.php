@@ -31,7 +31,6 @@ use Relaticle\Chat\Actions\StoreImportHandoff;
 use Relaticle\Chat\Http\Responses\CreditsExhaustedResponse;
 use Relaticle\Chat\Models\AgentConversationMessage;
 use Relaticle\Chat\Queries\ConversationsQuery;
-use Relaticle\Chat\Services\ModelAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Services\TipTapDocumentParser;
 use Relaticle\Chat\Support\AttachedRows;
@@ -56,7 +55,6 @@ final readonly class ChatController
         private StoreImportHandoff $importHandoffs,
         private StartChatTurn $startChatTurn,
         private CreateConversation $createConversation,
-        private ModelAccess $modelAccess,
         private Entitlements $entitlements,
         private Billing $billing,
         private CreditsExhaustedResponse $creditsExhausted,
@@ -183,14 +181,16 @@ final readonly class ChatController
 
         $descriptor = $this->registry->find($model);
 
-        if (! $descriptor instanceof ModelDescriptor || $this->entitlements->allowsModel($workspace, $descriptor)) {
+        $modelPlan = $this->entitlements->modelPlan($workspace);
+
+        if (! $descriptor instanceof ModelDescriptor || $descriptor->allowedForPlan($modelPlan)) {
             return null;
         }
 
-        if ($this->modelAccess->isTrialLocked($workspace) && $descriptor->allowedForPlan($workspace->plan)) {
+        if ($modelPlan !== $workspace->plan && $descriptor->allowedForPlan($workspace->plan)) {
             return response()->json([
                 'error' => 'model_not_allowed',
-                'message' => __('Add your own records to unlock premium models during your trial.'),
+                'message' => __('Premium models unlock after your first subscription payment.'),
                 'plan' => $workspace->plan->value,
                 'requested_model' => $descriptor->id,
                 'upgrade_available' => false,

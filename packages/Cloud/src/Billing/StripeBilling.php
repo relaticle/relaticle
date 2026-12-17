@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Billing;
 
 use App\Contracts\Billing;
+use App\Contracts\Entitlements;
 use App\Data\SubscriptionEnding;
 use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
@@ -25,6 +26,7 @@ final readonly class StripeBilling implements Billing
         private StartProTrial $startProTrial,
         private CancelWorkspaceSubscription $cancelSubscription,
         private CreditPackCatalog $creditPacks,
+        private Entitlements $entitlements,
         private InactiveTrialWorkspacesQuery $inactive,
     ) {}
 
@@ -39,7 +41,9 @@ final readonly class StripeBilling implements Billing
 
     public function sellsCredits(Workspace $workspace): bool
     {
-        return $this->creditPacks->hasPurchasable();
+        return $this->creditPacks->hasPurchasable()
+            && $this->entitlements->allowsAccess($workspace)
+            && $this->entitlements->hasPremiumAi($workspace);
     }
 
     public function startTrial(User $owner, Workspace $workspace): void

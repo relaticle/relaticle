@@ -5,7 +5,7 @@ order: 3
 updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 76e1be81625a
+source: 1ae71198a727
 ---
 
 Relaticle Cloud cobra a cada espacio de trabajo un solo precio de plan, sin importar cuántos miembros tenga. Su primer espacio de trabajo empieza con una prueba de Cloud Pro de {{ fact:trial.days }} días que no requiere tarjeta.
@@ -30,9 +30,9 @@ Cada plan incluye miembros y registros ilimitados. Enterprise se acuerda con nos
 
 ## La prueba
 
-La prueba funciona con Cloud Pro, {{ fact:trial.credits }} créditos de IA y hasta {{ fact:trial.mailboxes }} buzón conectado. Los modelos de IA premium se desbloquean cuando el espacio de trabajo tiene un registro propio. Si se suscribe durante la prueba, no se cobra a su tarjeta hasta que la prueba termine.
+La prueba funciona con Cloud Pro, {{ fact:trial.credits }} créditos de IA y hasta {{ fact:trial.mailboxes }} buzón conectado. Los créditos de la prueba no se recargan. Los modelos de IA premium, los créditos mensuales del plan y los paquetes de créditos se desbloquean con el primer pago de su suscripción. Si se suscribe durante la prueba, no se cobra a su tarjeta hasta que la prueba termine. Hasta entonces se aplican los límites de la prueba.
 
-Cada propietario tiene una prueba. Un espacio de trabajo que usted crea después de usarla empieza su propia prueba solo mientras paga por otro espacio de trabajo. Si no, muestra primero la elección de plan, porque Relaticle Cloud no tiene un plan gratuito.
+Cada propietario tiene una prueba y un presupuesto de {{ fact:trial.credits }} créditos de IA, compartido por todos sus espacios de trabajo. El presupuesto cubre una prueba y cualquier suscripción que aún no se haya cobrado. Un espacio de trabajo que usted crea después de usarla empieza su propia prueba solo mientras paga por otro espacio de trabajo. Si no, muestra primero la elección de plan, porque Relaticle Cloud no tiene un plan gratuito.
 
 Cuando una prueba termina sin suscripción, el espacio de trabajo se pausa. El propietario puede hacer clic una vez en **Solicitar extensión de la prueba**, en la página del espacio de trabajo pausado, para obtener {{ fact:trial.extension_days }} días más. Los créditos de IA no se recargan durante la extensión.
 
