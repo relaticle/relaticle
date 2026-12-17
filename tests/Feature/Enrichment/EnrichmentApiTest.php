@@ -981,6 +981,23 @@ it('starts from zero when a row runs again after it stopped at its ceiling', fun
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(63400);
 });
 
+it('fails at its ceiling when a name search cannot afford its first profile', function (): void {
+    $miss = fn (string $cost): array => [['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => $cost]];
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])->push(...$miss('10000'))->push(...$miss('39600'))
+        ->push(linkedInResults('https://www.linkedin.com/in/first'), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'failed')->assertJsonPath('data.0.error', 'ceiling')
+        ->assertJsonMissingPath('data.0.candidates');
+
+    expect(array_column(enrichmentCallLog($this->http), 0))->toBe([
+        'getleadsio.people.enrich.from_email', 'descovo.people.identity.resolve', 'descovo.people.identity.resolve', 'serper.web.search',
+    ])
+        ->and($this->usage->value('attempts'))->toBe(0)
+        ->and(enrichmentRow($this->person)->cost_micro)->toBe(50600);
+});
+
 it('keeps the profiles a name search fetched before its ceiling', function (): void {
     $base = 'https://www.linkedin.com/in/';
     $miss = fn (string $cost): array => [['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => $cost]];

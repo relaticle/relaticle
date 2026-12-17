@@ -73,11 +73,17 @@ final class TregClient
 
         $response = $endpoint->method() === 'POST' ? $request->post($endpoint->url(), $params) : $request->get($endpoint->url(), $params);
         $body = $response->object();
-        throw_if($response->status() === 451 || ($body->status ?? null) === 451 || ($body->data->status ?? null) === 451,
-            DomainException::class, 'restricted');
-
         $cost = $response->header('X-Treg-Cost-Micro');
         $priced = ctype_digit($cost) && strlen($cost) <= 12;
+        if ($response->status() === 451 || ($body->status ?? null) === 451 || ($body->data->status ?? null) === 451) {
+            // Without a readable charge the reservation stays spent.
+            if ($priced) {
+                $budget->settle($reserved, $this->lastCost = (int) $cost);
+            }
+
+            throw new DomainException('restricted');
+        }
+
         if (in_array($response->status(), [409, 410, 422, 429], true)) {
             $budget->settle($reserved, $this->lastCost = $priced ? (int) $cost : 0);
             throw in_array($response->status(), [410, 422], true) ? new AnswerLost : new RateLimited($this->retryAfter($response));

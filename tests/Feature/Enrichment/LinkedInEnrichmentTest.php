@@ -548,16 +548,21 @@ it('stops before Standard when the remaining daily budget cannot cover it', func
         ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Queued);
 });
 
-it('persists a gateway opt-out even without a charge header', function (int $status, array $body): void {
+it('persists a gateway opt-out with or without a charge header', function (int $status, array $body, ?string $charged = null): void {
     $http = linkedinGateway();
     Crypt::previousKeys([str_repeat('b', 32)]);
-    $http->fakeSequence('https://treg.to/call/*')->push($body, $status);
+    $http->fakeSequence('https://treg.to/call/*')->push($body, $status, $charged === null ? [] : ['X-Treg-Cost-Micro' => $charged]);
     $open = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson());
     $open()->callMountedAction()->assertNotified(__('enrichment::enrichment.restricted'));
     $open()->assertMountedActionModalSee(__('enrichment::enrichment.restricted'));
-    expect(DB::table('linkedin_suppressions')->sole()->digest)->toBe(linkedInDigest('nora@example.test'));
+    expect(DB::table('linkedin_suppressions')->sole()->digest)->toBe(linkedInDigest('nora@example.test'))
+        ->and(enrichmentRow($this->person)->cost_micro)->toBe((int) $charged)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe($charged === null ? 855 : (int) $charged);
     $http->assertSentCount(2);
-})->with([[451, ['error' => 'opted_out']], [200, ['status' => 451]], [200, ['data' => ['status' => 451]]]]);
+})->with([
+    [451, ['error' => 'opted_out']], [200, ['status' => 451]], [200, ['data' => ['status' => 451]]],
+    'charged' => [451, ['error' => 'opted_out'], '300'],
+]);
 
 it('rejects a selection when the permission changes before saving', function (string $change): void {
     $http = linkedinGateway();
