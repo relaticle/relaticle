@@ -14,7 +14,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    name: Deploy to Forge
+    name: Deploy to Laravel Cloud
     needs: [verify]
     environment: production
 
@@ -24,19 +24,15 @@ jobs:
     # carries no release payload to check.
     if: ${{ github.event_name != 'release' || github.event.release.prerelease == false }}
 
-    # A webhook that accepts the connection and then stalls would otherwise hang
-    # until GitHub kills the job at six hours, with the release stuck in flight.
-    # Worst case is six attempts at 60 seconds plus 31 seconds of backoff.
+    # A hook that accepts the connection and then stalls would otherwise hang until
+    # GitHub kills the job at six hours. Worst case is six attempts at 60 seconds.
     timeout-minutes: 10
 
     steps:
-      # Forge's webhook returned a proxy-level 502 on the v3.5.5 release while the
-      # deploy itself went through, so a single unretried request reports failure for
-      # a deploy that shipped. 502 is already in curl's transient set, as is a
-      # timeout, so --max-time turns a stalled attempt into a retry rather than a
-      # hang. --max-time resets per retry. bin/deploy.sh runs one deploy at a time and
-      # skips a commit that is already live, so retrying is cheaper than a false red release.
-      - name: Trigger Forge Deploy
+      # A single unretried request once reported a failed deploy that shipped. 502 and a
+      # timeout are in curl's transient set, so --max-time turns a stall into a retry.
+      # The commit pins the deploy to the release, not whatever main holds by then.
+      - name: Trigger Laravel Cloud Deploy
         run: |
-          curl --fail --silent --show-error --location --retry 5 --max-time 60 \
-            "${{ secrets.FORGE_DEPLOY_WEBHOOK }}"
+          curl --fail --silent --show-error --location --retry 5 --max-time 60 -X POST \
+            "${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}?commit_hash=${{ github.sha }}"

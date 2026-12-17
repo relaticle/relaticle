@@ -107,7 +107,7 @@ final readonly class EmailTemplateRenderService
         $html = RichContentRenderer::make($bodyHtml)
             ->mergeTags($variables)
             ->customBlocks([SignatureBlock::class])
-            ->fileAttachmentsDisk(EmailAttachment::DISK)
+            ->fileAttachmentsDisk(EmailAttachment::disk())
             ->fileAttachmentsVisibility('private')
             ->toHtml();
 

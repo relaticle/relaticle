@@ -371,6 +371,7 @@ Laravel Cloud ejecuta Relaticle sin Docker. Cada réplica web y de workers tiene
    FILAMENT_FILESYSTEM_DISK=s3
    LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=s3
    IMPORT_STORE_DISK=s3
+   EMAIL_ATTACHMENTS_DISK=s3
    PASSPORT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----..."
    PASSPORT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----..."
    ```
