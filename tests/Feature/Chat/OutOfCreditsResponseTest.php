@@ -361,6 +361,54 @@ it('gives baseline workspaces the upgrade shape and no top-up', function (): voi
     expect($response->json('top_up_url'))->toBeNull();
 });
 
+it('sends a paid workspace without a current plan to billing without a plan name or a top-up', function (): void {
+    withHostedBilling();
+    config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $workspace->forceFill(['plan' => Plan::Baseline, 'hosted_free_grandfathered_at' => null])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_planless_credits',
+        'stripe_status' => 'active',
+        'stripe_price' => null,
+        'quantity' => 1,
+    ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_planless_credits', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
+    expect($workspace->refresh()->currentPlan())->toBeNull();
+
+    AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
+        'workspace_id' => $workspace->getKey(),
+        'credits_remaining' => 0,
+        'credits_used' => Plan::Baseline->credits(),
+        'period_starts_at' => now()->startOfMonth(),
+        'period_ends_at' => now()->endOfMonth(),
+    ]);
+
+    $conversationId = (string) Str::uuid7();
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => 'user',
+        'participant_id' => (string) $user->getKey(),
+        'workspace_id' => $workspace->getKey(),
+        'title' => 'test',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $response = $this->actingAs($user)->postJson("/chat/{$conversationId}", [
+        'document' => ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'hi']]],
+        ]],
+    ]);
+
+    $response->assertStatus(402);
+    expect($response->json('message'))->toBe(__("You've used all your AI credits"))
+        ->and($response->json('upgrade_url'))->toBe(url("/app/{$workspace->slug}/billing"))
+        ->and($response->json('top_up_available'))->toBeFalse();
+});
+
 it('withholds the top-up url when no credit pack has a configured price', function (): void {
     withHostedBilling();
     config()->set('services.stripe.credit_packs', [

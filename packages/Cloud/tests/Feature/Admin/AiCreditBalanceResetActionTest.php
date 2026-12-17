@@ -225,7 +225,7 @@ it('bulk resets credits without changing plans or exceeding trial limits', funct
     $trial = Workspace::factory()->create(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDay()]);
     $pro = Workspace::factory()->create(['plan' => Plan::Pro]);
     AiCreditBalance::query()->whereIn('workspace_id', [$trial->getKey(), $pro->getKey()])->delete();
-    $trialBalance = AiCreditBalance::factory()->create(['workspace_id' => $trial->getKey(), 'credits_used' => 10, 'purchased_credits' => 7]);
+    $trialBalance = AiCreditBalance::factory()->create(['workspace_id' => $trial->getKey(), 'credits_remaining' => 40, 'credits_used' => 10, 'purchased_credits' => 7]);
     $proBalance = AiCreditBalance::factory()->create(['workspace_id' => $pro->getKey(), 'credits_used' => 10]);
 
     $page = livewire(ListAiCreditBalances::class);

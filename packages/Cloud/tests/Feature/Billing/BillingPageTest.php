@@ -1192,6 +1192,18 @@ it('identifies a manually managed Pro plan without calling it Enterprise', funct
         ->assertDontSee(__('cloud::billing.enterprise.title'));
 });
 
+it('names Cloud Pro, not the legacy free plan, on a grandfathered workspace granted Pro', function (): void {
+    withHostedBilling();
+
+    [, $workspace] = billingPageOwner();
+    $workspace->forceFill(['plan' => Plan::Pro])->save();
+
+    livewire(Billing::class)
+        ->assertSeeHtml('>'.e(__('billing.plans.cloud_pro')).'</h2>')
+        ->assertSee(__('cloud::billing.pro_plan.tagline'))
+        ->assertDontSee(__('cloud::billing.legacy_free.tagline'));
+});
+
 it('shows spendable credits separately after the monthly allowance is exhausted', function (): void {
     withHostedBilling();
 
@@ -1689,7 +1701,7 @@ it('says when a cancelling subscription ends and never calls it a trial', functi
         ->assertDontSee(__('cloud::billing.trial.active_title'));
 });
 
-it('names the subscribed product when an admin removes the paid tier during cancellation grace', function (): void {
+it('names the subscribed product when an admin removes the paid plan during cancellation grace', function (): void {
     withHostedBilling();
 
     [, $workspace] = billingPageOwner();
@@ -1703,6 +1715,26 @@ it('names the subscribed product when an admin removes the paid tier during canc
     ]));
 
     expect($workspace->refresh()->currentPlan())->toBeNull();
+});
+
+it('names a Scale subscription in cancellation grace after an admin removes the paid plan', function (): void {
+    withHostedBilling();
+    config()->set('services.stripe.prices.scale_monthly', 'price_scale_monthly_test');
+
+    [, $workspace] = billingPageOwner();
+    $workspace->forceFill(['plan' => Plan::Baseline, 'hosted_free_grandfathered_at' => null])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_scale_grace',
+        'stripe_status' => 'active',
+        'stripe_price' => 'price_scale_monthly_test',
+        'quantity' => 1,
+        'ends_at' => now()->addDays(12),
+    ]);
+
+    livewire(Billing::class)
+        ->assertSeeHtml('>'.e(__('billing.plans.cloud_scale')).'</h2>')
+        ->assertSee(__('cloud::billing.status.canceling'));
 });
 
 it('states what a past-due subscription owes', function (): void {

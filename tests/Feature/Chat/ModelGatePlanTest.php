@@ -376,6 +376,40 @@ it('keeps the plan refusal for an Enterprise-only model during a locked trial', 
     Queue::assertNotPushed(ProcessChatMessage::class);
 });
 
+it('names no plan when refusing a Pro model to a subscribed workspace without a current plan', function (): void {
+    withHostedBilling();
+    $user = User::factory()->withPersonalWorkspace()->create();
+    config()->set('chat.models', [
+        ChatCatalog::entry(),
+        ChatCatalog::entry(['label' => 'Opus 5', 'model' => 'claude-opus-5', 'min_plan' => 'pro']),
+    ]);
+    app()->forgetInstance(ModelRegistry::class);
+
+    $workspace = $user->currentWorkspace;
+    $workspace->forceFill(['plan' => Plan::Baseline, 'hosted_free_grandfathered_at' => null])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_planless_gate',
+        'stripe_status' => 'active',
+        'stripe_price' => null,
+        'quantity' => 1,
+    ]);
+    expect($workspace->refresh()->currentPlan())->toBeNull();
+
+    $response = $this->actingAs($user)->postJson('/chat/'.seedGateConversation($user), [
+        'document' => ChatDocument::fromText('hi'),
+        'model' => 'claude-opus-5',
+    ]);
+
+    $response->assertStatus(403)->assertJson([
+        'error' => 'model_not_allowed',
+        'message' => __(':model is not available in this workspace.', ['model' => 'Opus 5']),
+        'plan' => null,
+        'upgrade_available' => true,
+    ]);
+    expect($response->json('upgrade_url'))->not->toBeNull();
+});
+
 it('keeps premium models locked after the trial workspace creates its own record through chat', function (): void {
     Queue::fake();
     $user = User::factory()->withPersonalWorkspace()->create();

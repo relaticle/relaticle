@@ -290,6 +290,7 @@ it('qualifies owners and members by verified active payments only', function ():
         $other->subscriptions()->update(['stripe_status' => $status]);
     }
     OverviewData::workspaceOf(payingUser('pending@other.io'))->subscriptions()->update(['type' => 'managed_pending']);
+    OverviewData::workspaceOf(payingUser('addon@other.io'))->subscriptions()->update(['type' => 'addon']);
     OverviewData::workspaceOf(goodUser('unpaid@other.io', now()))->subscriptions()->create([
         'type' => 'default', 'stripe_id' => 'sub_unpaid', 'stripe_status' => 'active',
     ]);
@@ -306,6 +307,7 @@ it('reports access separately from payment for users who qualify by activity', f
         'grant' => ['plan' => Plan::Pro],
         'enterprise' => ['plan' => Plan::Enterprise],
         'legacy' => ['hosted_free_grandfathered_at' => now()],
+        'legacypro' => ['hosted_free_grandfathered_at' => now(), 'plan' => Plan::Pro],
         'expired' => ['pro_trial_used_at' => now()->subMonth()],
         'trial' => ['trial_ends_at' => now()->addDay()],
     ] as $name => $attributes) {
@@ -316,12 +318,18 @@ it('reports access separately from payment for users who qualify by activity', f
             'type' => 'default', 'stripe_id' => "sub_{$status}", 'stripe_status' => $status, 'ends_at' => $status === 'canceled' ? now()->subDay() : null,
         ]);
     }
+    config()->set('services.stripe.products.enterprise', 'prod_enterprise_sync');
+    $managed = OverviewData::workspaceOf(goodUser('managed@gmail.com', now(), 1, source: CreationSource::API));
+    $managed->forceFill(['plan' => Plan::Enterprise])->save();
+    $managed->subscriptions()->create(['type' => 'managed', 'stripe_id' => 'sub_managed', 'stripe_status' => 'active'])
+        ->items()->create(['stripe_id' => 'si_managed', 'stripe_product' => 'prod_enterprise_sync', 'stripe_price' => 'price_managed', 'quantity' => 1]);
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
     $people = hqPeople($this->hq);
     expect($people->map(fn (array $person): string => $person['plan'])->all())->toMatchArray([
         'grant@gmail.com' => 'Granted', 'enterprise@gmail.com' => 'Granted', 'legacy@gmail.com' => 'Legacy Cloud Free',
+        'legacypro@gmail.com' => 'Granted', 'managed@gmail.com' => 'Active unpaid',
         'expired@gmail.com' => 'Trial ended', 'trial@gmail.com' => 'Trial', 'trialing@trialing.io' => 'Trial',
         'active@active.io' => 'Active unpaid', 'canceled@canceled.io' => 'Subscription ended',
     ])->and($people['active@active.io']['relationship'])->toBe('User');
@@ -337,6 +345,21 @@ it('shows a failing payment as past due, not paid', function (): void {
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
     expect(hqPeople($this->hq)['owner@late.io'])->toMatchArray(['plan' => 'Past due', 'relationship' => 'User']);
+});
+
+it('shows a user who pays through another workspace as paid while their current workspace is past due', function (): void {
+    createHqFields($this->hq);
+    $payer = payingUser('owner@payco.io');
+    $late = OverviewData::workspaceOf(goodUser('owner@late.io', now()));
+    $late->subscriptions()->create([
+        'type' => 'default', 'stripe_id' => 'sub_late', 'stripe_status' => 'past_due', 'stripe_price' => 'price_x', 'quantity' => 1,
+    ]);
+    $late->users()->attach($payer, ['role' => 'member']);
+    $payer->forceFill(['current_workspace_id' => $late->getKey()])->save();
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    expect(hqPeople($this->hq)['owner@payco.io']['plan'])->toBe('Paid');
 });
 
 it('keeps the customer relationship when a verified subscription lapses', function (): void {

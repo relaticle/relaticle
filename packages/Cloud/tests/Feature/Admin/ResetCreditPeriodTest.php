@@ -63,6 +63,22 @@ it('resets credits on each workspace current plan when no plan is chosen', funct
         ->and(AiCreditBalance::query()->where('workspace_id', $pro->getKey())->sole()->credits_remaining)->toBe(Plan::Pro->credits());
 });
 
+it('keeps an inactivity countdown when the reset moves a workspace to Baseline or keeps its plan', function (Plan $plan): void {
+    withHostedBilling();
+
+    $workspace = Workspace::factory()->create([
+        'plan' => Plan::Pro,
+        'scheduled_deletion_at' => now()->addDays(14),
+        'deletion_reason' => DeletionReason::Inactivity,
+    ]);
+
+    resolve(ResetCreditPeriod::class)->execute(SystemAdministrator::factory()->create(), $plan, [$workspace]);
+
+    expect($workspace->refresh()->plan)->toBe($plan)
+        ->and($workspace->deletion_reason)->toBe(DeletionReason::Inactivity)
+        ->and($workspace->scheduled_deletion_at)->not->toBeNull();
+})->with([Plan::Baseline, Plan::Pro]);
+
 it('lets a plain administrator name the plan a workspace already has', function (): void {
     withHostedBilling();
 
