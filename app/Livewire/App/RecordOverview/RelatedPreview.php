@@ -9,19 +9,21 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use Filament\Resources\Pages\Page;
-use Filament\Resources\RelationManagers\RelationManager;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * @phpstan-import-type OverviewTabs from RecordOverview
+ */
 #[Lazy(bundle: true)]
 final class RelatedPreview extends Component
 {
     #[Locked]
     public Company|People|Opportunity $record;
 
-    /** @var array<'activity'|'notes'|'tasks'|'emails', array{key: string, manager: class-string<RelationManager>}|null> */
+    /** @var OverviewTabs */
     #[Locked]
     public array $tabs = [];
 
@@ -38,7 +40,7 @@ final class RelatedPreview extends Component
     }
 
     /**
-     * @param  array{tabs?: array<'activity'|'notes'|'tasks'|'emails', array{key: string, manager: class-string<RelationManager>}|null>}  $params
+     * @param  array{tabs?: OverviewTabs}  $params
      */
     public function placeholder(array $params = []): string
     {

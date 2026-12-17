@@ -50,6 +50,8 @@ use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfol
 
 /**
  * @mixin ViewRecord
+ *
+ * @phpstan-import-type OverviewTabs from RecordOverview
  */
 trait HasRecordPageLayout
 {
@@ -271,7 +273,7 @@ trait HasRecordPageLayout
     }
 
     /**
-     * @return array<'activity'|'notes'|'tasks'|'emails', array{key: string, manager: class-string<RelationManager>}|null>
+     * @return OverviewTabs
      */
     private function overviewTabs(): array
     {
