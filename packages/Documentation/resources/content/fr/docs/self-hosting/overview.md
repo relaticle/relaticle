@@ -4,7 +4,7 @@ description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et
 order: 1
 updated: "2026-12-06"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 65d59d21ccbc
+source: e590b910b400
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
