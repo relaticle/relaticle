@@ -41,6 +41,7 @@ return [
         'heading' => 'Pro for :workspace ends on :date',
         'ends_at' => 'Your Pro trial ends on :datetime (:zone time).',
         'pauses' => 'After that, :workspace pauses until you choose a plan.',
+        'connected' => 'Claude, ChatGPT and any other AI assistant or API integration connected to :workspace lose access at the same time.',
         'kept' => 'If no one signs in for 60 days after that, we delete the workspace and its records.',
         'keeps' => 'Your first Pro payment unlocks every AI model and :credits monthly credits. One flat price covers the whole workspace.',
         'grandfathered' => 'If you do nothing, :workspace returns to its grandfathered Cloud Free plan. Your data is untouched.',

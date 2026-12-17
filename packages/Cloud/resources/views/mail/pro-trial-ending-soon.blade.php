@@ -9,6 +9,10 @@
 <p>{{ __('mail.trial_ending.grandfathered', ['workspace' => Str::squish($workspace->name)]) }}</p>
 @else
 <p>{{ __('mail.trial_ending.pauses', ['workspace' => Str::squish($workspace->name)]) }}</p>
+@if($usage->usedApi)
+
+{{ __('mail.trial_ending.connected', ['workspace' => Str::squish($workspace->name)]) }}
+@endif
 @if($deletesWhenInactive)
 
 {{ __('mail.trial_ending.kept') }}
