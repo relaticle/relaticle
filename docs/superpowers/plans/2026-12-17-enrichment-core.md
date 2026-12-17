@@ -221,6 +221,12 @@ In this task the `PeopleLinkedIn` kind keeps the pilot's chain and saves nothing
 
 `linkedin_usage.attempts` keeps its name and now counts matches. HQ's count for the current month carries over as it stands.
 
+**Carried over from the Task 2 review:**
+- `enrichment:run` also dispatches every `queued` row and fails a row left `running` for more than 10 minutes. A lost job otherwise strands its row. Test: `it('recovers a row whose job was lost')`.
+- A stale review reopens before the spent-allowance return in `RequestEnrichments::one()`, so the item reads `allowance` and not `stale`.
+- A retry with the same key charges the allowance once. Assert it in the same-key test in `EnrichmentApiTest.php`.
+- Pin the recheck before the first provider call. A member who lost access after the reservation sends nothing, and the match is released.
+
 - [ ] **Step 1: Write the failing tests:**
   - `it('charges the allowance for a match and nothing for a miss')`: remaining goes 500 to 499 on a match and stays 500 on a miss.
   - `it('never runs more rows than the allowance has left')`: 2 left, 3 rows. Two are `queued`, one stays `pending` with `error: allowance`.
@@ -251,6 +257,11 @@ The chain, in order:
 A role address such as `info@` is never sent. A person with nothing else is skipped with `not_eligible`. With `automatic: true`, the no-address name search never runs.
 
 Preview ceiling per person: 855 + 39,600 + 4,000 micro USD. A name search adds 1,000 + 2 x 4,000.
+
+**Carried over from the Task 2 review:**
+- HTTP 422 from the gateway is handled like 410 (`AnswerLost`). A profile call's key uses the profile URL, not its position in a list.
+- The inputs fingerprint is compared under every key in `Crypt::getAllKeys()`, as `Suppressions::digests()` does. Without it, an `APP_KEY` rotation discards every waiting review and reopens every `no_match` row.
+- A 410 bumps `attempt`, so the earlier paid steps of that row are paid again. That is one Lite call and is accepted.
 
 - [ ] **Step 1: Write the failing tests:**
   - `it('asks the three email providers in order and stops at the first hit')`: assert the recorded request order.
@@ -344,6 +355,11 @@ Rules: host `media.licdn.com` only, through `SsrfGuard::guard()`, no redirects, 
 **Interfaces:**
 - Consumes: `HandleEnrichment`, `EnrichmentsQuery`, `EnrichmentUsage::remaining()`.
 - Produces: a page with People and Companies tabs. Task 9, Task 10 and Task 13 add sections to it.
+
+**Carried over from the Task 2 review:**
+- Compute `inputs()` once per row in `HandleEnrichment::item()` and `RequestEnrichments::one()`. A list of 100 rows runs over a thousand queries today.
+- A `review` row whose inputs are now null, such as a link typed by hand, reads `stale` and can only be dismissed. The review list says so.
+- The record card and its polling modal were not walked in a browser in Task 2. Step 5 covers them.
 
 - [ ] **Step 1: Write the failing tests:**
   - `it('hides the page from a workspace without an allowance')`: no navigation item, and the URL answers 403.
@@ -577,6 +593,9 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 **Files:**
 - Modify: `packages/Cloud/resources/markdown/policy.md` (sections 3, 5 and 10), `packages/Cloud/resources/views/marketing/security.blade.php`, the notice keys in `packages/Enrichment/resources/lang/{en,de,es,fr,it}/enrichment.php`, `packages/Documentation/src/Facts/CoreFacts.php:188-204`
 - Test: `packages/Cloud/tests/Feature/Marketing/SecurityPageTest.php`, `packages/Cloud/tests/Feature/Marketing/PublicPagesTest.php`
+
+**Carried over from the Task 2 review:**
+- The REST docs example in `EnrichmentController` hard-codes a recipient label, and its group text still says "Private pilot." Read the label from `TregEndpoint::recipient()` and drop the pilot wording.
 
 - [ ] **Step 1: Draft** the three policy sections and the security rows for GetLeads, Serper and Crawl4AI. Show the founder the draft and wait for his yes.
 - [ ] **Step 2: Add** the three provider names to `SecurityPageTest`. Run it. Expected: FAIL.
