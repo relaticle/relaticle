@@ -392,6 +392,36 @@ it('raises the overview notes count when the overview reloads', function (): voi
         ->assertSeeHtml('<span class="fi-record-overview-count">1</span>');
 });
 
+it('tells the overview to reload once a :dataset is edited from it', function (string $action, string $model, string $relation, string $argument): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $record = $model::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff']);
+    $company->{$relation}()->attach($record);
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->mountAction($action, [$argument => $record->getKey()])
+        ->fillForm(['title' => 'Kickoff recap'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertDispatched(RecordOverview::REFRESH_EVENT);
+
+    expect($record->refresh()->title)->toBe('Kickoff recap');
+})->with([
+    'task' => ['editTask', Task::class, 'tasks', 'task'],
+    'note' => ['editNote', Note::class, 'notes', 'note'],
+]);
+
+it('shows new activity on the overview when it reloads', function (): void {
+    $company = activity()->withoutLogging(fn (): Company => Company::factory()->recycle([$this->user, $this->workspace])->create());
+
+    $overview = livewire(ActivityPreview::class, ['lazy' => false, 'record' => $company])
+        ->assertSee(__('filament/record-page.overview.empty_activity'));
+
+    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create());
+
+    $overview->dispatch(RecordOverview::REFRESH_EVENT)
+        ->assertDontSee(__('filament/record-page.overview.empty_activity'));
+});
+
 it('defers the overview activity and related records past the first paint', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']));
