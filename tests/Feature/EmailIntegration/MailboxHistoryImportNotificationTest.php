@@ -31,6 +31,7 @@ use Relaticle\EmailIntegration\Exceptions\CalendarSyncTokenExpired;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 use Relaticle\EmailIntegration\Jobs\IncrementalCalendarSyncJob;
+use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialCalendarSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
@@ -1368,6 +1369,34 @@ it('does not retry calendar work when the mailbox needs reconnection', function 
     expect(DB::table('jobs')->whereIn('queue', ['emails-import', 'emails-sync'])->count())->toBe(0)
         ->and($account->fresh()->status)->toBe(EmailAccountStatus::REAUTH_REQUIRED)
         ->and($user->notifications()->where('type', MailboxHistoryImportCompletedNotification::class)->count())->toBe(1);
+});
+
+it('keeps the reconnect reason when a calendar sync queued before the token was rejected runs after it', function (): void {
+    config()->set('queue.default', 'database');
+    $user = mailboxImportNotificationUser();
+    $this->actingAs($user);
+    Filament::setTenant($user->currentWorkspace);
+    $account = mailboxImportNotificationAccount($user, [
+        'capabilities' => ['email' => true, 'calendar' => true],
+    ]);
+
+    bindMailboxImportMailService(['ok-1'], function (MailServiceInterface $service): void {
+        $service->shouldReceive('fetchMessage')->with('ok-1')->andReturn(mailboxImportFetchedEmail('ok-1'));
+    });
+    bindMailboxImportCalendarService([mailboxImportCalendarEvent('evt-1')]);
+
+    resolve(StartMailboxHistoryImportAction::class)->execute($account);
+    workMailboxImportQueueUntilEmpty();
+
+    $queuedCalendarSync = new IncrementalCalendarSyncJob($account->fresh());
+    $reason = 'Microsoft token refresh failed: invalid_grant (no refresh token stored; account must re-authenticate)';
+
+    (new IncrementalEmailSyncJob($account->fresh()))->failed(new RuntimeException($reason));
+    $queuedCalendarSync->handle(resolve(CalendarServiceFactoryInterface::class));
+
+    expect($account->fresh())
+        ->status->toBe(EmailAccountStatus::REAUTH_REQUIRED)
+        ->last_error->toBe($reason);
 });
 
 it('does not retry another users mailbox from the notification action', function (): void {
