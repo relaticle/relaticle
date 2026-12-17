@@ -375,6 +375,8 @@ Laravel Cloud runs Relaticle without Docker. Each web and worker replica has its
    PASSPORT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----..."
    ```
 
+   Email attachments store paths only. Docker keeps them on `local` by default. Before changing `EMAIL_ATTACHMENTS_DISK`, pause writes and workers. Copy `email-attachments/` and `email-inline-attachments/` to the new private disk and verify the files at the same paths. Restart the app and workers with the same setting. Otherwise, downloads can fail and queued emails can go out without attachments.
+
 4. Set the build command. Cloud does not install pnpm, so it installs the version `package.json` pins:
 
    ```bash

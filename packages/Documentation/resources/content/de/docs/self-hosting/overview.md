@@ -4,7 +4,7 @@ description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf
 order: 1
 updated: "2026-12-06"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: e590b910b400
+source: 51095e1a4881
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -375,6 +375,8 @@ Laravel Cloud betreibt Relaticle ohne Docker. Jede Web- und Worker-Replik hat ih
    PASSPORT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----..."
    PASSPORT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----..."
    ```
+
+   Für E-Mail-Anhänge speichert Relaticle nur Pfade. Docker verwendet standardmäßig `local`. Pausieren Sie Schreibvorgänge und Worker, bevor Sie `EMAIL_ATTACHMENTS_DISK` ändern. Kopieren Sie `email-attachments/` und `email-inline-attachments/` auf den neuen privaten Speicher und prüfen Sie die Dateien unter denselben Pfaden. Starten Sie App und Worker mit derselben Einstellung neu. Sonst können Downloads fehlschlagen und E-Mails aus der Warteschlange ohne Anhänge versendet werden.
 
 4. Setzen Sie den Build-Befehl. Cloud installiert pnpm nicht, deshalb installiert er die Version, die `package.json` festlegt:
 
