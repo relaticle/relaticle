@@ -18,10 +18,7 @@ return new class extends Migration
             ->where('name', 'models')
             ->whereJsonContains('payload', [['min_plan' => 'free']])
             ->update(['payload' => DB::raw(<<<'SQL'
-                (SELECT json_agg(CASE WHEN model->>'min_plan' = 'free'
-                    THEN jsonb_set(model, '{min_plan}', '"baseline"')
-                    ELSE model END ORDER BY position)
-                FROM jsonb_array_elements(payload::jsonb) WITH ORDINALITY AS models(model, position))
+                replace(payload::text, '"min_plan":"free"', '"min_plan":"baseline"')::json
                 SQL)]);
 
         if ($updated > 0 && config('settings.cache.enabled')) {
