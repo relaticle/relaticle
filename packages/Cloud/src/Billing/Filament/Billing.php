@@ -37,6 +37,7 @@ use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Livewire\Concerns\StartsSubscriptionCheckout;
 use Relaticle\Cloud\Billing\Queries\BillingSummaryQuery;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
+use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Throwable;
 
 final class Billing extends Page
@@ -232,7 +233,7 @@ final class Billing extends Page
     {
         $workspace = $this->workspace();
 
-        if (! $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) || ! resolve(Entitlements::class)->allowsAccess($workspace)) {
+        if (! $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) || ! resolve(BillingContract::class)->sellsCredits($workspace)) {
             return;
         }
 
@@ -268,10 +269,11 @@ final class Billing extends Page
             'trialAvailable' => $this->trialAvailable(),
             'onStripeTrial' => $subscription?->onTrial() ?? false,
             'isGrandfathered' => $isGrandfathered,
+            'awaitingPayment' => $workspace->plan !== Plan::Free && ! resolve(Entitlements::class)->hasPremiumAi($workspace),
             'balance' => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first(),
             'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $workspace->plan->isManaged(),
             'creditsFulfilling' => $this->creditsFulfilling($workspace),
-            'availablePacks' => resolve(CreditPackCatalog::class)->purchasable(),
+            'availablePacks' => resolve(BillingContract::class)->sellsCredits($workspace) ? resolve(CreditPackCatalog::class)->purchasable() : [],
             ...($hasHostedAccess ? [] : $this->pausedViewData($workspace)),
         ];
     }
@@ -330,7 +332,7 @@ final class Billing extends Page
      */
     private function trialAvailable(): bool
     {
-        return ! $this->isPaused() && $this->workspace()->canStartTrial();
+        return ! $this->isPaused() && resolve(PlanEntitlements::class)->canStartTrial($this->workspace());
     }
 
     private function workspace(): Workspace

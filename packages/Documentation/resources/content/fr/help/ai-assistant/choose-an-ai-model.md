@@ -4,7 +4,7 @@ description: Choisissez le modèle de Rela depuis la zone de message, ou laissez
 order: 3
 updated: "2026-12-04"
 related: [help/ai-assistant/ai-credits-and-limits, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/research-a-company-with-rela]
-source: ce35c98c4dac
+source: 7fb0e51856a0
 ---
 
 Cliquez sur **Sélectionner le modèle d'IA** dans la zone de message et choisissez un modèle, ou laissez **Auto**, qui prend le premier modèle autorisé et passe au suivant si un fournisseur tombe en panne. Sur Relaticle Cloud, le multiplicateur de chaque modèle module le coût d'un message, et les modèles **Pro** demandent l'offre Pro ou supérieure.
@@ -23,7 +23,7 @@ Cliquez sur **Sélectionner le modèle d'IA** dans la zone de message et choisis
 
 Le multiplicateur module le coût d'un message en crédits, comme l'explique [Consulter vos crédits et limites IA](/fr/help/ai-assistant/ai-credits-and-limits). Auto coûte ce que coûte le modèle qu'il a choisi.
 
-Un modèle que votre offre n'inclut pas porte un badge **Pro**, et un clic dessus affiche **Disponible avec l'offre Pro.** avec un lien **Mettre à niveau**. Pendant l'essai, le badge affiche **Verrouillé** jusqu'à ce que l'espace de travail contienne un enregistrement à lui.
+Un modèle que votre offre n'inclut pas porte un badge **Pro**, et un clic dessus affiche **Disponible avec l'offre Pro.** avec un lien **Mettre à niveau**. Pendant l'essai, et sur une offre pas encore débitée, le badge affiche **Verrouillé**. Un clic dessus affiche **Votre premier paiement d’abonnement débloque les modèles premium.** avec un lien **Voir la facturation**.
 
 ## Limites et ce qui n'est pas possible
 

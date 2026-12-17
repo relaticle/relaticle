@@ -881,6 +881,7 @@ it('starts a trial for an additional hosted workspace of an owner who pays for a
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_paying_owner', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
     $this->actingAs($user);
 
     livewire(CreateWorkspace::class)

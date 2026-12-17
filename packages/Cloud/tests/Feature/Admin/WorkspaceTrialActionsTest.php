@@ -136,6 +136,7 @@ it('extends a running trial and leaves its credit balance alone', function (): v
     expect($workspace->refresh()->trial_ends_at?->toDateTimeString())->toBe('2026-11-10 12:00:00')
         ->and($workspace->plan)->toBe(Plan::Pro)
         ->and($workspace->billingStatus())->toBe(BillingStatus::Trialing)
+        ->and(resolve(Entitlements::class)->hasPremiumAi($workspace))->toBeTrue()
         ->and($balance->refresh()->credits_used)->toBe(500)
         ->and($balance->period_ends_at->toDateTimeString())->toBe('2026-10-27 12:00:00');
 });
@@ -223,16 +224,18 @@ it('an admin restart after a self-extension grants the Pro allowance', function 
 });
 
 it('restarts a trial an administrator ended before the pause step ran', function (): void {
+    withHostedBilling();
     $workspace = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
-    $workspace->forceFill(['trial_ends_at' => now()->subHour()])->save();
+    $workspace->forceFill(['trial_ends_at' => now()->subHour(), 'pro_trial_used_at' => now()->subDay()])->save();
 
     livewire(ViewWorkspace::class, ['record' => $workspace->getRouteKey()])
         ->assertActionHidden('endTrial')
-        ->callAction('extendTrial', ['trial_ends_at' => now()->addDays(14)->toDateTimeString()])
+        ->callAction('extendTrial', ['trial_ends_at' => now()->addDays(3)->toDateTimeString()])
         ->assertHasNoActionErrors()
         ->assertActionVisible('endTrial');
 
-    expect($workspace->refresh()->billingStatus())->toBe(BillingStatus::Trialing);
+    expect($workspace->refresh()->billingStatus())->toBe(BillingStatus::Trialing)
+        ->and(resolve(Entitlements::class)->hasPremiumAi($workspace))->toBeTrue();
 });
 
 it('reads the picked trial end in the administrator timezone', function (): void {

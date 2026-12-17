@@ -112,7 +112,7 @@ it('scopes the block claim to the read tools that emit one', function (): void {
 
     expect($instructions)
         ->toContain('rendered as a table or card block')
-        ->toContain('SearchCrmTool, ListWorkspaceMembersTool and ListCustomAttributesTool are the exceptions: they render no block')
+        ->toContain('SearchCrmTool, ListWorkspaceMembersTool, ListCustomAttributesTool and ListSavedViewsTool are the exceptions: they render no block')
         ->toContain('neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool')
         ->toContain('A list with zero results renders no block either')
         ->toContain('ONE short lead-in sentence');
@@ -1211,7 +1211,7 @@ it('maps asks for new record types and pipelines onto fields that exist', functi
         ->toContain('The workspace has exactly five record types')
         ->toContain('Never call those attributes a new table')
         ->toContain('Opportunities have ONE stage list shared by every deal')
-        ->toContain('Never say the board can filter by pipeline');
+        ->toContain('Then offer one saved view per pipeline through CreateSavedViewTool.');
 });
 
 it('offers to reshape the stages when asked to change the workspace use case', function (): void {

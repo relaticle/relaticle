@@ -11,10 +11,11 @@ use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Chat\Services\CreditService;
+use Relaticle\Cloud\Entitlements\PlanEntitlements;
 
 final readonly class StartProTrial
 {
-    public function __construct(private CreditService $credits) {}
+    public function __construct(private CreditService $credits, private PlanEntitlements $entitlements, private ClaimTrialCredits $claimTrialCredits) {}
 
     /** @throws AuthorizationException */
     public function execute(User $user, Workspace $workspace): bool
@@ -32,9 +33,11 @@ final readonly class StartProTrial
             /** @var Workspace $lockedWorkspace */
             $lockedWorkspace = Workspace::query()->whereKey($workspace)->lockForUpdate()->firstOrFail();
 
-            if (! $lockedWorkspace->canStartTrial()) {
+            if (! $this->entitlements->canStartTrial($lockedWorkspace)) {
                 return false;
             }
+
+            $this->claimTrialCredits->execute($lockedWorkspace);
 
             $lockedWorkspace->forceFill([
                 'plan' => Plan::Pro,

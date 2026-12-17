@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Services\CreditService;
@@ -82,13 +83,16 @@ it('refills a past-due Pro workspace at the Free allowance, not the one it stopp
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['plan' => Plan::Pro->value])->save();
-    $workspace->subscriptions()->create([
+    $subscription = $workspace->subscriptions()->create([
         'type' => 'default',
         'stripe_id' => 'sub_reset_past_due',
-        'stripe_status' => 'past_due',
+        'stripe_status' => 'active',
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_reset_past_due', 'invoice_id' => 'in_sub_reset_past_due', 'paid_at' => now()]);
+    resolve(CreditService::class)->resetPeriod($workspace->refresh());
+    $subscription->forceFill(['stripe_status' => 'past_due'])->save();
 
     AiCreditBalance::query()
         ->where('workspace_id', $workspace->getKey())
@@ -110,13 +114,16 @@ it('leaves purchased packs intact when a past-due workspace refills', function (
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['plan' => Plan::Pro->value])->save();
-    $workspace->subscriptions()->create([
+    $subscription = $workspace->subscriptions()->create([
         'type' => 'default',
         'stripe_id' => 'sub_reset_past_due_packs',
-        'stripe_status' => 'past_due',
+        'stripe_status' => 'active',
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_reset_past_due_packs', 'invoice_id' => 'in_sub_reset_past_due_packs', 'paid_at' => now()]);
+    resolve(CreditService::class)->resetPeriod($workspace->refresh());
+    $subscription->forceFill(['stripe_status' => 'past_due'])->save();
 
     AiCreditBalance::query()
         ->where('workspace_id', $workspace->getKey())
@@ -151,6 +158,7 @@ it('restores the Pro allowance once the past-due charge clears', function (): vo
     ]);
 
     $subscription->forceFill(['stripe_status' => 'active'])->save();
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_reset_recovered', 'invoice_id' => 'in_recovered', 'paid_at' => now()]);
 
     AiCreditBalance::query()
         ->where('workspace_id', $workspace->getKey())

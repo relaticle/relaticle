@@ -23,8 +23,13 @@ git remote add origin .
 
 artisan() {
     case "$2" in
-        migrate) grep -Fq "$ASSET.js" public/build/manifest.json ;;
-        optimize) echo "$VIEW_COMPILED_PATH" > bootstrap/cache/config.php ;;
+        migrate) grep -Fq "$ASSET.js" public/build/manifest.json && touch migrated ;;
+        billing:reconcile-subscription-payments)
+            [[ -f migrated && ! -e prepared && -n ${APP_CONFIG_CACHE:-} && ! -e $APP_CONFIG_CACHE ]] || return 1
+            [[ $3 == --prepare && $4 == --force && -z ${FAIL_PAYMENTS:-} ]] || return 1
+            touch prepared
+            ;;
+        optimize) test -f prepared && echo "$VIEW_COMPILED_PATH" > bootstrap/cache/config.php ;;
     esac
 }
 
@@ -53,6 +58,9 @@ test ! -e storage/framework/deploy-build/.env
 grep -q old.js public/build/manifest.json
 
 composer dump-autoload --no-scripts
+if VENDOR_PREPARED=1 FAIL_PAYMENTS=1 bash bin/deploy.sh release; then exit 1; fi
+test ! -e bootstrap/cache/config.php
+test ! -e prepared
 VENDOR_PREPARED=1 bash bin/deploy.sh release
 test ! -L vendor
 rm installed

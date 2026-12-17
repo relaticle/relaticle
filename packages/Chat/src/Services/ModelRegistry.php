@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Services;
 
-use App\Contracts\Entitlements;
 use App\Enums\Plan;
-use App\Models\Workspace;
 use Relaticle\Chat\Support\CatalogEntry;
 use Relaticle\Chat\Support\ModelDescriptor;
 
@@ -164,13 +162,12 @@ final readonly class ModelRegistry
     }
 
     /** @return list<string> */
-    public function allowedIdsFor(?Workspace $workspace): array
+    public function allowedIdsFor(?Plan $modelPlan): array
     {
-        $entitlements = resolve(Entitlements::class);
         $ids = ['auto'];
 
         foreach ($this->available() as $model) {
-            if ($entitlements->allowsModel($workspace, $model)) {
+            if ($model->allowedForPlan($modelPlan)) {
                 $ids[] = $model->id;
             }
         }

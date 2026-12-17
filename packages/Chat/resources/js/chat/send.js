@@ -370,10 +370,16 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             assistantMsg.sessionExpired = true;
         } else if (res.status === 402 && body?.error === 'credits_exhausted') {
             const resetLabel = body.reset_on ?? null;
+            const awaitingPayment = body.awaiting_payment === true;
             assistantMsg.paywall = {
                 heading: this.sendTexts.paywallHeading,
-                body: resetLabel ? this.sendTexts.paywallReset.replace(':date', resetLabel) : this.sendTexts.paywallTopUp,
-                upgrade_url: body.top_up_url || body.upgrade_url || '/app',
+                body: awaitingPayment
+                    ? this.sendTexts.paywallAwaitingPayment
+                    : (resetLabel ? this.sendTexts.paywallReset.replace(':date', resetLabel) : this.sendTexts.paywallTopUp),
+                action_url: body.top_up_url || body.upgrade_url || null,
+                action_label: body.top_up_url
+                    ? this.sendTexts.paywallAddCredits
+                    : (awaitingPayment ? this.sendTexts.paywallViewBilling : this.sendTexts.paywallUpgrade),
             };
             assistantMsg.content = '';
         } else {

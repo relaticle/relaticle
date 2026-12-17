@@ -546,9 +546,11 @@
                             <div class="flex min-w-0 flex-col gap-1.5">
                                 <h4 class="font-semibold" x-text="msg.paywall.heading"></h4>
                                 <p x-text="msg.paywall.body"></p>
-                                <x-chat::button tag="a" variant="primary" class="mt-1 self-start" ::href="msg.paywall.upgrade_url">
-                                    {{ __('Add credits') }}
-                                </x-chat::button>
+                                <template x-if="msg.paywall.action_url">
+                                    <x-chat::button tag="a" variant="primary" class="mt-1 self-start" ::href="msg.paywall.action_url">
+                                        <span x-text="msg.paywall.action_label"></span>
+                                    </x-chat::button>
+                                </template>
                             </div>
                         </x-chat::notice>
                     </div>

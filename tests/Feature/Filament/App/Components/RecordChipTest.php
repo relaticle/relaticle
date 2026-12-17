@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\MediaCollection;
 use App\Filament\Components\Forms\RecordSelect;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\RecordChip;
 use App\Filament\Components\Tables\RecordChipColumn;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
+use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
+use App\Filament\Resources\NoteResource\Forms\NoteForm;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Filament\Resources\TaskResource\Pages\ManageTasks;
+use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
+use App\Models\Favorite;
 use App\Models\Note;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(
     RecordChip::class,
@@ -153,7 +166,7 @@ it('loads company logos in one query on the people list', function (): void {
     DB::enableQueryLog();
     livewire(ListPeople::class)->assertOk();
 
-    expect(mediaQueryCount())->toBeLessThanOrEqual(1);
+    expect(mediaQueryCount())->toBeLessThanOrEqual(2);
 });
 
 it('falls back to the shared entity icon for a company with no logo', function (): void {
@@ -198,12 +211,30 @@ it('gives two logoless companies the same icon, so colour only ever means a real
     expect(RecordChip::forRecord($acme)->iconPath)->toBe(RecordChip::forRecord($zeta)->iconPath);
 });
 
-it('draws every person with the shared person icon, keeping initials for workspace members', function (): void {
+it('draws a person with no photo with the shared person icon, keeping initials for workspace members', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Adam Clark']);
 
     expect(RecordChip::forRecord($person)->imageUrl)->toBeNull()
         ->and(RecordChip::forRecord($person)->iconPath)->toBe(CrmEntity::People->iconPath())
         ->and(RecordChip::forRecord($this->user)->imageUrl)->toBe($this->user->getFilamentAvatarUrl());
+});
+
+it('draws a person with a photo as the photo', function (): void {
+    Storage::fake('local');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->withAvatar()->create(['name' => 'Adam Clark']);
+    $url = route('people.avatar', ['people' => $person->getKey(), 'media' => $person->getFirstMedia(MediaCollection::Avatar->value)->uuid]);
+
+    expect(RecordChip::forRecord($person)->imageUrl)->toBe($url);
+
+    livewire(ListPeople::class)->assertSeeHtml($url);
+});
+
+it('keeps the icon for a person whose photo never converted', function (): void {
+    Storage::fake('local');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->withAvatar()->create();
+    $person->getFirstMedia(MediaCollection::Avatar->value)->forceFill(['generated_conversions' => []])->save();
+
+    expect(RecordChip::forRecord($person->refresh())->imageUrl)->toBeNull();
 });
 
 it('carries the avatar in a global search result title', function (): void {
@@ -243,4 +274,104 @@ it('renders no chip when the related record is missing', function (): void {
     livewire(ListPeople::class)->assertOk();
 
     expect(RecordChip::forRecords(null))->toBe([]);
+});
+
+/**
+ * @return Collection<int, People>
+ */
+function peopleWithPhotos(User $user, Workspace $workspace, array $attributes = []): Collection
+{
+    Storage::fake('local');
+
+    return People::factory(3)->recycle([$user, $workspace])->withAvatar()->create($attributes);
+}
+
+it('loads person photos in one query on the people list', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(ListPeople::class)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(1);
+});
+
+it('loads person photos in one query in people global search', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace, ['name' => 'Adam Clark']);
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    $titles = PeopleResource::getGlobalSearchResults('Adam')->map(fn (GlobalSearchResult $result): string => $result->title->toHtml());
+
+    expect($titles)->toHaveCount(3)
+        ->and($titles->implode(''))->toContain($photo)
+        ->and(mediaQueryCount())->toBeLessThanOrEqual(1);
+});
+
+it('loads person photos in one query on a company people tab', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $people = peopleWithPhotos($this->user, $this->workspace, ['company_id' => $company->getKey()]);
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
+        ->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(2);
+});
+
+it('loads person photos in one query in the favorites sidebar', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+    $people->each(fn (People $person, int $index): Favorite => favoriteFor($this->user, $this->workspace, $person, $index + 1));
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(FavoritesSidebarNav::class)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(1);
+});
+
+it('loads person photos in one query in a linked records picker', function (): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+    $picker = NoteForm::get(Schema::make(app(ManageTasks::class))->model(Note::class))->getFlatFields()['relations'];
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    $groups = json_encode($picker->getRecordGroupsForJs(), JSON_UNESCAPED_SLASHES);
+
+    expect($groups)->toContain($photo)
+        ->and(mediaQueryCount())->toBeLessThanOrEqual(2);
+});
+
+it('loads linked person photos in one query on the notes and tasks lists', function (string $model, string $page): void {
+    $people = peopleWithPhotos($this->user, $this->workspace);
+
+    foreach ($people as $person) {
+        $model::factory()->recycle([$this->user, $this->workspace])->create()->people()->attach($person);
+    }
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire($page)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(2);
+})->with([
+    'notes' => [Note::class, ManageNotes::class],
+    'tasks' => [Task::class, ManageTasks::class],
+]);
+
+it('loads person photos in one query in a record custom attribute column', function (): void {
+    Storage::fake('local');
+    RecordFieldFixture::record($this->workspace, 'company', 'people', 'advisors');
+    $people = People::factory(5)->recycle([$this->user, $this->workspace])->withAvatar()->create();
+
+    foreach ($people as $person) {
+        Company::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['advisors' => [$person->getKey()]]]);
+    }
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(ListCompanies::class)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(3);
 });

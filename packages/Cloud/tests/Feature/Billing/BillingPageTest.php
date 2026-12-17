@@ -15,13 +15,16 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Cashier\Subscription;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
+use Relaticle\Chat\Services\CreditService;
 use Relaticle\Cloud\Billing\Actions\ExtendEndedTrial;
 use Relaticle\Cloud\Billing\Actions\GrantPurchasedCredits;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
@@ -423,11 +426,12 @@ it('meters an extended trial against the Free allowance', function (): void {
 
     livewire(Billing::class)->call('extendTrial');
 
-    expect($workspace->refresh()->onExtendedTrial())->toBeTrue();
+    expect($workspace->refresh()->trial_extended_at)->not->toBeNull();
 
     livewire(Billing::class)
-        ->assertSee(' of '.number_format(Plan::Free->credits()).' monthly credits used')
-        ->assertDontSee(' of '.number_format(Plan::Pro->credits()).' monthly credits used');
+        ->assertSee(__('cloud::billing.usage.trial_used', ['used' => 0, 'allowance' => number_format(Plan::Free->credits())]))
+        ->assertSee(__('cloud::billing.usage.awaiting_payment'))
+        ->assertDontSee(' of '.number_format(Plan::Pro->credits()));
 });
 
 it('hides the extension once it was used', function (): void {
@@ -650,8 +654,24 @@ it('meters a running trial against the trial allowance', function (): void {
     resolve(StartProTrial::class)->execute($user, $workspace);
 
     livewire(Billing::class)
-        ->assertSee(' of '.number_format(Plan::trialCredits()).' monthly credits used')
-        ->assertDontSee(' of '.number_format(Plan::Pro->credits()).' monthly credits used');
+        ->assertSee(' of '.number_format(Plan::trialCredits()).' trial credits used')
+        ->assertSee(__('cloud::billing.usage.awaiting_payment'))
+        ->assertDontSee(' of '.number_format(Plan::Pro->credits()))
+        ->assertDontSee(__('cloud::billing.usage.resets', ['date' => '']));
+});
+
+it('says the trial credits went to another workspace instead of metering an empty budget', function (): void {
+    withHostedBilling();
+
+    [$user, $workspace] = billingPageOwner();
+    DB::table('trial_credit_grants')->insert(['user_id' => $user->getKey(), 'workspace_id' => (string) Str::ulid()]);
+    $workspace->forceFill(['hosted_free_grandfathered_at' => null, 'plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(10)])->save();
+    resolve(CreditService::class)->resetPeriod($workspace);
+
+    livewire(Billing::class)
+        ->assertSee(__('cloud::billing.usage.budget_elsewhere'))
+        ->assertDontSee('trial credits used')
+        ->assertDontSee(__('cloud::billing.usage.awaiting_payment'));
 });
 
 it('shows manage state for an active subscription', function (): void {
@@ -740,6 +760,7 @@ it('meters a past-due workspace against the allowance it will be refilled with',
         'stripe_price' => 'price_pro_monthly_test',
         'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_due_allowance', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->update([
         'credits_remaining' => 0,
@@ -817,11 +838,14 @@ it('renders read-only info for members', function (): void {
         ->assertDontSee(__('cloud::billing.packs.buy', ['credits' => number_format(1000)]));
 });
 
-it('shows buy-credit buttons to an owner with hosted access', function (): void {
+it('shows buy-credit buttons to an owner with a paid subscription', function (): void {
     withHostedBilling();
 
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
-    billingPageOwner();
+    [, $workspace] = billingPageOwner();
+    proPageSubscription($workspace);
+    rememberRenewal('sub_summary');
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_summary', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 
     livewire(Billing::class)->assertSee(__('cloud::billing.packs.buy', ['credits' => number_format(1000)]));
 });
@@ -1643,6 +1667,7 @@ it('leads the credits with what is available and states the monthly allowance in
     [, $workspace] = billingPageOwner();
     proPageSubscription($workspace);
     rememberRenewal('sub_summary');
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_summary', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 2360,
         'credits_used' => 640,
@@ -1661,7 +1686,8 @@ it('offers every credit pack from one buy menu', function (): void {
     config()->set('services.stripe.credit_packs.small', ['price' => 'price_small_test', 'credits' => 1000]);
     config()->set('services.stripe.credit_packs.large', ['price' => 'price_large_test', 'credits' => 5000]);
 
-    billingPageOwner();
+    [, $workspace] = billingPageOwner();
+    $workspace->forceFill(['plan' => Plan::Pro])->save();
 
     $html = livewire(Billing::class)
         ->assertSeeInOrder([__('cloud::billing.packs.buy_more'), __('cloud::billing.packs.buy', ['credits' => '1,000']), __('cloud::billing.packs.buy', ['credits' => '5,000'])])

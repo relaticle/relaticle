@@ -25,6 +25,7 @@ return [
         'email_retries' => 'email',
         'workspace_invitations' => 'collega',
         'custom_attribute' => 'attributo personalizzato',
+        'saved_view' => 'vista salvata',
         'sample_data' => 'dati di esempio',
         'web_access' => 'ricerca web',
     ],
@@ -43,6 +44,7 @@ return [
         'email_retries' => 'email|email',
         'workspace_invitations' => 'collega|colleghi',
         'custom_attribute' => 'attributo personalizzato|attributi personalizzati',
+        'saved_view' => 'vista salvata|viste salvate',
         'sample_data' => 'dati di esempio|dati di esempio',
         'web_access' => 'ricerca web|ricerche web',
     ],
@@ -61,6 +63,7 @@ return [
         'email_retries' => 'Riprova invio email',
         'workspace_invitations' => 'Invita un collega',
         'custom_attribute' => 'Crea attributo personalizzato',
+        'saved_view' => 'Crea vista salvata',
         'sample_data' => 'Crea dati di esempio',
         'web_access' => 'Cerca sul web',
     ],
@@ -79,6 +82,7 @@ return [
         'email_retries' => 'Riprova l\'invio dell\'email ":title"',
         'workspace_invitations' => 'Invita ":title"',
         'custom_attribute' => 'Crea il attributo personalizzato ":title"',
+        'saved_view' => 'Crea la vista salvata ":title"',
         'sample_data' => 'Crea i dati di esempio ":title"',
         'web_access' => 'Cerca ":title" sul web',
     ],
@@ -97,6 +101,7 @@ return [
         'email_retries' => 'Riprova invio email',
         'workspace_invitations' => 'Invita un collega',
         'custom_attribute' => 'Crea attributo personalizzato',
+        'saved_view' => 'Crea vista salvata',
         'sample_data' => 'Crea dati di esempio',
         'web_access' => 'Cerca sul web',
     ],
@@ -109,6 +114,7 @@ return [
             'note' => 'Crea nota|Crea note',
             'workspace_invitations' => 'Invita collega|Invita colleghi',
             'email_drafts' => 'Salva bozza email|Salva bozze email',
+            'saved_view' => 'Crea vista salvata|Crea viste salvate',
         ],
         'update' => [
             'company' => 'Aggiorna azienda|Aggiorna aziende',
@@ -116,6 +122,7 @@ return [
             'opportunity' => 'Aggiorna opportunità|Aggiorna opportunità',
             'task' => 'Aggiorna attività|Aggiorna attività',
             'note' => 'Aggiorna nota|Aggiorna note',
+            'saved_view' => 'Aggiorna vista salvata|Aggiorna viste salvate',
         ],
         'delete' => [
             'company' => 'Elimina :count azienda|Elimina :count aziende',
@@ -134,6 +141,7 @@ return [
             'note' => 'Crea :count nota|Crea :count note',
             'workspace_invitations' => 'Invita :count collega|Invita :count colleghi',
             'email_drafts' => 'Salva :count bozza email|Salva :count bozze email',
+            'saved_view' => 'Crea :count vista salvata|Crea :count viste salvate',
         ],
         'update' => [
             'company' => 'Aggiorna :count azienda|Aggiorna :count aziende',
@@ -141,6 +149,7 @@ return [
             'opportunity' => 'Aggiorna :count opportunità|Aggiorna :count opportunità',
             'task' => 'Aggiorna :count attività|Aggiorna :count attività',
             'note' => 'Aggiorna :count nota|Aggiorna :count note',
+            'saved_view' => 'Aggiorna :count vista salvata|Aggiorna :count viste salvate',
         ],
         'delete' => [
             'company' => 'Elimina :count azienda|Elimina :count aziende',
@@ -172,6 +181,7 @@ return [
             'task' => ':count attività creata|:count attività create',
             'note' => ':count nota creata|:count note create',
             'custom_attribute' => ':count attributo personalizzato creato|:count attributi personalizzati creati',
+            'saved_view' => ':count vista salvata creata|:count viste salvate create',
             'email_drafts' => ':count bozza email creata|:count bozze email create',
         ],
         'update' => [
@@ -181,6 +191,7 @@ return [
             'task' => ':count attività aggiornata|:count attività aggiornate',
             'note' => ':count nota aggiornata|:count note aggiornate',
             'custom_attribute' => ':count attributo personalizzato aggiornato|:count attributi personalizzati aggiornati',
+            'saved_view' => ':count vista salvata aggiornata|:count viste salvate aggiornate',
         ],
         'delete' => [
             'company' => ':count azienda eliminata|:count aziende eliminate',

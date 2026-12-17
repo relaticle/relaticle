@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Relaticle\Chat\Enums\AiCreditType;
 
 /**
  * @property string $id
@@ -36,6 +37,42 @@ final class AiCreditBalance extends Model
 
     use HasUlids;
     use HasWorkspace;
+
+    public function cappedTrialBalance(int $allowance): int
+    {
+        [$grant, $delta] = $this->administratorCredits();
+
+        return min($this->credits_remaining, $this->purchased_credits + max(0, ($grant ?? $allowance) + $delta - $this->credits_used));
+    }
+
+    public function receivedAllowance(int $allowance): bool
+    {
+        [$grant, $delta] = $this->administratorCredits();
+
+        return ($grant ?? 0) >= $allowance || $this->credits_remaining + $this->credits_used - $this->purchased_credits - $delta >= $allowance;
+    }
+
+    /** @return array{?int, int} */
+    private function administratorCredits(): array
+    {
+        $adjustments = AiCreditTransaction::query()
+            ->where('workspace_id', $this->workspace_id)
+            ->where('type', AiCreditType::Adjustment)->latest()->orderByDesc('id')->cursor();
+
+        $delta = 0;
+        foreach ($adjustments as $adjustment) {
+            $metadata = $adjustment->metadata;
+            if (($metadata['action'] ?? null) === 'reset_period' && ! ($metadata['carried_trial_usage'] ?? false)) {
+                return [isset($metadata['sysadmin_id'], $metadata['allowance_granted']) ? (int) $metadata['allowance_granted'] : null, $delta];
+            }
+
+            if (isset($metadata['sysadmin_id'])) {
+                $delta += (int) ($metadata['delta'] ?? 0);
+            }
+        }
+
+        return [null, $delta];
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

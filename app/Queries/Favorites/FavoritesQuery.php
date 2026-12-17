@@ -6,6 +6,7 @@ namespace App\Queries\Favorites;
 
 use App\Models\Company;
 use App\Models\Favorite;
+use App\Models\People;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -21,7 +22,7 @@ final readonly class FavoritesQuery
         return Favorite::query()
             ->ownedBy($user, $workspaceId)
             ->whereNull('parent_id')
-            ->with(['record' => $this->withLogos(...), 'children.record' => $this->withLogos(...)])
+            ->with(['record' => $this->withAvatars(...), 'children.record' => $this->withAvatars(...)])
             ->orderBy('position')
             ->orderBy('id')
             ->get()
@@ -36,9 +37,9 @@ final readonly class FavoritesQuery
     /**
      * @param  MorphTo<Model, Favorite>  $record
      */
-    private function withLogos(MorphTo $record): void
+    private function withAvatars(MorphTo $record): void
     {
-        $record->morphWith([Company::class => ['media', 'domainValue']]);
+        $record->morphWith([Company::class => ['media', 'domainValue'], People::class => ['media']]);
     }
 
     private function isVisible(User $user, Favorite $favorite): bool

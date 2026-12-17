@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\SelfHostedEntitlements;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Commands\ResetCreditsCommand;
 use Relaticle\Chat\Models\AiCreditBalance;
@@ -107,6 +108,7 @@ it('anchors the reset period to the subscription anniversary, not the calendar m
         'quantity' => 1,
         'created_at' => now()->subMonths(2)->subDays(5), // anchor: 2026-04-20 12:00
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_anchor_test', 'invoice_id' => 'in_anchor', 'paid_at' => now()->subMonth()]);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 0,

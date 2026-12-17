@@ -25,6 +25,7 @@ return [
         'email_retries' => 'correo electrónico',
         'workspace_invitations' => 'miembro',
         'custom_attribute' => 'atributo personalizado',
+        'saved_view' => 'vista guardada',
         'sample_data' => 'datos de ejemplo',
         'web_access' => 'búsqueda web',
     ],
@@ -43,6 +44,7 @@ return [
         'email_retries' => 'correo electrónico|correos electrónicos',
         'workspace_invitations' => 'miembro|miembros',
         'custom_attribute' => 'atributo personalizado|atributos personalizados',
+        'saved_view' => 'vista guardada|vistas guardadas',
         'sample_data' => 'datos de ejemplo|datos de ejemplo',
         'web_access' => 'búsqueda web|búsquedas web',
     ],
@@ -61,6 +63,7 @@ return [
         'email_retries' => 'Reintentar correo electrónico',
         'workspace_invitations' => 'Invitar miembro',
         'custom_attribute' => 'Crear atributo personalizado',
+        'saved_view' => 'Crear vista guardada',
         'sample_data' => 'Crear datos de ejemplo',
         'web_access' => 'Búsqueda web',
     ],
@@ -79,6 +82,7 @@ return [
         'email_retries' => 'Reintentar correo electrónico ":title"',
         'workspace_invitations' => 'Invitar a ":title"',
         'custom_attribute' => 'Crear atributo personalizado ":title"',
+        'saved_view' => 'Crear vista guardada ":title"',
         'sample_data' => 'Crear datos de ejemplo ":title"',
         'web_access' => 'Buscar en la web ":title"',
     ],
@@ -97,6 +101,7 @@ return [
         'email_retries' => 'Reintentar correo electrónico',
         'workspace_invitations' => 'Invitar miembro',
         'custom_attribute' => 'Crear atributo personalizado',
+        'saved_view' => 'Crear vista guardada',
         'sample_data' => 'Crear datos de ejemplo',
         'web_access' => 'Buscar en la web',
     ],
@@ -109,6 +114,7 @@ return [
             'note' => 'Crear nota|Crear notas',
             'workspace_invitations' => 'Invitar miembro|Invitar miembros',
             'email_drafts' => 'Guardar borrador de correo electrónico|Guardar borradores de correo electrónico',
+            'saved_view' => 'Crear vista guardada|Crear vistas guardadas',
         ],
         'update' => [
             'company' => 'Actualizar empresa|Actualizar empresas',
@@ -116,6 +122,7 @@ return [
             'opportunity' => 'Actualizar oportunidad|Actualizar oportunidades',
             'task' => 'Actualizar tarea|Actualizar tareas',
             'note' => 'Actualizar nota|Actualizar notas',
+            'saved_view' => 'Actualizar vista guardada|Actualizar vistas guardadas',
         ],
         'delete' => [
             'company' => 'Eliminar :count empresa|Eliminar :count empresas',
@@ -134,6 +141,7 @@ return [
             'note' => 'Crear :count nota|Crear :count notas',
             'workspace_invitations' => 'Invitar :count miembro|Invitar :count miembros',
             'email_drafts' => 'Guardar :count borrador de correo electrónico|Guardar :count borradores de correo electrónico',
+            'saved_view' => 'Crear :count vista guardada|Crear :count vistas guardadas',
         ],
         'update' => [
             'company' => 'Actualizar :count empresa|Actualizar :count empresas',
@@ -141,6 +149,7 @@ return [
             'opportunity' => 'Actualizar :count oportunidad|Actualizar :count oportunidades',
             'task' => 'Actualizar :count tarea|Actualizar :count tareas',
             'note' => 'Actualizar :count nota|Actualizar :count notas',
+            'saved_view' => 'Actualizar :count vista guardada|Actualizar :count vistas guardadas',
         ],
         'delete' => [
             'company' => 'Eliminar :count empresa|Eliminar :count empresas',
@@ -172,6 +181,7 @@ return [
             'task' => 'Se creó :count tarea|Se crearon :count tareas',
             'note' => 'Se creó :count nota|Se crearon :count notas',
             'custom_attribute' => 'Se creó :count atributo personalizado|Se crearon :count atributos personalizados',
+            'saved_view' => 'Se creó :count vista guardada|Se crearon :count vistas guardadas',
             'email_drafts' => 'Se creó :count borrador de correo electrónico|Se crearon :count borradores de correo electrónico',
         ],
         'update' => [
@@ -181,6 +191,7 @@ return [
             'task' => 'Se actualizó :count tarea|Se actualizaron :count tareas',
             'note' => 'Se actualizó :count nota|Se actualizaron :count notas',
             'custom_attribute' => 'Se actualizó :count atributo personalizado|Se actualizaron :count atributos personalizados',
+            'saved_view' => 'Se actualizó :count vista guardada|Se actualizaron :count vistas guardadas',
         ],
         'delete' => [
             'company' => 'Se eliminó :count empresa|Se eliminaron :count empresas',

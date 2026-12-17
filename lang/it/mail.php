@@ -39,7 +39,7 @@ return [
         'ends_at' => 'La tua prova Pro termina il :datetime (ora :zone).',
         'pauses' => 'Dopo quella data, :workspace resterà sospeso finché non scegli un piano.',
         'kept' => 'Se nessuno accede nei 60 giorni successivi, elimineremo lo spazio di lavoro e i suoi record.',
-        'keeps' => 'Con Pro mantieni tutti i modelli IA, :credits crediti mensili e limiti di utilizzo più alti. Un unico prezzo fisso copre l\'intero spazio di lavoro.',
+        'keeps' => 'Il primo pagamento di Pro sblocca tutti i modelli IA e :credits crediti mensili. Un unico prezzo fisso copre l\'intero spazio di lavoro.',
         'grandfathered' => 'Se non fai nulla, :workspace tornerà al suo piano Cloud Free storico. I tuoi dati restano intatti.',
         'cta' => 'Scegli un piano',
         'questions' => 'Domande? Rispondi a questa email.',

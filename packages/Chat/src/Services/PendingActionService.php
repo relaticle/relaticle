@@ -32,6 +32,7 @@ use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\SavedView;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -42,7 +43,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
+use Relaticle\Chat\Actions\CreateSavedViewFromRules;
 use Relaticle\Chat\Actions\GrantWebAccess;
+use Relaticle\Chat\Actions\UpdateSavedViewFromRules;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
@@ -79,6 +82,7 @@ final readonly class PendingActionService
         Task::class,
         Note::class,
         CustomAttribute::class,
+        SavedView::class,
     ];
 
     /** @var list<class-string> */
@@ -112,6 +116,8 @@ final readonly class PendingActionService
         RescheduleAssistantEmail::class,
         RetryAssistantEmail::class,
         GrantWebAccess::class,
+        CreateSavedViewFromRules::class,
+        UpdateSavedViewFromRules::class,
     ];
 
     /**
@@ -885,7 +891,7 @@ final readonly class PendingActionService
             return $id === null ? [] : [[
                 'id' => $id,
                 'label' => $this->resolveActionLabel($action),
-                'url' => $resolver->referenceUrl($action->entity_type->value, $id),
+                'url' => $resolver->referenceUrl($this->citationType($action, $action->display_data ?? []), $id),
             ]];
         }
 
@@ -905,11 +911,21 @@ final readonly class PendingActionService
             $records[] = [
                 'id' => (string) $id,
                 'label' => $item === null ? null : ProposalLabel::of($action->entity_type, $item['data'], $item['display']),
-                'url' => $resolver->referenceUrl($action->entity_type->value, (string) $id),
+                'url' => $resolver->referenceUrl($this->citationType($action, $item['display'] ?? []), (string) $id),
             ];
         }
 
         return $records;
+    }
+
+    /**
+     * A saved view links as its layout, which its display carries.
+     *
+     * @param  array<array-key, mixed>  $display
+     */
+    private function citationType(PendingAction $action, array $display): string
+    {
+        return is_string($display['record_type'] ?? null) ? $display['record_type'] : $action->entity_type->value;
     }
 
     private function resolveResultRecordId(PendingAction $action): ?string

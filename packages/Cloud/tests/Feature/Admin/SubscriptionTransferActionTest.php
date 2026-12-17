@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Cloud\Admin\Actions\TransferWorkspaceBilling;
@@ -165,6 +166,7 @@ it('grants the target the Pro allowance, drops the source to Free and keeps purc
     withHostedBilling();
 
     [$source, $target, $subscription] = transferPair();
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_transfer_1', 'invoice_id' => 'in_transfer_1', 'paid_at' => now()]);
 
     AiCreditBalance::query()
         ->where('workspace_id', $target->getKey())
