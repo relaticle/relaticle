@@ -38,6 +38,7 @@ use Relaticle\Cloud\Billing\Actions\NotifyWorkspaceOfPaymentFailure;
 use Relaticle\Cloud\Billing\Actions\RevokeRefundedPackCredits;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Actions\SyncWorkspacePlanFromSubscription;
+use Relaticle\Cloud\Billing\Commands\ReconcileSubscriptionPaymentsCommand;
 use Relaticle\Cloud\Billing\Data\Renewal;
 use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Http\StripeWebhookController;
@@ -51,6 +52,7 @@ use Stripe\Exception\AuthenticationException;
 use Stripe\Exception\InvalidRequestException;
 use Tests\Helpers\StripeRecorder;
 
+mutates(ReconcileSubscriptionPaymentsCommand::class);
 mutates(SyncWorkspacePlanFromSubscription::class);
 mutates(SyncPlanOnStripeSubscriptionChange::class);
 mutates(GrantPurchasedCredits::class);
@@ -248,6 +250,62 @@ it('keeps complimentary Pro credits without counting a zero invoice as a payment
     $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
     expect($entitlements->modelPlan($workspace))->toBe(Plan::Free)
         ->and($balance->refresh()->credits_remaining)->toBe(135);
+});
+
+it('prepares existing payers before the release without refilling their balances', function (string $status): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['status' => $status]))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1992, 'credits_used' => 8]);
+    $paid = paidDefaultSubscriptionEvent($workspace)['data']['object'];
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [$paid]]);
+
+    $this->artisan('billing:reconcile-subscription-payments --prepare --force')->assertSuccessful();
+
+    $this->assertDatabaseHas('paid_subscriptions', ['stripe_id' => 'sub_test_1', 'invoice_id' => $paid['id']]);
+    expect(resolve(Entitlements::class)->modelPlan($workspace->refresh()))->toBe(Plan::Pro)
+        ->and($balance->refresh()->credits_remaining)->toBe(1992);
+})->with(['active', 'past_due']);
+
+it('stops the release before capping an unrecognized active subscription', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1835, 'credits_used' => 165]);
+    StripeRecorder::install();
+
+    $this->artisan('billing:reconcile-subscription-payments --prepare --force')->assertFailed();
+
+    config()->set('services.stripe', []);
+    $exitCode = $this->artisan('billing:reconcile-subscription-payments --force')->run();
+    expect($balance->refresh()->credits_remaining)->toBe(1835)
+        ->and($exitCode)->toBe(1);
+
+    config()->set('services.stripe.complimentary_ai_subscriptions', ['sub_test_1']);
+    $this->artisan('billing:reconcile-subscription-payments --prepare --force')->assertSuccessful();
+
+    $this->assertDatabaseCount('paid_subscriptions', 0);
+    expect($balance->refresh()->credits_remaining)->toBe(1835);
+});
+
+it('leaves unpaid Stripe trials to the scheduled run and stops the release on a Stripe error', function (): void {
+    withHostedBilling();
+    Exceptions::fake();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['status' => 'trialing', 'trial_end' => now()->addDay()->timestamp]))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 2000]);
+    StripeRecorder::install();
+
+    $this->artisan('billing:reconcile-subscription-payments --prepare --force')->assertSuccessful();
+    expect($balance->refresh()->credits_remaining)->toBe(2000);
+
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['status' => 'past_due']))->assertOk();
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['error' => ['type' => 'api_error', 'message' => 'Stripe refused']], 400);
+    $this->artisan('billing:reconcile-subscription-payments --prepare --force')->assertFailed();
+    Exceptions::assertReported(InvalidRequestException::class);
 });
 
 it('caps only the automatic grant when reconciling adjusted credits', function (): void {

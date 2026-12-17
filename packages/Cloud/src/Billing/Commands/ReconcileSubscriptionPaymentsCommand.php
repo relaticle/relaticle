@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Billing\Commands;
 
+use App\Enums\StripeSubscriptionStatus;
 use App\Models\Workspace;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -19,7 +20,9 @@ use Relaticle\Cloud\Billing\SubscriptionPayment;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Throwable;
 
-#[Signature('billing:reconcile-subscription-payments {--force : Apply the reported changes}')]
+#[Signature('billing:reconcile-subscription-payments
+    {--force : Apply the reported changes}
+    {--prepare : Check payment coverage before rollout without capping balances}')]
 #[Description('Verify existing subscriptions against Stripe and cap unpaid trial balances')]
 final class ReconcileSubscriptionPaymentsCommand extends Command
 {
@@ -38,28 +41,37 @@ final class ReconcileSubscriptionPaymentsCommand extends Command
 
     public function handle(): int
     {
+        // A failed deploy resumes the scheduler with the previous release's cached settings.
+        if (! config()->has('services.stripe.complimentary_ai_subscriptions')) {
+            $this->error('Refresh the billing configuration before reconciling subscription payments.');
+
+            return self::FAILURE;
+        }
+
         $this->previewedOwners = [];
+        $failed = false;
         $workspaces = Workspace::query()->where(fn (Builder $query): Builder => $query
-            ->whereNotNull('stripe_id')->whereHas('latestDefaultSubscription')
+            ->whereHas('latestDefaultSubscription')
             ->orWhere('trial_ends_at', '>', now()))->with('subscriptions');
 
         foreach ($workspaces->lazyById() as $workspace) {
             try {
                 $this->reconcile($workspace);
             } catch (Throwable $exception) {
+                $failed = true;
                 report($exception);
                 $this->error("{$workspace->getKey()}: {$exception->getMessage()}");
             }
         }
 
-        return self::SUCCESS;
+        return $failed && $this->option('prepare') ? self::FAILURE : self::SUCCESS;
     }
 
     private function reconcile(Workspace $workspace): void
     {
         $subscription = $workspace->subscription();
         if (! $subscription?->valid()) {
-            if ($workspace->onGenericTrial()) {
+            if (! $this->option('prepare') && $workspace->onGenericTrial()) {
                 DB::transaction(function () use ($workspace): void {
                     $this->capBalance($workspace, fn (Workspace $locked): bool => ! $locked->subscription()?->valid() && $locked->onGenericTrial());
                 });
@@ -68,20 +80,32 @@ final class ReconcileSubscriptionPaymentsCommand extends Command
             return;
         }
 
-        if ($workspace->stripe_id === null || $workspace->plan->isManaged() || $this->payments->isPaid($subscription->stripe_id)) {
+        if ($workspace->plan->isManaged() || $this->payments->isPaid($subscription->stripe_id)) {
             return;
         }
+
+        throw_if($workspace->stripe_id === null, 'Missing Stripe customer for a current subscription.');
 
         foreach ($this->payments->history((string) $workspace->stripe_id, $subscription->stripe_id) as $invoice) {
             $this->line("{$workspace->getKey()}: verified payment");
             if ($this->option('force')) {
                 $this->confirm->execute($invoice, reconciling: true);
+                throw_unless($this->payments->isPaid($subscription->stripe_id), 'Could not record the verified payment.');
             }
 
             return;
         }
 
         $this->line("{$workspace->getKey()}: no verified payment");
+        if ($this->option('prepare')) {
+            throw_if(
+                $subscription->stripe_status === StripeSubscriptionStatus::Active->value && ! $this->entitlements->hasPremiumAi($workspace),
+                'Active subscription has no verified payment or premium AI grant. Check Stripe before deploying.',
+            );
+
+            return;
+        }
+
         DB::transaction(function () use ($workspace, $subscription): void {
             $this->capBalance($workspace, fn (Workspace $locked): bool => $this->stillUnpaid($locked->subscription(), $subscription->stripe_id));
         });
