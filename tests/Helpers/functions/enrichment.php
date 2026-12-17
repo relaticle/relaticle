@@ -7,6 +7,7 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\ResponseSequence;
@@ -41,10 +42,10 @@ function linkedInEmailMiss(ResponseSequence $calls): ResponseSequence
     return $calls->push(['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => '0']);
 }
 
-function linkedInLead(?string $slug = 'nora', array $data = []): array
+function linkedInLead(?string $slug = 'nora', array $data = [], string $email = 'nora@example.test'): array
 {
     return ['ok' => true, 'creditsRemaining' => null, 'results' => [[
-        'email' => 'asked@example.test', 'success' => $slug !== null,
+        'email' => $email, 'success' => $slug !== null,
         ...($slug === null ? [] : ['data' => ['linkedin_url' => "https://www.linkedin.com/in/{$slug}", ...$data]]),
     ]]];
 }
@@ -68,10 +69,11 @@ function linkedInAddressMisses(ResponseSequence $calls): ResponseSequence
     return linkedInEmailMiss(linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])));
 }
 
-function linkedInMatch(ResponseSequence $calls, string $slug = 'nora', array $element = [], array $lead = []): ResponseSequence
+function linkedInMatch(ResponseSequence $calls, string $slug = 'nora', array $element = [], array $lead = [], ?string $email = null): ResponseSequence
 {
-    return $calls->push(linkedInLead($slug, $lead), 200, ['X-Treg-Cost-Micro' => '855'])
-        ->push(linkedInProfile($slug, $element), 200, ['X-Treg-Cost-Micro' => '4000']);
+    return $calls->pushResponse(fn (Request $request): PromiseInterface => Http::response(
+        linkedInLead($slug, $lead, $email ?? $request->data()['items'][0]['email']), 200, ['X-Treg-Cost-Micro' => '855'],
+    ))->push(linkedInProfile($slug, $element), 200, ['X-Treg-Cost-Micro' => '4000']);
 }
 
 function linkedInSearchCalls(): ResponseSequence

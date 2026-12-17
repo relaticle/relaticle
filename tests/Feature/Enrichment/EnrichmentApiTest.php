@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request;
 use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -705,15 +706,25 @@ it('withholds review data and prevents a write after eligibility changes', funct
     expect(savedLinkedIn($this->person))->toBe($change === 'edited' ? ['https://www.linkedin.com/in/manual'] : []);
 })->with([['edited', 'stale'], ['suppressed', 'restricted']]);
 
-it('never sends a role address', function (string $address): void {
+it('never sends a role address', function (string $address, ?string $error = 'not_eligible'): void {
     $person = enrichablePerson($this->user, $address, 'Nora Reyes');
 
     $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->assertOk()
-        ->assertJsonPath('data.0', ['record_id' => $person->id, 'error' => 'not_eligible']);
+        ->assertJsonPath('data.0.record_id', $person->id)
+        ->assertJsonPath('data.0.error', $error)
+        ->assertJsonPath('data.0.disclosure.emails', $error === null ? [$address] : null);
 
-    expect(DB::table('enrichments')->count())->toBe(0);
+    expect(DB::table('enrichments')->count())->toBe($error === null ? 1 : 0);
     $this->http->assertNothingSent();
-})->with(['info@example.test', 'sales@example.test', 'support@example.test', 'careers@example.test', 'Press@example.test', 'jobs+eu@example.test']);
+})->with([
+    'info@example.test', 'sales@example.test', 'support@example.test', 'careers@example.test', 'Press@example.test', 'jobs+eu@example.test',
+    'accounts@example.test', 'finance@example.test', 'hr@example.test', 'legal@example.test', 'privacy@example.test', 'security@example.test',
+    'abuse@example.test', 'postmaster@example.test', 'webmaster@example.test', 'orders@example.test', 'service@example.test',
+    'enquiries@example.test', 'notifications@example.test', 'newsletter@example.test', 'donotreply@example.test', 'no_reply@example.test',
+    'mailer-daemon@example.test', 'sales-eu@example.test', 'info.de@example.test', 'support1@example.test', 'billing_2@example.test',
+    'bounces@example.test',
+    'a role word before a surname' => ['sales.lee@example.test', null],
+]);
 
 it('previews the recipients and the cost ceiling', function (array $person, array $recipients, int $ceiling): void {
     $record = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): People => People::factory()->recycle([$this->user, $this->workspace])->create([
@@ -781,4 +792,148 @@ it('never returns or stores a found email address', function (): void {
     $row = enrichmentRow($this->person);
     expect($row->candidates)->toHaveCount(1);
     expect([$response->getContent(), json_encode($row->only(['candidates', 'profile', 'written']))])->each->not->toContain('work_email', 'email_status', 'emails', 'found.lead@example.test', 'found.profile@example.test', 'VALID', 'licdn');
+});
+
+it('reads a profile link on a country subdomain as the same profile', function (): void {
+    $this->calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])
+        ->push(linkedInHit('nora', ['url' => 'https://uk.linkedin.com/in/Nora/en', 'name' => 'Nora Reyes']), 200, ['X-Treg-Cost-Micro' => '19800'])
+        ->push(linkedInProfile('nora', ['linkedinUrl' => 'https://uk.linkedin.com/in/nora']), 200, ['X-Treg-Cost-Micro' => '4000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora']);
+
+    expect(enrichmentCallLog($this->http)[2])
+        ->toBe(['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => 'https://www.linkedin.com/in/nora']]);
+});
+
+it('keeps the other profiles of a name search when one answers for another profile', function (): void {
+    $base = 'https://www.linkedin.com/in/';
+    $paid = ['X-Treg-Cost-Micro' => '4000'];
+    linkedInAddressMisses($this->calls)->push(linkedInResults($base.'first', $base.'second', $base.'third'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('first'), 200, $paid)->push(linkedInProfile('renamed'), 200, $paid)->push(linkedInProfile('third'), 200, $paid);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.*.values.linkedin', [$base.'first', $base.'third']);
+
+    expect($this->usage->value('attempts'))->toBe(1);
+});
+
+it('builds the match from the finder when the profile call answers for another profile', function (): void {
+    $this->calls->push(linkedInLead('nora', ['full_name' => 'Nora Reyes', 'current_title' => 'Founder']), 200, ['X-Treg-Cost-Micro' => '855'])
+        ->push(linkedInProfile('someone-else', ['firstName' => 'Ella', 'lastName' => 'Stone']), 200, ['X-Treg-Cost-Micro' => '4000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonCount(1, 'data.0.candidates')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora'])
+        ->assertJsonPath('data.0.candidates.0.profile', ['name' => 'Nora Reyes', 'title' => 'Founder']);
+});
+
+it('accepts the profile behind a saved link when the provider answers under another address', function (): void {
+    $saved = 'https://www.linkedin.com/in/old-nora';
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $this->person->update(['custom_attributes' => ['linkedin' => [$saved]]]));
+    $this->calls->push(linkedInProfile('nora-reyes', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonCount(1, 'data.0.candidates')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => $saved])
+        ->assertJsonPath('data.0.candidates.0.profile', ['name' => 'Nora Reyes']);
+});
+
+it('takes the one profile call for a saved link in any form', function (string $link): void {
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $this->person->update(['custom_attributes' => ['linkedin' => [$link]]]));
+    $url = 'https://www.linkedin.com/in/nora';
+    $this->calls->push(linkedInProfile('nora'), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+        ->assertJsonPath('data.0.status', 'pending')
+        ->assertJsonPath('data.0.disclosure.linkedin', $url)
+        ->assertJsonMissingPath('data.0.disclosure.emails')
+        ->json('data.0.id');
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => $url]);
+
+    expect(enrichmentCallLog($this->http))->toBe([['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => $url]]]);
+})->with(['linkedin.com/in/nora', 'https://de.linkedin.com/in/Nora/de']);
+
+it('looks a person up by address when the saved link is no person profile', function (): void {
+    $typed = ['https://www.linkedin.com/company/birch'];
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $this->person->update([
+        'custom_attributes' => ['emails' => ['nora@example.test'], 'linkedin' => $typed],
+    ]));
+    linkedInMatch($this->calls);
+
+    $id = $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+        ->assertJsonPath('data.0.status', 'pending')
+        ->assertJsonPath('data.0.disclosure.emails', ['nora@example.test'])
+        ->assertJsonMissingPath('data.0.disclosure.linkedin')
+        ->json('data.0.id');
+    $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values', ['linkedin' => 'https://www.linkedin.com/in/nora'])
+        ->json('data.0.candidates.0.id');
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id, 'candidate_id' => $candidate]]])
+        ->assertOk()->assertJsonPath('data.0.status', 'applied');
+
+    expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.people.enrich.from_email', ['items' => [['email' => 'nora@example.test']]]])
+        ->and(savedLinkedIn($this->person))->toBe($typed)
+        ->and(enrichmentRow($this->person)->written)->toBeNull();
+});
+
+it('keeps a match whose employer links are not company pages', function (): void {
+    linkedInMatch($this->calls, 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes',
+        'currentPosition' => [['position' => 'Dean', 'companyName' => 'Birch Works', 'companyLinkedinUrl' => 'https://www.linkedin.com/company/birch_works']],
+        'experience' => [
+            ['companyName' => 'Birch University', 'companyLinkedinUrl' => 'https://www.linkedin.com/school/birch-university', 'endDate' => ['year' => 2020]],
+            ['companyName' => 'Birch Labs', 'companyLinkedinUrl' => 'https://www.linkedin.com/showcase/birch-labs', 'endDate' => ['year' => 2018]],
+        ],
+    ]);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.profile', ['name' => 'Nora Reyes', 'title' => 'Dean', 'company' => 'Birch Works']);
+});
+
+it('sends the name search a plain name and a plain company label', function (): void {
+    $person = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): People => People::factory()->recycle([$this->user, $this->workspace])->create([
+        'name' => 'Nora “Reyes”',
+        'company_id' => Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'site:evil.com "x"'])->id,
+        'custom_attributes' => ['emails' => ['info@example.test']],
+    ]));
+    $this->calls->push(linkedInResults(), 200, ['X-Treg-Cost-Micro' => '1000', 'X-Treg-Result-State' => 'empty']);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()->assertJsonPath('data.0.status', 'no_match');
+
+    expect(enrichmentCallLog($this->http))->toBe([
+        ['serper.web.search', ['q' => 'site:linkedin.com/in "Nora Reyes" site evil.com x', 'gl' => 'us', 'hl' => 'en']],
+    ]);
+});
+
+it('keeps a role address out of the disclosure and every request', function (): void {
+    $person = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): People => People::factory()->recycle([$this->user, $this->workspace])->create([
+        'name' => 'Nora Reyes', 'custom_attributes' => ['emails' => ['info@roleco.test', 'nora@example.test']],
+    ]));
+    linkedInAddressMisses($this->calls)->push(linkedInResults('https://www.linkedin.com/in/nora-reyes'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('nora-reyes'), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    $preview = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->assertOk()
+        ->assertJsonPath('data.0.disclosure.emails', ['nora@example.test']);
+    $run = $this->postJson('/api/v1/enrichments/run', ['ids' => [$preview->json('data.0.id')]])->assertOk()
+        ->assertJsonPath('data.0.status', 'review');
+
+    $sent = enrichmentCalls($this->http)->map(fn (Request $request): string => urldecode($request->url()).$request->body());
+    expect($sent)->toHaveCount(5)
+        ->and(enrichmentCallLog($this->http)[3][1]['q'])->toBe('site:linkedin.com/in "Nora Reyes" example')
+        ->and($sent->implode(' ').$preview->getContent().$run->getContent())->not->toContain('info@', 'roleco');
 });

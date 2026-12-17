@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment\Actions;
 
 use App\Actions\People\UpdatePeople;
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\People;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
@@ -67,7 +68,7 @@ final readonly class ApplyEnrichments
         $inputs = $row->kind->handler()->inputs($user, $person);
         throw_unless($inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint), DomainException::class, 'stale');
         throw_if($this->suppressions->suppressed($url), DomainException::class, 'restricted');
-        if ($inputs->linkedin !== null) {
+        if ($this->linked($person)) {
             $row->update(['status' => EnrichmentStatus::Applied, 'candidates' => null, 'error' => null]);
 
             return $row;
@@ -90,6 +91,13 @@ final readonly class ApplyEnrichments
         ]]]);
 
         return $row;
+    }
+
+    private function linked(People $person): bool
+    {
+        $field = $person->customAttributes()->active()->where('code', PeopleField::LINKEDIN->value)->first();
+
+        return $field !== null && filled($person->getCustomAttributeValue($field));
     }
 
     private function candidate(Enrichment $row, ?string $id): Candidate

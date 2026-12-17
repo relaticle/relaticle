@@ -14,6 +14,7 @@ use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Support\AutomatedSenderMatcher;
 use Relaticle\EmailIntegration\Support\CompanyDomainMatcher;
 use Relaticle\Enrichment\Contracts\Kind;
 use Relaticle\Enrichment\Data\Candidate;
@@ -23,6 +24,7 @@ use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
+use Relaticle\Enrichment\LinkedInUrl;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\Suppressions;
 use Relaticle\Enrichment\TregClient;
@@ -31,13 +33,16 @@ use UnexpectedValueException;
 
 final readonly class PeopleLinkedIn implements Kind
 {
-    private const string ROLE_ADDRESS = '/^(?:admin|billing|careers|contact|hello|help|helpdesk|info|invoices?|jobs|marketing|no-?reply|office|press|sales|support|team)(?:\+[^@]*)?@/i';
+    private const string ROLE_ADDRESS = '/^(?:abuse|accounts?|admin|billing|careers|contact|do-?not-?reply|enquir(?:y|ies)|finance|hello|help|helpdesk|hr'
+        .'|info|invoices?|jobs|legal|mailer-daemon|marketing|newsletters?|no[-_.]?reply|notifications?|office|orders?|postmaster|press|privacy'
+        .'|sales|security|services?|support|team|webmaster)(?:\d+|[-._](?:\d+|[a-z]{1,2}\d*))?(?:\+[^@]*)?@/i';
 
     public function __construct(
         private Suppressions $suppressions,
         private TregClient $client,
         private PeopleLinkedInSearch $search,
         private CompanyDomainMatcher $domains,
+        private AutomatedSenderMatcher $automated,
     ) {}
 
     public function offers(User $user, People $person): bool
@@ -57,11 +62,11 @@ final readonly class PeopleLinkedIn implements Kind
         }
 
         $record->loadMissing('customAttributeValues.customAttribute');
-        $links = $this->values($record, PeopleField::LINKEDIN);
-        $linkedin = array_find(array_map(fn (string $link): ?string => $this->search->normalize($link), $links), static fn (?string $link): bool => $link !== null);
+        $links = array_map(LinkedInUrl::profile(...), $this->values($record, PeopleField::LINKEDIN));
+        $linkedin = array_find($links, static fn (?string $link): bool => $link !== null);
         $addresses = array_map(EmailAddress::canonicalize(...), $this->values($record, PeopleField::EMAILS));
         $name = $this->fullName($record);
-        if (($links !== [] && $linkedin === null) || $this->suppressions->suppressed($record->id, $name, $linkedin, ...$addresses)) {
+        if ($this->suppressions->suppressed($record->id, $name, $linkedin, ...$addresses)) {
             return null;
         }
 
@@ -69,8 +74,8 @@ final readonly class PeopleLinkedIn implements Kind
             return new LookupInputs($record->id, [], $linkedin, null, null, null);
         }
 
-        $emails = array_values(array_unique(array_filter($addresses, static fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false
-            && ! preg_match(self::ROLE_ADDRESS, $email))));
+        $emails = array_values(array_unique(array_filter($addresses, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+            && ! preg_match(self::ROLE_ADDRESS, $email) && ! $this->automated->matches($email))));
         $company = $name === null ? null : $this->companyName($record);
         if ($emails === [] && ($automatic || $company === null)) {
             return null;
@@ -221,7 +226,7 @@ final readonly class PeopleLinkedIn implements Kind
         $links = $field ? $person->company->getCustomAttributeValue($field) : [];
 
         return array_find(
-            array_map(fn (mixed $link): ?string => $this->search->normalize($link, 'company'), Arr::wrap($links)),
+            array_map(LinkedInUrl::company(...), Arr::wrap($links)),
             static fn (?string $link): bool => $link !== null,
         );
     }

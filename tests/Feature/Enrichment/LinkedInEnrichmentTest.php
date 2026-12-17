@@ -317,6 +317,9 @@ it('stops on a miss, failure or restriction and charges no match', function (str
     'provider error' => ['timeout', 'failed'],
     'malformed profile' => ['https://www.linkedin.com/in/%2f', 'failed'],
     'wrong host' => ['https://linkedin.com.example.test/in/nora', 'failed'],
+    'lookalike host' => ['https://evil-linkedin.com/in/nora', 'failed'],
+    'host behind userinfo' => ['https://www.linkedin.com@example.test/in/nora', 'failed'],
+    'not a profile path' => ['https://www.linkedin.com/in/nora/details/experience', 'failed'],
     'opted out' => ['restricted', 'restricted'],
 ]);
 
@@ -514,6 +517,7 @@ it('stops on ambiguous email responses without widening the search and charges n
     match ($failure) {
         'lead refused' => $calls->push(['ok' => false, 'results' => []], 200, $paid),
         'lead for two people' => $calls->push(['ok' => true, 'results' => [linkedInLead()['results'][0], linkedInLead('sam')['results'][0]]], 200, $paid),
+        'lead for another address' => $calls->push(linkedInLead('sam', [], 'Other@example.test'), 200, $paid)->push($empty, 200, ['X-Treg-Cost-Micro' => '19800']),
         'upstream' => $calls->push($empty, 200, $headers + ['X-Treg-Upstream-Failed' => 'true']),
         'ambiguous' => $calls->push($empty, 200, ['X-Treg-Cost-Micro' => '19800']),
         'contradiction' => $calls->push(['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]], 200, $headers),
@@ -526,9 +530,10 @@ it('stops on ambiguous email responses without widening the search and charges n
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
     $http->assertSentCount($sent);
     expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(0)
-        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe($spent);
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe($spent)
+        ->and(array_column(enrichmentCallLog($http), 0))->not->toContain('harvestapi.linkedin.user.profile.main');
 })->with([
-    ['lead refused', 2, 855], ['lead for two people', 2, 855],
+    ['lead refused', 2, 855], ['lead for two people', 2, 855], ['lead for another address', 3, 20655],
     ['upstream', 3, 19800], ['ambiguous', 3, 19800], ['contradiction', 3, 19800], ['nested error', 3, 19800],
     ['failed status', 3, 19800], ['unpriced', 3, 19800], ['timeout', 3, 19800],
 ]);
@@ -878,6 +883,7 @@ it('says the allowance is spent when a failed row cannot reserve a match', funct
 });
 
 it('asks the three email providers in order and stops at the first hit', function (): void {
+    $this->person->update(['custom_attributes' => ['emails' => ['nora@example.test', 'nora@birch.test']]]);
     $http = linkedinGateway();
     linkedInEmailMiss($http->fakeSequence('https://treg.to/call/*')->push(['ok' => true, 'results' => [[
         'email' => 'nora@example.test', 'success' => true, 'data' => ['full_name' => 'Nora Reyes', 'linkedin_url' => 'https://www.linkedin.com/company/birch'],
@@ -901,13 +907,14 @@ it('asks the three email providers in order and stops at the first hit', functio
         ->toBe(['POST 0.000855', 'POST 0.0198', 'POST 0.0396', 'GET 0.004'])
         ->and(enrichmentCallKeys($http)->unique())->toHaveCount(4)
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(44455)
-        ->and(enrichmentRow($this->person)->lookups)->toBe(4);
+        ->and(enrichmentRow($this->person)->lookups)->toBe(4)
+        ->and(enrichmentCalls($http)->map(fn (Request $request): string => $request->url().$request->body())->implode(' '))->not->toContain('birch.test');
 });
 
 it('tries the second address when the first misses everywhere', function (): void {
     $this->person->update(['custom_attributes' => ['emails' => ['nora@example.test', 'nora@birch.test']]]);
     $http = linkedinGateway();
-    linkedInMatch(linkedInAddressMisses($http->fakeSequence('https://treg.to/call/*')), 'nora', [], ['linkedin_url' => 'https://uk.linkedin.com/in/Nora/en?trk=lead']);
+    linkedInMatch(linkedInAddressMisses($http->fakeSequence('https://treg.to/call/*')), 'nora', [], ['linkedin_url' => 'https://uk.linkedin.com/in/Nora/en?trk=lead'], 'Nora@Birch.test');
 
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->assertMountedActionModalSee('nora@example.test')->assertMountedActionModalSee('nora@birch.test')

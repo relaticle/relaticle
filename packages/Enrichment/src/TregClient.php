@@ -17,8 +17,6 @@ use UnexpectedValueException;
 
 final class TregClient
 {
-    private const string PROFILE_URL = '~\Ahttps?://(?:[a-z0-9-]+\.)*linkedin\.com/in/([^/?#\s]+)~i';
-
     private const array PROFILE = [
         'url' => null, 'first_name' => null, 'last_name' => null, 'name' => null, 'title' => null, 'company' => null,
         'company_url' => null, 'company_domain' => null, 'headline' => null, 'about' => null, 'city' => null, 'region' => null,
@@ -95,7 +93,7 @@ final class TregClient
             && in_array($state, ['', 'empty'], true), UnexpectedValueException::class);
 
         return match ($endpoint) {
-            TregEndpoint::GetLeadsPerson => $this->lead($body),
+            TregEndpoint::GetLeadsPerson => $this->lead($body, $params['items'][0]['email'] ?? null),
             TregEndpoint::DescovoIdentity => $this->identity($body, $state === 'empty'),
             TregEndpoint::SerperSearch => $this->results($body),
             TregEndpoint::HarvestProfile => $this->profile($body, $state === 'empty'),
@@ -120,20 +118,22 @@ final class TregClient
     }
 
     /** @return array<string, mixed>|null */
-    private function lead(stdClass $body): ?array
+    private function lead(stdClass $body, mixed $asked): ?array
     {
         $rows = $body->results ?? null;
         throw_unless(! isset($body->error) && ($body->ok ?? null) === true && is_array($rows) && count($rows) <= 1
             && (($rows[0] ?? null) === null || $rows[0] instanceof stdClass), UnexpectedValueException::class);
         $person = $rows[0]->data ?? null;
-        $url = $person->linkedin_url ?? null;
-        if (($rows[0]->success ?? null) !== true || ! $person instanceof stdClass || ! is_string($url) || ! preg_match(self::PROFILE_URL, $url, $match)) {
+        $email = $rows[0]->email ?? null;
+        $url = LinkedInUrl::profile($person->linkedin_url ?? null);
+        if (($rows[0]->success ?? null) !== true || ! $person instanceof stdClass || $url === null
+            || ! is_string($email) || ! is_string($asked) || mb_strtolower($email) !== mb_strtolower($asked)) {
             return null;
         }
 
         return [
             ...self::PROFILE,
-            'url' => "https://www.linkedin.com/in/{$match[1]}", 'name' => $person->full_name ?? null,
+            'url' => $url, 'name' => $person->full_name ?? null,
             'title' => $person->current_title ?? null, 'company' => $person->current_company_name ?? null,
             'first_name' => $this->text($person->first_name ?? null), 'last_name' => $this->text($person->last_name ?? null),
             'company_domain' => $this->text($person->org_domain ?? null), 'city' => $this->text($person->location_city ?? null),
@@ -160,7 +160,8 @@ final class TregClient
 
         return [
             ...self::PROFILE,
-            'url' => $person->url ?? null, 'name' => $person->name ?? null,
+            'url' => LinkedInUrl::profile($person->url ?? null) ?? throw new UnexpectedValueException,
+            'name' => $person->name ?? null,
             'title' => $current ? ($job->title ?? null) : null,
             'company' => $current ? ($job->company_name ?? null) : null,
             'first_name' => $this->text($person->first_name ?? null), 'last_name' => $this->text($person->last_name ?? null),
@@ -178,9 +179,9 @@ final class TregClient
         throw_unless(! isset($body->error) && is_array($organic), UnexpectedValueException::class);
         $urls = [];
         foreach ($organic as $result) {
-            $link = $result->link ?? null;
-            if (is_string($link) && preg_match(self::PROFILE_URL, $link, $match)) {
-                $urls[] = "https://www.linkedin.com/in/{$match[1]}";
+            $url = LinkedInUrl::profile($result->link ?? null);
+            if ($url !== null) {
+                $urls[] = $url;
             }
         }
 
@@ -204,8 +205,9 @@ final class TregClient
         $current = $positions[0] ?? null;
         $past = [];
         foreach ($history as $job) {
-            if (isset($job->companyLinkedinUrl) && is_int($job->endDate->year ?? null)) {
-                $past[] = ['url' => $job->companyLinkedinUrl, 'name' => $job->companyName ?? null];
+            $employer = LinkedInUrl::company($job->companyLinkedinUrl ?? null);
+            if ($employer !== null && is_int($job->endDate->year ?? null)) {
+                $past[] = ['url' => $employer, 'name' => $job->companyName ?? null];
             }
         }
 
@@ -214,10 +216,10 @@ final class TregClient
 
         return [
             ...self::PROFILE,
-            'url' => $person->linkedinUrl ?? ($slug === null ? null : "https://www.linkedin.com/in/{$slug}"),
+            'url' => LinkedInUrl::profile($person->linkedinUrl ?? null) ?? LinkedInUrl::profile("linkedin.com/in/{$slug}"),
             'name' => $this->text(($person->firstName ?? '').' '.($person->lastName ?? '')),
             'title' => $current->position ?? null, 'company' => $current->companyName ?? null,
-            'company_url' => $current->companyLinkedinUrl ?? null, 'past_companies' => $past,
+            'company_url' => LinkedInUrl::company($current->companyLinkedinUrl ?? null), 'past_companies' => $past,
             'first_name' => $this->text($person->firstName ?? null), 'last_name' => $this->text($person->lastName ?? null),
             'headline' => $this->text($person->headline ?? null), 'about' => $this->text($person->about ?? null),
             'city' => $this->text($place->city ?? null), 'region' => $this->text($place->state ?? null),

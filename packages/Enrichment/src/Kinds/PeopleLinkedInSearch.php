@@ -12,13 +12,14 @@ use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\LinkedInUrl;
 use UnexpectedValueException;
 
 final readonly class PeopleLinkedInSearch
 {
     private const int PROFILES_PER_SEARCH = 3;
 
-    public function __construct(private PublicSuffixList $suffixes) {}
+    private const string NOT_A_LABEL = '/[^\p{L}\p{N} &.-]+|(?<![\p{L}\p{N}])-|-(?![\p{L}\p{N}])/u';
 
     /**
      * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
@@ -29,8 +30,13 @@ final readonly class PeopleLinkedInSearch
     {
         if ($inputs->linkedin !== null) {
             $profile = $withheld($inputs->linkedin) ? null : $this->fetch($call, $inputs->linkedin);
+            $answered = LinkedInUrl::profile($profile['url'] ?? null);
+            if ($profile === null || ($answered !== null && $withheld($answered))) {
+                return [];
+            }
 
-            return $profile === null ? [] : [$this->rank($profile, 'link', $name, $employer)['candidate']];
+            // A renamed profile answers under its new address, and the saved link is never rewritten.
+            return [$this->rank(['url' => $inputs->linkedin] + $profile, 'link', $name, $employer)['candidate']];
         }
 
         foreach ($inputs->emails as $email) {
@@ -39,7 +45,7 @@ final readonly class PeopleLinkedInSearch
                 continue;
             }
 
-            $url = $this->url($found['url'] ?? null, 'in');
+            $url = LinkedInUrl::profile($found['url'] ?? null) ?? throw new UnexpectedValueException;
             $profile = $withheld($url) ? null : $this->profile($call, $url);
             $known = array_filter($profile ?? [], static fn (mixed $value): bool => $value !== null);
 
@@ -47,20 +53,6 @@ final readonly class PeopleLinkedInSearch
         }
 
         return $this->byName($inputs, $employer, $call, $withheld);
-    }
-
-    public function normalize(mixed $value, string $path = 'in'): ?string
-    {
-        if (! is_string($value) || ! preg_match("~\Ahttps?://(?:www\.)?linkedin\.com/{$path}/([^/?#]+)/?(?:[?#][^\s\x00-\x1f]*)?\z~i", $value, $matches)) {
-            return null;
-        }
-
-        $identifier = rawurldecode($matches[1]);
-        if (! preg_match('/\A[\p{L}\p{N}][\p{L}\p{N}\p{M}-]*\z/u', $identifier)) {
-            return null;
-        }
-
-        return "https://www.linkedin.com/{$path}/".rawurlencode(mb_convert_case($identifier, MB_CASE_FOLD, 'UTF-8'));
     }
 
     /**
@@ -85,12 +77,9 @@ final readonly class PeopleLinkedInSearch
             return [];
         }
 
-        // A quoted label with a middle name returned nothing in a benchmark, so only the name is quoted.
-        $label = $inputs->company ?? ($inputs->domain === null ? null : $this->suffixes->registrableLabel($inputs->domain));
-        $query = trim('site:linkedin.com/in "'.str_replace('"', '', $inputs->name).'" '.$label);
-        $found = $call(TregEndpoint::SerperSearch, ['q' => $query, 'gl' => 'us', 'hl' => 'en'], '') ?? [];
+        $found = $call(TregEndpoint::SerperSearch, ['q' => $this->query($inputs), 'gl' => 'us', 'hl' => 'en'], '') ?? [];
         $urls = array_filter(
-            array_map(fn (mixed $url): ?string => $this->normalize($url), $found),
+            array_map(LinkedInUrl::profile(...), $found),
             static fn (?string $url): bool => $url !== null && ! $withheld($url),
         );
 
@@ -107,6 +96,15 @@ final readonly class PeopleLinkedInSearch
         return array_column($ranked, 'candidate');
     }
 
+    private function query(LookupInputs $inputs): string
+    {
+        $label = $inputs->company ?? ($inputs->domain === null ? null : resolve(PublicSuffixList::class)->registrableLabel($inputs->domain));
+        $name = Str::squish((string) preg_replace('/["\x{201C}-\x{201F}]+/u', '', (string) $inputs->name));
+
+        // A quoted label with a middle name returned nothing in a benchmark, so only the name is quoted.
+        return trim("site:linkedin.com/in \"{$name}\" ".Str::squish((string) preg_replace(self::NOT_A_LABEL, ' ', (string) $label)));
+    }
+
     /**
      * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
      * @return array<array-key, mixed>|null
@@ -114,12 +112,14 @@ final readonly class PeopleLinkedInSearch
     private function profile(Closure $call, string $url): ?array
     {
         try {
-            return $this->fetch($call, $url);
+            $profile = $this->fetch($call, $url);
         } catch (DomainException $error) {
             throw_unless($error->getMessage() === 'restricted', $error);
 
             return null;
         }
+
+        return LinkedInUrl::profile($profile['url'] ?? null) === $url ? $profile : null;
     }
 
     /**
@@ -128,10 +128,7 @@ final readonly class PeopleLinkedInSearch
      */
     private function fetch(Closure $call, string $url): ?array
     {
-        $profile = $call(TregEndpoint::HarvestProfile, ['main' => 'true', 'url' => $url], $url);
-        throw_if($profile !== null && $this->url($profile['url'] ?? null, 'in') !== $url, UnexpectedValueException::class);
-
-        return $profile;
+        return $call(TregEndpoint::HarvestProfile, ['main' => 'true', 'url' => $url], $url);
     }
 
     /**
@@ -154,7 +151,7 @@ final readonly class PeopleLinkedInSearch
             }];
         }
 
-        $current = isset($profile['company_url']) ? $this->url($profile['company_url'], 'company') : null;
+        $current = LinkedInUrl::company($profile['company_url'] ?? null);
         $past = $this->pastCompanies($profile['past_companies'] ?? []);
         if ($employer !== null) {
             $score += $current === $employer || array_key_exists($employer, $past) ? 2 : 0;
@@ -168,7 +165,7 @@ final readonly class PeopleLinkedInSearch
 
         return ['score' => $score, 'candidate' => new Candidate(
             id: (string) Str::uuid(),
-            values: ['linkedin' => $this->url($profile['url'] ?? null, 'in')],
+            values: ['linkedin' => LinkedInUrl::profile($profile['url'] ?? null) ?? throw new UnexpectedValueException],
             profile: array_filter([
                 'name' => $profileName,
                 'title' => $this->text($profile['title'] ?? null),
@@ -185,7 +182,10 @@ final readonly class PeopleLinkedInSearch
         $past = [];
         foreach ($companies as $company) {
             throw_unless(is_array($company), UnexpectedValueException::class);
-            $past[$this->url($company['url'] ?? null, 'company')] = $this->text($company['name'] ?? null);
+            $url = LinkedInUrl::company($company['url'] ?? null);
+            if ($url !== null) {
+                $past[$url] = $this->text($company['name'] ?? null);
+            }
         }
 
         return $past;
@@ -206,10 +206,5 @@ final readonly class PeopleLinkedInSearch
         preg_match_all('/[\p{L}\p{N}]+/u', $plain ?? '', $tokens);
 
         return count($tokens[0]) < 2 ? null : [$tokens[0][0], array_last($tokens[0])];
-    }
-
-    private function url(mixed $value, string $path): string
-    {
-        return $this->normalize($value, $path) ?? throw new UnexpectedValueException;
     }
 }
