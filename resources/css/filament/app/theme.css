@@ -1423,11 +1423,11 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     .fi-record-overview-empty {
-        @apply flex items-center gap-2.5 rounded-xl border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500 dark:border-white/15 dark:text-gray-400;
+        @apply flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/15 dark:text-gray-400;
     }
 
     .fi-record-overview-empty-icon {
-        @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500;
+        @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500;
 
         & .fi-icon {
             @apply size-4;
