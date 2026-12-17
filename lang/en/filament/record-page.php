@@ -39,6 +39,9 @@ return [
         'tomorrow' => 'Tomorrow',
         'last_interaction' => 'Last interaction',
         'no_interaction' => 'No interaction yet',
+        'empty_notes' => 'No notes yet',
+        'empty_tasks' => 'No open tasks',
+        'empty_emails' => 'No emails yet',
     ],
     'notifications' => [
         'url_copied' => 'URL copied to clipboard',

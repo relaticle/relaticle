@@ -39,6 +39,9 @@ return [
         'tomorrow' => 'Mañana',
         'last_interaction' => 'Última interacción',
         'no_interaction' => 'Aún sin interacción',
+        'empty_notes' => 'Aún no hay notas',
+        'empty_tasks' => 'No hay tareas abiertas',
+        'empty_emails' => 'Aún no hay correos',
     ],
     'notifications' => [
         'url_copied' => 'URL copiada al portapapeles',

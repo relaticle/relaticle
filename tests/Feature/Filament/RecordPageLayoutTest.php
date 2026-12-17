@@ -398,9 +398,28 @@ it('defers the overview activity and related records past the first paint', func
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->assertSee(__('filament/record-page.overview.highlights'))
-        ->assertSeeHtml('fi-record-lazy-placeholder')
-        ->assertDontSeeHtml('fi-record-overview-related')
+        ->assertSeeHtml('fi-record-skeleton')
+        ->assertDontSeeHtml('fi-record-overview-count')
         ->assertDontSee('Kickoff notes');
+});
+
+it('says so on each overview section that has nothing in it', function (): void {
+    Livewire::withoutLazyLoading();
+
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertSeeInOrder([
+            __('filament/record-page.overview.empty_notes'),
+            __('filament/record-page.overview.empty_tasks'),
+            __('filament/record-page.overview.empty_emails'),
+        ]);
+
+    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create());
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertDontSee(__('filament/record-page.overview.empty_notes'))
+        ->assertSee(__('filament/record-page.overview.empty_tasks'));
 });
 
 it('links a task created from the rail to the :dataset record and notifies its assignee', function (string $model, string $page): void {

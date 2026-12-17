@@ -101,15 +101,27 @@ final readonly class RecordOverview
         $count = fn (string $tab): ?string => isset($tabs[$tab]) ? $tabs[$tab]['manager']::getBadge($record, $pageClass) : null;
 
         $sections = [
-            self::section(__('filament/record-page.overview.notes'), $count('notes'), $tabs['notes']['key'] ?? null, self::noteItems($record), Gate::allows('create', Note::class) ? 'createNote' : null, __('filament/record-page.actions.new_note')),
-            self::section(__('filament/record-page.overview.tasks'), (string) $openTaskCount, $tabs['tasks']['key'] ?? null, self::taskItems($openTasks), Gate::allows('create', Task::class) ? 'createTask' : null, __('filament/record-page.actions.new_task'), $count('tasks')),
+            self::section('notes', $count('notes'), $tabs['notes']['key'] ?? null, self::noteItems($record), Gate::allows('create', Note::class) ? 'createNote' : null, __('filament/record-page.actions.new_note')),
+            self::section('tasks', (string) $openTaskCount, $tabs['tasks']['key'] ?? null, self::taskItems($openTasks), Gate::allows('create', Task::class) ? 'createTask' : null, __('filament/record-page.actions.new_task'), $count('tasks')),
         ];
 
         if (isset($tabs['emails'])) {
-            $sections[] = self::section(__('filament/record-page.overview.emails'), $count('emails'), $tabs['emails']['key']);
+            $sections[] = self::section('emails', $count('emails'), $tabs['emails']['key']);
         }
 
         return $sections;
+    }
+
+    /**
+     * @param  OverviewTabs  $tabs
+     * @return array<int, array{label: string, loading: true}>
+     */
+    public static function loadingSections(array $tabs): array
+    {
+        return array_map(
+            fn (string $section): array => ['label' => __("filament/record-page.overview.{$section}"), 'loading' => true],
+            isset($tabs['emails']) ? ['notes', 'tasks', 'emails'] : ['notes', 'tasks'],
+        );
     }
 
     /**
@@ -224,11 +236,17 @@ final readonly class RecordOverview
      * @param  array<int, array<string, mixed>>  $items
      * @return array<string, mixed>
      */
-    private static function section(string $label, ?string $count, ?string $tabKey, array $items = [], ?string $createAction = null, string $createLabel = '', ?string $tabCount = null): array
+    private static function section(string $section, ?string $count, ?string $tabKey, array $items = [], ?string $createAction = null, string $createLabel = '', ?string $tabCount = null): array
     {
         return [
-            'label' => $label,
+            'label' => __("filament/record-page.overview.{$section}"),
             'count' => $count ?? '0',
+            'empty' => (int) $count === 0 ? __("filament/record-page.overview.empty_{$section}") : null,
+            'emptyIcon' => match ($section) {
+                'notes' => CrmEntity::Note->icon(),
+                'tasks' => CrmEntity::Task->icon(),
+                default => 'lucide-mail',
+            },
             'viewAll' => $tabKey === null || (int) ($tabCount ?? $count) === 0 ? null : self::selectTab($tabKey, self::FROM_CHILD),
             'create' => $createAction === null ? null : self::mountQuickAction($createAction),
             'createLabel' => $createLabel,

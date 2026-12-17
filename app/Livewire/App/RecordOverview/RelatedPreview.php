@@ -37,9 +37,14 @@ final class RelatedPreview extends Component
         return [RecordOverview::REFRESH_EVENT => '$refresh'];
     }
 
-    public function placeholder(): string
+    /**
+     * @param  array{tabs?: array<'activity'|'notes'|'tasks'|'emails', array{key: string, manager: class-string<RelationManager>}|null>}  $params
+     */
+    public function placeholder(array $params = []): string
     {
-        return view('livewire.app.record-overview.placeholder', ['card' => false])->render();
+        return view('filament.app.record-overview-related', [
+            'sections' => RecordOverview::loadingSections($params['tabs'] ?? []),
+        ])->render();
     }
 
     public function render(): View

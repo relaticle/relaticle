@@ -30,7 +30,7 @@ final class ActivityPreview extends Component
 
     public function placeholder(): string
     {
-        return view('livewire.app.record-overview.placeholder', ['card' => true])->render();
+        return view('filament.app.record-overview-skeleton', ['rows' => 3])->render();
     }
 
     public function render(): View

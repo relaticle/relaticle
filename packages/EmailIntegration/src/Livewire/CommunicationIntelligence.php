@@ -32,7 +32,7 @@ final class CommunicationIntelligence extends Component implements HasSchemas
 
     public function placeholder(): string
     {
-        return '<div class="fi-record-lazy-placeholder" aria-busy="true"><span></span><span></span><span></span></div>';
+        return '<div class="fi-record-skeleton" aria-busy="true">'.str_repeat('<div class="fi-record-skeleton-row"><span class="fi-record-skeleton-dot"></span><span class="fi-record-skeleton-text"></span></div>', 3).'</div>';
     }
 
     public function render(): string
