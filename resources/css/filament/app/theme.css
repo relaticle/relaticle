@@ -1118,7 +1118,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-icon-btn:is(.fi-record-preview-trigger, .fi-board-card-preview-trigger)[aria-busy='true'] {
-    @apply pointer-events-none opacity-100 after:size-3.5 after:animate-spin after:rounded-full after:border-[1.75px] after:border-current after:border-e-transparent;
+    @apply pointer-events-none opacity-100 after:size-3 after:animate-spin after:rounded-full after:border-[1.75px] after:border-current after:border-e-transparent;
 
     & .fi-icon {
         @apply hidden;
