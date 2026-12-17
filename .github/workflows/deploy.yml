@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   verify:
+    if: ${{ github.repository == 'relaticle/relaticle' }}
     uses: ./.github/workflows/ci.yml
 
   deploy:
@@ -33,6 +34,9 @@ jobs:
       # timeout are in curl's transient set, so --max-time turns a stall into a retry.
       # The commit pins the deploy to the release, not whatever main holds by then.
       - name: Trigger Laravel Cloud Deploy
+        env:
+          DEPLOY_HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
         run: |
+          : "${DEPLOY_HOOK:?LARAVEL_CLOUD_DEPLOY_HOOK is required}"
           curl --fail --silent --show-error --location --retry 5 --max-time 60 -X POST \
-            "${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}?commit_hash=${{ github.sha }}"
+            "${DEPLOY_HOOK}?commit_hash=${GITHUB_SHA}"
