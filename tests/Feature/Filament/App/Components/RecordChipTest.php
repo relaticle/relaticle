@@ -34,6 +34,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(
     RecordChip::class,
@@ -358,3 +359,19 @@ it('loads linked person photos in one query on the notes and tasks lists', funct
     'notes' => [Note::class, ManageNotes::class],
     'tasks' => [Task::class, ManageTasks::class],
 ]);
+
+it('loads person photos in one query in a record custom attribute column', function (): void {
+    Storage::fake('local');
+    RecordFieldFixture::record($this->workspace, 'company', 'people', 'advisors');
+    $people = People::factory(5)->recycle([$this->user, $this->workspace])->withAvatar()->create();
+
+    foreach ($people as $person) {
+        Company::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['advisors' => [$person->getKey()]]]);
+    }
+
+    $photo = $people->first()->getFilamentAvatarUrl();
+    DB::enableQueryLog();
+    livewire(ListCompanies::class)->assertSeeHtml($photo);
+
+    expect(mediaQueryCount())->toBeLessThanOrEqual(3);
+});
