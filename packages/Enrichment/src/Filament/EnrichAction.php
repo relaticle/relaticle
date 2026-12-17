@@ -61,11 +61,15 @@ final class EnrichAction extends Action
                 Hidden::make('refusal')->string(),
                 ViewComponent::make('enrichment::waiting')->visible(fn (): bool => $this->status()?->inFlight() ?? false),
                 Radio::make('candidate')->label(__('enrichment::enrichment.profile'))
+                    ->live()
                     ->visible(fn (): bool => $this->reviewing())
                     ->options(fn (): array => array_map(
                         static fn (array $candidate): View => view('enrichment::profile', ['candidate' => $candidate]),
                         $this->current()['candidates'] ?? [],
                     )),
+                Radio::make('company')->label(__('enrichment::enrichment.company'))
+                    ->visible(fn (): bool => $this->reviewing() && $this->waitingCompany() !== null)
+                    ->options(fn (): array => $this->companyOptions()),
             ])
             ->modalSubmitAction(fn (Action $action): Action|false => $this->reviewing() || $this->runnable() ? $action : false)
             ->modalSubmitActionLabel(fn (): string => $this->reviewing() ? __('enrichment::enrichment.save') : __('enrichment::enrichment.find'))
@@ -75,11 +79,11 @@ final class EnrichAction extends Action
             ->closeModalByEscaping(fn (): bool => ! $this->reviewing())
             ->modalCloseButton(fn (): bool => ! $this->reviewing())
             ->action(function (People $record, ViewPeople $livewire, array $data, array $arguments): void {
-                $this->submitReview($record, $livewire, $data['candidate'] ?? null, ($arguments['dismiss'] ?? false) === true);
+                $this->submitReview($record, $livewire, $data, ($arguments['dismiss'] ?? false) === true);
             });
     }
 
-    /** @return array{row: string|null, refusal: string|null} */
+    /** @return array{row: string|null, refusal: string|null, company: string} */
     private function request(People $person): array
     {
         try {
@@ -87,15 +91,16 @@ final class EnrichAction extends Action
                 'kind' => EnrichmentKind::PeopleLinkedIn->value, 'record_ids' => [$person->getKey()],
             ])['items'][0] ?? [];
         } catch (DomainException $error) {
-            return ['row' => null, 'refusal' => $error->getMessage()];
+            return ['row' => null, 'refusal' => $error->getMessage(), 'company' => 'none'];
         }
 
         $refusal = in_array($item['error'] ?? null, self::REFUSALS, true) ? $item['error'] : null;
 
-        return ['row' => $item['id'] ?? null, 'refusal' => $refusal ?? (isset($item['id']) ? null : 'stale')];
+        return ['row' => $item['id'] ?? null, 'refusal' => $refusal ?? (isset($item['id']) ? null : 'stale'), 'company' => 'none'];
     }
 
-    private function submitReview(People $person, ViewPeople $page, mixed $candidate, bool $dismiss): void
+    /** @param array<string, mixed> $data */
+    private function submitReview(People $person, ViewPeople $page, array $data, bool $dismiss): void
     {
         $item = $this->current();
         if ($item === null) {
@@ -115,14 +120,14 @@ final class EnrichAction extends Action
                 return;
             }
 
-            $this->save($person, $page, $item, $candidate);
+            $this->save($person, $page, $item, $data['candidate'] ?? null, $data['company'] ?? 'none');
         } catch (DomainException $error) {
             Notification::make()->warning()->title($this->message($error->getMessage()))->send();
         }
     }
 
     /** @param array<string, mixed> $item */
-    private function save(People $person, ViewPeople $page, array $item, mixed $candidate): void
+    private function save(People $person, ViewPeople $page, array $item, mixed $candidate, mixed $company): void
     {
         if (! is_numeric($candidate)) {
             throw ValidationException::withMessages([
@@ -130,8 +135,15 @@ final class EnrichAction extends Action
             ]);
         }
 
+        $waiting = $this->waitingCompany();
         $saved = $this->handle(EnrichmentOperation::Apply, ['items' => [array_filter([
             'id' => $item['id'], 'candidate_id' => $item['candidates'][(int) $candidate]['id'] ?? null,
+            'company' => match (true) {
+                $waiting === null => null,
+                $company !== 'create' && $company !== 'link' => ['action' => 'none'],
+                $waiting === '' => ['action' => 'create'],
+                default => ['action' => 'link', 'id' => $waiting],
+            },
         ])]])['items'][0] ?? [];
         if (($saved['status'] ?? null) !== EnrichmentStatus::Applied->value) {
             Notification::make()->warning()->title($this->message($saved['error'] ?? 'stale'))->send();
@@ -141,7 +153,7 @@ final class EnrichAction extends Action
 
         $person->refresh();
         $page->forceRender();
-        Notification::make()->success()->title(__('enrichment::enrichment.saved'))->send();
+        Notification::make()->success()->title($this->message($this->outcome($saved)))->send();
     }
 
     /** @param array<string, mixed> $item */
@@ -155,13 +167,13 @@ final class EnrichAction extends Action
 
         $this->handle(EnrichmentOperation::Run, ['ids' => [$item['id']], ...($this->status()?->runnable() ? [] : ['again' => true])]);
         $this->item = null;
-        $this->fillData(['row' => $item['id'], 'refusal' => null, 'candidate' => null]);
+        $this->fillData(['row' => $item['id'], 'refusal' => null, 'candidate' => null, 'company' => 'none']);
         if ($this->status()?->inFlight() || $this->reviewing()) {
             $this->halt();
         }
 
         $after = $this->current() ?? [];
-        Notification::make()->warning()->title($this->message($after['error'] ?? $after['status'] ?? 'stale'))->send();
+        Notification::make()->warning()->title($this->message($after === [] ? 'stale' : $this->outcome($after)))->send();
     }
 
     private function description(): string
@@ -180,7 +192,7 @@ final class EnrichAction extends Action
         }
 
         if (! $this->runnable()) {
-            return $this->message($item['error'] ?? $item['status']);
+            return $this->message($this->outcome($item));
         }
 
         $disclosure = $item['disclosure'];
@@ -200,11 +212,44 @@ final class EnrichAction extends Action
     {
         return __('enrichment::enrichment.'.match ($code) {
             'restricted', 'not_eligible' => 'restricted',
-            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting' => $code,
+            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting', 'unchanged' => $code,
             'rate_limited', EnrichmentStatus::Queued->value, EnrichmentStatus::Running->value => 'waiting',
             EnrichmentStatus::Applied->value => 'saved',
             default => 'stale',
         });
+    }
+
+    /** @param array<string, mixed> $item */
+    private function outcome(array $item): string
+    {
+        $unchanged = ($item['status'] ?? null) === EnrichmentStatus::Applied->value && ($item['written'] ?? []) === [];
+
+        return $item['error'] ?? ($unchanged ? 'unchanged' : $item['status'] ?? 'stale');
+    }
+
+    private function waitingCompany(): ?string
+    {
+        $candidates = $this->current()['candidates'] ?? [];
+        $index = $this->getRawData()['candidate'] ?? null;
+        $chosen = is_numeric($index) ? ($candidates[(int) $index] ?? null) : (count($candidates) === 1 ? $candidates[0] : null);
+        $company = is_array($chosen) ? ($chosen['values']['company'] ?? null) : null;
+
+        return is_string($company) ? $company : null;
+    }
+
+    /** @return array<string, string> */
+    private function companyOptions(): array
+    {
+        $candidates = $this->current()['candidates'] ?? [];
+        $index = $this->getRawData()['candidate'] ?? null;
+        $name = data_get($candidates[is_numeric($index) ? (int) $index : 0] ?? [], 'profile.company');
+
+        return [
+            ...($this->waitingCompany() === ''
+                ? ['create' => __('enrichment::enrichment.company_create', ['company' => is_string($name) ? $name : ''])]
+                : ['link' => __('enrichment::enrichment.company_link')]),
+            'none' => __('enrichment::enrichment.company_none'),
+        ];
     }
 
     private function reviewing(): bool

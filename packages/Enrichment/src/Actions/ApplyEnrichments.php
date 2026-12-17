@@ -72,11 +72,17 @@ final readonly class ApplyEnrichments
         throw_if($this->suppressions->suppressed($candidate->values['linkedin']), DomainException::class, 'restricted');
 
         $waiting = array_values(array_diff($handler->open($person, $candidate), array_column($row->written ?? [], 'target')));
-        $decided = array_values(array_intersect($waiting, [...($item['fields'] ?? $waiting), ...(isset($item['company']) ? ['company'] : [])]));
-        $candidate = $this->company($user, $candidate, $decided, $item['company'] ?? null);
+        $choice = $item['company'] ?? null;
+        $decided = array_values(array_intersect($waiting, [...($item['fields'] ?? $waiting), ...($choice === null ? [] : ['company'])]));
+        if ($choice === null && ($candidate->values['company'] ?? null) === '') {
+            $decided = array_values(array_diff($decided, ['company']));
+        }
+
+        $candidate = $this->company($user, $candidate, $decided, $choice);
+        $writing = ($choice['action'] ?? null) === 'none' ? array_diff($decided, ['company']) : $decided;
 
         try {
-            $this->write->execute($user, $row, $person, $candidate, array_fill_keys($decided, 'review'));
+            $this->write->execute($user, $row, $person, $candidate, array_fill_keys($writing, 'review'));
         } catch (UniqueConstraintViolationException) {
             throw new DomainException('stale');
         }
@@ -99,15 +105,13 @@ final readonly class ApplyEnrichments
      */
     private function company(User $user, Candidate $candidate, array $decided, ?array $choice): Candidate
     {
-        if ($choice === null || ! in_array('company', $decided, true)) {
+        if ($choice === null || $choice['action'] === 'none' || ! in_array('company', $decided, true)) {
             return $candidate;
         }
 
-        $id = match ($choice['action']) {
-            'create' => $this->createdCompany($user, $candidate),
-            'link' => Company::query()->whereKey($choice['id'] ?? '')->value('id') ?? throw new DomainException('not_found'),
-            default => '',
-        };
+        $id = $choice['action'] === 'create'
+            ? $this->createdCompany($user, $candidate)
+            : (Company::query()->whereKey($choice['id'] ?? '')->value('id') ?? throw new DomainException('not_found'));
 
         return $candidate->withValues([...$candidate->values, 'company' => $id]);
     }

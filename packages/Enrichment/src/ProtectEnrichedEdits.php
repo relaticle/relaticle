@@ -41,7 +41,7 @@ final class ProtectEnrichedEdits
 
                     $draft = $action->getRawData();
                     $originals = [];
-                    foreach (self::guarded($record) as $key) {
+                    foreach (self::FORM_KEYS as $key) {
                         if (Arr::has($draft, $key)) {
                             $originals[$key] = self::fingerprint($record, $key, Arr::get($draft, $key));
                         }

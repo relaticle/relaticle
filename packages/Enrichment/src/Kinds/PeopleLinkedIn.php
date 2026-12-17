@@ -151,7 +151,7 @@ final readonly class PeopleLinkedIn implements Kind
 
         return new LookupOutcome(
             $kept === [] ? EnrichmentStatus::NoMatch : EnrichmentStatus::Review,
-            array_map(fn (Candidate $candidate): Candidate => $this->offer($record, $candidate), $kept),
+            array_map(fn (Candidate $candidate): Candidate => $this->offer($record, $candidate, array_column($row->written ?? [], 'target')), $kept),
         );
     }
 
@@ -167,9 +167,10 @@ final readonly class PeopleLinkedIn implements Kind
         $saving = array_fill_keys(array_intersect(['linkedin', 'name'], array_keys($candidate->values)), $name);
         $employer = $this->employerAgrees($record, $candidate);
 
-        return $employer === null
-            ? $saving
-            : $saving + array_fill_keys(array_intersect(['job_title', 'company'], array_keys($candidate->values)), "{$name}+{$employer}");
+        // Creating a company always waits for a member.
+        $agreeing = array_intersect(['job_title', 'company'], array_keys(array_filter($candidate->values, filled(...))));
+
+        return $employer === null ? $saving : $saving + array_fill_keys($agreeing, "{$name}+{$employer}");
     }
 
     public function open(Model $record, Candidate $candidate): array
@@ -228,13 +229,14 @@ final readonly class PeopleLinkedIn implements Kind
         $this->suppressions->suppress($inputs->personId, $inputs->name, ...$inputs->emails);
     }
 
-    private function offer(People $person, Candidate $candidate): Candidate
+    /** @param list<string> $written */
+    private function offer(People $person, Candidate $candidate, array $written): Candidate
     {
         $company = $person->company_id === null ? $this->exactCompany($person, $candidate) : null;
         $employer = $company?->getKey() ?? (isset($candidate->profile['company']) ? '' : null);
         $full = $candidate->withValues($candidate->values + ($employer === null ? [] : ['company' => $employer]));
 
-        return $full->withValues(array_intersect_key($full->values, array_flip(['linkedin', ...$this->open($person, $full)])));
+        return $full->withValues(array_intersect_key($full->values, array_flip(['linkedin', ...array_diff($this->open($person, $full), $written)])));
     }
 
     private function nameEvidence(People $person, Candidate $candidate): ?string
@@ -258,9 +260,7 @@ final readonly class PeopleLinkedIn implements Kind
     private function employerAgrees(People $person, Candidate $candidate): ?string
     {
         $person->loadMissing('company');
-        $company = $person->company ?? (filled($candidate->values['company'] ?? null)
-            ? Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $person->workspace_id)->find($candidate->values['company'])
-            : null);
+        $company = $person->company;
         $domain = $candidate->fields[EnrichmentField::EmployerDomain->value] ?? null;
         $url = LinkedInUrl::company($candidate->fields[EnrichmentField::EmployerUrl->value] ?? null);
         $name = $this->plain((string) ($candidate->fields[EnrichmentField::Employer->value] ?? ''));

@@ -164,3 +164,38 @@ it('holds the draft when the editor also changed a field the lookup wrote', func
     $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
     expect($person->getCustomAttributeValue($title))->toBe('Founder');
 });
+
+it('keeps a value a lookup wrote after the form opened', function (string $target, array $draft): void {
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm($draft);
+
+    $company = Company::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
+    $value = match ($target) {
+        'job_title' => 'Founder',
+        'name' => 'Nora Reyes',
+        'company' => $company->getKey(),
+    };
+    resolve(UpdatePeople::class)->execute($this->user, $this->person, match ($target) {
+        'job_title' => ['custom_attributes' => ['job_title' => $value]],
+        'name' => ['name' => $value],
+        'company' => ['company_id' => $value],
+    });
+    Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
+        'target' => $target, 'before' => null, 'after' => $value, 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
+    ]]]);
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    $person = $this->person->fresh('customAttributeValues.customAttribute');
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    expect(match ($target) {
+        'job_title' => $person->getCustomAttributeValue($title),
+        'name' => $person->name,
+        'company' => $person->company_id,
+    })->toBe($value);
+})->with([
+    'job title' => ['job_title', ['name' => 'Ella Stone']],
+    'name' => ['name', ['custom_attributes' => ['job_title' => 'Advisor']]],
+    'company' => ['company', ['name' => 'Ella Stone']],
+]);

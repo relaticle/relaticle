@@ -11,6 +11,7 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
 use App\Support\CustomAttributeMerger;
+use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -32,12 +33,13 @@ final readonly class WriteEnrichedValues
         $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
         $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $open = array_diff($row->kind->handler()->open($person, $candidate), array_column($row->written ?? [], 'target'));
-        $values = array_filter(
-            array_intersect_key($candidate->values, array_flip($open), $targets),
+        $chosen = array_intersect_key($candidate->values, array_flip($open), $targets);
+        $values = $this->valid($person, array_filter(
+            $chosen,
             fn (string $value, string $target): bool => $target !== 'company' || $this->owned($person, $value),
             ARRAY_FILTER_USE_BOTH,
-        );
-        $values = $this->valid($person, $values);
+        ));
+        throw_if(count($values) !== count($chosen), DomainException::class, 'stale');
         if ($values === []) {
             return [];
         }

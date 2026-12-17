@@ -952,7 +952,8 @@ it('makes one profile call for a person who already has a link', function (): vo
         ->callMountedAction()
         ->assertMountedActionModalSee('Founder')
         ->assertMountedActionModalSee(__('enrichment::enrichment.evidence.link'))
-        ->fillForm(['candidate' => '0'])->callMountedAction()->assertNotified(__('enrichment::enrichment.saved'));
+        ->assertMountedActionModalSee(__('enrichment::enrichment.company_create', ['company' => 'Birch Works']))
+        ->fillForm(['candidate' => '0'])->callMountedAction()->assertNotified(__('enrichment::enrichment.unchanged'));
 
     $row = enrichmentRow($this->person);
     expect(enrichmentCallLog($http))->toBe([['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => 'https://www.linkedin.com/in/nora']]])
@@ -1082,6 +1083,7 @@ it('accepts a last name of four letters before the @ and not three', function (s
 })->with([
     'four letters' => ['ewolf@example.test', 'Wolf', ['https://www.linkedin.com/in/eleanor']],
     'three letters' => ['efox@example.test', 'Fox', []],
+    'surname in the domain' => ['ella@reyes.test', 'Reyes', []],
 ]);
 
 it('saves the job title only when the employer agrees', function (string $email, array $company, array $position, array $lead, ?string $title): void {
@@ -1108,6 +1110,7 @@ it('saves the job title only when the employer agrees', function (string $email,
     'equal name' => ['nora@example.test', ['name' => 'Birch Works, Inc.'], ['companyName' => 'birch works inc'], [], 'Founder'],
     'free-mail domain' => ['nora@gmail.com', [], [], ['org_domain' => 'gmail.com'], null],
     'nothing to compare' => ['nora@example.test', [], [], [], null],
+    'company domain' => ['nora@example.test', ['name' => 'Birch Group', 'custom_attributes' => ['domains' => ['birch.test']]], [], ['org_domain' => 'birch.test'], 'Founder'],
 ]);
 
 it('replaces a name only while it is an address', function (string $name, string $after, array $targets): void {
@@ -1123,10 +1126,10 @@ it('replaces a name only while it is an address', function (string $name, string
     'a name' => ['Nora R', 'Nora R', ['linkedin']],
 ]);
 
-it('links a company on an exact match and never on a name alone', function (array $company, array $position, array $lead, bool $linked): void {
+it('links a company on an exact match and never on a name alone', function (string $email, array $company, array $position, array $lead, bool $linked): void {
     Feature::deactivate(EmailIntegration::class);
     $birch = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch Group', ...$company]);
-    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $person = enrichablePerson($this->user, $email, 'Nora Reyes');
     linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
         'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyName' => 'Birch Works', ...$position]],
     ], $lead);
@@ -1137,12 +1140,20 @@ it('links a company on an exact match and never on a name alone', function (arra
         ->and(in_array('company', writtenTargets($person), true))->toBe($linked)
         ->and(enrichmentRow($person)->status)->toBe($linked ? EnrichmentStatus::Applied : EnrichmentStatus::Review);
 })->with([
-    'linkedin url' => [
-        ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']]],
-        ['companyLinkedinUrl' => 'https://www.linkedin.com/company/birch'], [], true,
+    'linkedin url and an agreeing address' => [
+        'nora@birch.test', ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']]],
+        ['companyLinkedinUrl' => 'https://www.linkedin.com/company/birch'], ['org_domain' => 'birch.test'], true,
     ],
-    'domain' => [['custom_attributes' => ['domains' => ['birch.test']]], [], ['org_domain' => 'birch.test'], true],
-    'name alone' => [['name' => 'Birch Works'], [], [], false],
+    'domain' => ['nora@birch.test', ['custom_attributes' => ['domains' => ['birch.test']]], [], ['org_domain' => 'birch.test'], true],
+    'linkedin url and nothing to compare' => [
+        'nora@example.test', ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']]],
+        ['companyLinkedinUrl' => 'https://www.linkedin.com/company/birch'], [], false,
+    ],
+    'linkedin url and a free-mail address' => [
+        'nora@gmail.com', ['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']]],
+        ['companyLinkedinUrl' => 'https://www.linkedin.com/company/birch'], [], false,
+    ],
+    'name alone' => ['nora@example.test', ['name' => 'Birch Works'], [], [], false],
 ]);
 
 it('creates a company only after review', function (): void {

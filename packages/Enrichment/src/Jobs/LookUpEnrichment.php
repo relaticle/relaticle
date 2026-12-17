@@ -137,26 +137,24 @@ final class LookUpEnrichment implements ShouldQueue
         $kind = $row->kind->handler();
         $candidate = $outcome->candidates[0];
         $targets = $kind->selfSaving($fresh, $candidate);
-        if ($targets === []) {
-            return [];
-        }
-
+        $written = [];
         try {
-            $written = resolve(WriteEnrichedValues::class)->execute($actor, $row, $fresh, $candidate, $targets);
-        } catch (UniqueConstraintViolationException) {
-            return [];
+            $written = $targets === [] ? [] : resolve(WriteEnrichedValues::class)->execute($actor, $row, $fresh, $candidate, $targets);
+        } catch (UniqueConstraintViolationException|DomainException) {
+            // A refused write leaves every field waiting for a member.
         }
 
         $after = $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail();
         $waiting = array_diff($kind->open($after, $candidate), array_column($row->written ?? [], 'target'));
+        $profile = $targets === [] ? [] : ['profile' => EnrichmentField::stored($candidate->fields)];
         if ($waiting === []) {
-            return ['profile' => EnrichmentField::stored($candidate->fields), 'status' => EnrichmentStatus::Applied, 'candidates' => null];
+            return [...$profile, 'status' => EnrichmentStatus::Applied, 'candidates' => null];
         }
 
         // A field this lookup wrote changes the inputs, and the fields still waiting belong to the same review.
         $inputs = $written === [] ? null : $kind->inputs($actor, $after);
 
-        return ['profile' => EnrichmentField::stored($candidate->fields), ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
+        return [...$profile, ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
     }
 
     /** @return array{status: EnrichmentStatus, error: string} */
