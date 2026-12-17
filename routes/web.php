@@ -21,6 +21,7 @@ use App\Http\Controllers\Impersonation\StartImpersonationController;
 use App\Http\Controllers\Impersonation\StopImpersonationController;
 use App\Http\Controllers\Mail\UnsubscribeController;
 use App\Http\Controllers\Media\ShowMediaController;
+use App\Http\Controllers\Media\ShowPersonAvatarController;
 use App\Http\Controllers\SwitchInvitationAccountController;
 use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\EnsureSocialiteProviderIsAvailable;
@@ -158,6 +159,10 @@ Route::prefix('impersonate')->group(function (): void {
 });
 
 Route::middleware(['auth', 'verified', 'no-referrer'])->group(function (): void {
+    Route::get('/media/people/{people}/avatar/{media}', ShowPersonAvatarController::class)
+        ->middleware('throttle:300,1,person-avatar')
+        ->name('people.avatar');
+
     // Separate buckets: a shared one lets repeated views of the invite page
     // spend the allowance the accept POST needs.
     Route::get('/invitations/{token}', [AcceptWorkspaceInvitationController::class, 'show'])

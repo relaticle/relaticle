@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Enums\CrmEntity;
+use App\Enums\MediaCollection;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
 use Closure;
 use Filament\Models\Contracts\HasAvatar;
@@ -47,12 +49,18 @@ final readonly class LinkOption
     /** @return array<int|string, Closure(Relation<*, *, *>): mixed|string> */
     public static function marks(Model $model): array
     {
-        if (! $model instanceof HasAvatar || ! $model instanceof HasMedia || ! defined($model::class.'::LOGO_MEDIA_COLLECTION')) {
+        $collection = match (true) {
+            $model instanceof People => MediaCollection::Avatar->value,
+            defined($model::class.'::LOGO_MEDIA_COLLECTION') => constant($model::class.'::LOGO_MEDIA_COLLECTION'),
+            default => null,
+        };
+
+        if (! $model instanceof HasAvatar || ! $model instanceof HasMedia || $collection === null) {
             return [];
         }
 
         return [
-            'media' => fn (Relation $media): Relation => $media->where('collection_name', constant($model::class.'::LOGO_MEDIA_COLLECTION')),
+            'media' => fn (Relation $media): Relation => $media->where('collection_name', $collection),
             ...($model instanceof Company ? ['domainValue'] : []),
         ];
     }

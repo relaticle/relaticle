@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Queries\Favorites\FavoritesQuery;
 use App\Support\CanonicalRecordUrl;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 mutates(FavoritesSidebarNav::class, FavoritesQuery::class);
@@ -54,6 +55,25 @@ it('marks a company favorite with its logo and names the type for screen readers
         ->assertSeeHtml('src="'.e($branded->fresh()->logo).'"')
         ->assertSeeHtml('aria-label="Acme Corp, '.e(CrmEntity::Company->label()).'"')
         ->assertSeeHtml('aria-label="Globex Inc, '.e(CrmEntity::Company->label()).'"');
+});
+
+it('draws a person photo round and a company logo square', function (): void {
+    Storage::fake('local');
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    $person = People::factory()->recycle([$this->user, $this->workspace])->withAvatar()->create();
+    favoriteFor($this->user, $this->workspace, $company, 1);
+    favoriteFor($this->user, $this->workspace, $person, 2);
+
+    $html = Livewire::test(FavoritesSidebarNav::class)->html();
+    $classOf = function (string $src) use ($html): string {
+        preg_match('/<img[^>]*src="'.preg_quote(e($src), '/').'"[^>]*class="([^"]*)"/s', $html, $match);
+
+        return $match[1] ?? '';
+    };
+
+    expect($classOf($person->getFilamentAvatarUrl()))->toContain('rounded-full')->not->toContain('rounded-[3px]')
+        ->and($classOf($company->fresh()->logo))->toContain('rounded-[3px]')->not->toContain('rounded-full');
 });
 
 it('hides the group while there is no favorite and no folder', function (): void {

@@ -1135,6 +1135,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->where('workspace_id', $workspaceId)
             ->orderBy('name')
             ->limit(300)
+            ->with('media')
             ->get(['id', 'name', 'company_id']);
 
         $peopleIds = [];
