@@ -7,6 +7,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\Tools\Concerns\ChecksTokenAbility;
 use App\Mcp\Tools\Concerns\HasExplicitToolAnnotations;
 use App\Mcp\Tools\Concerns\LinksRecords;
+use App\Mcp\Tools\Concerns\RejectsUndeclaredArguments;
 use App\Models\User;
 use App\Queries\ViewerZone;
 use App\Rules\ValidCustomAttributes;
@@ -24,6 +25,7 @@ abstract class BaseUpdateTool extends Tool
     use ChecksTokenAbility;
     use HasExplicitToolAnnotations;
     use LinksRecords;
+    use RejectsUndeclaredArguments;
 
     protected function idempotentHint(): bool
     {
@@ -76,6 +78,8 @@ abstract class BaseUpdateTool extends Tool
         if (($denied = $this->denyIfTokenCannot('update')) instanceof Response) {
             return $denied;
         }
+
+        $this->rejectUndeclaredArguments($request);
 
         /** @var User $user */
         $user = auth()->user();
