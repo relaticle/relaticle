@@ -224,6 +224,32 @@ it('reconciles legacy balances without refilling paid accounts or losing purchas
         ->and(resolve(Entitlements::class)->hasPremiumAi($workspace->refresh()))->toBe($paid);
 })->with([[true, 2030], [false, 330]]);
 
+it('keeps complimentary Pro credits without counting a zero invoice as a payment', function (): void {
+    withHostedBilling();
+    $workspace = stripeBillingWorkspace();
+    sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created'))->assertOk();
+    $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
+    $balance->update(['credits_remaining' => 1835, 'credits_used' => 165]);
+    $invoice = paidDefaultSubscriptionEvent($workspace);
+    $invoice['data']['object']['amount_paid'] = 0;
+    StripeRecorder::install()->respondTo('GET /v1/invoices', ['object' => 'list', 'has_more' => false, 'data' => [$invoice['data']['object']]]);
+    config()->set('services.stripe.complimentary_ai_subscriptions', ['sub_test_1']);
+
+    sendStripeWebhook($invoice)->assertOk();
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+
+    $this->assertDatabaseCount('paid_subscriptions', 0);
+    $entitlements = resolve(Entitlements::class);
+    expect($balance->refresh()->credits_remaining)->toBe(1835)
+        ->and($entitlements->modelPlan($workspace->refresh()))->toBe(Plan::Pro)
+        ->and($entitlements->creditAllowance($workspace))->toBe(2000);
+
+    config()->set('services.stripe.complimentary_ai_subscriptions', ['sub_test_10']);
+    $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
+    expect($entitlements->modelPlan($workspace))->toBe(Plan::Free)
+        ->and($balance->refresh()->credits_remaining)->toBe(135);
+});
+
 it('caps only the automatic grant when reconciling adjusted credits', function (): void {
     withHostedBilling();
     $workspace = stripeBillingWorkspace();

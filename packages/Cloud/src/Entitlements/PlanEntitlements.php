@@ -76,9 +76,15 @@ final readonly class PlanEntitlements implements Entitlements
             return true;
         }
 
+        $subscription = $workspace->subscription();
+        if ($workspace->plan === Plan::Pro && $subscription?->stripe_status === StripeSubscriptionStatus::Active->value
+            && ! $subscription->ended() && in_array($subscription->stripe_id, config('services.stripe.complimentary_ai_subscriptions', []), true)) {
+            return true;
+        }
+
         return match ($workspace->billingStatus()) {
             BillingStatus::Granted, BillingStatus::Grandfathered => $workspace->plan !== Plan::Free,
-            BillingStatus::Subscribed, BillingStatus::PastDue => $this->payments->isPaid($workspace->subscription()?->stripe_id),
+            BillingStatus::Subscribed, BillingStatus::PastDue => $this->payments->isPaid($subscription?->stripe_id),
             default => false,
         };
     }
