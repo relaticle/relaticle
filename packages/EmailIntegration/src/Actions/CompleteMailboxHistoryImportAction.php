@@ -9,6 +9,7 @@ use Illuminate\Bus\Batch;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Notifications\MailboxHistoryImportCompletedNotification;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
@@ -64,7 +65,7 @@ final readonly class CompleteMailboxHistoryImportAction
 
             $updates = $this->importedCounts($account);
 
-            if (! $hasEmailFailures && ! $hasCalendarIssues) {
+            if (! $hasEmailFailures && ! $hasCalendarIssues && $account->status === EmailAccountStatus::ACTIVE) {
                 $updates['last_error'] = null;
             }
 
