@@ -13,7 +13,6 @@ use Relaticle\Enrichment\Models\Enrichment;
 
 interface Kind
 {
-    /** Null means the record is skipped and nothing is sent. */
     public function inputs(User $actor, Model $record, bool $automatic = false): ?LookupInputs;
 
     /** @return array{recipients: list<string>, ceiling_micro: int, credits: int} */

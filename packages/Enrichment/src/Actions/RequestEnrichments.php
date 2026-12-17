@@ -62,11 +62,16 @@ final readonly class RequestEnrichments
      */
     private function one(User $user, Kind $handler, Model $record, ?Enrichment $row, bool $spent, array $defaults): array
     {
-        if ($row instanceof Enrichment && ($row->status->inFlight() || in_array($row->status, [EnrichmentStatus::Review, EnrichmentStatus::Restricted], true))) {
+        if ($row instanceof Enrichment && ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted)) {
             return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];
         }
 
         $inputs = $handler->inputs($user, $record);
+        $reviewing = $row?->status === EnrichmentStatus::Review;
+        if ($reviewing && (! $inputs instanceof LookupInputs || $inputs->fingerprint() === $row->inputs_fingerprint)) {
+            return ['row' => $row, 'error' => null];
+        }
+
         if (! $inputs instanceof LookupInputs) {
             $closed = in_array($row?->status, [EnrichmentStatus::Applied, EnrichmentStatus::Dismissed], true);
 
@@ -88,12 +93,14 @@ final readonly class RequestEnrichments
         }
 
         if ($row->inputs_fingerprint !== $inputs->fingerprint()) {
-            $reopens = in_array($row->status, [EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired], true);
+            $reopens = in_array($row->status, [
+                EnrichmentStatus::Review, EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired,
+            ], true);
             $row->update([
                 'inputs_fingerprint' => $inputs->fingerprint(),
-                ...($reopens ? ['status' => EnrichmentStatus::Pending, 'error' => null] : []),
+                ...($reopens ? ['status' => EnrichmentStatus::Pending, 'error' => null, 'candidates' => null] : []),
             ]);
-        } elseif ($row->error === 'allowance') {
+        } elseif (in_array($row->error, ['allowance', 'forbidden'], true)) {
             $row->update(['error' => null]);
         }
 

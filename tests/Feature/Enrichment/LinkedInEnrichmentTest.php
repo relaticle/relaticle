@@ -625,6 +625,52 @@ it('returns a rate limited row to the queue', function (): void {
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(0);
 });
 
+it('offers a new lookup when the inputs changed under a review', function (): void {
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')
+        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800'])
+        ->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    $this->person->update(['name' => 'Nora Stone']);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->assertMountedActionModalSee('Nora Stone')
+        ->assertMountedActionModalDontSee(__('enrichment::enrichment.stale'))
+        ->callMountedAction()
+        ->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and(enrichmentRow($this->person)->dismissed)->toBeNull()
+        ->and(enrichmentCallKeys($http)->unique())->toHaveCount(2);
+});
+
+it('lets another member run a lookup that failed when its requester lost access', function (): void {
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')->push(linkedInHit(), 200, ['X-Treg-Cost-Micro' => '19800']);
+    $editor = User::factory()->create();
+    $this->workspace->users()->attach($editor, ['role' => WorkspaceRole::Member->value]);
+    $editor->switchWorkspace($this->workspace);
+    $this->actingAs($editor);
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->assertMountedActionModalSee('nora@example.test');
+    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Queued]);
+    $this->workspace->users()->updateExistingPivot($editor, ['role' => WorkspaceRole::Viewer->value]);
+    LookUpEnrichment::dispatch(enrichmentRow($this->person)->id, $this->workspace->id);
+    expect(enrichmentRow($this->person)->error)->toBe('forbidden');
+    $http->assertNothingSent();
+
+    $this->actingAs($this->user);
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->assertMountedActionModalSee('nora@example.test')
+        ->callMountedAction()
+        ->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Review)
+        ->and(enrichmentRow($this->person)->requested_by)->toBe($this->user->id)
+        ->and(enrichmentCallKeys($http))->toHaveCount(1);
+});
+
 it('polls the row while its lookup is queued', function (): void {
     Queue::fake();
     $http = linkedinGateway();

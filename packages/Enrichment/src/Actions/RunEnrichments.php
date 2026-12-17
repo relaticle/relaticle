@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
@@ -34,7 +35,7 @@ final readonly class RunEnrichments
 
         $runnable = array_keys(array_filter($errors, is_null(...)));
         foreach ($this->queue($user, $workspaceId, $runnable, $again) as $id) {
-            dispatch(new LookUpEnrichment($id, $workspaceId));
+            dispatch(new LookUpEnrichment($id, $workspaceId))->afterCommit();
         }
 
         $rows = Enrichment::query()->whereKey($ids)->with('record')->get()->keyBy('id');
@@ -49,6 +50,7 @@ final readonly class RunEnrichments
             $row->status === EnrichmentStatus::Restricted => 'restricted',
             ! $row->record instanceof Model => 'record_missing',
             $user->cannot('update', $row->record) => 'forbidden',
+            ! $row->kind->handler()->inputs($user, $row->record) instanceof LookupInputs => 'not_eligible',
             default => null,
         };
     }

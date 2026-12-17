@@ -173,6 +173,9 @@ it('refuses more than 50 records', function (): void {
 
     $this->postJson('/api/v1/enrichments', $many)->assertUnprocessable()->assertJsonValidationErrors(['record_ids']);
     $this->postJson('/api/v1/enrichments/run', ['ids' => $many['record_ids']])->assertUnprocessable()->assertJsonValidationErrors(['ids']);
+    $this->postJson('/api/v1/enrichments/apply', ['items' => array_map(static fn (string $id): array => ['id' => $id], $many['record_ids'])])
+        ->assertUnprocessable()->assertJsonValidationErrors(['items']);
+    $this->postJson('/api/v1/enrichments/dismiss', ['ids' => $many['record_ids']])->assertUnprocessable()->assertJsonValidationErrors(['ids']);
     enrichmentCall('request-enrichment', $many)->assertOk()->assertJsonPath('result.isError', true);
 
     expect(DB::table('enrichments')->count())->toBe(0);
@@ -253,6 +256,7 @@ it('ends a queued row without a call when its person is gone or its member lost 
     match ($change) {
         'person' => $this->person->delete(),
         'access' => $this->workspace->users()->updateExistingPivot($editor, ['role' => WorkspaceRole::Viewer->value]),
+        'requester' => $editor->delete(),
     };
 
     LookUpEnrichment::dispatch($id, $this->workspace->id);
@@ -261,7 +265,52 @@ it('ends a queued row without a call when its person is gone or its member lost 
         ->and(enrichmentRow($this->person)->error)->toBe($error)
         ->and($this->usage->value('attempts'))->toBeNull();
     $this->http->assertNothingSent();
-})->with([['person', 'record_missing'], ['access', 'forbidden']]);
+})->with([['person', 'record_missing'], ['access', 'forbidden'], ['requester', 'forbidden']]);
+
+it('reopens a review for a new lookup after its inputs change', function (): void {
+    $this->calls->push(linkedInHit(), 200, $this->hit)->push(linkedInHit(), 200, $this->hit);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
+    $this->putJson('/api/v1/people/'.$this->person->id, ['name' => 'Nora Stone'])->assertOk();
+
+    $this->postJson('/api/v1/enrichments', $this->payload)->assertOk()
+        ->assertJsonPath('data.0.id', $ids['ids'][0])
+        ->assertJsonPath('data.0.status', 'pending')
+        ->assertJsonPath('data.0.disclosure.name', 'Nora Stone')
+        ->assertJsonMissingPath('data.0.error')
+        ->assertJsonMissingPath('data.0.candidates');
+    expect(enrichmentRow($this->person)->candidates)->toBeNull()
+        ->and(enrichmentRow($this->person)->dismissed)->toBeNull();
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertOk()
+        ->assertJsonPath('data.0.status', 'review')
+        ->assertJsonPath('data.0.candidates.0.values.linkedin', 'https://www.linkedin.com/in/nora');
+
+    $keys = enrichmentCallKeys($this->http);
+    expect($keys)->toHaveCount(2)->and($keys[1])->not->toBe($keys[0]);
+});
+
+it('refuses to run an applied row again while its link is filled', function (): void {
+    $this->calls->push(linkedInHit(), 200, $this->hit);
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+    $candidate = $this->postJson('/api/v1/enrichments/run', $ids)->json('data.0.candidates.0.id');
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $ids['ids'][0], 'candidate_id' => $candidate]]])
+        ->assertJsonPath('data.0.status', 'applied');
+    Queue::fake();
+
+    $this->postJson('/api/v1/enrichments/run', $ids + ['again' => true])->assertOk()
+        ->assertJsonPath('data.0.status', 'applied')->assertJsonPath('data.0.error', 'not_eligible');
+    enrichmentCall('run-enrichment', $ids + ['again' => true])
+        ->assertJsonPath('result.structuredContent.items.0.status', 'applied')
+        ->assertJsonPath('result.structuredContent.items.0.error', 'not_eligible');
+
+    Queue::assertNothingPushed();
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Applied)
+        ->and(enrichmentRow($this->person)->attempt)->toBe(0)
+        ->and(enrichmentRow($this->person)->error)->toBeNull();
+    $this->getJson('/api/v1/enrichments?status=applied')->assertJsonCount(1, 'data');
+    expect(enrichmentCallKeys($this->http))->toHaveCount(1);
+});
 
 it('runs a missed row again only after its inputs change', function (): void {
     linkedInEmailMiss(linkedInEmailMiss($this->calls))
@@ -373,7 +422,12 @@ it('lists rows by status', function (): void {
     $this->getJson('/api/v1/enrichments')->assertOk()->assertJsonPath('data', []);
     $this->getJson('/api/v1/enrichments/'.$reviewed)->assertNotFound();
     $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $reviewed]]])->assertOk()->assertJsonPath('data.0.error', 'not_found');
-    expect(savedLinkedIn($this->person))->toBeEmpty();
+    Queue::fake();
+    $this->postJson('/api/v1/enrichments/run', ['ids' => [$waiting]])->assertOk()->assertJsonPath('data.0', ['id' => $waiting, 'error' => 'not_found']);
+    $this->postJson('/api/v1/enrichments/dismiss', ['ids' => [$reviewed]])->assertOk()->assertJsonPath('data.0', ['id' => $reviewed, 'error' => 'not_found']);
+    Queue::assertNothingPushed();
+    expect(savedLinkedIn($this->person))->toBeEmpty()
+        ->and(DB::table('enrichments')->pluck('status', 'id')->all())->toEqual([$reviewed => 'review', $waiting => 'pending']);
 });
 
 it('drops the enrichment tools and keeps the CRM tools for a workspace with no allowance', function (): void {
