@@ -10,11 +10,15 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\ResponseSequence;
+use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +30,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\Actions\RequestEnrichment;
+use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\EnrichPersonAction;
 use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\Enrichment\LinkedInReview;
@@ -528,8 +533,8 @@ it('only widens a provider lookup on explicit misses and ranks history in the pr
             ->and(strtok($request->url(), '?'))->toBe('https://treg.to/call/harvestapi.linkedin.'.($i < 2 ? 'profile.search' : 'user.profile'))
             ->and($request->header('X-Treg-Route-Max-Cost'))->toBe([$i < 2 ? '0.004' : '0.0064']);
     }
-    $usage = DB::table('linkedin_usage')->sole();
-    expect($usage->attempts)->toBe(1)->and($usage->spent_micro)->toBe(18400);
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(18400);
 });
 
 it('sends no inputs and spends no quota if gateway controls are not confirmed', function (array $settings): void {
@@ -562,8 +567,8 @@ it('stops on ambiguous email responses without widening the search or losing the
     livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
     $http->assertSentCount(2);
-    $usage = DB::table('linkedin_usage')->sole();
-    expect($usage->attempts)->toBe(1)->and($usage->spent_micro)->toBe(19800);
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(1)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(19800);
 })->with(['upstream', 'ambiguous', 'contradiction', 'nested error', 'failed status', 'unpriced', 'timeout', 'throttled']);
 
 it('stops before Standard when the remaining daily budget cannot cover it', function (): void {
@@ -664,12 +669,90 @@ it('accounts for excess charges and resets spending without resetting attempts t
     $run = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())->callMountedAction();
     $run()->assertNotified(__('enrichment::enrichment.budget'));
     $run()->assertNotified(__('enrichment::enrichment.budget'));
-    expect(DB::table('linkedin_usage')->sole()->spent_micro)->toBe(20400);
+    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(20400);
     $this->travel(1)->minute();
     $run()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
-    $usage = DB::table('linkedin_usage')->sole();
-    expect($usage->attempts)->toBe(2)->and($usage->spent_micro)->toBe(19800);
+    expect(DB::table('linkedin_usage')->sole()->attempts)->toBe(2)
+        ->and(DB::table('enrichment_spend')->orderBy('day')->pluck('spent_micro', 'day')->all())->toBe(['2026-12-16' => 20400, '2026-12-17' => 19800]);
     $http->assertSentCount(5);
+});
+
+it('sends an idempotency key and adds nothing to the daily spend on a replay', function (): void {
+    $this->travelTo('2026-12-17 10:00:00 UTC');
+    $http = linkedinGateway();
+    $hit = ['data' => ['data' => [['url' => 'https://linkedin.com/in/nora']]]];
+    linkedInEmailMiss($http->fakeSequence('https://treg.to/call/*'))
+        ->push($hit, 200, ['X-Treg-Cost-Micro' => '39600'])
+        ->push($hit, 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true']);
+    $run = fn (): Testable => livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())->callMountedAction();
+
+    $run()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(39600);
+    $run()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+
+    $keys = $http->recorded()->pluck(0)->filter(fn (Request $r): bool => str_contains($r->url(), '/call/'))
+        ->map(fn (Request $r): string => implode(',', $r->header('Idempotency-Key')))->values();
+    expect($keys)->toHaveCount(3)->each->toMatch('/^[a-f0-9]{64}$/')
+        ->and($keys->unique())->toHaveCount(3)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(39600);
+});
+
+it('stops on a rate limit without spending', function (): void {
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')->push(['error' => 'rate_limited', 'retry_after_s' => 30], 429);
+
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertNotified(__('enrichment::enrichment.failed'));
+
+    $http->assertSentCount(2);
+    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(0);
+});
+
+it('counts the daily cap once for the install', function (): void {
+    $this->travelTo('2026-12-17 10:00:00 UTC');
+    $http = linkedinGateway();
+    $base = 'https://www.linkedin.com/in/';
+    $miss = fn (string $cost): array => [['data' => ['data' => []]], 200, ['X-Treg-Result-State' => 'empty', 'X-Treg-Cost-Micro' => $cost]];
+    $calls = $http->fakeSequence('https://treg.to/call/*')->push(...$miss('19800'))->push(...$miss('39600'))
+        ->push(['status' => 200, 'elements' => [['linkedinUrl' => $base.'a'], ['linkedinUrl' => $base.'b'], ['linkedinUrl' => $base.'c']]], 200, ['X-Treg-Cost-Micro' => '4000']);
+    foreach (['a' => '6400', 'b' => '6400', 'c' => '3800'] as $slug => $cost) {
+        $calls->push(['status' => 200, 'element' => ['linkedinUrl' => $base.$slug, 'firstName' => 'Nora', 'lastName' => 'Reyes']], 200, ['X-Treg-Cost-Micro' => $cost]);
+    }
+    $calls->push(...$miss('0'));
+    livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertMountedActionModalSee(__('enrichment::enrichment.save'));
+    expect(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(80000);
+
+    $other = User::factory()->withWorkspace()->create();
+    $this->actingAs($other);
+    Filament::setTenant($other->currentWorkspace);
+    TenantContextService::setTenantId($other->currentWorkspace->getKey());
+    $person = People::factory()->recycle([$other, $other->currentWorkspace])->create([
+        'name' => 'Sam Thomas', 'custom_attributes' => ['emails' => ['sam@example.test']],
+    ]);
+    livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())
+        ->callMountedAction()->assertNotified(__('enrichment::enrichment.budget'));
+
+    $http->assertSentCount(9);
+    $last = $http->recorded()->pluck(0)->last();
+    expect($last->data())->toBe(['email' => 'sam@example.test', 'mode' => 'lite'])
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(80000);
+});
+
+it('lets production reach every endpoint in the enum and nothing else', function (): void {
+    $this->app['env'] = 'production';
+    $this->app->forgetInstance('enrichment.http');
+    $send = fn (string $method, string $url): int => resolve('enrichment.http')
+        ->setHandler(fn (): PromiseInterface => Create::promiseFor(new Psr7Response(204)))
+        ->send($method, $url, $method === 'GET' ? ['query' => ['q' => 'x']] : ['json' => ['q' => 'x']])->status();
+
+    expect(TregEndpoint::cases())->toHaveCount(9);
+    foreach (TregEndpoint::cases() as $endpoint) {
+        expect($send($endpoint->method(), $endpoint->url()))->toBe(204);
+    }
+
+    expect(fn (): int => $send('GET', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class)
+        ->and(fn (): int => $send('POST', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class);
 });
 
 function enrichmentToken(User $user, array $abilities = ['read', 'update', 'enrichment:use']): string

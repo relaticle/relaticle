@@ -7,6 +7,7 @@ namespace Relaticle\Enrichment;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Relaticle\Enrichment\Enums\TregEndpoint;
 
 final class EnrichmentServiceProvider extends ServiceProvider
 {
@@ -22,12 +23,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
         // A private factory keeps profile queries out of global HTTP events and tracing middleware.
         $this->app->scoped('enrichment.http', static fn (): HttpFactory => (new HttpFactory)
             ->preventStrayRequests()
-            ->allowStrayRequests(app()->isProduction() && LinkedInPilot::configured() ? [
-                'https://treg.to/orgs/'.config('enrichment.treg.org').'/settings',
-                'https://treg.to/call/descovo.people.identity.resolve',
-                'https://treg.to/call/harvestapi.linkedin.profile.search?*',
-                'https://treg.to/call/harvestapi.linkedin.user.profile?*',
-            ] : []));
+            ->allowStrayRequests(app()->isProduction() && LinkedInPilot::configured() ? TregEndpoint::allowList() : []));
         $this->app->when(TregClient::class)->needs(HttpFactory::class)->give('enrichment.http');
         ProtectLinkedInEdits::register();
     }

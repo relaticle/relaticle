@@ -14,7 +14,7 @@ final readonly class LinkedInUsage
 {
     private CarbonImmutable $day;
 
-    public function __construct(private string $workspace, private int $allowance, private int $dailyLimit = 0)
+    public function __construct(private string $workspace, private int $allowance)
     {
         $this->day = today('UTC');
     }
@@ -25,35 +25,24 @@ final readonly class LinkedInUsage
     }
 
     /** @param Closure(): void $authorize */
-    public function reserve(int $micro, bool $first, Closure $authorize): void
+    public function reserve(bool $first, Closure $authorize): void
     {
-        DB::transaction(function () use ($micro, $first, $authorize): void {
-            $day = $this->day->toDateString();
-            DB::table('linkedin_usage')->insertOrIgnore([...$this->key(), 'spend_day' => $day]);
+        DB::transaction(function () use ($first, $authorize): void {
+            // Nothing reads spend_day any more, and the column still refuses null.
+            DB::table('linkedin_usage')->insertOrIgnore([...$this->key(), 'spend_day' => $this->day->toDateString()]);
             $row = $this->month()->lockForUpdate()->firstOrFail();
             throw_if($first && $row->attempts >= $this->allowance, DomainException::class, 'limit');
-
-            $spent = $row->spend_day === $day ? $row->spent_micro : 0;
-            throw_if($spent + $micro > $this->dailyLimit, DomainException::class, 'budget');
 
             // Permission can change while another lookup holds the monthly row.
             $authorize();
             throw_unless($this->day->isSameDay(today('UTC')), DomainException::class, 'failed');
-            $this->month()->update([
-                'attempts' => $row->attempts + (int) $first,
-                'spend_day' => $day,
-                'spent_micro' => $spent + $micro,
-            ]);
+            $this->month()->update(['attempts' => $row->attempts + (int) $first]);
         });
     }
 
-    public function settle(int $reserved, int $charged): void
+    public function release(): void
     {
-        if ($reserved !== $charged) {
-            $this->month()->where('spend_day', $this->day->toDateString())->increment('spent_micro', $charged - $reserved);
-        }
-
-        throw_if($charged > $reserved, DomainException::class, 'budget');
+        $this->month()->where('attempts', '>', 0)->decrement('attempts');
     }
 
     private function month(): Builder

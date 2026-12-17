@@ -7,15 +7,22 @@ namespace Relaticle\Enrichment;
 use DomainException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Exceptions\BudgetSpent;
+use Relaticle\Enrichment\Exceptions\RateLimited;
 use stdClass;
 use UnexpectedValueException;
 
-final readonly class TregClient
+final class TregClient
 {
-    public function __construct(private Factory $http) {}
+    private ?int $cap = null;
+
+    public function __construct(private readonly Factory $http) {}
 
     public function assertReady(int $deadline): int
     {
+        $this->cap = null;
         $id = (int) config('enrichment.treg.org');
         $response = $this->http($deadline)->get("https://treg.to/orgs/{$id}/settings");
         $settings = $response->object();
@@ -30,43 +37,46 @@ final readonly class TregClient
             && is_int($cap) && $cap > 0 && $cap <= (int) config('enrichment.treg.daily_micro')
             && ($settings->daily_cap_set_by_team ?? null) === $cap, UnexpectedValueException::class);
 
-        return $cap;
-    }
-
-    /** @param array<string, string> $params */
-    public function maxCost(string $endpoint, array $params): int
-    {
-        return match ($endpoint) {
-            'descovo.people.identity.resolve' => $params['mode'] === 'lite' ? 19800 : 39600,
-            'harvestapi.linkedin.profile.search' => 4000,
-            'harvestapi.linkedin.user.profile' => 6400,
-            default => throw new UnexpectedValueException,
-        };
+        return $this->cap = $cap;
     }
 
     /**
      * @param  array<string, string>  $params
      * @return array<array-key, mixed>|null
      */
-    public function request(string $endpoint, array $params, int $deadline, LinkedInUsage $usage, int $reserved): ?array
+    public function request(TregEndpoint $endpoint, array $params, int $deadline, string $key): ?array
     {
-        $request = $this->http($deadline)->withHeader('X-Treg-Route-Max-Cost', (string) ($reserved / 1000000));
-        $url = "https://treg.to/call/{$endpoint}";
-        $response = isset($params['email']) ? $request->post($url, $params) : $request->get($url, $params);
+        $cap = $this->cap ?? $this->assertReady($deadline);
+        $reserved = $endpoint->ceilingMicro($params);
+        $request = $this->http($deadline)->withHeaders([
+            'X-Treg-Route-Max-Cost' => (string) ($reserved / 1000000),
+            'Idempotency-Key' => $key,
+        ]);
+        $budget = new DailyBudget;
+        throw_unless($budget->reserve($reserved, $cap), BudgetSpent::class);
+
+        $response = $endpoint->method() === 'POST' ? $request->post($endpoint->url(), $params) : $request->get($endpoint->url(), $params);
         $body = $response->object();
         throw_if($response->status() === 451 || ($body->status ?? null) === 451 || ($body->data->status ?? null) === 451,
             DomainException::class, 'restricted');
 
         $cost = $response->header('X-Treg-Cost-Micro');
-        throw_unless(ctype_digit($cost) && strlen($cost) <= 12, UnexpectedValueException::class);
-        $usage->settle($reserved, (int) $cost);
+        $priced = ctype_digit($cost) && strlen($cost) <= 12;
+        if (in_array($response->status(), [409, 429], true)) {
+            $budget->settle($reserved, $priced ? (int) $cost : 0);
+            throw new RateLimited($this->retryAfter($response));
+        }
+
+        throw_unless($priced, UnexpectedValueException::class);
+        $budget->settle($reserved, (int) $cost);
+        throw_if((int) $cost > $reserved, DomainException::class, 'budget');
 
         $state = $response->header('X-Treg-Result-State');
         throw_unless($response->ok() && $body instanceof stdClass && $response->header('X-Treg-Upstream-Failed') === ''
             && ($body->success ?? true) === true && ! isset($body->errors)
             && in_array($state, ['', 'empty'], true), UnexpectedValueException::class);
 
-        if ($endpoint === 'harvestapi.linkedin.user.profile' && ($body->status ?? null) === 404
+        if ($endpoint === TregEndpoint::PilotHarvestProfile && ($body->status ?? null) === 404
             && ($body->error ?? null) === 'Profile not found' && property_exists($body, 'element') && $body->element === null) {
             return null;
         }
@@ -93,6 +103,13 @@ final readonly class TregClient
 
         return $this->http->withoutRedirecting()->timeout($seconds)->connectTimeout(min(3, $seconds))
             ->acceptJson()->withHeader('X-Treg-Token', config('enrichment.treg.token'));
+    }
+
+    private function retryAfter(Response $response): int
+    {
+        $seconds = $response->object()->retry_after_s ?? $response->header('Retry-After');
+
+        return is_numeric($seconds) ? max(0, (int) $seconds) : 0;
     }
 
     /** @return array<string, mixed>|null */

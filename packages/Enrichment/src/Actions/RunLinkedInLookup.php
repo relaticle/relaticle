@@ -9,6 +9,9 @@ use App\Models\User;
 use DomainException;
 use Illuminate\Http\Client\ConnectionException;
 use Relaticle\Enrichment\Data\LookupInputs;
+use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Exceptions\BudgetSpent;
+use Relaticle\Enrichment\Exceptions\RateLimited;
 use Relaticle\Enrichment\LinkedInDiscovery;
 use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\Enrichment\LinkedInReview;
@@ -39,8 +42,8 @@ final readonly class RunLinkedInLookup
 
             $run = $run->transition($user, 'running');
             $inputs = $this->recheck($user, $person, $run);
-            $limit = $this->client->assertReady($deadline);
-            $usage = new LinkedInUsage($person->workspace_id, LinkedInPilot::allowance($person->workspace_id), $limit);
+            $this->client->assertReady($deadline);
+            $usage = new LinkedInUsage($person->workspace_id, LinkedInPilot::allowance($person->workspace_id));
             $suggestions = $this->discovery->suggest($inputs->email, $inputs->name, $inputs->company,
                 function (string $endpoint, array $params) use ($user, $person, $run, $inputs, $deadline, $usage): ?array {
                     $authorize = function () use ($user, $person, $run, $params, $deadline): void {
@@ -49,18 +52,10 @@ final readonly class RunLinkedInLookup
                         throw_if(hrtime(true) >= $deadline - 10_000_000, DomainException::class, 'failed');
                     };
 
-                    $reserved = $this->client->maxCost($endpoint, $params);
-                    $usage->reserve($reserved, ($params['mode'] ?? null) === 'lite', $authorize);
+                    $first = ($params['mode'] ?? null) === 'lite';
+                    $usage->reserve($first, $authorize);
 
-                    try {
-                        return $this->client->request($endpoint, $params, $deadline, $usage, $reserved);
-                    } catch (DomainException $error) {
-                        if ($error->getMessage() === 'restricted') {
-                            $this->restrict($inputs, $params);
-                        }
-
-                        throw $error;
-                    }
+                    return $this->answer($run, $inputs, $first ? $usage : null, $endpoint, $params, $deadline);
                 });
 
             throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
@@ -69,7 +64,7 @@ final readonly class RunLinkedInLookup
             throw_if($this->pilot->suppressed(...array_column($suggestions, 'url')), DomainException::class, 'restricted');
 
             return $run->transition($user, 'review', $suggestions);
-        } catch (ConnectionException|UnexpectedValueException) {
+        } catch (ConnectionException|UnexpectedValueException|RateLimited) {
             $run->transition($user, 'failed', error: 'failed');
             throw new DomainException('failed');
         } catch (DomainException $error) {
@@ -80,6 +75,29 @@ final readonly class RunLinkedInLookup
             throw $error;
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $params
+     * @return array<array-key, mixed>|null
+     */
+    private function answer(LinkedInReview $run, LookupInputs $inputs, ?LinkedInUsage $counted, string $endpoint, array $params, int $deadline): ?array
+    {
+        $key = hash('sha256', implode('|', [$run->id, $endpoint, json_encode($params, JSON_THROW_ON_ERROR)]));
+
+        try {
+            return $this->client->request(TregEndpoint::from($endpoint), $params, $deadline, $key);
+        } catch (BudgetSpent $error) {
+            $counted?->release();
+
+            throw $error;
+        } catch (DomainException $error) {
+            if ($error->getMessage() === 'restricted') {
+                $this->restrict($inputs, $params);
+            }
+
+            throw $error;
         }
     }
 
