@@ -165,8 +165,6 @@ final class FieldManager
             return $this->cachedCollection;
         }
 
-        $fieldTypes = [];
-
         foreach ($this->getFieldTypes() as $fieldTypeClass) {
             /** @var FieldTypeDefinitionInterface $fieldType */
             $fieldType = new $fieldTypeClass;
@@ -174,13 +172,12 @@ final class FieldManager
 
             $data = $config->data();
 
-            $fieldTypes[$data->key] = $data;
             $this->cachedData[$data->key] = $data;
 
             // Cache the instance
             $this->cachedInstances[$data->key] = $fieldType;
         }
 
-        return $this->cachedCollection = FieldTypeCollection::make($fieldTypes)->sortBy('priority', SORT_NATURAL)->values();
+        return $this->cachedCollection = FieldTypeCollection::make($this->cachedData)->sortBy('priority', SORT_NATURAL)->values();
     }
 }
