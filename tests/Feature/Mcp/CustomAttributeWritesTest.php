@@ -107,12 +107,12 @@ it('refuses the retired custom_fields key on create and update', function (): vo
 
     RelaticleServer::actingAs($this->user)
         ->tool(CreateTaskTool::class, ['title' => 'Old key', 'custom_fields' => ['status' => 'done']])
-        ->assertHasErrors()
+        ->assertHasErrors(['custom_fields was renamed'])
         ->assertSee('custom_attributes');
 
     RelaticleServer::actingAs($this->user)
         ->tool(UpdateTaskTool::class, ['id' => $task->getKey(), 'custom_fields' => ['status' => 'done']])
-        ->assertHasErrors()
+        ->assertHasErrors(['custom_fields was renamed'])
         ->assertSee('custom_attributes');
 
     expect(Task::query()->where('title', 'Old key')->exists())->toBeFalse();
