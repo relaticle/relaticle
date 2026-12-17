@@ -659,7 +659,8 @@ it('rejects an empty body with no signature block and sends nothing', function (
 });
 
 it('passes uploaded attachments through to the send action', function (): void {
-    Storage::fake('local');
+    config()->set('email-integration.attachments_disk', 'mail');
+    $disk = Storage::fake('mail');
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -674,6 +675,8 @@ it('passes uploaded attachments through to the send action', function (): void {
     expect($email->has_attachments)->toBeTrue()
         ->and($email->attachments()->count())->toBe(1)
         ->and($email->attachments()->first()->filename)->toBe('quote.pdf');
+
+    $disk->assertExists($email->attachments()->sole()->storage_path);
 });
 
 it('accepts a real pdf', function (): void {

@@ -130,9 +130,9 @@ it('aborts 404 when a file the user attached has no stored path', function (): v
         ->assertNotFound();
 });
 
-it('streams a file the user attached here, which never went through a provider', function (): void {
-    Storage::fake(EmailAttachment::disk());
-    Storage::disk(EmailAttachment::disk())->put('attachments/draft.pdf', 'locally stored bytes');
+it('downloads a draft file from the current disk at its original path', function (): void {
+    Storage::fake('local')->put('attachments/draft.pdf', 'locally stored bytes');
+    config()->set('email-integration.attachments_disk', 'local');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -140,10 +140,15 @@ it('streams a file the user attached here, which never went through a provider',
         'filename' => 'draft.pdf',
     ]);
 
-    $response = $this->get(route('email-attachments.download', ['attachment' => $attachment->id]));
+    $url = route('email-attachments.download', ['attachment' => $attachment->id]);
+    expect($this->get($url)->assertOk()->streamedContent())->toBe('locally stored bytes');
 
-    $response->assertOk();
-    expect($response->streamedContent())->toBe('locally stored bytes');
+    $archive = Storage::fake('archive');
+    config()->set('email-integration.attachments_disk', 'archive');
+    $this->get($url)->assertNotFound();
+
+    $archive->put('attachments/draft.pdf', 'moved bytes');
+    expect($this->get($url)->assertOk()->streamedContent())->toBe('moved bytes');
 });
 
 it('downloads an attachment whose provider filename has no ASCII form', function (): void {
