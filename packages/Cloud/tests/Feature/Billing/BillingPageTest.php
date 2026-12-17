@@ -80,7 +80,7 @@ it('shows trial CTA to an owner who never trialed', function (): void {
 
     livewire(Billing::class)
         ->assertSee(__('billing.plans.legacy_free'))
-        ->assertDontSee(Plan::Baseline->getLabel())
+        ->assertDontSee(Plan::Baseline->name)
         ->assertSee(__('cloud::billing.trial.start_button'));
 });
 
@@ -727,6 +727,42 @@ it('says when the first charge lands instead of claiming the plan renews', funct
     livewire(Billing::class)
         ->assertSee(__('cloud::billing.manage.first_charge', ['date' => now()->addDays(9)->toFormattedDateString()]))
         ->assertDontSee(__('cloud::billing.manage.auto_renews'));
+});
+
+it('tells the owner a Stripe trial is active when Stripe sends no trial end date', function (): void {
+    withHostedBilling();
+
+    [, $workspace] = billingPageOwner();
+    $workspace->forceFill(['plan' => Plan::Pro])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_test_trialing_undated',
+        'stripe_status' => 'trialing',
+        'stripe_price' => 'price_pro_monthly_test',
+        'quantity' => 1,
+    ]);
+
+    livewire(Billing::class)
+        ->assertSee(__('cloud::billing.trial.active_title'))
+        ->assertDontSee(__('enums/billing-status.descriptions.trialing'));
+});
+
+it('names Cloud Pro while a subscription is active on a workspace without a paid plan', function (): void {
+    withHostedBilling();
+
+    [, $workspace] = billingPageOwner();
+    $workspace->forceFill(['plan' => Plan::Baseline, 'hosted_free_grandfathered_at' => null])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_unmapped_price',
+        'stripe_status' => 'active',
+        'stripe_price' => null,
+        'quantity' => 1,
+    ]);
+
+    livewire(Billing::class)
+        ->assertSeeHtml('>'.e(__('billing.plans.cloud_pro')).'</h2>')
+        ->assertDontSeeHtml('>'.e(__('billing.title')).'</h2>');
 });
 
 it('shows cancellation-scheduled state on grace period', function (): void {

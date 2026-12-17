@@ -6,6 +6,7 @@ namespace Relaticle\Cloud\Billing\Queries;
 
 use App\Enums\BillingStatus;
 use App\Enums\Plan;
+use App\Enums\StripeSubscriptionStatus;
 use App\Models\Workspace;
 use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Billing\Data\BillingSummary;
@@ -30,8 +31,7 @@ final readonly class BillingSummaryQuery
             $isManaged => ['managed', 'gray', $renewal instanceof Renewal ? $this->renews($renewal) : $this->managedTagline($billed, $canManageBilling)],
             $workspace->billingStatus() === BillingStatus::PastDue => ['past_due', 'danger', $this->pastDue($renewal)],
             $subscription?->onGracePeriod() ?? false => ['canceling', 'warning', __('cloud::billing.summary.ends', ['date' => $subscription->ends_at?->isoFormat('ll')])],
-            $subscription?->onTrial() ?? false => ['trialing', 'primary', $this->firstCharge($subscription, $renewal)],
-            $subscribed && $workspace->displayBillingStatus() === BillingStatus::Trialing => ['trialing', 'primary', __('enums/billing-status.descriptions.trialing')],
+            ($subscription?->onTrial() ?? false) || $subscription?->stripe_status === StripeSubscriptionStatus::Trialing->value => ['trialing', 'primary', $this->firstCharge($subscription, $renewal)],
             $onTrial => ['trialing', 'primary', $this->trialLeft($workspace)],
             $subscribed => ['active', 'success', $renewal instanceof Renewal ? $this->renews($renewal) : __('cloud::billing.manage.auto_renews')],
             $legacyFree => ['grandfathered', 'gray', __('cloud::billing.legacy_free.tagline')],
@@ -41,11 +41,7 @@ final readonly class BillingSummaryQuery
         $displayPlan = $plan ?? ($subscription?->onGracePeriod() ? Plan::fromStripePrice($subscription->stripe_price) : null);
 
         return new BillingSummary(
-            plan: $displayPlan?->marketingLabel() ?? match (true) {
-                $legacyFree => __('billing.plans.legacy_free'),
-                $onTrial => __('billing.plans.cloud_pro'),
-                default => __('billing.title'),
-            },
+            plan: $displayPlan?->marketingLabel() ?? __($legacyFree ? 'billing.plans.legacy_free' : 'billing.plans.cloud_pro'),
             status: __("cloud::billing.status.{$status}"),
             tone: $tone,
             headline: $headline,
@@ -61,9 +57,11 @@ final readonly class BillingSummaryQuery
 
     private function firstCharge(Subscription $subscription, ?Renewal $renewal): string
     {
-        return $renewal instanceof Renewal
-            ? __('cloud::billing.summary.first_charge', ['date' => $renewal->renewsAt->isoFormat('ll'), 'amount' => $renewal->amount()])
-            : __('cloud::billing.manage.first_charge', ['date' => $subscription->trial_ends_at?->isoFormat('ll')]);
+        return match (true) {
+            $renewal instanceof Renewal => __('cloud::billing.summary.first_charge', ['date' => $renewal->renewsAt->isoFormat('ll'), 'amount' => $renewal->amount()]),
+            $subscription->trial_ends_at !== null => __('cloud::billing.manage.first_charge', ['date' => $subscription->trial_ends_at->isoFormat('ll')]),
+            default => __('cloud::billing.trial.active_title'),
+        };
     }
 
     private function pastDue(?Renewal $renewal): string
