@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment\Models;
 
 use App\Enums\CreationSource;
+use App\Enums\MediaCollection;
 use App\Models\Concerns\HasWorkspace;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
@@ -57,6 +58,8 @@ final class Enrichment extends Model
 {
     public const int LOST_PHOTO_SECONDS = 3600;
 
+    public const array IMAGES = ['photo' => MediaCollection::Avatar, 'logo' => MediaCollection::Logo];
+
     /** @use HasFactory<EnrichmentFactory> */
     use HasFactory;
 
@@ -83,10 +86,10 @@ final class Enrichment extends Model
     /** @return list<array<string, mixed>> */
     public function writtenEntries(): array
     {
-        // A photo whose download never finished within the hour was lost with its job, so it can be offered again.
+        // An image whose download never finished within the hour was lost with its job, so it can be offered again.
         $lost = now()->subSeconds(self::LOST_PHOTO_SECONDS);
 
-        return array_values(array_filter($this->written ?? [], static fn (array $entry): bool => $entry['target'] !== 'photo'
+        return array_values(array_filter($this->written ?? [], static fn (array $entry): bool => ! isset(self::IMAGES[$entry['target']])
             || $entry['after'] !== null || Date::parse($entry['at'])->isAfter($lost)));
     }
 

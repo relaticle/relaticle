@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Jobs;
 
-use App\Enums\MediaCollection;
+use App\Models\Company;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Support\Workspaces\BindWorkspace;
@@ -33,6 +33,7 @@ final class StoreEnrichedPhoto implements ShouldBeEncrypted, ShouldBeUnique, Sho
         private readonly string $workspaceId,
         private readonly string $candidateId,
         private readonly string $url,
+        private readonly string $target = 'photo',
     ) {}
 
     /** @return list<BindWorkspace> */
@@ -43,7 +44,7 @@ final class StoreEnrichedPhoto implements ShouldBeEncrypted, ShouldBeUnique, Sho
 
     public function uniqueId(): string
     {
-        return $this->enrichmentId;
+        return "{$this->enrichmentId}:{$this->target}";
     }
 
     public function handle(StoreEnrichedImage $images): void
@@ -54,11 +55,11 @@ final class StoreEnrichedPhoto implements ShouldBeEncrypted, ShouldBeUnique, Sho
         }
 
         $stored = null;
+        $collection = Enrichment::IMAGES[$this->target]->value;
         try {
-            $person = People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspaceId)->find($row->record_id);
-            if ($person instanceof People && ! $person->hasMedia(MediaCollection::Avatar->value)
-                && $images->execute($person, MediaCollection::Avatar->value, $this->url)) {
-                $stored = $person->load('media')->getFirstMedia(MediaCollection::Avatar->value);
+            $record = $row->kind->model()::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspaceId)->find($row->record_id);
+            if (($record instanceof People || $record instanceof Company) && ! $record->hasMedia($collection) && $images->execute($record, $collection, $this->url)) {
+                $stored = $record->load('media')->getMedia($collection)->last();
             }
         } finally {
             $this->finish($stored);
@@ -96,7 +97,7 @@ final class StoreEnrichedPhoto implements ShouldBeEncrypted, ShouldBeUnique, Sho
     /** @param array<string, mixed> $entry */
     private function pending(array $entry): bool
     {
-        return $entry['target'] === 'photo' && $entry['after'] === null && $entry['candidate'] === $this->candidateId;
+        return $entry['target'] === $this->target && $entry['after'] === null && $entry['candidate'] === $this->candidateId;
     }
 
     /** @return Builder<Enrichment> */

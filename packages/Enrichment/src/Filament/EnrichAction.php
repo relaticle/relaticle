@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Filament;
 
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentSource;
@@ -26,6 +28,7 @@ use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Kinds\CompanyProfile;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 use Relaticle\Enrichment\Models\Enrichment;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -48,23 +51,23 @@ final class EnrichAction extends Action
             ->label(__('enrichment::enrichment.remove.action'))
             ->tooltip(__('enrichment::enrichment.remove.action'))
             ->button()
-            ->hiddenLabel(fn (ViewPeople $livewire): bool => ! $livewire->isEmbedded)
+            ->hiddenLabel(fn (ViewPeople|ViewCompany $livewire): bool => ! $livewire->isEmbedded)
             ->color('gray')
             ->size(Size::Small)
             ->icon('lucide-eraser')
-            ->visible(fn (People $record): bool => Filament::auth()->user()?->can('update', $record) === true
+            ->visible(fn (People|Company $record): bool => Filament::auth()->user()?->can('update', $record) === true
                 && Enrichment::query()->forRecord($record)->removable()->exists())
             ->requiresConfirmation()
             ->modalHeading(__('enrichment::enrichment.remove.heading'))
-            ->modalDescription(__('enrichment::enrichment.remove.description'))
+            ->modalDescription(fn (People|Company $record): string => $record instanceof Company
+                ? __('enrichment::enrichment.companies.remove') : __('enrichment::enrichment.remove.description'))
             ->modalSubmitAction(fn (Action $action): Action => $action->color('danger'))
             ->modalSubmitActionLabel(__('enrichment::enrichment.remove.confirm'))
-            ->action(function (People $record, ViewPeople $livewire): void {
+            ->action(function (People|Company $record, ViewPeople|ViewCompany $livewire): void {
                 /** @var User $user */
                 $user = Filament::auth()->user();
                 resolve(RemoveEnrichedData::class)->execute($user, $record);
-                $record->refresh();
-                $livewire->forceRender();
+                self::reload($record, $livewire);
                 Notification::make()->success()->title(__('enrichment::enrichment.remove.removed'))->send();
             });
     }
@@ -76,15 +79,17 @@ final class EnrichAction extends Action
         $this->label(__('enrichment::enrichment.action'))
             ->tooltip(__('enrichment::enrichment.action'))
             ->button()
-            ->hiddenLabel(fn (ViewPeople $livewire): bool => ! $livewire->isEmbedded)
+            ->hiddenLabel(fn (ViewPeople|ViewCompany $livewire): bool => ! $livewire->isEmbedded)
             ->color('gray')
             ->size(Size::Small)
-            ->icon('lucide-user-search')
-            ->visible(fn (People $record, PeopleLinkedIn $kind): bool => $kind->offers($this->actor(), $record))
+            ->icon(fn (People|Company $record): string => $record instanceof Company ? 'lucide-building-2' : 'lucide-user-search')
+            ->visible(fn (People|Company $record): bool => $record instanceof Company
+                ? resolve(CompanyProfile::class)->offers($this->actor(), $record)
+                : resolve(PeopleLinkedIn::class)->offers($this->actor(), $record))
             ->databaseTransaction(false)
-            ->modalHeading(__('enrichment::enrichment.find'))
+            ->modalHeading(fn (): string => $this->findLabel())
             ->modalWidth(Width::Medium)
-            ->fillForm(fn (People $record): array => $this->request($record))
+            ->fillForm(fn (People|Company $record): array => $this->request($record))
             ->modalDescription(fn (): HtmlString => new HtmlString(nl2br(e($this->description()))))
             ->schema([
                 Hidden::make('row')->string(),
@@ -103,23 +108,23 @@ final class EnrichAction extends Action
                     ->options(fn (): array => $this->companyOptions()),
             ])
             ->modalSubmitAction(fn (Action $action): Action|false => $this->reviewing() || $this->runnable() ? $action : false)
-            ->modalSubmitActionLabel(fn (): string => $this->reviewing() ? __('enrichment::enrichment.save') : __('enrichment::enrichment.find'))
+            ->modalSubmitActionLabel(fn (): string => $this->reviewing() ? __('enrichment::enrichment.save') : $this->findLabel())
             ->modalCancelAction(fn (Action $action): Action => $this->reviewing()
                 ? $this->makeModalSubmitAction('dismiss', ['dismiss' => true])->label(__('enrichment::enrichment.dismiss')) : $action)
             ->closeModalByClickingAway(fn (): bool => ! $this->reviewing())
             ->closeModalByEscaping(fn (): bool => ! $this->reviewing())
             ->modalCloseButton(fn (): bool => ! $this->reviewing())
-            ->action(function (People $record, ViewPeople $livewire, array $data, array $arguments): void {
+            ->action(function (People|Company $record, ViewPeople|ViewCompany $livewire, array $data, array $arguments): void {
                 $this->submitReview($record, $livewire, $data, ($arguments['dismiss'] ?? false) === true);
             });
     }
 
     /** @return array{row: string|null, refusal: string|null, company: string} */
-    private function request(People $person): array
+    private function request(People|Company $record): array
     {
         try {
             $item = $this->handle(EnrichmentOperation::Request, [
-                'kind' => EnrichmentKind::PeopleLinkedIn->value, 'record_ids' => [$person->getKey()],
+                'kind' => EnrichmentKind::lookingUp($record)->value, 'record_ids' => [$record->getKey()],
             ])['items'][0] ?? [];
         } catch (DomainException $error) {
             return ['row' => null, 'refusal' => $error->getMessage(), 'company' => 'none'];
@@ -131,7 +136,7 @@ final class EnrichAction extends Action
     }
 
     /** @param array<string, mixed> $data */
-    private function submitReview(People $person, ViewPeople $page, array $data, bool $dismiss): void
+    private function submitReview(People|Company $person, ViewPeople|ViewCompany $page, array $data, bool $dismiss): void
     {
         $item = $this->current();
         if ($item === null) {
@@ -146,7 +151,9 @@ final class EnrichAction extends Action
             }
 
             if (! $this->reviewing()) {
-                $this->run($item);
+                if ($this->run($item)) {
+                    self::reload($person, $page);
+                }
 
                 return;
             }
@@ -158,7 +165,7 @@ final class EnrichAction extends Action
     }
 
     /** @param array<string, mixed> $item */
-    private function save(People $person, ViewPeople $page, array $item, mixed $candidate, mixed $company): void
+    private function save(People|Company $person, ViewPeople|ViewCompany $page, array $item, mixed $candidate, mixed $company): void
     {
         if (! is_numeric($candidate)) {
             throw ValidationException::withMessages([
@@ -170,19 +177,18 @@ final class EnrichAction extends Action
             'id' => $item['id'], 'candidate_id' => $item['candidates'][(int) $candidate]['id'] ?? null,
             'company' => ReviewNotice::company($this->waitingCompany(), $company),
         ])]])['items'][0] ?? [];
-        if (ReviewNotice::applied($item, $saved)) {
-            $person->refresh();
-            $page->forceRender();
+        if (ReviewNotice::applied($item, $saved, $this->kind())) {
+            self::reload($person, $page);
         }
     }
 
     /** @param array<string, mixed> $item */
-    private function run(array $item): void
+    private function run(array $item): bool
     {
         if (! $this->runnable()) {
             Notification::make()->warning()->title($this->message($this->refusal() ?? $item['error'] ?? 'stale'))->send();
 
-            return;
+            return false;
         }
 
         $this->handle(EnrichmentOperation::Run, ['ids' => [$item['id']], ...($this->status()?->runnable() ? [] : ['again' => true])]);
@@ -193,7 +199,11 @@ final class EnrichAction extends Action
         }
 
         $after = $this->current() ?? [];
-        Notification::make()->warning()->title($this->message($after === [] ? 'stale' : $this->outcome($after)))->send();
+        $outcome = $after === [] ? 'stale' : $this->outcome($after);
+        $saved = $outcome === EnrichmentStatus::Applied->value;
+        Notification::make()->status($saved ? 'success' : 'warning')->title($this->message($outcome))->send();
+
+        return $saved;
     }
 
     private function description(): string
@@ -223,14 +233,35 @@ final class EnrichAction extends Action
             $disclosure['notice'],
             __('enrichment::enrichment.sends', [
                 'recipients' => implode(', ', $disclosure['recipients']),
-                'inputs' => implode(' · ', array_filter([...$disclosure['emails'] ?? [], $disclosure['linkedin'] ?? null, $disclosure['name'] ?? null, $disclosure['company'] ?? null])),
+                'inputs' => implode(' · ', array_filter([
+                    ...$disclosure['emails'] ?? [], $disclosure['domain'] ?? null, $disclosure['linkedin'] ?? null, $disclosure['name'] ?? null, $disclosure['company'] ?? null,
+                ])),
             ]),
         ]));
     }
 
     private function message(string $code): string
     {
-        return ReviewNotice::message($code);
+        return ReviewNotice::message($code, $this->kind());
+    }
+
+    private static function reload(People|Company $record, ViewPeople|ViewCompany $page): void
+    {
+        // A bare refresh reloads the values without their attribute, which the infolist then lazy-loads.
+        $record->refresh()->load('customAttributeValues.customAttribute.options');
+        $page->forceRender();
+    }
+
+    private function findLabel(): string
+    {
+        return $this->kind() === EnrichmentKind::CompaniesProfile ? __('enrichment::enrichment.companies.find') : __('enrichment::enrichment.find');
+    }
+
+    private function kind(): EnrichmentKind
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof Company ? EnrichmentKind::CompaniesProfile : EnrichmentKind::PeopleLinkedIn;
     }
 
     /** @param array<string, mixed> $item */
@@ -293,7 +324,7 @@ final class EnrichAction extends Action
     {
         $id = $this->getRawData()['row'] ?? null;
         $person = $this->getRecord();
-        if (! is_string($id) || ! $person instanceof People) {
+        if (! is_string($id) || ! $person instanceof People && ! $person instanceof Company) {
             return null;
         }
 

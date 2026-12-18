@@ -93,17 +93,17 @@ final class EnrichmentPage extends Page
     {
         return [
             Action::make('enrich')
-                ->label(__('enrichment::enrichment.page.enrich'))
-                ->icon('lucide-user-search')
+                ->label(fn (): string => __($this->wording('enrich')))
+                ->icon(fn (): string => $this->kindCase() === EnrichmentKind::CompaniesProfile ? 'lucide-building-2' : 'lucide-user-search')
                 ->databaseTransaction(false)
-                ->modalHeading(__('enrichment::enrichment.page.enrich'))
+                ->modalHeading(fn (): string => __($this->wording('enrich')))
                 ->modalWidth(Width::Medium)
                 ->mountUsing(function (): void {
                     $this->preview = $this->disclose();
                 })
                 ->modalDescription(fn (): string => $this->previewText())
                 ->modalSubmitAction(fn (Action $action): Action|false => ($this->preview['ids'] ?? []) === [] ? false : $action)
-                ->modalSubmitActionLabel(__('enrichment::enrichment.page.enrich'))
+                ->modalSubmitActionLabel(fn (): string => __($this->wording('enrich')))
                 ->action(function (): void {
                     $this->run();
                 }),
@@ -167,9 +167,9 @@ final class EnrichmentPage extends Page
                 'id' => $item['id'], 'candidate_id' => $candidate['id'],
                 'company' => ReviewNotice::company($this->waitingCompany($arguments), $company),
             ])]])['items'][0] ?? [];
-            ReviewNotice::applied($item, $after);
+            ReviewNotice::applied($item, $after, $this->kindCase());
         } catch (DomainException $error) {
-            Notification::make()->warning()->title(ReviewNotice::message($error->getMessage()))->send();
+            Notification::make()->warning()->title(ReviewNotice::message($error->getMessage(), $this->kindCase()))->send();
         }
 
         $this->items = [];
@@ -191,7 +191,7 @@ final class EnrichmentPage extends Page
 
         $this->items = [];
         if (($after['status'] ?? null) !== EnrichmentStatus::Dismissed->value) {
-            Notification::make()->warning()->title(ReviewNotice::message($after['error'] ?? 'stale'))->send();
+            Notification::make()->warning()->title(ReviewNotice::message($after['error'] ?? 'stale', $this->kindCase()))->send();
 
             return;
         }
@@ -212,7 +212,7 @@ final class EnrichmentPage extends Page
             }
         }
 
-        Notification::make()->success()->title(trans_choice('enrichment::enrichment.page.queued', $queued, ['count' => $queued]))->send();
+        Notification::make()->success()->title(trans_choice($this->wording('queued'), $queued, ['count' => $queued]))->send();
         if ($spent) {
             Notification::make()->warning()->title(ReviewNotice::message('allowance'))->send();
         }
@@ -224,7 +224,7 @@ final class EnrichmentPage extends Page
         $count = count($preview['ids']);
 
         return implode(' ', array_filter([
-            trans_choice('enrichment::enrichment.page.qualify', $count, ['count' => $count]),
+            trans_choice($this->wording('qualify'), $count, ['count' => $count]),
             $count === 0 ? null : $this->disclosure($preview['recipients'], $preview['ceiling']),
             $preview['spent'] ? ReviewNotice::message('allowance') : null,
         ]));
@@ -287,7 +287,7 @@ final class EnrichmentPage extends Page
                 'notice' => match ($error) {
                     null => null,
                     'stale' => __('enrichment::enrichment.page.stale'),
-                    default => ReviewNotice::message($error),
+                    default => ReviewNotice::message($error, $kind),
                 },
                 'candidates' => $item['candidates'] ?? [],
             ];
@@ -370,6 +370,11 @@ final class EnrichmentPage extends Page
                 : ['link' => __('enrichment::enrichment.company_link')]),
             'none' => __('enrichment::enrichment.company_none'),
         ];
+    }
+
+    private function wording(string $key): string
+    {
+        return "enrichment::enrichment.page.{$key}".($this->kindCase() === EnrichmentKind::CompaniesProfile ? '_companies' : '');
     }
 
     private function kindCase(): EnrichmentKind

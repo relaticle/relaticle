@@ -275,7 +275,8 @@ final readonly class PeopleLinkedIn implements Kind
         $company = $person->company;
         $domain = $candidate->fields[EnrichmentField::EmployerDomain->value] ?? null;
         $url = LinkedInUrl::company($candidate->fields[EnrichmentField::EmployerUrl->value] ?? null);
-        $name = $this->plain((string) ($candidate->fields[EnrichmentField::Employer->value] ?? ''));
+        $employer = $candidate->fields[EnrichmentField::Employer->value] ?? null;
+        $name = is_string($employer) ? $this->plain($employer) : '';
         $hosts = [
             ...array_map(fn (string $email): string => $this->domains->host(Str::afterLast($email, '@')), $this->values($person, PeopleField::EMAILS)),
             ...($company instanceof Company ? $this->companyHosts($company) : []),

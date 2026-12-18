@@ -12,7 +12,7 @@ final class Candidate extends Data
      * @param  array<string, string>  $values
      * @param  array<string, string>  $profile
      * @param  list<array{key: string, company?: string}>  $evidence
-     * @param  array<string, string|int>  $fields
+     * @param  array<string, string|int|list<string>>  $fields
      */
     public function __construct(
         public readonly string $id,

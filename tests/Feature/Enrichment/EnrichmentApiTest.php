@@ -250,7 +250,7 @@ it('sends the same key when a row runs again after a lost save', function (): vo
 });
 
 it('asks for a new key after the provider lost a paid answer', function (int $status): void {
-    linkedInMatch($this->calls->push(['error' => 'idempotency_result_gone'], $status));
+    linkedInMatch($this->calls->push(['error' => 'idempotency_result_gone'], $status, ['X-Treg-Error' => '1']));
     $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
 
     $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'failed')->assertJsonPath('data.0.error', 'failed');
@@ -260,6 +260,21 @@ it('asks for a new key after the provider lost a paid answer', function (int $st
     $keys = enrichmentCallKeys($this->http);
     expect($keys)->toHaveCount(3)->and($keys[1])->not->toBe($keys[0]);
 })->with([410, 422]);
+
+it('keeps the key when a provider refuses the request', function (array $headers): void {
+    linkedInMatch($this->calls->push(['error' => 'invalid_request'], 422, ['X-Treg-Cost-Micro' => '0', ...$headers]));
+    $ids = ['ids' => [$this->postJson('/api/v1/enrichments', $this->payload)->json('data.0.id')]];
+
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'failed')->assertJsonPath('data.0.error', 'failed');
+    expect(enrichmentRow($this->person)->attempt)->toBe(0);
+    $this->postJson('/api/v1/enrichments/run', $ids)->assertJsonPath('data.0.status', 'review');
+
+    $keys = enrichmentCallKeys($this->http);
+    expect($keys)->toHaveCount(3)->and($keys[1])->toBe($keys[0]);
+})->with([
+    'from the provider' => [[]],
+    'from the gateway without an idempotency code' => [['X-Treg-Error' => '1']],
+]);
 
 it('ends a queued row without a call when its person is gone or its member lost access', function (string $change, string $error): void {
     $editor = User::factory()->create();

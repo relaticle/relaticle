@@ -4,19 +4,33 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Enums;
 
+use App\Models\Company;
 use App\Models\People;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Contracts\Kind;
+use Relaticle\Enrichment\Kinds\CompanyProfile;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
+use UnexpectedValueException;
 
 enum EnrichmentKind: string
 {
     case PeopleLinkedIn = 'people.linkedin';
+    case CompaniesProfile = 'companies.profile';
+
+    public static function lookingUp(Model $record): self
+    {
+        return match (true) {
+            $record instanceof People => self::PeopleLinkedIn,
+            $record instanceof Company => self::CompaniesProfile,
+            default => throw new UnexpectedValueException,
+        };
+    }
 
     public function handler(): Kind
     {
         return match ($this) {
             self::PeopleLinkedIn => resolve(PeopleLinkedIn::class),
+            self::CompaniesProfile => resolve(CompanyProfile::class),
         };
     }
 
@@ -24,6 +38,7 @@ enum EnrichmentKind: string
     {
         return match ($this) {
             self::PeopleLinkedIn => __('enrichment::enrichment.page.people'),
+            self::CompaniesProfile => __('enrichment::enrichment.page.companies'),
         };
     }
 
@@ -32,6 +47,13 @@ enum EnrichmentKind: string
     {
         return match ($this) {
             self::PeopleLinkedIn => People::class,
+            self::CompaniesProfile => Company::class,
         };
+    }
+
+    /** @return list<string> */
+    public static function targets(): array
+    {
+        return array_values(array_unique([...PeopleLinkedIn::TARGETS, ...CompanyProfile::TARGETS]));
     }
 }

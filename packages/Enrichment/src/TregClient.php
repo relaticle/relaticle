@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
+use App\Models\Company;
 use DomainException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\AnswerLost;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
@@ -22,6 +24,12 @@ final class TregClient
         'company_url' => null, 'company_domain' => null, 'headline' => null, 'about' => null, 'city' => null, 'region' => null,
         'country' => null, 'job_start_date' => null, 'seniority' => null, 'connections' => null, 'photo_url' => null,
         'past_companies' => [],
+    ];
+
+    private const array COMPANY = [
+        'name' => null, 'linkedin_url' => null, 'logo_url' => null, 'description' => null, 'industry' => null, 'specialities' => [],
+        'employee_range' => null, 'employee_count' => null, 'founded_year' => null, 'company_type' => null, 'city' => null,
+        'region' => null, 'country' => null, 'followers' => null, 'revenue_range' => null,
     ];
 
     private ?int $cap = null;
@@ -86,25 +94,40 @@ final class TregClient
 
         if (in_array($response->status(), [409, 410, 422, 429], true)) {
             $budget->settle($reserved, $this->lastCost = $priced ? (int) $cost : 0);
-            throw in_array($response->status(), [410, 422], true) ? new AnswerLost : new RateLimited($this->retryAfter($response));
+            throw match (true) {
+                $response->status() === 410 || $this->keyRefused($response) => new AnswerLost,
+                $response->status() === 422 => new UnexpectedValueException,
+                default => new RateLimited($this->retryAfter($response)),
+            };
         }
 
         throw_unless($priced, UnexpectedValueException::class);
         $budget->settle($reserved, $this->lastCost = (int) $cost);
         throw_if((int) $cost > $reserved, DomainException::class, 'budget');
 
-        $state = $response->header('X-Treg-Result-State');
-        throw_unless($response->ok() && $body instanceof stdClass && $response->header('X-Treg-Upstream-Failed') === ''
-            && ($body->success ?? true) === true && ! isset($body->errors)
-            && in_array($state, ['', 'empty'], true), UnexpectedValueException::class);
+        $empty = $response->header('X-Treg-Result-State') === 'empty';
+        throw_unless(($response->ok() || ($empty && $response->status() === 404)) && $body instanceof stdClass
+            && $response->header('X-Treg-Upstream-Failed') === '' && ($body->success ?? true) === true && ! isset($body->errors)
+            && ($empty || $response->header('X-Treg-Result-State') === ''), UnexpectedValueException::class);
 
         return match ($endpoint) {
             TregEndpoint::GetLeadsPerson => $this->lead($body, $params['items'][0]['email'] ?? null),
-            TregEndpoint::DescovoIdentity => $this->identity($body, $state === 'empty'),
+            TregEndpoint::DescovoIdentity => $this->identity($body, $empty),
             TregEndpoint::SerperSearch => $this->results($body),
-            TregEndpoint::HarvestProfile => $this->profile($body, $state === 'empty'),
-            default => throw new UnexpectedValueException,
+            TregEndpoint::HarvestProfile => $this->profile($body, $empty),
+            TregEndpoint::GetLeadsCompany => $this->leadCompany($body, $params['domain'] ?? null),
+            TregEndpoint::Crawl4AiCompany => $empty ? null : $this->crawledCompany($body, $params['domain'] ?? null),
+            TregEndpoint::HarvestCompany => $empty ? null : $this->companyPage($body),
         };
+    }
+
+    private function keyRefused(Response $response): bool
+    {
+        // Only the gateway's own refusal names a reused key. A provider's 422 frees the key, so the next run sends it again.
+        $error = $response->object()->error ?? null;
+
+        return $response->status() === 422 && $response->header('X-Treg-Error') === '1'
+            && is_string($error) && str_starts_with($error, 'idempotency_');
     }
 
     private function http(int $deadline): PendingRequest
@@ -239,6 +262,92 @@ final class TregClient
             'connections' => is_int($person->connectionsCount ?? null) ? $person->connectionsCount : null,
             'photo_url' => $this->text($person->photo ?? null) ?? $this->text($person->profilePicture->url ?? null),
         ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function leadCompany(stdClass $body, mixed $asked): ?array
+    {
+        $company = $body->company ?? null;
+        throw_unless(! isset($body->error) && ($body->ok ?? null) === true && is_bool($body->found ?? null)
+            && ($company === null || $company instanceof stdClass), UnexpectedValueException::class);
+        if (! $body->found || ! $company instanceof stdClass || ! $this->echoes($company->org_domain ?? null, $asked)) {
+            return null;
+        }
+
+        return [
+            ...self::COMPANY,
+            'name' => $this->text($company->co_name ?? null),
+            'linkedin_url' => LinkedInUrl::company($company->current_company_linkedin_url ?? null),
+            'description' => $this->text($company->co_description ?? null),
+            'industry' => $this->text($company->current_company_industry ?? null) ?? $this->text($company->main_industry ?? null),
+            'employee_range' => EmployeeRange::fromProvider($this->text($company->employee_count_range ?? null))?->value,
+            'city' => $this->text($company->company_hq_city ?? null), 'country' => $this->text($company->company_hq_country ?? null),
+            'revenue_range' => $this->text($company->org_revenue_range ?? null),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function crawledCompany(stdClass $body, mixed $asked): ?array
+    {
+        $company = $body->data ?? null;
+        throw_unless(! isset($body->error) && $company instanceof stdClass, UnexpectedValueException::class);
+        if (! $this->echoes($company->domain ?? null, $asked)) {
+            return null;
+        }
+
+        return [
+            ...self::COMPANY,
+            'name' => $this->text($company->name ?? null),
+            'linkedin_url' => LinkedInUrl::company($company->linkedin_url ?? null),
+            'description' => $this->text($company->description ?? null),
+            'industry' => $this->text($company->industry ?? null),
+            'founded_year' => $this->year($company->founded ?? null),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function companyPage(stdClass $body): ?array
+    {
+        if (($body->status ?? null) === 404 && property_exists($body, 'element') && $body->element === null) {
+            return null;
+        }
+
+        $company = $body->element ?? null;
+        throw_unless(! isset($body->error) && ($body->status ?? null) === 200 && $company instanceof stdClass
+            && is_array($company->locations ?? []) && is_array($company->industries ?? []) && is_array($company->specialities ?? []),
+            UnexpectedValueException::class);
+        $locations = $company->locations ?? [];
+        $place = (array_find($locations, static fn (mixed $at): bool => ($at->headquarter ?? null) === true) ?? $locations[0] ?? null)->parsed ?? null;
+        $count = is_int($company->employeeCount ?? null) ? $company->employeeCount : null;
+        $start = $company->employeeCountRange->start ?? null;
+
+        return [
+            ...self::COMPANY,
+            'name' => $this->text($company->name ?? null),
+            'linkedin_url' => LinkedInUrl::company($company->linkedinUrl ?? null),
+            'logo_url' => $this->text($company->logo ?? null),
+            'description' => $this->text($company->description ?? null),
+            'industry' => $this->text(($company->industries ?? [])[0]->name ?? null),
+            'specialities' => array_values(array_filter(array_map($this->text(...), $company->specialities ?? []), is_string(...))),
+            'employee_range' => EmployeeRange::fromProvider($count ?? (is_int($start) ? $start : null))?->value,
+            'employee_count' => $count, 'founded_year' => $this->year($company->foundedOn->year ?? null),
+            'company_type' => $this->text($company->companyType ?? null),
+            'city' => $this->text($place->city ?? null), 'region' => $this->text($place->state ?? null),
+            'country' => $this->text($place->country ?? null),
+            'followers' => is_int($company->followerCount ?? null) ? $company->followerCount : null,
+        ];
+    }
+
+    private function echoes(mixed $answered, mixed $asked): bool
+    {
+        $host = is_string($answered) ? Company::domainFrom($answered) : null;
+
+        return $host !== null && is_string($asked) && $host === Company::domainFrom($asked);
+    }
+
+    private function year(mixed $year): ?int
+    {
+        return is_int($year) && $year >= 1600 && $year <= now()->year ? $year : null;
     }
 
     private function text(mixed $value): ?string

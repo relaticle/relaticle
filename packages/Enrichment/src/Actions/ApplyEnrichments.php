@@ -60,8 +60,8 @@ final readonly class ApplyEnrichments
 
         throw_if($row->status === EnrichmentStatus::Restricted, DomainException::class, 'restricted');
         throw_unless($row->status === EnrichmentStatus::Review, DomainException::class, 'stale');
-        $person = People::query()->whereKey($row->record_id)->lockForUpdate()->first();
-        throw_unless($person instanceof People, DomainException::class, 'record_missing');
+        $person = $row->kind->model()::query()->whereKey($row->record_id)->lockForUpdate()->first();
+        throw_unless($person instanceof People || $person instanceof Company, DomainException::class, 'record_missing');
         throw_if($user->cannot('update', $person), DomainException::class, 'forbidden');
 
         $candidate = $this->candidate($row, $item['candidate_id'] ?? null);
@@ -69,7 +69,7 @@ final readonly class ApplyEnrichments
         $handler = $row->kind->handler();
         $inputs = $handler->inputs($user, $person);
         throw_unless($inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint), DomainException::class, 'stale');
-        throw_if($this->suppressions->suppressed($candidate->values['linkedin']), DomainException::class, 'restricted');
+        throw_if($this->suppressions->suppressed($candidate->values['linkedin'] ?? null), DomainException::class, 'restricted');
 
         $waiting = array_values(array_diff($handler->open($person, $candidate), $row->writtenTargets()));
         $choice = $item['company'] ?? null;
@@ -92,7 +92,7 @@ final readonly class ApplyEnrichments
         $row->update([
             'status' => $left === [] ? EnrichmentStatus::Applied : EnrichmentStatus::Review,
             'candidates' => $left === [] ? null : [$candidate->withValues(array_intersect_key($candidate->values, array_flip(['linkedin', ...$left])))->toArray()],
-            'profile' => EnrichmentField::stored($candidate->fields),
+            'profile' => EnrichmentField::stored($row->kind, $candidate->fields),
             'error' => $refused === [] ? null : 'invalid',
             ...($left === [] ? [] : ['inputs_fingerprint' => $handler->inputs($user, $person->fresh() ?? $person)?->fingerprint() ?? $row->inputs_fingerprint]),
         ]);

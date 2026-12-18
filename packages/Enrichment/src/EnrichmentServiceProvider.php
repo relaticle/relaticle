@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
+use App\Models\Company;
 use App\Models\People;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
@@ -47,13 +48,15 @@ final class EnrichmentServiceProvider extends ServiceProvider
         }
 
         // The record's own workspace filters the delete, so a purge job or command with no workspace bound still reaches its rows.
-        People::forceDeleted(static function (People $person): void {
-            foreach (Enrichment::query()->forRecord($person)->pluck('id') as $id) {
-                EnrichmentUsage::release($id);
-            }
+        foreach ([People::class, Company::class] as $model) {
+            $model::forceDeleted(static function (People|Company $record): void {
+                foreach (Enrichment::query()->forRecord($record)->pluck('id') as $id) {
+                    EnrichmentUsage::release($id);
+                }
 
-            Enrichment::query()->forRecord($person)->delete();
-        });
+                Enrichment::query()->forRecord($record)->delete();
+            });
+        }
 
         if ($this->app->runningInConsole()) {
             $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class]);

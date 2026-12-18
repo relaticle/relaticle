@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
-use App\Enums\CrmEntity;
+use App\Models\Company;
 use App\Models\People;
-use App\Models\Scopes\WorkspaceScope;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -31,7 +30,7 @@ final class ProtectEnrichedEdits
         EditAction::configureUsing(static function (EditAction $action): void {
             $action
                 ->afterFormFilled(static function (EditAction $action, HasActions $livewire, mixed $record): void {
-                    if (! $record instanceof People || $record->workspace_id !== Filament::getTenant()?->getKey()) {
+                    if (! $record instanceof People && ! $record instanceof Company || $record->workspace_id !== Filament::getTenant()?->getKey()) {
                         return;
                     }
 
@@ -56,26 +55,26 @@ final class ProtectEnrichedEdits
     private static function resolveConflicts(EditAction $action, mixed $record, array $data): array
     {
         // Removal stays offered while enrichment is off, so a record with a row keeps its guard then too.
-        if (! $record instanceof People
+        if (! $record instanceof People && ! $record instanceof Company
             || (EnrichmentGate::allowance($record->workspace_id) === 0 && ! Enrichment::query()->forRecord($record)->exists())) {
             return $data;
         }
 
-        // The panel's edit transaction holds the person lock even when there is no value row yet.
-        $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
-        $person->setRelation('customAttributeValues', $person->customAttributeValues()->with('customAttribute')->lockForUpdate()->get());
+        // The panel's edit transaction holds the record lock even when there is no value row yet.
+        $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+        $locked->setRelation('customAttributeValues', $locked->customAttributeValues()->with('customAttribute')->lockForUpdate()->get());
         $originals = $action->getArguments()['enrichedOriginals'] ?? [];
 
-        foreach (self::guarded($person) as $key) {
+        foreach (self::guarded($locked) as $key) {
             if (! Arr::has($data, $key) || ! is_array($originals) || ! isset($originals[$key])) {
                 continue;
             }
 
             $draft = Arr::get($data, $key);
-            $current = self::current($person, $key);
-            if ($originals[$key] === self::fingerprint($person, $key, $draft)) {
+            $current = self::current($locked, $key);
+            if ($originals[$key] === self::fingerprint($locked, $key, $draft)) {
                 Arr::set($data, $key, $current);
-            } elseif ($draft !== $current && $originals[$key] !== self::fingerprint($person, $key, $current)) {
+            } elseif ($draft !== $current && $originals[$key] !== self::fingerprint($locked, $key, $current)) {
                 throw ValidationException::withMessages([
                     "mountedActions.{$action->getNestingIndex()}.data.{$key}" => __('enrichment::enrichment.edit_conflict'),
                 ]);
@@ -86,12 +85,9 @@ final class ProtectEnrichedEdits
     }
 
     /** @return list<string> */
-    private static function guarded(People $person): array
+    private static function guarded(People|Company $record): array
     {
-        $written = Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)
-            ->where('workspace_id', $person->workspace_id)
-            ->where('record_type', CrmEntity::People->value)
-            ->where('record_id', $person->getKey())
+        $written = Enrichment::query()->forRecord($record)
             ->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhere('status', EnrichmentStatus::Restricted))
             ->get()
             // Removal clears the written list, so a restricted row guards every field an open form could write back.
@@ -103,23 +99,23 @@ final class ProtectEnrichedEdits
         return array_values(array_intersect_key(self::FORM_KEYS, array_flip(['linkedin', ...$written])));
     }
 
-    private static function current(People $person, string $key): mixed
+    private static function current(People|Company $record, string $key): mixed
     {
         if (! str_starts_with($key, 'custom_attributes.')) {
-            return $person->getAttribute($key);
+            return $record->getAttribute($key);
         }
 
         $code = substr($key, strlen('custom_attributes.'));
-        $field = $person->customAttributes()->active()->where('code', $code)->first();
-        $value = $field ? $person->getCustomAttributeValue($field) : null;
+        $field = $record->customAttributes()->active()->where('code', $code)->first();
+        $value = $field ? $record->getCustomAttributeValue($field) : null;
 
         return $code === 'linkedin' ? $value ?? [] : $value;
     }
 
-    private static function fingerprint(People $person, string $key, mixed $value): string
+    private static function fingerprint(People|Company $record, string $key, mixed $value): string
     {
         $secret = hash_hkdf('sha256', Crypt::getKey(), 32, 'relaticle.enrichment.edit.v1');
 
-        return hash_hmac('sha256', json_encode([$person->getKey(), $key, is_array($value) ? array_values($value) : $value], JSON_THROW_ON_ERROR), $secret);
+        return hash_hmac('sha256', json_encode([$record->getKey(), $key, is_array($value) ? array_values($value) : $value], JSON_THROW_ON_ERROR), $secret);
     }
 }

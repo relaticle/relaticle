@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Actions;
 
-use App\Enums\MediaCollection;
+use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
@@ -30,26 +30,52 @@ final readonly class RemoveEnrichedData
 
     public function execute(User $user, Model $record): void
     {
-        abort_unless($record instanceof People, 403);
+        abort_unless($record instanceof People || $record instanceof Company, 403);
 
         resolve(CurrentWorkspace::class)->within($record->workspace_id, function () use ($user, $record): void {
             abort_unless($user->can('update', $record), 403);
-            $photos = DB::transaction(fn (): array => $this->clear($user, $record));
+            $images = DB::transaction(fn (): array => $this->clear($user, $record));
 
-            $record->media()->where('collection_name', MediaCollection::Avatar->value)->whereIn('uuid', $photos)
-                ->get()
-                ->each->delete();
+            // Only the files enrichment stored go, so a logo the favicon job fetched stays.
+            foreach ($images as $target => $uuids) {
+                $record->media()->where('collection_name', Enrichment::IMAGES[$target]->value)->whereIn('uuid', $uuids)
+                    ->get()
+                    ->each->delete();
+            }
         });
     }
 
-    /** @return list<string> */
-    private function clear(User $user, People $record): array
+    /** @return array<string, list<string>> */
+    private function clear(User $user, People|Company $record): array
     {
-        // Rows before the person, in the order the lookup job and apply take them, or two writers deadlock.
+        // Rows before the record, in the order the lookup job and apply take them, or two writers deadlock.
         $rows = Enrichment::query()->forRecord($record)->orderBy('id')->lockForUpdate()->get();
-        $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
-        $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
+        $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+        $locked->setRelation('customAttributeValues', $locked->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $entries = $rows->flatMap(static fn (Enrichment $row): array => $row->written ?? [])->all();
+        if ($locked instanceof People) {
+            $this->block($locked, $rows, $entries);
+        }
+
+        $this->undo($user, $locked, $entries);
+        $this->restrict($locked, $rows);
+
+        $images = [];
+        foreach ($entries as $entry) {
+            if (isset(Enrichment::IMAGES[$entry['target']]) && is_string($entry['after'])) {
+                $images[$entry['target']][] = $entry['after'];
+            }
+        }
+
+        return $images;
+    }
+
+    /**
+     * @param  Collection<int, Enrichment>  $rows
+     * @param  array<int, array<string, mixed>>  $entries
+     */
+    private function block(People $person, Collection $rows, array $entries): void
+    {
         $found = $rows->flatMap(static fn (Enrichment $row): array => $row->candidates ?? [])
             ->filter(static fn (array $candidate): bool => in_array($candidate['evidence'][0]['key'] ?? null, self::FOUND_BY_ADDRESS_OR_LINK, true))
             ->all();
@@ -58,51 +84,44 @@ final readonly class RemoveEnrichedData
             ...array_column(array_filter($entries, static fn (array $entry): bool => $entry['target'] === 'linkedin'), 'after'),
             ...array_map(static fn (array $candidate): mixed => $candidate['values']['linkedin'] ?? null, $found),
         ]));
-        $this->undo($user, $person, $entries);
-        $this->restrict($person, $rows);
-
-        return array_values(array_filter(
-            array_column(array_filter($entries, static fn (array $entry): bool => $entry['target'] === 'photo'), 'after'),
-            is_string(...),
-        ));
     }
 
     /** @param array<int, array<string, mixed>> $entries */
-    private function undo(User $user, People $person, array $entries): void
+    private function undo(User $user, People|Company $record, array $entries): void
     {
         $data = [];
         foreach ($entries as $entry) {
             $target = $entry['target'];
             $column = WriteEnrichedValues::COLUMNS[$target] ?? null;
-            if ($column !== null && $person->getAttribute($column) === $entry['after']) {
+            if ($column !== null && $record->getAttribute($column) === $entry['after']) {
                 $data[$column] = $entry['before'];
-            } elseif ($column === null && $target !== 'photo' && $this->holds($person, $target, $entry['after'])) {
+            } elseif ($column === null && ! isset(Enrichment::IMAGES[$target]) && $this->holds($record, $target, $entry['after'])) {
                 $data['custom_attributes'][$target] = $entry['before'];
             }
         }
 
         if ($data !== []) {
-            CustomAttributes::writing(WriteSource::User, static fn (): bool => $person->update(CustomAttributeMerger::merge($person, $data)), $user);
+            CustomAttributes::writing(WriteSource::User, static fn (): bool => $record->update(CustomAttributeMerger::merge($record, $data)), $user);
         }
     }
 
-    private function holds(People $person, string $code, mixed $after): bool
+    private function holds(People|Company $record, string $code, mixed $after): bool
     {
-        $attribute = $person->customAttributeValues->pluck('customAttribute')
+        $attribute = $record->customAttributeValues->pluck('customAttribute')
             ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->code === $code);
-        $current = $attribute instanceof CustomAttribute ? $person->getCustomAttributeValue($attribute) : null;
+        $current = $attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null;
 
         return $current === $after || (is_array($current) && array_values($current) === [$after]);
     }
 
     /** @param Collection<int, Enrichment> $rows */
-    private function restrict(People $person, Collection $rows): void
+    private function restrict(People|Company $record, Collection $rows): void
     {
         foreach ($rows as $row) {
             EnrichmentUsage::release($row->id);
         }
 
-        Enrichment::query()->forRecord($person)->whereKey($rows->modelKeys())->update([
+        Enrichment::query()->forRecord($record)->whereKey($rows->modelKeys())->update([
             'status' => EnrichmentStatus::Restricted, 'error' => 'restricted', 'candidates' => null, 'profile' => null, 'written' => null,
         ]);
     }

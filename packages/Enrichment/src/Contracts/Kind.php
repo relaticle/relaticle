@@ -15,7 +15,7 @@ interface Kind
 {
     public function inputs(User $actor, Model $record, bool $automatic = false): ?LookupInputs;
 
-    /** @return array{recipients: list<string>, ceiling_micro: int, credits: int} */
+    /** @return array{recipients: list<string>, ceiling_micro: int, credits: int, domain?: string} */
     public function preview(LookupInputs $inputs): array;
 
     public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): LookupOutcome;

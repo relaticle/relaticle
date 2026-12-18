@@ -15,7 +15,7 @@ use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 
 #[Title('Request Enrichment')]
-#[Description('Preview a LinkedIn lookup for up to 50 people without sending data, spending money or changing a record. Each item carries its own enrichment or error code. Show the full disclosure including the notice, inputs, recipients and cost ceiling. Ask whether the user has an independent source for those details and wants to share them for one paid lookup per person.')]
+#[Description('Preview a lookup for up to 50 records without sending data, spending money or changing a record: people.linkedin finds a person\'s LinkedIn profile, companies.profile fills a company from its domain or LinkedIn page. Each item carries its own enrichment or error code. Show the full disclosure including the notice, inputs, recipients and cost ceiling. Ask whether the user has an independent source for those details and wants to share them for one paid lookup per record.')]
 final class RequestEnrichmentTool extends Tool
 {
     use HandlesEnrichment;
