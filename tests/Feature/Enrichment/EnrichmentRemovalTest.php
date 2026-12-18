@@ -147,7 +147,7 @@ it('never runs a removed row again', function (): void {
     removeEnrichedOnPage($person);
 
     livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())
-        ->assertMountedActionModalSee(__('enrichment::enrichment.restricted'));
+        ->assertMountedActionModalSee(__('enrichment::enrichment.removed'));
     $this->artisan('enrichment:run')->assertSuccessful();
     enrichmentOverApi($this->user);
     $this->postJson('/api/v1/enrichments/run', ['ids' => [$queued->id], 'again' => true])->assertOk()

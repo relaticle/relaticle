@@ -10,13 +10,13 @@ use Relaticle\Enrichment\Enums\EnrichmentStatus;
 
 final readonly class ReviewNotice
 {
-    private const array COMPANY_WORDING = ['restricted', 'no_match', 'waiting', 'unchanged', 'saved'];
+    private const array COMPANY_WORDING = ['restricted', 'removed', 'no_match', 'waiting', 'unchanged', 'saved'];
 
     public static function message(string $code, EnrichmentKind $kind = EnrichmentKind::PeopleLinkedIn): string
     {
         $key = match ($code) {
             'restricted', 'not_eligible' => 'restricted',
-            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting', 'unchanged', 'invalid' => $code,
+            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting', 'unchanged', 'invalid', 'removed' => $code,
             'rate_limited', EnrichmentStatus::Queued->value, EnrichmentStatus::Running->value => 'waiting',
             EnrichmentStatus::Applied->value => 'saved',
             default => 'stale',

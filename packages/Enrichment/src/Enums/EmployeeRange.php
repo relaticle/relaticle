@@ -15,11 +15,13 @@ enum EmployeeRange: string
     case UpTo10000 = '5001-10000';
     case Over10000 = '10001+';
 
-    public static function fromProvider(string|int|null $value): ?self
+    /** @param  array<array-key, mixed>|string|int|null  $value */
+    public static function fromProvider(array|string|int|null $value): ?self
     {
         // A provider's range ("1 to 10", "11-50 employees") is placed by its lower bound, so a range that straddles two of ours lands in the lower one.
         $count = match (true) {
             is_int($value) => $value,
+            is_array($value) => is_int($value['start'] ?? null) ? $value['start'] : null,
             is_string($value) && preg_match('/\d[\d,]*/', $value, $number) === 1 => (int) str_replace(',', '', $number[0]),
             default => null,
         };

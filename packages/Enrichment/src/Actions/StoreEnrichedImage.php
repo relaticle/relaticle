@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
 final readonly class StoreEnrichedImage
@@ -29,47 +30,46 @@ final readonly class StoreEnrichedImage
 
     public function __construct(private Factory $http) {}
 
-    public function execute(HasMedia $record, string $collection, string $url): bool
+    public function execute(HasMedia $record, string $collection, string $url): ?Media
     {
         $parts = parse_url($url);
         if (($parts['scheme'] ?? null) !== 'https' || ($parts['host'] ?? null) !== self::HOST || isset($parts['port']) || isset($parts['user'])) {
-            return false;
+            return null;
         }
 
-        $before = $record->media()->where('collection_name', $collection)->pluck('id')->all();
+        // Another job may store into the same collection meanwhile, so only this file is ever cleaned up.
+        $uuid = (string) Str::uuid();
 
         try {
-            return $this->store($record, $collection, $this->download($url));
+            return $this->store($record, $collection, $this->download($url), $uuid);
         } catch (Throwable $error) {
             report($error);
-            $record->media()->where('collection_name', $collection)->whereKeyNot($before)->get()->each->delete();
+            $record->media()->where('uuid', $uuid)->get()->each->delete();
 
-            return false;
+            return null;
         }
     }
 
-    private function store(HasMedia $record, string $collection, ?string $bytes): bool
+    private function store(HasMedia $record, string $collection, ?string $bytes, string $uuid): ?Media
     {
         $extension = $bytes === null ? null : (self::EXTENSIONS[new finfo(FILEINFO_MIME_TYPE)->buffer($bytes)] ?? null);
         if ($bytes === null || $extension === null) {
-            return false;
+            return null;
         }
 
         $file = sys_get_temp_dir().'/'.Str::uuid().".{$extension}";
         File::put($file, $bytes);
 
         try {
-            $record->addMedia($file)
+            return $record->addMedia($file)
                 ->usingFileName("{$collection}.{$extension}")
-                ->withAttributes($record instanceof Model ? ['workspace_id' => $record->getAttribute('workspace_id')] : [])
+                ->withAttributes(['uuid' => $uuid, ...($record instanceof Model ? ['workspace_id' => $record->getAttribute('workspace_id')] : [])])
                 ->toMediaCollection($collection);
         } catch (FileUnacceptableForCollection) {
-            return false;
+            return null;
         } finally {
             File::delete($file);
         }
-
-        return true;
     }
 
     private function download(string $url): ?string

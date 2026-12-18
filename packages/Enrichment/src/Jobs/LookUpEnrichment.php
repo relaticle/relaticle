@@ -146,7 +146,8 @@ final class LookUpEnrichment implements ShouldQueue
 
         $after = $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail();
         $waiting = array_diff($kind->open($after, $candidate), $row->writtenTargets());
-        $profile = $targets === [] ? [] : ['profile' => EnrichmentField::stored($row->kind, $candidate->fields)];
+        // A match with no value to write leaves nothing for a member to review, so its paid profile is kept now.
+        $profile = $targets === [] && $candidate->values !== [] ? [] : ['profile' => EnrichmentField::stored($row->kind, $candidate->fields)];
         if ($waiting === []) {
             return [...$profile, 'status' => EnrichmentStatus::Applied, 'candidates' => null];
         }

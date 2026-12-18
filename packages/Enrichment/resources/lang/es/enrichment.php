@@ -32,6 +32,7 @@ return [
     'company_none' => 'Dejar la empresa vacía',
     'choose' => 'Elige un perfil antes de guardar.',
     'restricted' => 'Búsqueda no disponible. Esta persona necesita un correo individual, una URL de LinkedIn o un nombre completo y una empresa, y no debe tener restricciones activas.',
+    'removed' => 'Se eliminaron los datos enriquecidos de esta persona, así que no se vuelve a buscar.',
     'budget' => 'El presupuesto restante de HQ para hoy no cubre esta búsqueda.',
     'allowance' => 'HQ ha agotado las coincidencias de este mes. El cupo se restablece el primer día del mes a las 00:00 UTC.',
     'ceiling' => 'La búsqueda se ha detenido porque ha alcanzado su límite de coste. Vuelve a intentarlo.',
@@ -73,6 +74,7 @@ return [
         'unchanged' => 'No hay nada nuevo que guardar. Esta empresa ya tiene estos datos.',
         'no_match' => 'No se encontró ninguna empresa para este dominio.',
         'restricted' => 'Búsqueda no disponible. Esta empresa necesita un dominio propio o una URL de LinkedIn, y ninguna restricción activa.',
+        'removed' => 'Se eliminaron los datos enriquecidos de esta empresa, así que no se vuelve a buscar.',
         'remove' => 'Se eliminan el logotipo y los datos de perfil que guardó el enriquecimiento. Los campos que rellenó vuelven a su valor anterior, salvo que alguien los haya editado desde entonces. Esta empresa no se vuelve a buscar.',
     ],
     'evidence' => [

@@ -58,8 +58,8 @@ final class StoreEnrichedPhoto implements ShouldBeEncrypted, ShouldBeUnique, Sho
         $collection = Enrichment::IMAGES[$this->target]->value;
         try {
             $record = $row->kind->model()::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspaceId)->find($row->record_id);
-            if (($record instanceof People || $record instanceof Company) && ! $record->hasMedia($collection) && $images->execute($record, $collection, $this->url)) {
-                $stored = $record->load('media')->getMedia($collection)->last();
+            if (($record instanceof People || $record instanceof Company) && ! $record->hasMedia($collection)) {
+                $stored = $images->execute($record, $collection, $this->url);
             }
         } finally {
             $this->finish($stored);

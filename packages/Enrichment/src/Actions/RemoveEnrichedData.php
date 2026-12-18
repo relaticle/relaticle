@@ -122,7 +122,7 @@ final readonly class RemoveEnrichedData
         }
 
         Enrichment::query()->forRecord($record)->whereKey($rows->modelKeys())->update([
-            'status' => EnrichmentStatus::Restricted, 'error' => 'restricted', 'candidates' => null, 'profile' => null, 'written' => null,
+            'status' => EnrichmentStatus::Restricted, 'error' => 'removed', 'candidates' => null, 'profile' => null, 'written' => null,
         ]);
     }
 }

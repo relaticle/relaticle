@@ -32,6 +32,7 @@ return [
     'company_none' => 'Leave the company empty',
     'choose' => 'Select a profile before saving.',
     'restricted' => 'Lookup unavailable. This person needs an individual email address, a LinkedIn URL, or a full name and a company, and no active restrictions.',
+    'removed' => 'Enriched data was removed from this person, so they are not looked up again.',
     'budget' => 'HQ has too little budget left for this lookup today.',
     'allowance' => 'HQ has used all its matches for this month. The allowance resets on the first day of the month at 00:00 UTC.',
     'ceiling' => 'The lookup stopped because it reached its cost limit. Try again.',
@@ -73,6 +74,7 @@ return [
         'unchanged' => 'Nothing new to save. This company already has these details.',
         'no_match' => 'No matching company found for this domain.',
         'restricted' => 'Lookup unavailable. This company needs its own domain or a LinkedIn URL, and no active restrictions.',
+        'removed' => 'Enriched data was removed from this company, so it is not looked up again.',
         'remove' => 'This deletes the logo and profile details that enrichment stored. Fields that enrichment filled go back to their earlier value unless someone edited them since. This company is not looked up again.',
     ],
     'evidence' => [

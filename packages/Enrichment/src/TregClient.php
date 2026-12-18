@@ -9,6 +9,7 @@ use DomainException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Locale;
 use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\AnswerLost;
@@ -115,7 +116,7 @@ final class TregClient
             TregEndpoint::DescovoIdentity => $this->identity($body, $empty),
             TregEndpoint::SerperSearch => $this->results($body),
             TregEndpoint::HarvestProfile => $this->profile($body, $empty),
-            TregEndpoint::GetLeadsCompany => $this->leadCompany($body, $params['domain'] ?? null),
+            TregEndpoint::GetLeadsCompany => $empty ? null : $this->leadCompany($body, $params['domain'] ?? null),
             TregEndpoint::Crawl4AiCompany => $empty ? null : $this->crawledCompany($body, $params['domain'] ?? null),
             TregEndpoint::HarvestCompany => $empty ? null : $this->companyPage($body),
         };
@@ -302,6 +303,7 @@ final class TregClient
             'description' => $this->text($company->description ?? null),
             'industry' => $this->text($company->industry ?? null),
             'founded_year' => $this->year($company->founded ?? null),
+            'country' => $this->country($company->country ?? null),
         ];
     }
 
@@ -319,7 +321,7 @@ final class TregClient
         $locations = $company->locations ?? [];
         $place = (array_find($locations, static fn (mixed $at): bool => ($at->headquarter ?? null) === true) ?? $locations[0] ?? null)->parsed ?? null;
         $count = is_int($company->employeeCount ?? null) ? $company->employeeCount : null;
-        $start = $company->employeeCountRange->start ?? null;
+        $range = $company->employeeCountRange ?? null;
 
         return [
             ...self::COMPANY,
@@ -329,7 +331,7 @@ final class TregClient
             'description' => $this->text($company->description ?? null),
             'industry' => $this->text(($company->industries ?? [])[0]->name ?? null),
             'specialities' => array_values(array_filter(array_map($this->text(...), $company->specialities ?? []), is_string(...))),
-            'employee_range' => EmployeeRange::fromProvider($count ?? (is_int($start) ? $start : null))?->value,
+            'employee_range' => (EmployeeRange::fromProvider($range instanceof stdClass ? (array) $range : null) ?? EmployeeRange::fromProvider($count))?->value,
             'employee_count' => $count, 'founded_year' => $this->year($company->foundedOn->year ?? null),
             'company_type' => $this->text($company->companyType ?? null),
             'city' => $this->text($place->city ?? null), 'region' => $this->text($place->state ?? null),
@@ -343,6 +345,14 @@ final class TregClient
         $host = is_string($answered) ? Company::domainFrom($answered) : null;
 
         return $host !== null && is_string($asked) && $host === Company::domainFrom($asked);
+    }
+
+    private function country(mixed $code): ?string
+    {
+        // The other providers name the country, so a two-letter code is spelled out the same way.
+        $code = $this->text($code);
+
+        return $code !== null && preg_match('/\A[A-Za-z]{2}\z/', $code) === 1 ? Locale::getDisplayRegion('-'.$code, 'en') ?: $code : $code;
     }
 
     private function year(mixed $year): ?int

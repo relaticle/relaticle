@@ -32,6 +32,7 @@ return [
     'company_none' => 'Laisser l’entreprise vide',
     'choose' => 'Sélectionnez un profil avant d’enregistrer.',
     'restricted' => 'Recherche indisponible. Cette personne doit avoir une adresse e-mail individuelle, une URL LinkedIn ou un nom complet et une entreprise, et ne faire l’objet d’aucune restriction active.',
+    'removed' => 'Les données enrichies de cette personne ont été supprimées, elle n’est donc plus recherchée.',
     'budget' => 'Le budget restant de HQ pour aujourd’hui ne couvre pas cette recherche.',
     'allowance' => 'HQ a épuisé ses correspondances pour ce mois. Le quota se renouvelle le premier jour du mois à 00:00 UTC.',
     'ceiling' => 'La recherche s’est arrêtée, car elle a atteint sa limite de coût. Réessayez.',
@@ -73,6 +74,7 @@ return [
         'unchanged' => 'Rien de nouveau à enregistrer. Cette entreprise a déjà ces informations.',
         'no_match' => 'Aucune entreprise trouvée pour ce domaine.',
         'restricted' => 'Recherche indisponible. Cette entreprise doit avoir son propre domaine ou une URL LinkedIn, et aucune restriction active.',
+        'removed' => 'Les données enrichies de cette entreprise ont été supprimées, elle n’est donc plus recherchée.',
         'remove' => 'Cela supprime le logo et les informations de profil enregistrés par l’enrichissement. Les champs qu’il a remplis reprennent leur valeur précédente, sauf si quelqu’un les a modifiés depuis. Cette entreprise ne sera plus recherchée.',
     ],
     'evidence' => [

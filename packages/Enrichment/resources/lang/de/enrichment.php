@@ -32,6 +32,7 @@ return [
     'company_none' => 'Kein Unternehmen eintragen',
     'choose' => 'Wähle vor dem Speichern ein Profil aus.',
     'restricted' => 'Suche nicht verfügbar. Diese Person braucht eine eigene E-Mail-Adresse, eine LinkedIn-URL oder einen vollständigen Namen und ein Unternehmen. Es dürfen keine aktiven Einschränkungen vorliegen.',
+    'removed' => 'Die angereicherten Daten dieser Person wurden entfernt, daher wird sie nicht erneut gesucht.',
     'budget' => 'Das verbleibende Tagesbudget von HQ reicht für diese Suche nicht aus.',
     'allowance' => 'HQ hat alle Treffer für diesen Monat verbraucht. Das Kontingent wird am ersten Tag des Monats um 00:00 UTC zurückgesetzt.',
     'ceiling' => 'Die Suche wurde beendet, weil sie ihre Kostengrenze erreicht hat. Versuche es erneut.',
@@ -73,6 +74,7 @@ return [
         'unchanged' => 'Nichts Neues zu speichern. Dieses Unternehmen hat diese Angaben bereits.',
         'no_match' => 'Kein passendes Unternehmen für diese Domain gefunden.',
         'restricted' => 'Suche nicht verfügbar. Dieses Unternehmen braucht eine eigene Domain oder eine LinkedIn-URL und keine aktiven Einschränkungen.',
+        'removed' => 'Die angereicherten Daten dieses Unternehmens wurden entfernt, daher wird es nicht erneut gesucht.',
         'remove' => 'Dadurch werden das Logo und die Profilangaben gelöscht, die die Anreicherung gespeichert hat. Felder, die die Anreicherung ausgefüllt hat, erhalten ihren früheren Wert zurück, sofern sie seitdem niemand bearbeitet hat. Dieses Unternehmen wird nicht erneut gesucht.',
     ],
     'evidence' => [

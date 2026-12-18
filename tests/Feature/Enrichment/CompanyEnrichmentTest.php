@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -64,7 +65,8 @@ beforeEach(function (): void {
     $this->usage = DB::table('linkedin_usage')->where('workspace_id', $this->workspace->id);
     $this->blocks = DB::table('linkedin_suppressions')->where('workspace_id', $this->workspace->id);
     $this->http = linkedinGateway();
-    $this->http->fake(['https://media.licdn.com/*' => Http::response(profilePhoto('birch.png'), 200, ['Content-Type' => 'image/png'])]);
+    $this->logo = fn (): PromiseInterface => Http::response(profilePhoto('birch.png'), 200, ['Content-Type' => 'image/png']);
+    $this->http->fake(['https://media.licdn.com/*' => fn (): PromiseInterface => ($this->logo)()]);
     resolveHostsTo(['93.184.216.34']);
     $this->calls = $this->http->fakeSequence('https://treg.to/call/*');
 });
@@ -117,6 +119,7 @@ it('refuses a free-mail or shared-host domain and a company with only a name', f
     'a free-mail domain' => [['gmail.com']],
     'a shared host' => [['birch.github.io']],
     'a shared host on a path' => [['sites.google.com']],
+    'a free-mail subdomain' => [['mail.gmail.com']],
     'only a name' => [[]],
 ]);
 
@@ -352,6 +355,152 @@ it('shows the companies tab and queues the eligible companies', function (): voi
 
     expect(Queue::pushed(LookUpEnrichment::class))->toHaveCount(2)
         ->and(enrichmentCalls($this->http))->toHaveCount(0);
+});
+
+it('sends the registrable domain of a host that mailbox sync stored', function (): void {
+    companyFound($this->calls);
+    $company = enrichableCompany($this->user, 'Birch', ['email.birch.test']);
+
+    enrichCompanyOnPage($company)->assertNotified(__('enrichment::enrichment.companies.saved'));
+
+    expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.companies.enrich', ['domain' => 'birch.test']])
+        ->and($company->fresh()->name)->toBe('Birch Works')
+        ->and(companyRow($company)->status)->toBe(EnrichmentStatus::Applied);
+});
+
+it('counts an answer that differs only by www, letter case or a trailing dot', function (string $answered): void {
+    companyFound($this->calls, ['org_domain' => $answered]);
+    $company = enrichableCompany($this->user, 'Birch');
+
+    enrichCompanyOnPage($company);
+
+    expect(companyRow($company)->status)->toBe(EnrichmentStatus::Applied)
+        ->and($company->fresh()->name)->toBe('Birch Works');
+})->with(['www' => 'WWW.birch.test', 'letter case' => 'Birch.TEST', 'a trailing dot' => 'birch.test.']);
+
+it('places a company by the range LinkedIn shows, not its member count', function (): void {
+    companyFound($this->calls, ['employee_count_range' => null], [
+        'employeeCount' => 17109, 'employeeCountRange' => ['start' => 5001, 'end' => 10000],
+    ]);
+    $company = enrichableCompany($this->user, 'Birch');
+
+    enrichCompanyOnPage($company);
+
+    expect(companyRow($company)->profile['employee_range'])->toBe('5001-10000')
+        ->and(companyRow($company)->profile['employee_count'])->toBe(17109);
+});
+
+it('asks the second finder when the first answers empty, whatever its body', function (): void {
+    $this->calls->push(['message' => 'No company found'], 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty'])
+        ->push(crawledCompanyAnswer(), 200, ['X-Treg-Cost-Micro' => '740'])
+        ->push(linkedInCompanyAnswer(), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $company = enrichableCompany($this->user, 'Birch');
+
+    enrichCompanyOnPage($company);
+
+    expect(array_column(enrichmentCallLog($this->http), 0))->toBe([
+        'getleadsio.companies.enrich', 'crawl4ai.companies.enrich', 'harvestapi.linkedin.company.profile',
+    ])->and(companyRow($company)->status)->toBe(EnrichmentStatus::Applied);
+});
+
+it('records the logo it stored when another logo lands at the same time', function (): void {
+    companyFound($this->calls);
+    $company = enrichableCompany($this->user, 'Birch');
+    $favicon = null;
+    $busy = false;
+    Media::created(function () use ($company, &$favicon, &$busy): void {
+        if (! $busy) {
+            $busy = true;
+            $favicon = faviconLogo($company->fresh());
+        }
+    });
+
+    enrichCompanyOnPage($company);
+    $written = collect(companyRow($company)->written)->firstWhere('target', 'logo');
+    removeCompanyOnPage($company);
+
+    expect($written['after'])->not->toBe($favicon->uuid)
+        ->and($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toBe([$favicon->uuid]);
+});
+
+it('keeps a logo stored elsewhere while its own download fails', function (): void {
+    companyFound($this->calls);
+    $company = enrichableCompany($this->user, 'Birch');
+    $favicon = null;
+    $this->logo = function () use ($company, &$favicon): never {
+        $favicon = faviconLogo($company->fresh());
+
+        throw new RuntimeException('download failed');
+    };
+
+    enrichCompanyOnPage($company);
+
+    expect($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toBe([$favicon->uuid])
+        ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'name']);
+});
+
+it('compares the name only with the domain it sent', function (array $domains): void {
+    companyFound($this->calls);
+    $company = enrichableCompany($this->user, 'Oak', $domains);
+
+    enrichCompanyOnPage($company);
+
+    expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.companies.enrich', ['domain' => 'birch.test']])
+        ->and($company->fresh()->name)->toBe('Oak')
+        ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'logo']);
+})->with([
+    'a second domain' => [['birch.test', 'oak.test']],
+    'a shared host first' => [['oak.github.io', 'birch.test']],
+]);
+
+it('keeps the profile of a matched answer that carries no name or link', function (): void {
+    $this->calls->push(getLeadsCompanyAnswer(company: ['co_name' => null, 'current_company_linkedin_url' => null]), 200, ['X-Treg-Cost-Micro' => '900']);
+    $company = enrichableCompany($this->user, 'Birch');
+
+    enrichCompanyOnPage($company);
+
+    $row = companyRow($company);
+    expect($row->status)->toBe(EnrichmentStatus::Applied)
+        ->and($row->writtenTargets())->toBe([])
+        ->and($row->profile['industry'] ?? null)->toBe('Software')
+        ->and($row->profile['revenue_range'] ?? null)->toBe('$10M-$50M');
+});
+
+it('writes no link whose page answers for another company', function (): void {
+    $other = ['linkedinUrl' => 'https://www.linkedin.com/company/birch-group/'];
+    companyFound($this->calls, [], $other)->push(linkedInCompanyAnswer(element: $other), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $found = enrichableCompany($this->user, 'Birch');
+    $linked = enrichableCompany($this->user, 'Oak', ['oak.test'], ['https://www.linkedin.com/company/birch-works']);
+
+    enrichCompanyOnPage($found);
+    enrichCompanyOnPage($linked);
+
+    expect(companyLinkedIn($found))->toBeEmpty()
+        ->and(array_column(companyRow($found)->written, 'target'))->toBe(['name'])
+        ->and($found->fresh()->getMedia('logo'))->toHaveCount(0)
+        ->and(companyRow($linked)->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and($linked->fresh()->name)->toBe('Oak');
+});
+
+it('stores a country code as the country name', function (): void {
+    companyFinderMiss($this->calls)->push(crawledCompanyAnswer(), 200, ['X-Treg-Cost-Micro' => '740'])
+        ->push(linkedInCompanyAnswer(element: ['locations' => []]), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $company = enrichableCompany($this->user, 'Birch');
+
+    enrichCompanyOnPage($company);
+
+    expect(companyRow($company)->profile['country'])->toBe('United States');
+});
+
+it('tells a member that a removed company is not looked up again', function (): void {
+    companyFound($this->calls);
+    $company = enrichableCompany($this->user, 'Birch');
+    enrichCompanyOnPage($company);
+    removeCompanyOnPage($company);
+
+    livewire(ViewCompany::class, ['record' => $company->id])->mountAction(companyAction('enrich'))
+        ->assertMountedActionModalSee(__('enrichment::enrichment.companies.removed'))
+        ->assertMountedActionModalDontSee(__('enrichment::enrichment.companies.restricted'));
 });
 
 function enrichableCompany(User $user, string $name, array $domains = ['birch.test'], array $links = []): Company

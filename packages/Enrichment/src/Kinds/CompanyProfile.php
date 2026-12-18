@@ -115,7 +115,13 @@ final readonly class CompanyProfile implements Kind
 
         $found = $inputs->linkedin === null ? $this->find($call, (string) $inputs->domain) : [];
         $url = $inputs->linkedin ?? LinkedInUrl::company($found['linkedin_url'] ?? null);
-        $page = $found === null || $url === null ? null : $this->page($call, $url);
+        $page = $found === null || $url === null ? null
+            : $call(TregEndpoint::HarvestCompany, ['universalName' => rawurldecode(Str::afterLast($url, '/'))], $url);
+        if ($page !== null && LinkedInUrl::company($page['linkedin_url'] ?? null) !== $url) {
+            // A page that answers under another address may belong to another company, and so may the link that led to it.
+            [$page, $url] = [null, $inputs->linkedin];
+        }
+
         throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
         $this->recheck($row, $record);
         if ($found === null || ($inputs->linkedin !== null && $page === null)) {
@@ -143,7 +149,7 @@ final readonly class CompanyProfile implements Kind
         return array_keys(array_filter([
             'linkedin' => isset($candidate->values['linkedin']) && $this->attribute($record, CompanyField::LINKEDIN) instanceof CustomAttribute
                 && array_filter($this->values($record, CompanyField::LINKEDIN), filled(...)) === [],
-            'name' => is_string($name) && $this->labelled($record) && mb_strtolower($name) !== mb_strtolower(trim($record->name)),
+            'name' => is_string($name) && $this->labelled($record, $candidate) && mb_strtolower($name) !== mb_strtolower(trim($record->name)),
             'logo' => isset($candidate->values['logo']) && ! $record->hasMedia(MediaCollection::Logo->value),
         ]));
     }
@@ -156,18 +162,6 @@ final readonly class CompanyProfile implements Kind
     {
         return $call(TregEndpoint::GetLeadsCompany, ['domain' => $domain], $domain)
             ?? $call(TregEndpoint::Crawl4AiCompany, ['domain' => $domain], $domain);
-    }
-
-    /**
-     * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
-     * @return array<array-key, mixed>|null
-     */
-    private function page(Closure $call, string $url): ?array
-    {
-        $page = $call(TregEndpoint::HarvestCompany, ['universalName' => rawurldecode(Str::afterLast($url, '/'))], $url);
-
-        // A page that answers under another address may belong to another company.
-        return LinkedInUrl::company($page['linkedin_url'] ?? null) === $url ? $page : null;
     }
 
     /**
@@ -213,20 +207,29 @@ final readonly class CompanyProfile implements Kind
     {
         $public = $this->domains->skippedHosts($company->workspace_id);
         $shared = (array) config('enrichment.shared_hosts');
+        $own = static fn (?string $host): bool => $host !== null && $public->doesntContain($host)
+            && ! array_any($shared, static fn (mixed $root): bool => $host === $root || str_ends_with($host, ".{$root}"));
 
-        return array_find(
-            array_map(Company::domainFrom(...), $this->values($company, CompanyField::DOMAINS)),
-            static fn (?string $host): bool => $host !== null && $public->doesntContain($host)
-                && ! array_any($shared, static fn (mixed $root): bool => $host === $root || str_ends_with($host, ".{$root}")),
-        );
+        // The full host is checked first, because sites.google.com reduces to google.com.
+        foreach (array_map(Company::domainFrom(...), $this->values($company, CompanyField::DOMAINS)) as $host) {
+            $domain = $own($host) ? $this->suffixes->registrableDomain((string) $host) : null;
+            if ($own($domain)) {
+                return $domain;
+            }
+        }
+
+        return null;
     }
 
-    private function labelled(Company $company): bool
+    private function labelled(Company $company, Candidate $candidate): bool
     {
         $name = mb_strtolower(trim($company->name));
+        $hosts = ($candidate->evidence[0]['key'] ?? null) === 'domain'
+            ? array_filter([$this->domain($company)])
+            : array_filter(array_map(Company::domainFrom(...), $this->values($company, CompanyField::DOMAINS)));
 
         return array_any(
-            array_filter(array_map(Company::domainFrom(...), $this->values($company, CompanyField::DOMAINS))),
+            $hosts,
             fn (string $host): bool => $name === $host || $name === ($this->suffixes->registrableLabel($host) ?? Str::before($host, '.')),
         );
     }
