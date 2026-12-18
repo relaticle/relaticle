@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Console\Commands\MakeFilamentUserCommand;
+use App\Contracts\AiCredits;
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
@@ -39,6 +40,7 @@ use App\Models\WorkspaceInvitation;
 use App\Notifications\Channels\InboxChannel;
 use App\Onboarding\ActivationSteps;
 use App\Onboarding\ContinueWithSetupChat;
+use App\Services\FreeAiCredits;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Services\WorkspaceActivationFacts;
@@ -229,6 +231,7 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(Entitlements::class, SelfHostedEntitlements::class);
         $this->app->bind(Billing::class, NoBilling::class);
+        $this->app->bind(AiCredits::class, FreeAiCredits::class);
     }
 
     private function registerPassport(): void

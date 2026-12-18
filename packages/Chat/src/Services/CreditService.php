@@ -264,6 +264,25 @@ final readonly class CreditService
         return resolve(SeedWorkspaceCreditBalance::class)->execute($workspace);
     }
 
+    private function lockedBalance(Workspace $workspace): AiCreditBalance
+    {
+        $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->lockForUpdate()->first();
+        if ($balance instanceof AiCreditBalance) {
+            return $balance;
+        }
+
+        $bounds = $this->periods->boundsFor($workspace);
+
+        return AiCreditBalance::query()->create([
+            'workspace_id' => $workspace->getKey(),
+            'credits_remaining' => 0,
+            'credits_used' => 0,
+            'purchased_credits' => 0,
+            'period_starts_at' => $bounds['start'],
+            'period_ends_at' => $bounds['end'],
+        ]);
+    }
+
     private function isRecorded(Workspace $workspace, ?string $idempotencyKey): bool
     {
         return $idempotencyKey !== null && AiCreditTransaction::query()
@@ -282,6 +301,7 @@ final readonly class CreditService
         int $toolCallsCount = 0,
         ?string $conversationId = null,
         ?string $idempotencyKey = null,
+        int $webSearchCount = 0,
     ): void {
         if (! $this->entitlements->metersCredits($workspace)) {
             return;
@@ -291,27 +311,10 @@ final readonly class CreditService
             return;
         }
 
-        $creditsCharged = $this->calculateCredits($model, $toolCallsCount);
+        $creditsCharged = $this->calculateCredits($model, $toolCallsCount, $webSearchCount);
 
-        DB::transaction(function () use ($workspace, $user, $type, $model, $inputTokens, $outputTokens, $creditsCharged, $toolCallsCount, $conversationId, $idempotencyKey): void {
-            $balance = AiCreditBalance::query()
-                ->where('workspace_id', $workspace->getKey())
-                ->lockForUpdate()
-                ->first();
-
-            if (! $balance instanceof AiCreditBalance) {
-                $bounds = $this->periods->boundsFor($workspace);
-
-                $balance = AiCreditBalance::query()->create([
-                    'workspace_id' => $workspace->getKey(),
-                    'credits_remaining' => 0,
-                    'credits_used' => 0,
-                    'purchased_credits' => 0,
-                    'period_starts_at' => $bounds['start'],
-                    'period_ends_at' => $bounds['end'],
-                ]);
-            }
-
+        DB::transaction(function () use ($workspace, $user, $type, $model, $inputTokens, $outputTokens, $creditsCharged, $toolCallsCount, $webSearchCount, $conversationId, $idempotencyKey): void {
+            $balance = $this->lockedBalance($workspace);
             $newRemaining = max($balance->credits_remaining - $creditsCharged, 0);
 
             $balance->update([
@@ -330,7 +333,7 @@ final readonly class CreditService
                 'input_tokens' => $inputTokens,
                 'output_tokens' => $outputTokens,
                 'credits_charged' => $creditsCharged,
-                'metadata' => ['tool_calls_count' => $toolCallsCount],
+                'metadata' => ['tool_calls_count' => $toolCallsCount, 'web_searches_count' => $webSearchCount],
                 'created_at' => now(),
             ]);
         });

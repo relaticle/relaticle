@@ -162,6 +162,27 @@ it('gives a self-hosted workspace the configured allowance only once a provider 
     expect(resolve(Entitlements::class)->enrichmentAllowance($workspace))->toBe(120);
 });
 
+it('allows autofill for the HQ workspace alone when billing is on', function (): void {
+    Feature::define(Billing::class, true);
+    $hq = Workspace::factory()->create();
+    $other = Workspace::factory()->create();
+    config(['hq.workspace_id' => $hq->getKey()]);
+
+    expect(resolve(Entitlements::class)->allowsAutofill($hq))->toBeTrue()
+        ->and(resolve(Entitlements::class)->allowsAutofill($other))->toBeFalse();
+
+    config(['hq.workspace_id' => null]);
+
+    expect(resolve(Entitlements::class)->allowsAutofill($hq))->toBeFalse();
+});
+
+it('allows autofill on a self-hosted install', function (): void {
+    Feature::define(Billing::class, false);
+    config(['hq.workspace_id' => null]);
+
+    expect(resolve(Entitlements::class)->allowsAutofill(Workspace::factory()->create()))->toBeTrue();
+});
+
 it('offers enrichment for the HQ workspace alone, whichever workspace is open', function (): void {
     Feature::define(Billing::class, true);
     $user = User::factory()->withWorkspace()->create();

@@ -888,6 +888,11 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
         {
             return $this->inner->enrichmentAllowance($workspace);
         }
+
+        public function allowsAutofill(Workspace $workspace): bool
+        {
+            return $this->inner->allowsAutofill($workspace);
+        }
     });
     $user = User::factory()->create();
     $workspace = setupWorkspaceWithGreeting($user);
