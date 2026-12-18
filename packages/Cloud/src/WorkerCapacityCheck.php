@@ -99,6 +99,13 @@ final class WorkerCapacityCheck extends Check
             return $result->failed('Unexpected number of Horizon supervisors.');
         }
 
+        foreach ($plan->groupBy('connection') as $connection => $queues) {
+            $paused = Queue::getPausedQueues($connection, $queues->pluck('queue')->unique()->all());
+            if ($paused !== []) {
+                return $result->failed("Paused queues on {$connection}: ".implode(', ', $paused));
+            }
+        }
+
         $workers = 0;
         foreach ($plan as $options) {
             $live = $supervisors->get($options->name);

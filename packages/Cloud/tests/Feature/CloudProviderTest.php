@@ -42,6 +42,7 @@ use Spatie\Health\Checks\Checks\PingCheck;
 use Spatie\Health\Checks\Checks\QueueCheck;
 use Spatie\Health\Enums\Status;
 use Spatie\Health\Facades\Health;
+use Spatie\Health\Jobs\HealthQueueJob;
 
 mutates(CloudServiceProvider::class, PlanEntitlements::class, StripeBilling::class, NoBilling::class);
 
@@ -109,12 +110,12 @@ it('refuses a release when the worker sample expires, capacity runs low or worke
     }
     $snapshot = implode("\n", $processes);
     $this->mock(SupervisorRepository::class)->shouldReceive('all')->andReturn($supervisors->values()->all());
-    Queue::fake();
     Process::fake(['*ps*' => Process::result($snapshot)]);
     config(['app.health_checks_enabled' => true]);
     Health::clearChecks()->checks([CpuLoadCheck::new()]);
 
     $this->artisan('deploy:check')->assertFailed();
+    Queue::fake();
     Cache::put('health:memory:worker', ['available' => 1023, 'pressure' => 0]);
     $this->artisan('deploy:check')->assertFailed();
     Cache::put('health:memory:worker', ['available' => 2048, 'pressure' => 12]);
@@ -126,10 +127,21 @@ it('refuses a release when the worker sample expires, capacity runs low or worke
     $this->artisan('deploy:check')->assertSuccessful();
     $this->artisan('deploy:check --paused')->assertFailed();
 
-    Cache::put('illuminate:schedule:paused', true);
+    $this->artisan('queue:pause redis-chat:chat')->assertSuccessful();
+    $this->artisan('deploy:check')->assertFailed();
+    $this->artisan('queue:resume redis-chat:chat')->assertSuccessful();
+    $this->artisan('queue:pause --all')->assertSuccessful();
+    $this->artisan('deploy:check')->assertFailed();
+    $this->artisan('queue:resume --all')->assertSuccessful();
+    $this->artisan('deploy:check')->assertSuccessful();
+
+    $this->artisan('schedule:pause')->assertSuccessful();
     $this->artisan('deploy:check --release=old')->assertFailed();
     $this->artisan('deploy:check --release=new')->assertSuccessful();
-    Cache::forget('illuminate:schedule:paused');
+    $this->artisan('deploy:check --draining')->assertSuccessful();
+    Queue::laterOn('chat', 60, new HealthQueueJob(QueueCheck::new()));
+    $this->artisan('deploy:check --draining')->assertExitCode(75);
+    $this->artisan('schedule:resume')->assertSuccessful();
 
     Http::fake();
     Health::clearChecks()->checks([CpuLoadCheck::new()->failWhenLoadIsHigherInTheLast5Minutes(-1)]);
@@ -138,9 +150,14 @@ it('refuses a release when the worker sample expires, capacity runs low or worke
     (new CloudServiceProvider(app()))->boot();
     $since = now()->getTimestamp();
     Cache::put(QueueCheck::new()->getHeartbeatCacheKey('default'), $since);
-    Cache::put(QueueCheck::new()->getHeartbeatCacheKey('imports'), $since - 1);
-    $this->artisan("deploy:check --since={$since}")->assertExitCode(75);
     Cache::put(QueueCheck::new()->getHeartbeatCacheKey('imports'), $since);
+    $this->artisan("deploy:check --since={$since}")->assertFailed();
+    $check = QueueCheck::new()->onQueue(['default', 'imports'])->cacheKey('release');
+    Health::checks([$check]);
+    Cache::put($check->getHeartbeatCacheKey('default'), $since);
+    Cache::put($check->getHeartbeatCacheKey('imports'), $since - 1);
+    $this->artisan("deploy:check --since={$since}")->assertExitCode(75);
+    Cache::put($check->getHeartbeatCacheKey('imports'), $since);
     $this->artisan("deploy:check --since={$since}")->assertSuccessful();
     Http::assertSentCount(2);
 
@@ -167,7 +184,7 @@ it('blocks the final copy while a Horizon process survives an empty Redis regist
     $this->mock(MasterSupervisorRepository::class)->shouldReceive('all')->andReturn([]);
 
     $this->artisan('deploy:check --stopped')->assertFailed();
-    Cache::put('illuminate:schedule:paused', true);
+    $this->artisan('schedule:pause')->assertSuccessful();
     Queue::fake();
     $other = '107 98 150000 php artisan reverb:start';
     Process::fake(['*ps*' => Process::result($other)]);

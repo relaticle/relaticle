@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Horizon\ProvisioningPlan;
+use Laravel\Horizon\SupervisorOptions;
 use Relaticle\Cloud\WorkerCapacityCheck;
 use Spatie\CpuLoadHealthCheck\CpuLoadCheck;
 use Spatie\Health\Checks\Checks\PingCheck;
@@ -26,18 +27,14 @@ final class DeployCheckCommand extends Command
     public function handle(): int
     {
         if (! config('app.health_checks_enabled')) {
-            $this->error('Enable health checks before deploying. The queue heartbeat and page checks are disabled.');
-
-            return self::FAILURE;
+            $this->fail('Enable health checks before deploying. The queue heartbeat and page checks are disabled.');
         }
 
         DB::selectOne('select 1');
 
         $cpu = Health::registeredChecks()->whereInstanceOf(CpuLoadCheck::class)->sole()->run();
         if ($cpu->status->value !== 'ok') {
-            $this->error($cpu->getNotificationMessage());
-
-            return self::FAILURE;
+            $this->fail($cpu->getNotificationMessage());
         }
 
         $maintenance = $this->option('draining') || $this->option('paused') || $this->option('stopped');
@@ -49,31 +46,20 @@ final class DeployCheckCommand extends Command
         }
 
         if (Cache::get('illuminate:schedule:paused', false) !== ($maintenance || $release !== null)) {
-            $this->error('Unexpected scheduler pause state.');
-
-            return self::FAILURE;
+            $this->fail('Unexpected scheduler pause state.');
         }
 
         if (app()->isDownForMaintenance() !== (bool) $this->option('stopped')) {
-            $this->error('Unexpected maintenance state.');
-
-            return self::FAILURE;
+            $this->fail('Unexpected maintenance state.');
         }
 
         if ($this->option('stopped')) {
             return $this->shutdownStatus();
         }
 
-        return $this->workerStatus($maintenance, $release);
-    }
-
-    private function workerStatus(bool $maintenance, ?string $release): int
-    {
         $result = WorkerCapacityCheck::new()->run((bool) $this->option('paused'), $release);
         if ($result->status->value !== 'ok') {
-            $this->error($result->getNotificationMessage());
-
-            return self::FAILURE;
+            $this->fail($result->getNotificationMessage());
         }
 
         if ($maintenance && $this->queuedJobs() > 0) {
@@ -94,9 +80,7 @@ final class DeployCheckCommand extends Command
     private function shutdownStatus(): int
     {
         if (! WorkerCapacityCheck::isStopped() || $this->queuedJobs() > 0) {
-            $this->error('Maintenance, shutdown or queue drain incomplete.');
-
-            return self::FAILURE;
+            $this->fail('Maintenance, shutdown or queue drain incomplete.');
         }
 
         $this->info('Ready: maintenance active, Horizon stopped and queues empty');
@@ -108,14 +92,12 @@ final class DeployCheckCommand extends Command
     {
         $jobs = 0;
         $plan = ProvisioningPlan::get('cutover')->parsed['production'];
-        foreach ($plan->unique('queue') as $options) {
-            $connection = Queue::connection($options->connection);
-            $queue = $options->queue;
-            $pending = $connection->pendingSize($queue);
-            $reserved = $connection->reservedSize($queue);
-            $delayed = $connection->delayedSize($queue);
-            $this->line("{$queue}: {$pending} ready, {$reserved} reserved, {$delayed} delayed");
-            $jobs += $pending + $reserved + $delayed;
+        $queues = $plan->keyBy(fn (SupervisorOptions $options): string => "{$options->connection}:{$options->queue}");
+        foreach ($queues as $name => $options) {
+            // Redis counts ready, reserved and delayed jobs in one Lua call, even while jobs change state.
+            $size = Queue::connection($options->connection)->size($options->queue);
+            $this->line("{$name}: {$size}");
+            $jobs += $size;
         }
 
         return $jobs;
@@ -123,8 +105,14 @@ final class DeployCheckCommand extends Command
 
     private function recoveryStatus(int $since): int
     {
+        $checks = Health::registeredChecks()->whereInstanceOf(QueueCheck::class);
         foreach (['default', 'imports'] as $queue) {
-            $heartbeat = Cache::get(QueueCheck::new()->getHeartbeatCacheKey($queue));
+            $check = $checks->first(fn (QueueCheck $check): bool => in_array($queue, $check->getQueues(), true));
+            if (! $check) {
+                $this->fail("Missing heartbeat check for {$queue}.");
+            }
+
+            $heartbeat = Cache::store($check->getCacheStoreName())->get($check->getHeartbeatCacheKey($queue));
             if ($since <= 0 || ! is_numeric($heartbeat) || $heartbeat < max($since, now()->getTimestamp() - 120)) {
                 $this->error("Waiting for a new heartbeat on {$queue}.");
 
@@ -134,9 +122,7 @@ final class DeployCheckCommand extends Command
 
         $pages = Health::registeredChecks()->whereInstanceOf(PingCheck::class);
         if ($pages->count() !== 2 || ! $pages->every(fn (PingCheck $page): bool => $page->run()->status->value === 'ok')) {
-            $this->error('Customer page checks failed or are missing.');
-
-            return self::FAILURE;
+            $this->fail('Customer page checks failed or are missing.');
         }
 
         return self::SUCCESS;
