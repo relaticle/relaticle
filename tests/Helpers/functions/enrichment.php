@@ -35,6 +35,16 @@ function enrichOnPage(People $person): Testable
     return livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
 }
 
+function removeEnrichedAction(): TestAction
+{
+    return TestAction::make('removeEnrichedData')->schemaComponent('quickActions', schema: 'infolist');
+}
+
+function removeEnrichedOnPage(People $person): Testable
+{
+    return livewire(ViewPeople::class, ['record' => $person->id])->callAction(removeEnrichedAction());
+}
+
 function enrichmentOverApi(User $user): void
 {
     Filament::setTenant(null);

@@ -11,7 +11,9 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Factories\EnrichmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -97,6 +99,24 @@ final class Enrichment extends Model
     public function callKey(TregEndpoint $endpoint, string $subject = ''): string
     {
         return hash('sha256', implode('|', [$this->id, $this->inputs_fingerprint, $this->attempt, $endpoint->value, $subject]));
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function forRecord(Builder $query, Model $record): void
+    {
+        $query->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $record->getAttribute('workspace_id'))
+            ->where('record_type', $record->getMorphClass())
+            ->where('record_id', $record->getKey());
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function removable(Builder $query): void
+    {
+        $query->whereNot('status', EnrichmentStatus::Restricted)
+            ->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhereNotNull('profile')->orWhereNotNull('candidates'));
     }
 
     /** @return array<string, string> */

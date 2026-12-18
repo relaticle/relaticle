@@ -51,6 +51,6 @@ final class ViewPeople extends ViewRecord
     /** @return array<int, Action> */
     protected function extraQuickActions(): array
     {
-        return EnrichmentGate::configured() ? [EnrichAction::make()] : [];
+        return EnrichmentGate::configured() ? [EnrichAction::make(), EnrichAction::remove()] : [];
     }
 }

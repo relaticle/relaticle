@@ -39,6 +39,13 @@ return [
     'stale' => 'El registro o los permisos de búsqueda han cambiado. Revisa el registro y vuelve a intentarlo.',
     'no_match' => 'No se encontró ningún perfil de LinkedIn que coincida.',
     'edit_conflict' => 'Alguien ha cambiado este campo. Revisa el valor actual antes de guardar los cambios.',
+    'remove' => [
+        'action' => 'Quitar datos enriquecidos',
+        'heading' => 'Quitar datos enriquecidos',
+        'description' => 'Se borran la foto y los datos del perfil que guardó el enriquecimiento, y cualquier coincidencia pendiente de revisión. Los campos que rellenó el enriquecimiento vuelven a su valor anterior, salvo que alguien los haya editado después. Esta persona no se volverá a buscar.',
+        'confirm' => 'Quitar',
+        'removed' => 'Datos enriquecidos quitados.',
+    ],
     'page' => [
         'title' => 'Enriquecimiento',
         'matches' => 'Quedan :left de :total coincidencias este mes',

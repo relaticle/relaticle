@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
+use App\Models\People;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
+use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Models\Enrichment;
 
 final class EnrichmentServiceProvider extends ServiceProvider
 {
@@ -43,8 +46,11 @@ final class EnrichmentServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         }
 
+        // The record's own workspace filters the delete, so a purge job or command with no workspace bound still reaches its rows.
+        People::forceDeleted(static fn (People $person): int => Enrichment::query()->forRecord($person)->delete());
+
         if ($this->app->runningInConsole()) {
-            $this->commands([RunQueuedEnrichmentsCommand::class]);
+            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class]);
         }
     }
 

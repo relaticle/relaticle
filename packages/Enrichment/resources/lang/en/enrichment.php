@@ -39,6 +39,13 @@ return [
     'stale' => 'The record or lookup permissions changed. Review the record and try again.',
     'no_match' => 'No matching LinkedIn profile found.',
     'edit_conflict' => 'Someone changed this field. Review the latest value before saving your changes.',
+    'remove' => [
+        'action' => 'Remove enriched data',
+        'heading' => 'Remove enriched data',
+        'description' => 'This deletes the photo and profile details that enrichment stored, and any match waiting for review. Fields that enrichment filled go back to their earlier value unless someone edited them since. This person is not looked up again.',
+        'confirm' => 'Remove',
+        'removed' => 'Enriched data removed.',
+    ],
     'page' => [
         'title' => 'Enrichment',
         'matches' => ':left of :total matches left this month',

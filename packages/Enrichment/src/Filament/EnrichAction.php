@@ -22,10 +22,12 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
+use Relaticle\Enrichment\Models\Enrichment;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class EnrichAction extends Action
@@ -38,6 +40,33 @@ final class EnrichAction extends Action
     public static function getDefaultName(): string
     {
         return 'enrich';
+    }
+
+    public static function remove(): Action
+    {
+        return Action::make('removeEnrichedData')
+            ->label(__('enrichment::enrichment.remove.action'))
+            ->tooltip(__('enrichment::enrichment.remove.action'))
+            ->button()
+            ->hiddenLabel(fn (ViewPeople $livewire): bool => ! $livewire->isEmbedded)
+            ->color('gray')
+            ->size(Size::Small)
+            ->icon('lucide-eraser')
+            ->visible(fn (People $record): bool => Filament::auth()->user()?->can('update', $record) === true
+                && Enrichment::query()->forRecord($record)->removable()->exists())
+            ->requiresConfirmation()
+            ->modalHeading(__('enrichment::enrichment.remove.heading'))
+            ->modalDescription(__('enrichment::enrichment.remove.description'))
+            ->modalSubmitAction(fn (Action $action): Action => $action->color('danger'))
+            ->modalSubmitActionLabel(__('enrichment::enrichment.remove.confirm'))
+            ->action(function (People $record, ViewPeople $livewire): void {
+                /** @var User $user */
+                $user = Filament::auth()->user();
+                resolve(RemoveEnrichedData::class)->execute($user, $record);
+                $record->refresh();
+                $livewire->forceRender();
+                Notification::make()->success()->title(__('enrichment::enrichment.remove.removed'))->send();
+            });
     }
 
     protected function setUp(): void

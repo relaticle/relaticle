@@ -39,6 +39,13 @@ return [
     'stale' => 'La scheda o i permessi di ricerca sono cambiati. Controlla la scheda e riprova.',
     'no_match' => 'Nessun profilo LinkedIn corrispondente.',
     'edit_conflict' => 'Qualcuno ha modificato questo campo. Controlla il valore attuale prima di salvare le modifiche.',
+    'remove' => [
+        'action' => 'Rimuovi i dati arricchiti',
+        'heading' => 'Rimuovi i dati arricchiti',
+        'description' => 'Elimina la foto e i dati del profilo salvati dall’arricchimento, insieme a ogni corrispondenza in attesa di revisione. I campi compilati dall’arricchimento tornano al valore precedente, a meno che qualcuno non li abbia modificati nel frattempo. Questa persona non verrà più cercata.',
+        'confirm' => 'Rimuovi',
+        'removed' => 'Dati arricchiti rimossi.',
+    ],
     'page' => [
         'title' => 'Arricchimento',
         'matches' => 'Restano :left corrispondenze su :total questo mese',

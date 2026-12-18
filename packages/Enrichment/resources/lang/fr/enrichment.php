@@ -39,6 +39,13 @@ return [
     'stale' => 'La fiche ou les droits de recherche ont changé. Vérifiez la fiche et réessayez.',
     'no_match' => 'Aucun profil LinkedIn correspondant trouvé.',
     'edit_conflict' => 'Quelqu’un a modifié ce champ. Vérifiez la valeur actuelle avant d’enregistrer vos modifications.',
+    'remove' => [
+        'action' => 'Supprimer les données enrichies',
+        'heading' => 'Supprimer les données enrichies',
+        'description' => 'Cette action supprime la photo et les informations de profil enregistrées par l’enrichissement, ainsi que toute correspondance en attente de vérification. Les champs remplis par l’enrichissement reprennent leur valeur précédente, sauf si quelqu’un les a modifiés depuis. Cette personne ne sera plus recherchée.',
+        'confirm' => 'Supprimer',
+        'removed' => 'Données enrichies supprimées.',
+    ],
     'page' => [
         'title' => 'Enrichissement',
         'matches' => 'Il reste :left correspondances sur :total ce mois-ci',

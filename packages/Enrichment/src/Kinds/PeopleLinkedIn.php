@@ -193,6 +193,16 @@ final readonly class PeopleLinkedIn implements Kind
         ]));
     }
 
+    /** @return list<string> */
+    public function identity(People $person): array
+    {
+        return array_values(array_filter([
+            $person->getKey(),
+            ...array_map(EmailAddress::canonicalize(...), $this->values($person, PeopleField::EMAILS)),
+            ...array_map(LinkedInUrl::profile(...), $this->values($person, PeopleField::LINKEDIN)),
+        ], is_string(...)));
+    }
+
     private function recheck(Enrichment $row, Model $record): void
     {
         $actor = $row->requested_by === null ? null : User::query()->find($row->requested_by);

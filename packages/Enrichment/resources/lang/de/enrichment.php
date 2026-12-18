@@ -39,6 +39,13 @@ return [
     'stale' => 'Der Eintrag oder die Suchberechtigungen haben sich geändert. Prüfe den Eintrag und versuche es erneut.',
     'no_match' => 'Kein passendes LinkedIn-Profil gefunden.',
     'edit_conflict' => 'Jemand hat dieses Feld geändert. Prüfe den aktuellen Wert, bevor du deine Änderungen speicherst.',
+    'remove' => [
+        'action' => 'Angereicherte Daten entfernen',
+        'heading' => 'Angereicherte Daten entfernen',
+        'description' => 'Damit werden das Foto und die Profilangaben gelöscht, die die Anreicherung gespeichert hat, sowie jeder Treffer, der auf Prüfung wartet. Felder, die die Anreicherung ausgefüllt hat, erhalten ihren früheren Wert zurück, sofern sie seitdem niemand bearbeitet hat. Diese Person wird nicht erneut nachgeschlagen.',
+        'confirm' => 'Entfernen',
+        'removed' => 'Angereicherte Daten entfernt.',
+    ],
     'page' => [
         'title' => 'Anreicherung',
         'matches' => ':left von :total Treffern in diesem Monat übrig',

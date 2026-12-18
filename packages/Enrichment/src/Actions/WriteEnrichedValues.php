@@ -22,7 +22,7 @@ use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class WriteEnrichedValues
 {
-    private const array COLUMNS = ['name' => 'name', 'company' => 'company_id'];
+    public const array COLUMNS = ['name' => 'name', 'company' => 'company_id'];
 
     private const string PHOTO = 'photo';
 
