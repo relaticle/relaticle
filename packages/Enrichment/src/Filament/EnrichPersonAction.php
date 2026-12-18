@@ -42,46 +42,48 @@ final class EnrichPersonAction extends Action
         $this->label(__('enrichment::enrichment.action'))
             ->tooltip(__('enrichment::enrichment.action'))
             ->button()
-            ->hiddenLabel(fn (ViewPeople $livewire): bool => ! $livewire->isEmbedded)
+            ->hiddenLabel(static fn (ViewPeople $livewire): bool => ! $livewire->isEmbedded)
             ->color('gray')
             ->size(Size::Small)
             ->icon('lucide-user-search')
-            ->visible(fn (People $record, LinkedInPilot $pilot): bool => $pilot->destination($this->actor(), $record) !== null)
+            ->visible(static fn (People $record, LinkedInPilot $pilot): bool => $pilot->destination(self::actor(), $record) !== null)
             ->databaseTransaction(false)
             ->modalHeading(__('enrichment::enrichment.find'))
             ->modalWidth(Width::Medium)
-            ->fillForm(function (People $record, RequestEnrichment $request): array {
+            ->fillForm(static function (People $record, RequestEnrichment $request): array {
                 try {
-                    return ['run' => $request->execute($this->actor(), $record)->id];
+                    return ['run' => $request->execute(self::actor(), $record)->id];
                 } catch (DomainException $error) {
                     return $error->getMessage() === 'restricted' ? [] : ['run' => $error->getMessage()];
                 }
             })
-            ->modalDescription(fn (People $record, LinkedInPilot $pilot): HtmlString => new HtmlString(nl2br(e($this->descriptionFor($record, $pilot)))))
-            ->schema([
+            // Filament clones an action that a second schema component picks up, so every closure reads
+            // state from the injected instance that is mounted, never from $this.
+            ->modalDescription(static fn (EnrichPersonAction $enrich, People $record, LinkedInPilot $pilot): HtmlString => new HtmlString(nl2br(e($enrich->descriptionFor($record, $pilot)))))
+            ->schema(static fn (EnrichPersonAction $enrich): array => [
                 Hidden::make('run')->string(),
                 Radio::make('candidate')->label(__('enrichment::enrichment.profile'))
-                    ->visible(fn (): bool => $this->reviewing())
-                    ->options(fn (): array => array_map(
-                        fn (LinkedInSuggestion $suggestion): View => view('enrichment::profile', ['suggestion' => $suggestion]),
-                        $this->current()->suggestions,
+                    ->visible(static fn (): bool => $enrich->reviewing())
+                    ->options(static fn (): array => array_map(
+                        static fn (LinkedInSuggestion $suggestion): View => view('enrichment::profile', ['suggestion' => $suggestion]),
+                        $enrich->current()->suggestions,
                     )),
             ])
-            ->modalSubmitAction(fn (Action $action): Action|false => $this->current()?->suggestions === [] || $this->reviewing() ? $action : false)
-            ->modalSubmitActionLabel(fn (): string => $this->reviewing() ? __('enrichment::enrichment.save') : __('enrichment::enrichment.find'))
-            ->modalCancelAction(fn (Action $action): Action => $this->reviewing()
-                ? $this->makeModalSubmitAction('dismiss', ['dismiss' => true])->label(__('enrichment::enrichment.dismiss')) : $action)
-            ->closeModalByClickingAway(fn (): bool => ! $this->reviewing())
-            ->closeModalByEscaping(fn (): bool => ! $this->reviewing())
-            ->modalCloseButton(fn (): bool => ! $this->reviewing())
-            ->action(function (People $record, ViewPeople $livewire, array $data, array $arguments): void {
-                $this->submitReview($record, $livewire, $data['run'] ?? '', $data['candidate'] ?? null, ($arguments['dismiss'] ?? false) === true);
+            ->modalSubmitAction(static fn (EnrichPersonAction $enrich, Action $action): Action|false => $enrich->current()?->suggestions === [] || $enrich->reviewing() ? $action : false)
+            ->modalSubmitActionLabel(static fn (EnrichPersonAction $enrich): string => $enrich->reviewing() ? __('enrichment::enrichment.save') : __('enrichment::enrichment.find'))
+            ->modalCancelAction(static fn (EnrichPersonAction $enrich, Action $action): Action => $enrich->reviewing()
+                ? $enrich->makeModalSubmitAction('dismiss', ['dismiss' => true])->label(__('enrichment::enrichment.dismiss')) : $action)
+            ->closeModalByClickingAway(static fn (EnrichPersonAction $enrich): bool => ! $enrich->reviewing())
+            ->closeModalByEscaping(static fn (EnrichPersonAction $enrich): bool => ! $enrich->reviewing())
+            ->modalCloseButton(static fn (EnrichPersonAction $enrich): bool => ! $enrich->reviewing())
+            ->action(static function (EnrichPersonAction $enrich, People $record, ViewPeople $livewire, array $data, array $arguments): void {
+                $enrich->submitReview($record, $livewire, $data['run'] ?? '', $data['candidate'] ?? null, ($arguments['dismiss'] ?? false) === true);
             });
     }
 
     private function submitReview(People $person, ViewPeople $page, string $id, ?int $candidate, bool $dismiss): void
     {
-        $user = $this->actor();
+        $user = self::actor();
         if ($dismiss) {
             LinkedInReview::discard($user, $person, $id);
 
@@ -127,7 +129,7 @@ final class EnrichPersonAction extends Action
             return __('enrichment::enrichment.'.$id);
         }
 
-        $inputs = $pilot->inputs($this->actor(), $person);
+        $inputs = $pilot->inputs(self::actor(), $person);
         if (! $this->current() instanceof LinkedInReview) {
             return __('enrichment::enrichment.expired');
         }
@@ -158,7 +160,7 @@ final class EnrichPersonAction extends Action
             $person = $this->getRecord();
             $pilot = resolve(LinkedInPilot::class);
 
-            return $person instanceof People && $pilot->inputs($this->actor(), $person)?->fingerprint() === $review->fingerprint
+            return $person instanceof People && $pilot->inputs(self::actor(), $person)?->fingerprint() === $review->fingerprint
                 && ! $pilot->suppressed(...array_column($review->suggestions, 'url'));
         });
     }
@@ -169,10 +171,10 @@ final class EnrichPersonAction extends Action
         $person = $this->getRecord();
 
         return is_string($id) && $person instanceof People
-            ? $this->review ??= LinkedInReview::get($this->actor(), $person, $id) : null;
+            ? $this->review ??= LinkedInReview::get(self::actor(), $person, $id) : null;
     }
 
-    private function actor(): User
+    private static function actor(): User
     {
         /** @var User */
         return Filament::auth()->user();
