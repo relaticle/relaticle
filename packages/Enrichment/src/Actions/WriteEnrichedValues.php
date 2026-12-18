@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment\Actions;
 
 use App\Enums\CrmEntity;
-use App\Enums\MediaCollection;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
@@ -18,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Enrichment\Data\Candidate;
+use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class WriteEnrichedValues
@@ -25,8 +25,6 @@ final readonly class WriteEnrichedValues
     private const array COLUMNS = ['name' => 'name', 'company' => 'company_id'];
 
     private const string PHOTO = 'photo';
-
-    public function __construct(private StoreEnrichedImage $images) {}
 
     /**
      * @param  array<string, string>  $targets
@@ -37,7 +35,7 @@ final readonly class WriteEnrichedValues
         abort_unless($record instanceof People && $actor->can('update', $record), 403);
         $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
         $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
-        $open = array_diff($row->kind->handler()->open($person, $candidate), array_column($row->written ?? [], 'target'));
+        $open = array_diff($row->kind->handler()->open($person, $candidate), $row->writtenTargets());
         $chosen = array_intersect_key($candidate->values, array_flip($open), $targets);
         $values = $this->valid($person, array_filter(
             $chosen,
@@ -62,44 +60,12 @@ final readonly class WriteEnrichedValues
             'target' => $target, 'before' => $before[$target], 'after' => $target === self::PHOTO ? null : $values[$target],
             'rule' => $targets[$target], 'at' => $at, 'candidate' => $candidate->id,
         ], array_keys($values));
-        $row->update(['written' => [...($row->written ?? []), ...$entries]]);
+        $row->update(['written' => [...$row->writtenEntries(), ...$entries]]);
         if (isset($values[self::PHOTO])) {
-            // The download takes up to 10 s, so it waits until the row and person locks are released.
-            DB::afterCommit(function () use ($row, $person, $values, $candidate): void {
-                $this->storePhoto($row, $person, $values[self::PHOTO], $candidate->id);
-            });
+            dispatch(new StoreEnrichedPhoto($row->getKey(), $row->workspace_id, $candidate->id, $values[self::PHOTO]))->afterCommit();
         }
 
         return $entries;
-    }
-
-    private function storePhoto(Enrichment $row, People $person, string $url, string $candidate): void
-    {
-        $avatar = null;
-        try {
-            if (! $person->load('media')->hasMedia(MediaCollection::Avatar->value) && $this->images->execute($person, MediaCollection::Avatar->value, $url)) {
-                $avatar = $person->load('media')->getFirstMedia(MediaCollection::Avatar->value)?->uuid;
-            }
-        } finally {
-            DB::transaction(static function () use ($row, $candidate, $avatar): void {
-                $locked = Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
-                    ->whereKey($row->getKey())->lockForUpdate()->first();
-                if (! $locked instanceof Enrichment) {
-                    return;
-                }
-
-                $written = [];
-                foreach ($locked->written ?? [] as $entry) {
-                    $pending = $entry['target'] === self::PHOTO && $entry['after'] === null && $entry['candidate'] === $candidate;
-                    if (! $pending || $avatar !== null) {
-                        $written[] = $pending ? [...$entry, 'after' => $avatar] : $entry;
-                    }
-                }
-
-                $locked->update(['written' => $written ?: null]);
-                $row->setAttribute('written', $locked->written)->syncOriginalAttribute('written');
-            });
-        }
     }
 
     /**

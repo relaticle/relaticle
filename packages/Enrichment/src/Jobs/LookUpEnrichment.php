@@ -145,7 +145,7 @@ final class LookUpEnrichment implements ShouldQueue
         }
 
         $after = $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail();
-        $waiting = array_diff($kind->open($after, $candidate), array_column($row->written ?? [], 'target'));
+        $waiting = array_diff($kind->open($after, $candidate), $row->writtenTargets());
         $profile = $targets === [] ? [] : ['profile' => EnrichmentField::stored($candidate->fields)];
         if ($waiting === []) {
             return [...$profile, 'status' => EnrichmentStatus::Applied, 'candidates' => null];

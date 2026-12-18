@@ -792,7 +792,10 @@ it('never returns or stores a found email address', function (): void {
 
     $row = enrichmentRow($this->person);
     expect($row->candidates)->toHaveCount(1);
-    expect([$response->getContent(), json_encode($row->only(['candidates', 'profile', 'written']))])->each->not->toContain('work_email', 'email_status', 'emails', 'found.lead@example.test', 'found.profile@example.test', 'VALID', 'licdn');
+    expect($response->getContent())->not->toContain('licdn');
+    foreach (['work_email', 'email_status', 'emails', 'found.lead@example.test', 'found.profile@example.test', 'VALID'] as $leak) {
+        expect([$response->getContent(), json_encode($row->only(['candidates', 'profile', 'written']))])->each->not->toContain($leak);
+    }
 });
 
 it('reads a profile link on a country subdomain as the same profile', function (): void {
@@ -938,7 +941,9 @@ it('keeps a role address out of the disclosure and every request', function (): 
     $sent = enrichmentCalls($this->http)->map(fn (Request $request): string => urldecode($request->url()).$request->body());
     expect($sent)->toHaveCount(5)
         ->and(enrichmentCallLog($this->http)[3][1]['q'])->toBe('site:linkedin.com/in "Nora Reyes" example')
-        ->and($sent->implode(' ').$preview->getContent().$run->getContent())->not->toContain('info@', 'roleco');
+        ->and($sent->implode(' ').$preview->getContent().$run->getContent())
+        ->not->toContain('info@')
+        ->not->toContain('roleco');
 });
 
 it('stops before a call that would pass the stated ceiling', function (): void {

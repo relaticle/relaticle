@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Date;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
@@ -52,6 +53,8 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 ])]
 final class Enrichment extends Model
 {
+    public const int LOST_PHOTO_SECONDS = 3600;
+
     /** @use HasFactory<EnrichmentFactory> */
     use HasFactory;
 
@@ -73,6 +76,22 @@ final class Enrichment extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function writtenEntries(): array
+    {
+        // A photo whose download never finished within the hour was lost with its job, so it can be offered again.
+        $lost = now()->subSeconds(self::LOST_PHOTO_SECONDS);
+
+        return array_values(array_filter($this->written ?? [], static fn (array $entry): bool => $entry['target'] !== 'photo'
+            || $entry['after'] !== null || Date::parse($entry['at'])->isAfter($lost)));
+    }
+
+    /** @return list<string> */
+    public function writtenTargets(): array
+    {
+        return array_column($this->writtenEntries(), 'target');
     }
 
     public function callKey(TregEndpoint $endpoint, string $subject = ''): string

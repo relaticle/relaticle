@@ -23,6 +23,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +41,7 @@ use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\EnrichAction;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
+use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 use Relaticle\Enrichment\Kinds\PeopleLinkedInSearch;
 use Relaticle\Enrichment\TregClient;
@@ -55,6 +57,7 @@ mutates(
     PeopleLinkedInSearch::class,
     RunQueuedEnrichmentsCommand::class,
     StoreEnrichedImage::class,
+    StoreEnrichedPhoto::class,
     TregClient::class,
     WriteEnrichedValues::class,
 );
@@ -135,7 +138,10 @@ it('never embeds portraits or loads photos from a search result', function (): v
     $html = livewire(ViewPeople::class, ['record' => $this->person->id])->mountAction(enrichPerson())
         ->callMountedAction()->getMountedActionModalHtml();
 
-    expect($html)->toContain($profile, 'Nora R.')->not->toContain('photos.example.test', 'data:image/', '<img');
+    expect($html)->toContain($profile, 'Nora R.')
+        ->not->toContain('photos.example.test')
+        ->not->toContain('data:image/')
+        ->not->toContain('<img');
 });
 
 it('previews a mailbox-created person on both surfaces without a signup or approval', function (bool $embedded): void {
@@ -1295,7 +1301,12 @@ it('stores eleven profile fields and nothing else', function (): void {
             'city' => 'Lisbon', 'employer' => 'Birch Works', 'employer_url' => 'https://www.linkedin.com/company/birch',
             'employer_domain' => 'birch.test', 'job_start_date' => '2021-03', 'connections' => 500,
         ])
-        ->and(json_encode([$row->profile, $row->candidates, $row->written]))->not->toContain('found.', '+351', 'licdn', 'emails', 'phone');
+        ->and(json_encode([$row->profile, $row->candidates, $row->written]))
+        ->not->toContain('found.')
+        ->not->toContain('+351')
+        ->not->toContain('licdn')
+        ->not->toContain('emails')
+        ->not->toContain('phone');
 });
 
 it('resets the company choice when the member switches profiles', function (): void {
@@ -1381,9 +1392,17 @@ it('refuses a photo it cannot trust', function (string $photo, int $status, stri
         'gif' => profilePhoto('nora.gif'),
         default => $body,
     };
-    $http = linkedInPhotoMatch(fn (Request $request): PromiseInterface => str_ends_with($request->url(), 'moved.jpg')
-        ? Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])
-        : Http::response($content, $status, $headers), ['photo' => $photo]);
+    $http = linkedInPhotoMatch(function (Request $request, array $options) use ($body, $content, $status, $headers): PromiseInterface {
+        if ($body === 'streamed past the cap') {
+            ($options['progress'] ?? static fn (): null => null)(1_048_577, 0, 0, 0);
+
+            return Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']);
+        }
+
+        return str_ends_with($request->url(), 'moved.jpg')
+            ? Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])
+            : Http::response($content, $status, $headers);
+    }, ['photo' => $photo]);
 
     enrichOnPage($person);
 
@@ -1395,6 +1414,7 @@ it('refuses a photo it cannot trust', function (string $photo, int $status, stri
     'another host' => ['https://photos.example.test/nora.jpg', 200, 'jpeg', ['Content-Type' => 'image/jpeg'], 0],
     'a redirect' => ['https://media.licdn.com/dms/image/nora.jpg', 302, '', ['Location' => 'https://media.licdn.com/dms/image/moved.jpg'], 1],
     '1 MB plus one byte' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'oversized', ['Content-Type' => 'image/jpeg'], 1],
+    'a stream that passes 1 MB' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'streamed past the cap', [], 0],
     'a GIF' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'gif', ['Content-Type' => 'image/gif'], 1],
     'HTML sent as image/jpeg' => ['https://media.licdn.com/dms/image/nora.jpg', 200, '<html><body>Nora</body></html>', ['Content-Type' => 'image/jpeg'], 1],
 ]);
@@ -1476,4 +1496,137 @@ it('stores the photo of a name search match only when a member applies it', func
     expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe(enrichmentRow($person)->written[1]['after'])
         ->and(enrichmentRow($person)->written[1]['rule'])->toBe('review')
         ->and(photoRequests($http))->toHaveCount(1);
+});
+
+it('names a stored photo by its content and not by its header', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInPhotoMatch(Http::response(profilePhoto(), 200, ['Content-Type' => 'image/png']));
+
+    enrichOnPage($person);
+
+    expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value))
+        ->file_name->toBe('avatar.jpg')
+        ->mime_type->toBe('image/jpeg');
+});
+
+it('drops a photo the image library cannot read and offers it again', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $element = ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg'];
+    $downloads = 0;
+    $http = linkedinGateway();
+    $http->fake(['https://media.licdn.com/*' => function () use (&$downloads): PromiseInterface {
+        return Http::response(++$downloads === 1 ? "\xFF\xD8\xFF\xE0".str_repeat('broken', 200) : profilePhoto(), 200, ['Content-Type' => 'image/jpeg']);
+    }]);
+    resolveHostsTo(['93.184.216.34']);
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', $element)
+        ->push(linkedInProfile('nora', $element), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person);
+
+    $row = enrichmentRow($person);
+    expect(Media::query()->count())->toBe(0)
+        ->and(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and($row->status)->toBe(EnrichmentStatus::Applied)
+        ->and($row->error)->toBeNull();
+    Exceptions::assertReportedCount(1);
+
+    enrichmentOverApi($this->user);
+    rerunEnrichment($person)->assertJsonPath('data.0.status', 'applied');
+
+    expect(writtenTargets($person))->toBe(['linkedin', 'photo'])
+        ->and($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe(enrichmentRow($person)->written[1]['after'])
+        ->and($downloads)->toBe(2);
+});
+
+it('queues each photo of a batch apply instead of downloading it in the request', function (): void {
+    Storage::fake('local');
+    Queue::fake([StoreEnrichedPhoto::class]);
+    $http = linkedinGateway();
+    $http->fake(['https://media.licdn.com/*' => Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])]);
+    resolveHostsTo(['93.184.216.34']);
+    $calls = $http->fakeSequence('https://treg.to/call/*');
+    linkedInMatch($calls, 'nora', ['photo' => 'https://media.licdn.com/dms/image/nora.jpg']);
+    linkedInMatch($calls, 'ella', ['photo' => 'https://media.licdn.com/dms/image/ella.jpg']);
+    $people = [enrichablePerson($this->user, 'sam@example.test'), enrichablePerson($this->user, 'lee@example.test', 'Lee Park')];
+    foreach ($people as $person) {
+        enrichOnPage($person);
+    }
+
+    enrichmentOverApi($this->user);
+    $this->postJson('/api/v1/enrichments/apply', ['items' => array_map(fn (People $person): array => ['id' => enrichmentRow($person)->id], $people)])
+        ->assertOk()
+        ->assertJsonPath('data.0.written', ['linkedin', 'photo'])
+        ->assertJsonPath('data.1.written', ['linkedin', 'photo']);
+
+    Queue::assertPushed(StoreEnrichedPhoto::class, 2);
+    expect(photoRequests($http))->toBeEmpty()
+        ->and(Media::query()->count())->toBe(0)
+        ->and(array_column(enrichmentRow($people[0])->written, 'after'))->toBe(['https://www.linkedin.com/in/nora', null]);
+});
+
+it('offers a photo again once its download has been lost for an hour', function (): void {
+    Storage::fake('local');
+    Queue::fake([StoreEnrichedPhoto::class]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $element = ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg'];
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', $element)
+        ->push(linkedInProfile('nora', $element), 200, ['X-Treg-Cost-Micro' => '4000'])
+        ->push(linkedInProfile('nora', $element), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person);
+    $lost = enrichmentRow($person)->written[1];
+    enrichmentOverApi($this->user);
+    $this->travel(30)->minutes();
+    rerunEnrichment($person);
+
+    expect(enrichmentRow($person)->written[1])->toBe($lost);
+    Queue::assertPushed(StoreEnrichedPhoto::class, 1);
+
+    $this->travel(2)->hours();
+    rerunEnrichment($person);
+
+    $written = enrichmentRow($person)->written;
+    expect(array_column($written, 'target'))->toBe(['linkedin', 'photo'])
+        ->and($written[1]['candidate'])->not->toBe($lost['candidate'])
+        ->and($written[1]['after'])->toBeNull();
+    Queue::assertPushed(StoreEnrichedPhoto::class, 2);
+});
+
+it('deletes a photo whose entry was replaced while it downloaded', function (): void {
+    Storage::fake('local');
+    $queue = Queue::getFacadeRoot();
+    Queue::fake([StoreEnrichedPhoto::class]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $element = ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg'];
+    $downloads = 0;
+    $http = linkedinGateway();
+    $http->fake(['https://media.licdn.com/*' => function () use (&$downloads, $person): PromiseInterface {
+        if (++$downloads === 1) {
+            $this->travel(2)->hours();
+            rerunEnrichment($person);
+        }
+
+        return Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']);
+    }]);
+    resolveHostsTo(['93.184.216.34']);
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', $element)
+        ->push(linkedInProfile('nora', $element), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person);
+    enrichmentOverApi($this->user);
+    app()->call([Queue::pushed(StoreEnrichedPhoto::class)->sole(), 'handle']);
+
+    $replaced = Queue::pushed(StoreEnrichedPhoto::class)->last();
+    expect(Media::query()->count())->toBe(0)
+        ->and(enrichmentRow($person)->written[1]['after'])->toBeNull()
+        ->and(Queue::pushed(StoreEnrichedPhoto::class))->toHaveCount(2);
+
+    Queue::swap($queue);
+    dispatch_sync($replaced);
+
+    expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe(enrichmentRow($person)->written[1]['after'])
+        ->and($downloads)->toBe(2);
 });

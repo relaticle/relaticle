@@ -14,7 +14,8 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
+use Throwable;
 
 final readonly class StoreEnrichedImage
 {
@@ -35,7 +36,20 @@ final readonly class StoreEnrichedImage
             return false;
         }
 
-        $bytes = $this->download($url);
+        $before = $record->media()->where('collection_name', $collection)->pluck('id')->all();
+
+        try {
+            return $this->store($record, $collection, $this->download($url));
+        } catch (Throwable $error) {
+            report($error);
+            $record->media()->where('collection_name', $collection)->whereKeyNot($before)->get()->each->delete();
+
+            return false;
+        }
+    }
+
+    private function store(HasMedia $record, string $collection, ?string $bytes): bool
+    {
         $extension = $bytes === null ? null : (self::EXTENSIONS[new finfo(FILEINFO_MIME_TYPE)->buffer($bytes)] ?? null);
         if ($bytes === null || $extension === null) {
             return false;
@@ -49,7 +63,7 @@ final readonly class StoreEnrichedImage
                 ->usingFileName("{$collection}.{$extension}")
                 ->withAttributes($record instanceof Model ? ['workspace_id' => $record->getAttribute('workspace_id')] : [])
                 ->toMediaCollection($collection);
-        } catch (FileCannotBeAdded) {
+        } catch (FileUnacceptableForCollection) {
             return false;
         } finally {
             File::delete($file);

@@ -40,7 +40,7 @@ final readonly class ApplyEnrichments
 
         return array_map(function (array $item) use ($user): array {
             try {
-                $row = DB::transaction(fn (): Enrichment => $this->apply($user, $item));
+                $row = DB::transaction(fn (): Enrichment => $this->apply($user, $item))->refresh();
             } catch (DomainException $error) {
                 return ['id' => $item['id'], 'row' => Enrichment::query()->find($item['id']), 'error' => $error->getMessage()];
             }
@@ -71,7 +71,7 @@ final readonly class ApplyEnrichments
         throw_unless($inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint), DomainException::class, 'stale');
         throw_if($this->suppressions->suppressed($candidate->values['linkedin']), DomainException::class, 'restricted');
 
-        $waiting = array_values(array_diff($handler->open($person, $candidate), array_column($row->written ?? [], 'target')));
+        $waiting = array_values(array_diff($handler->open($person, $candidate), $row->writtenTargets()));
         $choice = $item['company'] ?? null;
         $decided = array_values(array_intersect($waiting, [...($item['fields'] ?? $waiting), ...($choice === null ? [] : ['company'])]));
         if ($choice === null && ($candidate->values['company'] ?? null) === '') {

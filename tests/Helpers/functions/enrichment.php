@@ -178,6 +178,13 @@ function linkedInPhotoMatch(mixed $photo, array $element = []): Factory
     return $http;
 }
 
+function rerunEnrichment(People $person): TestResponse
+{
+    test()->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->assertOk();
+
+    return test()->postJson('/api/v1/enrichments/run', ['ids' => [enrichmentRow($person)->id], 'again' => true])->assertOk();
+}
+
 /** @return Collection<int, Request> */
 function photoRequests(Factory $http): Collection
 {

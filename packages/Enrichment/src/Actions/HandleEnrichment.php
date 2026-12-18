@@ -108,7 +108,7 @@ final readonly class HandleEnrichment
         $item = [
             'id' => $row->id, 'kind' => $row->kind->value, 'record_id' => $row->record_id, 'status' => $row->status->value,
             ...($error === null ? [] : ['error' => $error]),
-            ...(($row->written ?? []) === [] ? [] : ['written' => array_column($row->written, 'target')]),
+            ...($row->writtenTargets() === [] ? [] : ['written' => $row->writtenTargets()]),
         ];
         $settled = $row->status->inFlight() || $row->status === EnrichmentStatus::Restricted;
         if ($settled || in_array($outcome['error'] ?? null, ['not_eligible', 'record_missing', 'forbidden'], true)) {

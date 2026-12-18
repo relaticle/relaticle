@@ -152,7 +152,7 @@ final readonly class PeopleLinkedIn implements Kind
 
         return new LookupOutcome(
             $kept === [] ? EnrichmentStatus::NoMatch : EnrichmentStatus::Review,
-            array_map(fn (Candidate $candidate): Candidate => $this->offer($record, $candidate, array_column($row->written ?? [], 'target')), $kept),
+            array_map(fn (Candidate $candidate): Candidate => $this->offer($record, $candidate, $row->writtenTargets()), $kept),
         );
     }
 
