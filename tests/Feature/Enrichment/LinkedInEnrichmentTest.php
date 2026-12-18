@@ -1399,6 +1399,12 @@ it('refuses a photo it cannot trust', function (string $photo, int $status, stri
             return Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']);
         }
 
+        if ($body === 'chunked past the cap') {
+            ($options['progress'] ?? static fn (): null => null)(0, 1_048_577, 0, 0);
+
+            return Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']);
+        }
+
         return str_ends_with($request->url(), 'moved.jpg')
             ? Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])
             : Http::response($content, $status, $headers);
@@ -1415,6 +1421,7 @@ it('refuses a photo it cannot trust', function (string $photo, int $status, stri
     'a redirect' => ['https://media.licdn.com/dms/image/nora.jpg', 302, '', ['Location' => 'https://media.licdn.com/dms/image/moved.jpg'], 1],
     '1 MB plus one byte' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'oversized', ['Content-Type' => 'image/jpeg'], 1],
     'a stream that passes 1 MB' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'streamed past the cap', [], 0],
+    'a chunked stream with no declared size that passes 1 MB' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'chunked past the cap', [], 0],
     'a GIF' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'gif', ['Content-Type' => 'image/gif'], 1],
     'HTML sent as image/jpeg' => ['https://media.licdn.com/dms/image/nora.jpg', 200, '<html><body>Nora</body></html>', ['Content-Type' => 'image/jpeg'], 1],
 ]);
@@ -1496,6 +1503,29 @@ it('stores the photo of a name search match only when a member applies it', func
     expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe(enrichmentRow($person)->written[1]['after'])
         ->and(enrichmentRow($person)->written[1]['rule'])->toBe('review')
         ->and(photoRequests($http))->toHaveCount(1);
+});
+
+it('leaves a failed photo out of the apply receipt', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora.reyes@birch.test', 'Nora Reyes');
+    $http = linkedinGateway();
+    $http->fake(['https://media.licdn.com/*' => Http::failedConnection()]);
+    resolveHostsTo(['93.184.216.34']);
+    linkedInSearchCalls()->push(linkedInResults('https://www.linkedin.com/in/nora'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('nora', [
+            'firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg',
+        ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person);
+    enrichmentOverApi($this->user);
+    $written = $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => enrichmentRow($person)->id]]])->assertOk()
+        ->assertJsonPath('data.0.status', 'applied')
+        ->json('data.0.written');
+
+    expect($written)->toBe(['linkedin'])
+        ->and($written)->not->toContain('photo')
+        ->and(photoRequests($http))->toHaveCount(1)
+        ->and(Media::query()->count())->toBe(0);
 });
 
 it('names a stored photo by its content and not by its header', function (): void {
