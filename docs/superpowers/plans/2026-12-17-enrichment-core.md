@@ -623,10 +623,13 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 - [ ] **Step 1: Write the failing tests:**
   - `it('refreshes a matched record with one profile call and one match')`: `travelTo` 3 months and a day past `looked_up_at`.
   - `it('replaces the stored profile and fills mapped attributes that are still empty')`.
-  - `it('suggests a changed job title and overwrites nothing')`: the row reads `review`, and the title is unchanged.
+  - `it('updates a changed job title that nobody edited')`: the title is the new one, its source is `enrichment`, and the written list gains the entry.
+  - `it('suggests a changed job title a member edited and overwrites nothing')`: the row reads `review`, and the typed title stays.
+  - `it('updates a mapped attribute that nobody edited and leaves an edited one')`: dataset of two.
+  - `it('never creates a company from a refresh')`: a changed employer naming an unknown company waits for review.
   - `it('suggests nothing when nothing changed')` and `it('sends nothing while refresh is off')`.
 - [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement.** A changed job title or employer is compared with the row's written list and becomes a candidate.
+- [ ] **Step 3: Implement.** Each changed field is compared with the record's current value and the row's written list. An untouched value is overwritten through `WriteEnrichedValues`. An edited one becomes a candidate.
 - [ ] **Step 4: Run** the file. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(enrichment): refresh enriched records on a schedule`.
 

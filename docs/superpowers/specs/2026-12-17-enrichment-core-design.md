@@ -67,14 +67,14 @@ You picked A on 2026-12-17, with every item in one pull request. I argued for a 
 | 7 | What saves itself | Decided per field. Link, photo and name save on name evidence. Job title and company also need the employer to agree. A name-search match always waits |
 | 8 | Fields | Five written with no setup. A default set of mapped attributes is added on a workspace's first lookup. The rest are stored encrypted for mapping. No found emails or phones, no raw payload |
 | 9 | Photo | A private stored copy in the `avatar` collection, cached for a day on a URL that changes with the file |
-| 10 | Removal | One "Remove enriched data" action. A field enrichment wrote once is never written again unless a member asks |
+| 10 | Removal | One "Remove enriched data" action. A field enrichment wrote once is never written again unless a member asks or a refresh finds it untouched |
 | 11 | Limits | The monthly allowance counts matches and covers people and companies. The daily dollar cap is one counter for the install |
 | 12 | Retention | The stored profile is cleared at 12 months and unreviewed candidates at 30 days. Rows stay while the record exists |
 | 13 | Companies | GetLeads by domain, Crawl4AI on a miss, then one HarvestAPI company profile call |
 | 14 | Mapping | The attribute names its source. A preset creates a matching attribute in one click |
 | 15 | Where AI autofill lives | In Enrichment. It charges AI credits through a core contract that Chat binds. Lookups keep the match allowance |
 | 16 | What AI autofill is | One prompt and a web toggle. The attribute's type shapes the answer |
-| 17 | Triggers | Lookups on create and a scheduled refresh, both off by default. A changed value becomes a suggestion. AI runs stay manual |
+| 17 | Triggers | Lookups on create and a scheduled refresh, both off by default. A refresh updates a value enrichment wrote that nobody edited since. A changed value a member edited becomes a suggestion. AI runs stay manual |
 | 18 | Marker | A tinted cell and a neutral header icon with a tooltip in tables. Nothing on the record page |
 
 ## One table carries every lookup, review and write
@@ -189,7 +189,7 @@ AI autofill is switched on for HQ only at first (your decision, 2026-12-17). A n
 
 Runs are manual: one record, a selection, or a whole column, with a confirmation that states the credits. Every charge therefore has a member who clicked.
 
-## Automatic runs ship off, and a refresh suggests instead of overwriting
+## Automatic runs ship off, and a refresh updates only what nobody edited
 
 A new typed `workspaces.enrichment_settings` column, shaped like `ai_settings`, holds three settings: enrich new people, enrich new companies, and refresh every 3, 6 or 12 months. All are off by default. Owners and admins change them.
 
@@ -198,6 +198,8 @@ A new typed `workspaces.enrichment_settings` column, shaped like `ai_settings`, 
 - Switching it on sweeps nothing. A button shows how many records qualify and how much allowance they would use, then queues them.
 - A spent allowance stops automatic runs quietly and shows a notice in settings.
 - A daily `enrichment:refresh` makes one profile call per matched record. It counts as one match (my call), replaces the stored profile, and fills mapped attributes that are still empty.
+- A value is untouched when it still equals what the row's written list says enrichment last wrote, and an attribute value still carries the `enrichment` source. A refresh overwrites an untouched value that changed, stamps it again and appends the new value to the written list. A value a member edited, or one the record no longer holds, stays as it is, and the new value waits as a suggestion.
+- A refresh never creates a company. A changed employer that names another company waits for review.
 - A changed job title or employer becomes a suggestion in the review list. It is compared with the row's written list, which also covers the name and company columns. Nothing is overwritten.
 
 ## Every enriched value is marked, and one action removes them all
@@ -297,7 +299,7 @@ Each stage leaves the suite green, and each is one or a few commits on a new bra
 
 ## It is done when these hold
 
-- Feature tests through the page, REST, MCP and the commands cover each rule above in both directions: a name match saves and a conflict waits; each field is written only when empty and a typed value survives; a second run spends nothing on decided records; a photo from another host, over the cap or of the wrong type is refused; removal undoes and blocks; the run stops at the daily cap and resumes; a mapped attribute fills once and a late mapping makes no paid call; an AI run charges the stated credits and refuses on an empty balance; an automatic run skips `sample` and `import`; a refresh suggests and never overwrites.
+- Feature tests through the page, REST, MCP and the commands cover each rule above in both directions: a name match saves and a conflict waits; each field is written only when empty and a typed value survives; a second run spends nothing on decided records; a photo from another host, over the cap or of the wrong type is refused; removal undoes and blocks; the run stops at the daily cap and resumes; a mapped attribute fills once and a late mapping makes no paid call; an AI run charges the stated credits and refuses on an empty balance; an automatic run skips `sample` and `import`; a refresh updates an untouched value and suggests over an edited one.
 - A workspace with an allowance of 0 sees no action, route, tool, preset or "From enrichment" choice. A workspace without autofill sees no "With AI" choice and no run action.
 - Approving a plan, or pressing its shortcut, never starts a lookup. The email and invitation tests are the model. `tests/Browser/Chat/LoadingShimmerTest.php` passes with the four tools registered.
 - Rela's lookup is walked in a real browser on Horizon, the Redis queue and Reverb: ask, approve, ask again, save a match, dismiss a match, and decline.
