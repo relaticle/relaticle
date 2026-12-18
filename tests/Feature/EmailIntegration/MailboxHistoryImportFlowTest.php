@@ -1123,6 +1123,27 @@ it('resolves failed store job uuids from the failed jobs table when batch ids ar
         ->execute($user, $account, 'batch-from-failed-jobs'))->toBeTrue();
 })->with(['emails-import', 'emails-sync']);
 
+it('retries a failed managed mailbox import when the worker reports failures outside Postgres', function (): void {
+    config(['queue.default' => 'cloud', 'queue.connections.cloud' => config('queue.connections.database')]);
+    $user = User::factory()->withWorkspace()->create();
+    $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+        'user_id' => $user->id, 'workspace_id' => $user->current_workspace_id, 'sync_cursor' => 'done',
+    ]));
+    $batchId = attachHistoryImportBatch($account);
+    $import = resolve(MailboxHistoryImportService::class);
+    $import->addStoreJobs($account, ['message-to-retry']);
+    $queue = Queue::connection('cloud');
+    $job = $queue->pop('emails-import');
+    $job->fail(new RuntimeException('Provider unavailable'));
+
+    expect(Bus::findBatch($batchId)->failedJobIds)->toBe([$job->uuid()]);
+    $retry = resolve(RetryMailboxHistoryImportFailuresAction::class);
+    expect($retry->execute($user, $account->fresh(), $batchId))->toBeTrue();
+    expect($retry->execute($user, $account->fresh(), $batchId))->toBeFalse();
+    expect($queue->size('emails-import'))->toBe(1);
+    expect($queue->pop('emails-import')->uuid())->toBe($job->uuid());
+});
+
 it('recovers the failed email through the notification retry using the real queue retry command', function (): void {
     config()->set('queue.default', 'database');
     $user = User::factory()->withWorkspace()->create();

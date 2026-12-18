@@ -111,7 +111,7 @@ final class ProcessChatMessage implements ShouldQueue
         public readonly ?string $claimKey = null,
         public readonly ?string $nextStep = null,
     ) {
-        $this->onConnection('redis-chat');
+        $this->onConnection(config('queue.default') === 'cloud' ? 'cloud' : 'redis-chat');
         $this->onQueue('chat');
         $this->afterCommit = true;
     }

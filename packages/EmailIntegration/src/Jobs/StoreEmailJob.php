@@ -17,6 +17,7 @@ use Illuminate\Queue\Attributes\UniqueFor;
 use Illuminate\Queue\Middleware\Skip;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
@@ -163,6 +164,20 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
     public function failed(Throwable $exception): void
     {
         SyncItemFailures::record($this->connectedAccount, self::class, $this->messageId);
+
+        if ($this->job?->getConnectionName() !== 'cloud' || $this->batchId === null || $this->batchId !== $this->connectedAccount->history_import_batch_id) {
+            return;
+        }
+
+        // Cloud reports failures to its dashboard only. The mailbox Retry button needs the original batch UUID.
+        DB::table('failed_jobs')->insertOrIgnore([
+            'uuid' => $this->job->uuid(),
+            'connection' => 'cloud',
+            'queue' => 'emails-import',
+            'payload' => $this->job->getRawBody(),
+            'exception' => $exception::class,
+            'failed_at' => now(),
+        ]);
     }
 
     private function doesItAlreadyExists(): bool
