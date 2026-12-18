@@ -206,9 +206,7 @@ final readonly class CompanyProfile implements Kind
     private function domain(Company $company): ?string
     {
         $public = $this->domains->skippedHosts($company->workspace_id);
-        $shared = (array) config('enrichment.shared_hosts');
-        $own = static fn (?string $host): bool => $host !== null && $public->doesntContain($host)
-            && ! array_any($shared, static fn (mixed $root): bool => $host === $root || str_ends_with($host, ".{$root}"));
+        $own = fn (?string $host): bool => $host !== null && $public->doesntContain($host) && ! $this->shared($host);
 
         // The full host is checked first, because sites.google.com reduces to google.com.
         foreach (array_map(Company::domainFrom(...), $this->values($company, CompanyField::DOMAINS)) as $host) {
@@ -219,6 +217,14 @@ final readonly class CompanyProfile implements Kind
         }
 
         return null;
+    }
+
+    private function shared(string $host): bool
+    {
+        return $this->suffixes->isPrivateSuffixHost($host) || array_any(
+            (array) config('enrichment.shared_hosts'),
+            fn (mixed $root): bool => $host === $root || str_ends_with($host, ".{$root}") || $root === $this->suffixes->registrableLabel($host).'.*',
+        );
     }
 
     private function labelled(Company $company, Candidate $candidate): bool

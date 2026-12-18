@@ -120,6 +120,9 @@ it('refuses a free-mail or shared-host domain and a company with only a name', f
     'a shared host' => [['birch.github.io']],
     'a shared host on a path' => [['sites.google.com']],
     'a free-mail subdomain' => [['mail.gmail.com']],
+    'a shop platform subdomain' => [['acme.myshopify.com']],
+    'a deploy platform subdomain' => [['acme.vercel.app']],
+    'a blog platform subdomain under a country suffix' => [['acme.blogspot.co.uk']],
     'only a name' => [[]],
 ]);
 
@@ -439,18 +442,18 @@ it('keeps a logo stored elsewhere while its own download fails', function (): vo
         ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'name']);
 });
 
-it('compares the name only with the domain it sent', function (array $domains): void {
+it('compares the name only with the domain it sent', function (string $name, array $domains): void {
     companyFound($this->calls);
-    $company = enrichableCompany($this->user, 'Oak', $domains);
+    $company = enrichableCompany($this->user, $name, $domains);
 
     enrichCompanyOnPage($company);
 
     expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.companies.enrich', ['domain' => 'birch.test']])
-        ->and($company->fresh()->name)->toBe('Oak')
+        ->and($company->fresh()->name)->toBe($name)
         ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'logo']);
 })->with([
-    'a second domain' => [['birch.test', 'oak.test']],
-    'a shared host first' => [['oak.github.io', 'birch.test']],
+    'a second domain' => ['Oak', ['birch.test', 'oak.test']],
+    'a refused domain first' => ['Gmail', ['gmail.com', 'birch.test']],
 ]);
 
 it('keeps the profile of a matched answer that carries no name or link', function (): void {
