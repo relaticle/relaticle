@@ -566,7 +566,8 @@ The agent uses `#[UseCheapestModel]` and structured output shaped by the attribu
 
 Autofill works on text, textarea, number, currency, select, multi-select, tags, toggle, date and link attributes. The form offers three prompt templates as lang keys: summarize this record, describe this company, recent news.
 
-- [ ] **Step 1: Ask the founder** for one live call on the cheapest Anthropic model with structured output and web search in one request. If it fails, the agent makes two calls: research, then shape.
+- [x] **Step 1: Ask the founder** for one live call on the cheapest Anthropic model with structured output and web search in one request. If it fails, the agent makes two calls: research, then shape.
+  - Result, 2026-12-18: one request works. laravel/ai sent `output_config` json_schema with `web_search_20250305` and `web_fetch_20250910` (`max_uses` 3) and `tool_choice: auto`. The cheapest configured model, `claude-haiku-4-5-20251001`, answered the schema in 11 s with three source URLs. It read 11,485 input and wrote 199 output tokens, so the web quote must cover search results in the input.
 - [ ] **Step 2: Write the failing tests,** with the agent faked:
   - `it('answers a select attribute with one of its options or blank')`: an unknown option saves blank, and no option is created.
   - `it('charges one credit for a plain fill and nothing for a blank one')`: one ledger row of type `autofill`.
