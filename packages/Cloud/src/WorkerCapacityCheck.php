@@ -125,20 +125,32 @@ final class WorkerCapacityCheck extends Check
         return $result->shortSummary("{$workers} workers{$memory}")->ok();
     }
 
+    public static function isStopped(): bool
+    {
+        return resolve(MasterSupervisorRepository::class)->all() === [] && self::horizonProcesses() === [];
+    }
+
+    /** @return list<array<int, string>>|null */
+    private static function horizonProcesses(): ?array
+    {
+        $snapshot = Process::timeout(3)->run(['ps', '-Aww', '-o', 'pid,ppid,rss,args'])->throw()->output();
+        if (! preg_match('/^\h*\d+\h+\d+\h+\d+\h+\S/m', $snapshot)) {
+            return null;
+        }
+
+        preg_match_all('/^\h*(\d+)\h+(\d+)\h+(\d+)\h+\S+\h+(?:\S+\/)?artisan\h+(horizon(?::work|:supervisor)?)(?:\s|$)/m', $snapshot, $processes, PREG_SET_ORDER);
+
+        return $processes;
+    }
+
     /** @param array<int, stdClass> $supervisors */
     private function checkProcesses(Result $result, int $masterPid, array $supervisors): bool
     {
-        $processes = Process::timeout(3)->run(['ps', '-Aww', '-o', 'pid,ppid,rss,args'])->throw()->output();
         $masters = [];
         $orphans = [];
         $parents = [];
         $workers = [];
-        foreach (explode("\n", $processes) as $line) {
-            if (! preg_match('/^\s*(\d+)\s+(\d+)\s+(\d+)\s+\S+\s+(?:\S+\/)?artisan\s+(horizon(?::work|:supervisor)?)(?:\s|$)/', $line, $match)) {
-                continue;
-            }
-
-            [, $pid, $parent, $memory, $role] = $match;
+        foreach (self::horizonProcesses() ?? [] as [, $pid, $parent, $memory, $role]) {
             $result->appendMeta(["{$role}:{$pid}:rss_kib" => (int) $memory]);
             if ($role === 'horizon') {
                 $masters[] = (int) $pid;

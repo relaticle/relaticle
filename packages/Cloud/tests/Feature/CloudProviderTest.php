@@ -13,6 +13,7 @@ use App\Providers\HealthServiceProvider;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Support\CurrentWorkspace;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -157,6 +158,28 @@ it('refuses a release when the worker sample expires, capacity runs low or worke
     $supervisors->first()->processes = ['redis:default' => 1];
     $this->travel(21)->seconds();
     $this->artisan('deploy:check')->assertFailed();
+});
+
+it('blocks the final copy while a Horizon process survives an empty Redis registry', function (): void {
+    config(['app.health_checks_enabled' => true]);
+    Health::clearChecks()->checks([CpuLoadCheck::new()]);
+    $this->mock(MaintenanceMode::class)->shouldReceive('active')->andReturnTrue();
+    $this->mock(MasterSupervisorRepository::class)->shouldReceive('all')->andReturn([]);
+
+    $this->artisan('deploy:check --stopped')->assertFailed();
+    Cache::put('illuminate:schedule:paused', true);
+    Queue::fake();
+    $other = '107 98 150000 php artisan reverb:start';
+    Process::fake(['*ps*' => Process::result($other)]);
+    $this->artisan('deploy:check --stopped')->assertSuccessful();
+
+    foreach (['horizon:work', 'horizon:supervisor', 'horizon'] as $role) {
+        Process::fake(['*ps*' => Process::result("{$other}\n201 1 110000 /usr/bin/php8.5 /home/forge/site/artisan {$role} redis")]);
+        $this->artisan('deploy:check --stopped')->assertFailed();
+    }
+
+    Process::fake(['*ps*' => Process::result('PID PPID RSS COMMAND')]);
+    $this->artisan('deploy:check --stopped')->assertFailed();
 });
 
 it('detects a page outage even when the uptime probe responds', function (): void {

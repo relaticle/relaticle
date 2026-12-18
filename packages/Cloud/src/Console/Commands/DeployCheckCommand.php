@@ -10,7 +10,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Laravel\Horizon\Contracts\MasterSupervisorRepository;
 use Laravel\Horizon\ProvisioningPlan;
 use Relaticle\Cloud\WorkerCapacityCheck;
 use Spatie\CpuLoadHealthCheck\CpuLoadCheck;
@@ -94,7 +93,7 @@ final class DeployCheckCommand extends Command
 
     private function shutdownStatus(): int
     {
-        if (resolve(MasterSupervisorRepository::class)->all() || $this->queuedJobs() > 0) {
+        if (! WorkerCapacityCheck::isStopped() || $this->queuedJobs() > 0) {
             $this->error('Maintenance, shutdown or queue drain incomplete.');
 
             return self::FAILURE;
