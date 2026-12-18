@@ -137,29 +137,14 @@ final class EnrichAction extends Action
             ]);
         }
 
-        $waiting = $this->waitingCompany();
         $saved = $this->handle(EnrichmentOperation::Apply, ['items' => [array_filter([
             'id' => $item['id'], 'candidate_id' => $item['candidates'][(int) $candidate]['id'] ?? null,
-            'company' => match (true) {
-                $waiting === null => null,
-                $company === 'create' && $waiting === '' => ['action' => 'create'],
-                $company === 'link' && $waiting !== '' => ['action' => 'link', 'id' => $waiting],
-                default => ['action' => 'none'],
-            },
+            'company' => ReviewNotice::company($this->waitingCompany(), $company),
         ])]])['items'][0] ?? [];
-        $wrote = count($saved['written'] ?? []) > count($item['written'] ?? []);
-        if ($wrote) {
+        if (ReviewNotice::applied($item, $saved)) {
             $person->refresh();
             $page->forceRender();
         }
-
-        if (isset($saved['error']) || ($saved['status'] ?? null) !== EnrichmentStatus::Applied->value) {
-            Notification::make()->warning()->title($this->message($saved['error'] ?? 'stale'))->send();
-
-            return;
-        }
-
-        Notification::make()->success()->title($this->message($wrote ? EnrichmentStatus::Applied->value : 'unchanged'))->send();
     }
 
     /** @param array<string, mixed> $item */
@@ -216,13 +201,7 @@ final class EnrichAction extends Action
 
     private function message(string $code): string
     {
-        return __('enrichment::enrichment.'.match ($code) {
-            'restricted', 'not_eligible' => 'restricted',
-            'allowance', 'budget', 'ceiling', 'failed', 'no_match', 'waiting', 'unchanged', 'invalid' => $code,
-            'rate_limited', EnrichmentStatus::Queued->value, EnrichmentStatus::Running->value => 'waiting',
-            EnrichmentStatus::Applied->value => 'saved',
-            default => 'stale',
-        });
+        return ReviewNotice::message($code);
     }
 
     /** @param array<string, mixed> $item */

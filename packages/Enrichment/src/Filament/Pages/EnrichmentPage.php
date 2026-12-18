@@ -1,0 +1,388 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Enrichment\Filament\Pages;
+
+use App\Enums\CrmEntity;
+use App\Models\User;
+use App\Support\CurrentSource;
+use BackedEnum;
+use DomainException;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Radio;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Enums\Size;
+use Filament\Support\Enums\Width;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Number;
+use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Actions\RequestEnrichments;
+use Relaticle\Enrichment\EnrichmentAccess;
+use Relaticle\Enrichment\EnrichmentGate;
+use Relaticle\Enrichment\EnrichmentUsage;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichmentOperation;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Filament\ReviewNotice;
+use Relaticle\Enrichment\Queries\EnrichmentsQuery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+final class EnrichmentPage extends Page
+{
+    private const int PER_PAGE = 25;
+
+    protected string $view = 'enrichment::filament.pages.enrichment';
+
+    protected static ?string $slug = 'enrichment';
+
+    protected static string|BackedEnum|null $navigationIcon = 'lucide-user-search';
+
+    protected static ?int $navigationSort = 6;
+
+    public string $kind = EnrichmentKind::PeopleLinkedIn->value;
+
+    public int $reviewPage = 1;
+
+    /** @var array{ids: list<string>, recipients: list<string>, ceiling: int, spent: bool}|null */
+    private ?array $preview = null;
+
+    /** @var array<string, array<string, mixed>|null> */
+    private array $items = [];
+
+    public static function canAccess(): bool
+    {
+        $user = Filament::auth()->user();
+        $workspace = Filament::getTenant()?->getKey();
+
+        return $user instanceof User && is_string($workspace) && EnrichmentAccess::offered($user, $workspace);
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('enrichment::enrichment.page.title');
+    }
+
+    public function getTitle(): string
+    {
+        return __('enrichment::enrichment.page.title');
+    }
+
+    public function getSubheading(): string
+    {
+        $workspace = $this->workspaceId();
+
+        return __('enrichment::enrichment.page.matches', [
+            'left' => EnrichmentUsage::for($workspace)->remaining(),
+            'total' => EnrichmentGate::allowance($workspace, $this->actor()),
+        ]);
+    }
+
+    public function updatedKind(): void
+    {
+        $this->reviewPage = 1;
+    }
+
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('enrich')
+                ->label(__('enrichment::enrichment.page.enrich'))
+                ->icon('lucide-user-search')
+                ->databaseTransaction(false)
+                ->modalHeading(__('enrichment::enrichment.page.enrich'))
+                ->modalWidth(Width::Medium)
+                ->modalDescription(fn (): string => $this->previewText())
+                ->modalSubmitAction(fn (Action $action): Action|false => $this->preview()['ids'] === [] ? false : $action)
+                ->modalSubmitActionLabel(__('enrichment::enrichment.page.enrich'))
+                ->action(function (): void {
+                    $this->run();
+                }),
+        ];
+    }
+
+    public function saveAction(): Action
+    {
+        return Action::make('save')
+            ->label(__('enrichment::enrichment.save'))
+            ->button()
+            ->size(Size::Small)
+            ->databaseTransaction(false)
+            ->visible(fn (array $arguments): bool => $this->candidate($arguments) !== null)
+            ->modalHeading(__('enrichment::enrichment.save'))
+            ->modalWidth(Width::Medium)
+            ->modalHidden(fn (array $arguments): bool => $this->waitingCompany($arguments) === null)
+            ->modalSubmitActionLabel(__('enrichment::enrichment.save'))
+            ->schema(fn (array $arguments): array => [
+                Radio::make('company')->label(__('enrichment::enrichment.company'))
+                    ->options($this->companyOptions($arguments))
+                    ->default('none')
+                    ->required(),
+            ])
+            ->action(function (array $arguments, array $data): void {
+                $this->save($arguments, $data['company'] ?? null);
+            });
+    }
+
+    public function dismissAction(): Action
+    {
+        return Action::make('dismiss')
+            ->label(__('enrichment::enrichment.dismiss'))
+            ->button()
+            ->color('gray')
+            ->size(Size::Small)
+            ->databaseTransaction(false)
+            ->visible(fn (array $arguments): bool => ($this->item($arguments)['status'] ?? null) === EnrichmentStatus::Review->value)
+            ->action(function (array $arguments): void {
+                $this->dismiss($arguments);
+            });
+    }
+
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
+    {
+        return ['kinds' => EnrichmentKind::cases(), 'current' => $this->kindCase(), ...$this->reviews()];
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function save(array $arguments, mixed $company): void
+    {
+        $item = $this->item($arguments);
+        $candidate = $this->candidate($arguments);
+        if ($item === null || $candidate === null) {
+            return;
+        }
+
+        try {
+            $after = $this->handle(EnrichmentOperation::Apply, ['items' => [array_filter([
+                'id' => $item['id'], 'candidate_id' => $candidate['id'],
+                'company' => ReviewNotice::company($this->waitingCompany($arguments), $company),
+            ])]])['items'][0] ?? [];
+            ReviewNotice::applied($item, $after);
+        } catch (DomainException $error) {
+            Notification::make()->warning()->title(ReviewNotice::message($error->getMessage()))->send();
+        }
+
+        $this->items = [];
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function dismiss(array $arguments): void
+    {
+        $item = $this->item($arguments);
+        if ($item === null) {
+            return;
+        }
+
+        try {
+            $after = $this->handle(EnrichmentOperation::Dismiss, ['ids' => [$item['id']]])['items'][0] ?? [];
+        } catch (DomainException $error) {
+            $after = ['error' => $error->getMessage()];
+        }
+
+        $this->items = [];
+        if (($after['status'] ?? null) !== EnrichmentStatus::Dismissed->value) {
+            Notification::make()->warning()->title(ReviewNotice::message($after['error'] ?? 'stale'))->send();
+
+            return;
+        }
+
+        Notification::make()->success()->title(__('enrichment::enrichment.page.dismissed'))->send();
+    }
+
+    private function run(): void
+    {
+        $queued = 0;
+        $spent = false;
+        foreach (array_chunk($this->preview()['ids'], RequestEnrichments::MAX_ITEMS) as $chunk) {
+            foreach ($this->handle(EnrichmentOperation::Run, ['ids' => $chunk])['items'] as $item) {
+                $queued += ($item['status'] ?? null) === EnrichmentStatus::Queued->value && ! isset($item['error']) ? 1 : 0;
+                $spent = $spent || ($item['error'] ?? null) === 'allowance';
+            }
+        }
+
+        $this->preview = null;
+        Notification::make()->success()->title(trans_choice('enrichment::enrichment.page.queued', $queued, ['count' => $queued]))->send();
+        if ($spent) {
+            Notification::make()->warning()->title(ReviewNotice::message('allowance'))->send();
+        }
+    }
+
+    private function previewText(): string
+    {
+        $preview = $this->preview();
+        $count = count($preview['ids']);
+
+        return implode(' ', array_filter([
+            trans_choice('enrichment::enrichment.page.qualify', $count, ['count' => $count]),
+            $count === 0 ? null : $this->disclosure($preview['recipients'], $preview['ceiling']),
+            $preview['spent'] ? ReviewNotice::message('allowance') : null,
+        ]));
+    }
+
+    /** @param list<string> $recipients */
+    private function disclosure(array $recipients, int $ceilingMicro): string
+    {
+        return __('enrichment::enrichment.page.preview', [
+            'recipients' => implode(', ', $recipients),
+            'cost' => Number::currency($ceilingMicro / 1_000_000, 'USD'),
+            'left' => EnrichmentUsage::for($this->workspaceId())->remaining(),
+        ]);
+    }
+
+    /** @return array{ids: list<string>, recipients: list<string>, ceiling: int, spent: bool} */
+    private function preview(): array
+    {
+        if ($this->preview !== null) {
+            return $this->preview;
+        }
+
+        $kind = $this->kindCase();
+        $records = resolve(EnrichmentsQuery::class)->openRecordIds($this->actor(), $this->workspaceId(), $kind);
+        $preview = ['ids' => [], 'recipients' => [], 'ceiling' => 0, 'spent' => false];
+        foreach (array_chunk($records, RequestEnrichments::MAX_ITEMS) as $chunk) {
+            foreach ($this->handle(EnrichmentOperation::Request, ['kind' => $kind->value, 'record_ids' => $chunk])['items'] as $item) {
+                $refused = ($item['error'] ?? null) === 'allowance';
+                $preview['spent'] = $preview['spent'] || $refused;
+                if ($refused || ! isset($item['disclosure']) || EnrichmentStatus::tryFrom($item['status'] ?? '')?->runnable() !== true) {
+                    continue;
+                }
+
+                $preview['ids'][] = $item['id'];
+                $recipients = is_array($item['disclosure']['recipients'] ?? null) ? array_filter($item['disclosure']['recipients'], is_string(...)) : [];
+                $preview['recipients'] = array_values(array_unique([...$preview['recipients'], ...$recipients]));
+                $preview['ceiling'] += $item['disclosure']['ceiling_micro'];
+            }
+        }
+
+        return $this->preview = $preview;
+    }
+
+    /** @return array{reviews: list<array<string, mixed>>, total: int, page: int, hasMore: bool} */
+    private function reviews(): array
+    {
+        $kind = $this->kindCase();
+        $list = $this->handle(EnrichmentOperation::List, [
+            'status' => EnrichmentStatus::Review->value, 'kind' => $kind->value, 'per_page' => self::PER_PAGE, 'page' => max(1, $this->reviewPage),
+        ]);
+        $model = $kind->model();
+        $records = $model::query()->whereKey(array_column($list['items'], 'record_id'))->get()->keyBy(fn (Model $record): string => $record->getKey());
+        $title = CrmEntity::tryFromModel(new $model)?->titleColumn() ?? 'name';
+        $resource = Filament::getModelResource($model);
+
+        $reviews = [];
+        foreach ($list['items'] as $item) {
+            $this->items[$item['id']] = $item;
+            $record = $records->get($item['record_id']);
+            $error = $item['error'] ?? null;
+            $reviews[] = [
+                'id' => $item['id'],
+                'name' => $record?->getAttribute($title),
+                'url' => $record instanceof Model ? $resource::getUrl('view', ['record' => $record]) : null,
+                'notice' => match ($error) {
+                    null => null,
+                    'stale' => __('enrichment::enrichment.page.stale'),
+                    default => ReviewNotice::message($error),
+                },
+                'candidates' => $item['candidates'] ?? [],
+            ];
+        }
+
+        return ['reviews' => $reviews, 'total' => $list['total'], 'page' => $list['page'], 'hasMore' => $list['has_more']];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>|null
+     */
+    private function item(array $arguments): ?array
+    {
+        $id = $arguments['id'] ?? null;
+        if (! is_string($id)) {
+            return null;
+        }
+
+        if (! array_key_exists($id, $this->items)) {
+            try {
+                $this->items[$id] = $this->handle(EnrichmentOperation::Get, ['id' => $id]);
+            } catch (DomainException) {
+                $this->items[$id] = null;
+            }
+        }
+
+        return $this->items[$id];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>|null
+     */
+    private function candidate(array $arguments): ?array
+    {
+        $item = $this->item($arguments);
+        if (($item['status'] ?? null) !== EnrichmentStatus::Review->value) {
+            return null;
+        }
+
+        return array_find($item['candidates'] ?? [], static fn (array $candidate): bool => $candidate['id'] === ($arguments['candidate'] ?? null));
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function waitingCompany(array $arguments): ?string
+    {
+        $company = $this->candidate($arguments)['values']['company'] ?? null;
+
+        return is_string($company) ? $company : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, string>
+     */
+    private function companyOptions(array $arguments): array
+    {
+        $name = data_get($this->candidate($arguments) ?? [], 'profile.company');
+
+        return [
+            ...($this->waitingCompany($arguments) === ''
+                ? ['create' => __('enrichment::enrichment.company_create', ['company' => is_string($name) ? $name : ''])]
+                : ['link' => __('enrichment::enrichment.company_link')]),
+            'none' => __('enrichment::enrichment.company_none'),
+        ];
+    }
+
+    private function kindCase(): EnrichmentKind
+    {
+        return EnrichmentKind::tryFrom($this->kind) ?? EnrichmentKind::PeopleLinkedIn;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function handle(EnrichmentOperation $operation, array $input): array
+    {
+        try {
+            return resolve(HandleEnrichment::class)->execute($this->actor(), $operation, $input, CurrentSource::get());
+        } catch (HttpException $error) {
+            throw new DomainException('forbidden', previous: $error);
+        }
+    }
+
+    private function workspaceId(): string
+    {
+        $workspace = Filament::getTenant()?->getKey();
+        abort_unless(is_string($workspace), 403);
+
+        return $workspace;
+    }
+
+    private function actor(): User
+    {
+        /** @var User */
+        return Filament::auth()->user();
+    }
+}

@@ -20,6 +20,13 @@ enum EnrichmentKind: string
         };
     }
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::PeopleLinkedIn => __('enrichment::enrichment.page.people'),
+        };
+    }
+
     /** @return class-string<Model> */
     public function model(): string
     {

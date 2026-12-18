@@ -29,9 +29,27 @@ final readonly class EnrichmentsQuery
         return $this->for($user, $workspaceId)
             ->when($status, fn (Builder $query): Builder => $query->where('status', $status))
             ->when($kind, fn (Builder $query): Builder => $query->where('kind', $kind))
-            ->with('record')
+            ->with('record.customAttributeValues.customAttribute')
             ->orderByDesc('id')
             ->paginate(min($perPage, self::MAX_PER_PAGE), ['*'], 'page', $page);
+    }
+
+    /** @return list<string> */
+    public function openRecordIds(User $user, string $workspaceId, EnrichmentKind $kind): array
+    {
+        $model = $kind->model();
+        $settled = $this->for($user, $workspaceId)->select('record_id')->where('kind', $kind)->whereIn('status', [
+            EnrichmentStatus::Queued, EnrichmentStatus::Running, EnrichmentStatus::Review,
+            EnrichmentStatus::Applied, EnrichmentStatus::Dismissed, EnrichmentStatus::Restricted,
+        ]);
+
+        $ids = $model::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)
+            ->whereNotIn('id', $settled)
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        return array_values(array_filter($ids, is_string(...)));
     }
 
     public function find(User $user, string $workspaceId, string $id): ?Enrichment

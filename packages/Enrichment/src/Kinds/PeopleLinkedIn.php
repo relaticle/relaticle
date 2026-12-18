@@ -335,7 +335,10 @@ final readonly class PeopleLinkedIn implements Kind
     private function values(People|Company $record, PeopleField|CompanyField $field): array
     {
         $record->loadMissing('customAttributeValues.customAttribute');
-        $attribute = $this->attribute($record, $field);
+        $attribute = $record->customAttributeValues->pluck('customAttribute')->first(
+            static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->active
+                && $attribute->code === $field->value && $attribute->type === $field->getFieldType(),
+        );
 
         return array_values(array_filter(Arr::wrap($attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null), is_string(...)));
     }

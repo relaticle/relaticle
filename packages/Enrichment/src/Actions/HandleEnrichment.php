@@ -85,7 +85,7 @@ final readonly class HandleEnrichment
     }
 
     /**
-     * @param  array<int, array{row?: Enrichment|null, id?: string, record_id?: string, error?: string|null}>  $outcomes
+     * @param  array<int, array{row?: Enrichment|null, id?: string, record_id?: string, error?: string|null, inputs?: LookupInputs|null}>  $outcomes
      * @return array{items: list<array<string, mixed>>}
      */
     private function items(User $user, array $outcomes): array
@@ -94,7 +94,7 @@ final readonly class HandleEnrichment
     }
 
     /**
-     * @param  array{row?: Enrichment|null, id?: string, record_id?: string, error?: string|null}  $outcome
+     * @param  array{row?: Enrichment|null, id?: string, record_id?: string, error?: string|null, inputs?: LookupInputs|null}  $outcome
      * @return array<string, mixed>
      */
     private function item(User $user, array $outcome): array
@@ -115,9 +115,8 @@ final readonly class HandleEnrichment
             return $item;
         }
 
-        $row->loadMissing('record');
         $handler = $row->kind->handler();
-        $inputs = $row->record instanceof Model ? $handler->inputs($user, $row->record) : null;
+        $inputs = array_key_exists('inputs', $outcome) ? $outcome['inputs'] : $this->inputs($user, $row);
         $current = $inputs instanceof LookupInputs && $inputs->matches($row->inputs_fingerprint);
         if ($row->status === EnrichmentStatus::Review) {
             return $current ? $this->withCandidates($item, $row) : ['error' => 'stale'] + $item;
@@ -135,6 +134,13 @@ final readonly class HandleEnrichment
             ...$handler->preview($inputs),
             'monthly_limit' => $allowance,
         ], static fn (mixed $value): bool => $value !== null)];
+    }
+
+    private function inputs(User $user, Enrichment $row): ?LookupInputs
+    {
+        $row->loadMissing('record');
+
+        return $row->record instanceof Model ? $row->kind->handler()->inputs($user, $row->record) : null;
     }
 
     /**

@@ -22,7 +22,7 @@ final readonly class RequestEnrichments
 
     /**
      * @param  list<string>  $recordIds
-     * @return list<array{record_id: string, row: Enrichment|null, error: string|null}>
+     * @return list<array{record_id: string, row: Enrichment|null, error: string|null, inputs?: LookupInputs|null}>
      */
     public function execute(User $user, EnrichmentKind $kind, array $recordIds, CreationSource $source, ?string $attributeId = null): array
     {
@@ -31,7 +31,7 @@ final readonly class RequestEnrichments
         abort_if($recordIds === [] || count($recordIds) > self::MAX_ITEMS, 422);
 
         $model = $kind->model();
-        $records = $model::query()->whereKey($recordIds)->get()->keyBy(fn (Model $record): string => $record->getKey());
+        $records = $model::query()->whereKey($recordIds)->with('customAttributeValues.customAttribute')->get()->keyBy(fn (Model $record): string => $record->getKey());
         $rows = Enrichment::query()
             ->where('record_type', new $model()->getMorphClass())
             ->whereIn('record_id', $recordIds)
@@ -57,7 +57,7 @@ final readonly class RequestEnrichments
 
     /**
      * @param  array{workspace_id: string, kind: EnrichmentKind, custom_attribute_id: string|null, source: CreationSource}  $defaults
-     * @return array{row: Enrichment|null, error: string|null}
+     * @return array{row: Enrichment|null, error: string|null, inputs?: LookupInputs|null}
      */
     private function one(User $user, Kind $handler, Model $record, ?Enrichment $row, bool $spent, array $defaults): array
     {
@@ -68,13 +68,13 @@ final readonly class RequestEnrichments
         $inputs = $handler->inputs($user, $record);
         $reviewing = $row?->status === EnrichmentStatus::Review;
         if ($reviewing && (! $inputs instanceof LookupInputs || $inputs->matches($row->inputs_fingerprint))) {
-            return ['row' => $row, 'error' => null];
+            return ['row' => $row, 'error' => null, 'inputs' => $inputs];
         }
 
         if (! $inputs instanceof LookupInputs) {
             $closed = in_array($row?->status, [EnrichmentStatus::Applied, EnrichmentStatus::Dismissed], true);
 
-            return ['row' => $row, 'error' => $closed ? null : 'not_eligible'];
+            return ['row' => $row, 'error' => $closed ? null : 'not_eligible', 'inputs' => null];
         }
 
         if ($row instanceof Enrichment && ! $inputs->matches($row->inputs_fingerprint)) {
@@ -85,7 +85,7 @@ final readonly class RequestEnrichments
         }
 
         if ($spent) {
-            return ['row' => $row, 'error' => 'allowance'];
+            return ['row' => $row, 'error' => 'allowance', 'inputs' => $inputs];
         }
 
         if (! $row instanceof Enrichment) {
@@ -95,14 +95,14 @@ final readonly class RequestEnrichments
             ], [
                 'workspace_id' => $defaults['workspace_id'], 'status' => EnrichmentStatus::Pending, 'source' => $defaults['source'],
                 'requested_by' => $user->getKey(), 'inputs_fingerprint' => $inputs->fingerprint(),
-            ]), 'error' => null];
+            ]), 'error' => null, 'inputs' => $inputs];
         }
 
         if (in_array($row->error, ['allowance', 'forbidden'], true)) {
             $row->update(['error' => null]);
         }
 
-        return ['row' => $row, 'error' => null];
+        return ['row' => $row, 'error' => null, 'inputs' => $inputs];
     }
 
     private function reopen(Enrichment $row, string $fingerprint): void
