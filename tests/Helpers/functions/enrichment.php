@@ -15,6 +15,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\ResponseSequence;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -158,6 +159,29 @@ function enrichedTitle(People $person): ?string
 function writtenTargets(People $person): array
 {
     return array_column(enrichmentRow($person)->written ?? [], 'target');
+}
+
+function profilePhoto(string $name = 'nora.jpg'): string
+{
+    return UploadedFile::fake()->image($name, 300, 300)->getContent();
+}
+
+function linkedInPhotoMatch(mixed $photo, array $element = []): Factory
+{
+    $http = linkedinGateway();
+    $http->fake(['https://media.licdn.com/*' => $photo]);
+    resolveHostsTo(['93.184.216.34']);
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg', ...$element,
+    ]);
+
+    return $http;
+}
+
+/** @return Collection<int, Request> */
+function photoRequests(Factory $http): Collection
+{
+    return $http->recorded()->pluck(0)->reject(fn (Request $request): bool => str_starts_with($request->url(), 'https://treg.to/'))->values();
 }
 
 function companyChoicePerson(User $user, Workspace $workspace): People

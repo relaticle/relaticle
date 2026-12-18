@@ -8,7 +8,7 @@ return [
     'record_ids' => 'ULID des personnes renvoyés par la recherche, de 1 à 50.',
     'row_id' => 'L’identifiant d’enrichissement fourni par request-enrichment-tool.',
     'candidate_id' => 'L’identifiant du candidat choisi par l’utilisateur lors de cet examen. Obligatoire si l’examen en contient plusieurs.',
-    'fields_argument' => 'Les champs à enregistrer depuis cet examen : linkedin, job_title, name ou company. Sans ce paramètre, chaque champ en attente est enregistré.',
+    'fields_argument' => 'Les champs à enregistrer depuis cet examen : linkedin, photo, job_title, name ou company. Sans ce paramètre, chaque champ en attente est enregistré.',
     'company_argument' => 'Que faire de l’employeur quand la personne n’a pas d’entreprise : créer une entreprise, lier une entreprise existante par son identifiant, ou rien.',
     'company_id' => 'L’identifiant de l’entreprise existante à lier. Uniquement avec l’action link.',
     'again_argument' => 'Relance aussi un enrichissement ignoré, sans résultat ou déjà enregistré. Passez un seul identifiant, et seulement à la demande de l’utilisateur.',

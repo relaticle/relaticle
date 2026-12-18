@@ -153,7 +153,7 @@ final readonly class HandleEnrichment
 
         return $item + ['candidates' => array_values(array_map(static fn (Candidate $candidate): array => [
             'id' => $candidate->id,
-            'values' => $candidate->values,
+            'values' => array_diff_key($candidate->values, ['photo' => true]),
             'profile' => (object) $candidate->profile,
             'evidence' => array_map(
                 static fn (array $evidence): string => __('enrichment::enrichment.evidence.'.$evidence['key'], $evidence),

@@ -7,6 +7,7 @@ namespace Relaticle\Enrichment;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 
@@ -24,8 +25,10 @@ final class EnrichmentServiceProvider extends ServiceProvider
         // A private factory keeps profile queries out of global HTTP events and tracing middleware.
         $this->app->scoped('enrichment.http', static fn (): HttpFactory => (new HttpFactory)
             ->preventStrayRequests()
-            ->allowStrayRequests(app()->isProduction() && EnrichmentGate::configured() ? TregEndpoint::allowList() : []));
-        $this->app->when(TregClient::class)->needs(HttpFactory::class)->give('enrichment.http');
+            ->allowStrayRequests(app()->isProduction() && EnrichmentGate::configured()
+                ? [...TregEndpoint::allowList(), 'https://'.StoreEnrichedImage::HOST.'/*']
+                : []));
+        $this->app->when([TregClient::class, StoreEnrichedImage::class])->needs(HttpFactory::class)->give('enrichment.http');
         ProtectEnrichedEdits::register();
     }
 

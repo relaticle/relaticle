@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\People\UpdatePeople;
 use App\Enums\CreationSource;
+use App\Enums\MediaCollection;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
@@ -18,17 +19,20 @@ use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\StrayRequestException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\ApplyEnrichments;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\EnrichmentUsage;
@@ -39,6 +43,7 @@ use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 use Relaticle\Enrichment\Kinds\PeopleLinkedInSearch;
 use Relaticle\Enrichment\TregClient;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 mutates(
     ApplyEnrichments::class,
@@ -49,6 +54,7 @@ mutates(
     PeopleLinkedIn::class,
     PeopleLinkedInSearch::class,
     RunQueuedEnrichmentsCommand::class,
+    StoreEnrichedImage::class,
     TregClient::class,
     WriteEnrichedValues::class,
 );
@@ -782,7 +788,9 @@ it('lets production reach every endpoint in the enum and nothing else', function
         expect($send($endpoint->method(), $endpoint->url()))->toBe(204);
     }
 
-    expect(fn (): int => $send('GET', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class)
+    expect($send('GET', 'https://media.licdn.com/dms/image/nora.jpg'))->toBe(204)
+        ->and(fn (): int => $send('GET', 'https://photos.example.test/nora.jpg'))->toThrow(StrayRequestException::class)
+        ->and(fn (): int => $send('GET', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class)
         ->and(fn (): int => $send('POST', 'https://treg.to/call/unknown.endpoint'))->toThrow(StrayRequestException::class);
 });
 
@@ -1362,4 +1370,110 @@ it('saves the link by itself when a title it would save breaks a rule', function
         ->and(enrichedTitle($person))->toBeNull()
         ->and(writtenTargets($person))->toBe(['linkedin'])
         ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review);
+});
+
+it('refuses a photo it cannot trust', function (string $photo, int $status, string $body, array $headers, int $sent): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $content = match ($body) {
+        'jpeg' => profilePhoto(),
+        'oversized' => str_pad(profilePhoto(), 1_048_577, "\0"),
+        'gif' => profilePhoto('nora.gif'),
+        default => $body,
+    };
+    $http = linkedInPhotoMatch(fn (Request $request): PromiseInterface => str_ends_with($request->url(), 'moved.jpg')
+        ? Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])
+        : Http::response($content, $status, $headers), ['photo' => $photo]);
+
+    enrichOnPage($person);
+
+    expect(Media::query()->count())->toBe(0)
+        ->and(photoRequests($http))->toHaveCount($sent)
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
+})->with([
+    'another host' => ['https://photos.example.test/nora.jpg', 200, 'jpeg', ['Content-Type' => 'image/jpeg'], 0],
+    'a redirect' => ['https://media.licdn.com/dms/image/nora.jpg', 302, '', ['Location' => 'https://media.licdn.com/dms/image/moved.jpg'], 1],
+    '1 MB plus one byte' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'oversized', ['Content-Type' => 'image/jpeg'], 1],
+    'a GIF' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'gif', ['Content-Type' => 'image/gif'], 1],
+    'HTML sent as image/jpeg' => ['https://media.licdn.com/dms/image/nora.jpg', 200, '<html><body>Nora</body></html>', ['Content-Type' => 'image/jpeg'], 1],
+]);
+
+it('saves the other fields when the photo fails', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora.reyes@example.test', 'nora.reyes@example.test');
+    $http = linkedInPhotoMatch(Http::failedConnection());
+
+    enrichOnPage($person);
+
+    $row = enrichmentRow($person);
+    expect(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and($person->fresh()->name)->toBe('Nora Reyes')
+        ->and(writtenTargets($person))->toBe(['linkedin', 'name'])
+        ->and($row->status)->toBe(EnrichmentStatus::Applied)
+        ->and($row->error)->toBeNull()
+        ->and(photoRequests($http))->toHaveCount(1)
+        ->and(Media::query()->count())->toBe(0);
+});
+
+it('serves the avatar as a private day-long cache', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInPhotoMatch(Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']));
+
+    enrichOnPage($person);
+
+    $avatar = $person->fresh()->getFirstMedia(MediaCollection::Avatar->value);
+    $row = enrichmentRow($person);
+    expect(writtenTargets($person))->toBe(['linkedin', 'photo'])
+        ->and($row->written[1])->toMatchArray(['before' => null, 'after' => $avatar->uuid, 'rule' => 'full_name'])
+        ->and($avatar->workspace_id)->toBe($person->workspace_id)
+        ->and(json_encode($row->only(['candidates', 'profile', 'written'])))->not->toContain('licdn');
+
+    $this->get($person->fresh()->getFilamentAvatarUrl())->assertOk()
+        ->assertHeader('Cache-Control', 'immutable, max-age=86400, private')
+        ->assertHeader('Content-Type', 'image/jpeg');
+});
+
+it('keeps an avatar the person already has', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $own = $person->addMedia(UploadedFile::fake()->image('own.jpg'))->withAttributes(['workspace_id' => $person->workspace_id])
+        ->toMediaCollection(MediaCollection::Avatar->value);
+    $http = linkedInPhotoMatch(Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']));
+
+    enrichOnPage($person);
+
+    expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe($own->uuid)
+        ->and(writtenTargets($person))->toBe(['linkedin'])
+        ->and(photoRequests($http))->toBeEmpty();
+});
+
+it('stores the photo of a name search match only when a member applies it', function (): void {
+    Storage::fake('local');
+    $person = enrichablePerson($this->user, 'nora.reyes@birch.test', 'Nora Reyes');
+    $http = linkedinGateway();
+    $http->fake(['https://media.licdn.com/*' => Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])]);
+    resolveHostsTo(['93.184.216.34']);
+    linkedInSearchCalls()->push(linkedInResults('https://www.linkedin.com/in/nora'), 200, ['X-Treg-Cost-Micro' => '1000'])
+        ->push(linkedInProfile('nora', [
+            'firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg',
+        ]), 200, ['X-Treg-Cost-Micro' => '4000']);
+
+    enrichOnPage($person);
+
+    $id = enrichmentRow($person)->id;
+    expect(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review)
+        ->and(photoRequests($http))->toBeEmpty()
+        ->and(Media::query()->count())->toBe(0);
+
+    enrichmentOverApi($this->user);
+    $this->getJson("/api/v1/enrichments/{$id}")->assertOk()->assertDontSee('licdn');
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id]]])->assertOk()
+        ->assertJsonPath('data.0.status', 'applied')
+        ->assertJsonPath('data.0.written', ['linkedin', 'photo']);
+
+    expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe(enrichmentRow($person)->written[1]['after'])
+        ->and(enrichmentRow($person)->written[1]['rule'])->toBe('review')
+        ->and(photoRequests($http))->toHaveCount(1);
 });

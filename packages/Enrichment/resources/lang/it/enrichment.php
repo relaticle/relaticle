@@ -8,7 +8,7 @@ return [
     'record_ids' => 'ULID delle persone restituiti dalla ricerca, da 1 a 50.',
     'row_id' => 'L’ID di arricchimento restituito da request-enrichment-tool.',
     'candidate_id' => 'L’ID del candidato scelto dall’utente in questa revisione. Obbligatorio se la revisione ne contiene più di uno.',
-    'fields_argument' => 'I campi da salvare da questa revisione: linkedin, job_title, name o company. Se omesso, vengono salvati tutti i campi in attesa.',
+    'fields_argument' => 'I campi da salvare da questa revisione: linkedin, photo, job_title, name o company. Se omesso, vengono salvati tutti i campi in attesa.',
     'company_argument' => 'Cosa fare del datore di lavoro quando la persona non ha un’azienda: creare un’azienda, collegarne una esistente tramite il suo ID o niente.',
     'company_id' => 'L’ID dell’azienda esistente da collegare. Solo con l’azione link.',
     'again_argument' => 'Esegue anche un arricchimento scartato, senza risultato o già salvato. Passa un solo ID, e solo su richiesta dell’utente.',

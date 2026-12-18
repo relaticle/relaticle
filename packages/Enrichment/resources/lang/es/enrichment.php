@@ -8,7 +8,7 @@ return [
     'record_ids' => 'ULID de las personas que devolvió la búsqueda, de 1 a 50.',
     'row_id' => 'El ID de enriquecimiento de request-enrichment-tool.',
     'candidate_id' => 'El ID del candidato que el usuario eligió en esta revisión. Obligatorio si la revisión tiene más de uno.',
-    'fields_argument' => 'Los campos que se guardan de esta revisión: linkedin, job_title, name o company. Si se omite, se guardan todos los campos pendientes.',
+    'fields_argument' => 'Los campos que se guardan de esta revisión: linkedin, photo, job_title, name o company. Si se omite, se guardan todos los campos pendientes.',
     'company_argument' => 'Qué hacer con el empleador cuando la persona no tiene empresa: crear una empresa, vincular una existente por su ID o nada.',
     'company_id' => 'El ID de la empresa existente que se vincula. Solo con la acción link.',
     'again_argument' => 'Ejecuta también un enriquecimiento descartado, sin resultado o ya guardado. Pasa un solo ID, y solo si el usuario lo pide.',

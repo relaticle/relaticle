@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment\Kinds;
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\CustomAttributes\PeopleField;
+use App\Enums\MediaCollection;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
@@ -40,7 +41,7 @@ use UnexpectedValueException;
 
 final readonly class PeopleLinkedIn implements Kind
 {
-    public const array TARGETS = ['linkedin', 'job_title', 'name', 'company'];
+    public const array TARGETS = ['linkedin', 'photo', 'job_title', 'name', 'company'];
 
     private const string ROLE_ADDRESS = '/^(?:[a-z]+[-_])?(?:abuse|accounts?|admin|billing|careers|contact|do[-_.]?not[-_.]?reply|enquir(?:y|ies)|finance|hello|help|helpdesk|hr'
         .'|info|invoices?|jobs|legal|mailer-daemon|marketing|newsletters?|no[-_.]?reply|notifications?|office|orders?|postmaster|press|privacy'
@@ -164,7 +165,7 @@ final readonly class PeopleLinkedIn implements Kind
             return [];
         }
 
-        $saving = array_fill_keys(array_intersect(['linkedin', 'name'], array_keys($candidate->values)), $name);
+        $saving = array_fill_keys(array_intersect(['linkedin', 'photo', 'name'], array_keys($candidate->values)), $name);
         $employer = $this->employerAgrees($record, $candidate);
 
         // Creating a company always waits for a member.
@@ -185,6 +186,7 @@ final readonly class PeopleLinkedIn implements Kind
 
         return array_keys(array_filter([
             'linkedin' => isset($candidate->values['linkedin']) && $empty(PeopleField::LINKEDIN),
+            'photo' => isset($candidate->values['photo']) && ! $record->hasMedia(MediaCollection::Avatar->value),
             'job_title' => isset($candidate->values['job_title']) && $empty(PeopleField::JOB_TITLE),
             'name' => isset($candidate->values['name']) && str_contains($record->name, '@'),
             'company' => isset($candidate->values['company']) && $record->company_id === null,

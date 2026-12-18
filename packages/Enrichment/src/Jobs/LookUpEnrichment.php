@@ -153,8 +153,12 @@ final class LookUpEnrichment implements ShouldQueue
 
         // A field this lookup wrote changes the inputs, and the fields still waiting belong to the same review.
         $inputs = $written === [] ? null : $kind->inputs($actor, $after);
+        $left = $candidate->withValues(array_intersect_key($candidate->values, array_flip(['linkedin', ...$waiting])));
 
-        return [...$profile, ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
+        return [
+            ...$profile, 'candidates' => [$left->toArray()],
+            ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : []),
+        ];
     }
 
     /** @return array{status: EnrichmentStatus, error: string} */

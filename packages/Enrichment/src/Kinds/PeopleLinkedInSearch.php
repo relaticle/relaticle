@@ -185,6 +185,7 @@ final readonly class PeopleLinkedInSearch
             id: (string) Str::uuid(),
             values: array_filter([
                 'linkedin' => LinkedInUrl::profile($profile['url'] ?? null) ?? throw new UnexpectedValueException,
+                'photo' => $this->text($profile['photo_url'] ?? null),
                 'job_title' => $title,
                 'name' => $profileName,
             ], is_string(...)),

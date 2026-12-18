@@ -8,7 +8,7 @@ return [
     'record_ids' => 'ULIDs of the people from search, 1 to 50.',
     'row_id' => 'The enrichment ID from request-enrichment-tool.',
     'candidate_id' => 'The ID of the candidate the user chose in this review. Required when the review holds more than one.',
-    'fields_argument' => 'The fields to save from this review: linkedin, job_title, name or company. Leave it out to save every field that waits.',
+    'fields_argument' => 'The fields to save from this review: linkedin, photo, job_title, name or company. Leave it out to save every field that waits.',
     'company_argument' => 'What to do with the employer when the person has no company: create a company, link an existing one by its ID, or none.',
     'company_id' => 'The ID of the existing company to link. Only with the link action.',
     'again_argument' => 'Also run an enrichment that was dismissed, missed or applied. Pass one ID, and only when the user asks for it.',

@@ -8,7 +8,7 @@ return [
     'record_ids' => 'ULIDs der Personen aus der Suche, 1 bis 50.',
     'row_id' => 'Die Anreicherungs-ID aus request-enrichment-tool.',
     'candidate_id' => 'Die ID des Kandidaten, den der Nutzer in dieser Prüfung gewählt hat. Erforderlich, wenn die Prüfung mehr als einen enthält.',
-    'fields_argument' => 'Die Felder, die aus dieser Prüfung gespeichert werden: linkedin, job_title, name oder company. Ohne Angabe wird jedes wartende Feld gespeichert.',
+    'fields_argument' => 'Die Felder, die aus dieser Prüfung gespeichert werden: linkedin, photo, job_title, name oder company. Ohne Angabe wird jedes wartende Feld gespeichert.',
     'company_argument' => 'Was mit dem Arbeitgeber geschieht, wenn die Person kein Unternehmen hat: ein Unternehmen anlegen, ein vorhandenes über seine ID verknüpfen oder nichts.',
     'company_id' => 'Die ID des vorhandenen Unternehmens, das verknüpft wird. Nur mit der Aktion link.',
     'again_argument' => 'Startet auch eine Anreicherung, die verworfen wurde, keinen Treffer ergab oder gespeichert ist. Übergib eine ID, und nur auf Wunsch des Nutzers.',
