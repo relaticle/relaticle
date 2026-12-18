@@ -863,7 +863,7 @@ it('starts no trial for an additional hosted workspace while the owner pays for 
     $workspace = $user->refresh()->currentWorkspace;
 
     expect($workspace->name)->toBe('Second Workspace')
-        ->and($workspace->plan)->toBe(Plan::Free)
+        ->and($workspace->plan)->toBe(Plan::Baseline)
         ->and($workspace->onGenericTrial())->toBeFalse()
         ->and($workspace->pro_trial_used_at)->toBeNull()
         ->and(resolve(Entitlements::class)->allowsAccess($workspace))->toBeFalse();
@@ -914,7 +914,7 @@ it('starts no trial when billing is off', function (): void {
     /** @var Workspace $workspace */
     $workspace = $user->refresh()->currentWorkspace;
 
-    expect($workspace->plan)->toBe(Plan::Free)
+    expect($workspace->plan)->toBe(Plan::Baseline)
         ->and($workspace->trial_ends_at)->toBeNull()
         ->and($workspace->pro_trial_used_at)->toBeNull();
 });

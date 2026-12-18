@@ -170,7 +170,7 @@ it('starts consent past every plan limit on a self-hosted install', function ():
     Feature::define(Billing::class, false);
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    $workspace->forceFill(['plan' => Plan::Free])->save();
+    $workspace->forceFill(['plan' => Plan::Baseline])->save();
     ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->count(60)->create([
         'workspace_id' => $workspace->getKey(),
         'user_id' => $user->getKey(),

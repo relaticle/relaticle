@@ -40,7 +40,7 @@ it('resets credits for workspaces whose billing period has ended', function (): 
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits());
     expect($balance->credits_used)->toBe(0);
     expect($balance->period_ends_at->greaterThan(now()))->toBeTrue();
 });
@@ -277,6 +277,6 @@ it('resets credits for two or more expired workspaces processed in the same run'
 
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
-    expect(AiCreditBalance::query()->where('workspace_id', $workspaceA->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits())
-        ->and(AiCreditBalance::query()->where('workspace_id', $workspaceB->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits());
+    expect(AiCreditBalance::query()->where('workspace_id', $workspaceA->getKey())->value('credits_remaining'))->toBe(Plan::Baseline->credits())
+        ->and(AiCreditBalance::query()->where('workspace_id', $workspaceB->getKey())->value('credits_remaining'))->toBe(Plan::Baseline->credits());
 });

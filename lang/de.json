@@ -32,6 +32,7 @@
     ":field to :value": ":field auf :value",
     ":fields changed, last :when, after :assistant proposed this.": ":fields geändert (zuletzt :when), nachdem :assistant dies vorgeschlagen hat.",
     ":from–:to of :total": ":from–:to von :total",
+    ":model is not available in this workspace.": ":model ist in diesem Arbeitsbereich nicht verfügbar.",
     ":model is not available on the :plan plan.": ":model ist im Tarif :plan nicht verfügbar.",
     ":model is unavailable right now. Retry on Auto to get an answer from another model.": ":model ist gerade nicht erreichbar. Versuchen Sie es mit Auto erneut, um eine Antwort von einem anderen Modell zu erhalten.",
     ":name (step :step)": ":name (Schritt :step)",

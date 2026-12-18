@@ -30,7 +30,7 @@ it('rejects an Opus request from a grandfathered Free user with a 403', function
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 100,
@@ -58,8 +58,9 @@ it('rejects an Opus request from a grandfathered Free user with a 403', function
     $response->assertStatus(403);
     $response->assertJson([
         'error' => 'model_not_allowed',
-        'plan' => 'free',
+        'plan' => 'baseline',
     ]);
+    expect($response->json('message'))->toContain(__('billing.plans.legacy_free'));
     expect($response->json('upgrade_available'))->toBeTrue();
     expect($response->json('upgrade_url'))->toBeString();
 });
@@ -69,7 +70,7 @@ it('lets a self-hosted workspace send with a Pro-only model', function (): void 
     Feature::define(Billing::class, false);
 
     $user = User::factory()->withPersonalWorkspace()->create();
-    expect($user->currentWorkspace->plan)->toBe(Plan::Free);
+    expect($user->currentWorkspace->plan)->toBe(Plan::Baseline);
 
     $this->actingAs($user)->postJson('/chat/'.seedGateConversation($user), [
         'document' => ChatDocument::fromText('hi'),
@@ -135,7 +136,7 @@ it('allows a Free user to send with no explicit model (defaults to Auto)', funct
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 100,
@@ -171,7 +172,7 @@ it('allows a Free user to explicitly pick Sonnet', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 100,
@@ -373,6 +374,40 @@ it('keeps the plan refusal for an Enterprise-only model during a locked trial', 
         'message' => 'Opus 5 is not available on the Pro plan.',
     ]);
     Queue::assertNotPushed(ProcessChatMessage::class);
+});
+
+it('names no plan when refusing a Pro model to a subscribed workspace without a current plan', function (): void {
+    withHostedBilling();
+    $user = User::factory()->withPersonalWorkspace()->create();
+    config()->set('chat.models', [
+        ChatCatalog::entry(),
+        ChatCatalog::entry(['label' => 'Opus 5', 'model' => 'claude-opus-5', 'min_plan' => 'pro']),
+    ]);
+    app()->forgetInstance(ModelRegistry::class);
+
+    $workspace = $user->currentWorkspace;
+    $workspace->forceFill(['plan' => Plan::Baseline, 'hosted_free_grandfathered_at' => null])->save();
+    $workspace->subscriptions()->create([
+        'type' => 'default',
+        'stripe_id' => 'sub_planless_gate',
+        'stripe_status' => 'active',
+        'stripe_price' => null,
+        'quantity' => 1,
+    ]);
+    expect($workspace->refresh()->currentPlan())->toBeNull();
+
+    $response = $this->actingAs($user)->postJson('/chat/'.seedGateConversation($user), [
+        'document' => ChatDocument::fromText('hi'),
+        'model' => 'claude-opus-5',
+    ]);
+
+    $response->assertStatus(403)->assertJson([
+        'error' => 'model_not_allowed',
+        'message' => __(':model is not available in this workspace.', ['model' => 'Opus 5']),
+        'plan' => null,
+        'upgrade_available' => true,
+    ]);
+    expect($response->json('upgrade_url'))->not->toBeNull();
 });
 
 it('keeps premium models locked after the trial workspace creates its own record through chat', function (): void {

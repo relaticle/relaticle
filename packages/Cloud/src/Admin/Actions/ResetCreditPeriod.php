@@ -38,11 +38,13 @@ final readonly class ResetCreditPeriod
 
         DB::transaction(function () use ($admin, $plan, $workspaces): void {
             foreach ($workspaces as $workspace) {
-                $workspace->plan = $plan ?? $workspace->plan;
-                $workspace->save();
+                if ($plan instanceof Plan && $plan !== $workspace->plan) {
+                    $workspace->plan = $plan;
+                    $workspace->save();
 
-                if ($workspace->plan !== Plan::default()) {
-                    $this->cancelInactivityDeletion->execute($workspace);
+                    if ($plan !== Plan::Baseline) {
+                        $this->cancelInactivityDeletion->execute($workspace);
+                    }
                 }
 
                 $this->credits->resetPeriod($workspace, (string) $admin->getKey());

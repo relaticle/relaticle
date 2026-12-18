@@ -223,7 +223,7 @@ it('states the API limits the API enforces', function (): void {
     CoreFacts::register($facts);
     $table = $facts->expand('{{ fact:api.limits }}');
 
-    expect($user->personalWorkspace()->plan)->toBe(Plan::Free)
+    expect($user->personalWorkspace()->plan)->toBe(Plan::Baseline)
         ->and($table)->toContain('| '.__('Reads per token')." | {$readLimit} |")
         ->and($table)->toContain('| '.__('Writes per token')." | {$writeLimit} |")
         ->and($table)->toContain('| '.__('Requests per workspace').' | '.Number::format($workspaceLimit).' |')
@@ -557,7 +557,8 @@ it('lists the models the product offers with their credit multipliers and nothin
     $offered = $registry->offered();
     $table = app(DocFacts::class)->expand('{{ fact:chat.models }}');
 
-    expect($offered)->not->toBeEmpty();
+    expect($offered)->not->toBeEmpty()
+        ->and($table)->not->toContain(Plan::Baseline->name);
 
     foreach ($offered as $model) {
         $row = '| '.$model->displayLabel().' | '.Number::format($model->creditMultiplier, maxPrecision: 1).'x |';

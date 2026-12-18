@@ -87,7 +87,7 @@ it('replaces the core API limits with a per-plan table', function (): void {
         ->toContain('| '.Plan::Scale->marketingLabel().' | '.Number::format(Plan::Scale->apiLimits()['workspace']).' |')
         ->toContain('| '.Plan::Enterprise->marketingLabel().' | '.__('cloud::billing.allowance.agreed').' |')
         ->not->toContain(__('Requests per workspace'))
-        ->not->toContain(Plan::Free->marketingLabel());
+        ->not->toContain(Plan::Baseline->marketingLabel());
 });
 
 it('renders each sold plan with the prices and allowances the plan owns', function (): void {

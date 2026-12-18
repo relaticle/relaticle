@@ -61,7 +61,7 @@ final readonly class TrialFarmer implements Scope
 
         return collect($catalog)
             ->map(fn (mixed $entry): ?CatalogEntry => is_array($entry) ? CatalogEntry::fromArray($entry) : null)
-            ->filter(fn (?CatalogEntry $entry): bool => $entry instanceof CatalogEntry && $entry->minPlan !== Plan::Free)
+            ->filter(fn (?CatalogEntry $entry): bool => $entry instanceof CatalogEntry && $entry->minPlan !== Plan::Baseline)
             ->map(fn (CatalogEntry $entry): string => $entry->model)
             ->values()
             ->all();

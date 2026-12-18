@@ -67,15 +67,15 @@ return [
         'extend_owner_only' => 'Nur der Inhaber des Arbeitsbereichs kann eine Testphase verlängern.',
     ],
     'legacy_free' => [
-        'title' => 'Ihr bestehender kostenloser Zugang ist geschützt',
+        'title' => 'Ihr Zugang zu :plan bleibt geschützt',
         'tagline' => 'Bestandsschutz für diesen Arbeitsbereich',
-        'body' => 'Sie können diesen Arbeitsbereich weiter im ursprünglichen Tarif Cloud Free nutzen. Neue Arbeitsbereiche starten mit einer 14-tägigen Cloud-Pro-Testphase.',
+        'body' => 'Sie können diesen Arbeitsbereich weiter mit :plan nutzen. Neue Arbeitsbereiche starten mit einer 14-tägigen Cloud-Pro-Testphase.',
     ],
     'paused' => [
         'heading' => [
             'trial_ended' => 'Ihre Pro-Testphase ist beendet',
             'subscription_ended' => 'Ihr Cloud-Abonnement ist beendet',
-            'free' => 'Wählen Sie einen Tarif für :workspace',
+            'no_subscription' => 'Wählen Sie einen Tarif für :workspace',
             'managed_ended' => 'Ihr Tarif :plan ist beendet',
         ],
         'owner_body' => 'Schließen Sie ein Abonnement ab, um :workspace wieder zu öffnen. Ihre Einträge sind sicher, es wurde nichts gelöscht.',
