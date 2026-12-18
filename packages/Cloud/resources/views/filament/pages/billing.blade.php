@@ -209,8 +209,8 @@
                 <div class="{{ $card }} flex items-start gap-3 p-5">
                     <x-lucide-shield-check class="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary-400" />
                     <div>
-                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('cloud::billing.legacy_free.title') }}</h3>
-                        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.legacy_free.body') }}</p>
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('cloud::billing.legacy_free.title', ['plan' => __('billing.plans.legacy_free')]) }}</h3>
+                        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.legacy_free.body', ['plan' => __('billing.plans.legacy_free')]) }}</p>
                     </div>
                 </div>
             @endif

@@ -67,9 +67,9 @@ return [
         'extend_owner_only' => 'Only the workspace owner can extend a trial.',
     ],
     'legacy_free' => [
-        'title' => 'Your existing Free access is protected',
+        'title' => 'Your :plan access is protected',
         'tagline' => 'Grandfathered for this workspace',
-        'body' => 'You can keep using this workspace on its original Cloud Free plan. New workspaces start with a 14-day Cloud Pro trial.',
+        'body' => 'You can keep using this workspace on :plan. New workspaces start with a 14-day Cloud Pro trial.',
     ],
     'paused' => [
         'heading' => [

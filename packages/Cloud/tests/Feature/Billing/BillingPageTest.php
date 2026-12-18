@@ -80,6 +80,8 @@ it('shows trial CTA to an owner who never trialed', function (): void {
 
     livewire(Billing::class)
         ->assertSee(__('billing.plans.legacy_free'))
+        ->assertSee(__('cloud::billing.legacy_free.title', ['plan' => __('billing.plans.legacy_free')]))
+        ->assertDontSee(':plan')
         ->assertDontSee(Plan::Baseline->name)
         ->assertSee(__('cloud::billing.trial.start_button'));
 });

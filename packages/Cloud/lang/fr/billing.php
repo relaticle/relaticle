@@ -67,9 +67,9 @@ return [
         'extend_owner_only' => 'Seul le propriétaire de l\'espace de travail peut prolonger un essai.',
     ],
     'legacy_free' => [
-        'title' => 'Votre accès Gratuit existant est protégé',
+        'title' => 'Votre accès à :plan est protégé',
         'tagline' => 'Conservé pour cet espace de travail',
-        'body' => 'Vous pouvez continuer à utiliser cet espace de travail avec son offre Cloud Gratuit d\'origine. Les nouveaux espaces de travail démarrent par un essai Cloud Pro de 14 jours.',
+        'body' => 'Vous pouvez continuer à utiliser cet espace de travail avec :plan. Les nouveaux espaces de travail démarrent par un essai Cloud Pro de 14 jours.',
     ],
     'paused' => [
         'heading' => [

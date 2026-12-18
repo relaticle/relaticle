@@ -67,9 +67,9 @@ return [
         'extend_owner_only' => 'Solo il proprietario dello spazio di lavoro può estendere una prova.',
     ],
     'legacy_free' => [
-        'title' => 'Il tuo accesso Free esistente è protetto',
+        'title' => 'Il tuo accesso a :plan è protetto',
         'tagline' => 'Piano storico mantenuto per questo spazio di lavoro',
-        'body' => 'Puoi continuare a usare questo spazio di lavoro con il suo piano Cloud Free originale. I nuovi spazi di lavoro iniziano con una prova Cloud Pro di 14 giorni.',
+        'body' => 'Puoi continuare a usare questo spazio di lavoro con :plan. I nuovi spazi di lavoro iniziano con una prova Cloud Pro di 14 giorni.',
     ],
     'paused' => [
         'heading' => [
