@@ -5,16 +5,21 @@ declare(strict_types=1);
 use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
+use App\Enums\WorkspaceRole;
+use App\Filament\Components\Infolists\EditableField;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\Opportunity;
+use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(UpdateCompany::class, UpdatePeople::class, UpdateOpportunity::class, ViewCompany::class, ViewPeople::class, ViewOpportunity::class);
+mutates(UpdateCompany::class, UpdatePeople::class, UpdateOpportunity::class, ViewCompany::class, ViewPeople::class, ViewOpportunity::class, EditableField::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -37,4 +42,176 @@ it('saves an edit all change through the update action when nothing changed mean
         ->assertHasNoActionErrors();
 
     expect($company->fresh()->name)->toBe('Acme Two');
+});
+
+function editField(string $field): TestAction
+{
+    return TestAction::make('editField')->arguments(['field' => $field]);
+}
+
+function dealCode(object $test, string $code = 'deal_code', string $type = 'text', array $settings = []): CustomAttribute
+{
+    return CustomAttribute::factory()->create(['tenant_id' => $test->workspace->getKey(), 'entity_type' => 'opportunity', 'type' => $type, 'code' => $code, 'name' => ucfirst($code), 'settings' => $settings]);
+}
+
+function customValue(Opportunity $opportunity, CustomAttribute $attribute): mixed
+{
+    return $opportunity->fresh()->load('customAttributeValues.customAttribute')->getCustomAttributeValue($attribute);
+}
+
+it('saves one custom attribute from its own modal', function (): void {
+    dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->callAction(editField('custom_attributes.deal_code'), data: ['custom_attributes' => ['deal_code' => 'NEW-002']])
+        ->assertHasNoActionErrors()
+        ->assertSee('NEW-002');
+});
+
+it('keeps the other custom attributes when one is saved', function (): void {
+    $code = dealCode($this);
+    $region = dealCode($this, 'region');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001', 'region' => 'EMEA']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->callAction(editField('custom_attributes.deal_code'), data: ['custom_attributes' => ['deal_code' => 'NEW-002']])
+        ->assertHasNoActionErrors();
+
+    expect(customValue($opportunity, $code))->toBe('NEW-002')
+        ->and(customValue($opportunity, $region))->toBe('EMEA');
+});
+
+it('clears a custom attribute saved as empty', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->callAction(editField('custom_attributes.deal_code'), data: ['custom_attributes' => ['deal_code' => null]])
+        ->assertHasNoActionErrors();
+
+    expect(customValue($opportunity, $code))->toBeNull();
+});
+
+it('saves a native field from its own modal', function (): void {
+    $owner = User::factory()->create();
+    $this->workspace->users()->attach($owner, ['role' => WorkspaceRole::Member->value]);
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->callAction(editField('accountOwner.name'), data: ['account_owner_id' => $owner->getKey()])
+        ->assertHasNoActionErrors();
+
+    expect($company->fresh()->account_owner_id)->toBe($owner->getKey());
+});
+
+it('refuses a company from another workspace on a person', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $original = $person->company_id;
+    $foreign = Company::factory()->create();
+
+    try {
+        livewire(ViewPeople::class, ['record' => $person->getKey()])
+            ->callAction(editField('company.name'), data: ['company_id' => $foreign->getKey()]);
+    } catch (Throwable) {
+    }
+
+    expect($person->fresh()->company_id)->toBe($original);
+});
+
+it('keeps the input when the value fails validation', function (): void {
+    dealCode($this, 'contact_email', 'email');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->callAction(editField('custom_attributes.contact_email'), data: ['custom_attributes' => ['contact_email' => 'not-an-email']])
+        ->assertHasActionErrors()
+        ->assertActionMounted('editField');
+});
+
+it('refuses a field key outside the allowlist', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->mountAction(editField('workspace_id'))
+        ->assertActionNotMounted('editField')
+        ->assertOk();
+});
+
+it('refuses a read-only custom attribute', function (): void {
+    dealCode($this, 'synced_code', 'text', ['read_only' => true]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.synced_code'))
+        ->assertActionNotMounted('editField')
+        ->assertOk();
+});
+
+it('does not let a viewer open the field modal', function (): void {
+    dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.deal_code'))
+        ->assertActionNotMounted('editField')
+        ->assertOk();
+});
+
+it('refuses the save when the member became a viewer after the modal opened', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $member->switchWorkspace($this->workspace);
+    $this->actingAs($member);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.deal_code'))
+        ->fillForm(['custom_attributes' => ['deal_code' => 'MINE']]);
+
+    $this->workspace->users()->updateExistingPivot($member->getKey(), ['role' => WorkspaceRole::Viewer->value]);
+    $this->actingAs($member->fresh());
+
+    try {
+        $page->callMountedAction();
+    } catch (Throwable) {
+    }
+
+    expect(customValue($opportunity, $code))->toBe('OLD-001');
+});
+
+it('refuses a stale save from the field modal and keeps the value', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.deal_code'))
+        ->fillForm(['custom_attributes' => ['deal_code' => 'MINE']]);
+
+    Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
+
+    $page->callMountedAction()->assertNotified(__('filament/record-page.inline_edit.stale'));
+
+    expect(customValue($opportunity, $code))->toBe('OLD-001');
+});
+
+it('saves from a modal opened after another tab changed the record', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()]);
+
+    Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
+
+    $page->mountAction(editField('custom_attributes.deal_code'))
+        ->fillForm(['custom_attributes' => ['deal_code' => 'MINE']])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(customValue($opportunity, $code))->toBe('MINE');
 });

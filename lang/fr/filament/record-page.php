@@ -45,6 +45,7 @@ return [
         'id_copied' => "ID de l'enregistrement copié dans le presse-papiers",
     ],
     'inline_edit' => [
+        'saved' => 'Enregistré',
         'stale' => "Quelqu'un d'autre a modifié cet enregistrement. Vérifiez les valeurs actuelles et réessayez.",
     ],
     'empty' => '—',

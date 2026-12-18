@@ -8,11 +8,13 @@ use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
 use App\Enums\CrmEntity;
+use App\Exceptions\StaleRecordException;
 use App\Filament\Actions\CopyToClipboardAction;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
 use App\Filament\Actions\FavoriteMenuActions;
 use App\Filament\Actions\ToggleFavoriteAction;
+use App\Filament\Components\Infolists\EditableField;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordDetails;
 use App\Filament\Components\Infolists\RecordOverview;
@@ -24,6 +26,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -46,6 +49,7 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
@@ -226,6 +230,64 @@ trait HasRecordPageLayout
             ->after(function (): void {
                 $this->forceRender();
             });
+    }
+
+    public function editFieldAction(): Action
+    {
+        return Action::make(EditableField::ACTION)
+            ->modalWidth(Width::Medium)
+            ->visible(fn (): bool => ! $this->isEmbedded && EditableField::canEdit($this->crmRecord()))
+            ->modalHeading(fn (array $arguments): Htmlable|string => $this->editableField($arguments)?->label(Schema::make($this), static::getResource()) ?? '')
+            ->mountUsing(function (Action $action, ?Schema $schema, array $arguments): void {
+                $field = $this->editableField($arguments);
+
+                if (! $field instanceof EditableField) {
+                    $action->cancel();
+
+                    return;
+                }
+
+                $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
+                $schema?->fill(Arr::undot([$field->statePath() => $field->currentValue($this->crmRecord())]));
+            })
+            ->schema(fn (Schema $schema, array $arguments): array => ($field = $this->editableField($arguments)) instanceof EditableField
+                ? [$field->component($schema, static::getResource())]
+                : [])
+            ->action(function (array $data, array $arguments): void {
+                $field = $this->editableField($arguments);
+                abort_unless($field instanceof EditableField, 404);
+
+                $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
+
+                try {
+                    $field->save(auth()->user(), $this->crmRecord(), Arr::get($data, $field->statePath()), $expected);
+                } catch (StaleRecordException) {
+                    $this->refreshRecordPage();
+                    $this->notifyStale();
+
+                    return;
+                }
+
+                $this->refreshRecordPage();
+                Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
+            });
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    private function editableField(array $arguments): ?EditableField
+    {
+        $key = $arguments['field'] ?? null;
+
+        return is_string($key) ? EditableField::resolve($this->crmRecord(), $key) : null;
+    }
+
+    private function refreshRecordPage(): void
+    {
+        $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
+
+        $this->forceRender();
     }
 
     #[On('related-records-changed')]

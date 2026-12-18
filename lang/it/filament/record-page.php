@@ -45,6 +45,7 @@ return [
         'id_copied' => 'ID del record copiato negli appunti',
     ],
     'inline_edit' => [
+        'saved' => 'Salvato',
         'stale' => 'Qualcun altro ha modificato questo record. Controlla i valori attuali e riprova.',
     ],
     'empty' => '—',
