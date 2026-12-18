@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use sdd-lean (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Grow enrichment from one LinkedIn link per person into the way a workspace fills its records. It covers people and company lookups, mapped attributes, AI autofill, a marker, removal and Rela tools, on one branch.
+**Goal:** Grow enrichment from one LinkedIn link per person into the way a workspace fills its records. Lookups run on their own for every new and existing person and company, fill a fixed set of enriched attributes, and refresh every six months. AI autofill fills any attribute with four types. Every value shows its source in its edit history. All of it ships on one branch.
 
-**Architecture:** One `enrichments` row per record, kind and target attribute carries every lookup, review and write. Each `EnrichmentKind` case resolves a handler that owns eligibility, lookup and self-saving rules. Six operations (`request`, `run`, `get`, `list`, `apply`, `dismiss`) serve the panel, REST, MCP and Rela through `HandleEnrichment`. `TregClient` stays the only transport.
+**Architecture:** One `enrichments` row per record, kind and target attribute carries every lookup and write. Each `EnrichmentKind` case resolves a handler that owns eligibility, lookup and self-saving rules. Created listeners and a one-time sweep queue rows. Enrichment has no page, action, REST endpoint, MCP tool or Rela tool of its own. A member meets it in the enriched attributes, the autofill form and a value's edit history. `TregClient` stays the only transport.
 
 **Tech Stack:** Laravel on PHP 8.5, Filament 5, Livewire 4, Pest, laravel/ai, laravel/mcp, spatie/laravel-data, spatie/laravel-medialibrary, PostgreSQL, Horizon on Redis.
 
@@ -21,7 +21,7 @@
 - No em-dash anywhere. Record words are company, person, opportunity and custom attribute. The assistant is Rela.
 - No reference product is named in code, tests, commits or the pull request.
 - Never stored: a raw provider payload, a found email address, a found phone number.
-- Tests go through a real entry point: a page, REST, MCP, a command or a Rela tool. No unit tests, no migration tests, no comments in tests.
+- Tests go through a real entry point: a page, a table, the settings page, a record save, or a command. Tasks 1 to 12 also drove REST and MCP, and Task 13 moves those tests onto the internal actions and commands. No unit tests, no migration tests, no comments in tests.
 - Every provider call in a test is faked with `Http::fake`. A live paid call needs the founder's yes. Two are planned: Task 9 step 1 and Task 12 step 1.
 - Local runs are scoped: `php artisan test --compact <file>`. Never the whole suite.
 - Before a push: `vendor/bin/pint --dirty --format agent`, `vendor/bin/rector --dry-run`, `vendor/bin/rector --config=rector-tests.php --dry-run`, `vendor/bin/phpstan analyse`, `composer test:lint`, `composer test:arch`. No push without the founder's yes.
@@ -36,6 +36,8 @@
 3. A member types a value while the lookup runs. The typed value stays, and the row's written list omits that field. Test in Task 5.
 4. A record is deleted, or the member loses access, while its row is queued. The job ends the row as `failed` and sends nothing. Test in Task 2.
 5. A mapped or AI attribute is switched off or deleted while rows wait. Nothing is written later, and no error reaches a member. Tests in Task 10 and Task 12.
+6. A mailbox sync creates a thousand records at once. The allowance caps the matches, the rest wait for the month, and no record save waits on a lookup. Test in Task 15.
+7. A refresh never overwrites a value a member edited or cleared, and never creates a company. Test in Task 18.
 
 ## File map
 
@@ -44,14 +46,14 @@
 | `packages/Enrichment/src/Models/Enrichment.php` | The row. Workspace scoped, encrypted candidates, profile and written list |
 | `packages/Enrichment/src/Contracts/Kind.php`, `src/Kinds/*` | One handler per kind: `PeopleLinkedIn`, `CompanyProfile`, `AttributesAutofill` |
 | `packages/Enrichment/src/Enums/*` | `EnrichmentKind`, `EnrichmentStatus`, `EnrichmentOperation`, `TregEndpoint`, `EnrichmentField`, `EmployeeRange` |
-| `packages/Enrichment/src/Actions/*` | `HandleEnrichment`, the four list actions, `WriteEnrichedValues`, `StoreEnrichedImage`, `RemoveEnrichedData`, and the mapping and settings actions |
+| `packages/Enrichment/src/Actions/*` | `HandleEnrichment`, `RequestEnrichments`, `RunEnrichments`, `WriteEnrichedValues`, `StoreEnrichedImage`, `CreateEnrichedAttributes`, `RunAutofill` and the settings actions |
 | `packages/Enrichment/src/Jobs/*` | `LookUpEnrichment` (one row), `FillMappedAttribute` (late mapping) |
 | `packages/Enrichment/src/Queries/*` | `EnrichmentsQuery`, `RecordFactsQuery` |
-| `packages/Enrichment/src/Console/Commands/*` | `enrichment:run`, `enrichment:prune`, `enrichment:refresh` |
-| `packages/Enrichment/src/Filament/*` | `EnrichAction`, `Pages/EnrichmentPage`, `AutofillFormSection` |
+| `packages/Enrichment/src/Console/Commands/*` | `enrichment:run`, `enrichment:prune`, `enrichment:sweep`, `enrichment:refresh` |
+| `packages/Enrichment/src/Filament/*` | `AutofillFormSection`, `AutofillActions` |
+| `packages/CustomAttributes/src/Filament/Integration/*` | The Enriched badge, the bolt and AI headers, the value menu and the edit history popover |
 | `packages/Enrichment/src/{EnrichmentGate,Suppressions,EnrichmentUsage,DailyBudget,TregClient}.php` | Gate, block digests, monthly matches, the install's daily budget, the transport |
-| `packages/Chat/src/Tools/Enrichment/*` | The four Rela tools |
-| `tests/Feature/Enrichment/*`, `tests/Feature/Chat/EnrichmentToolsTest.php` | One test file per stage, named in each task |
+| `tests/Feature/Enrichment/*`, `tests/Feature/CustomAttributes/EditHistoryTest.php`, `tests/Browser/CRM/EditHistoryTest.php` | One test file per stage, named in each task |
 
 The pilot's class names go in Task 2. `LinkedInPilot` splits into `EnrichmentGate` and `Suppressions`. `LinkedInUsage` becomes `EnrichmentUsage` and `DailyBudget`. `LinkedInDiscovery` moves into the `PeopleLinkedIn` kind. `LinkedInReview`, `LinkedInSuggestion`, `RequestEnrichment`, `RunLinkedInLookup`, `SaveLinkedInProfile` and `EnrichPersonAction` are deleted.
 
@@ -588,103 +590,151 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 - [ ] **Step 5: Run** both files and `composer test:arch`. Expected: PASS, and Enrichment uses nothing from Chat.
 - [ ] **Step 6: Commit** in two: `feat(chat): charge ai credits through a core contract`, `feat(enrichment): fill an attribute with ai`.
 
-### Task 13: Automatic runs (stage 8)
+### Parity revision, 2026-12-18
+
+Tasks 13 to 20 replace the old Tasks 13 to 16. The spec's decisions 19 to 24 drive them. Read the spec's sections "Enrichment has no surface of its own", "Enriched attributes are a fixed, locked set", "AI autofill has four types, and a member runs it", "Enrichment always runs, and a refresh updates only what nobody edited" and "Every value shows its source in its edit history" before any of them. Each task deletes the code it makes dead, including its tests, lang keys in five locales and `phpstan-method-length.php` entries.
+
+### Task 13: No surface (stage 8)
 
 **Files:**
-- Create: `packages/Enrichment/src/Actions/SetEnrichmentSettings.php`
-- Modify: `app/Data/EnrichmentSettings.php` (Task 11b made it), `src/EnrichmentServiceProvider.php` (created listeners for `People` and `Company`), `src/Filament/Pages/EnrichmentPage.php` ("Automatic")
-- Test: new `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
+- Delete: `packages/Enrichment/src/Filament/Pages/EnrichmentPage.php`, `resources/views/filament/pages/enrichment.blade.php`, `src/Filament/EnrichAction.php`, `src/Filament/ReviewNotice.php`, `resources/views/{profile,waiting}.blade.php`, `src/Actions/{ApplyEnrichments,DismissEnrichments,RemoveEnrichedData}.php`, `src/Kinds/PeopleLinkedInSearch.php`, `src/Http/Controllers/EnrichmentController.php`, `routes/api.php`, `app/Mcp/Tools/Enrichment/*`
+- Modify: `app/Mcp/Servers/RelaticleServer.php`, the MCP guide's tool count, `app/Models/User.php` (the `enrichment:use` ability), `packages/Documentation/src/Facts/CoreFacts.php`, `app/Filament/Resources/{PeopleResource,CompanyResource}.php` and their `View*`/`List*` pages, `src/Enums/{EnrichmentStatus,EnrichmentOperation,TregEndpoint}.php` (no `pending`, `review`, `dismissed`, `apply`, `dismiss`, Serper), `src/Models/Enrichment.php` (no candidates), `src/Kinds/PeopleLinkedIn.php` (a field that fails its rule is not written, and a company is never created), `src/ProtectEnrichedEdits.php`, `src/EnrichmentServiceProvider.php`
+- Test: rewrite `tests/Feature/Enrichment/*` that drove the removed surfaces through the internal actions and commands; delete the REST and MCP enrichment tests
 
 **Interfaces:**
-- Produces: `EnrichmentSettings` with `enrichNewPeople = false`, `enrichNewCompanies = false`, `refreshMonths = null` (3, 6 or 12). `SetEnrichmentSettings::execute(User $user, Workspace $workspace, array $settings): void`, which needs `WorkspaceManage`.
-
-**Carried over from the Task 4 review:**
-- `Kind::inputs(automatic: true)` is implemented and has no test, because no entry point reached it before this task. `it('never runs the name-only search automatically')` pins it.
+- Keeps: `RequestEnrichments`, `RunEnrichments`, `HandleEnrichment` for internal callers, `EnrichmentsQuery`, the jobs, `enrichment:run` and `enrichment:prune`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it('enriches nobody until the switch is on')`.
-  - `it('queues a new person as the workspace owner')`: the row's source is `system`.
-  - `it('skips sample and imported records')`: dataset of `CreationSource::SAMPLE` and `IMPORT`.
-  - `it('never runs the name-only search automatically')`.
-  - `it('sweeps nothing when switched on and queues on the button')`: the button shows the count and the allowance it would use.
-  - `it('stops quietly on a spent allowance and shows a notice')`.
-  - `it('lets only an owner or admin change the settings')`.
-- [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement.** The listener dispatches after commit and passes `automatic: true` to `inputs()`.
-- [ ] **Step 4: Run** the file. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(enrichment): enrich new records automatically`.
+  - `it('offers no enrichment page, action, route or tool')`: the page URL 404s, a person and a company page carry no Enrich or remove action, `/api/v1/enrichments` 404s, and the MCP server lists no enrichment tool.
+  - `it('writes nothing for a field that fails its rule, and keeps no candidate')`: an employer conflict leaves job title and company empty, the row reads `applied`.
+  - `it('never links a person to a company it would create')`.
+  - `it('never searches by name')`: a person with a full name and a company but no address gets no row.
+- [ ] **Step 2: Run** them. Expected: FAIL.
+- [ ] **Step 3: Implement.** A migration drops the candidate column and rewrites `pending`, `review` and `dismissed` rows to `expired`.
+- [ ] **Step 4: Run** `tests/Feature/Enrichment`, `tests/Feature/Mcp`, the MCP guide check in `tests/Arch/ConventionsTest.php` and `ApiDocumentationGenerationTest`, also with `RELATICLE_CLOUD=false`. Expected: PASS.
+- [ ] **Step 5: Walk** a person and a company page in Chromium and WebKit: no Enrich control remains.
+- [ ] **Step 6: Commit** `refactor(enrichment): remove the page, the review and the transports`.
 
-### Task 14: Refresh (stage 8)
+### Task 14: The enriched set (stage 9)
+
+**Files:**
+- Create: `packages/Enrichment/src/Enums/EnrichedAttribute.php` (the set: record, code, field, type), a migration that creates the set in HQ and converts the attributes Task 11b added there, `src/Actions/CreateEnrichedAttributes.php`
+- Modify: `packages/CustomAttributes/src/Filament/Management/Pages/CustomAttributesManagementPage.php` and its view (an "Enriched" badge beside "System", read through a CustomAttributes hook so the package names nothing), `packages/Cloud/src/Entitlements/PlanEntitlements.php` and `app/Services/SelfHostedEntitlements.php` (granting an allowance creates the set), `src/Actions/FillMappedAttributes.php` (reads the enum), `src/Filament/AutofillFormSection.php` (no "From enrichment"), `app/Data/EnrichmentSettings.php` (no `addedFields`)
+- Delete: `src/Actions/{AddDefaultEnrichedAttributes,AddEnrichedAttribute}.php`, `AutofillMode::Enrichment`
+- Test: new `tests/Feature/Enrichment/EnrichedAttributesTest.php`, replacing `DefaultAttributesTest.php` and the mapping tests
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('creates the enriched set only in a workspace with an allowance')`.
+  - `it('refuses to delete, rename or switch off an enriched attribute')`: through the settings page, REST and MCP.
+  - `it('shows the Enriched badge beside System')`.
+  - `it('fills the set from a profile stored before it existed without a call')`: `Http::assertNothingSent()`.
+  - `it('fills only empty values and stamps them enrichment')`.
+  - `it('offers no From enrichment choice')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** The set uses `system_defined`, so the deletion gate already refuses it.
+- [ ] **Step 4: Run** the file and `tests/Feature/CustomAttributes`. Expected: PASS.
+- [ ] **Step 5: Walk** the attributes settings page in Chromium and WebKit, light and dark. Inspect the badge.
+- [ ] **Step 6: Rehearse the migration** on anonymized production data.
+- [ ] **Step 7: Commit** `feat(enrichment): keep enriched attributes as a fixed set`.
+
+### Task 15: Always on (stage 10)
+
+**Files:**
+- Create: `packages/Enrichment/src/Console/Commands/SweepEnrichmentsCommand.php`, a migration that queues it (delayed, `afterCommit`, on `imports`, as `core.md` requires)
+- Modify: `src/EnrichmentServiceProvider.php` (created listeners for `People` and `Company`), `src/Actions/RequestEnrichments.php` (acts as the workspace owner), `src/Console/Commands/RunQueuedEnrichmentsCommand.php` (a row the allowance cannot cover waits for the month)
+- Test: new `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
+
+**Carried over from the Task 4 review:**
+- `Kind::inputs(automatic: true)` has no test. With the name search gone, `automatic` may be dead: delete it if nothing reads it.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('looks up a new person with an address and a new company with a domain')`: dataset of `WEB`, `MAILBOX`, `IMPORT`, `API`, `MCP`, `CHAT`.
+  - `it('skips sample records')`.
+  - `it('sends nothing from a workspace with no allowance')`.
+  - `it('acts as the workspace owner')`.
+  - `it('sweeps existing records once, newest first, inside the allowance')`: a second sweep queues nothing.
+  - `it('holds a row the allowance cannot cover until the month turns')`: `travelTo` the first of next month and the hourly command dispatches it.
+  - `it('looks up after the record commits')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** the file and `tests/Feature/EmailIntegration` with the email flag off (`CompanyDomainMatcher`). Expected: PASS.
+- [ ] **Step 5: Commit** `feat(enrichment): enrich new and existing records on their own`.
+
+### Task 16: Edit history (stage 11)
+
+**Files:**
+- Modify: `app/Enums/CreationSource.php` (`ENRICHMENT`, `AI`), `src/Jobs/{LookUpEnrichment,FillWithAi,FillMappedAttribute}.php` (bind them with `CurrentSource::during`), the activity renderer that names actors, the SystemAdmin sweep, `packages/CustomAttributes/src/Filament/Integration/Factories/{FieldColumnFactory,FieldInfolistsFactory}.php` and `Support/SourceMark.php` (no cell label; bolt header for enriched, AI badge plus sparkle for autofill)
+- Create: a right-click menu (Copy, Paste, View edit history, Clear value) for table cells and record values, and an edit history popover read from the activity log. CustomAttributes owns both and reads history through a hook the app registers
+- Test: new `tests/Feature/CustomAttributes/EditHistoryTest.php`, `tests/Browser/CRM/EditHistoryTest.php` tagged `webkit`
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('lists a value's changes newest first with who and when')`.
+  - `it('names Enrichment and AI autofill as the actor')`, also in the record's activity feed.
+  - `it('clears a value from the menu and logs it')`.
+  - `it('shows the bolt and its tooltip on an enriched column and the AI badge on an autofill column')`.
+  - `it('adds no query to the people table')`.
+  - Browser: right-click a cell opens the menu, View edit history opens the popover, Escape closes both. A long press opens it at 390 px.
+- [ ] **Step 2: Run** them. Expected: FAIL.
+- [ ] **Step 3: Implement.** Try the column factory first. Name a custom column in the PR body only if the factory cannot carry it.
+- [ ] **Step 4: Run** them, the browser file with `--browser safari` too, and `composer test:arch`. Expected: PASS.
+- [ ] **Step 5: Walk** a table and a record page in Chromium and WebKit, light, dark and 390 px. Inspect each screenshot.
+- [ ] **Step 6: Commit** `feat(custom-attributes): show a value's edit history`.
+
+### Task 17: Autofill types (stage 12)
+
+**Files:**
+- Modify: `src/Data/AutofillSetting.php` (type, prompt, variables, confidence, new options), `src/Filament/AutofillFormSection.php` (the switch and the type select, "Use variable"), `src/Agents/AutofillAgent.php` and `src/Kinds/AttributesAutofill.php` (four types, attribute types per type, prompt completion reads only its variables, classify may create an option), `src/Filament/AutofillActions.php` (column header items, hover run button, "Recalculate with AI", the "Recalculate values" confirmation, the toast, "AI is thinking..."), `src/Actions/RunAutofill.php` and the `AiCredits` callers (10 or 1 credits, blank text refunded, unmatched classification charged), `resources/views/autofill.blade.php` (the confidence dot and its hover card)
+- Test: `tests/Feature/Enrichment/AttributeAutofillTest.php`
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('offers each type only on its attribute types')`: dataset of the spec's table.
+  - `it('hides Web agent while the workspace web search switch is off')`.
+  - `it('lets prompt completion read only its variables')`.
+  - `it('creates an option only when new options are allowed')`.
+  - `it('charges 10 credits for web agent and 1 otherwise')`, `it('refunds a blank text answer')`, `it('charges an unmatched classification')`.
+  - `it('states the records and credits before a column run')`: "15 records will be updated. 150 credits will be used".
+  - `it('shows the confidence dot only when confidence levels are on')`.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** Existing autofill settings convert by code: a prompt with web becomes Web agent, a select becomes Classify record, any other becomes Prompt completion with every attribute.
+- [ ] **Step 4: Run** the file and `packages/Cloud/tests/Feature/CloudProviderTest.php`. Expected: PASS.
+- [ ] **Step 5: Walk** the form and a column run in Chromium and WebKit, light and dark. Inspect each screenshot.
+- [ ] **Step 6: Commit** `feat(enrichment): fill attributes with four ai autofill types`.
+
+### Task 18: Refresh (stage 13)
 
 **Files:**
 - Create: `packages/Enrichment/src/Console/Commands/RefreshEnrichmentsCommand.php`
-- Modify: `bootstrap/app.php:382` (daily `enrichment:refresh`), `src/Jobs/LookUpEnrichment.php`
+- Modify: `bootstrap/app.php` is not touched: `EnrichmentServiceProvider` schedules the daily `enrichment:refresh`. `src/Jobs/LookUpEnrichment.php`
 - Test: `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it('refreshes a matched record with one profile call and one match')`: `travelTo` 3 months and a day past `looked_up_at`.
-  - `it('replaces the stored profile and fills mapped attributes that are still empty')`.
-  - `it('updates a changed job title that nobody edited')`: the title is the new one, its source is `enrichment`, and the written list gains the entry.
-  - `it('suggests a changed job title a member edited and overwrites nothing')`: the row reads `review`, and the typed title stays.
-  - `it('updates a mapped attribute that nobody edited and leaves an edited one')`: dataset of two.
-  - `it('never creates a company from a refresh')`: a changed employer naming an unknown company waits for review.
-  - `it('suggests nothing when nothing changed')` and `it('sends nothing while refresh is off')`.
+  - `it('refreshes a matched record with one profile call and one match')`: `travelTo` 6 months and a day past `looked_up_at`.
+  - `it('updates a value nobody edited')`: job title and an enriched attribute, restamped, and the written list gains the entry.
+  - `it('leaves an edited or a cleared value alone and suggests nothing')`: dataset of two.
+  - `it('never creates a company')` and `it('sends nothing for a record refreshed less than 6 months ago')`.
 - [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement.** Each changed field is compared with the record's current value and the row's written list. An untouched value is overwritten through `WriteEnrichedValues`. An edited one becomes a candidate.
+- [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the file. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(enrichment): refresh enriched records on a schedule`.
+- [ ] **Step 5: Commit** `feat(enrichment): refresh enriched records every six months`.
 
-### Task 15: Published text (stage 9)
+### Task 19: Published text (stage 14)
 
 **Files:**
-- Modify: `packages/Cloud/resources/markdown/policy.md` (sections 3, 5 and 10), `packages/Cloud/resources/views/marketing/security.blade.php`, the notice keys in `packages/Enrichment/resources/lang/{en,de,es,fr,it}/enrichment.php`, `packages/Documentation/src/Facts/CoreFacts.php:188-204`
-- Test: `packages/Cloud/tests/Feature/Marketing/SecurityPageTest.php`, `packages/Cloud/tests/Feature/Marketing/PublicPagesTest.php`
+- Modify: `packages/Cloud/resources/markdown/policy.md` (sections 3, 5 and 10), `packages/Cloud/resources/views/marketing/security.blade.php`, the bolt tooltip's lang key
+- Test: `packages/Cloud/tests/Feature/Marketing/SecurityPageTest.php`, `PublicPagesTest.php`
 
-**Carried over from the Task 2 review:**
-- The REST docs example in `EnrichmentController` hard-codes a recipient label, and its group text still says "Private pilot." Read the label from `TregEndpoint::recipient()` and drop the pilot wording.
-- The code sends to GetLeads and Serper from Task 4 on. The branch must not deploy before this task lands.
-
-- [ ] **Step 1: Draft** the three policy sections and the security rows for GetLeads, Serper and Crawl4AI. Show the founder the draft and wait for his yes.
-- [ ] **Step 2: Add** the three provider names to `SecurityPageTest`. Run it. Expected: FAIL.
-- [ ] **Step 3: Apply** the approved text. Remove the outside-source line and the ten minutes from the notice in five locales.
+- [ ] **Step 1: Draft** the three policy sections and the GetLeads and Crawl4AI security rows. Show the founder the draft and wait for his yes.
+- [ ] **Step 2: Add** the provider names to `SecurityPageTest`. Run it. Expected: FAIL.
+- [ ] **Step 3: Apply** the approved text.
 - [ ] **Step 4: Run** `SecurityPageTest`, `PublicPagesTest` and `composer test:arch`. Expected: PASS.
-- [ ] **Step 5: Commit** `docs(enrichment): name the providers and the retention periods`.
+- [ ] **Step 5: Commit** `docs(enrichment): name the providers and the retention period`.
 
-### Task 16: Rela (stage 10)
+### Task 20: Finish
 
-**Files:**
-- Create: `packages/Chat/src/Tools/Enrichment/{EnrichRecordsTool,ListEnrichmentsTool,SaveEnrichmentMatchesTool,DismissEnrichmentMatchesTool}.php`
-- Modify: `packages/Chat/src/Enums/ProposalEntity.php`. It gains `EnrichmentLookup = 'enrichment_lookups'` and `EnrichmentMatch = 'enrichment_matches'` in every `match`
-- Modify: `packages/Chat/src/Services/PendingActionService.php:89` and its execute branches, `packages/Chat/src/Agents/CrmAssistant.php:1088`, `packages/Chat/resources/views/livewire/chat/chat-interface.blade.php:148`, the prompt's no-block list, Chat's lang files, the SystemAdmin sweep
-- Test: new `tests/Feature/Chat/EnrichmentToolsTest.php`, `tests/Browser/Chat/LoadingShimmerTest.php`
-
-**Interfaces:**
-- Consumes: `RequestEnrichments`, `RunEnrichments`, `ApplyEnrichments`, `DismissEnrichments`, `EnrichmentsQuery`, `EnrichmentGate`, with `CreationSource::CHAT`.
-- Produces: the lookup tool takes `kind` and `ids[]`. The save tool takes `records[]`. The dismiss tool takes `ids[]`. `RunEnrichments`, `ApplyEnrichments` and `DismissEnrichments` join `ALLOWED_ACTION_CLASSES`. Save is the update verb and dismiss the delete verb of `EnrichmentMatch`.
-
-`EnrichmentLookup` answers true to `needsOwnApproval()` and false to `approvesFromKeyboard()`. `tests/Feature/Chat/EmailToolsTest.php` is the model for the approval tests.
-
-- [ ] **Step 1: Write the failing tests:**
-  - `it('previews a lookup for free')`: nothing is sent. One pending action names the people, the recipients, the cost ceiling and the matches left.
-  - `it('never starts a lookup from approve all or the shortcut')`: the step stays pending.
-  - `it('runs the lookup from its own button')`: one job per row.
-  - `it('checks the allowance and the member again at approval')`: dataset of two, and nothing is dispatched.
-  - `it('proposes a save with old and new values and writes it on approval')`.
-  - `it('proposes a dismissal that names each match, and approve all covers it')`.
-  - `it('offers the tools only with an allowance')` and `it('never offers ai autofill')`.
-  - `it('lists results and waiting matches')`.
-- [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement.** `PendingActionService` branches each of the three actions explicitly, as it does for `RemoveSampleData`. Each tool gets a `toolLabels` entry.
-- [ ] **Step 4: Run** the file, `php artisan test --compact tests/Browser/Chat/LoadingShimmerTest.php`, `tests/Feature/Chat/CrmAssistantInstructionsTest.php` and `composer test:arch`. Expected: PASS.
-- [ ] **Step 5: Walk the loop** in a real browser on Horizon, the Redis queue and Reverb. Ask, approve, ask again, save a match, dismiss a match, and decline.
-- [ ] **Step 6: Commit** `feat(chat): let rela look records up and review matches`.
-
-### Task 17: Finish
-
-- [ ] **Step 1: Update the guidelines.** Edit the Enrichment row and rules in `.ai/guidelines/relaticle/architecture.md`. Run `php artisan boost:update`, keep only that hunk, and copy `AGENTS.md` to `GEMINI.md`.
+- [ ] **Step 1: Update the guidelines.** Edit the Enrichment row and rules in `.ai/guidelines/relaticle/architecture.md`: no surface of its own, the fixed enriched set, automatic runs. Run `php artisan boost:update`, keep only that hunk, and copy `AGENTS.md` to `GEMINI.md`.
 - [ ] **Step 2: Run the gates** from Global Constraints. Fix what they report.
-- [ ] **Step 2b: Rehearse the migrations again.** The first rehearsal ran before `enrichments.reserved_month` was added.
-- [ ] **Step 3: Check the self-hosted build.** With `RELATICLE_CLOUD=false`, run Arch, Smoke and `ApiDocumentationGenerationTest`, once with a provider token and once without.
-- [ ] **Step 4: Check the zero-allowance workspace** in a browser: no action, page, preset or "From enrichment" choice.
-- [ ] **Step 5: Write the pull request body** to the PR rules: lead, what changed, why this way, behavior to know, tests, checked, not checked. It names the dropped table, the REST break and the two live calls.
-- [ ] **Step 6: Show the founder** the body and the branch. Push and open the pull request only on his yes, then watch the `Tests` workflow by polling check-runs.
+- [ ] **Step 3: Rehearse the migrations again** on anonymized production data, all of them in order.
+- [ ] **Step 4: Check the self-hosted build.** With `RELATICLE_CLOUD=false`, run Arch, Smoke and `ApiDocumentationGenerationTest`, once with a provider token and once without.
+- [ ] **Step 5: Check the zero-allowance workspace** in a browser: no enriched set, no bolt, no Web agent type, and nothing queued on create.
+- [ ] **Step 6: Write the pull request body** to the PR rules: lead, what changed, why this way, behavior to know, tests, checked, not checked. It names the dropped table and columns, the removed REST endpoints and MCP tools, the one-time sweep and the two live calls.
+- [ ] **Step 7: Show the founder** the body and the branch. Push and open the pull request only on his yes, then watch the `Tests` workflow by polling check-runs.
