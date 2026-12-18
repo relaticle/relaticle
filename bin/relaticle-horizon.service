@@ -1,0 +1,19 @@
+[Unit]
+Description=Relaticle Horizon
+After=network.target redis-server.service postgresql.service
+ConditionPathExists=!/home/forge/relaticle.com/storage/framework/down
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+User=forge
+RuntimeDirectory=relaticle-horizon
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/supervisord -n -c /etc/relaticle-horizon.conf
+KillMode=control-group
+TimeoutStopSec=420s
+Restart=on-failure
+RestartSec=15s
+
+[Install]
+WantedBy=multi-user.target

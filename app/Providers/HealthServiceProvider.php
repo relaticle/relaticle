@@ -61,14 +61,7 @@ final class HealthServiceProvider extends ServiceProvider
                 ->warnWhenAboveMb(500)
                 ->failWhenAboveMb(1_000),
 
-            HorizonCheck::new(),
-
-            QueueCheck::new()
-                ->name('Queue: default'),
-
-            QueueCheck::new()
-                ->name('Queue: imports')
-                ->onQueue('imports'),
+            ...$this->queueChecks(),
 
             UsedDiskSpaceCheck::new()
                 ->warnWhenUsedSpaceIsAbovePercentage(70)
@@ -104,6 +97,31 @@ final class HealthServiceProvider extends ServiceProvider
             TorExitListCheck::new(),
             ...(filled(config('health.secret_access_status_path')) ? [SecretFileAccessCheck::new()] : []),
         ];
+    }
+
+    /**
+     * @return list<Check>
+     */
+    private function queueChecks(): array
+    {
+        if (config('queue.default') !== 'cloud') {
+            return [
+                HorizonCheck::new(),
+                QueueCheck::new()->name('Queue: default'),
+                QueueCheck::new()->name('Queue: imports')->onQueue('imports'),
+            ];
+        }
+
+        $queues = collect(config()->array('horizon.environments.production'))->pluck('queue')->flatten()->unique();
+        $checks = [];
+        foreach ($queues as $queue) {
+            $checks[] = QueueCheck::new()
+                ->name("Queue: {$queue}")
+                ->cacheKey('health:checks:managed:latestHeartbeatAt')
+                ->onQueue($queue);
+        }
+
+        return $checks;
     }
 
     private function isEnabled(): bool

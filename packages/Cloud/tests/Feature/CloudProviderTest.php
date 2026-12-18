@@ -9,23 +9,173 @@ use App\Features\Billing;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Providers\HealthServiceProvider;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Horizon\Contracts\MasterSupervisorRepository;
+use Laravel\Horizon\Contracts\SupervisorRepository;
+use Laravel\Horizon\ProvisioningPlan;
+use Laravel\Horizon\SupervisorOptions;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\Cloud\CloudServiceProvider;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
+use Relaticle\Cloud\WorkerCapacityCheck;
 use Relaticle\Enrichment\Data\LinkedInSuggestion;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\Enrichment\LinkedInReview;
+use Spatie\CpuLoadHealthCheck\CpuLoadCheck;
+use Spatie\Health\Checks\Check;
+use Spatie\Health\Checks\Checks\HorizonCheck;
+use Spatie\Health\Checks\Checks\PingCheck;
+use Spatie\Health\Checks\Checks\QueueCheck;
+use Spatie\Health\Enums\Status;
+use Spatie\Health\Facades\Health;
 
 mutates(CloudServiceProvider::class, PlanEntitlements::class, StripeBilling::class, NoBilling::class);
+
+it('keeps all production queues staffed within the worker memory budget', function (): void {
+    $plan = ProvisioningPlan::get('worker')->parsed['production'];
+
+    expect($plan->sum('maxProcesses'))->toBeLessThanOrEqual(14);
+    expect($plan->pluck('queue')->unique()->values()->all())->toEqualCanonicalizing([
+        'default', 'imports', 'emails-priority', 'emails-bulk', 'emails-sync', 'emails-import', 'chat',
+    ]);
+
+    foreach ($plan as $options) {
+        expect($options->minProcesses)->toBeGreaterThanOrEqual(1)->toBeLessThanOrEqual($options->maxProcesses);
+    }
+});
+
+it('keeps Horizon monitoring until the default connection switches to managed queues', function (): void {
+    config(['app.health_checks_enabled' => true, 'queue.default' => 'redis', 'queue.connections.cloud.driver' => 'cloud']);
+    Health::clearChecks();
+    new HealthServiceProvider(app())->boot();
+    new CloudServiceProvider(app())->boot();
+
+    expect(Health::registeredChecks()->map(fn (Check $check): string => $check::class))
+        ->toContain(HorizonCheck::class, WorkerCapacityCheck::class);
+});
+
+it('checks every managed queue independently without depending on Horizon', function (): void {
+    config(['app.health_checks_enabled' => true, 'queue.default' => 'cloud', 'queue.connections.cloud.driver' => 'sync']);
+    Health::clearChecks();
+    new HealthServiceProvider(app())->boot();
+    new CloudServiceProvider(app())->boot();
+
+    $checks = Health::registeredChecks();
+    expect($checks->map(fn (Check $check): string => $check::class))->not->toContain(HorizonCheck::class, WorkerCapacityCheck::class);
+    $queues = $checks->whereInstanceOf(QueueCheck::class)->keyBy(fn (QueueCheck $check): string => $check->getQueues()[0]);
+    expect($queues->keys()->all())->toEqualCanonicalizing([
+        'default', 'imports', 'emails-priority', 'emails-bulk', 'emails-sync', 'emails-import', 'chat',
+    ]);
+    $this->artisan('health:queue-check-heartbeat')->assertSuccessful();
+    Cache::forget($queues['emails-import']->getHeartbeatCacheKey('emails-import'));
+    foreach ($queues as $name => $check) {
+        expect($check->run()->status)->toEqual($name === 'emails-import' ? Status::failed() : Status::ok());
+    }
+});
+
+it('refuses a release when the worker sample expires, capacity runs low or workers exceed the budget', function (): void {
+    $this->mock(MasterSupervisorRepository::class)->shouldReceive('all')->andReturn([
+        (object) ['name' => 'worker', 'pid' => '101', 'status' => 'running', 'environment' => 'production'],
+    ]);
+    $supervisors = ProvisioningPlan::get('worker')->parsed['production']->map(fn (SupervisorOptions $options): object => (object) [
+        'name' => $options->name,
+        'master' => 'worker',
+        'status' => 'running',
+        'processes' => ["{$options->connection}:{$options->queue}" => $options->maxProcesses],
+        'options' => $options->toArray(),
+    ]);
+    $processes = ['101 98 150000 php8.5 artisan horizon'];
+    foreach ($supervisors->values() as $index => $supervisor) {
+        $supervisor->pid = 200 + $index;
+        $processes[] = "{$supervisor->pid} 101 120000 php artisan horizon:supervisor";
+        for ($i = 0; $i < array_sum($supervisor->processes); $i++) {
+            $pid = 300 + count($processes);
+            $processes[] = "{$pid} {$supervisor->pid} 110000 php artisan horizon:work redis";
+        }
+    }
+    $snapshot = implode("\n", $processes);
+    $this->mock(SupervisorRepository::class)->shouldReceive('all')->andReturn($supervisors->values()->all());
+    Queue::fake();
+    Process::fake(['*ps*' => Process::result($snapshot)]);
+    config(['app.health_checks_enabled' => true]);
+    Health::clearChecks()->checks([CpuLoadCheck::new()]);
+
+    $this->artisan('deploy:check')->assertFailed();
+    Cache::put('health:memory:worker', ['available' => 1023, 'pressure' => 0]);
+    $this->artisan('deploy:check')->assertFailed();
+    Cache::put('health:memory:worker', ['available' => 2048, 'pressure' => 12]);
+    $this->artisan('deploy:check')->assertFailed();
+    Cache::put('health:memory:worker', ['available' => 2048, 'pressure' => 0, 'release' => 'new'], 20);
+    config(['app.health_checks_enabled' => false]);
+    $this->artisan('deploy:check')->assertFailed();
+    config(['app.health_checks_enabled' => true]);
+    $this->artisan('deploy:check')->assertSuccessful();
+    $this->artisan('deploy:check --paused')->assertFailed();
+
+    Cache::put('illuminate:schedule:paused', true);
+    $this->artisan('deploy:check --release=old')->assertFailed();
+    $this->artisan('deploy:check --release=new')->assertSuccessful();
+    Cache::forget('illuminate:schedule:paused');
+
+    Http::fake();
+    Health::clearChecks()->checks([CpuLoadCheck::new()->failWhenLoadIsHigherInTheLast5Minutes(-1)]);
+    $this->artisan('deploy:check')->assertFailed();
+    Health::clearChecks()->checks([CpuLoadCheck::new()]);
+    (new CloudServiceProvider(app()))->boot();
+    $since = now()->getTimestamp();
+    Cache::put(QueueCheck::new()->getHeartbeatCacheKey('default'), $since);
+    Cache::put(QueueCheck::new()->getHeartbeatCacheKey('imports'), $since - 1);
+    $this->artisan("deploy:check --since={$since}")->assertExitCode(75);
+    Cache::put(QueueCheck::new()->getHeartbeatCacheKey('imports'), $since);
+    $this->artisan("deploy:check --since={$since}")->assertSuccessful();
+    Http::assertSentCount(2);
+
+    Process::fake(['*ps*' => Process::result(str_replace('101 98 ', '101 1 ', $snapshot))]);
+    $this->artisan('deploy:check')->assertFailed();
+    Process::fake(['*ps*' => Process::result(str_replace('101 98 ', '102 98 ', $snapshot))]);
+    $this->artisan('deploy:check')->assertFailed();
+    Process::fake(['*ps*' => Process::result(implode("\n", array_slice($processes, 0, -1)))]);
+    $this->artisan('deploy:check')->assertFailed();
+    Process::fake(['*ps*' => Process::result($snapshot)]);
+    $this->artisan('deploy:check')->assertSuccessful();
+
+    $supervisors->first()->processes = ['redis:default' => 2];
+    $this->artisan('deploy:check')->assertFailed();
+    $supervisors->first()->processes = ['redis:default' => 1];
+    $this->travel(21)->seconds();
+    $this->artisan('deploy:check')->assertFailed();
+});
+
+it('detects a page outage even when the uptime probe responds', function (): void {
+    config(['app.url' => 'https://example.test', 'app.app_panel_domain' => 'app.example.test']);
+    Http::fake([
+        'https://example.test/' => Http::response(status: 503),
+        'https://app.example.test/login' => Http::response(status: 503),
+        '*' => Http::response(),
+    ]);
+    Health::clearChecks();
+    config()->set('app.health_checks_enabled', true);
+    (new CloudServiceProvider(app()))->boot();
+
+    $checks = Health::registeredChecks()->filter(fn (Check $check): bool => $check instanceof PingCheck);
+    expect($checks)->toHaveCount(2);
+    foreach ($checks as $check) {
+        expect($check->run()->status)->toEqual(Status::failed());
+    }
+});
 
 it('binds plan entitlements when billing is on', function (): void {
     Feature::define(Billing::class, true);

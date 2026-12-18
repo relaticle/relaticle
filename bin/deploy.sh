@@ -5,6 +5,7 @@
 #   cd $FORGE_SITE_PATH && PHP=$FORGE_PHP PHP_FPM=$FORGE_PHP_FPM COMPOSER_BIN="$FORGE_COMPOSER" BRANCH=$FORGE_SITE_BRANCH bash bin/deploy.sh
 #
 # `bash bin/deploy.sh force` redeploys the live commit.
+# `bash bin/deploy.sh maintenance` leaves the site down and Horizon stopped for the final copy.
 
 set -euo pipefail
 
@@ -48,18 +49,119 @@ close_deploy_window() {
     fi
 
     rm -f "$DEPLOY_WINDOW_FILE"
-
-    resume_schedule
 }
 
-fetch() {
+lock_site() {
     exec 9>"$LOCK_FILE"
 
     if ! flock -w "$LOCK_WAIT_SECONDS" 9; then
         echo "✗ another deploy held the lock for ${LOCK_WAIT_SECONDS}s" >&2
         exit 1
     fi
+}
 
+check() {
+    local output status deadline=$((SECONDS + 360))
+    while :; do
+        status=0
+        output=$(timeout -k 3 20 "$PHP" artisan deploy:check "$@" --no-ansi) || status=$?
+        echo "$output"
+        # Only a draining queue or a pending heartbeat can request another check.
+        if (( status != 75 || SECONDS >= deadline )); then break; fi
+        sleep 2
+    done
+    if (( status != 0 )) || ! grep -q '^Ready: .' <<< "$output"; then
+        echo "Deployment check failed ($status): $*" >&2
+        return 1
+    fi
+}
+
+processes() {
+    timeout -k 3 10 ps -eww -o pid,ppid,args | awk '
+        $4 ~ /(^|\/)artisan$/ && $5 ~ /^(horizon(:work|:supervisor)?|schedule:run)$/ { print $1, $2, $5 }
+        END { if (NR < 2) exit 1 }'
+}
+
+master_pid() {
+    awk '$3 == "horizon" { pid = $1; count++; if ($2 == 1) orphan = 1 }
+        $3 == "horizon:supervisor" { supervisors[$1] = $2 }
+        $3 == "horizon:work" { workers[$1] = $2 }
+        END {
+            for (s in supervisors) if (supervisors[s] != pid) orphan = 1
+            for (w in workers) if (!(workers[w] in supervisors)) orphan = 1
+            if (orphan || count != 1) { print "Expected one Horizon master and no orphans" > "/dev/stderr"; exit 1 }
+            print pid
+        }'
+}
+
+restart_horizon() {
+    local snapshot old pid deadline=$((SECONDS + 360))
+    snapshot=$(processes)
+    old=$(master_pid <<< "$snapshot")
+    timeout -k 3 20 "$PHP" artisan horizon:terminate --wait
+    # The command only sends TERM. Supervisor starts the replacement after the old master exits.
+    while :; do
+        snapshot=$(processes)
+        pid=$(awk '$3 == "horizon" {print $1}' <<< "$snapshot")
+        if [[ -n $pid && $pid != "$old" ]] && grep -q ' horizon:work$' <<< "$snapshot"; then break; fi
+        (( SECONDS < deadline )) || { echo 'Horizon did not restart' >&2; exit 1; }
+        sleep 2
+    done
+    master_pid <<< "$snapshot" > /dev/null
+    # Allow the new supervisors to publish their process counts to Redis.
+    sleep 3
+    check --release="$1"
+}
+
+maintenance() {
+    lock_site
+    check
+    local snapshot pid deadline
+    local -a ctl=(supervisorctl -c /etc/relaticle-horizon.conf)
+    snapshot=$(processes)
+    pid=$(master_pid <<< "$snapshot")
+    if [[ $(timeout -k 3 10 "${ctl[@]}" pid horizon) != "$pid" ]]; then
+        echo 'The dedicated Supervisor does not own this Horizon master' >&2
+        exit 1
+    fi
+
+    trap 'resume_schedule' EXIT
+    pause_schedule
+    deadline=$((SECONDS + 360))
+    while :; do
+        snapshot=$(processes)
+        if ! grep -q ' schedule:run$' <<< "$snapshot"; then break; fi
+        (( SECONDS < deadline )) || { echo 'Scheduler still running' >&2; exit 1; }
+        sleep 2
+    done
+    check --draining
+    trap 'timeout -k 3 15 "$PHP" artisan horizon:continue && resume_schedule' EXIT
+    timeout -k 3 15 "$PHP" artisan horizon:pause
+    # Horizon publishes the pause on the next master and supervisor loops.
+    sleep 3
+    check --paused
+
+    # A timeout after this point can mean the site is already down. Never restart producers on an unknown outcome.
+    trap - EXIT
+    timeout -k 3 20 "$PHP" artisan down
+    timeout -k 3 420 "${ctl[@]}" stop horizon
+    # supervisorctl returns 3 for a stopped program, including other non-running states.
+    local status=0 response
+    response=$(timeout -k 3 10 "${ctl[@]}" status horizon) || status=$?
+    if (( status != 3 )) || ! awk '$1 == "horizon" && $2 == "STOPPED" {ok=1} END {exit !ok}' <<< "$response"; then
+        echo "Cannot confirm Horizon stopped: $response" >&2
+        exit 1
+    fi
+    snapshot=$(processes)
+    [[ -z $snapshot ]] || { echo "Processes still running: $snapshot" >&2; exit 1; }
+    check --stopped
+    echo 'Stopped Horizon. Keep it stopped until rollback or retirement.'
+}
+
+fetch() {
+    lock_site
+    processes | master_pid > /dev/null
+    check
     open_deploy_window fresh
 
     # A changed .env changes deployed_state, so a settings-only change still releases.
@@ -79,6 +181,7 @@ fetch() {
     echo "→ Deploying ${target:0:9}"
 
     prepare_build "$target"
+    check
     pause_schedule
     rm -f "$DEPLOYED_COMMIT_FILE"
     publish_assets
@@ -124,7 +227,7 @@ swap_vendor() {
 
 pause_schedule() {
     touch "$SCHEDULE_PAUSED_FILE"
-    $PHP artisan schedule:pause
+    timeout -k 3 15 "$PHP" artisan schedule:pause
 }
 
 resume_schedule() {
@@ -132,10 +235,11 @@ resume_schedule() {
         return
     fi
 
-    if $PHP artisan schedule:resume; then
+    if timeout -k 3 15 "$PHP" artisan schedule:resume; then
         rm -f "$SCHEDULE_PAUSED_FILE"
     else
         echo "✗ the scheduler is still paused: run php artisan schedule:resume" >&2
+        return 1
     fi
 }
 
@@ -179,15 +283,19 @@ release() {
     reload_fpm
     touch "$PAYMENTS_READY_FILE"
     retain_assets
-    resume_schedule
 
-    $PHP artisan horizon:terminate
+    restart_horizon "$commit"
     $PHP artisan reverb:restart
+    local since
+    since=$(date +%s)
+    resume_schedule
+    timeout -k 3 15 "$PHP" artisan health:queue-check-heartbeat
 
     generate_api_docs
     build_docs_search "$asset_tree"
     $PHP artisan app:generate-sitemap
 
+    check --since="$since"
     prune_previous_release
 
     deployed_state "$commit" > "$DEPLOYED_COMMIT_FILE"
@@ -292,6 +400,7 @@ fi
 
 case "${1:-fetch}" in
     fetch|force) fetch "${1:-fetch}" ;;
+    maintenance) maintenance ;;
     release) : "${VENDOR_PREPARED:?Run the fetch phase first}"; release ;;
     *)
         echo "✗ unknown phase '${1}'" >&2

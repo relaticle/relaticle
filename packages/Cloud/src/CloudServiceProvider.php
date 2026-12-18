@@ -27,6 +27,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\View as ViewContract;
@@ -35,6 +36,7 @@ use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -44,6 +46,8 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Events\WebhookHandled;
+use Laravel\Horizon\Events\MasterSupervisorDeployed;
+use Laravel\Horizon\Events\MasterSupervisorLooped;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\Cloud\Admin\CloudAdminPlugin;
@@ -79,6 +83,7 @@ use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Console\Commands\ClearRenderedBlogCacheCommand;
+use Relaticle\Cloud\Console\Commands\DeployCheckCommand;
 use Relaticle\Cloud\Console\Commands\SyncGoodUsersCommand;
 use Relaticle\Cloud\Docs\Console\DocsReportCommand;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
@@ -103,6 +108,9 @@ use Relaticle\Documentation\Facts\DocFacts;
 use Relaticle\Enrichment\Data\LinkedInSuggestion;
 use Relaticle\Enrichment\LinkedInReview;
 use Relaticle\Ink\Models\Post;
+use RuntimeException;
+use Spatie\Health\Checks\Checks\PingCheck;
+use Spatie\Health\Facades\Health;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class CloudServiceProvider extends ServiceProvider
@@ -128,6 +136,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
         $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
 
+        $this->configureWorkers();
         $this->configureBlog();
 
         // Laravel finds errors::404 under each view path, so this root holds error pages only.
@@ -150,6 +159,14 @@ final class CloudServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
         $this->registerMarketingRoutes();
         $this->registerDocsRoutes();
+
+        if (config('app.health_checks_enabled')) {
+            Health::checks([
+                ...(config('queue.default') === 'cloud' ? [] : [WorkerCapacityCheck::new()]),
+                PingCheck::new()->name('Homepage')->url(url()->getPublicUrl('/').'/')->timeout(5),
+                PingCheck::new()->name('Sign in')->url(url()->getAppUrl('login'))->timeout(5),
+            ]);
+        }
 
         Blade::componentNamespace('Relaticle\\Cloud\\Marketing\\View\\Components', 'cloud');
         $this->speakTheLanguageOfALocalizedNotFound();
@@ -187,6 +204,46 @@ final class CloudServiceProvider extends ServiceProvider
         $this->linkWebsiteFromCore();
         $this->registerMailPreviews();
         $this->registerCommunityCounts();
+    }
+
+    private function configureWorkers(): void
+    {
+        // Each single-queue supervisor can reach its maximum with one waiting job.
+        foreach (config('horizon.environments.production') as $name => $supervisor) {
+            [$min, $max] = match ($supervisor['queue'][0]) {
+                'emails-priority' => [3, 3],
+                'emails-bulk' => [2, 2],
+                'emails-sync', 'chat' => [1, 2],
+                default => [1, 1],
+            };
+            config([
+                "horizon.environments.production.{$name}.minProcesses" => $min,
+                "horizon.environments.production.{$name}.maxProcesses" => $max,
+            ]);
+        }
+
+        if (! laravel_cloud()) {
+            $this->commands([DeployCheckCommand::class]);
+        }
+
+        if (! $this->app->environment('production')) {
+            return;
+        }
+
+        Event::listen(MasterSupervisorDeployed::class, static function (): void {
+            RateLimiter::hit('health:horizon-starts', 300);
+        });
+
+        if (laravel_cloud()) {
+            return;
+        }
+
+        Event::listen(MasterSupervisorLooped::class, WorkerCapacityCheck::sample(...));
+        Event::listen(CommandStarting::class, static function (CommandStarting $event): void {
+            if ($event->command === 'down' && Artisan::call('deploy:check', ['--paused' => true]) !== 0) {
+                throw new RuntimeException('Maintenance blocked. Use bin/deploy.sh maintenance. '.Artisan::output());
+            }
+        });
     }
 
     private function configureAnalytics(): void
