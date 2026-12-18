@@ -420,7 +420,11 @@ A company is eligible with a domain or a LinkedIn link, never a name alone. Free
 - `TregClient` has no parser for the three company endpoints. A call to one is paid and settled, then throws. Add the parsers before the first call.
 - A 422 bumps `attempt` whatever its body says. Read the gateway's error code first, so a rejected body cannot pay the earlier steps again on each run.
 
-- [ ] **Step 1: Ask the founder** for one live `HarvestCompany` call ($0.004) to see whether it returns the founded year. If it does not, the founded year comes from Crawl4AI.
+- [x] **Step 1: Ask the founder** for one live `HarvestCompany` call ($0.004) to see whether it returns the founded year. If it does not, the founded year comes from Crawl4AI.
+  - Done 2026-12-18 with his yes: `universalName=stripe`, charged $0.001, Treg call `01a287e63d04772b99950665dfb924bc`. The founded year comes from HarvestAPI, so Crawl4AI is not needed for it.
+  - The query parameter is `universalName` (the slug after `/company/`), not a URL. The answer sits under `element`.
+  - Shapes: `foundedOn` is `{year: 2010, month: null, day: null}`. `employeeCount` is an integer (17109). `employeeCountRange` is `{start: 5001, end: 10000}`, which `EmployeeRange::fromProvider` must also accept. `logo` is a `media.licdn.com` URL, so `StoreEnrichedImage` takes it as is. `linkedinUrl` ends with a slash. `website`, `tagline`, `description`, `industries[].name`, `specialities` and `locations[]` (with a `headquarter` flag and a `parsed` block) are present.
+  - A test fixture must copy these shapes, never a guessed one.
 - [ ] **Step 2: Write the failing tests:**
   - `it('asks the second finder only after the first misses')` and `it('treats an answer for another domain as a miss')`.
   - `it('refuses a free-mail or shared-host domain and a company with only a name')`.
