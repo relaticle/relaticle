@@ -33,8 +33,6 @@ El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de
 
 {{ fact:mcp.tools.people }}
 
-{{ fact:mcp.extra_tools }}
-
 ### Oportunidades
 
 {{ fact:mcp.tools.opportunities }}

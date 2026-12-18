@@ -22,7 +22,7 @@ final readonly class RequestEnrichments
 
     /**
      * @param  list<string>  $recordIds
-     * @return list<array{record_id: string, row: Enrichment|null, error: string|null, inputs?: LookupInputs|null}>
+     * @return list<array{record_id: string, row: Enrichment|null, error: string|null}>
      */
     public function execute(User $user, EnrichmentKind $kind, array $recordIds, CreationSource $source, ?string $attributeId = null): array
     {
@@ -57,7 +57,7 @@ final readonly class RequestEnrichments
 
     /**
      * @param  array{workspace_id: string, kind: EnrichmentKind, custom_attribute_id: string|null, source: CreationSource}  $defaults
-     * @return array{row: Enrichment|null, error: string|null, inputs?: LookupInputs|null}
+     * @return array{row: Enrichment|null, error: string|null}
      */
     private function one(User $user, Kind $handler, Model $record, ?Enrichment $row, bool $spent, array $defaults): array
     {
@@ -66,15 +66,8 @@ final readonly class RequestEnrichments
         }
 
         $inputs = $handler->inputs($user, $record);
-        $reviewing = $row?->status === EnrichmentStatus::Review;
-        if ($reviewing && (! $inputs instanceof LookupInputs || $inputs->matches($row->inputs_fingerprint))) {
-            return ['row' => $row, 'error' => null, 'inputs' => $inputs];
-        }
-
         if (! $inputs instanceof LookupInputs) {
-            $closed = in_array($row?->status, [EnrichmentStatus::Applied, EnrichmentStatus::Dismissed], true);
-
-            return ['row' => $row, 'error' => $closed ? null : 'not_eligible', 'inputs' => null];
+            return ['row' => $row, 'error' => $row?->status === EnrichmentStatus::Applied ? null : 'not_eligible'];
         }
 
         if ($row instanceof Enrichment && ! $inputs->matches($row->inputs_fingerprint)) {
@@ -85,7 +78,7 @@ final readonly class RequestEnrichments
         }
 
         if ($spent) {
-            return ['row' => $row, 'error' => 'allowance', 'inputs' => $inputs];
+            return ['row' => $row, 'error' => 'allowance'];
         }
 
         if (! $row instanceof Enrichment) {
@@ -93,28 +86,26 @@ final readonly class RequestEnrichments
                 'record_type' => $record->getMorphClass(), 'record_id' => $record->getKey(),
                 'kind' => $defaults['kind'], 'custom_attribute_id' => $defaults['custom_attribute_id'],
             ], [
-                'workspace_id' => $defaults['workspace_id'], 'status' => EnrichmentStatus::Pending, 'source' => $defaults['source'],
+                'workspace_id' => $defaults['workspace_id'], 'status' => EnrichmentStatus::Expired, 'source' => $defaults['source'],
                 'requested_by' => $user->getKey(), 'inputs_fingerprint' => $inputs->fingerprint(),
-            ]), 'error' => null, 'inputs' => $inputs];
+            ]), 'error' => null];
         }
 
         if (in_array($row->error, ['allowance', 'forbidden'], true)) {
             $row->update(['error' => null]);
         }
 
-        return ['row' => $row, 'error' => null, 'inputs' => $inputs];
+        return ['row' => $row, 'error' => null];
     }
 
     private function reopen(Enrichment $row, string $fingerprint): void
     {
         // Each write names the statuses it may change, so a row another member just queued keeps its job and its match.
         $reopened = Enrichment::query()->whereKey($row->getKey())
-            ->whereIn('status', [EnrichmentStatus::Review, EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired])
-            ->update(['inputs_fingerprint' => $fingerprint, 'status' => EnrichmentStatus::Pending, 'error' => null, 'candidates' => null]);
+            ->whereIn('status', [EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired])
+            ->update(['inputs_fingerprint' => $fingerprint, 'status' => EnrichmentStatus::Expired, 'error' => null]);
         if ($reopened === 0) {
-            Enrichment::query()->whereKey($row->getKey())
-                ->whereIn('status', [EnrichmentStatus::Pending, EnrichmentStatus::Applied, EnrichmentStatus::Dismissed])
-                ->update(['inputs_fingerprint' => $fingerprint]);
+            Enrichment::query()->whereKey($row->getKey())->where('status', EnrichmentStatus::Applied)->update(['inputs_fingerprint' => $fingerprint]);
         }
 
         $row->refresh();

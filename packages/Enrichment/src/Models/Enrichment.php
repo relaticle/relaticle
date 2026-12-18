@@ -36,7 +36,6 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
  * @property string|null $requested_by
  * @property string|null $inputs_fingerprint
  * @property int $attempt
- * @property list<array<string, mixed>>|null $candidates
  * @property array<string, mixed>|null $profile
  * @property list<array<string, mixed>>|null $written
  * @property list<string>|null $dismissed
@@ -51,7 +50,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 #[ScopedBy(WorkspaceScope::class)]
 #[Fillable([
     'workspace_id', 'record_type', 'record_id', 'kind', 'custom_attribute_id', 'status', 'source', 'requested_by',
-    'inputs_fingerprint', 'attempt', 'candidates', 'profile', 'written', 'dismissed', 'error', 'lookups', 'cost_micro',
+    'inputs_fingerprint', 'attempt', 'profile', 'written', 'dismissed', 'error', 'lookups', 'cost_micro',
     'looked_up_at', 'reserved_month',
 ])]
 final class Enrichment extends Model
@@ -121,13 +120,6 @@ final class Enrichment extends Model
         $query->whereIn('kind', EnrichmentKind::lookups());
     }
 
-    /** @param Builder<self> $query */
-    #[Scope]
-    protected function removable(Builder $query): void
-    {
-        $query->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhereNotNull('profile')->orWhereNotNull('candidates'));
-    }
-
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -136,7 +128,6 @@ final class Enrichment extends Model
             'status' => EnrichmentStatus::class,
             'source' => CreationSource::class,
             'attempt' => 'integer',
-            'candidates' => 'encrypted:array',
             'profile' => 'encrypted:array',
             'written' => 'encrypted:array',
             'dismissed' => 'array',

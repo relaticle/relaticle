@@ -17,21 +17,15 @@ use Relaticle\Enrichment\Jobs\FillWithAi;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Models\Enrichment;
 
-#[Description('Expire enrichments nobody ran, fail lookups whose job was lost, and dispatch the queued ones')]
+#[Description('Fail lookups whose job was lost and dispatch the queued ones')]
 #[Signature('enrichment:run')]
 final class RunQueuedEnrichmentsCommand extends Command
 {
-    private const int PENDING_DAYS = 7;
-
     // The job is killed at 180 seconds, so a row still running after this has no job.
     private const int RUNNING_MINUTES = 10;
 
     public function handle(): void
     {
-        $expired = $this->rows(EnrichmentStatus::Pending)
-            ->where('updated_at', '<', now()->subDays(self::PENDING_DAYS))
-            ->update(['status' => EnrichmentStatus::Expired]);
-
         $failed = 0;
         foreach ($this->lost()->lazyById() as $row) {
             $failed += (int) $this->end($row);
@@ -45,7 +39,7 @@ final class RunQueuedEnrichmentsCommand extends Command
             $dispatched++;
         }
 
-        $this->info("Expired {$expired}, failed {$failed} and dispatched {$dispatched} enrichment(s).");
+        $this->info("Failed {$failed} and dispatched {$dispatched} enrichment(s).");
     }
 
     private function end(Enrichment $row): bool

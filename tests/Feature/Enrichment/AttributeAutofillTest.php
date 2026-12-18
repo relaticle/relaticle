@@ -17,7 +17,6 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -31,7 +30,6 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
-use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\Data\AutofillSetting;
@@ -55,7 +53,6 @@ mutates(
     FillWithAi::class,
     MeteredAiCredits::class,
     RecordFactsQuery::class,
-    RemoveEnrichedData::class,
     RunAutofill::class,
 );
 
@@ -350,22 +347,6 @@ it('hides With AI and the run actions without the entitlement', function (): voi
     livewire(ViewPeople::class, ['record' => $person->id])->assertActionVisible(autofillRecordAction());
 });
 
-it('refuses attributes.autofill over REST and MCP with a validation error', function (): void {
-    config([
-        'enrichment.allowance' => 500, 'enrichment.live' => true, 'enrichment.treg.token' => 'offline-only',
-        'enrichment.treg.org' => 42, 'enrichment.treg.daily_micro' => 100000,
-    ]);
-    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
-    $payload = ['kind' => EnrichmentKind::AttributesAutofill->value, 'record_ids' => [$person->id]];
-    enrichmentOverApi($this->user);
-
-    $this->postJson('/api/v1/enrichments', $payload)->assertUnprocessable()->assertJsonValidationErrors(['kind']);
-    $this->getJson('/api/v1/enrichments?kind=attributes.autofill')->assertUnprocessable()->assertJsonValidationErrors(['kind']);
-    enrichmentCall('request-enrichment', $payload)->assertOk()->assertJsonPath('result.isError', true);
-
-    expect(Enrichment::query()->withoutGlobalScopes()->exists())->toBeFalse();
-});
-
 it('removes the rows of a deleted attribute', function (): void {
     $summary = autofillAttribute($this->workspace, 'Summary');
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
@@ -426,18 +407,6 @@ it('writes nothing when the setting is switched off during the model call', func
     Exceptions::assertNothingReported();
     expect(autofillWritten($person, $summary))->toBeFalse();
 })->with('autofill stopped');
-
-it('leaves a person with only an AI value open to lookups after its removal', function (): void {
-    $summary = autofillAttribute($this->workspace, 'Summary');
-    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
-    AutofillAgent::fake([autofillAnswer('A summary')]);
-    autofillOnPage($person);
-
-    removeEnrichedOnPage($person);
-
-    expect(mappedValue($person, $summary))->toBeNull()
-        ->and(DB::table('linkedin_suppressions')->where('workspace_id', $this->workspace->getKey())->exists())->toBeFalse();
-});
 
 dataset('autofill stopped', [
     'switched off' => [fn (CustomAttribute $attribute): bool => $attribute->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'off']])])],

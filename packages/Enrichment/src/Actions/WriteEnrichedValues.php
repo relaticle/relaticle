@@ -11,7 +11,6 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
 use App\Support\CustomAttributeMerger;
-use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -28,7 +27,7 @@ final readonly class WriteEnrichedValues
      * @param  array<string, string>  $targets
      * @return list<array{target: string, before: mixed, after: string|null, rule: string, at: string, candidate: string}>
      */
-    public function execute(User $actor, Enrichment $row, Model $record, Candidate $candidate, array $targets, bool $allOrNothing = false): array
+    public function execute(User $actor, Enrichment $row, Model $record, Candidate $candidate, array $targets): array
     {
         abort_unless(($record instanceof People || $record instanceof Company) && $actor->can('update', $record), 403);
         $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
@@ -40,7 +39,6 @@ final readonly class WriteEnrichedValues
             fn (string $value, string $target): bool => $target !== 'company' || $this->owned($locked, $value),
             ARRAY_FILTER_USE_BOTH,
         ));
-        throw_if($allOrNothing && count($values) !== count($chosen), DomainException::class, 'stale');
         if ($values === []) {
             return [];
         }

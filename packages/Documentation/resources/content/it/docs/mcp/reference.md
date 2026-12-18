@@ -33,8 +33,6 @@ Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'acco
 
 {{ fact:mcp.tools.people }}
 
-{{ fact:mcp.extra_tools }}
-
 ### Opportunità
 
 {{ fact:mcp.tools.opportunities }}

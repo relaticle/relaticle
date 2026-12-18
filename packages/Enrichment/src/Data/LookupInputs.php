@@ -14,8 +14,6 @@ final readonly class LookupInputs
         public string $personId,
         public array $emails,
         public ?string $linkedin,
-        public ?string $name,
-        public ?string $company,
         public ?string $domain,
     ) {}
 

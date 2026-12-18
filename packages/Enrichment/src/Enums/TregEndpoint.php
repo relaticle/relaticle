@@ -8,7 +8,6 @@ enum TregEndpoint: string
 {
     case GetLeadsPerson = 'getleadsio.people.enrich.from_email';
     case DescovoIdentity = 'descovo.people.identity.resolve';
-    case SerperSearch = 'serper.web.search';
     case HarvestProfile = 'harvestapi.linkedin.user.profile.main';
     case GetLeadsCompany = 'getleadsio.companies.enrich';
     case Crawl4AiCompany = 'crawl4ai.companies.enrich';
@@ -17,7 +16,7 @@ enum TregEndpoint: string
     public function method(): string
     {
         return match ($this) {
-            self::GetLeadsPerson, self::DescovoIdentity, self::SerperSearch => 'POST',
+            self::GetLeadsPerson, self::DescovoIdentity => 'POST',
             self::HarvestProfile, self::GetLeadsCompany, self::Crawl4AiCompany, self::HarvestCompany => 'GET',
         };
     }
@@ -28,7 +27,6 @@ enum TregEndpoint: string
         return match ($this) {
             self::GetLeadsPerson => 855,
             self::DescovoIdentity => ($params['mode'] ?? null) === 'lite' ? 19800 : 39600,
-            self::SerperSearch => 1000,
             self::HarvestProfile, self::HarvestCompany => 4000,
             self::GetLeadsCompany => 900,
             self::Crawl4AiCompany => 740,
@@ -40,7 +38,6 @@ enum TregEndpoint: string
         return match ($this) {
             self::GetLeadsPerson, self::GetLeadsCompany => 'GetLeads via Treg',
             self::DescovoIdentity => 'Descovo via Treg',
-            self::SerperSearch => 'Serper via Treg',
             self::Crawl4AiCompany => 'Crawl4AI via Treg',
             self::HarvestProfile, self::HarvestCompany => 'HarvestAPI via Treg',
         };

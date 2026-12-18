@@ -10,11 +10,9 @@ use Carbon\CarbonInterface;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
-use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final class ProtectEnrichedEdits
@@ -61,9 +59,7 @@ final class ProtectEnrichedEdits
      */
     private static function resolveConflicts(EditAction $action, mixed $record, array $data): array
     {
-        // Removal stays offered while enrichment is off, so a record with a row keeps its guard then too.
-        if (! $record instanceof People && ! $record instanceof Company
-            || (EnrichmentGate::allowance($record->workspace_id) === 0 && ! Enrichment::query()->forRecord($record)->exists())) {
+        if (! $record instanceof People && ! $record instanceof Company || EnrichmentGate::allowance($record->workspace_id) === 0) {
             return $data;
         }
 
@@ -94,13 +90,8 @@ final class ProtectEnrichedEdits
     /** @return list<string> */
     private static function guarded(People|Company $record): array
     {
-        $rows = Enrichment::query()->forRecord($record)
-            ->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhere('status', EnrichmentStatus::Restricted))
-            ->get();
-        // Removal clears the written list, so a restricted row guards every field an open form could write back.
-        $written = $rows->flatMap(static fn (Enrichment $row): array => $row->status === EnrichmentStatus::Restricted
-            ? array_keys(self::FORM_KEYS)
-            : array_column($row->written ?? [], 'target'))->all();
+        $rows = Enrichment::query()->forRecord($record)->whereNotNull('written')->get();
+        $written = $rows->flatMap(static fn (Enrichment $row): array => array_column($row->written ?? [], 'target'))->all();
         $mapped = $rows->flatMap(static fn (Enrichment $row): array => array_map(
             static fn (array $entry): string => "custom_attributes.{$entry['target']}",
             array_filter($row->written ?? [], static fn (array $entry): bool => ($entry['rule'] ?? null) === 'mapped'),

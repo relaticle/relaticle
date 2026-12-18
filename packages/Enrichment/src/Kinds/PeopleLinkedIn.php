@@ -14,6 +14,7 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
+use Closure;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,10 +26,8 @@ use Relaticle\EmailIntegration\Support\CompanyDomainMatcher;
 use Relaticle\Enrichment\Contracts\Kind;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
-use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentField;
-use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
 use Relaticle\Enrichment\Exceptions\CeilingReached;
@@ -50,7 +49,6 @@ final readonly class PeopleLinkedIn implements Kind
     public function __construct(
         private Suppressions $suppressions,
         private TregClient $client,
-        private PeopleLinkedInSearch $search,
         private CompanyDomainMatcher $domains,
         private AutomatedSenderMatcher $automated,
     ) {}
@@ -75,48 +73,34 @@ final readonly class PeopleLinkedIn implements Kind
         $links = array_map(LinkedInUrl::profile(...), $this->values($record, PeopleField::LINKEDIN));
         $linkedin = array_find($links, static fn (?string $link): bool => $link !== null);
         $addresses = array_map(EmailAddress::canonicalize(...), $this->values($record, PeopleField::EMAILS));
-        $name = $this->fullName($record);
-        if ($this->suppressions->suppressed($record->id, $name, $linkedin, ...$addresses)) {
+        if ($this->suppressions->suppressed($record->id, $this->fullName($record), $linkedin, ...$addresses)) {
             return null;
         }
 
         if ($linkedin !== null) {
-            return new LookupInputs($record->id, [], $linkedin, null, null, null);
+            return new LookupInputs($record->id, [], $linkedin, null);
         }
 
         $emails = array_values(array_unique(array_filter($addresses, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false
             && ! preg_match(self::ROLE_ADDRESS, $email) && ! $this->automated->matches($email))));
-        $company = $name === null ? null : $this->companyName($record);
-        if ($emails === [] && ($automatic || $company === null)) {
-            return null;
-        }
 
-        return new LookupInputs($record->id, $emails, null, $name, $company, $name === null || $company !== null ? null : $this->domain($record, $emails));
+        return $emails === [] ? null : new LookupInputs($record->id, $emails, null, null);
     }
 
-    public function preview(LookupInputs $inputs): array
+    public function ceilingMicro(LookupInputs $inputs): int
     {
-        $calls = $inputs->linkedin === null ? [
-            ...($inputs->emails === [] ? [] : [[TregEndpoint::GetLeadsPerson, [], 1], [TregEndpoint::DescovoIdentity, ['mode' => 'standard'], 1]]),
-            ...($inputs->name === null ? [] : [[TregEndpoint::SerperSearch, [], 1]]),
-            [TregEndpoint::HarvestProfile, [], $inputs->name === null ? 1 : 3],
-        ] : [[TregEndpoint::HarvestProfile, [], 1]];
+        $calls = $inputs->linkedin === null
+            ? [[TregEndpoint::GetLeadsPerson, []], [TregEndpoint::DescovoIdentity, ['mode' => 'standard']], [TregEndpoint::HarvestProfile, []]]
+            : [[TregEndpoint::HarvestProfile, []]];
 
-        $recipients = [];
-        $ceiling = 0;
-        foreach ($calls as [$endpoint, $params, $times]) {
-            $recipients[] = $endpoint->recipient();
-            $ceiling += $endpoint->ceilingMicro($params) * $times;
-        }
-
-        return ['recipients' => array_values(array_unique($recipients)), 'ceiling_micro' => $ceiling, 'credits' => 1];
+        return array_sum(array_map(static fn (array $call): int => $call[0]->ceilingMicro($call[1]), $calls));
     }
 
-    public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): LookupOutcome
+    public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): ?Candidate
     {
         throw_unless($record instanceof People, UnexpectedValueException::class);
         $this->client->assertReady($deadline);
-        $ceiling = $this->preview($inputs)['ceiling_micro'];
+        $ceiling = $this->ceilingMicro($inputs);
         $spent = 0;
         $call = function (TregEndpoint $endpoint, array $params, string $subject) use ($row, $record, $inputs, $deadline, $ceiling, &$spent): ?array {
             throw_if($spent + $endpoint->ceilingMicro($params) > $ceiling, CeilingReached::class);
@@ -142,23 +126,18 @@ final readonly class PeopleLinkedIn implements Kind
             return $answer;
         };
 
-        $candidates = $this->search->candidates(
-            $inputs, $this->fullName($record), $this->employer($record), $call,
-            fn (string $url): bool => $this->withheld($row, $url),
-        );
+        $candidate = $this->find($inputs, $call, fn (string $url): bool => $this->withheld($row, $url));
         throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
         $this->recheck($row, $record);
-        $kept = array_values(array_filter($candidates, fn (Candidate $candidate): bool => ! $this->withheld($row, $candidate->values['linkedin'])));
 
-        return new LookupOutcome(
-            $kept === [] ? EnrichmentStatus::NoMatch : EnrichmentStatus::Review,
-            array_map(fn (Candidate $candidate): Candidate => $this->offer($record, $candidate, $row->writtenTargets()), $kept),
-        );
+        return ! $candidate instanceof Candidate || $this->withheld($row, $candidate->values['linkedin'])
+            ? null
+            : $this->offer($record, $candidate, $row->writtenTargets());
     }
 
     public function selfSaving(Model $record, Candidate $candidate): array
     {
-        $name = $record instanceof People && in_array($candidate->evidence[0]['key'] ?? null, ['email', 'link'], true)
+        $name = $record instanceof People && in_array($candidate->source, ['email', 'link'], true)
             ? $this->nameEvidence($record, $candidate)
             : null;
         if ($name === null) {
@@ -167,8 +146,6 @@ final readonly class PeopleLinkedIn implements Kind
 
         $saving = array_fill_keys(array_intersect(['linkedin', 'photo', 'name'], array_keys($candidate->values)), $name);
         $employer = $this->employerAgrees($record, $candidate);
-
-        // Creating a company always waits for a member.
         $agreeing = array_intersect(['job_title', 'company'], array_keys(array_filter($candidate->values, filled(...))));
 
         return $employer === null ? $saving : $saving + array_fill_keys($agreeing, "{$name}+{$employer}");
@@ -191,16 +168,6 @@ final readonly class PeopleLinkedIn implements Kind
             'name' => isset($candidate->values['name']) && str_contains($record->name, '@'),
             'company' => isset($candidate->values['company']) && $record->company_id === null,
         ]));
-    }
-
-    /** @return list<string> */
-    public function identity(People $person): array
-    {
-        return array_values(array_filter([
-            $person->getKey(),
-            ...array_map(EmailAddress::canonicalize(...), $this->values($person, PeopleField::EMAILS)),
-            ...array_map(LinkedInUrl::profile(...), $this->values($person, PeopleField::LINKEDIN)),
-        ], is_string(...)));
     }
 
     private function recheck(Enrichment $row, Model $record): void
@@ -238,15 +205,14 @@ final readonly class PeopleLinkedIn implements Kind
             return;
         }
 
-        $this->suppressions->suppress($inputs->personId, $inputs->name, ...$inputs->emails);
+        $this->suppressions->suppress($inputs->personId, ...$inputs->emails);
     }
 
     /** @param list<string> $written */
     private function offer(People $person, Candidate $candidate, array $written): Candidate
     {
         $company = $person->company_id === null ? $this->exactCompany($person, $candidate) : null;
-        $employer = $company?->getKey() ?? (isset($candidate->profile['company']) ? '' : null);
-        $full = $candidate->withValues($candidate->values + ($employer === null ? [] : ['company' => $employer]));
+        $full = $candidate->withValues($candidate->values + ($company instanceof Company ? ['company' => $company->getKey()] : []));
 
         return $full->withValues(array_intersect_key($full->values, array_flip(['linkedin', ...array_diff($this->open($person, $full), $written)])));
     }
@@ -359,32 +325,123 @@ final readonly class PeopleLinkedIn implements Kind
         return ! str_contains($person->name, '@') && preg_match('/\pL.*\s+.*\pL/u', $person->name) ? $person->name : null;
     }
 
-    private function companyName(People $person): ?string
+    /**
+     * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
+     * @param  Closure(string): bool  $withheld
+     */
+    private function find(LookupInputs $inputs, Closure $call, Closure $withheld): ?Candidate
     {
-        $person->loadMissing('company');
-        $name = trim((string) $person->company?->name);
+        if ($inputs->linkedin !== null) {
+            $profile = $withheld($inputs->linkedin) ? null : $this->fetch($call, $inputs->linkedin);
+            $answered = LinkedInUrl::profile($profile['url'] ?? null);
+            if ($profile === null || ($answered !== null && $withheld($answered))) {
+                return null;
+            }
 
-        return $name === '' ? null : $name;
+            // A renamed profile answers under its new address, and the saved link is never rewritten.
+            return $this->candidate(['url' => $inputs->linkedin] + $profile, $answered === null || $answered === $inputs->linkedin ? 'link' : 'link_renamed');
+        }
+
+        foreach ($inputs->emails as $email) {
+            $found = $this->byEmail($call, $email);
+            if ($found === null) {
+                continue;
+            }
+
+            $url = LinkedInUrl::profile($found['url'] ?? null) ?? throw new UnexpectedValueException;
+            try {
+                $profile = $withheld($url) ? null : $this->profile($call, $url);
+            } catch (CeilingReached) {
+                $profile = null;
+            }
+
+            $known = array_filter($profile ?? [], static fn (mixed $value): bool => $value !== null);
+
+            return $this->candidate($known + $found, $profile === null ? 'finder' : 'email');
+        }
+
+        return null;
     }
 
-    /** @param list<string> $emails */
-    private function domain(People $person, array $emails): ?string
+    /**
+     * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
+     * @return array<array-key, mixed>|null
+     */
+    private function byEmail(Closure $call, string $email): ?array
     {
-        $public = $this->domains->skippedHosts($person->workspace_id);
-
-        return array_find(
-            array_map(fn (string $email): string => $this->domains->host(Str::afterLast($email, '@')), $emails),
-            static fn (string $host): bool => $public->doesntContain($host),
-        );
+        return $call(TregEndpoint::GetLeadsPerson, ['items' => [['email' => $email]]], $email)
+            ?? $call(TregEndpoint::DescovoIdentity, ['email' => $email, 'mode' => 'lite'], "lite:{$email}")
+            ?? $call(TregEndpoint::DescovoIdentity, ['email' => $email, 'mode' => 'standard'], "standard:{$email}");
     }
 
-    private function employer(People $person): ?string
+    /**
+     * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
+     * @return array<array-key, mixed>|null
+     */
+    private function profile(Closure $call, string $url): ?array
     {
-        $person->loadMissing('company');
-        if (! $person->company) {
+        try {
+            $profile = $this->fetch($call, $url);
+        } catch (DomainException $error) {
+            throw_unless($error->getMessage() === 'restricted', $error);
+
             return null;
         }
 
-        return $this->companyLinks($person->company)[0] ?? null;
+        return LinkedInUrl::profile($profile['url'] ?? null) === $url ? $profile : null;
+    }
+
+    /**
+     * @param  Closure(TregEndpoint, array<string, mixed>, string): ?array<array-key, mixed>  $call
+     * @return array<array-key, mixed>|null
+     */
+    private function fetch(Closure $call, string $url): ?array
+    {
+        return $call(TregEndpoint::HarvestProfile, ['main' => 'true', 'url' => $url], $url);
+    }
+
+    /** @param array<array-key, mixed> $profile */
+    private function candidate(array $profile, string $source): Candidate
+    {
+        $company = $this->text($profile['company'] ?? null);
+
+        return new Candidate(
+            id: (string) Str::uuid(),
+            values: array_filter([
+                'linkedin' => LinkedInUrl::profile($profile['url'] ?? null) ?? throw new UnexpectedValueException,
+                'photo' => $this->text($profile['photo_url'] ?? null),
+                'job_title' => $this->text($profile['title'] ?? null),
+                'name' => $this->text($profile['name'] ?? null),
+            ], is_string(...)),
+            source: $source,
+            fields: $this->fields($profile, $company),
+        );
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $profile
+     * @return array<string, string|int>
+     */
+    private function fields(array $profile, ?string $company): array
+    {
+        $fields = ['first_name' => $this->text($profile['first_name'] ?? null), 'last_name' => $this->text($profile['last_name'] ?? null)];
+        foreach (['headline', 'about', 'city', 'region', 'country', 'job_start_date', 'seniority'] as $key) {
+            $fields[$key] = $this->text($profile[$key] ?? null);
+        }
+
+        return array_filter([
+            ...$fields,
+            EnrichmentField::Employer->value => $company,
+            EnrichmentField::EmployerUrl->value => LinkedInUrl::company($profile['company_url'] ?? null),
+            EnrichmentField::EmployerDomain->value => $this->text($profile['company_domain'] ?? null),
+            EnrichmentField::Connections->value => is_int($profile['connections'] ?? null) ? $profile['connections'] : null,
+        ], static fn (string|int|null $value): bool => $value !== null);
+    }
+
+    private function text(mixed $value): ?string
+    {
+        throw_if($value !== null && (! is_string($value) || ! mb_check_encoding($value, 'UTF-8')), UnexpectedValueException::class);
+
+        return $value === null || trim($value) === '' ? null : trim($value);
     }
 }

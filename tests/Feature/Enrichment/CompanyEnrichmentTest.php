@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use App\Data\EnrichmentSettings;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ResponseSequence;
@@ -16,17 +14,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
-use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
-use Relaticle\Enrichment\Filament\EnrichAction;
-use Relaticle\Enrichment\Filament\Pages\EnrichmentPage;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Kinds\CompanyProfile;
@@ -40,10 +34,7 @@ mutates(
     EmployeeRange::class,
     TregClient::class,
     WriteEnrichedValues::class,
-    RemoveEnrichedData::class,
     StoreEnrichedPhoto::class,
-    EnrichAction::class,
-    EnrichmentPage::class,
     EnrichmentServiceProvider::class,
     ProtectEnrichedEdits::class,
 );
@@ -86,8 +77,8 @@ it('asks the second finder only after the first misses', function (): void {
     companyFinderMiss($this->calls)->push(crawledCompanyAnswer('oak.test', ['linkedin_url' => 'https://www.linkedin.com/company/oak-works']), 200, ['X-Treg-Cost-Micro' => '740'])
         ->push(linkedInCompanyAnswer('oak-works'), 200, ['X-Treg-Cost-Micro' => '1000']);
 
-    enrichCompanyOnPage(enrichableCompany($this->user, 'Birch'));
-    enrichCompanyOnPage(enrichableCompany($this->user, 'Oak', ['oak.test']));
+    enrichNow(enrichableCompany($this->user, 'Birch'));
+    enrichNow(enrichableCompany($this->user, 'Oak', ['oak.test']));
 
     expect(enrichmentCallLog($this->http))->toBe([
         ['getleadsio.companies.enrich', ['domain' => 'birch.test']],
@@ -103,7 +94,7 @@ it('treats an answer for another domain as a miss', function (): void {
         ->push(crawledCompanyAnswer('birch.example'), 200, ['X-Treg-Cost-Micro' => '740']);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company)->assertNotified(__('enrichment::enrichment.companies.no_match'));
+    enrichNow($company);
 
     expect(array_column(enrichmentCallLog($this->http), 0))->toBe(['getleadsio.companies.enrich', 'crawl4ai.companies.enrich'])
         ->and(companyRow($company)->status)->toBe(EnrichmentStatus::NoMatch)
@@ -113,14 +104,9 @@ it('treats an answer for another domain as a miss', function (): void {
 
 it('refuses a free-mail or shared-host domain and a company with only a name', function (array $domains): void {
     $company = enrichableCompany($this->user, 'Birch', $domains);
-    enrichmentOverApi($this->user);
 
-    $this->postJson('/api/v1/enrichments', ['kind' => 'companies.profile', 'record_ids' => [$company->id]])
-        ->assertOk()
-        ->assertJsonPath('data.0.error', 'not_eligible')
-        ->assertJsonMissingPath('data.0.disclosure');
-
-    expect(enrichmentCalls($this->http))->toHaveCount(0);
+    expect(enrichNow($company))->toMatchArray(['row' => null, 'error' => 'not_eligible'])
+        ->and(enrichmentCalls($this->http))->toHaveCount(0);
 })->with([
     'a free-mail domain' => [['gmail.com']],
     'a shared host' => [['birch.github.io']],
@@ -132,22 +118,11 @@ it('refuses a free-mail or shared-host domain and a company with only a name', f
     'only a name' => [[]],
 ]);
 
-it('shows the company card what it sends before a lookup', function (): void {
-    livewire(ViewCompany::class, ['record' => enrichableCompany($this->user, 'Birch')->id])
-        ->mountAction(companyAction('enrich'))
-        ->assertMountedActionModalSee(__('enrichment::enrichment.companies.find'))
-        ->assertMountedActionModalDontSee(__('enrichment::enrichment.find'))
-        ->assertMountedActionModalSee('birch.test')
-        ->assertMountedActionModalSee('Crawl4AI via Treg');
-
-    expect(enrichmentCalls($this->http))->toHaveCount(0);
-});
-
 it('writes the link when empty and the name only while it is the domain label', function (string $name, string $saved, array $written): void {
     companyFound($this->calls);
     $company = enrichableCompany($this->user, $name);
 
-    enrichCompanyOnPage($company)->assertNotified(__('enrichment::enrichment.companies.saved'));
+    enrichNow($company);
 
     expect($company->fresh()->name)->toBe($saved)
         ->and(companyLinkedIn($company))->toBe(['https://www.linkedin.com/company/birch-works'])
@@ -164,7 +139,7 @@ it('makes one profile call for a company that already has a link', function (): 
     $company = enrichableCompany($this->user, 'Birch', links: ['https://linkedin.com/company/Birch-Works/']);
     $typed = companyLinkedIn($company);
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(enrichmentCallLog($this->http))->toBe([['harvestapi.linkedin.company.profile', ['universalName' => 'birch-works']]])
         ->and($typed)->toHaveCount(1)
@@ -176,7 +151,7 @@ it('keeps a name that differs only by letter case', function (): void {
     companyFound($this->calls, ['co_name' => 'BIRCH'], ['name' => 'BIRCH']);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect($company->fresh()->name)->toBe('Birch')
         ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'logo']);
@@ -187,7 +162,7 @@ it('stores the logo only when the company has none', function (bool $stored): vo
     $company = enrichableCompany($this->user, 'Birch');
     $favicon = $stored ? faviconLogo($company) : null;
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     $logos = $company->fresh()->getMedia('logo');
     $written = collect(companyRow($company)->written)->firstWhere('target', 'logo');
@@ -207,7 +182,7 @@ it('normalizes employee counts', function (string|int|array|null $given, ?string
     }
 
     $company = enrichableCompany($this->user, 'Birch');
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(companyRow($company)->profile['employee_range'])->toBe($range);
 })->with([
@@ -225,7 +200,7 @@ it('stores twelve profile fields and nothing else', function (): void {
         ->push(linkedInCompanyAnswer(), 200, ['X-Treg-Cost-Micro' => '1000']);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     $row = companyRow($company);
     expect(array_keys($row->profile))->toBe([
@@ -238,7 +213,7 @@ it('stores twelve profile fields and nothing else', function (): void {
         'followers' => 900, 'revenue_range' => null,
     ]);
 
-    $kept = json_encode([$row->profile, $row->written, $row->candidates], JSON_THROW_ON_ERROR);
+    $kept = json_encode([$row->profile, $row->written], JSON_THROW_ON_ERROR);
     expect($kept)->not->toContain('jane.diaz@birch.test')
         ->not->toContain('+1 503 555 0100')
         ->not->toContain('facebook.com')
@@ -246,65 +221,10 @@ it('stores twelve profile fields and nothing else', function (): void {
         ->not->toContain('universalName');
 });
 
-it('removes enriched company data without a block', function (): void {
-    companyFound($this->calls);
-    $company = enrichableCompany($this->user, 'Birch');
-    enrichCompanyOnPage($company);
-    $enriched = $company->fresh()->getFirstMedia('logo');
-    $favicon = faviconLogo($company->fresh());
-
-    removeCompanyOnPage($company)->assertNotified(__('enrichment::enrichment.remove.removed'));
-
-    $row = companyRow($company);
-    expect($enriched)->not->toBeNull()
-        ->and($company->fresh()->name)->toBe('Birch')
-        ->and(companyLinkedIn($company))->toBeEmpty()
-        ->and($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toBe([$favicon->uuid])
-        ->and($row->status)->toBe(EnrichmentStatus::Restricted)
-        ->and($row->profile)->toBeNull()
-        ->and($row->written)->toBeNull()
-        ->and($this->blocks->count())->toBe(0);
-
-    enrichmentOverApi($this->user);
-    $this->postJson('/api/v1/enrichments', ['kind' => 'companies.profile', 'record_ids' => [$company->id]])
-        ->assertJsonPath('data.0.error', 'restricted');
-    expect(enrichmentCalls($this->http))->toHaveCount(2);
-});
-
-it('offers removal on a company while enrichment is not configured', function (): void {
-    companyFound($this->calls);
-    $company = enrichableCompany($this->user, 'Birch');
-    enrichCompanyOnPage($company);
-    config(['enrichment.live' => false]);
-
-    livewire(ViewCompany::class, ['record' => $company->id])
-        ->assertActionDoesNotExist(companyAction('enrich'))
-        ->assertActionVisible(companyAction('removeEnrichedData'));
-    removeCompanyOnPage($company)->assertNotified(__('enrichment::enrichment.remove.removed'));
-
-    expect($company->fresh()->name)->toBe('Birch')
-        ->and(companyRow($company)->status)->toBe(EnrichmentStatus::Restricted);
-});
-
-it('keeps removed company fields removed when a stale edit form is saved', function (): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    companyFound($this->calls);
-    $company = enrichableCompany($this->user, 'Birch');
-    enrichCompanyOnPage($company);
-    $form = livewire(ViewCompany::class, ['record' => $company->id])
-        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'));
-
-    removeCompanyOnPage($company);
-    $form->callMountedAction()->assertHasNoFormErrors();
-
-    expect($company->fresh()->name)->toBe('Birch')
-        ->and(companyLinkedIn($company))->toBeEmpty();
-});
-
 it('returns a reserved match and deletes the rows when a company is deleted permanently', function (): void {
     Queue::fake([LookUpEnrichment::class]);
     $company = enrichableCompany($this->user, 'Birch');
-    enrichCompanyOnPage($company);
+    enrichNow($company);
     $reserved = $this->usage->value('attempts');
     $company->delete();
 
@@ -320,57 +240,11 @@ it('returns a reserved match and deletes the rows when a company is deleted perm
         ->and($this->blocks->count())->toBe(0);
 });
 
-it('takes companies over REST and MCP', function (): void {
-    companyFound($this->calls);
-    $birch = enrichableCompany($this->user, 'Birch');
-    $oak = enrichableCompany($this->user, 'Oak', ['oak.test'], ['https://www.linkedin.com/company/oak-works']);
-    enrichmentOverApi($this->user);
-
-    $this->postJson('/api/v1/enrichments', ['kind' => 'companies.profile', 'record_ids' => [$birch->id, $oak->id]])
-        ->assertOk()
-        ->assertJsonPath('data.0.disclosure.domain', 'birch.test')
-        ->assertJsonPath('data.0.disclosure.recipients', ['GetLeads via Treg', 'Crawl4AI via Treg', 'HarvestAPI via Treg'])
-        ->assertJsonPath('data.0.disclosure.ceiling_micro', 5640)
-        ->assertJsonPath('data.1.disclosure.linkedin', 'https://www.linkedin.com/company/oak-works')
-        ->assertJsonPath('data.1.disclosure.recipients', ['HarvestAPI via Treg'])
-        ->assertJsonPath('data.1.disclosure.ceiling_micro', 4000)
-        ->assertJsonMissingPath('data.1.disclosure.domain');
-
-    $id = enrichmentCall('request-enrichment', ['kind' => 'companies.profile', 'record_ids' => [$birch->id]])
-        ->assertJsonPath('result.structuredContent.items.0.disclosure.domain', 'birch.test')
-        ->json('result.structuredContent.items.0.id');
-    enrichmentCall('run-enrichment', ['ids' => [$id]])
-        ->assertJsonPath('result.structuredContent.items.0.status', 'applied')
-        ->assertJsonPath('result.structuredContent.items.0.written', ['linkedin', 'name', 'logo']);
-
-    expect(enrichmentCalls($this->http))->toHaveCount(2)
-        ->and($birch->fresh()->name)->toBe('Birch Works');
-});
-
-it('shows the companies tab and queues the eligible companies', function (): void {
-    Queue::fake([LookUpEnrichment::class]);
-    enrichableCompany($this->user, 'Birch');
-    enrichableCompany($this->user, 'Oak', ['oak.test']);
-    enrichableCompany($this->user, 'Mailbox', ['gmail.com']);
-
-    livewire(EnrichmentPage::class)
-        ->assertSee(__('enrichment::enrichment.page.companies'))
-        ->set('kind', 'companies.profile')
-        ->mountAction('enrich')
-        ->assertMountedActionModalSee(trans_choice('enrichment::enrichment.page.qualify_companies', 2, ['count' => 2]))
-        ->assertMountedActionModalSee('$0.01')
-        ->callMountedAction()
-        ->assertNotified(trans_choice('enrichment::enrichment.page.queued_companies', 2, ['count' => 2]));
-
-    expect(Queue::pushed(LookUpEnrichment::class))->toHaveCount(2)
-        ->and(enrichmentCalls($this->http))->toHaveCount(0);
-});
-
 it('sends the registrable domain of a host that mailbox sync stored', function (): void {
     companyFound($this->calls);
     $company = enrichableCompany($this->user, 'Birch', ['email.birch.test']);
 
-    enrichCompanyOnPage($company)->assertNotified(__('enrichment::enrichment.companies.saved'));
+    enrichNow($company);
 
     expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.companies.enrich', ['domain' => 'birch.test']])
         ->and($company->fresh()->name)->toBe('Birch Works')
@@ -381,7 +255,7 @@ it('counts an answer that differs only by www, letter case or a trailing dot', f
     companyFound($this->calls, ['org_domain' => $answered]);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(companyRow($company)->status)->toBe(EnrichmentStatus::Applied)
         ->and($company->fresh()->name)->toBe('Birch Works');
@@ -393,7 +267,7 @@ it('places a company by the range LinkedIn shows, not its member count', functio
     ]);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(companyRow($company)->profile['employee_range'])->toBe('5001-10000')
         ->and(companyRow($company)->profile['employee_count'])->toBe(17109);
@@ -405,7 +279,7 @@ it('asks the second finder when the first answers empty, whatever its body', fun
         ->push(linkedInCompanyAnswer(), 200, ['X-Treg-Cost-Micro' => '1000']);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(array_column(enrichmentCallLog($this->http), 0))->toBe([
         'getleadsio.companies.enrich', 'crawl4ai.companies.enrich', 'harvestapi.linkedin.company.profile',
@@ -424,12 +298,11 @@ it('records the logo it stored when another logo lands at the same time', functi
         }
     });
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
     $written = collect(companyRow($company)->written)->firstWhere('target', 'logo');
-    removeCompanyOnPage($company);
 
     expect($written['after'])->not->toBe($favicon->uuid)
-        ->and($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toBe([$favicon->uuid]);
+        ->and($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toContain($written['after']);
 });
 
 it('keeps a logo stored elsewhere while its own download fails', function (): void {
@@ -442,7 +315,7 @@ it('keeps a logo stored elsewhere while its own download fails', function (): vo
         throw new RuntimeException('download failed');
     };
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toBe([$favicon->uuid])
         ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'name']);
@@ -452,7 +325,7 @@ it('compares the name only with the domain it sent', function (string $name, arr
     companyFound($this->calls);
     $company = enrichableCompany($this->user, $name, $domains);
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.companies.enrich', ['domain' => 'birch.test']])
         ->and($company->fresh()->name)->toBe($name)
@@ -466,7 +339,7 @@ it('keeps the profile of a matched answer that carries no name or link', functio
     $this->calls->push(getLeadsCompanyAnswer(company: ['co_name' => null, 'current_company_linkedin_url' => null]), 200, ['X-Treg-Cost-Micro' => '900']);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     $row = companyRow($company);
     expect($row->status)->toBe(EnrichmentStatus::Applied)
@@ -481,8 +354,8 @@ it('writes no link whose page answers for another company', function (): void {
     $found = enrichableCompany($this->user, 'Birch');
     $linked = enrichableCompany($this->user, 'Oak', ['oak.test'], ['https://www.linkedin.com/company/birch-works']);
 
-    enrichCompanyOnPage($found);
-    enrichCompanyOnPage($linked);
+    enrichNow($found);
+    enrichNow($linked);
 
     expect(companyLinkedIn($found))->toBeEmpty()
         ->and(array_column(companyRow($found)->written, 'target'))->toBe(['name'])
@@ -496,26 +369,10 @@ it('stores a country code as the country name', function (): void {
         ->push(linkedInCompanyAnswer(element: ['locations' => []]), 200, ['X-Treg-Cost-Micro' => '1000']);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     expect(companyRow($company)->profile['country'])->toBe('United States');
 });
-
-it('tells a member that a removed company is not looked up again', function (): void {
-    companyFound($this->calls);
-    $company = enrichableCompany($this->user, 'Birch');
-    enrichCompanyOnPage($company);
-    removeCompanyOnPage($company);
-
-    livewire(ViewCompany::class, ['record' => $company->id])->mountAction(companyAction('enrich'))
-        ->assertMountedActionModalSee(__('enrichment::enrichment.companies.removed'))
-        ->assertMountedActionModalDontSee(__('enrichment::enrichment.companies.restricted'));
-});
-
-function removeCompanyOnPage(Company $company): Testable
-{
-    return livewire(ViewCompany::class, ['record' => $company->id])->callAction(companyAction('removeEnrichedData'));
-}
 
 function companyRow(Company $company): Enrichment
 {

@@ -64,15 +64,6 @@ enum EnrichmentKind: string
         };
     }
 
-    public function label(): string
-    {
-        return match ($this) {
-            self::PeopleLinkedIn => __('enrichment::enrichment.page.people'),
-            self::CompaniesProfile => __('enrichment::enrichment.page.companies'),
-            self::AttributesAutofill => __('enrichment::enrichment.autofill.ai'),
-        };
-    }
-
     /** @return class-string<Model> */
     public function model(): string
     {

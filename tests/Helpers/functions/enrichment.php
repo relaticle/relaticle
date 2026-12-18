@@ -2,17 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Enums\CreationSource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory;
@@ -23,40 +19,59 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
-use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Enrichment\Actions\HandleEnrichment;
+use Relaticle\Enrichment\Actions\RequestEnrichments;
+use Relaticle\Enrichment\Actions\RunEnrichments;
 use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
 
-function enrichPerson(bool $embedded = false): TestAction
+/** @return array{record_id: string, row: Enrichment|null, error: string|null} */
+function requestEnrichment(People|Company $record, ?User $user = null): array
 {
-    return TestAction::make('enrich')->schemaComponent($embedded ? 'previewActions' : 'quickActions', schema: $embedded ? 'content' : 'infolist');
+    $user = ($user ?? enrichingMember())->fresh();
+
+    return resolve(CurrentWorkspace::class)->within($user->currentWorkspace, fn (): array => resolve(RequestEnrichments::class)
+        ->execute($user, EnrichmentKind::lookingUp($record), [$record->getKey()], CreationSource::WEB)[0]);
 }
 
-function enrichOnPage(People $person): Testable
+/**
+ * @param  list<string>  $ids
+ * @return list<array{id: string, row: Enrichment|null, error: string|null}>
+ */
+function runEnrichments(array $ids, ?User $user = null, bool $again = false): array
 {
-    return livewire(ViewPeople::class, ['record' => $person->id])->mountAction(enrichPerson())->callMountedAction();
+    $user = ($user ?? enrichingMember())->fresh();
+
+    return resolve(CurrentWorkspace::class)->within($user->currentWorkspace, fn (): array => resolve(RunEnrichments::class)->execute($user, $ids, $again));
 }
 
-function removeEnrichedAction(): TestAction
+/** @return array{record_id: string, row: Enrichment|null, error: string|null} */
+function enrichNow(People|Company $record, ?User $user = null): array
 {
-    return TestAction::make('removeEnrichedData')->schemaComponent('quickActions', schema: 'infolist');
+    $user = ($user ?? enrichingMember())->fresh();
+
+    return resolve(CurrentWorkspace::class)->within($user->currentWorkspace, fn (): array => resolve(HandleEnrichment::class)
+        ->execute($user, EnrichmentKind::lookingUp($record), [$record->getKey()], CreationSource::WEB)[0]);
 }
 
-function removeEnrichedOnPage(People $person): Testable
+/** @return array{id: string, row: Enrichment|null, error: string|null} */
+function enrichAgain(People|Company $record, ?User $user = null): array
 {
-    return livewire(ViewPeople::class, ['record' => $person->id])->callAction(removeEnrichedAction());
+    $requested = requestEnrichment($record, $user);
+    expect($requested['row'])->toBeInstanceOf(Enrichment::class);
+
+    return runEnrichments([$requested['row']->id], $user, again: true)[0];
 }
 
-function enrichmentOverApi(User $user): void
+function enrichingMember(): User
 {
-    Filament::setTenant(null);
-    TenantContextService::setTenantId(null);
-    auth()->forgetGuards();
-    test()->withToken(enrichmentToken($user));
+    $user = auth()->user();
+    expect($user)->toBeInstanceOf(User::class);
+
+    return $user;
 }
 
 function linkedinGateway(array $settings = []): Factory
@@ -91,15 +106,6 @@ function linkedInProfile(string $slug = 'nora', array $element = []): array
     return ['status' => 200, 'element' => ['linkedinUrl' => "https://www.linkedin.com/in/{$slug}", 'publicIdentifier' => $slug, ...$element]];
 }
 
-function linkedInResults(string ...$links): array
-{
-    return ['searchParameters' => ['q' => 'asked'], 'credits' => 1, 'organic' => array_map(
-        fn (string $link, int $position): array => ['title' => 'Result', 'link' => $link, 'snippet' => 'Snippet', 'position' => $position + 1],
-        $links,
-        array_keys($links),
-    )];
-}
-
 function linkedInAddressMisses(ResponseSequence $calls): ResponseSequence
 {
     return linkedInEmailMiss(linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0'])));
@@ -110,11 +116,6 @@ function linkedInMatch(ResponseSequence $calls, string $slug = 'nora', array $el
     return $calls->pushResponse(fn (Request $request): PromiseInterface => Http::response(
         linkedInLead($slug, $lead, $email ?? $request->data()['items'][0]['email']), 200, ['X-Treg-Cost-Micro' => '855'],
     ))->push(linkedInProfile($slug, $element), 200, ['X-Treg-Cost-Micro' => '4000']);
-}
-
-function linkedInSearchCalls(): ResponseSequence
-{
-    return linkedInAddressMisses(linkedinGateway()->fakeSequence('https://treg.to/call/*'));
 }
 
 function linkedInHit(string $slug = 'nora', array $profile = []): array
@@ -194,33 +195,10 @@ function linkedInPhotoMatch(mixed $photo, array $element = []): Factory
     return $http;
 }
 
-function rerunEnrichment(People $person): TestResponse
-{
-    test()->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->assertOk();
-
-    return test()->postJson('/api/v1/enrichments/run', ['ids' => [enrichmentRow($person)->id], 'again' => true])->assertOk();
-}
-
 /** @return Collection<int, Request> */
 function photoRequests(Factory $http): Collection
 {
     return $http->recorded()->pluck(0)->reject(fn (Request $request): bool => str_starts_with($request->url(), 'https://treg.to/'))->values();
-}
-
-function companyChoicePerson(User $user, Workspace $workspace): People
-{
-    $employer = 'https://www.linkedin.com/company/birch';
-    Company::factory()->recycle([$user, $workspace])->create(['name' => 'Birch Group', 'custom_attributes' => ['linkedin' => [$employer]]]);
-    $base = 'https://www.linkedin.com/in/';
-    linkedInSearchCalls()->push(linkedInResults($base.'first', $base.'second'), 200, ['X-Treg-Cost-Micro' => '1000'])
-        ->push(linkedInProfile('first', [
-            'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Birch Group', 'companyLinkedinUrl' => $employer]],
-        ]), 200, ['X-Treg-Cost-Micro' => '4000'])
-        ->push(linkedInProfile('second', [
-            'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['companyName' => 'Oak Works']],
-        ]), 200, ['X-Treg-Cost-Micro' => '4000']);
-
-    return enrichablePerson($user, 'nora@example.test', 'Nora Reyes');
 }
 
 function enrichablePerson(User $user, string $email, string $name = 'Sam Thomas'): People
@@ -233,22 +211,6 @@ function enrichablePerson(User $user, string $email, string $name = 'Sam Thomas'
     );
 }
 
-function enrichmentToken(User $user, array $abilities = ['read', 'update', 'enrichment:use']): string
-{
-    $token = $user->createToken('enrichment', $abilities);
-    $token->accessToken->update(['workspace_id' => $user->current_workspace_id]);
-
-    return $token->plainTextToken;
-}
-
-function enrichmentCall(string $tool, array $arguments): TestResponse
-{
-    return test()->postJson('/mcp', [
-        'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-        'params' => ['name' => $tool.'-tool', 'arguments' => $arguments === [] ? (object) [] : $arguments],
-    ]);
-}
-
 function enrichableCompany(User $user, string $name, array $domains = ['birch.test'], array $links = []): Company
 {
     return resolve(CurrentWorkspace::class)->within(
@@ -257,16 +219,6 @@ function enrichableCompany(User $user, string $name, array $domains = ['birch.te
             'name' => $name, 'custom_attributes' => array_filter(['domains' => $domains, 'linkedin' => $links]),
         ]),
     );
-}
-
-function companyAction(string $name): TestAction
-{
-    return TestAction::make($name)->schemaComponent('quickActions', schema: 'infolist');
-}
-
-function enrichCompanyOnPage(Company $company): Testable
-{
-    return livewire(ViewCompany::class, ['record' => $company->id])->mountAction(companyAction('enrich'))->callMountedAction();
 }
 
 function companyFound(ResponseSequence $calls, array $company = [], array $element = []): ResponseSequence

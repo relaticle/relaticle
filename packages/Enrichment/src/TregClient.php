@@ -114,7 +114,6 @@ final class TregClient
         return match ($endpoint) {
             TregEndpoint::GetLeadsPerson => $this->lead($body, $params['items'][0]['email'] ?? null),
             TregEndpoint::DescovoIdentity => $this->identity($body, $empty),
-            TregEndpoint::SerperSearch => $this->results($body),
             TregEndpoint::HarvestProfile => $this->profile($body, $empty),
             TregEndpoint::GetLeadsCompany => $empty ? null : $this->leadCompany($body, $params['domain'] ?? null),
             TregEndpoint::Crawl4AiCompany => $empty ? null : $this->crawledCompany($body, $params['domain'] ?? null),
@@ -205,22 +204,6 @@ final class TregClient
             'seniority' => $current ? $this->text($job->seniority ?? null) : null,
             'connections' => is_int($person->connection_count ?? null) ? $person->connection_count : null,
         ];
-    }
-
-    /** @return list<string>|null */
-    private function results(stdClass $body): ?array
-    {
-        $organic = $body->organic ?? [];
-        throw_unless(! isset($body->error) && is_array($organic), UnexpectedValueException::class);
-        $urls = [];
-        foreach ($organic as $result) {
-            $url = LinkedInUrl::profile($result->link ?? null);
-            if ($url !== null) {
-                $urls[] = $url;
-            }
-        }
-
-        return $urls ?: null;
     }
 
     /** @return array<string, mixed>|null */

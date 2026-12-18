@@ -7,6 +7,7 @@ use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
@@ -16,7 +17,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\AddDefaultEnrichedAttributes;
@@ -25,7 +25,10 @@ use Relaticle\Enrichment\Actions\FillMappedAttributes;
 use Relaticle\Enrichment\Actions\RunEnrichments;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\EnrichmentField;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
+use Relaticle\Enrichment\Models\Enrichment;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
     AddDefaultEnrichedAttributes::class,
@@ -66,7 +69,7 @@ it('adds the default attributes on the first run, mapped and owned by the worksp
     companyFound($this->calls);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     $added = enrichedDefaults($this->workspace, 'company');
     expect(array_map(fn (CustomAttribute $attribute): array => [$attribute->name, $attribute->type, $attribute->active], $added))->toBe([
@@ -96,7 +99,7 @@ it('adds them even when a member without FieldsManage runs the lookup', function
     $this->actingAs($member);
     $company = enrichableCompany($this->user, 'Birch');
 
-    enrichCompanyOnPage($company);
+    enrichNow($company);
 
     Queue::assertPushed(LookUpEnrichment::class, 1);
     expect($member->hasWorkspaceCapability($this->workspace->id, WorkspaceCapability::FieldsManage))->toBeFalse()
@@ -105,11 +108,11 @@ it('adds them even when a member without FieldsManage runs the lookup', function
 
 it('never adds a default again after a member deletes it or switches its source off', function (Closure $retire): void {
     Queue::fake([LookUpEnrichment::class]);
-    enrichCompanyOnPage(enrichableCompany($this->user, 'Birch'));
+    enrichNow(enrichableCompany($this->user, 'Birch'));
     $retire(enrichedDefaults($this->workspace, 'company')['location']);
     $before = CustomAttribute::query()->where('entity_type', 'company')->pluck('name')->all();
 
-    enrichCompanyOnPage(enrichableCompany($this->user, 'Oak', ['oak.test']));
+    enrichNow(enrichableCompany($this->user, 'Oak', ['oak.test']));
 
     Queue::assertPushed(LookUpEnrichment::class, 2);
     expect(CustomAttribute::query()->where('entity_type', 'company')->pluck('name')->all())->toBe($before)
@@ -133,7 +136,7 @@ it('skips a field that already has a mapped attribute', function (): void {
     $started->update(['active' => false]);
     $notes = mappingAttribute($this->workspace, 'company', 'description', 'text');
 
-    enrichCompanyOnPage(enrichableCompany($this->user, 'Birch'));
+    enrichNow(enrichableCompany($this->user, 'Birch'));
 
     $added = enrichedDefaults($this->workspace, 'company');
     expect(array_map(fn (CustomAttribute $attribute): string => $attribute->id, $added))->toMatchArray(['industry' => $sector->id, 'founded_year' => $started->id])
@@ -154,19 +157,17 @@ it('still dispatches the lookup when a member adds a default at the same moment'
     });
     $first = enrichableCompany($this->user, 'Birch');
     $second = enrichableCompany($this->user, 'Oak', ['oak.test']);
-    enrichmentOverApi($this->user);
-    $run = fn (Company $company): TestResponse => $this->postJson('/api/v1/enrichments/run', [
-        'ids' => [$this->postJson('/api/v1/enrichments', ['kind' => 'companies.profile', 'record_ids' => [$company->id]])->json('data.0.id')],
-    ]);
+    $run = fn (Company $company): array => enrichNow($company);
 
-    $run($first)->assertOk()->assertJsonPath('data.0.error', null)->assertJsonPath('data.0.status', 'queued');
+    expect($run($first))->toMatchArray(['error' => null])
+        ->and(enrichedRow($first)->status)->toBe(EnrichmentStatus::Queued);
 
     Queue::assertPushed(LookUpEnrichment::class, 1);
     expect($collided)->toBeTrue()
         ->and(array_keys(enrichedDefaults($this->workspace, 'company')))->toBe(['description', 'location', 'employee_range', 'founded_year'])
         ->and($this->workspace->fresh()->enrichment_settings->addedFields)->not->toContain('companies.profile:industry');
 
-    $run($second)->assertOk()->assertJsonPath('data.0.error', null);
+    expect($run($second)['error'])->toBeNull();
 
     Queue::assertPushed(LookUpEnrichment::class, 2);
     expect(array_keys(enrichedDefaults($this->workspace, 'company')))->toContain('industry')
@@ -176,14 +177,13 @@ it('still dispatches the lookup when a member adds a default at the same moment'
 it('adds nothing while the allowance is 0', function (): void {
     Queue::fake([LookUpEnrichment::class]);
     $company = enrichableCompany($this->user, 'Birch');
-    enrichmentOverApi($this->user);
-    $id = $this->postJson('/api/v1/enrichments', ['kind' => 'companies.profile', 'record_ids' => [$company->id]])->assertOk()->json('data.0.id');
+    $id = requestEnrichment($company)['row']->id;
     $month = today('UTC')->startOfMonth()->toDateString();
     DB::table('linkedin_usage')->insert(['workspace_id' => $this->workspace->id, 'month' => $month, 'spend_day' => $month, 'attempts' => 500]);
 
-    $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertOk()->assertJsonPath('data.0.error', 'allowance');
+    expect(runEnrichments([$id])[0]['error'])->toBe('allowance');
     config(['enrichment.allowance' => 0]);
-    $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertForbidden();
+    expect(fn (): array => runEnrichments([$id]))->toThrow(HttpException::class);
 
     Queue::assertNothingPushed();
     expect(enrichedDefaults($this->workspace, 'company'))->toBe([])
@@ -198,7 +198,7 @@ it('fills the defaults from a profile stored before they existed without a call'
         'founded_year' => 1999, 'city' => 'Lisbon', 'country' => 'Portugal',
     ]);
 
-    enrichCompanyOnPage(enrichableCompany($this->user, 'Oak', ['oak.test']));
+    enrichNow(enrichableCompany($this->user, 'Oak', ['oak.test']));
 
     $added = enrichedDefaults($this->workspace, 'company');
     expect(mappedValue($earlier, $added['description']))->toBe('Birch Works makes software.')
@@ -214,7 +214,7 @@ it('joins city, region and country into the location', function (array $parts, ?
     $earlier = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     storedProfile($earlier, $parts);
 
-    enrichOnPage(enrichablePerson($this->user, 'sam@example.test'));
+    enrichNow(enrichablePerson($this->user, 'sam@example.test'));
 
     $added = enrichedDefaults($this->workspace, 'people');
     expect(array_keys($added))->toBe(['location'])
@@ -226,6 +226,11 @@ it('joins city, region and country into the location', function (array $parts, ?
     'a country alone' => [['country' => 'Germany'], 'Germany'],
     'no part' => [['headline' => 'Founder'], null],
 ]);
+
+function enrichedRow(Company $company): Enrichment
+{
+    return Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->where('record_id', $company->getKey())->sole();
+}
 
 /** @return array<string, CustomAttribute> */
 function enrichedDefaults(Workspace $workspace, string $entity): array

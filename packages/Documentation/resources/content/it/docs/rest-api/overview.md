@@ -41,7 +41,6 @@ Relaticle Cloud espone l'API su `https://api.relaticle.com/v1`. Un'installazione
 | Note | `/v1/notes` |
 | Attributi personalizzati | `/v1/custom-attributes` (sola lettura) |
 | Autenticazione | `/v1/user`, il membro per conto del quale agisce un token. Vedi [Autenticare le richieste all'API REST](/it/developers/rest-api/authentication) |
-{{ fact:api.extra_resources }}
 
 Ogni risorsa di record supporta elenco (`GET /v1/companies`), creazione (`POST`), lettura (`GET /v1/companies/{id}`), aggiornamento (`PUT` o `PATCH`) ed eliminazione (`DELETE`). Una creazione restituisce `201` con il nuovo record, e un'eliminazione restituisce `204` senza corpo. Scrivi un attributo personalizzato tramite il suo codice dentro `custom_attributes`, come li elenca `GET /v1/custom-attributes`:
 

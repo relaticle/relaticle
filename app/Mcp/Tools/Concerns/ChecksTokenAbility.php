@@ -108,9 +108,6 @@ trait ChecksTokenAbility
         $token = $this->currentToken();
 
         $grants = array_column($this->heldEmailGrants(), 'value');
-        if (auth()->user()?->can('use-enrichment')) {
-            $grants[] = User::ENRICHMENT_PERMISSION;
-        }
 
         if ($token instanceof PassportAccessToken) {
             return $token->can(Registrar::OAUTH_SCOPE)
@@ -121,7 +118,7 @@ trait ChecksTokenAbility
         if ($token instanceof PersonalAccessToken && $token->getKey()) {
             $otherAbilities = array_filter(
                 $token->abilities ?? [],
-                fn (string $ability): bool => $ability !== User::ENRICHMENT_PERMISSION && EmailGrant::tryFrom($ability) === null,
+                fn (string $ability): bool => EmailGrant::tryFrom($ability) === null,
             );
 
             return $this->abilitiesTheRoleGrants([...array_values($otherAbilities), ...$grants]);

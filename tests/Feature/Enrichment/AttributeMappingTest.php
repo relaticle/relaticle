@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\WorkspaceRole;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -28,29 +27,22 @@ use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
-use Relaticle\Enrichment\Actions\AddEnrichedAttribute;
 use Relaticle\Enrichment\Actions\FillMappedAttributes;
-use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Data\AutofillSetting;
-use Relaticle\Enrichment\Enums\EmployeeRange;
-use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
-use Relaticle\Enrichment\Filament\Pages\EnrichmentPage;
 use Relaticle\Enrichment\Jobs\FillMappedAttribute;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\ProtectEnrichedEdits;
 
 mutates(
-    AddEnrichedAttribute::class,
     AutofillFormSection::class,
     AutofillSetting::class,
     CustomAttributeSettingsSchema::class,
-    EnrichmentPage::class,
     FillMappedAttribute::class,
     FillMappedAttributes::class,
     LookUpEnrichment::class,
     ProtectEnrichedEdits::class,
-    RemoveEnrichedData::class,
 );
 
 beforeEach(function (): void {
@@ -80,12 +72,10 @@ it('offers From enrichment only with an allowance', function (): void {
     mappingForm($headline)
         ->assertFormFieldVisible('settings.additional.autofill.mode')
         ->assertFormFieldExists('settings.additional.autofill.mode', fn (Radio $mode): bool => array_key_exists('enrichment', $mode->getOptions()));
-    livewire(EnrichmentPage::class)->assertSee(__('enrichment::enrichment.page.fields'));
 
     config(['enrichment.allowance' => 0]);
 
     mappingForm($headline)->assertFormFieldExists('settings.additional.autofill.mode', fn (Radio $mode): bool => ! array_key_exists('enrichment', $mode->getOptions()));
-    livewire(EnrichmentPage::class)->assertForbidden();
 });
 
 it('refuses a field the attribute type cannot hold', function (): void {
@@ -148,7 +138,7 @@ it('fills a mapped attribute once and stamps it', function (): void {
     ]);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
 
-    enrichOnPage($person);
+    enrichNow($person);
 
     expect(mappedValue($person, $headline))->toBe('Head of Growth')
         ->and(mappedSource($person, $headline))->toBe(WriteSource::Enrichment)
@@ -203,20 +193,8 @@ it('fills a full start date from the stored profile', function (): void {
         ->and(mappedSource($person, $started))->toBe(WriteSource::Enrichment);
 });
 
-it('undoes a mapped start date when enriched data is removed', function (): void {
-    $started = mappingAttribute($this->workspace, 'people', 'Started', 'date');
-    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
-    storedProfile($person, ['job_start_date' => '2021-03']);
-    mapAttribute($started, 'job_start_date');
-    expect(mappedValue($person, $started)?->toDateString())->toBe('2021-03-01');
-
-    removeEnrichedOnPage($person)->assertNotified(__('enrichment::enrichment.remove.removed'));
-
-    expect(mappedValue($person, $started))->toBeNull();
-});
-
-it('keeps an approved review when a mapped value clashes with a concurrent write', function (): void {
-    $person = enrichablePerson($this->user, 'nora@example.test', 'nora@example.test');
+it('keeps the saved fields when a mapped value clashes with a concurrent write', function (): void {
+    $person = enrichablePerson($this->user, 'nora.reyes@example.test', 'nora.reyes@example.test');
     $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
     mapAttribute($headline, 'headline');
     linkedInMatch($this->http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Head of Growth']);
@@ -225,17 +203,12 @@ it('keeps an approved review when a mapped value clashes with a concurrent write
             DB::table($value->getTable())->insert([...$value->getAttributes(), 'id' => (string) Str::ulid()]);
         }
     });
-    enrichmentOverApi($this->user);
-    $id = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->json('data.0.id');
-    $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertJsonPath('data.0.status', 'review')->json('data.0.candidates.0.id');
 
-    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id, 'candidate_id' => $candidate, 'fields' => ['name']]]])
-        ->assertOk()
-        ->assertJsonPath('data.0.error', null);
-
-    expect($person->fresh()->name)->toBe('Nora Reyes')
-        ->and(mappedValue($person, $headline))->toBeNull()
-        ->and(writtenTargets($person))->toBe(['name']);
+    expect(enrichNow($person)['error'])->toBeNull()
+        ->and($person->fresh()->name)->toBe('Nora Reyes')
+        ->and(CustomAttributeValue::query()->withoutGlobalScopes()->where('entity_id', $person->id)->where('custom_attribute_id', $headline->id)->count())->toBe(1)
+        ->and(writtenTargets($person))->toContain('linkedin', 'name')
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
 });
 
 it('fills again only when the mapping itself changes', function (): void {
@@ -320,42 +293,6 @@ it('saves a member edit to a mapped text value', function (): void {
         ->assertHasNoFormErrors();
 
     expect(mappedValue($person, $headline))->toBe('Growth lead, EMEA');
-});
-
-it('adds a matching attribute in one click', function (): void {
-    $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch']));
-    storedProfile($company, ['employee_range' => '11-50']);
-
-    livewire(EnrichmentPage::class)
-        ->set('kind', EnrichmentKind::CompaniesProfile->value)
-        ->assertSee(__('enrichment::enrichment.page.fields'))
-        ->callAction('addAttribute', arguments: ['field' => 'employee_range'])
-        ->assertNotified(__('enrichment::enrichment.page.attribute_added', ['name' => __('enrichment::enrichment.fields.employee_range')]));
-
-    $range = CustomAttribute::query()->where('entity_type', 'company')->where('name', __('enrichment::enrichment.fields.employee_range'))->sole();
-    expect($range->type)->toBe('select')
-        ->and($range->options->pluck('name')->all())->toBe(array_column(EmployeeRange::cases(), 'value'))
-        ->and(AutofillSetting::fromAdditional($range->settings->additional)->stored())->toBe(['mode' => 'enrichment', 'field' => 'employee_range'])
-        ->and(mappedValue($company, $range))->toBe($range->options->firstWhere('name', '11-50')->id);
-
-    $member = User::factory()->create();
-    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
-    $member->switchWorkspace($this->workspace);
-    $this->actingAs($member);
-
-    livewire(EnrichmentPage::class)
-        ->set('kind', EnrichmentKind::CompaniesProfile->value)
-        ->assertDontSee(__('enrichment::enrichment.page.fields'))
-        ->assertActionHidden(TestAction::make('addAttribute')->arguments(['field' => 'industry']));
-});
-
-it('refuses to add an attribute once the allowance is spent', function (): void {
-    $page = livewire(EnrichmentPage::class)->set('kind', EnrichmentKind::CompaniesProfile->value);
-    config(['enrichment.allowance' => 0]);
-
-    $page->call('mountAction', 'addAttribute', ['field' => 'industry'])->assertForbidden();
-
-    expect(CustomAttribute::query()->where('entity_type', 'company')->where('name', __('enrichment::enrichment.fields.industry'))->exists())->toBeFalse();
 });
 
 it('writes nothing after a mapping is switched off or its attribute deleted', function (Closure $retire): void {

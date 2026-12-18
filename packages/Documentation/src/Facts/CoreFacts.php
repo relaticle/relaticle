@@ -22,7 +22,6 @@ use App\Support\Workspaces\InvitationCeiling;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
@@ -42,7 +41,6 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
-use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 final readonly class CoreFacts
@@ -57,8 +55,6 @@ final readonly class CoreFacts
             __(' and '),
         ));
         $facts->define('api.limits', self::apiLimits(...));
-        $facts->define('api.extra_resources', self::enrichmentResource(...));
-        $facts->define('mcp.extra_tools', self::enrichmentTools(...));
 
         foreach (['workspace', 'read', 'write'] as $counter) {
             $facts->define("api.{$counter}_limit", fn (): string => (string) Number::format(Plan::default()->apiLimits()[$counter]));
@@ -183,32 +179,6 @@ final readonly class CoreFacts
     private static function recordTypeLabel(ImportEntityType $type): string
     {
         return app()->getLocale() === 'de' ? $type->label() : mb_strtolower($type->label());
-    }
-
-    private static function enrichmentResource(): string
-    {
-        return Route::has('enrichments.store')
-            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. Each call takes a list of up to 50. |'
-            : '';
-    }
-
-    private static function enrichmentTools(): string
-    {
-        if (! EnrichmentGate::configured()) {
-            return '';
-        }
-
-        return <<<'MD'
-            ### Private enrichment pilot
-
-            These additional tools require an editor connection with `enrichment:use`. Only grant this permission to clients you trust to ask before spending and saving.
-
-            1. Call `request-enrichment-tool` with `kind: people.linkedin` and up to 50 people in `record_ids`. Each item carries an enrichment `id` or an `error` code. Show the notice, inputs, recipients, cost ceiling and monthly limit.
-            2. Ask whether the user has these details outside synced email and calendars and wants to spend one lookup per person. If confirmed, pass the `ids` to `run-enrichment-tool`. It queues the lookups and returns at once.
-            3. Read a result with `get-enrichment-tool` and one `id`, or call `list-enrichments-tool` with `status: review`. Neither repeats a lookup.
-            4. Show each candidate and its evidence. Only after a selection, pass `items` with `id` and `candidate_id` to `apply-enrichment-tool` to save the URL.
-            5. If the user declines either step, call `dismiss-enrichment-tool` with `ids`. The people stay unchanged.
-            MD;
     }
 
     private static function apiLimits(): string

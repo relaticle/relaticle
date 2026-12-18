@@ -30,7 +30,7 @@ final class EnrichmentFactory extends Factory
             'record_type' => CrmEntity::People->value,
             'record_id' => People::factory(),
             'kind' => EnrichmentKind::PeopleLinkedIn,
-            'status' => EnrichmentStatus::Pending,
+            'status' => EnrichmentStatus::Expired,
             'source' => CreationSource::WEB,
             'inputs_fingerprint' => hash('sha256', fake()->uuid()),
         ];

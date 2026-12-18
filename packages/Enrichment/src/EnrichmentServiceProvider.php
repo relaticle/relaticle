@@ -8,7 +8,6 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use Illuminate\Http\Client\Factory as HttpFactory;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
@@ -48,13 +47,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'enrichment');
-
-        Gate::define('offer-enrichment', EnrichmentAccess::offered(...));
-        Gate::define('use-enrichment', EnrichmentAccess::allowed(...));
-
-        if ($this->active()) {
-            $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
-        }
 
         // The record's own workspace filters the delete, so a purge job or command with no workspace bound still reaches its rows.
         foreach ([People::class, Company::class] as $model) {

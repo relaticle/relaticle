@@ -33,8 +33,6 @@ Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontex
 
 {{ fact:mcp.tools.people }}
 
-{{ fact:mcp.extra_tools }}
-
 ### Verkaufschancen
 
 {{ fact:mcp.tools.opportunities }}

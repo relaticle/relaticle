@@ -22,7 +22,6 @@ use Relaticle\Enrichment\Actions\FillMappedAttributes;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
-use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentField;
@@ -83,13 +82,12 @@ final class LookUpEnrichment implements ShouldQueue
         }
 
         try {
-            $outcome = $kind->lookup($row, $record, $inputs, hrtime(true) + self::HTTP_DEADLINE_SECONDS * 1_000_000_000);
+            $candidate = $kind->lookup($row, $record, $inputs, hrtime(true) + self::HTTP_DEADLINE_SECONDS * 1_000_000_000);
             $this->settle([
-                'status' => $outcome->status,
-                'candidates' => array_map(static fn (Candidate $candidate): array => $candidate->toArray(), $outcome->candidates) ?: null,
+                'status' => $candidate instanceof Candidate ? EnrichmentStatus::Applied : EnrichmentStatus::NoMatch,
                 'error' => null,
                 'looked_up_at' => now(),
-            ], $outcome->matched, fn (Enrichment $locked): array => $this->saveOwnFields($locked, $actor, $record, $outcome));
+            ], $candidate instanceof Candidate, fn (Enrichment $locked): array => $candidate instanceof Candidate ? $this->saveOwnFields($locked, $actor, $record, $candidate) : []);
             $this->fillMapped($record);
         } catch (RateLimited) {
             $this->settle(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
@@ -129,39 +127,27 @@ final class LookUpEnrichment implements ShouldQueue
     }
 
     /** @return array<string, mixed> */
-    private function saveOwnFields(Enrichment $row, User $actor, Model $record, LookupOutcome $outcome): array
+    private function saveOwnFields(Enrichment $row, User $actor, Model $record, Candidate $candidate): array
     {
         $fresh = $record->newQuery()->whereKey($record->getKey())->first();
-        if (count($outcome->candidates) !== 1 || ! $fresh instanceof Model) {
+        if (! $fresh instanceof Model) {
             return [];
         }
 
         $kind = $row->kind->handler();
-        $candidate = $outcome->candidates[0];
         $targets = $kind->selfSaving($fresh, $candidate);
         $written = [];
         try {
             $written = $targets === [] ? [] : resolve(WriteEnrichedValues::class)->execute($actor, $row, $fresh, $candidate, $targets);
         } catch (UniqueConstraintViolationException) {
-            // A refused write leaves every field waiting for a member.
+            // A refused write saves nothing, and the match still stands.
         }
 
-        $after = $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail();
-        $waiting = array_diff($kind->open($after, $candidate), $row->writtenTargets());
-        // A match with no value to write leaves nothing for a member to review, so its paid profile is kept now.
+        // A match that saves no field by itself may be someone else, so its profile is not kept.
         $profile = $targets === [] && $candidate->values !== [] ? [] : ['profile' => EnrichmentField::stored($row->kind, $candidate->fields)];
-        if ($waiting === []) {
-            return [...$profile, 'status' => EnrichmentStatus::Applied, 'candidates' => null];
-        }
+        $inputs = $written === [] ? null : $kind->inputs($actor, $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail());
 
-        // A field this lookup wrote changes the inputs, and the fields still waiting belong to the same review.
-        $inputs = $written === [] ? null : $kind->inputs($actor, $after);
-        $left = $candidate->withValues(array_intersect_key($candidate->values, array_flip(['linkedin', ...$waiting])));
-
-        return [
-            ...$profile, 'candidates' => [$left->toArray()],
-            ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : []),
-        ];
+        return [...$profile, ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
     }
 
     private function fillMapped(Model $record): void

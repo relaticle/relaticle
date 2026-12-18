@@ -20,11 +20,9 @@ use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\Enrichment\Contracts\Kind;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
-use Relaticle\Enrichment\Data\LookupOutcome;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
-use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Exceptions\BudgetSpent;
 use Relaticle\Enrichment\Exceptions\CeilingReached;
@@ -64,33 +62,28 @@ final readonly class CompanyProfile implements Kind
             static fn (?string $link): bool => $link !== null,
         );
         if ($linkedin !== null) {
-            return new LookupInputs($record->id, [], $linkedin, null, null, null);
+            return new LookupInputs($record->id, [], $linkedin, null);
         }
 
         $domain = $this->domain($record);
 
-        return $domain === null ? null : new LookupInputs($record->id, [], null, null, null, $domain);
+        return $domain === null ? null : new LookupInputs($record->id, [], null, $domain);
     }
 
-    public function preview(LookupInputs $inputs): array
+    public function ceilingMicro(LookupInputs $inputs): int
     {
         $calls = $inputs->linkedin === null
             ? [TregEndpoint::GetLeadsCompany, TregEndpoint::Crawl4AiCompany, TregEndpoint::HarvestCompany]
             : [TregEndpoint::HarvestCompany];
 
-        return [
-            'recipients' => array_map(static fn (TregEndpoint $endpoint): string => $endpoint->recipient(), $calls),
-            'ceiling_micro' => array_sum(array_map(static fn (TregEndpoint $endpoint): int => $endpoint->ceilingMicro(), $calls)),
-            'credits' => 1,
-            ...($inputs->domain === null ? [] : ['domain' => $inputs->domain]),
-        ];
+        return array_sum(array_map(static fn (TregEndpoint $endpoint): int => $endpoint->ceilingMicro(), $calls));
     }
 
-    public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): LookupOutcome
+    public function lookup(Enrichment $row, Model $record, LookupInputs $inputs, int $deadline): ?Candidate
     {
         throw_unless($record instanceof Company, UnexpectedValueException::class);
         $this->client->assertReady($deadline);
-        $ceiling = $this->preview($inputs)['ceiling_micro'];
+        $ceiling = $this->ceilingMicro($inputs);
         $spent = 0;
         $call = function (TregEndpoint $endpoint, array $params, string $subject) use ($row, $record, $deadline, $ceiling, &$spent): ?array {
             throw_if($spent + $endpoint->ceilingMicro($params) > $ceiling, CeilingReached::class);
@@ -125,16 +118,16 @@ final readonly class CompanyProfile implements Kind
         throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
         $this->recheck($row, $record);
         if ($found === null || ($inputs->linkedin !== null && $page === null)) {
-            return new LookupOutcome(EnrichmentStatus::NoMatch);
+            return null;
         }
 
-        return new LookupOutcome(EnrichmentStatus::Review, [$this->candidate($url, $page ?? [], $found, $inputs->linkedin === null ? 'domain' : 'link')]);
+        return $this->candidate($url, $page ?? [], $found, $inputs->linkedin === null ? 'domain' : 'link');
     }
 
     public function selfSaving(Model $record, Candidate $candidate): array
     {
-        // A finder's answer counts only when it echoes the domain asked, so nothing waits for a member.
-        return $record instanceof Company ? array_fill_keys(array_keys($candidate->values), $candidate->evidence[0]['key'] ?? 'domain') : [];
+        // A finder's answer counts only when it echoes the domain asked, so every field saves itself.
+        return $record instanceof Company ? array_fill_keys(array_keys($candidate->values), $candidate->source) : [];
     }
 
     public function open(Model $record, Candidate $candidate): array
@@ -178,8 +171,7 @@ final readonly class CompanyProfile implements Kind
         return new Candidate(
             id: (string) Str::uuid(),
             values: array_filter(['linkedin' => $url, 'name' => $name, 'logo' => $page['logo_url'] ?? null], is_string(...)),
-            profile: array_filter(['name' => $name], is_string(...)),
-            evidence: [['key' => $source]],
+            source: $source,
             fields: array_intersect_key($data, array_flip($fields)),
         );
     }
@@ -230,7 +222,7 @@ final readonly class CompanyProfile implements Kind
     private function labelled(Company $company, Candidate $candidate): bool
     {
         $name = mb_strtolower(trim($company->name));
-        $hosts = ($candidate->evidence[0]['key'] ?? null) === 'domain'
+        $hosts = $candidate->source === 'domain'
             ? array_filter([$this->domain($company)])
             : array_filter(array_map(Company::domainFrom(...), $this->values($company, CompanyField::DOMAINS)));
 

@@ -12,10 +12,7 @@ use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
-use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\Enrichment\Filament\AutofillActions;
-use Relaticle\Enrichment\Filament\EnrichAction;
-use Relaticle\Enrichment\Models\Enrichment;
 
 final class ViewCompany extends ViewRecord
 {
@@ -48,10 +45,6 @@ final class ViewCompany extends ViewRecord
     /** @return array<int, Action> */
     protected function extraQuickActions(): array
     {
-        return [
-            ...(EnrichmentGate::configured() ? [EnrichAction::make()] : []),
-            ...AutofillActions::record($this->getRecord()),
-            ...(Enrichment::query()->forRecord($this->getRecord())->removable()->exists() ? [EnrichAction::remove()] : []),
-        ];
+        return AutofillActions::record($this->getRecord());
     }
 }

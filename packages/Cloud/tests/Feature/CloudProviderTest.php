@@ -17,6 +17,7 @@ use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\Cloud\CloudServiceProvider;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
+use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentGate;
 
 mutates(CloudServiceProvider::class, PlanEntitlements::class, StripeBilling::class, NoBilling::class);
@@ -200,8 +201,8 @@ it('offers enrichment for the HQ workspace alone, whichever workspace is open', 
     foreach ([$hq, $other] as $open) {
         resolve(CurrentWorkspace::class)->set($open);
 
-        expect($user->can('offer-enrichment', $hq->getKey()))->toBeTrue()
-            ->and($user->can('offer-enrichment', $other->getKey()))->toBeFalse()
+        expect(EnrichmentAccess::offered($user, $hq->getKey()))->toBeTrue()
+            ->and(EnrichmentAccess::offered($user, $other->getKey()))->toBeFalse()
             ->and(EnrichmentGate::allowance($hq->getKey()))->toBe(500)
             ->and(EnrichmentGate::allowance($other->getKey()))->toBe(0);
     }

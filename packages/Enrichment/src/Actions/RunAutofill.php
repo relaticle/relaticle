@@ -96,7 +96,7 @@ final readonly class RunAutofill
                 'record_type' => $attribute->entity_type, 'record_id' => (string) $recordId,
                 'kind' => EnrichmentKind::AttributesAutofill, 'custom_attribute_id' => $attribute->getKey(),
             ], [
-                'workspace_id' => $workspaceId, 'status' => EnrichmentStatus::Pending, 'source' => CurrentSource::get(), 'requested_by' => $user->getKey(),
+                'workspace_id' => $workspaceId, 'status' => EnrichmentStatus::Expired, 'source' => CurrentSource::get(), 'requested_by' => $user->getKey(),
             ]))->getKey();
         }
 
@@ -113,8 +113,7 @@ final readonly class RunAutofill
             return [];
         }
 
-        // A member pressing the button is the ask, so a row removal restricted runs again too.
-        $taken = [...array_filter(EnrichmentStatus::cases(), static fn (EnrichmentStatus $status): bool => $status->runnableAgain()), EnrichmentStatus::Restricted];
+        $taken = array_filter(EnrichmentStatus::cases(), static fn (EnrichmentStatus $status): bool => $status->runnableAgain());
 
         return DB::transaction(function () use ($user, $ids, $taken): array {
             $open = Enrichment::query()->whereKey($ids)->whereIn('status', $taken)->lockForUpdate()->pluck('id')->all();

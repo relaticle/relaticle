@@ -71,7 +71,7 @@ final class ApproveAuthorizationController extends BaseApproveAuthorizationContr
     private function scopesFor(User $user, Workspace $workspace, array $requested): array
     {
         $identifiers = array_values(array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $requested));
-        $grantable = $user->grantableTokenPermissions($workspace->getKey(), $identifiers);
+        $grantable = $user->grantableTokenPermissions($workspace->getKey());
         $recordScopes = array_intersect(WorkspaceCapability::tokenPermissions(WorkspaceCapability::forOwner()), $grantable);
 
         $granted = array_values(array_filter(
@@ -84,10 +84,6 @@ final class ApproveAuthorizationController extends BaseApproveAuthorizationContr
             foreach (EmailGrant::fromValues($grantable) as $grant) {
                 $granted[] = new Scope($grant->value);
             }
-        }
-
-        if (in_array(User::ENRICHMENT_PERMISSION, $grantable, true)) {
-            $granted[] = new Scope(User::ENRICHMENT_PERMISSION);
         }
 
         return $granted;

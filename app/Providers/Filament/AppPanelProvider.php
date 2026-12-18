@@ -362,7 +362,7 @@ final class AppPanelProvider extends PanelProvider
 
     private function discoverPackagePages(Panel $panel): void
     {
-        foreach (['ImportWizard', 'Chat', 'Enrichment'] as $package) {
+        foreach (['ImportWizard', 'Chat'] as $package) {
             $panel->discoverPages(in: base_path("packages/{$package}/src/Filament/Pages"), for: "Relaticle\\{$package}\\Filament\\Pages");
         }
     }
