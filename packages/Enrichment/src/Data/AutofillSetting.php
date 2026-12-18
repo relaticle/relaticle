@@ -96,7 +96,7 @@ final class AutofillSetting extends Data
                 }
             }],
             self::KEY.'.mode' => ['string', Rule::in($offered ? [AutofillMode::Off->value, AutofillMode::Enrichment->value] : [AutofillMode::Off->value])],
-            self::KEY.'.field' => ['nullable', 'string', Rule::in($offered ? array_column($fields, 'value') : [])],
+            self::KEY.'.field' => ['nullable', 'string', Rule::in(array_column($fields, 'value'))],
         ];
     }
 }

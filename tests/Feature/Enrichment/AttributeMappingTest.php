@@ -134,6 +134,10 @@ it('sets the source through Rela and refuses it without an allowance', function 
         ->and($propose(['mode' => 'off'])['type'] ?? null)->toBe('pending_action');
     $approve();
 
+    expect($headline->fresh()->settings->additional['autofill'])->toBe(['mode' => 'off'])
+        ->and($propose(['mode' => 'off', 'field' => 'headline'])['type'] ?? null)->toBe('pending_action');
+    $approve();
+
     expect($headline->fresh()->settings->additional['autofill'])->toBe(['mode' => 'off']);
 });
 
@@ -285,6 +289,43 @@ it('keeps a mapped value filled while an edit form was open', function (): void 
         ->and(mappedValue($person, $headline))->toBe('Head of Growth');
 });
 
+it('saves a member edit to a mapped date', function (?string $date): void {
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    $started = mappingAttribute($this->workspace, 'people', 'Started', 'date');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    storedProfile($person, ['job_start_date' => '2021-03']);
+    mapAttribute($started, 'job_start_date');
+    expect(mappedValue($person, $started)?->toDateString())->toBe('2021-03-01');
+
+    livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+        ->fillForm(['custom_attributes.started' => $date])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(mappedValue($person, $started)?->toDateString())->toBe($date);
+})->with([
+    'changed' => ['2022-05-01'],
+    'cleared' => [null],
+]);
+
+it('saves a member edit to a mapped text value', function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    storedProfile($person, ['headline' => 'Head of Growth']);
+    mapAttribute($headline, 'headline');
+    expect(mappedValue($person, $headline))->toBe('Head of Growth');
+
+    livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+        ->fillForm(['custom_attributes.headline' => 'Growth lead, EMEA'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(mappedValue($person, $headline))->toBe('Growth lead, EMEA');
+});
+
 it('adds a matching attribute in one click', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch']));
     storedProfile($company, ['employee_range' => '11-50']);
@@ -335,7 +376,7 @@ it('writes nothing after a mapping is switched off or its attribute deleted', fu
 
     resolve(CurrentWorkspace::class)->within($this->workspace, fn (): mixed => app()->call([$waiting, 'handle']));
 
-    expect(DB::table('custom_attribute_values')->where('entity_id', $person->id)->whereIn('string_value', ['Head of Growth', 'Lisbon'])->exists())->toBeFalse()
+    expect(DB::table('custom_attribute_values')->where('entity_id', $person->id)->whereIn('text_value', ['Head of Growth', 'Lisbon'])->exists())->toBeFalse()
         ->and(writtenTargets($person))->toBe([]);
     Exceptions::assertNothingReported();
 })->with([

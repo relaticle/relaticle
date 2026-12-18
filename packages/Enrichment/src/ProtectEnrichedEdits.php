@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment;
 
 use App\Models\Company;
 use App\Models\People;
+use Carbon\CarbonInterface;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -36,12 +37,16 @@ final class ProtectEnrichedEdits
 
                     $draft = $action->getRawData();
                     $originals = [];
-                    // A mapped attribute may be filled while the form is open, so every attribute in the draft is fingerprinted.
-                    $codes = array_keys(is_array($draft['custom_attributes'] ?? null) ? $draft['custom_attributes'] : []);
-                    foreach (array_unique([...self::FORM_KEYS, ...array_map(static fn (int|string $code): string => "custom_attributes.{$code}", $codes)]) as $key) {
+                    foreach (self::FORM_KEYS as $key) {
                         if (Arr::has($draft, $key)) {
                             $originals[$key] = self::fingerprint($record, $key, Arr::get($draft, $key));
                         }
+                    }
+
+                    // A mapped attribute may be filled while the form is open. Its stored value is fingerprinted,
+                    // because the raw draft holds a date as "Y-m-d H:i:s" while the save sees "Y-m-d".
+                    foreach (array_keys(is_array($draft['custom_attributes'] ?? null) ? $draft['custom_attributes'] : []) as $code) {
+                        $originals["custom_attributes.{$code}"] ??= self::fingerprint($record, "custom_attributes.{$code}", self::current($record, "custom_attributes.{$code}"));
                     }
 
                     $livewire->mergeMountedActionArguments(['enrichedOriginals' => $originals]);
@@ -113,6 +118,10 @@ final class ProtectEnrichedEdits
         $code = substr($key, strlen('custom_attributes.'));
         $field = $record->customAttributes()->active()->where('code', $code)->first();
         $value = $field ? $record->getCustomAttributeValue($field) : null;
+
+        if ($value instanceof CarbonInterface) {
+            return $value->toDateString();
+        }
 
         return $code === 'linkedin' ? $value ?? [] : $value;
     }
