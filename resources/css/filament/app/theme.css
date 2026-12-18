@@ -995,6 +995,11 @@ a.fi-linked-records-chip {
     @apply py-2;
 }
 
+/* Resizable columns own the cell's attributes, so the marked value tints the cell from inside. */
+.fi-ta-cell:has([data-enriched]) {
+    background-color: var(--enriched);
+}
+
 .fi-ta-cell.fi-ta-selection-cell {
     @apply py-2 text-start first-of-type:ps-4 sm:first-of-type:ps-4;
 }

@@ -23,7 +23,9 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
+use Relaticle\CustomAttributes\CustomAttributes as CustomAttributeSources;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 
 trait HasCustomAttributeColumns
 {
@@ -53,7 +55,9 @@ trait HasCustomAttributeColumns
 
                 $this->originalTableColumnLabels[$column->getName()] = $field->name;
 
-                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon()));
+                $after = CustomAttributeSources::hasSource($field) ? SourceMark::header() : null;
+
+                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon(), $after));
             })
             ->all();
 
@@ -124,12 +128,12 @@ trait HasCustomAttributeColumns
         ];
     }
 
-    private function columnHeaderLabel(string $columnName, string $original, string|BackedEnum|null $icon): Htmlable
+    private function columnHeaderLabel(string $columnName, string $original, string|BackedEnum|null $icon, ?Htmlable $after = null): Htmlable
     {
         $label = $this->tableColumnLabel($columnName, $original);
 
         // Stacked rows print the label in every cell, so each label is built once per request.
-        return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon);
+        return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon, $after);
     }
 
     protected function attributeEntity(): CrmEntity

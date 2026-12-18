@@ -287,4 +287,10 @@ return [
             'enrichment' => 'por el enriquecimiento',
         ],
     ],
+    'marker' => [
+        'enrichment' => 'Completado con enriquecimiento, :date',
+        'ai_inferred' => 'Completado con IA, :date',
+        'date' => 'D [de] MMM',
+        'sourced' => 'Se completa automáticamente',
+    ],
 ];

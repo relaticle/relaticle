@@ -9,6 +9,7 @@ use Filament\Tables\Columns\Column;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
+use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class FieldColumnFactory
@@ -32,6 +33,7 @@ final class FieldColumnFactory
 
         return $column
             ->toggleable(FeatureManager::isEnabled(CustomAttributesFeature::UI_TOGGLEABLE_COLUMNS))
-            ->placeholder('');
+            ->placeholder('')
+            ->extraAttributes(static fn (mixed $record): array => SourceMark::cellAttributes($record, $customAttribute), merge: true);
     }
 }

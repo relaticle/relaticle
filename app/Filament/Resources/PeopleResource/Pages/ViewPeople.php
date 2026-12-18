@@ -14,11 +14,15 @@ use App\Models\People;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
+use Livewire\Attributes\Computed;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
 use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\Enrichment\Filament\EnrichAction;
-use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\Enrichment\Filament\EnrichedMarks;
 
+/**
+ * @property-read EnrichedMarks $enrichedMarks
+ */
 final class ViewPeople extends ViewRecord
 {
     use HasRecordPageLayout;
@@ -45,6 +49,7 @@ final class ViewPeople extends ViewRecord
                 ->label(__('filament/resources/person.pages.view.infolist.fields.company.label'))
                 ->beforeLabel(Icon::make(CrmEntity::Company->icon()))
                 ->color('primary')
+                ->afterContent(fn (mixed $livewire): array => $livewire instanceof self ? $livewire->enrichedMarks->icons('company') : [])
                 ->url(fn (People $record): ?string => $record->company ? CompanyResource::getUrl('view', [$record->company]) : null),
         ];
     }
@@ -54,7 +59,22 @@ final class ViewPeople extends ViewRecord
     {
         return [
             ...(EnrichmentGate::configured() ? [EnrichAction::make()] : []),
-            ...(Enrichment::query()->forRecord($this->getRecord())->removable()->exists() ? [EnrichAction::remove()] : []),
+            ...($this->enrichedMarks->removable() ? [EnrichAction::remove()] : []),
         ];
+    }
+
+    #[Computed]
+    public function enrichedMarks(): EnrichedMarks
+    {
+        /** @var People $record */
+        $record = $this->getRecord();
+
+        return EnrichedMarks::for($record);
+    }
+
+    /** @return array<int, Icon> */
+    protected function titleMarks(): array
+    {
+        return $this->enrichedMarks->icons('name', 'photo');
     }
 }

@@ -287,4 +287,10 @@ return [
             'enrichment' => 'by enrichment',
         ],
     ],
+    'marker' => [
+        'enrichment' => 'Filled from enrichment, :date',
+        'ai_inferred' => 'Filled by AI, :date',
+        'date' => 'MMM D',
+        'sourced' => 'Filled automatically',
+    ],
 ];

@@ -30,6 +30,7 @@ use Filament\Infolists\Components\Entry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -90,6 +91,7 @@ trait HasRecordPageLayout
                     ->chipSize('lg')
                     ->size(TextSize::Large)
                     ->weight(FontWeight::SemiBold)
+                    ->afterContent(fn (): array => $this->titleMarks())
                     ->extraAttributes(['class' => 'fi-record-title']),
                 $this->recordActions()->grow(false),
             ])
@@ -256,6 +258,12 @@ trait HasRecordPageLayout
 
     /** @return array<int, Action> */
     protected function extraQuickActions(): array
+    {
+        return [];
+    }
+
+    /** @return array<int, Component> */
+    protected function titleMarks(): array
     {
         return [];
     }

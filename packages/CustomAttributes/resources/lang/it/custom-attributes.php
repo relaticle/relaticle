@@ -287,4 +287,10 @@ return [
             'enrichment' => 'dall\'arricchimento',
         ],
     ],
+    'marker' => [
+        'enrichment' => 'Compilato dall\'arricchimento, :date',
+        'ai_inferred' => 'Compilato dall\'IA, :date',
+        'date' => 'D MMM',
+        'sourced' => 'Compilato automaticamente',
+    ],
 ];

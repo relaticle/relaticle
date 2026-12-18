@@ -20,6 +20,8 @@ final class CustomAttributes
 {
     private const string FIELD_FORM_SECTIONS = 'custom-attributes.field-form-sections';
 
+    private const string SOURCE_CHECKS = 'custom-attributes.source-checks';
+
     /**
      * The custom attribute model that should be used by Custom Attributes.
      */
@@ -249,6 +251,21 @@ final class CustomAttributes
     }
 
     /**
+     * Declare when an attribute's values are filled from a source, read from settings the package stores and never interprets.
+     *
+     * @param  Closure(CustomAttribute): bool  $callback
+     */
+    public static function hasSourceWhen(Closure $callback): void
+    {
+        app()->instance(self::SOURCE_CHECKS, [...self::sourceChecks(), $callback]);
+    }
+
+    public static function hasSource(CustomAttribute $attribute): bool
+    {
+        return array_any(self::sourceChecks(), static fn (Closure $check): bool => $check($attribute) === true);
+    }
+
+    /**
      * Declare when a query with no tenant bound reads every tenant instead of none.
      *
      * @param  Closure(): bool  $callback
@@ -347,6 +364,12 @@ final class CustomAttributes
     private static function fieldFormSectionCallbacks(): array
     {
         return app()->bound(self::FIELD_FORM_SECTIONS) ? resolve(self::FIELD_FORM_SECTIONS) : [];
+    }
+
+    /** @return list<Closure(CustomAttribute): bool> */
+    private static function sourceChecks(): array
+    {
+        return app()->bound(self::SOURCE_CHECKS) ? resolve(self::SOURCE_CHECKS) : [];
     }
 
     private static function authenticatedActor(): ?Model

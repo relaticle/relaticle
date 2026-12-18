@@ -6,10 +6,14 @@ namespace Relaticle\Enrichment\Models;
 
 use App\Enums\CreationSource;
 use App\Enums\MediaCollection;
+use App\Models\Company;
 use App\Models\Concerns\HasWorkspace;
+use App\Models\CustomAttribute;
+use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\EnrichmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -21,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Date;
+use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
@@ -97,6 +102,27 @@ final class Enrichment extends Model
     public function writtenTargets(): array
     {
         return array_column($this->writtenEntries(), 'target');
+    }
+
+    /** @param array<string, mixed> $entry */
+    public static function holds(People|Company $record, array $entry): bool
+    {
+        $target = $entry['target'];
+        if (isset(self::IMAGES[$target])) {
+            return $entry['after'] !== null && $record->getFirstMedia(self::IMAGES[$target]->value)?->uuid === $entry['after'];
+        }
+
+        $column = WriteEnrichedValues::COLUMNS[$target] ?? null;
+        if ($column !== null) {
+            return $record->getAttribute($column) === $entry['after'];
+        }
+
+        $attribute = $record->customAttributeValues->pluck('customAttribute')
+            ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->code === $target);
+        $current = $attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null;
+        $current = $current instanceof CarbonInterface ? $current->toDateString() : $current;
+
+        return $current === $entry['after'] || (is_array($current) && array_values($current) === [$entry['after']]);
     }
 
     public function callKey(TregEndpoint $endpoint, string $subject = ''): string

@@ -287,4 +287,10 @@ return [
             'enrichment' => 'par l\'enrichissement',
         ],
     ],
+    'marker' => [
+        'enrichment' => 'Rempli par l\'enrichissement, :date',
+        'ai_inferred' => 'Rempli par l\'IA, :date',
+        'date' => 'D MMM',
+        'sourced' => 'Rempli automatiquement',
+    ],
 ];

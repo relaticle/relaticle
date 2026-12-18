@@ -7,6 +7,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Factories;
 use Closure;
 use Filament\Infolists\Components\Entry;
 use InvalidArgumentException;
+use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class FieldInfolistsFactory
@@ -28,6 +29,7 @@ final class FieldInfolistsFactory
             $entry = $component->make($customAttribute);
         }
 
-        return $entry->inlineLabel(false);
+        return $entry->inlineLabel(false)
+            ->afterContent(static fn (mixed $record): array => SourceMark::icons($record, $customAttribute));
     }
 }

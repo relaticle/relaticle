@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Models\CustomAttribute as CustomAttributeModel;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Data\AutofillSetting;
+use Relaticle\Enrichment\Enums\AutofillMode;
 use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
@@ -66,6 +68,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
         }
 
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
+        CustomAttributes::hasSourceWhen(static fn (CustomAttributeModel $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off);
         CustomAttribute::created(static function (CustomAttribute $attribute): void {
             if ($attribute->active && AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom() instanceof EnrichmentField) {
                 dispatch(new FillMappedAttribute($attribute->getKey(), (string) $attribute->tenant_id))->afterCommit();
