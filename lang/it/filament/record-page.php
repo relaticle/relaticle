@@ -44,6 +44,9 @@ return [
         'url_copied' => 'URL copiato negli appunti',
         'id_copied' => 'ID del record copiato negli appunti',
     ],
+    'inline_edit' => [
+        'stale' => 'Qualcun altro ha modificato questo record. Controlla i valori attuali e riprova.',
+    ],
     'empty' => '—',
     'view_all' => 'Vedi tutto',
     'show_less' => 'Mostra meno',

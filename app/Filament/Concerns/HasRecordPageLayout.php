@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
+use App\Actions\Company\UpdateCompany;
+use App\Actions\Opportunity\UpdateOpportunity;
+use App\Actions\People\UpdatePeople;
 use App\Enums\CrmEntity;
+use App\Exceptions\StaleRecordException;
 use App\Filament\Actions\CopyToClipboardAction;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
@@ -21,12 +25,14 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Infolists\Components\Entry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
@@ -40,11 +46,13 @@ use Filament\Support\Enums\Size;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use LogicException;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 
@@ -65,6 +73,9 @@ trait HasRecordPageLayout
 
     #[Locked]
     public bool $isEmbedded = false;
+
+    #[Locked]
+    public ?string $editLoadedAt = null;
 
     public function mount(int|string $record, bool $isEmbedded = false): void
     {
@@ -321,6 +332,30 @@ trait HasRecordPageLayout
         return $manager::getBadge($this->crmRecord(), static::class);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function updateRecordFromEditAll(Model $record, array $data): Model
+    {
+        $user = auth()->user();
+        $loadedAt = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
+
+        return match (true) {
+            $record instanceof Company => resolve(UpdateCompany::class)->execute($user, $record, $data, $loadedAt),
+            $record instanceof People => resolve(UpdatePeople::class)->execute($user, $record, $data, $loadedAt),
+            $record instanceof Opportunity => resolve(UpdateOpportunity::class)->execute($user, $record, $data, $loadedAt),
+            default => throw new LogicException('Unsupported record for edit all.'),
+        };
+    }
+
+    private function notifyStale(): void
+    {
+        Notification::make()
+            ->warning()
+            ->title(__('filament/record-page.inline_edit.stale'))
+            ->send();
+    }
+
     private function crmRecord(): Company|People|Opportunity
     {
         /** @var Company|People|Opportunity */
@@ -335,6 +370,20 @@ trait HasRecordPageLayout
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
+                ->fillForm(function (Model $record): array {
+                    $this->editLoadedAt = $record->updated_at?->toIso8601String();
+
+                    return $record->attributesToArray();
+                })
+                ->using(function (array $data, Model $record, EditAction $action): Model {
+                    try {
+                        return $this->updateRecordFromEditAll($record, $data);
+                    } catch (StaleRecordException) {
+                        $this->notifyStale();
+
+                        $action->halt();
+                    }
+                })
                 ->after(function (): void {
                     $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
 

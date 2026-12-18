@@ -44,6 +44,9 @@ return [
         'url_copied' => 'URL in die Zwischenablage kopiert',
         'id_copied' => 'Eintrags-ID in die Zwischenablage kopiert',
     ],
+    'inline_edit' => [
+        'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
+    ],
     'empty' => '—',
     'view_all' => 'Alle anzeigen',
     'show_less' => 'Weniger anzeigen',

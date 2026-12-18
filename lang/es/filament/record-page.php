@@ -44,6 +44,9 @@ return [
         'url_copied' => 'URL copiada al portapapeles',
         'id_copied' => 'ID del registro copiado al portapapeles',
     ],
+    'inline_edit' => [
+        'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
+    ],
     'empty' => '—',
     'view_all' => 'Ver todo',
     'show_less' => 'Ver menos',

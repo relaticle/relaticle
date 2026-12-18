@@ -44,6 +44,9 @@ return [
         'url_copied' => 'URL copiée dans le presse-papiers',
         'id_copied' => "ID de l'enregistrement copié dans le presse-papiers",
     ],
+    'inline_edit' => [
+        'stale' => "Quelqu'un d'autre a modifié cet enregistrement. Vérifiez les valeurs actuelles et réessayez.",
+    ],
     'empty' => '—',
     'view_all' => 'Tout afficher',
     'show_less' => 'Afficher moins',

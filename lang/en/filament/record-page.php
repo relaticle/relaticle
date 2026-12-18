@@ -44,6 +44,9 @@ return [
         'url_copied' => 'URL copied to clipboard',
         'id_copied' => 'Record ID copied to clipboard',
     ],
+    'inline_edit' => [
+        'stale' => 'Someone else changed this record. Review the current values and try again.',
+    ],
     'empty' => '—',
     'view_all' => 'View all',
     'show_less' => 'Show less',
