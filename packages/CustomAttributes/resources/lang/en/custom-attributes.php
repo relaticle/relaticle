@@ -291,6 +291,6 @@ return [
         'enrichment' => 'Filled from enrichment, :date',
         'ai_inferred' => 'Filled by AI, :date',
         'date' => 'MMM D',
-        'sourced' => 'Filled automatically',
+        'sourced' => 'Enrichment fills this attribute automatically.',
     ],
 ];

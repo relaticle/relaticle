@@ -291,6 +291,6 @@ return [
         'enrichment' => 'Aus der Anreicherung ausgefüllt, :date',
         'ai_inferred' => 'Von KI ausgefüllt, :date',
         'date' => 'D. MMM',
-        'sourced' => 'Wird automatisch ausgefüllt',
+        'sourced' => 'Die Anreicherung füllt dieses Attribut automatisch aus.',
     ],
 ];

@@ -30,6 +30,7 @@ use Relaticle\Enrichment\Enums\EnrichmentOperation;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Kinds\CompanyProfile;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
+use Relaticle\Enrichment\Models\Enrichment;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class EnrichAction extends Action
@@ -54,8 +55,8 @@ final class EnrichAction extends Action
             ->color('gray')
             ->size(Size::Small)
             ->icon('lucide-eraser')
-            ->visible(fn (People|Company $record, ViewPeople|ViewCompany $livewire): bool => Filament::auth()->user()?->can('update', $record) === true
-                && $livewire->enrichedMarks->removable())
+            ->visible(fn (People|Company $record): bool => Filament::auth()->user()?->can('update', $record) === true
+                && Enrichment::query()->forRecord($record)->removable()->exists())
             ->requiresConfirmation()
             ->modalHeading(__('enrichment::enrichment.remove.heading'))
             ->modalDescription(fn (People|Company $record): string => $record instanceof Company
@@ -248,7 +249,6 @@ final class EnrichAction extends Action
     {
         // A bare refresh reloads the values without their attribute, which the infolist then lazy-loads.
         $record->refresh()->load('customAttributeValues.customAttribute.options');
-        unset($page->enrichedMarks);
         $page->forceRender();
     }
 

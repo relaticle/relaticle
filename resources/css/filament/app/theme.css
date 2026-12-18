@@ -995,9 +995,10 @@ a.fi-linked-records-chip {
     @apply py-2;
 }
 
-/* Resizable columns own the cell's attributes, so the marked value tints the cell from inside. */
+/* Resizable columns own the cell's attributes, so the marked value tints the cell from inside.
+   An image layer keeps a pinned cell's opaque background, and its row states, under the tint. */
 .fi-ta-cell:has([data-enriched]) {
-    background-color: var(--enriched);
+    background-image: linear-gradient(var(--enriched), var(--enriched));
 }
 
 .fi-ta-cell.fi-ta-selection-cell {

@@ -8,9 +8,11 @@ use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\People;
 use Illuminate\Database\Eloquent\Model;
+use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Contracts\Kind;
 use Relaticle\Enrichment\Kinds\CompanyProfile;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
+use Relaticle\Enrichment\Models\Enrichment;
 use UnexpectedValueException;
 
 enum EnrichmentKind: string
@@ -67,6 +69,17 @@ enum EnrichmentKind: string
             self::PeopleLinkedIn => People::class,
             self::CompaniesProfile => Company::class,
         };
+    }
+
+    /** @return list<string> */
+    public function attributeTargets(): array
+    {
+        $targets = match ($this) {
+            self::PeopleLinkedIn => PeopleLinkedIn::TARGETS,
+            self::CompaniesProfile => CompanyProfile::TARGETS,
+        };
+
+        return array_values(array_diff($targets, array_keys(WriteEnrichedValues::COLUMNS), array_keys(Enrichment::IMAGES)));
     }
 
     /** @return list<string> */

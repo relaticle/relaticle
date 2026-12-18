@@ -86,6 +86,23 @@ it('undoes what enrichment wrote and keeps what a member retyped', function (str
         ->and(Company::query()->whereKey($birch['company']->id)->exists())->toBeTrue();
 })->with(['job_title', 'name', 'company']);
 
+it('hides the remove action once a dismiss leaves nothing to remove', function (): void {
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', ['currentPosition' => [['position' => 'Founder']]]);
+    enrichOnPage($person);
+    enrichmentRow($person)->update(['profile' => null]);
+    expect(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Review)
+        ->and(enrichmentRow($person)->candidates)->not->toBeEmpty();
+
+    livewire(ViewPeople::class, ['record' => $person->id])
+        ->assertActionVisible(removeEnrichedAction())
+        ->mountAction(enrichPerson())
+        ->callMountedAction(['dismiss' => true])
+        ->assertActionDoesNotExist(removeEnrichedAction());
+
+    expect(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Dismissed);
+});
+
 it('deletes the photo, the profile and any waiting match', function (): void {
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     linkedInPhotoMatch(Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg']), [

@@ -291,6 +291,6 @@ return [
         'enrichment' => 'Rempli par l\'enrichissement, :date',
         'ai_inferred' => 'Rempli par l\'IA, :date',
         'date' => 'D MMM',
-        'sourced' => 'Rempli automatiquement',
+        'sourced' => 'L\'enrichissement remplit cet attribut automatiquement.',
     ],
 ];

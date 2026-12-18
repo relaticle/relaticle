@@ -291,6 +291,6 @@ return [
         'enrichment' => 'Compilato dall\'arricchimento, :date',
         'ai_inferred' => 'Compilato dall\'IA, :date',
         'date' => 'D MMM',
-        'sourced' => 'Compilato automaticamente',
+        'sourced' => 'L\'arricchimento compila questo attributo automaticamente.',
     ],
 ];

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment\Actions;
 
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -91,14 +93,10 @@ final readonly class RemoveEnrichedData
         $data = [];
         foreach ($entries as $entry) {
             $target = $entry['target'];
-            if (isset(Enrichment::IMAGES[$target]) || ! Enrichment::holds($record, $entry)) {
-                continue;
-            }
-
             $column = WriteEnrichedValues::COLUMNS[$target] ?? null;
-            if ($column !== null) {
+            if ($column !== null && $record->getAttribute($column) === $entry['after']) {
                 $data[$column] = $entry['before'];
-            } else {
+            } elseif ($column === null && ! isset(Enrichment::IMAGES[$target]) && $this->holds($record, $target, $entry['after'])) {
                 $data['custom_attributes'][$target] = $entry['before'];
             }
         }
@@ -106,6 +104,16 @@ final readonly class RemoveEnrichedData
         if ($data !== []) {
             CustomAttributes::writing(WriteSource::User, static fn (): bool => $record->update(CustomAttributeMerger::merge($record, $data)), $user);
         }
+    }
+
+    private function holds(People|Company $record, string $code, mixed $after): bool
+    {
+        $attribute = $record->customAttributeValues->pluck('customAttribute')
+            ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->code === $code);
+        $current = $attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null;
+        $current = $current instanceof CarbonInterface ? $current->toDateString() : $current;
+
+        return $current === $after || (is_array($current) && array_values($current) === [$after]);
     }
 
     /** @param Collection<int, Enrichment> $rows */
