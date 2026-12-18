@@ -29,22 +29,6 @@ function editAllAction(): TestAction
     return TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist');
 }
 
-it('refuses an edit all save when the record changed after the modal opened', function (): void {
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme']);
-
-    $page = livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->mountAction(editAllAction())
-        ->fillForm(['name' => 'Acme Mine']);
-
-    Company::query()->whereKey($company)->update(['name' => 'Acme Theirs', 'updated_at' => now()->addMinute()]);
-
-    $page->callMountedAction()
-        ->assertNotified(__('filament/record-page.inline_edit.stale'))
-        ->assertActionMounted(editAllAction());
-
-    expect($company->fresh()->name)->toBe('Acme Theirs');
-});
-
 it('saves an edit all change through the update action when nothing changed meanwhile', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme']);
 

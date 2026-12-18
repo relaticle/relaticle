@@ -8,7 +8,6 @@ use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
 use App\Enums\CrmEntity;
-use App\Exceptions\StaleRecordException;
 use App\Filament\Actions\CopyToClipboardAction;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
@@ -25,7 +24,6 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
-use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -338,12 +336,11 @@ trait HasRecordPageLayout
     private function updateRecordFromEditAll(Model $record, array $data): Model
     {
         $user = auth()->user();
-        $loadedAt = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
 
         return match (true) {
-            $record instanceof Company => resolve(UpdateCompany::class)->execute($user, $record, $data, $loadedAt),
-            $record instanceof People => resolve(UpdatePeople::class)->execute($user, $record, $data, $loadedAt),
-            $record instanceof Opportunity => resolve(UpdateOpportunity::class)->execute($user, $record, $data, $loadedAt),
+            $record instanceof Company => resolve(UpdateCompany::class)->execute($user, $record, $data),
+            $record instanceof People => resolve(UpdatePeople::class)->execute($user, $record, $data),
+            $record instanceof Opportunity => resolve(UpdateOpportunity::class)->execute($user, $record, $data),
             default => throw new LogicException('Unsupported record for edit all.'),
         };
     }
@@ -370,20 +367,7 @@ trait HasRecordPageLayout
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
-                ->fillForm(function (Model $record): array {
-                    $this->editLoadedAt = $record->updated_at?->toIso8601String();
-
-                    return $record->attributesToArray();
-                })
-                ->using(function (array $data, Model $record, EditAction $action): Model {
-                    try {
-                        return $this->updateRecordFromEditAll($record, $data);
-                    } catch (StaleRecordException) {
-                        $this->notifyStale();
-
-                        $action->halt();
-                    }
-                })
+                ->using(fn (array $data, Model $record): Model => $this->updateRecordFromEditAll($record, $data))
                 ->after(function (): void {
                     $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
 
