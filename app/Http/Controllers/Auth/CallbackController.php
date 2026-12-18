@@ -115,7 +115,7 @@ final readonly class CallbackController
             }
 
             $user = $this->createUser($socialUser, $creator);
-            $this->recordSignup->execute($user, AuthMethod::from($provider->value), request()->ip(), request()->userAgent(), challenged: false);
+            $this->recordSignup->execute($user, AuthMethod::from($provider->value), request()->ip(), request()->userAgent(), challenged: false, replaced: $matchedUser);
 
             if ($matchedUser instanceof User) {
                 $this->logReplacement($matchedUser, $user, $provider);
