@@ -110,11 +110,9 @@ it('refuses a company from another workspace on a person', function (): void {
     $original = $person->company_id;
     $foreign = Company::factory()->create();
 
-    try {
-        livewire(ViewPeople::class, ['record' => $person->getKey()])
-            ->callAction(editField('company.name'), data: ['company_id' => $foreign->getKey()]);
-    } catch (Throwable) {
-    }
+    livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->callAction(editField('company.name'), data: ['company_id' => $foreign->getKey()])
+        ->assertHasActionErrors(['company_id']);
 
     expect($person->fresh()->company_id)->toBe($original);
 });
@@ -177,10 +175,7 @@ it('refuses the save when the member became a viewer after the modal opened', fu
     $this->workspace->users()->updateExistingPivot($member->getKey(), ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($member->fresh());
 
-    try {
-        $page->callMountedAction();
-    } catch (Throwable) {
-    }
+    $page->callMountedAction()->assertActionNotMounted('editField');
 
     expect(customValue($opportunity, $code))->toBe('OLD-001');
 });
@@ -193,11 +188,12 @@ it('refuses a stale save from the field modal and keeps the value', function ():
         ->mountAction(editField('custom_attributes.deal_code'))
         ->fillForm(['custom_attributes' => ['deal_code' => 'MINE']]);
 
+    $opportunity->fresh()->saveCustomAttributeValue($code, 'THEIRS');
     Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
 
-    $page->callMountedAction()->assertNotified(__('filament/record-page.inline_edit.stale'));
+    $page->callMountedAction()->assertNotified(__('filament/record-page.inline_edit.stale'))->assertSee('THEIRS');
 
-    expect(customValue($opportunity, $code))->toBe('OLD-001');
+    expect(customValue($opportunity, $code))->toBe('THEIRS');
 });
 
 it('saves from a modal opened after another tab changed the record', function (): void {
@@ -214,4 +210,34 @@ it('saves from a modal opened after another tab changed the record', function ()
         ->assertHasNoActionErrors();
 
     expect(customValue($opportunity, $code))->toBe('MINE');
+});
+
+it('fills and saves a select custom attribute by option', function (): void {
+    $stage = dealCode($this, 'stage_pick', 'select');
+    $first = $stage->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
+    $second = $stage->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Beta', 'sort_order' => 2]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['stage_pick' => $first->getKey()]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.stage_pick'))
+        ->assertSchemaStateSet(['custom_attributes' => ['stage_pick' => $first->getKey()]])
+        ->fillForm(['custom_attributes' => ['stage_pick' => $second->getKey()]])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(customValue($opportunity, $stage))->toBe($second->getKey());
+});
+
+it('fills and saves a date custom attribute', function (): void {
+    $closes = dealCode($this, 'closes_on', 'date');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['closes_on' => '2026-03-04']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.closes_on'))
+        ->assertSchemaStateSet(['custom_attributes' => ['closes_on' => '2026-03-04 00:00:00']])
+        ->fillForm(['custom_attributes' => ['closes_on' => '2026-05-06']])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(customValue($opportunity, $closes)->toDateString())->toBe('2026-05-06');
 });

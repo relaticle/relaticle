@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
-use App\Actions\Company\UpdateCompany;
-use App\Actions\Opportunity\UpdateOpportunity;
-use App\Actions\People\UpdatePeople;
 use App\Enums\CrmEntity;
 use App\Exceptions\StaleRecordException;
 use App\Filament\Actions\CopyToClipboardAction;
@@ -54,7 +51,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
-use LogicException;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 
@@ -392,21 +388,6 @@ trait HasRecordPageLayout
         return $manager::getBadge($this->crmRecord(), static::class);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function updateRecordFromEditAll(Model $record, array $data): Model
-    {
-        $user = auth()->user();
-
-        return match (true) {
-            $record instanceof Company => resolve(UpdateCompany::class)->execute($user, $record, $data),
-            $record instanceof People => resolve(UpdatePeople::class)->execute($user, $record, $data),
-            $record instanceof Opportunity => resolve(UpdateOpportunity::class)->execute($user, $record, $data),
-            default => throw new LogicException('Unsupported record for edit all.'),
-        };
-    }
-
     private function notifyStale(): void
     {
         Notification::make()
@@ -429,12 +410,8 @@ trait HasRecordPageLayout
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
-                ->using(fn (array $data, Model $record): Model => $this->updateRecordFromEditAll($record, $data))
-                ->after(function (): void {
-                    $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
-
-                    $this->forceRender();
-                }),
+                ->using(fn (array $data, Model $record): Model => EditableField::update(auth()->user(), $record, $data))
+                ->after(fn () => $this->refreshRecordPage()),
             ActionGroup::make([
                 FavoriteMenuActions::group($this->crmRecord()),
                 ActionGroup::make([

@@ -115,10 +115,20 @@ final readonly class EditableField
             ? ['custom_attributes' => [$this->customAttribute->code => $value]]
             : [(string) $this->column => $value];
 
-        return match (true) {
-            $record instanceof Company => resolve(UpdateCompany::class)->execute($user, $record, $data, $expectedUpdatedAt),
-            $record instanceof People => resolve(UpdatePeople::class)->execute($user, $record, $data, $expectedUpdatedAt),
-            default => resolve(UpdateOpportunity::class)->execute($user, $record, $data, $expectedUpdatedAt),
+        return self::update($user, $record, $data, $expectedUpdatedAt);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function update(User $user, Company|People|Opportunity $record, array $data, ?CarbonImmutable $expectedUpdatedAt = null): Company|People|Opportunity
+    {
+        $action = match ($record::class) {
+            Company::class => UpdateCompany::class,
+            People::class => UpdatePeople::class,
+            Opportunity::class => UpdateOpportunity::class,
         };
+
+        return resolve($action)->execute($user, $record, $data, $expectedUpdatedAt);
     }
 }
