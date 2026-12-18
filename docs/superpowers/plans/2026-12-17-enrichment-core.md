@@ -647,6 +647,10 @@ Tasks 13 to 20 replace the old Tasks 13 to 16. The spec's decisions 19 to 24 dri
 **Carried over from the Task 4 review:**
 - `Kind::inputs(automatic: true)` has no test. With the name search gone, `automatic` may be dead: delete it if nothing reads it.
 
+**Carried over from the Task 13 review:**
+- `PeopleLinkedIn::find()` stops at the first address that hits, even when the profile fails name evidence, so a better second address is never tried. One person gets one paid chain, so order the addresses instead: an address whose local part holds the surname, then one on the linked company's domain, then the rest. Rewrite `it('counts no match for a profile it cannot confirm and looks the person up again once an address is added')` so the fake answers the wrong profile for `sam@example.test` on both runs and the second run asks `sam.thomas@birch.test` first.
+- The record-deleted-during-save branch in `LookUpEnrichment` (`failed`, `record_missing`, match released) has no test. Add one.
+
 - [ ] **Step 1: Write the failing tests:**
   - `it('looks up a new person with an address and a new company with a domain')`: dataset of `WEB`, `MAILBOX`, `IMPORT`, `API`, `MCP`, `CHAT`.
   - `it('skips sample records')`.
